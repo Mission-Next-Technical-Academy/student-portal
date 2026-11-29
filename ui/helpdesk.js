@@ -10648,7 +10648,10 @@ function hdEntraRevokeSessions(userId) {
 }
 function hdIntuneLockRow(device) {
   const sent = device.lockSent; if (!hdServerObject(sent)) return '';
-  return `<dt>Remote lock</dt><dd data-hd-lock-status>Remote lock sent ${hdEsc(sent.time)} by ${hdEsc(sent.by)}; locked at next check-in ${hdEsc(sent.next)}</dd>`;
+  // The request is kept apart from the result: the device shows Locked once the shift clock reaches the check-in.
+  const now = hdShiftNow(hdServerPracticeTicket()).getTime();
+  const locked = Number(sent.nextMs) > 0 && now >= Number(sent.nextMs);
+  return `<dt>Remote lock</dt><dd data-hd-lock-status data-hd-lock-state="${locked ? 'locked' : 'pending'}">Remote lock sent ${hdEsc(sent.time)} by ${hdEsc(sent.by)}; locked at next check-in ${hdEsc(sent.next)} · ${locked ? 'Locked' : 'Lock pending'}</dd>`;
 }
 function hdIntuneActions(device) {
   if (!device.lock && !device.wipe) return '';
@@ -10668,9 +10671,10 @@ function hdIntuneLock(name) {
   if (device.lockSent) return '';
   const minutes = hdServerObject(device.lock) && Number(device.lock.checkInMinutes) > 0 ? Number(device.lock.checkInMinutes) : 15;
   const time = hdCloudTime();
-  const next = hdShiftTimeText(new Date(hdShiftNow(hdServerPracticeTicket()).getTime() + minutes * 60000)) || `${minutes} minutes later`;
+  const nextMs = hdShiftNow(hdServerPracticeTicket()).getTime() + minutes * 60000;
+  const next = hdShiftTimeText(new Date(nextMs)) || `${minutes} minutes later`;
   const own = hdCloudState().devices[name] = hdCloudState().devices[name] || {};
-  own.lockSent = { time, by:HD_CLOUD_TECH, next };
+  own.lockSent = { time, by:HD_CLOUD_TECH, next, nextMs };
   hdCloudRecord('intune-lock', `Remote lock sent ${time} by ${HD_CLOUD_TECH}; locked at next check-in ${next} (${name})`, extra);
   hdCloudToast(`Remote lock sent to ${name}. It locks at the next check-in (${next}).`);
   hdCloudFinish();

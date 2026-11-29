@@ -171,7 +171,11 @@ function testLock() {
   assert.doesNotMatch(html, /data-hd-lock-status/);
   t.run("hdIntuneLock('TEST-PH-1')");
   html = device(t);
-  assert.match(html, /data-hd-lock-status>Remote lock sent Wed 13:05 by rmorgan; locked at next check-in Wed 13:25</);
+  assert.match(html, /data-hd-lock-status data-hd-lock-state="pending">Remote lock sent Wed 13:05 by rmorgan; locked at next check-in Wed 13:25 · Lock pending</);
+  // Once the shift clock reaches the check-in, the device shows Locked.
+  t.run("hdState.clockNow = '2026-08-19T13:30:00Z'");
+  assert.match(device(t), /data-hd-lock-state="locked">[^<]*· Locked</);
+  t.run("delete hdState.clockNow");
   assert.match(html, /<button[^>]*disabled[^>]*data-hd-intune-lock/, 'the button is off once the lock is sent');
   assert.deepEqual(actions(t, 'HD-9871'), ['intune-lock']);
   assert.match(t.run("hdTicketById('HD-9871').troubleshootingHistory.map((h) => h.action).join('|')"), /Remote lock sent Wed 13:05 by rmorgan; locked at next check-in Wed 13:25 \(TEST-PH-1\)/);
@@ -183,7 +187,7 @@ function testLock() {
   const local = store();
   const first = tab(local); first.open('HD-9871'); first.run("hdIntuneLock('TEST-PH-1')");
   const second = tab(local); second.open('HD-9871');
-  assert.match(device(second), /data-hd-lock-status>Remote lock sent Wed 13:05/);
+  assert.match(device(second), /data-hd-lock-status[^>]*>Remote lock sent Wed 13:05/);
 }
 
 function testLockWaitsForItsRule() {
@@ -321,7 +325,7 @@ function testProve() {
   t.run('HD_PROVE.shift.cloud = JSON.parse(__cloud)');
   assert.equal(t.run("hdIntuneLock('TEST-PH-1')"), '');
   t.run("hdState.cloudView = { device: 'TEST-PH-1' }");
-  assert.match(t.view('helpdesk/intune'), /data-hd-lock-status>Remote lock sent .* by rmorgan; locked at next check-in/);
+  assert.match(t.view('helpdesk/intune'), /data-hd-lock-status[^>]*>Remote lock sent .* by rmorgan; locked at next check-in/);
   // A refused Wipe says only that it didn't happen (no hint in a Prove It).
   assert.equal(t.run("hdIntuneWipe('TEST-PH-1')"), 'You don\'t have permission to make this change.');
   // Once the shift is submitted, nothing changes.
