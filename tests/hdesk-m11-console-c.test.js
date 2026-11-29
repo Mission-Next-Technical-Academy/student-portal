@@ -206,7 +206,8 @@ function testAddToParentAndChildPriority() {
   t.run("hdSetImpact('HD-9881', 'impact', 1); hdSetImpact('HD-9881', 'urgency', 1)");
   assert.equal(priority(t, 'HD-9881'), 'P1');
   t.run("hdMajorAddChildren('HD-9881', ['HD-9882', 'HD-9883', 'HD-9881', 'NOPE'])");
-  assert.deepEqual(json(t, "hdChildTickets(hdTicketById('HD-9881')).map((c) => c.id)"), ['HD-9882', 'HD-9883']);
+  // The order follows the queue, whose created times are seeded, so it is compared sorted.
+  assert.deepEqual(json(t, "hdChildTickets(hdTicketById('HD-9881')).map((c) => c.id)").sort(), ['HD-9882', 'HD-9883']);
   assert.equal(priority(t, 'HD-9882'), 'P1');
   assert.equal(priority(t, 'HD-9883'), 'P1');
   assert.equal(t.run("hdTicketById('HD-9882').impact + hdTicketById('HD-9882').urgency"), '11');
@@ -277,8 +278,8 @@ function testResolveParent() {
     assert.match(history(t, id), /Resolved with the parent INC0019881 \(Solution provided\): TEST power restored/);
   }
   assert.equal(status(t, 'HD-9884'), 'New', 'HD-9884 stays open');
-  assert.match(history(t, 'HD-9881'), /Resolved with 2 child tickets: INC0019882, INC0019883\./);
-  assert.deepEqual(json(t, "hdConsoleProgress('HD-9881').major.resolvedChildren"), ['HD-9882', 'HD-9883']);
+  assert.match(history(t, 'HD-9881'), /Resolved with 2 child tickets: (INC0019882, INC0019883|INC0019883, INC0019882)\./);
+  assert.deepEqual(json(t, "hdConsoleProgress('HD-9881').major.resolvedChildren").sort(), ['HD-9882', 'HD-9883']);
   assert.ok(event(t, 'major_resolved'));
   // Only the children linked at that moment: one removed first is left alone.
   const u = practice();

@@ -337,7 +337,11 @@ function testEarlyQuestionsCanBeAskedAgain() {
 const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2205', 'HD-2206',
   'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
   'HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221',
-  'HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225'];
+  'HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225',
+  // Module 11 (key its-09): the guided lab, the practice tickets and their children.
+  'SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238',
+  'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244',
+  'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'];
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   const mine = ['HD-2176', ...IDS, ...MODULE_7];
