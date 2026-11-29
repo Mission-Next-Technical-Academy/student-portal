@@ -7858,9 +7858,33 @@ function hdNetTracert(command, machine) {
   hdLastCommandResult = `${hops.filter(item => !item.timeout).map(item => item.name || item.address).join(' > ')}${reach.result === 'reply' ? ` > ${address}` : ' > timed out'}`.replace(/^ > /, '').slice(0, 200);
   return out.join('\n');
 }
+// nslookup -type=mx <domain> (Module 11, console A): the mail exchangers in the
+// company zone, the same records the DNS screen shows ("[10] host" values).
+// Records the same evidence key as the DNS screen when an MX record exists.
+function hdNetMxAnswer(fqdn, answer, head) {
+  const zone = answer.company && hdDirectory() ? hdNetZoneRecords() : [];
+  const short = fqdn === HD_ORG.domain ? '@' : fqdn.slice(0, -HD_ORG.domain.length - 1);
+  const mx = hdNetCompanyName(fqdn) ? zone.filter(record => record.type === 'MX' && String(record.name).toLowerCase() === short) : [];
+  if (!mx.length) {
+    hdServerSeen(`dns-missing:${short}:MX`, `nslookup -type=mx ${fqdn}`);
+    hdLastCommandResult = `${fqdn}: no MX records (server ${answer.server})`;
+    return [...head, `${fqdn}`, '        (no MX records)'].join('\n');
+  }
+  const lines = [];
+  mx.forEach(record => {
+    hdServerSeen(`dns-record:${String(record.name).toLowerCase()}:MX`, `nslookup -type=mx ${fqdn}`);
+    const parts = /^\[(\d+)\]\s*(\S+)$/.exec(String(record.value)) || [];
+    lines.push(`${fqdn}\tMX preference = ${parts[1] || 10}, mail exchanger = ${parts[2] || record.value}`);
+  });
+  hdLastCommandResult = `${fqdn}: ${mx.length} MX record(s) (server ${answer.server})`;
+  return [...head, ...lines].join('\n');
+}
 function hdNetNslookup(command, machine) {
   const net = hdNetState(machine);
   const { rest } = hdNetArgs(command, []);
+  // Module 11 (console A): "-type=mx" only. Any other "-type=" is read as before.
+  const mxAt = rest.findIndex(word => /^-type=mx$/i.test(word));
+  if (mxAt > -1) rest.splice(mxAt, 1);
   if (!rest[0]) return HD_PROVE ? '*** Can\'t find server name' : 'nslookup : Add the name, for example nslookup intranet.northstar.example.';
   const fqdn = hdNetFqdn(rest[0]);
   const override = hdNetIsAddress(rest[1]) ? rest[1] : '';
@@ -7870,6 +7894,7 @@ function hdNetNslookup(command, machine) {
   if (answer.status === 'noserver') { hdLastCommandResult = 'no DNS server'; return ['*** Default servers are not available', ...head, `*** UnKnown can't find ${fqdn}: No response from server`].join('\n'); }
   if (answer.status === 'timeout') { hdLastCommandResult = `DNS request to ${answer.server} timed out`; return ['DNS request timed out.', '    timeout was 2 seconds.', ...head, 'DNS request timed out.', '    timeout was 2 seconds.', `*** Request to UnKnown timed-out`].join('\n'); }
   if (answer.status === 'nxdomain') { hdLastCommandResult = `${fqdn}: non-existent domain (server ${answer.server})`; return [...head, `*** ${answer.serverName} can't find ${fqdn}: Non-existent domain`].join('\n'); }
+  if (mxAt > -1) return hdNetMxAnswer(fqdn, answer, head);
   if (answer.company && hdDirectory()) answer.records.forEach(record => hdServerSeen(`dns-record:${String(record.name).toLowerCase()}:${record.type}`, `nslookup ${fqdn}`));
   const addresses = answer.addresses.length > 1 ? [`Addresses:  ${answer.addresses[0]}`, ...answer.addresses.slice(1).map(item => `          ${item}`)] : [`Address:  ${answer.addresses[0]}`];
   hdLastCommandResult = `${fqdn} -> ${answer.addresses.join(', ')} (server ${answer.server})`;
@@ -8530,6 +8555,10 @@ ${hdDirectoryReadOnly() ? '' : `Accounts: Get-ADUser <user> -Properties *, Searc
   // Module 09 (console B): Add-Computer on a computer with a domain block.
   const joinOutput = hdJoinCommand(command, normalized, computer);
   if(joinOutput !== null) return joinOutput;
+  // Module 11 (console A): Get-InboxRule and Remove-InboxRule, only in a shift
+  // whose cloud block has a mail section.
+  const mailOutput = hdMailCommand(command, normalized);
+  if(mailOutput !== null) return mailOutput;
   // Module 09: a PC with network state answers its own network lines first,
   // so a PC with no link never gets a server's healthy answer.
   const networkOutput = hdNetCommand(command, normalized, computer);
@@ -9491,7 +9520,7 @@ function hdDirectoryHelp() {
   if (hdServerNames().length) lines.push('Servers: Get-Service -ComputerName <server> -Name <service>, Test-NetConnection <server> -Port <port>, Get-SmbShareAccess -Name <share>, Get-CimInstance Win32_LogicalDisk -ComputerName <server>, Get-WinEvent -ComputerName <server> -LogName System');
   if (hdDirectory()) lines.push(`Directory${hdDirectoryReadOnly() ? ' (read-only)' : ''}: Get-ADUser <username> -Properties MemberOf, Get-ADPrincipalGroupMembership <username>, Get-ADGroupMember <group>, Get-ADComputer <name>, gpresult /r, gpupdate /force`);
   // Module 8 (console A): only where a ticket turns account work on.
-  if (hdAcctOn()) lines.push(`Account status: Get-ADUser <username> -Properties LockedOut, Enabled, AccountExpirationDate, PasswordExpired, PasswordLastSet, Search-ADAccount -LockedOut, Search-ADAccount -AccountExpired`);
+  if (hdAcctOn()) lines.push(`Account status: Get-ADUser <username> -Properties LockedOut, Enabled, AccountExpirationDate, PasswordExpired, PasswordLastSet${Object.values(hdAcctAccounts()).some(account => account && account.lastLogon) ? ', LastLogonDate' : ''}, Search-ADAccount -LockedOut, Search-ADAccount -AccountExpired`);
   if (hdAcctOn() && hdAcctActions()) lines.push('Account changes (each needs this ticket\'s verification or approval): Unlock-ADAccount <username>, Enable-ADAccount <username>, Set-ADAccountPassword <username> -Reset, Set-ADUser <username> -ChangePasswordAtLogon $true, Add-ADGroupMember <group> -Members <username>, Remove-ADGroupMember <group> -Members <username>');
   return lines.length ? `\n${lines.join('\n')}` : '';
 }
@@ -9557,7 +9586,9 @@ function hdAcctAccounts() { const dir = hdDirectory(); return dir ? dir.accounts
 function hdAcctAccount(userId) { const all = hdAcctAccounts(); return hdServerObject(all[userId]); }
 // The account fields a fixture can set on a user (not groups: those stay the directory's).
 // passwordAge (Module 8 sim): so "Password age" agrees with "Password last set".
-const HD_ACCT_FIELDS = ['accountExpires', 'expired', 'passwordExpired', 'passwordLastSet', 'lastBadPassword', 'sponsor', 'history', 'sspr', 'locked', 'enabled', 'passwordAge'];
+// lastLogon (Module 11, console A): the last on-site domain logon, as shift-clock
+// text ("Wed 07:58"). Get-ADUser shows it only when a fixture sets it.
+const HD_ACCT_FIELDS = ['accountExpires', 'expired', 'passwordExpired', 'passwordLastSet', 'lastBadPassword', 'sponsor', 'history', 'sspr', 'locked', 'enabled', 'passwordAge', 'lastLogon'];
 function hdAcctBase(account) { const out = {}; HD_ACCT_FIELDS.forEach(key => { if (hdOwn(account, key)) out[key] = account[key]; }); return out; }
 function hdAcctActions() {
   if (HD_PROVE) return hdServerObject(HD_PROVE.shift.accountActions);
@@ -9933,6 +9964,8 @@ function hdAcctGetAdUser(user, props) {
   const rows = [];
   if (want('AccountExpirationDate')) rows.push(['AccountExpirationDate', !user.accountExpires || user.accountExpires === 'Never' ? '(not set: never expires)' : user.accountExpires]);
   rows.push(['DistinguishedName', `CN=${user.name},${user.ou}`], ['Enabled', user.enabled === false ? 'False' : 'True']);
+  // Module 11 (console A): asked for by name always; with "*" only when a fixture sets it.
+  if (props.includes('lastlogondate') || (all && user.lastLogon)) rows.push(['LastLogonDate', user.lastLogon || '']);
   if (want('LockedOut')) rows.push(['LockedOut', user.locked ? 'True' : 'False']);
   // Module 8's Prove shift (userDirectory): what the pane shows.
   const named = want;
@@ -10181,6 +10214,16 @@ function hdCloud() {
     const intune = hdServerObject(layer.intune);
     if (intune) { out.sections.add('intune'); if (intune.minOs) out.intune.minOs = String(intune.minOs); byKey(out.intune.devices, intune.devices); }
     if (hdServerObject(layer.phones)) { out.sections.add('phone'); byKey(out.phones, layer.phones); }
+    // Module 11 (console A): mail. `mail` stays off the object (and out of every
+    // older shift) unless a layer has a mail block.
+    const mail = hdServerObject(layer.mail);
+    if (mail) {
+      out.sections.add('mail');
+      out.mail = out.mail || { messages:{}, mailboxes:{}, trace:[], open:[], report:{} };
+      byKey(out.mail.messages, mail.messages); byKey(out.mail.mailboxes, mail.mailboxes); byKey(out.mail.report, mail.report);
+      (Array.isArray(mail.trace) ? mail.trace : []).forEach(row => { if (hdServerObject(row)) out.mail.trace.push(hdClone(row)); });
+      (Array.isArray(mail.open) ? mail.open : []).forEach(id => { if (!out.mail.open.includes(String(id))) out.mail.open.push(String(id)); });
+    }
   });
   return out;
 }
@@ -10563,6 +10606,243 @@ function hdIntuneOpen(name) {
   hdCloudSetView({ device:name });
 }
 
+/* ---------- Mail: message inspector, message trace and mailbox audit (Module 11, key its-09, console A) ----------
+ * Off unless a shift's cloud block has a `mail` section (a set's cloud, then
+ * the open Practice ticket's console.cloud; Prove: the shift's own cloud).
+ * Every older ticket, set and Prove shift has none: no button, and the two
+ * screens say they aren't available. Original screens; nothing is sent or
+ * opened for real.
+ *   mail: {
+ *     open?: ['<message id>']     messages the ticket names: "Open message" buttons
+ *     messages: { '<id>': { from:{ name, address }, replyTo?, returnPath?, to:[text],
+ *       date, subject, auth:{ spf, dkim, dmarc } (pass | fail | softfail | none),
+ *       authFrom?, body (plain text), attachments?:[{ name, type }],
+ *       links?:[{ text, url }] } }
+ *     trace?: [{ message?, sender, subject, recipient, delivered, status, hoursAgo? }]
+ *       message trace rows (last 24 hours; hoursAgo over 24 is left out)
+ *     mailboxes?: { '<user id>': { address?, rules?:[{ id, name, condition, action,
+ *       created, client, ip }], audit?:[{ time, activity, client?, ip? }] } }
+ *     report?: { '<message id>': { by:'<user id>', alert?:{ id, title, ...} } }
+ *       the user's Report phishing button, done by the user when the student asks }
+ * The inspector is a safe viewer: text only, no link, no image, no attachment
+ * opened, every web address defanged (hxxps://host[.]example). Nothing deletes
+ * a message. Delete rule (and Remove-InboxRule) destroys evidence, so it is an
+ * action on the ticket a ticket's criticalActions can mark ('mailbox-rule-deleted').
+ * Screen keys (hdServerSeen): mail-message:<id>, mail-headers:<id>, mail-auth:<id>,
+ * mail-body:<id>, mail-attachments:<id>, mail-link:<id>:<n> (Preview link),
+ * mail-trace (a search) and mail-trace:<id> (a row for that message),
+ * mail-rules:<user>, mail-audit:<user>. Actions: mail-reported,
+ * mail-alert-raised, mailbox-rule-deleted. A raised alert waits in
+ * hdMailRaisedAlerts() for the alert list. */
+const HD_MAIL_AUTH_TEXT = {
+  spf:{ pass:'The server that sent this message is on the sender domain\'s approved list.', fail:'The sending server is NOT on the sender domain\'s approved list.', softfail:'The sending server is probably not approved by the sender domain.', none:'The sender domain publishes no list of approved servers.' },
+  dkim:{ pass:'The message carries a valid digital signature from the sending domain and was not changed on the way.', fail:'The digital signature is wrong, or the message was changed on the way.', none:'The message has no digital signature.' },
+  dmarc:{ pass:'The From address matches a passing SPF or DKIM check, so the sender domain\'s policy is met.', fail:'The From address does not match a passing SPF or DKIM check, so the sender domain\'s policy is not met.', none:'The sender domain has no policy for mail that fails these checks.' },
+};
+function hdMailDefang(url) {
+  return String(url == null ? '' : url).replace(/^http/i, 'hxxp').replace(/\./g, '[.]');
+}
+// A web address typed into a text: defanged too, so nothing in the viewer is a live address.
+function hdMailSafeText(text) {
+  return hdEsc(String(text == null ? '' : text).replace(/\bhttps?:\/\/[^\s<>"')]+/gi, hdMailDefang));
+}
+function hdMailState() {
+  const state = hdCloudState();
+  const mail = state.mail = hdServerObject(state.mail) || {};
+  if (!hdServerObject(mail.reported)) mail.reported = {};
+  if (!hdServerObject(mail.previewed)) mail.previewed = {};
+  if (!hdServerObject(mail.deleted)) mail.deleted = {};
+  if (!hdServerObject(mail.audit)) mail.audit = {};
+  if (!Array.isArray(mail.alerts)) mail.alerts = [];
+  return mail;
+}
+// Alerts raised by Report phishing, for the alert list (console B).
+function hdMailRaisedAlerts() {
+  const mail = hdState.cloud && hdServerObject(hdState.cloud.mail);
+  return mail && Array.isArray(mail.alerts) ? mail.alerts.map(alert => ({ ...alert })) : [];
+}
+function hdMailCloud() { const cloud = hdCloud(); return cloud && cloud.sections.has('mail') && cloud.mail ? cloud : null; }
+function hdMailMessage(id) {
+  const cloud = hdMailCloud(); const raw = cloud && cloud.mail.messages[id];
+  return raw ? { cloud, id, message:raw } : null;
+}
+function hdMailMailboxId(cloud, name) {
+  const wanted = String(name || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
+  if (!wanted) return '';
+  return Object.keys(cloud.mail.mailboxes).find(id => {
+    const user = hdCloudUser(id);
+    return id.toLowerCase() === wanted || String(cloud.mail.mailboxes[id].address || '').toLowerCase() === wanted
+      || (user && (String(user.username || '').toLowerCase() === wanted || String(user.email || '').toLowerCase() === wanted));
+  }) || '';
+}
+function hdMailRules(userId, cloud) {
+  const box = cloud.mail.mailboxes[userId]; const gone = hdMailState().deleted[userId] || [];
+  return (box && Array.isArray(box.rules) ? box.rules : []).filter(rule => rule && !gone.includes(rule.id));
+}
+function hdMailAuditRows(userId, cloud) {
+  const box = cloud.mail.mailboxes[userId];
+  return [...(box && Array.isArray(box.audit) ? box.audit : []), ...(hdMailState().audit[userId] || [])];
+}
+function hdMailAuthChip(kind, value) {
+  const text = String(value || 'none').toLowerCase();
+  const note = (HD_MAIL_AUTH_TEXT[kind] || {})[text] || 'No plain-language note for this result.';
+  const good = text === 'pass';
+  return `<li data-hd-mail-auth="${kind}" data-result="${hdEsc(text)}"><span class="hd-mail-auth-result" title="${hdEsc(note)}" tabindex="0">${hdBadge(`${kind}=${text}`, good ? 'ok' : text === 'none' ? 'muted' : 'bad')}</span> <span class="muted" data-hd-mail-auth-note>${hdEsc(note)}</span></li>`;
+}
+function hdMailAddress(who) {
+  if (!hdServerObject(who)) return hdEsc(who == null ? '' : who);
+  return `${hdEsc(who.name || '')}${who.address ? ` &lt;${hdEsc(who.address)}&gt;` : ''}`;
+}
+VIEWS['helpdesk/mail-inspector'] = () => {
+  const view = hdCloudView(); const found = hdMailMessage(view.mail);
+  if (!found) return hdCloudMissing('Message inspector');
+  const { cloud, id, message } = found;
+  ['message', 'headers', 'auth', 'body', 'attachments'].forEach(part => hdServerSeen(`mail-${part}:${id}`, `Message inspector › ${part === 'auth' ? 'Authentication-Results' : part === 'message' ? 'opened' : part} · ${message.subject || id}`));
+  const state = hdMailState(); const reported = state.reported[id];
+  const rule = cloud.mail.report[id];
+  const row = (label, key, value) => `<dt>${label}</dt><dd data-hd-mail-field="${key}">${value == null || value === '' ? '<span class="muted">(none)</span>' : value}</dd>`;
+  const to = (Array.isArray(message.to) ? message.to : [message.to]).filter(Boolean).map(hdMailAddress).join('; ');
+  const auth = hdServerObject(message.auth) || {};
+  const header = `Authentication-Results: ${hdEsc(message.authFrom || HD_ORG.domain)}; spf=${hdEsc(auth.spf || 'none')}; dkim=${hdEsc(auth.dkim || 'none')}; dmarc=${hdEsc(auth.dmarc || 'none')}`;
+  const links = (Array.isArray(message.links) ? message.links : []).map((link, index) => {
+    const shown = state.previewed[`${id}:${index}`];
+    return `<tr data-hd-mail-link="${index}"><td>${hdMailSafeText(link.text || '')}</td><td>${shown ? `<code data-hd-mail-link-real>${hdEsc(hdMailDefang(link.url))}</code> <span class="muted">Not opened. The address is written so it cannot be clicked.</span>` : `<button type="button" class="btn btn-secondary btn-sm" data-hd-mail-preview onclick="hdMailPreviewLink('${hdJsArg(id)}',${index})">Preview link</button>`}</td></tr>`;
+  }).join('');
+  const attachments = (Array.isArray(message.attachments) ? message.attachments : []).map(item => `<li data-hd-mail-attachment>${hdEsc(item.name || '')} <span class="muted">(${hdEsc(item.type || 'unknown type')}) · never opened here</span></li>`).join('');
+  const banner = reported ? `<div class="callout warn" data-hd-mail-reported><strong>Reported by user · retained as evidence</strong> <span class="muted">${hdEsc(reported.time || '')}</span></div>` : '';
+  const ask = rule && !reported ? `<div class="card" data-hd-mail-report-card><div class="card-body"><p>${hdEsc(hdCloudName(rule.by))} can report this message with the Report phishing button in Outlook. Nobody deletes it: the report keeps a copy as evidence.</p><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask ${hdEsc(hdCloudName(rule.by))} to use Report phishing</button></div></div>` : '';
+  return `${hdPageHeader('Message inspector', 'A safe viewer: nothing in the message can be clicked, opened or run (simulated).', hdCloudBack())}<div data-hd-mail-inspector="${hdEsc(id)}">${banner}`
+    + `<div class="card"><div class="card-header"><strong>Message headers</strong></div><div class="card-body"><dl class="hd-dl">${row('From', 'from', hdMailAddress(message.from))}${row('Reply-To', 'reply-to', hdMailAddress(message.replyTo))}${row('Return-Path', 'return-path', hdEsc(message.returnPath || ''))}${row('To', 'to', to)}${row('Date', 'date', hdEsc(message.date || ''))}${row('Subject', 'subject', hdEsc(message.subject || ''))}</dl></div></div>`
+    + `<div class="card" data-hd-mail-auth-card><div class="card-header"><strong>Authentication-Results</strong></div><div class="card-body"><p><code data-hd-mail-auth-header>${header}</code></p><ul class="hd-list">${hdMailAuthChip('spf', auth.spf)}${hdMailAuthChip('dkim', auth.dkim)}${hdMailAuthChip('dmarc', auth.dmarc)}</ul></div></div>`
+    + `<div class="card"><div class="card-header"><strong>Message body</strong><span class="muted">Plain text</span></div><div class="card-body"><pre data-hd-mail-body style="white-space:pre-wrap;margin:0">${hdMailSafeText(message.body || '')}</pre></div></div>`
+    + `<div class="card"><div class="card-header"><strong>Links in the message</strong></div><div class="table-wrap"><table><thead><tr><th>Link text</th><th>Real address</th></tr></thead><tbody>${links || '<tr><td colspan="2" class="muted">No links.</td></tr>'}</tbody></table></div></div>`
+    + `<div class="card"><div class="card-header"><strong>Attachments</strong></div><div class="card-body">${attachments ? `<ul class="hd-list">${attachments}</ul>` : '<p class="muted" data-hd-mail-no-attachments>No attachments.</p>'}</div></div>${ask}</div>`;
+};
+function hdMailOpen(id) {
+  if (!hdMailMessage(id)) return;
+  hdCloudSetView({ mail:id }, 'mail-inspector');
+}
+function hdMailPreviewLink(id, index) {
+  const found = hdMailMessage(id); const link = found && Array.isArray(found.message.links) ? found.message.links[Number(index)] : null;
+  if (!link) return;
+  hdMailState().previewed[`${id}:${Number(index)}`] = true;
+  hdServerSeen(`mail-link:${id}:${Number(index)}`, `Message inspector › Preview link · ${found.message.subject || id}`);
+  hdCloudFinish();
+}
+// The user's Report phishing button, done by the user when the student asks.
+function hdMailReport(id) {
+  if (hdProveLocked()) return 'locked';
+  const found = hdMailMessage(id); const rule = found && found.cloud.mail.report[id];
+  if (!found || !rule) return '';
+  const state = hdMailState();
+  if (state.reported[id]) return '';
+  const time = hdCloudTime(); const name = hdCloudName(rule.by);
+  state.reported[id] = { time, by:rule.by || '' };
+  const extra = { message:id, user:rule.by || '', source:rule.by || id };
+  hdCloudRecord('mail-reported', `${name} used Report phishing on "${found.message.subject || id}"; the message is retained as evidence`, extra);
+  if (hdServerObject(rule.alert) && rule.alert.id) {
+    const ticket = hdServerPracticeTicket();
+    state.alerts.push({ ...hdClone(rule.alert), raisedAt:time, ticket:ticket ? ticket.id : '' });
+    hdCloudRecord('mail-alert-raised', `Alert ${rule.alert.id} raised by the report`, { ...extra, alert:rule.alert.id });
+  }
+  hdCloudToast(`${name} reported the message. It is kept as evidence.`);
+  hdCloudFinish();
+  return '';
+}
+
+/* Exchange admin center: message trace and mailbox audit. */
+const HD_MAIL_TABS = [['trace', 'Message trace'], ['mailboxes', 'Mailboxes']];
+const HD_MAIL_BOX_TABS = [['rules', 'Inbox rules'], ['audit', 'Audit log']];
+function hdMailTrace(cloud, query) {
+  const wanted = String(query || '').trim().toLowerCase();
+  if (!wanted) return [];
+  return cloud.mail.trace.filter(row => !(Number(row.hoursAgo) > 24) && (String(row.sender || '').toLowerCase().includes(wanted) || String(row.subject || '').toLowerCase().includes(wanted)));
+}
+VIEWS['helpdesk/exchange-admin'] = () => {
+  const cloud = hdMailCloud(); if (!cloud) return hdCloudMissing('Exchange admin center');
+  const view = hdCloudView(); const tab = HD_MAIL_TABS.some(([id]) => id === view.mailTab) ? view.mailTab : 'trace';
+  let body = '';
+  if (tab === 'trace') {
+    const query = String(view.traceQuery || '');
+    const rows = hdMailTrace(cloud, query);
+    if (query.trim()) { hdServerSeen('mail-trace', 'Exchange admin center › Message trace'); rows.forEach(row => { if (row.message) hdServerSeen(`mail-trace:${row.message}`, `Message trace › ${row.subject || row.message}`); }); }
+    const lines = rows.map(row => `<tr data-hd-trace-row><td>${hdEsc(row.sender || '')}</td><td>${hdEsc(row.subject || '')}</td><td>${hdEsc(row.recipient || '')}</td><td>${hdEsc(row.delivered || '')}</td><td>${hdBadge(row.status || '', /deliver/i.test(row.status || '') ? 'ok' : 'warn')}</td><td>${row.message && cloud.mail.messages[row.message] ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-trace-open onclick="hdMailOpen('${hdJsArg(row.message)}')">Open message</button>` : ''}</td></tr>`).join('');
+    const empty = !query.trim() ? 'Enter a sender or a subject, then search.' : 'No messages found in the last 24 hours.';
+    body = `<div class="card" data-hd-mail-trace><div class="card-header"><strong>Message trace</strong><span class="muted">Last 24 hours</span></div><div class="card-body"><form class="hd-diagnosis-row" onsubmit="hdMailTraceSearch();return false"><input id="hd-trace-q" class="input" aria-label="Sender or subject" placeholder="Sender or subject" value="${hdEsc(query)}"><button type="submit" class="btn btn-secondary btn-sm" data-hd-trace-search>Search</button></form></div><div class="table-wrap"><table><thead><tr><th>Sender</th><th>Subject</th><th>Recipient</th><th>Delivered</th><th>Status</th><th></th></tr></thead><tbody>${lines || `<tr><td colspan="6" class="muted">${empty}</td></tr>`}</tbody></table></div></div>`;
+  } else {
+    const ids = Object.keys(cloud.mail.mailboxes);
+    const userId = ids.includes(view.mailUser) ? view.mailUser : '';
+    const users = `<div class="card"><div class="card-header"><strong>Mailboxes</strong></div><div class="card-body" style="display:flex;flex-wrap:wrap;gap:8px">${ids.map(id => `<button type="button" class="btn btn-sm ${id === userId ? 'btn-primary' : 'btn-secondary'}" data-hd-mailbox-user="${hdEsc(id)}" onclick="hdMailOpenMailbox('${hdJsArg(id)}')">${hdEsc(hdCloudName(id))}</button>`).join('') || '<span class="muted">No mailboxes.</span>'}</div></div>`;
+    let pane = '<div class="card"><div class="card-body"><p class="muted">Choose a mailbox.</p></div></div>';
+    if (userId) {
+      const sub = HD_MAIL_BOX_TABS.some(([id]) => id === view.mailBoxTab) ? view.mailBoxTab : 'rules';
+      const name = hdCloudName(userId);
+      hdServerSeen(sub === 'audit' ? `mail-audit:${userId}` : `mail-rules:${userId}`, `Exchange admin center › ${name} › ${sub === 'audit' ? 'Audit log' : 'Inbox rules'}`);
+      const tabs = hdCloudTabs(HD_MAIL_BOX_TABS.map(([id, label]) => [id, label]), sub, 'hdMailBoxTab').replace(/data-hd-cloud-tab=/g, 'data-hd-mailbox-tab=');
+      if (sub === 'audit') {
+        const rows = hdMailAuditRows(userId, cloud).map(row => `<tr data-hd-mail-audit-row><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.activity || '')}</td><td>${hdEsc(row.client || '')}</td><td>${hdEsc(row.ip || '')}</td></tr>`).join('');
+        pane = `${tabs}<div class="card" data-hd-mail-audit="${hdEsc(userId)}"><div class="card-header"><strong>Audit log · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Client</th><th>IP address</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
+      } else {
+        const off = hdProveLocked() ? 'disabled' : '';
+        const rows = hdMailRules(userId, cloud).map(rule => `<tr data-hd-inbox-rule="${hdEsc(rule.id)}"><td>${hdEsc(rule.name || '')}</td><td>${hdEsc(rule.condition || '')}</td><td>${hdEsc(rule.action || '')}</td><td>${hdEsc(rule.created || '')}</td><td>${hdEsc([rule.client, rule.ip].filter(Boolean).join(' · '))}</td><td><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-rule-delete onclick="hdMailDeleteRule('${hdJsArg(userId)}','${hdJsArg(rule.id)}')">Delete rule</button></td></tr>`).join('');
+        pane = `${tabs}<div class="card" data-hd-mail-rules="${hdEsc(userId)}"><div class="card-header"><strong>Inbox rules · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Condition</th><th>Action</th><th>Created</th><th>Created from</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No inbox rules.</td></tr>'}</tbody></table></div>${HD_PROVE ? '' : '<div class="card-body"><p class="muted">Deleting a rule removes evidence of what it did. Tier 1 reads rules and hands them to Security Operations.</p></div>'}</div>`;
+      }
+    }
+    body = `${users}${pane}`;
+  }
+  return `${hdPageHeader('Exchange admin center', 'Message trace and mailbox audit (simulated).', hdCloudBack())}<div data-hd-exchange>${hdCloudTabs(HD_MAIL_TABS, tab, 'hdMailTab')}${body}</div>`;
+};
+function hdMailTab(tab) { hdCloudSetView({ mailTab:tab }); }
+function hdMailBoxTab(tab) { hdCloudSetView({ mailBoxTab:tab }); }
+function hdMailOpenMailbox(id) { hdCloudSetView({ mailTab:'mailboxes', mailUser:id }); }
+function hdMailTraceSearch() {
+  const input = document.getElementById('hd-trace-q');
+  hdCloudSetView({ mailTab:'trace', traceQuery:input ? String(input.value || '') : '' });
+}
+// One rule removed: the screen's button and Remove-InboxRule do the same thing.
+function hdMailRemoveRule(userId, rule, via) {
+  const cloud = hdMailCloud(); if (!cloud) return false;
+  const state = hdMailState();
+  state.deleted[userId] = [...(state.deleted[userId] || []), rule.id];
+  state.audit[userId] = [...(state.audit[userId] || []), { time:hdCloudTime(), activity:`Remove-InboxRule "${rule.name}" by ${HD_CLOUD_TECH}`, client:via, ip:'' }].slice(-40);
+  hdCloudRecord('mailbox-rule-deleted', `Deleted the inbox rule "${rule.name}" in ${hdCloudName(userId)}'s mailbox`, { user:userId, rule:rule.id, source:rule.id });
+  return true;
+}
+function hdMailDeleteRule(userId, ruleId) {
+  if (hdProveLocked()) return 'locked';
+  const cloud = hdMailCloud(); const rule = cloud && hdMailRules(userId, cloud).find(item => item.id === ruleId);
+  if (!rule) return '';
+  hdMailRemoveRule(userId, rule, 'Exchange admin center');
+  hdCloudToast(`Rule "${rule.name}" deleted.`);
+  hdCloudFinish();
+  return '';
+}
+// Get-InboxRule and Remove-InboxRule; null for anything else, and in any shift without a mail block.
+function hdMailCommand(command, normalized) {
+  if (!/^(get|remove)-inboxrule\b/.test(normalized)) return null;
+  const cloud = hdMailCloud(); if (!cloud) return null;
+  const verb = /^get-/.test(normalized) ? 'Get-InboxRule' : 'Remove-InboxRule';
+  const typed = hdParam(command, 'mailbox') || (/^[a-z-]+\s+("[^"]*"|'[^']*'|[^\s-]\S*)/i.exec(command.trim()) || [])[1] || '';
+  const userId = hdMailMailboxId(cloud, typed);
+  if (!userId) return `${verb} : The operation couldn't be performed because object '${typed.replace(/^["']|["']$/g, '') || '(none)'}' couldn't be found.`;
+  const rules = hdMailRules(userId, cloud);
+  if (verb === 'Get-InboxRule') {
+    hdServerSeen(`mail-rules:${userId}`, `Get-InboxRule · ${hdCloudName(userId)}`);
+    hdLastCommandResult = `${rules.length} inbox rule(s) for ${hdCloudName(userId)}`;
+    if (!rules.length) return '(No inbox rules.)';
+    return ['Name                 Enabled Priority Description', ...rules.map((rule, index) => `${String(rule.name || '').padEnd(20)} True    ${String(index + 1).padEnd(8)} If ${rule.condition || ''}: ${rule.action || ''}`)].join('\n');
+  }
+  if (hdProveLocked()) return '';
+  const identity = (hdParam(command, 'identity') || '').toLowerCase();
+  const rule = rules.find(item => String(item.id).toLowerCase() === identity || String(item.name || '').toLowerCase() === identity);
+  if (!rule) return `Remove-InboxRule : The operation couldn't be performed because object '${hdParam(command, 'identity') || '(none)'}' couldn't be found.`;
+  hdMailRemoveRule(userId, rule, 'PowerShell');
+  hdLastCommandResult = `deleted inbox rule ${rule.name}`;
+  return '';
+}
+window.hdMailOpen=hdMailOpen; window.hdMailPreviewLink=hdMailPreviewLink; window.hdMailReport=hdMailReport; window.hdMailTab=hdMailTab; window.hdMailBoxTab=hdMailBoxTab;
+window.hdMailOpenMailbox=hdMailOpenMailbox; window.hdMailTraceSearch=hdMailTraceSearch; window.hdMailDeleteRule=hdMailDeleteRule;
+
 /* The phone screen. */
 const HD_PHONE_APPS = [['home', 'Home'], ['wifi', 'Settings › Wi-Fi'], ['bluetooth', 'Settings › Bluetooth'], ['notifications', 'Settings › Notifications'], ['update', 'Settings › General › Software update'], ['company-portal', 'Company Portal'], ['outlook', 'Outlook'], ['teams', 'Teams'], ['onedrive', 'OneDrive'], ['authenticator', 'Authenticator']];
 function hdPhoneOpen(name, app) {
@@ -10856,6 +11136,10 @@ function hdConsoleCloudCard(ticket) {
   if (cloud.sections.has('m365')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="m365" onclick="navigate('#/helpdesk/m365-admin')">Microsoft 365 admin center</button>`);
   if (cloud.sections.has('entra')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="entra" onclick="navigate('#/helpdesk/entra-admin')">Entra admin center</button>`);
   if (cloud.sections.has('intune')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="intune" onclick="navigate('#/helpdesk/intune')">Intune admin center</button>`);
+  if (cloud.sections.has('mail')) {
+    buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="exchange" onclick="navigate('#/helpdesk/exchange-admin')">Exchange admin center</button>`);
+    cloud.mail.open.filter(id => cloud.mail.messages[id]).forEach(id => buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="mail:${hdEsc(id)}" onclick="hdMailOpen('${hdJsArg(id)}')">Open message: ${hdEsc(cloud.mail.messages[id].subject || id)}</button>`));
+  }
   Object.entries(cloud.phones).forEach(([name, phone]) => buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="phone:${hdEsc(name)}" onclick="hdPhoneOpen('${hdJsArg(name)}','home')">Phone: ${hdEsc(phone.label || name)}</button>`));
   if (!buttons.length) return '';
   return `<div class="card" data-hd-cloud-card><div class="card-header" ${HD_PROVE ? HD_PROVE_HEADER : HD_CONSOLE_HEADER}><strong>Admin centers and devices</strong></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:8px">${buttons.join('')}</div></div></div>`;
