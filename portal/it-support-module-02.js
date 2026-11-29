@@ -7,8 +7,12 @@
  *   - Lesson 4.2: what to know before you build (network modes, snapshots,
  *     servers), "Your first commands" with the commands table, and the
  *     Lesson 4.2 check (not graded; it saves only that it was completed).
- *   - Lesson 4.3: Reading 2 (docks, monitors, peripherals, battery safety).
- *   - Lesson 4.4: Reading 3 (printers, in the right order). The A+ check
+ *   - Lesson 4.3: Reading 2 (docks, monitors, peripherals, battery safety),
+ *     Reading 2b (the parts inside a computer, with the 5.4 symptom table;
+ *     its "Mark as done" key is its-02-reading-2b) and the Hardware check
+ *     (eight questions, complete at 6 of 8; saved with the other checks).
+ *   - Lesson 4.4: Reading 3 (printers, in the right order, with a printer
+ *     care section; it gets no key of its own). The A+ check
  *     (seven questions, all four lessons) is filed with this lesson.
  *   - The labs' state and cards, drawn further down this file.
  *
@@ -25,7 +29,7 @@ const ITS02_SOURCES = [
   { title: 'CompTIA A+ Certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'A public reference for the certification this course’s content lines up with. No certification exam is required to finish the program.' },
 ];
 
-const ITS02_OBJECTIVE = 'By Friday you can explain what virtualization and the cloud are, why companies use them and what resources a virtual machine needs. You can support users on virtual desktops and cloud apps. You can triage docks, monitors, webcams, headsets and Bluetooth devices, handle battery hazards safely, and add a network printer, clear a stuck queue and fix offline printers in the right order.';
+const ITS02_OBJECTIVE = 'By Friday you can explain what virtualization and the cloud are, why companies use them and what resources a virtual machine needs. You can support users on virtual desktops and cloud apps. You can triage docks, monitors, webcams, headsets and Bluetooth devices, handle battery hazards safely, and add a network printer, clear a stuck queue and fix offline printers in the right order. A+ Core 1 (220-1201): 1.1, 1.2, 3.1, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.1, 4.2, 5.4, 5.6';
 
 const ITS02_LESSONS = [
   {
@@ -133,6 +137,7 @@ const ITS02_LESSONS = [
       'Work out why everything on a dock is dead, starting where the power comes in',
       'Check a webcam, headset or Bluetooth device in the right order',
       'Handle a swollen battery safely',
+      'Name the parts inside a computer and say what a laptop or phone symptom points to',
     ],
     blocks: [
       { h: 'Reading 2 · Docks, monitors, peripherals and battery safety' },
@@ -163,7 +168,31 @@ const ITS02_LESSONS = [
       { h5: 'Battery safety' },
       { p: 'A **swollen battery** is a fire risk. Signs: a lifted trackpad, gaps in the case, heat. The user saves their work, unplugs, shuts down, and puts the device on a hard surface. The battery is then replaced. It is never charged or pressed on.' },
       { p: '**ESD:** static can kill parts, so anyone opening a device wears a wrist strap. Desk-side work like this is Tier 2, or follows a KB article.' },
+      { h: 'Reading 2b · Inside the computer: parts a Tier 1 technician names and checks' },
+      { p: 'You won’t open many cases at Northstar: work inside a computer goes to Desktop Support. But you’ll name parts on every hardware ticket, read their specs in the asset record, and tell a user what’s happening. This reading gives you the words.' },
+      { p: '**The board and the brain.** The **motherboard** connects everything. Desktops use sizes called **ATX**, **micro-ATX** and **mini-ITX**; a part made for one size may not fit another. The **CPU** sits in a **socket** that matches its family. **Expansion cards** (an extra network card, a graphics card, a capture card) go into **PCIe** slots. The **BIOS/UEFI** firmware starts the computer and holds settings such as the boot order, **Secure Boot** and the **TPM** (a chip that stores encryption keys, such as BitLocker’s). A small **CMOS battery** keeps the clock when the PC is unplugged.' },
+      { p: '**Memory.** **RAM** holds what’s open right now. Desktops use full-size **DIMMs**; laptops use small **SODIMMs**. Each generation (**DDR4**, **DDR5**) has its own notch, so they don’t mix. **ECC** memory catches and corrects small errors and is common in servers. Matching modules in pairs lets the board use **dual channel**, which is faster. When RAM runs out, Windows uses the disk as **virtual memory**, which is much slower.' },
+      { p: '**Storage.** A **hard drive (HDD)** spins (5,400 to 15,000 rpm) and is cheap per gigabyte. An **SSD** has no moving parts: a **SATA** SSD is fast; an **NVMe** SSD in an **M.2** slot is several times faster. Drives come in **2.5-inch** (laptop size) and **3.5-inch** (desktop size). **RAID** spreads data over several disks: **RAID 0** is fast with no protection; **RAID 1** mirrors two disks; **RAID 5** survives one failed disk (three or more disks); **RAID 6** survives two; **RAID 10** is mirrored pairs, fast and protected. A “degraded” array is running without its protection, so you escalate at once. Removable storage (flash drives, SD cards, optical discs) carries files; it isn’t for running Windows. Drive *problems* are Module 5’s: here you name the parts.' },
+      { p: '**Power.** The **power supply (PSU)** turns wall power into what the parts need. Its **wattage** must cover every part, and it needs the right **connectors** (the 24-pin board connector, CPU power, PCIe power for graphics cards, SATA power for drives). Servers often have **redundant** supplies, so one can fail without stopping the server. Some supplies switch between 110 and 220 volts; most switch automatically.' },
+      { p: '**Displays.** **LCD** panels need a backlight: **IPS** has the best colour and viewing angles, **TN** is fast and cheap, **VA** has deep blacks. **OLED** pixels make their own light. **Mini-LED** is an LCD with many small backlight zones. What matters on a spec sheet: **resolution** (1920 × 1080 and up), **refresh rate** (60 Hz and up; higher is smoother), **brightness** (nits) and **colour gamut**. A touch screen has a **digitizer** layer over the panel. In a laptop, a failed **backlight** leaves a picture you can just see with a torch.' },
+      { p: '**Laptops and phones: parts and replacement.** Business laptops let Desktop Support replace the **battery**, **keyboard**, **RAM**, the **SSD** and the **wireless card**. Many have a **fingerprint reader** or face camera for **biometric** sign-in, **NFC** for tapping a badge or phone, and a **webcam privacy shutter**. Before any replacement: power off, unplug, disconnect the internal battery, use **ESD** protection (a wrist strap or mat), and follow the maker’s guide.' },
+      { p: '**When a laptop or phone misbehaves (5.4):**' },
+      { table: {
+        caption: 'When a laptop or phone misbehaves',
+        head: ['Symptom', 'Likely cause', 'Tier 1 first action'],
+        rows: [
+          ['Battery drains by midday, device warm', 'An app using power in the background, or battery wear', 'Check battery use by app; update, restrict or remove that app; check battery health'],
+          ['Case bulging, device hot', 'Swollen battery', '**Power off, don’t charge**, keep it away from people; escalate (Reading 2)'],
+          ['Won’t charge', 'Charger, cable, damaged port', 'Known-good charger and cable; look at the port; escalate a damaged port'],
+          ['Taps land in the wrong place or by themselves', 'Damaged digitizer', 'Escalate for repair; a picture that looks fine doesn’t rule it out'],
+          ['Cracked screen', 'Physical damage', 'Escalate; back up first if the device still works'],
+          ['Got wet', 'Liquid damage', 'Power off, don’t charge; escalate'],
+          ['Poor or no connectivity', 'Airplane mode, Wi-Fi or Bluetooth off, out of range', 'Check the settings first (Module 08 for phones)'],
+        ],
+      } },
     ],
+    // Drawn after the last reading, so "Mark as done" stays at the end of Reading 2b.
+    after: [{ check: 'hardware' }],
     comingUp: 'Fix a dock and a camera problem in Lab 4.3, then work four more tickets in Lab 4.4.',
   },
   {
@@ -173,6 +202,7 @@ const ITS02_LESSONS = [
       'Tell a shared printer from one installed by address, and what a driver does',
       'Fix a printing problem in the right order',
       'Know which print problems are a part or a supply, not a setting',
+      'Say how each kind of printer is kept working',
     ],
     blocks: [
       { h: 'Reading 3 · Printers: deploy, queue, offline, in the right order' },
@@ -193,6 +223,14 @@ const ITS02_LESSONS = [
       ] },
       { diagram: 'print' },
       { p: 'Done backwards, the same broken job is sent again.' },
+      { h5: 'Keeping printers working' },
+      { p: 'Printers need care, not just fixes. Tier 1 replaces **consumables** when a KB says so (toner, ink, paper, ribbons); Desktop Support fits **maintenance kits** and inner parts.' },
+      { ul: [
+        '**Laser printers** make a page in seven steps: **processing**, **charging**, **exposing**, **developing**, **transferring**, **fusing** and **cleaning**. Toner sits on the page as powder until the hot **fuser** melts it on, so smudged pages that rub off point at the fuser. A **maintenance kit** (fuser, rollers) is replaced at the page count the printer shows, and after it the printer is **calibrated**.',
+        '**Inkjet printers:** replace cartridges; run the **print-head cleaning** and nozzle check when lines are missing; calibrate after a new head; clear jams gently.',
+        '**Thermal printers** (labels and receipts): replace the heat-sensitive paper the right way up; clean the heating element with the cleaning pen; remove dust and label glue; keep the paper away from heat.',
+        '**Impact printers** (multi-part forms): replace the ribbon; the print head wears; use the right multi-part paper.',
+      ] },
       { h5: 'Print quality' },
       { p: 'Smears, streaks, faded or blank pages are usually a supply or a part. The printer’s **supplies page** shows what’s low. Hardware repairs go to the print vendor.' },
     ],
@@ -247,6 +285,47 @@ const ITS02_CHECKS = {
         choices: ['The host’s free disk space', 'Their network mode', 'The name of each snapshot', 'The install image each VM was built from'], answer: 1,
         why: 'The network mode decides who a VM can reach. Two VMs set to modes that don’t connect them can’t talk, however well each one runs.',
         ifWrong: ['Free disk space affects whether a VM can start or grow. It doesn’t decide who a running VM can reach.', null, 'A snapshot’s name is only a label. It has no effect on the network.', 'The install image only matters while the VM is being built. It doesn’t decide who the VM can reach afterwards.'] },
+    ],
+  },
+  // Lesson 4.3, after Reading 2b. Eight questions, one per hardware topic
+  // (A+ Core 1: 1.2, 3.1, 3.3, 3.4, 3.5, 3.6, 3.8, 5.4). Authored answers B D C A
+  // D A C B; the page shuffles the options on every attempt.
+  hardware: {
+    title: 'Hardware check',
+    intro: 'Eight questions on the parts in Reading 2b and the printer care in Reading 3 (Lesson 4.4, so read it first if you haven’t yet). It’s complete when 6 of your first answers are right. You can do it again as often as you like: the answers move each time.',
+    questions: [
+      { q: 'Which laptop feature lets a user sign in with a fingerprint?',
+        choices: ['NFC', 'A biometric reader', 'A webcam privacy shutter', 'A smart card reader'], answer: 1,
+        why: 'Fingerprint and face sign-in are biometrics.',
+        ifWrong: ['NFC is for tapping a badge or phone.', null, 'The shutter covers the camera.', 'A smart card reader reads a chip card.'] },
+      { q: 'Which display setting is how many times per second the picture is redrawn?',
+        choices: ['Resolution', 'Brightness', 'Colour gamut', 'Refresh rate'], answer: 3,
+        why: 'Refresh rate, in hertz, is redraws per second.',
+        ifWrong: ['Resolution is the number of pixels.', 'Brightness is light output, in nits.', 'Gamut is the range of colours.', null] },
+      { q: 'Which memory finds and corrects small errors and is common in servers?',
+        choices: ['SODIMM', 'Non-ECC DDR4', 'ECC RAM', 'Virtual memory'], answer: 2,
+        why: 'ECC is error-correcting memory.',
+        ifWrong: ['SODIMM is a laptop size, not a feature.', 'Non-ECC is ordinary memory.', null, 'Virtual memory is disk space Windows borrows.'] },
+      { q: 'A server with four disks must keep running if one fails and also write quickly. Which RAID level?',
+        choices: ['RAID 10', 'RAID 0', 'A single disk', 'A spanned volume'], answer: 0,
+        why: 'RAID 10 mirrors pairs and stripes across them, fast and protected.',
+        ifWrong: [null, 'RAID 0 is fast but one failure loses everything.', 'A single disk doesn’t survive a failed disk.', 'A spanned volume doesn’t survive a failed disk.'] },
+      { q: 'A desktop needs a second network port. What is installed?',
+        choices: ['A second power supply', 'More RAM', 'A new CMOS battery', 'A network card in a PCIe slot'], answer: 3,
+        why: 'Expansion cards add ports through PCIe slots.',
+        ifWrong: ['A second power supply doesn’t add a network port.', 'More RAM doesn’t add a network port.', 'A new CMOS battery doesn’t add a network port.', null] },
+      { q: 'A new graphics card needs a power cable the power supply doesn’t have. What’s the right fix?',
+        choices: ['A power supply with that connector and enough wattage', 'An adapter from an older connector', 'Run it without the cable', 'Turn the card’s speed down'], answer: 0,
+        why: 'The supply must have the connector and the wattage the card needs.',
+        ifWrong: [null, 'Adapters can overload the cable.', 'The card won’t run safely without its power.', 'Slowing it doesn’t remove its power need.'] },
+      { q: 'An inkjet printer leaves thin missing lines across every page. What first?',
+        choices: ['Replace the fuser', 'Reinstall the driver', 'Run the print-head cleaning and a nozzle check', 'Replace the pickup roller'], answer: 2,
+        why: 'Missing lines on an inkjet are usually blocked nozzles.',
+        ifWrong: ['Inkjets don’t have a fuser.', 'A driver fault garbles pages; it doesn’t leave thin gaps.', null, 'The pickup roller feeds paper; it doesn’t affect ink.'] },
+      { q: 'Since an app update, a user’s phone battery is empty by midday and the phone feels warm. What first?',
+        choices: ['Replace the phone', 'Check battery use by app, then update, restrict or remove the app using it', 'Factory reset the phone', 'Turn off Wi-Fi permanently'], answer: 1,
+        why: 'The update points at one app working in the background; battery use by app shows which.',
+        ifWrong: ['Nothing points at the hardware.', null, 'A reset wipes everything for one app’s problem.', 'Wi-Fi isn’t the cause, and the user needs it.'] },
     ],
   },
   aplus: {
@@ -329,6 +408,7 @@ const ITS02_DEFAULT_STATE = {
   cardSortCompleted: false, cardSortCompletedAt: null,
   buildCheckCompleted: false, buildCheckCompletedAt: null,
   aplusCheckCompleted: false, aplusCheckCompletedAt: null,
+  hardwareCheckCompleted: false, hardwareCheckCompletedAt: null,
 };
 
 let its02State = null;
@@ -759,6 +839,7 @@ function its02LessonCard(lesson) {
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(lesson.blocks, its02Blocks, its02User, 'its-02')}
+      ${lesson.after ? its02Blocks(lesson.after) : ''}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -783,18 +864,26 @@ const ITS02_CHECK_PASS_TENTHS = 7;
 const ITS02_CHECK_RULES = {
   build: { done: 'buildCheckCompleted', at: 'buildCheckCompletedAt', needsPass: false },
   aplus: { done: 'aplusCheckCompleted', at: 'aplusCheckCompletedAt', needsPass: true },
+  // 6 of 8 (70%). reshuffle: "Start again" shows the options in a new order.
+  hardware: { done: 'hardwareCheckCompleted', at: 'hardwareCheckCompletedAt', needsPass: true, reshuffle: true },
 };
 let its02SortPicks = {};
-let its02CheckAnswers = { build: {}, aplus: {} };
-let its02CheckPicks = { build: {}, aplus: {} };
-let its02SaveFailed = { sort: false, build: false, aplus: false };
+let its02CheckAnswers = { build: {}, aplus: {}, hardware: {} };
+let its02CheckPicks = { build: {}, aplus: {}, hardware: {} };
+let its02SaveFailed = { sort: false, build: false, aplus: false, hardware: false };
+// A random seed per reshuffling check, kept in page memory. It changes on every
+// page load and every "Start again", so each attempt shows the options in a new
+// order, and it stays the same while one attempt is on screen.
+const its02NewSeed = () => Math.random().toString(36).slice(2, 10);
+let its02CheckAttempts = { hardware: its02NewSeed() };
 let its02PicksUser = null;
 
 function its02ResetPicks() {
   its02SortPicks = {};
-  its02CheckAnswers = { build: {}, aplus: {} };
-  its02CheckPicks = { build: {}, aplus: {} };
-  its02SaveFailed = { sort: false, build: false, aplus: false };
+  its02CheckAnswers = { build: {}, aplus: {}, hardware: {} };
+  its02CheckPicks = { build: {}, aplus: {}, hardware: {} };
+  its02SaveFailed = { sort: false, build: false, aplus: false, hardware: false };
+  its02CheckAttempts = { hardware: its02NewSeed() };
 }
 
 function its02Day(iso) {
@@ -807,7 +896,10 @@ function its02Day(iso) {
 // same for one student on every redraw and reload.
 function its02ChoiceOrder(key, index) {
   const question = ITS02_CHECKS[key].questions[index];
-  const seed = `${its02User ? LabRuntime.anonymousStudentId(its02User) : ''}|its-02|${key}|${index}`;
+  // A reshuffling check adds its attempt seed, so the options move on every
+  // attempt; the other checks' seeds are unchanged.
+  const attempt = ITS02_CHECK_RULES[key].reshuffle ? (its02CheckAttempts[key] || '') : '';
+  const seed = `${its02User ? LabRuntime.anonymousStudentId(its02User) : ''}|its-02|${key}|${index}${attempt ? `|attempt${attempt}` : ''}`;
   let n = 2166136261;
   for (const ch of seed) n = Math.imul(n ^ ch.charCodeAt(0), 16777619) >>> 0;
   const order = question.choices.map((_, c) => c);
@@ -828,6 +920,10 @@ function its02CheckPassed(key) {
   const questions = ITS02_CHECKS[key].questions;
   const right = questions.filter((question, i) => its02CheckAnswers[key][i] === question.answer).length;
   return right * 10 >= questions.length * ITS02_CHECK_PASS_TENTHS;
+}
+// The fewest right first answers that pass: 5 of 7, 6 of 8.
+function its02CheckNeeded(key) {
+  return Math.ceil((ITS02_CHECKS[key].questions.length * ITS02_CHECK_PASS_TENTHS) / 10);
 }
 function its02CheckCompleted(key) {
   return Boolean(its02State && its02State[ITS02_CHECK_RULES[key].done] === true);
@@ -887,7 +983,7 @@ function its02Check(key) {
     title: check.title,
     anyAnswered: Object.keys(its02CheckAnswers[key]).length > 0,
     saveFailed: its02SaveFailed[key] && its02CheckDone(key) && its02CheckPassed(key),
-    retake: its02CheckDone(key) && !its02CheckPassed(key) ? 'Retake: you need 5 of 7. Press Start again to retake the check.' : '',
+    retake: its02CheckDone(key) && !its02CheckPassed(key) ? `Retake: you need ${its02CheckNeeded(key)} of ${check.questions.length}. Press Start again to retake the check.` : '',
     completed: its02CheckCompleted(key),
     completedAt: its02State && its02State[rule.at],
   });
@@ -1137,7 +1233,7 @@ function its02Rail(user) {
 function its02Learn() {
   return `<section class="its01-section" id="its02-lessons" aria-labelledby="its02-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four lessons</h2></div></div>
-    <p class="its01-instruction">Four lessons hold the three readings: Reading 1 and the cloud models card sort in Lesson 4.1; what to know before you build, your first commands and a short check in Lesson 4.2; Reading 2 in Lesson 4.3; Reading 3 in Lesson 4.4. Open each lesson, then take the A+ check below.</p>
+    <p class="its01-instruction">Four lessons hold the four readings: Reading 1 and the cloud models card sort in Lesson 4.1; what to know before you build, your first commands and a short check in Lesson 4.2; Reading 2, Reading 2b and the Hardware check in Lesson 4.3; Reading 3 in Lesson 4.4. Open each lesson, then take the A+ check below.</p>
     ${its02Lessons()}
   </section>`;
 }
@@ -1295,7 +1391,10 @@ function its02RetrySave(key) {
 
 function its02ResetActivity(key) {
   if (key === 'sort') its02SortPicks = {};
-  else { its02CheckAnswers[key] = {}; its02CheckPicks[key] = {}; }
+  else {
+    its02CheckAnswers[key] = {}; its02CheckPicks[key] = {};
+    if (ITS02_CHECK_RULES[key].reshuffle) its02CheckAttempts[key] = its02NewSeed();
+  }
   its02SaveFailed[key] = false;
   its02RenderActivity(key);
   const selector = key === 'sort' ? '[data-its02-cardsort] [data-its02-sort]' : `[data-its02-check="${key}"] [data-its02-answer]`;

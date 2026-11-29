@@ -389,6 +389,78 @@ async function testCheckSaveThatFails() {
   assert.match(html, /A\+ check complete \(/);
 }
 
+/* ------------------------------------------- hardware coverage (Lessons 4.3, 4.4) */
+
+const HARDWARE_ANSWERS = 'BDCADACB';
+
+function testHardwareCoverage() {
+  const user = hdUser({}, 'm04hw');
+  fresh(user);
+  const html = page().view(user, HD);
+  const l43 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-03"'), html.indexOf('data-its02-lesson="its-02-lesson-04"'));
+  const l44 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-04"'), html.indexOf('</details>', html.indexOf('data-its02-lesson="its-02-lesson-04"')));
+  // Lesson 4.3: Reading 2, Reading 2b (with its table), its Mark as done, then the check.
+  const order = ['<h4>Reading 2 · ', '<h4>Reading 2b · Inside the computer: parts a Tier 1 technician names and checks</h4>', '<caption>When a laptop or phone misbehaves</caption>', 'data-its-reading="its-02-reading-2b"', 'data-its02-check="hardware"'].map((s) => l43.indexOf(s));
+  assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), 'Reading 2, 2b, its table, Mark as done, then the Hardware check');
+  assert.equal((l43.match(/data-its-reading="its-02-reading-2"/g) || []).length, 1, 'Reading 2 keeps its own control');
+  assert.ok(l43.includes(esc('You won’t open many cases at Northstar: work inside a computer goes to Desktop Support.')));
+  assert.ok(l43.includes('<strong>Power off, don’t charge</strong>'), 'the table keeps its bold text');
+  // Lesson 4.4: the printer care section sits in Reading 3, after the fix order, with no key of its own.
+  assert.ok(l44.indexOf('Done backwards') < l44.indexOf('<h5>Keeping printers working</h5>') && l44.indexOf('<h5>Keeping printers working</h5>') < l44.indexOf('data-its-reading="its-02-reading-3"'));
+  assert.equal((l44.match(/data-its-reading="/g) || []).length, 1, 'one control in Lesson 4.4');
+  ['Laser printers', 'Inkjet printers:', 'Thermal printers', 'Impact printers'].forEach((s) => assert.ok(l44.includes(`<strong>${s}</strong>`), s));
+  // The A+ line.
+  assert.ok(html.includes('A+ Core 1 (220-1201): 1.1, 1.2, 3.1, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.1, 4.2, 5.4, 5.6'));
+  // The filed minutes stay as they were (the catalogue test) and the reading keys are stable.
+  assert.deepEqual(copy(run('ITS02_READING_NUMBERS')), [1, 2, '2b', 3]);
+}
+
+function testHardwareCheck() {
+  const check = copy(run('ITS02_CHECKS')).hardware;
+  assert.equal(check.questions.length, 8);
+  assert.equal(check.questions.map((q) => 'ABCD'[q.answer]).join(''), HARDWARE_ANSWERS, 'authored answers B D C A D A C B');
+  check.questions.forEach((q, i) => {
+    assert.equal(q.choices.length, 4, `question ${i + 1}: four choices`);
+    assert.ok(q.why, `question ${i + 1}: a Why line`);
+    assert.equal(q.ifWrong[q.answer], null);
+    q.choices.forEach((_, c) => { if (c !== q.answer) assert.ok(q.ifWrong[c], `question ${i + 1} choice ${c}: an If wrong line`); });
+  });
+  const user = hdUser({}, 'm04hwcheck');
+  fresh(user);
+  page().view(user, HD);
+  const answer = run('its02Answer');
+  const wrong = (q) => (q.answer + 1) % 4;
+  const saved = () => LabRuntime.load(STATE_ID, user, {});
+  // 5 of 8 first answers right (3 wrong, then the right answer): not complete.
+  check.questions.forEach((q, i) => { if (i < 3) answer('hardware', i, wrong(q)); });
+  check.questions.forEach((q, i) => answer('hardware', i, q.answer));
+  assert.notEqual(saved().hardwareCheckCompleted, true, '5 of 8 does not pass');
+  assert.match(page().view(user, HD), /Retake: you need 6 of 8/);
+  // The shuffle moves on "Start again".
+  const shown = () => check.questions.map((_, q) => shownOrder(page().view(user, HD), 'hardware', q).join(''));
+  const first = shown();
+  run('its02ResetActivity')('hardware');
+  assert.notDeepEqual(shown(), first, 'the options move on a new attempt');
+  shown().forEach((order) => assert.deepEqual([...order].sort(), ['0', '1', '2', '3']));
+  assert.deepEqual(shown(), shown(), 'one attempt keeps its order while it is on screen');
+  // A reload (new page memory) is a new attempt: the order moves again.
+  const second = shown();
+  run('its02ResetPicks()');
+  assert.notDeepEqual(shown(), second, 'the options move after a reload');
+  // 6 of 8 (two wrong first answers): complete, saved with a date, no score.
+  check.questions.forEach((q, i) => { if (i < 2) answer('hardware', i, wrong(q)); });
+  check.questions.forEach((q, i) => answer('hardware', i, q.answer));
+  assert.equal(saved().hardwareCheckCompleted, true, '6 of 8 passes');
+  assert.ok(saved().hardwareCheckCompletedAt);
+  assert.deepEqual([saved().score, saved().bestScore], [0, 0]);
+  assert.notEqual(saved().aplusCheckCompleted, true, 'the A+ check is separate');
+  assert.match(page().view(user, HD), /Hardware check complete \(/);
+  assert.equal(inserts().length, 0, 'the check saves no attempt');
+  // A reload (new page memory) keeps the saved completion.
+  run('its02ResetPicks()');
+  assert.match(page().view(user, HD), /Hardware check complete \(/);
+}
+
 /* ------------------------------------------------------ instructor sheets */
 
 function testInstructorSheets() {
@@ -403,7 +475,7 @@ function testInstructorSheets() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCardsAndRail, testCardSort, testChecksAreWellFormed, testChoicesAreShuffledPerStudent, testBuildCheck, testAplusCheck, testSecondStudentStartsFresh, testCheckSaveThatFails, testInstructorSheets];
+  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCardsAndRail, testCardSort, testChecksAreWellFormed, testChoicesAreShuffledPerStudent, testBuildCheck, testAplusCheck, testSecondStudentStartsFresh, testCheckSaveThatFails, testHardwareCoverage, testHardwareCheck, testInstructorSheets];
   for (const test of tests) await test();
   console.log(`hdesk-m04-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
