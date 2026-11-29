@@ -370,6 +370,12 @@ function testRemoteEventLogCredit() {
   own.run("hdRemoteRequest('TEST-LT-52', false)");
   cmd(own, 'Get-WinEvent -ComputerName TEST-LT-52 -LogName System');
   assert.ok(seen(own, 'TEST-LT-52').includes('event-log:system'), 'naming this PC still counts');
+  // A different host that only starts with this PC's name is not this PC.
+  const lookalike = onTicket('HD-9952');
+  lookalike.run("hdRemoteSetTool('remote-support')");
+  lookalike.run("hdRemoteRequest('TEST-LT-52', false)");
+  cmd(lookalike, 'Get-WinEvent -ComputerName TEST-LT-52.other.invalid -LogName System');
+  assert.ok(!seen(lookalike, 'TEST-LT-52').includes('event-log:system'), 'a look-alike host name is another host');
 }
 
 // The console runs as SYSTEM, and writes to the directory are not recognized.

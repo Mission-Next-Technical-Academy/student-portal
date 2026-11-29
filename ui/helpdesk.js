@@ -11423,7 +11423,7 @@ function hdRemoteCommand(command, normalized, computer) {
   // event logs to read.
   if (head === 'get-winevent' && /-logname\s+["']?system["']?(\s|$)/.test(normalized)) {
     const target = hdParam(command, 'computername').toLowerCase();
-    const own = !target || target === '.' || target === 'localhost' || target === name.toLowerCase() || target.startsWith(`${name.toLowerCase()}.`);
+    const own = !target || target === '.' || target === 'localhost' || target === name.toLowerCase() || target === `${name.toLowerCase()}.${String(HD_ORG.domain).toLowerCase()}`;
     if (own && hdWinHas(machine, 'event-logs')) hdWinLogOpened(name, machine, 'system');
     return null;
   }
