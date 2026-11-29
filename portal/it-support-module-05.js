@@ -1106,7 +1106,9 @@ function its05SaveCheckDone(checkId) {
     const footer = document.querySelector(`.its05-shell [data-its05-check-footer="${checkId}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its05RenderCheck(checkId);
-    if (focusInFooter) its05FocusCheckStatus(checkId);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its05FocusCheckStatus(checkId);
   });
 }
 
