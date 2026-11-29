@@ -1254,7 +1254,9 @@ function its02SaveDone(key) {
     const footer = document.querySelector(`.its02-shell [data-its02-footer="${key}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its02RenderActivity(key);
-    if (focusInFooter) its02FocusStatus(key);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its02FocusStatus(key);
   });
 }
 
