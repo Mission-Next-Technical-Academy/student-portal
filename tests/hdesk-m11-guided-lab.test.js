@@ -628,7 +628,9 @@ function testEveryStepText() {
     assert.ok(allow.includes(step.route), `step ${index + 1} route ${step.route} is allowed`);
     assert.ok(views.includes(`VIEWS['${step.route.slice(2)}']`), `step ${index + 1} route ${step.route} exists`);
     assert.match(step.body, /Why: /, `step ${index + 1} why`);
-    assert.match(step.body, /Success looks like/, `step ${index + 1} success`);
+    // Part A keeps its goals and results; Parts B and C (steps 12 to 25) name goals only.
+    if (index < 11) assert.match(step.body, /Success looks like/, `step ${index + 1} success`);
+    else assert.doesNotMatch(step.body, /Success looks like/i, `step ${index + 1} gives no result in its body`);
     assert.equal(typeof step.check, 'function', `step ${index + 1} has a check`);
     const outside = String(step.instruction).replace(/<details>[\s\S]*?<\/details>/g, '');
     for (const line of COMMAND_LINES) assert.ok(!outside.toLowerCase().includes(line.toLowerCase()), `step ${index + 1} shows "${line}" outside Show me the command`);
@@ -672,7 +674,29 @@ function testNoPromisedTimes() {
   for (const time of ['09:06', '09:15', '09:17', '09:01', '10:12', '10:50', '11:20']) assert.ok(!all.includes(time), `the coach does not name ${time}`);
   // The times it names: the data's own, or the ones the clock reaches.
   assert.match(coach.steps[22].instruction, /by 10:40/);
-  assert.match(coach.steps[23].body, /11:10/);
+  assert.doesNotMatch(coach.steps[23].body, /11:10/, 'the later update time is not given away');
+  // Time moves only when the student presses Advance 30 minutes: C8 and C9 name the control.
+  assert.match(coach.steps[23].instruction, /Advance 30 minutes/);
+  assert.doesNotMatch(coach.steps[23].instruction, /Time has moved on/);
+  assert.match(coach.steps[24].instruction, /Advance 30 minutes/);
+  assert.match(coach.steps[24].instruction, /Resolve parent/);
+  assert.match(coach.steps[24].instruction, /Raise problem/);
+  assert.doesNotMatch(coach.steps[24].instruction, /Time has moved on/);
+}
+
+// Parts B and C name goals only: no step body holds a result, a model work note or a model reply.
+function testPartsBAndCGiveNoAnswers() {
+  const coach = startLab().coach();
+  const models = [NOTE_B, NOTE_C, COMMENT_B, UPDATE_1, UPDATE_2];
+  for (let index = 11; index < LAST; index += 1) {
+    const step = coach.steps[index];
+    const body = text(step.body);
+    assert.doesNotMatch(body, /Success looks like|A model (note|reply)|Reported:|Tried:|Result:|Next action:/i, `step ${index + 1} body gives no result or model text`);
+    models.forEach((model) => assert.ok(!body.includes(model.slice(0, 60)), `step ${index + 1} body does not hold a model text`));
+  }
+  // B2 gives the goal, not the KB-0099 method.
+  assert.doesNotMatch(coach.steps[12].instruction, /employee ID|manager/i, 'B2 does not spell out the method');
+  assert.doesNotMatch(coach.steps[12].body, /employee ID|manager|Omar Haddad/i);
 }
 
 // The coach's triage strings are the data's categories, so step 1 of each part passes.
@@ -742,8 +766,36 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m11-guided-lab\.test\.js/);
 }
 
+// HD-2232's feedback checks the major-incident work: an empty ticket names each missing step,
+// and each step is met only by its own action.
+function testMajorIncidentFeedback() {
+  const empty = startLab();
+  const areas = (tab) => tab.feedback(P).areas;
+  const emptyText = (name) => areas(empty).find((a) => a.area === name).text;
+  assert.match(emptyText('Action'), /Press Propose major incident on the parent/);
+  assert.match(emptyText('Action'), /Press Call the Service Desk lead/);
+  assert.match(emptyText('Action'), /press Raise problem/i);
+  assert.match(emptyText('Investigation'), /Open Monitoring on the parent ticket/);
+  assert.equal(areas(empty).find((a) => a.area === 'Action').ok, false);
+  const tab = startLab();
+  tab.open(P);
+  const rule = (key) => tab.run(`hdConsoleRule(hdTicketById('${P}'), { major: '${key}' })`);
+  ['proposed', 'lead', 'problem', 'monitoring'].forEach((key) => assert.equal(rule(key), false, `${key} is not met on a fresh ticket`));
+  tab.run(`hdMajorPropose('${P}')`);
+  assert.equal(rule('proposed'), true);
+  assert.equal(rule('lead'), false, 'proposing is not calling the lead');
+  tab.run(`hdMajorCallLead('${P}')`);
+  assert.equal(rule('lead'), true);
+  tab.run(`hdMajorOpenMonitoring('${P}')`);
+  assert.equal(rule('monitoring'), true);
+  assert.equal(rule('problem'), false, 'no problem raised yet');
+  const action = areas(tab).find((a) => a.area === 'Action').text;
+  assert.doesNotMatch(action, /Propose major incident|Call the Service Desk lead/);
+  assert.match(action, /Raise problem/);
+}
+
 const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testTier1ChangesNothing, testNotesAndReplies,
-  testGroupName, testEndpointList, testEveryStepText, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
+  testGroupName, testEndpointList, testEveryStepText, testPartsBAndCGiveNoAnswers, testMajorIncidentFeedback, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

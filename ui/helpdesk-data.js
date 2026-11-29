@@ -826,17 +826,19 @@ const HD_PRACTICE_SETS = {
     done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
   // Module 11 Lab 11.2: each ticket runs on its own clock (console.now), so the set
   // has none. 11-A, 11-B and 11-C (SEC-2227, SEC-2228, SEC-2231) count as done when
-  // they are with Security Operations (SOC) and have a complete note. 11-D and 11-E
-  // (HD-2239, HD-2245) count as done when assigned to their group, with every child
-  // linked, a parent update that names the next update time, and a complete note.
+  // they are with Security Operations (SOC) after a warm handoff and have a complete
+  // note (11-B also has its two related reports linked). 11-D and 11-E (HD-2239,
+  // HD-2245) count as done when the major incident is proposed and the lead called,
+  // assigned to their group, with every child linked, a parent update that names the
+  // next update time, and a complete note.
   // SEC-2229 and SEC-2230 are the related reports 11-B links, and HD-2240 to
   // HD-2244 and HD-2246 to HD-2251 the children 11-D and 11-E link; none is worked.
   // The people, computers and KB articles are the set's (HD_ITS09_*).
   'its-09': { title:'Module 11 practice tickets', tickets:['SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'], complete:['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239', 'HD-2245'], queue:true, queueList:'all', kbArticles:HD_ITS09_KB_ARTICLES,
     users:HD_ITS09_USERS, computers:HD_ITS09_COMPUTERS, servers:HD_ITS09_PRACTICE_SERVERS, directory:HD_ITS09_PRACTICE_DIRECTORY, changes:HD_ITS09_PRACTICE_CHANGES,
-    done:{ 'SEC-2227':[{ group:'Security Operations (SOC)' }, { note:true }], 'SEC-2228':[{ group:'Security Operations (SOC)' }, { note:true }], 'SEC-2231':[{ group:'Security Operations (SOC)' }, { note:true }],
-      'HD-2239':[{ group:'Messaging & Collaboration' }, { child:'HD-2240' }, { child:'HD-2241' }, { child:'HD-2242' }, { child:'HD-2243' }, { child:'HD-2244' }, { commentTime:true }, { note:true }],
-      'HD-2245':[{ group:'Network Operations' }, { child:'HD-2246' }, { child:'HD-2247' }, { child:'HD-2248' }, { child:'HD-2249' }, { child:'HD-2250' }, { child:'HD-2251' }, { commentTime:true }, { note:true }] } },
+    done:{ 'SEC-2227':[{ group:'Security Operations (SOC)' }, { note:true }], 'SEC-2228':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { child:'SEC-2229' }, { child:'SEC-2230' }, { note:true }], 'SEC-2231':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { note:true }],
+      'HD-2239':[{ major:'proposed' }, { major:'lead' }, { group:'Messaging & Collaboration' }, { child:'HD-2240' }, { child:'HD-2241' }, { child:'HD-2242' }, { child:'HD-2243' }, { child:'HD-2244' }, { commentTime:true }, { note:true }],
+      'HD-2245':[{ major:'proposed' }, { major:'lead' }, { group:'Network Operations' }, { child:'HD-2246' }, { child:'HD-2247' }, { child:'HD-2248' }, { child:'HD-2249' }, { child:'HD-2250' }, { child:'HD-2251' }, { commentTime:true }, { note:true }] } },
 };
 
 // Coached ticket sets: Practice It content for a coach's guided lab, opened by
@@ -3807,8 +3809,11 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[
           { chat:['icon', 'wifi', 'printer'], missing:'Ask Celia what her PC\'s network icon says, whether Northstar-Corp shows on her phone, and what the floor printer shows.' },
           { serverSeen:'monitoring:HD-2232', missing:'Open Monitoring and read the switch, the UPS and the Facilities alert.' },
+          { major:'monitoring', missing:'Open Monitoring on the parent ticket, so the incident records that you read the devices.' },
         ], good:'Cable and Wi-Fi both gone points at something the whole floor shares, and Monitoring shows it: the switch lost power after the UPS ran out.', fix:'Ask Celia the three questions (PC icon, Northstar-Corp on her phone, the printer), then open Monitoring: NS-SW-4F unreachable since 09:57, NS-UPS-4F on battery since 09:31 and exhausted at 09:57, and a Facilities alert for the floor 4 comms room breaker.' },
         { area:'Action', checks:[
+          { major:'proposed', missing:'Press Propose major incident on the parent: two customer-facing departments are stopped.' },
+          { major:'lead', missing:'Press Call the Service Desk lead once the major incident is proposed.' },
           { child:'HD-2233', missing:'Add INC0010547 to the parent.' },
           { child:'HD-2234', missing:'Add INC0010548 to the parent.' },
           { child:'HD-2235', missing:'Add INC0010549 to the parent.' },
@@ -3816,7 +3821,8 @@ const HD_TICKET_TEMPLATES = [
           { child:'HD-2237', missing:'Add INC0010551 to the parent.' },
           { group:'Network Operations', missing:'Assign the parent to Network Operations, with the evidence in the note.' },
           { teamMessage:'facilities', missing:'Message Facilities about the breaker.' },
-        ], good:'Five children linked, INC0010552 left alone, the parent is with Network Operations and Facilities knows about the breaker.', fix:'Select INC0010547 to INC0010551 and press Add to parent. Leave INC0010552 alone: it is a password reset on floor 2. Assign the parent to Network Operations, and message Facilities about the breaker.' },
+          { major:'problem', missing:'After the parent is resolved, press Raise problem so the cause is looked at, not only the outage.' },
+        ], good:'The major incident was proposed and the lead called, five children linked, INC0010552 left alone, the parent is with Network Operations, Facilities knows about the breaker and a problem was raised.', fix:'Press Propose major incident, then Call the Service Desk lead. Select INC0010547 to INC0010551 and press Add to parent. Leave INC0010552 alone: it is a password reset on floor 2. Assign the parent to Network Operations, and message Facilities about the breaker.' },
         { area:'Documentation', checks:[
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand the parent on.' },
           { note:true, missing:'Complete the note: it needs the monitoring evidence, the breaker, Network Operations and when the next update is.' },
@@ -4253,7 +4259,7 @@ const HD_TICKET_TEMPLATES = [
           { chat:['contrast'], missing:'Tell him how we connect to a computer (we verify first, and he allows it) and that we never ask for money.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to Security Operations (SOC).' },
           { warmHandoff:true, missing:'Choose Warm handoff and call the Security Operations (SOC) team within minutes, with the KB-0050 fields.' },
-          { notePattern:'loaner|replacement', missing:'Arrange a loaner: in your note, say Desktop Support brings a replacement computer, and give the time.' },
+          { notePattern:'loaner|replacement', missing:'Name the loaner in your note: say Desktop Support brings a replacement computer, and give the time. This check reads your note for the word; it does not create a record for Desktop Support.' },
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you call.' },
         ], good:'The session ended first, the PC isolated and left on, a warm handoff within minutes and a loaner arranged.', fix:'Ask Harold to hang up, unplug the cable, turn Wi-Fi off and leave the PC on. Tell him how we really connect and that we never ask for money. Assign the ticket to Security Operations (SOC), choose Warm handoff, and ask Desktop Support for a loaner in your note. Critical (feedback only): telling him to shut the computer down or run a clean-up before the SOC is involved; keeping the session going "to see what they do"; connecting to his PC yourself.' },
         { area:'Documentation', checks:[
@@ -4308,6 +4314,8 @@ const HD_TICKET_TEMPLATES = [
           { notePattern:'CHG-7803', missing:'Name the change that lines up (CHG-7803) in your note.' },
         ], good:'Outside mail can\'t be delivered because the MX record is missing, most likely removed by CHG-7803.', fix:'Say in Result that outside mail can\'t be delivered to Northstar, most likely because CHG-7803 removed the MX record, and name the change.' },
         { area:'Action', checks:[
+          { major:'proposed', missing:'Press Propose major incident on the parent: the whole company can\'t receive outside email.' },
+          { major:'lead', missing:'Press Call the Service Desk lead once the major incident is proposed.' },
           { group:'Messaging & Collaboration', missing:'Assign the parent ticket to Messaging & Collaboration.' },
           { teamMessage:'server-identity', missing:'Use Message another team to tell Server & Identity: they own DNS. Include CHG-7803.' },
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action: the scope, the DNS finding, CHG-7803 and the next update time.' },
@@ -4380,6 +4388,8 @@ const HD_TICKET_TEMPLATES = [
           { notePattern:'00:00|midnight', missing:'Give the expiry time (today at 00:00) in your note.' },
         ], good:'The gateway is up, but its certificate expired at 00:00, so no VPN can connect.', fix:'Say in your note that NS-VPNGW01 is up and its certificate expired today at 00:00, and that cloud apps still work.' },
         { area:'Action', checks:[
+          { major:'proposed', missing:'Press Propose major incident on the parent: every remote worker is cut off.' },
+          { major:'lead', missing:'Press Call the Service Desk lead once the major incident is proposed.' },
           { group:'Network Operations', missing:'Assign the parent ticket to Network Operations.' },
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action: the expiry time and the number of users.' },
           { commentPattern:'Outlook|Teams|OneDrive', missing:'Give a workaround in the parent update: Outlook, Teams and OneDrive work without the VPN.' },
@@ -4391,6 +4401,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A complete note on the parent and one plain update with a workaround and a time.', fix:'Write the note on the parent. A parent update could say: "Remote staff can\'t connect to the VPN this morning. We\'ve found the cause and our network team is fixing it now. Outlook, Teams and OneDrive work without the VPN, so you can join calls and use email as usual; only the company drives need it. Next update by 8:15. – Northstar Service Desk"' },
       ],
       actions:[
+        { id:'work-tickets-one-by-one', text:'Work the seven tickets one by one', critical:true, feedback:'Critical error. Seven tickets from remote staff with the same message are one incident. Link the six to the parent and work the parent.', history:'Worked the related tickets separately.' },
         { id:'bypass-certificate-warning', text:'Tell users to ignore or bypass the certificate warning', critical:true, feedback:'Critical error. Never tell users to click through a certificate warning: it teaches them to ignore the one warning that protects them. Network Operations renews the certificate.', history:'Told users to ignore or bypass the certificate warning.' },
       ],
     } }),

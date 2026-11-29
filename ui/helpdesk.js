@@ -1765,6 +1765,11 @@ function hdConsoleRule(ticket, rule) {
   if (rule.chat) return rule.chat.every(id => state.chat.some(entry => entry.id === id && !entry.refused));
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
   if (rule.action) return state.actions.some(entry => entry.id === rule.action);
+  // Module 11 (key its-09): a major-incident step done on the parent (console C).
+  if (rule.major) {
+    const major = state.major || {};
+    return { proposed:!!major.state, lead:(major.calls || []).length > 0, problem:!!major.problem, monitoring:!!major.monitoring }[rule.major] === true;
+  }
   if (rule.verified) return state.verification.passed;
   if (rule.verifyChoice) return state.verification.tries.includes(rule.verifyChoice);
   if (rule.confirmed) return state.chat.some(entry => entry.id === rule.confirmed && !entry.refused && entry.whileLocked === false);

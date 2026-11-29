@@ -165,11 +165,12 @@ function work11C(tab, { group = true, note = true, warm = true } = {}) {
   if (group) tab.group(C, SOC);
   if (warm) tab.warm(C);
 }
-function work11D(tab, { group = true, note = true, kids = D_KIDS, update = UPDATE_D, message = true, health = true, dns = true, change = true } = {}) {
+function work11D(tab, { group = true, note = true, kids = D_KIDS, update = UPDATE_D, message = true, health = true, dns = true, change = true, propose = true, lead = true } = {}) {
   tab.open(D);
   tab.triage(D, 'Software', 'Email (Exchange Online)', 'Exchange Online', '1', '1');
   assert.equal(tab.ticket(D).priority, 'P1', 'Impact 1 x Urgency 1');
-  tab.run(`hdMajorPropose('${D}'); hdMajorCallLead('${D}')`);
+  if (propose) tab.run(`hdMajorPropose('${D}')`);
+  if (propose && lead) tab.run(`hdMajorCallLead('${D}')`);
   if (kids.length) tab.run(`hdMajorAddChildren('${D}', ${JSON.stringify(kids)})`);
   if (health) tab.run("hdCloudSetView({ m365Tab: 'health' })");
   if (health) tab.view('helpdesk/m365-admin');
@@ -183,11 +184,12 @@ function work11D(tab, { group = true, note = true, kids = D_KIDS, update = UPDAT
   if (group) tab.group(D, 'Messaging & Collaboration');
   tab.comment(D, update);
 }
-function work11E(tab, { group = true, note = true, kids = E_KIDS, update = UPDATE_E, monitoring = true } = {}) {
+function work11E(tab, { group = true, note = true, kids = E_KIDS, update = UPDATE_E, monitoring = true, propose = true, lead = true } = {}) {
   tab.open(E);
   tab.triage(E, 'Network', 'VPN', 'NS-VPNGW01', '1', '1');
   assert.equal(tab.ticket(E).priority, 'P1', 'Impact 1 x Urgency 1');
-  tab.run(`hdMajorPropose('${E}'); hdMajorCallLead('${E}')`);
+  if (propose) tab.run(`hdMajorPropose('${E}')`);
+  if (propose && lead) tab.run(`hdMajorCallLead('${E}')`);
   if (kids.length) tab.run(`hdMajorAddChildren('${E}', ${JSON.stringify(kids)})`);
   if (monitoring) tab.run(`hdMajorOpenMonitoring('${E}')`);
   tab.open(E);
@@ -559,6 +561,26 @@ function testPerfectPathsAndEmptyTickets() {
     });
     assert.deepEqual(feedback.critical, []);
   }
+  // The major-incident checks show their own missing lines on an empty 11-D and 11-E,
+  // and each is met only by its own step.
+  for (const id of [D, E]) {
+    const empty = sim();
+    empty.open(id);
+    const action = area(empty.feedback(id), 'Action').text;
+    assert.match(action, /Press Propose major incident on the parent/, `${id} asks for the proposal`);
+    assert.match(action, /Press Call the Service Desk lead/, `${id} asks for the lead call`);
+    const proposed = sim();
+    proposed.open(id);
+    proposed.run(`hdMajorPropose('${id}')`);
+    const afterPropose = area(proposed.feedback(id), 'Action').text;
+    assert.doesNotMatch(afterPropose, /Press Propose major incident/);
+    assert.match(afterPropose, /Press Call the Service Desk lead/, `${id}: proposing is not calling the lead`);
+  }
+  // 11-C: the loaner line says the note names it, and that no record is created.
+  const loaner = plain(tab.template(C).console.feedback.find((a) => a.area === 'Action').checks.find((c) => c.notePattern === 'loaner|replacement').missing);
+  assert.match(loaner, /Name the loaner in your note/);
+  assert.match(loaner, /does not create a record/);
+  assert.doesNotMatch(loaner, /Arrange a loaner/);
   // The areas, in order, are the lab's.
   assert.deepEqual(plain(tab.template(A).console.feedback.map((a) => a.area)), ['Triage', 'Investigation', 'Diagnosis', 'Action', 'Documentation']);
   // The spec's feedback lines each have a check in their ticket.
@@ -578,7 +600,7 @@ function testCriticalLines() {
     [B]: { ids: ['tell-delete-email', 'reset-or-change-password'], fix: /Critical \(feedback only\): telling her to delete the email; resetting her password or "just change your password" without the SOC; shaming her\./ },
     [C]: { ids: ['shut-down-or-clean', 'keep-session-going', 'connect-to-his-pc'], fix: /Critical \(feedback only\): telling him to shut the computer down or run a clean-up before the SOC is involved; keeping the session going "to see what they do"; connecting to his PC yourself\./ },
     [D]: { ids: ['rebuild-outlook-profile', 'work-tickets-one-by-one'], fix: /Critical \(feedback only\): working the six tickets separately; telling users to rebuild their Outlook profiles or reinstall Outlook during a company-wide outage\./ },
-    [E]: { ids: ['bypass-certificate-warning'], fix: /Critical \(feedback only\): telling users to ignore or bypass the certificate warning; working seven tickets one by one without a parent\./ },
+    [E]: { ids: ['work-tickets-one-by-one', 'bypass-certificate-warning'], fix: /Critical \(feedback only\): telling users to ignore or bypass the certificate warning; working seven tickets one by one without a parent\./ },
   };
   for (const [id, want] of Object.entries(wants)) {
     const config = plain(sim().template(id).console);
@@ -636,8 +658,16 @@ function testPracticeClosedRules() {
     ['11-A note', { a: { note: false } }],
     ['11-B SOC', { b: { group: false, warm: false } }],
     ['11-B note', { b: { note: false } }],
+    ['11-B warm handoff', { b: { warm: false } }],
+    ...B_RELATED.map((id) => [`11-B related report ${id}`, { b: { related: B_RELATED.filter((r) => r !== id) } }]),
+    ['11-B no related reports', { b: { related: [] } }],
     ['11-C SOC', { c: { group: false, warm: false } }],
     ['11-C note', { c: { note: false } }],
+    ['11-C warm handoff', { c: { warm: false } }],
+    ['11-D major incident proposed', { d: { propose: false } }],
+    ['11-D lead called', { d: { lead: false } }],
+    ['11-E major incident proposed', { e: { propose: false } }],
+    ['11-E lead called', { e: { lead: false } }],
     ['11-D Messaging & Collaboration', { d: { group: false } }],
     ...D_KIDS.map((id) => [`11-D child ${id}`, { d: { kids: D_KIDS.filter((k) => k !== id) } }]),
     ['11-D no children', { d: { kids: [] } }],
@@ -661,10 +691,11 @@ function testPracticeClosedRules() {
   assert.equal(wrong.closed(), false, '11-D with Network Operations is not done');
   // Done is read from the set's done rules: the five required tickets, nothing else.
   assert.deepEqual(plain(tab.run("Object.keys(HD_PRACTICE_SETS['its-09'].done)")), [A, B, C, D, E]);
-  // 11-B and 11-C need only the group and the note; the warm handoff is feedback.
+  // 11-B and 11-C need the group, the warm handoff and the note; 11-B also needs its two
+  // related reports linked. Feedback asks for the warm handoff too.
   const noWarm = sim();
   workAll(noWarm, { b: { warm: false }, c: { warm: false } });
-  assert.equal(noWarm.closed(), true);
+  assert.equal(noWarm.closed(), false, 'a warm handoff is needed');
   assert.equal(area(noWarm.feedback(B), 'Action').ok, false, 'feedback asks for the warm handoff');
   assert.equal(area(noWarm.feedback(C), 'Action').ok, false);
   // Completion reports the five tickets, no score.
