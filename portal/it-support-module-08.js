@@ -92,6 +92,7 @@ const ITS08_LESSONS = [
           { p: 'You can’t memorise a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document. On a problem that’s new to you, two habits matter most.' },
           { p: '**Evidence before action.** Write down the exact words of the error, and ask three questions: when did it start, what changed just before, and does it happen to anyone else? Then gather what the tools show: the Event log, Reliability Monitor, the KB searched with the exact error text. Copying the exact words matters because two errors that sound alike can mean very different things.' },
           { p: '**One hypothesis at a time.** Pick the most likely theory, test it with one check or one change, and write the result down before you move on. If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem. Your work note’s **Tried** line is that list: each check and what it showed, in the order you did them (diagram 3).' },
+          { p: 'When Outlook search comes up empty, check Outlook’s Indexing Status and Windows Settings > Searching Windows. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox.' },
           { diagram: 'loop' },
           { table: {
             caption: 'Table 3 · When to stop and escalate',
@@ -997,7 +998,7 @@ function its08Prove() {
     </a>`);
   return `<section class="its01-section its01-lab-section" id="its08-prove-it" aria-labelledby="its08-prove-it-title">
     <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its08-prove-it-title">${esc(itsLabTitle(ITS08_PROVE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work one new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, reach the PC with the right remote tool, rule causes in or out one at a time, fix what is yours to fix, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 25 minutes. Your instructor reviews your work.</p>
+    <p class="its01-instruction">Work one new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, fix what is yours to fix, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 25 minutes. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its08-lab-minutes>Time: ${formatInstructionalMinutes(its08LabMinutes(ITS08_PROVE_KEY))}</p>
     ${itsLabRail(user, [ITS08_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 10.1, the guided lab, first: it prepares you for this.</p>'}
     ${launch}

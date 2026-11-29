@@ -363,6 +363,11 @@ function testLabCardsAndRail() {
   assert.match(prove, /data-its08-prove-launch[^>]*href="[^"]*\?prove=its-08&amp;student=/, 'the launch button opens the its-08 Prove shift');
   assert.match(prove, /Start the Prove It/);
   assert.match(words(prove), /Work Lab 10\.1, the guided lab, first/, 'Lab 10.1 first, until it is done');
+  // The card's instruction, word for word, with no method sentence.
+  assert.ok(words(prove).includes('Work one new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, fix what is yours to fix, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 25 minutes. Your instructor reviews your work.'), 'the Prove card shows the approved wording');
+  assert.doesNotMatch(words(prove), /right remote tool|rule causes in or out/, 'the Prove card has no method sentence');
+  // Reading 2 carries the Outlook search line for ticket 10-A.
+  assert.ok(readingCard(html, 2).replace(/&gt;/g, '>').replace(/&#39;|&#x27;/g, '’').includes('When Outlook search comes up empty, check Outlook’s Indexing Status and Windows Settings > Searching Windows. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox.'), 'Reading 2 has the Outlook search line');
   // The lab cards' exact labels and minutes: 12 / 8 / 10.
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map((k) => run(`LABS.find((l) => l.key === '${k}').title`)), [
     'Lab 10.1 · Guided Lab: two remote sessions', 'Lab 10.2 · Practice tickets (not graded)', 'Prove It: Independent Ticket',
