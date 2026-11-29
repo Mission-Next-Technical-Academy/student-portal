@@ -4599,7 +4599,7 @@ const HD_PROVE_SHIFTS = {
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'dhcp'], value: true } },
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'address'], value: '10.20.30.88' } },
             ] }, reply: 'It opens now. I can see the Logistics folder, and the intranet loads too.' }] },
-          { id: 'q4', text: 'Before I change it: your dock\'s network connection has a fixed setting from home. I\'m writing those values down for you and setting it back to automatic. OK?', reply: 'Sure, go ahead.',
+          { id: 'q4', text: 'Before I change anything on your dock\'s network connection, I\'ll write down the current settings so we can put them back if needed. OK?', reply: 'Sure, go ahead.',
             // Offered once the dock adapter was read (ipconfig /all, Hardware
             // properties or Get-NetIPConfiguration) or its Edit IP settings opened.
             afterSeen: { computer: 'NS-LT-0156', keys: ['net-adapter:Ethernet 2', 'net-edit:Ethernet 2'] } },
@@ -4698,7 +4698,7 @@ const HD_PROVE_SHIFTS = {
         keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 },
       },
       evidence: [
-        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS (clock) battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
+        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
       ],
       // The knowledge base search and a phone call with Priya. Every question
       // gets a reply in character; the last two wait for the PC's clock.
@@ -4734,7 +4734,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p10', text: 'Test one hypothesis at a time and note each' },
         { id: 'p11', text: 'Repair the secure channel' },
         { id: 'p12', text: 'Ask her to sign in and open a site' },
-        { id: 'p13', text: 'Start a Quick Assist session (nobody is signed in)' },
+        { id: 'p13', text: 'Start a Quick Assist session' },
         { id: 'p14', text: 'Narrate, end the session, document' },
       ],
     }],

@@ -10217,7 +10217,7 @@ function hdCloud() {
     if (hdServerObject(layer.phones)) { out.sections.add('phone'); byKey(out.phones, layer.phones); }
     // Module 11 (console B): alert detail. Off unless a layer has an alerts block.
     if (hdServerObject(layer.alerts) || layer.alerts === true) out.sections.add('alerts');
-    // Module 11 (console A): mail.`mail` stays off the object (and out of every
+    // Module 11 (console A): mail. `mail` stays off the object (and out of every
     // older shift) unless a layer has a mail block.
     const mail = hdServerObject(layer.mail);
     if (mail) {
