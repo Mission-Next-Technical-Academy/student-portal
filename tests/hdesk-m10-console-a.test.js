@@ -337,6 +337,60 @@ function testQuickAssistCodeExpires() {
   assert.equal(remote(tab, 'HD-9951').pending.status, 'waiting');
 }
 
+// The code is typed one minute after it is read out. Read out at the minute
+// before the expiry, it works; read out at the expiry minute, it has expired
+// when she types it (expires at 09:13, said at 09:12 or 09:13).
+function testQuickAssistCodeBoundary() {
+  const edge = (fillers, expected) => {
+    const tab = onTicket('HD-9951');
+    tab.run('hdRemoteQuickAssist()');
+    const pending = remote(tab, 'HD-9951').pending;
+    for (let i = 0; i < fillers; i += 1) say(tab, 'Still with you.');
+    say(tab, `Your code is ${pending.code}.`);
+    const after = remote(tab, 'HD-9951').pending;
+    assert.equal(after.status, expected, `${fillers} lines before the code`);
+    if (expected === 'waiting') assert.ok(after.typedAt <= '09:13', `typed ${after.typedAt}, inside the expiry 09:13`);
+  };
+  edge(8, 'waiting');
+  edge(9, 'expired');
+}
+
+// Get-WinEvent -ComputerName names another host: the PC's own System log is
+// not credited. The plain command is.
+function testRemoteEventLogCredit() {
+  const other = onTicket('HD-9952');
+  other.run("hdRemoteSetTool('remote-support')");
+  other.run("hdRemoteRequest('TEST-LT-52', false)");
+  cmd(other, 'Get-WinEvent -ComputerName NS-DC01 -LogName System');
+  assert.ok(!seen(other, 'TEST-LT-52').includes('event-log:system'), 'a log on another host is not this PC\'s log');
+  cmd(other, 'Get-WinEvent -LogName System');
+  assert.ok(seen(other, 'TEST-LT-52').includes('event-log:system'), 'the plain command reads the PC\'s log');
+  const own = onTicket('HD-9952');
+  own.run("hdRemoteSetTool('remote-support')");
+  own.run("hdRemoteRequest('TEST-LT-52', false)");
+  cmd(own, 'Get-WinEvent -ComputerName TEST-LT-52 -LogName System');
+  assert.ok(seen(own, 'TEST-LT-52').includes('event-log:system'), 'naming this PC still counts');
+  // A different host that only starts with this PC's name is not this PC.
+  const lookalike = onTicket('HD-9952');
+  lookalike.run("hdRemoteSetTool('remote-support')");
+  lookalike.run("hdRemoteRequest('TEST-LT-52', false)");
+  cmd(lookalike, 'Get-WinEvent -ComputerName TEST-LT-52.other.invalid -LogName System');
+  assert.ok(!seen(lookalike, 'TEST-LT-52').includes('event-log:system'), 'a look-alike host name is another host');
+}
+
+// The console runs as SYSTEM, and writes to the directory are not recognized.
+function testConsoleRunsAsSystem() {
+  const tab = onTicket('HD-9952');
+  tab.run("hdRemoteSetTool('remote-support')");
+  tab.run("hdRemoteRequest('TEST-LT-52', false)");
+  assert.equal(cmd(tab, 'whoami'), 'nt authority\\system');
+  assert.match(cmd(tab, 'whoami /groups'), /NT AUTHORITY\\SYSTEM/);
+  for (const line of ['Add-ADGroupMember -Identity IT -Members mchen', 'Move-ADObject -Identity x -TargetPath y', 'Rename-ADObject -Identity x -NewName y']) {
+    const word = line.split(' ')[0];
+    assert.match(cmd(tab, line), new RegExp(`^${word} : The term '${word}' is not recognized`), line);
+  }
+}
+
 // Quick Assist can't reach a PC at the sign-in screen.
 function testQuickAssistNeedsSignedInUser() {
   const tab = onTicket('HD-9952');
@@ -583,6 +637,9 @@ else {
   testOlderTicketUnchanged();
   testQuickAssist();
   testQuickAssistCodeExpires();
+  testQuickAssistCodeBoundary();
+  testRemoteEventLogCredit();
+  testConsoleRunsAsSystem();
   testQuickAssistNeedsSignedInUser();
   testRemoteSupportAttended();
   testUnattended();

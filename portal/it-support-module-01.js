@@ -491,7 +491,7 @@ function its01Load(user) {
   const userId = user && user.userId;
   if (userId !== its01CheckAnswersUser) {
     its01CheckAnswersUser = userId;
-    Object.keys(its01CheckAnswers).forEach((key) => { its01CheckAnswers[key] = {}; its01CheckPicks[key] = {}; its01CheckSaveFailed[key] = false; });
+    Object.keys(its01CheckAnswers).forEach((key) => { its01CheckAnswers[key] = {}; its01CheckPicks[key] = {}; its01CheckSaveFailed[key] = false; its01CheckSaving[key] = false; });
   }
   its01User = user;
   // Saved to the student's account (module_progress.case_state), so the
@@ -654,6 +654,9 @@ const its01CheckAnswers = { orientation: {}, learn: {}, aplus: {} };
 const its01CheckPicks = { orientation: {}, learn: {}, aplus: {} };
 // Checks whose completion the account reported it didn't save (page memory).
 const its01CheckSaveFailed = { orientation: false, learn: false, aplus: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its01CheckSaving = { orientation: false, learn: false, aplus: false };
 let its01CheckAnswersUser = null;
 
 // Every question has a first pick: a full pass, ready to count.
@@ -704,7 +707,7 @@ function its01CheckQuestion(key, question, index) {
 // otherwise a saved completion shows with its date.
 function its01CheckFooter(key) {
   const anyAnswered = Object.keys(its01CheckAnswers[key]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its01-check-reset="${key}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its01-check-reset="${key}"${its01CheckSaving[key] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   // The failed-save message only while the answers still pass: after Start
   // again (or a retake below 70%) the normal status shows instead.
   const saveFailed = its01CheckSaveFailed[key] && its01CheckDone(key) && its01CheckPassed(key);
@@ -1054,9 +1057,16 @@ function its01SaveCheckDone(key) {
   its01State[done] = true;
   its01State[doneAt] = at;
   its01CheckSaveFailed[key] = false;
+  its01CheckSaving[key] = true;
   its01Save((ok) => {
+    its01CheckSaving[key] = false;
     const state = its01State;
-    if (ok !== false || !state || !its01User || its01User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its01User || its01User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its01-shell [data-its01-check-reset="${key}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its01CheckSaveFailed[key] = true;
@@ -1086,7 +1096,7 @@ function its01RetryCheckSave(key) {
 }
 
 function its01ResetCheck(key) {
-  if (!its01CheckAnswers[key]) return;
+  if (!its01CheckAnswers[key] || its01CheckSaving[key]) return;
   its01CheckAnswers[key] = {};
   its01CheckPicks[key] = {};
   its01CheckSaveFailed[key] = false;

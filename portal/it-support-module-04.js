@@ -1117,7 +1117,7 @@ function its04Load(user) {
       its04CheckPicks[key] = {};
       its04CheckAttempt[key] = 0;
     });
-    Object.keys(its04CheckSaveFailed).forEach((key) => { its04CheckSaveFailed[key] = false; });
+    Object.keys(its04CheckSaveFailed).forEach((key) => { its04CheckSaveFailed[key] = false; its04CheckSaving[key] = false; });
     its04SortPicks = {};
   }
   its04User = user;
@@ -1173,6 +1173,9 @@ const its04CheckAnswers = { learn: {}, aplus: {} };
 const its04CheckPicks = { learn: {}, aplus: {} };
 // Activities whose completion the account reported it didn't save (page memory).
 const its04CheckSaveFailed = { learn: false, aplus: false, sort: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its04CheckSaving = { learn: false, aplus: false, sort: false };
 const its04CheckAttempt = { learn: 0, aplus: 0 };
 let its04SortPicks = {};
 let its04CheckAnswersUser = null;
@@ -1255,7 +1258,7 @@ function its04CheckQuestion(checkId, question, index) {
 // saved completion shows with its date.
 function its04CheckFooter(checkId) {
   const anyAnswered = Object.keys(its04CheckAnswers[checkId]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its04-check-reset="${checkId}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its04-check-reset="${checkId}"${its04CheckSaving[checkId] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const saveFailed = its04CheckSaveFailed[checkId] && its04CheckDone(checkId) && its04CheckPassed(checkId);
   const retry = saveFailed ? `<button type="button" class="its01-check-reset" data-its04-check-retry="${checkId}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
@@ -1311,7 +1314,7 @@ function its04SortCard(card) {
 // The card sort's status line: the same kinds as a check's, with no score.
 function its04SortFooter() {
   const anyAnswered = Object.keys(its04SortPicks).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its04-sort-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its04-sort-reset' + (its04CheckSaving.sort ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its04CheckSaveFailed.sort && its04SortDone();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its04-check-retry="sort"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -1552,9 +1555,16 @@ function its04SaveCheckDone(checkId) {
   its04State[done] = true;
   its04State[doneAt] = at;
   its04CheckSaveFailed[checkId] = false;
+  its04CheckSaving[checkId] = true;
   its04Save((ok) => {
+    its04CheckSaving[checkId] = false;
     const state = its04State;
-    if (ok !== false || !state || !its04User || its04User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its04User || its04User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(checkId === 'sort' ? '.its04-shell [data-its04-sort-reset]' : `.its04-shell [data-its04-check-reset="${checkId}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its04CheckSaveFailed[checkId] = true;
@@ -1585,7 +1595,7 @@ function its04RetryCheckSave(checkId) {
 
 // Start again: a new attempt, so the choices come back in a new order.
 function its04ResetCheck(checkId) {
-  if (!ITS04_CHECKS[checkId]) return;
+  if (!ITS04_CHECKS[checkId] || its04CheckSaving[checkId]) return;
   its04CheckAnswers[checkId] = {};
   its04CheckPicks[checkId] = {};
   its04CheckSaveFailed[checkId] = false;
@@ -1597,6 +1607,7 @@ function its04ResetCheck(checkId) {
 
 // Start again on the card sort: every card goes back to no box.
 function its04ResetSort() {
+  if (its04CheckSaving.sort) return;
   its04SortPicks = {};
   its04CheckSaveFailed.sort = false;
   its04RenderCheck('sort');

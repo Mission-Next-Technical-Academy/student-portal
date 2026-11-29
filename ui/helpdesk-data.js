@@ -158,8 +158,8 @@ const HD_GPOS = [
 ];
 
 const HD_SECURITY_ALERTS = [
-  { id:'SEC-401', severity:'High', user:'Luis Ortega', device:'NS-LT-0154', title:'Credential phishing reported', signal:'Lookalike sign-in page after shipping email', status:'Needs escalation', owner:'Unassigned' },
-  { id:'SEC-402', severity:'High', user:'Noah Williams', device:'NS-LT-0081', title:'Unexpected MFA prompts', signal:'Three prompts and one unfamiliar sign-in', status:'Needs escalation', owner:'Cybersecurity' },
+  { id:'SEC-401', severity:'High', user:'Luis Ortega', device:'NS-LT-0154', title:'Credential phishing reported', signal:'Lookalike sign-in page after shipping email', status:'Needs escalation', owner:'Unassigned', shifts:['prove'] },
+  { id:'SEC-402', severity:'High', user:'Noah Williams', device:'NS-LT-0081', title:'Unexpected MFA prompts', signal:'Three prompts and one unfamiliar sign-in', status:'Needs escalation', owner:'Cybersecurity', shifts:['prove'] },
   { id:'SEC-403', severity:'Medium', user:'Jordan Bell', device:'NS-LT-0117', title:'Repeated account lockouts', signal:'Bad-password events from scheduled task', status:'Investigating', owner:'Service Desk' },
   { id:'SEC-404', severity:'Medium', user:'Elena Ruiz', device:'NS-LT-0068', title:'Endpoint protection disabled', signal:'Protection service stopped after driver install', status:'Investigating', owner:'Endpoint Team' },
 ];
@@ -737,7 +737,7 @@ const HD_PRACTICE_SETS = {
   // servers and directory are the set's (HD_ITS08_*).
   'its-08': { title:'Module 10 practice tickets', tickets:['HD-2223', 'HD-2224', 'HD-2225'], complete:['HD-2223', 'HD-2224', 'HD-2225'], queue:true, queueList:'all', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_PRACTICE_SERVERS, directory:HD_ITS08_PRACTICE_DIRECTORY,
-    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
+    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }, { not:{ status:'Resolved' } }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
 };
 
 // Coached ticket sets: Practice It content for a coach's guided lab, opened by
@@ -3683,7 +3683,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A resolution mismatch, not a faulty projector or cable.', fix:'In Dock and displays, Display 2 (the Boardroom projector) is Duplicate at 2560 × 1600, the laptop\'s own. The projector\'s (Recommended) is 1920 × 1080. The projector is resizing a picture it does not use natively, so it is soft, and the taller shape is cropped.' },
         { area:'Action', checks:[
           { action:'remote-connected', missing:'Start Quick Assist, read the code to Naomi in Say, and ask for her consent. She chooses Allow.' },
-          { action:'display-resolution', missing:'Say what you will change, then set the projector\'s resolution to 1920 × 1080 and press Keep changes.' },
+          { action:'display-resolution', to:'1920 × 1080', missing:'Say what you will change, then set the projector\'s resolution to 1920 × 1080 and press Keep changes.' },
           { seen:'ask:whole-slide', computer:'NS-LT-0422', after:'display-resolution', missing:'Ask: is the whole slide there and sharp?' },
           { action:'remote-end', missing:'Say you are disconnecting, then End session.' },
         ], good:'Consent and privacy on a laptop holding board papers, one change, and checked with her.', fix:'Start Quick Assist with consent, set 1920 × 1080 and press Keep changes, ask her whether the whole slide is there and sharp, then End session. If it were still fuzzy: the spare HDMI cable in the table drawer, then the AV team (KB-0111). Critical (feedback only): declaring the projector broken or moving the meeting before checking the display settings; connecting without consent.' },

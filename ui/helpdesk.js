@@ -460,8 +460,13 @@ function hdRedactCommand(command) {
   const text = String(command);
   const match = new RegExp(HD_PASSWORD_ARG, 'i').exec(text);
   const masked = match ? `${text.slice(0, match.index)}${match[1]}${match[2]}${match[3]}********` : text;
-  return HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
+  const partly = HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
     masked.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
+  // Flags first (ConvertTo-SecureString -AsPlainText -Force Secret): no pattern
+  // above finds the bare word, so mask from the cmdlet to the end of that
+  // pipeline segment unless a pattern above already masked it.
+  return partly.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
+    (all, cmdlet, rest) => (rest.includes('********') ? all : `${cmdlet} ********`));
 }
 // A password written into a ticket field (work note, customer comment, Prove
 // resolution note or reply): a label (password, passwd, pwd, pw, passcode)
@@ -1762,6 +1767,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.kb) return state.kbOpened.includes(rule.kb);
   if (rule.chat) return rule.chat.every(id => state.chat.some(entry => entry.id === id && !entry.refused));
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
+  // action + to: the last kept change of that kind ended on that value.
+  if (rule.action && rule.to !== undefined) { const last = state.actions.filter(entry => entry.id === rule.action).pop(); return !!last && last.to === rule.to; }
   if (rule.action) return state.actions.some(entry => entry.id === rule.action);
   if (rule.verified) return state.verification.passed;
   if (rule.verifyChoice) return state.verification.tries.includes(rule.verifyChoice);
@@ -10225,6 +10232,8 @@ function hdCloud() {
     const intune = hdServerObject(layer.intune);
     if (intune) { out.sections.add('intune'); if (intune.minOs) out.intune.minOs = String(intune.minOs); byKey(out.intune.devices, intune.devices); }
     if (hdServerObject(layer.phones)) { out.sections.add('phone'); byKey(out.phones, layer.phones); }
+    // Module 11 (console B): alert detail. Off unless a layer has an alerts block.
+    if (hdServerObject(layer.alerts) || layer.alerts === true) out.sections.add('alerts');
     // Module 11 (console A): mail. `mail` stays off the object (and out of every
     // older shift) unless a layer has a mail block.
     const mail = hdServerObject(layer.mail);
@@ -10452,7 +10461,7 @@ function hdEntraUser(userId, cloud) {
   const user = hdCloudUser(userId);
   const methods = Array.isArray(own.methods) ? own.methods : (Array.isArray(spec.methods) ? spec.methods : []);
   const sspr = (user && user.sspr) || spec.sspr || 'Not registered';
-  return { id:userId, name:user ? user.name : userId, username:user ? user.username : '', methods, reregister:own.reregister === true, sspr, signIns:[...(Array.isArray(spec.signIns) ? spec.signIns : []), ...(Array.isArray(own.signIns) ? own.signIns : [])] };
+  return { id:userId, name:user ? user.name : userId, username:user ? user.username : '', methods, reregister:own.reregister === true, revokeSessions:spec.revokeSessions === true, sspr, signIns:[...(Array.isArray(spec.signIns) ? spec.signIns : []), ...(Array.isArray(own.signIns) ? own.signIns : [])] };
 }
 function hdEntraSignIn(userId, row) {
   const own = hdCloudState().entraUsers[userId] = hdCloudState().entraUsers[userId] || {};
@@ -10480,15 +10489,18 @@ VIEWS['helpdesk/entra-admin'] = () => {
     const entra = hdEntraUser(userId, cloud);
     if (tab === 'signins') {
       hdServerSeen(`entra-signins:${userId}`, `Entra admin center › Users › ${entra.name} › Sign-in logs`);
-      const rows = entra.signIns.slice().reverse().map(row => `<tr data-hd-signin data-status="${hdEsc(row.status || '')}"><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.app || '')}</td><td>${hdEsc(row.device || '')}</td><td>${hdEsc(row.location || '')}</td><td>${hdBadge(row.status || '', row.status === 'Success' ? 'ok' : 'bad')}</td><td data-hd-signin-reason>${hdEsc(row.failure || '')}</td><td>${hdEsc(row.mfa || '')}</td></tr>`).join('');
-      body = `<div class="card" data-hd-entra-signins="${hdEsc(userId)}"><div class="card-header"><strong>Sign-in logs · ${hdEsc(entra.name)}</strong><span class="muted">Newest first</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Application</th><th>Device</th><th>Location</th><th>Status</th><th>Failure reason</th><th>MFA</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">No sign-ins.</td></tr>'}</tbody></table></div></div>`;
+      // Console B (Module 11): a row can carry an IP address (a column only when one does) and a `kind`.
+      const signIns = entra.signIns.map(hdEntraSignInKind);
+      const showIp = signIns.some(row => row.ip);
+      const rows = signIns.slice().reverse().map(row => `<tr data-hd-signin data-status="${hdEsc(row.status || '')}"${row.kind ? ` data-hd-signin-kind="${hdEsc(row.kind)}"` : ''}><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.app || '')}</td><td>${hdEsc(row.device || '')}</td>${showIp ? `<td data-hd-signin-ip>${hdEsc(row.ip || '')}</td>` : ''}<td>${hdEsc(row.location || '')}</td><td>${hdBadge(row.status || '', row.status === 'Success' ? 'ok' : 'bad')}</td><td data-hd-signin-reason>${hdEsc(row.failure || '')}</td><td>${hdEsc(row.mfa || '')}</td></tr>`).join('');
+      body = `<div class="card" data-hd-entra-signins="${hdEsc(userId)}"><div class="card-header"><strong>Sign-in logs · ${hdEsc(entra.name)}</strong><span class="muted">Newest first</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Application</th><th>Device</th>${showIp ? '<th>IP address</th>' : ''}<th>Location</th><th>Status</th><th>Failure reason</th><th>MFA</th></tr></thead><tbody>${rows || `<tr><td colspan="${showIp ? 8 : 7}" class="muted">No sign-ins.</td></tr>`}</tbody></table></div></div>`;
     } else {
       hdServerSeen(`entra-methods:${userId}`, `Entra admin center › Users › ${entra.name} › Authentication methods`);
       const off = hdProveLocked() ? 'disabled' : '';
       const methods = entra.methods.map(item => `<tr data-hd-method><td>${hdEsc(item.method || '')}</td><td data-hd-method-device>${hdEsc(item.device || '')}</td><td>${hdEsc(item.registered || '')}</td></tr>`).join('');
       const sspr = `<dl class="hd-dl"><dt>Self-service password reset</dt><dd data-hd-sspr>${hdEsc(entra.sspr)}</dd>${entra.reregister ? '<dt>Multifactor authentication</dt><dd data-hd-reregister-pending>Re-registration required at next sign-in</dd>' : ''}</dl>`;
       const ssprButton = entra.sspr === 'Not registered' && (hdCloudAllow().sspr || HD_PROVE) ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-sspr-register onclick="hdEntraSsprRegister('${hdJsArg(userId)}')">Guide the user through SSPR registration</button>` : '';
-      body = `<div class="card" data-hd-entra-methods="${hdEsc(userId)}"><div class="card-header"><strong>Authentication methods · ${hdEsc(entra.name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Device</th><th>Registered</th></tr></thead><tbody>${methods || '<tr><td colspan="3" class="muted">No methods registered.</td></tr>'}</tbody></table></div><div class="card-body">${sspr}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-reregister onclick="hdEntraReregister('${hdJsArg(userId)}')">Require re-register multifactor authentication</button>${ssprButton}</div>${HD_PROVE ? '' : '<p class="muted">An MFA change needs the strongest check first (KB-0065).</p>'}</div></div>`;
+      body = `<div class="card" data-hd-entra-methods="${hdEsc(userId)}"><div class="card-header"><strong>Authentication methods · ${hdEsc(entra.name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Device</th><th>Registered</th></tr></thead><tbody>${methods || '<tr><td colspan="3" class="muted">No methods registered.</td></tr>'}</tbody></table></div><div class="card-body">${sspr}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-reregister onclick="hdEntraReregister('${hdJsArg(userId)}')">Require re-register multifactor authentication</button>${ssprButton}${entra.revokeSessions ? hdEntraRevokeButton(userId) : ''}</div>${HD_PROVE ? '' : '<p class="muted">An MFA change needs the strongest check first (KB-0065).</p>'}</div></div>`;
     }
   }
   return `${hdPageHeader('Entra admin center', 'Users, sign-in methods, sign-in logs and audit logs (simulated).', hdCloudBack())}<div data-hd-entra>${hdCloudTabs(HD_ENTRA_TABS, tab, 'hdEntraTab')}${tab === 'audit' ? '' : users}${body}</div>`;
@@ -10609,12 +10621,111 @@ VIEWS['helpdesk/intune'] = () => {
   const devices = hdIntuneDevices(cloud);
   const open = devices.find(device => device.name === hdCloudView().device);
   const rows = devices.map(device => `<tr data-hd-intune-row="${hdEsc(device.name)}"><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdIntuneOpen('${hdJsArg(device.name)}')">${hdEsc(device.name)}</button></td><td>${hdEsc(hdCloudName(device.user))}</td><td>${hdEsc(device.os || '')}</td><td>${hdBadge(device.compliance, device.compliance === 'Compliant' ? 'ok' : device.compliance === 'Retired' ? 'muted' : 'bad')}</td></tr>`).join('');
-  const pane = open ? `<aside class="card hd-object-pane" data-hd-intune-device="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong>${hdBadge(open.compliance, open.compliance === 'Compliant' ? 'ok' : open.compliance === 'Retired' ? 'muted' : 'bad')}</div><div class="card-body"><dl class="hd-dl"><dt>Primary user</dt><dd>${hdEsc(hdCloudName(open.user))}</dd><dt>Ownership</dt><dd data-hd-ownership>${hdEsc(open.ownership)}</dd>${open.model ? `<dt>Model</dt><dd>${hdEsc(open.model)}</dd>` : ''}<dt>OS version</dt><dd data-hd-os>${hdEsc(open.os || '')}</dd><dt>Compliance</dt><dd data-hd-compliance>${hdEsc(open.compliance)}</dd>${open.failing.length ? `<dt>Failing rule</dt><dd data-hd-failing>${hdEsc(open.failing.join(' · '))}</dd>` : ''}${open.graceEnded && open.compliance === 'Not compliant' ? `<dt>Grace period ended</dt><dd data-hd-grace>${hdEsc(open.graceEnded)}</dd>` : ''}<dt>Enrolled</dt><dd data-hd-enrolled>${open.enrolled ? 'Yes' : 'No'}</dd><dt>Last check-in</dt><dd data-hd-checkin>${hdEsc(open.lastCheckIn || '—')}</dd></dl>${hdIntuneChecks(open, cloud)}</div></aside>` : '';
+  const pane = open ? `<aside class="card hd-object-pane" data-hd-intune-device="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong>${hdBadge(open.compliance, open.compliance === 'Compliant' ? 'ok' : open.compliance === 'Retired' ? 'muted' : 'bad')}</div><div class="card-body"><dl class="hd-dl"><dt>Primary user</dt><dd>${hdEsc(hdCloudName(open.user))}</dd><dt>Ownership</dt><dd data-hd-ownership>${hdEsc(open.ownership)}</dd>${open.model ? `<dt>Model</dt><dd>${hdEsc(open.model)}</dd>` : ''}<dt>OS version</dt><dd data-hd-os>${hdEsc(open.os || '')}</dd><dt>Compliance</dt><dd data-hd-compliance>${hdEsc(open.compliance)}</dd>${open.failing.length ? `<dt>Failing rule</dt><dd data-hd-failing>${hdEsc(open.failing.join(' · '))}</dd>` : ''}${open.graceEnded && open.compliance === 'Not compliant' ? `<dt>Grace period ended</dt><dd data-hd-grace>${hdEsc(open.graceEnded)}</dd>` : ''}<dt>Enrolled</dt><dd data-hd-enrolled>${open.enrolled ? 'Yes' : 'No'}</dd><dt>Last check-in</dt><dd data-hd-checkin>${hdEsc(open.lastCheckIn || '—')}</dd>${hdIntuneLockRow(open)}</dl>${hdIntuneChecks(open, cloud)}${hdIntuneActions(open)}</div></aside>` : '';
   return `${hdPageHeader('Intune admin center', 'Devices › All devices (simulated).', hdCloudBack())}<div class="hd-ticket-layout" data-hd-intune><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>All devices</strong>${cloud.intune.minOs ? `<span class="muted">Minimum OS: ${hdEsc(cloud.intune.minOs)}</span>` : ''}</div><div class="table-wrap"><table><thead><tr><th>Device name</th><th>Primary user</th><th>OS version</th><th>Compliance</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No devices.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 };
 function hdIntuneOpen(name) {
   hdServerSeen(`intune-device:${name}`, `Intune admin center › Devices › ${name}`);
   hdCloudSetView({ device:name });
+}
+
+/* ---------- Device lock, Security Operations only buttons, alert detail, sign-in kinds (Module 11, key its-09, console B) ----------
+ * All off unless a fixture turns them on; every older shift looks as before.
+ *   cloud.intune.devices['<name>'].lock: true | { checkInMinutes?:15, after?, afterText? }
+ *     a working Lock button. The device shows "Remote lock sent <time> by rmorgan;
+ *     locked at next check-in <time>" (shift clock) and the ticket logs the action
+ *     'intune-lock'. Lock sent twice is logged once.
+ *   cloud.intune.devices['<name>'].wipe: true   a Wipe button that does nothing: it says
+ *     "Security Operations only (KB-0099)" (a refused try: 'intune-wipe', which a
+ *     ticket's criticalActions may mark).
+ *   cloud.entra.users['<id>'].revokeSessions: true   a Revoke sessions button that does
+ *     nothing, the same way ('entra-revoke-sessions').
+ *   cloud.entra.users['<id>'].signIns[]: { kind:'mfa-blocked' | 'mfa-approved', time, app,
+ *     ip?, location?, device? } fills the status, reason and MFA text; ip adds an
+ *     IP address column when any row has one.
+ *   cloud.alerts: true   Endpoint Security rows open an alert detail view (severity, user,
+ *     device, signal, first seen, linked ticket, owner). Screen key: alert:<id>.
+ *   HD_SECURITY_ALERTS[].shifts: ['practice','prove'] (absent: both). Alerts raised by
+ *     Report phishing (console A) join the list, under the same flag. */
+const HD_SECURITY_ONLY_TEXT = 'Security Operations only (KB-0099). Tier 1 does not make this change: hand it to Security Operations with the warm handoff.';
+function hdEntraSignInKind(row) {
+  if (!row || !row.kind) return row;
+  if (row.kind === 'mfa-blocked') return { status:'Failure', failure:'MFA required — not completed', mfa:'', ...row };
+  if (row.kind === 'mfa-approved') return { status:'Success', failure:'', mfa:'MFA approved by user (Microsoft Authenticator)', ...row };
+  return row;
+}
+function hdEntraRevokeButton(userId) {
+  return `<button type="button" class="btn btn-secondary btn-sm" data-hd-revoke-sessions title="Security Operations only" onclick="hdEntraRevokeSessions('${hdJsArg(userId)}')">Revoke sessions <span class="muted">· Security Operations only</span></button>`;
+}
+function hdEntraRevokeSessions(userId) {
+  if (hdProveLocked()) return 'locked';
+  const cloud = hdCloud(); const entra = cloud && hdEntraUser(userId, cloud);
+  if (!entra || !entra.revokeSessions) return '';
+  return hdCloudRefuse('entra-revoke-sessions', HD_SECURITY_ONLY_TEXT, { user:userId, source:entra.username || userId });
+}
+function hdIntuneLockRow(device) {
+  const sent = device.lockSent; if (!hdServerObject(sent)) return '';
+  // The request is kept apart from the result: the device shows Locked once the shift clock reaches the check-in.
+  const now = hdShiftNow(hdServerPracticeTicket()).getTime();
+  const locked = Number(sent.nextMs) > 0 && now >= Number(sent.nextMs);
+  return `<dt>Remote lock</dt><dd data-hd-lock-status data-hd-lock-state="${locked ? 'locked' : 'pending'}">Remote lock sent ${hdEsc(sent.time)} by ${hdEsc(sent.by)}; locked at next check-in ${hdEsc(sent.next)} · ${locked ? 'Locked' : 'Lock pending'}</dd>`;
+}
+function hdIntuneActions(device) {
+  if (!device.lock && !device.wipe) return '';
+  const off = hdProveLocked() || device.lockSent ? 'disabled' : '';
+  const name = hdJsArg(device.name);
+  const lock = device.lock ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-intune-lock onclick="hdIntuneLock('${name}')">Lock</button>` : '';
+  const wipe = device.wipe ? `<button type="button" class="btn btn-secondary btn-sm" ${hdProveLocked() ? 'disabled' : ''} data-hd-intune-wipe title="Security Operations only" onclick="hdIntuneWipe('${name}')">Wipe <span class="muted">· Security Operations only</span></button>` : '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px" data-hd-intune-actions>${lock}${wipe}</div>`;
+}
+function hdIntuneLock(name) {
+  if (hdProveLocked()) return 'locked';
+  const cloud = hdCloud(); const device = cloud && hdIntuneDevice(name, cloud);
+  if (!device) return '';
+  const extra = { phone:name, user:device.user, source:name };
+  if (!device.lock) return hdCloudRefuse('intune-lock', `This ticket doesn't include a remote lock for ${name}.`, extra);
+  if (!HD_PROVE && !hdCloudAfterMet(device.lock)) return hdCloudRefuse('intune-lock', device.lock.afterText || 'Read the device and the sign-in log first.', extra);
+  if (device.lockSent) return '';
+  const minutes = hdServerObject(device.lock) && Number(device.lock.checkInMinutes) > 0 ? Number(device.lock.checkInMinutes) : 15;
+  const time = hdCloudTime();
+  const nextMs = hdShiftNow(hdServerPracticeTicket()).getTime() + minutes * 60000;
+  const next = hdShiftTimeText(new Date(nextMs)) || `${minutes} minutes later`;
+  const own = hdCloudState().devices[name] = hdCloudState().devices[name] || {};
+  own.lockSent = { time, by:HD_CLOUD_TECH, next, nextMs };
+  hdCloudRecord('intune-lock', `Remote lock sent ${time} by ${HD_CLOUD_TECH}; locked at next check-in ${next} (${name})`, extra);
+  hdCloudToast(`Remote lock sent to ${name}. It locks at the next check-in (${next}).`);
+  hdCloudFinish();
+  return '';
+}
+function hdIntuneWipe(name) {
+  if (hdProveLocked()) return 'locked';
+  const cloud = hdCloud(); const device = cloud && hdIntuneDevice(name, cloud);
+  if (!device || !device.wipe) return '';
+  return hdCloudRefuse('intune-wipe', HD_SECURITY_ONLY_TEXT, { phone:name, user:device.user, source:name });
+}
+// The alert list for this shift: each alert's `shifts` flag, plus alerts a report raised.
+function hdSecurityAlerts() {
+  const kind = HD_PROVE ? 'prove' : 'practice';
+  const raised = hdMailRaisedAlerts().map(alert => ({ user:'', device:'', signal:'', status:'New', owner:'Security Operations (SOC)', severity:'Medium', ...alert }));
+  const all = [...HD_SECURITY_ALERTS, ...raised.filter(alert => !HD_SECURITY_ALERTS.some(own => own.id === alert.id))];
+  return all.filter(alert => !Array.isArray(alert.shifts) || alert.shifts.includes(kind));
+}
+function hdAlertsDetailOn() { const cloud = hdCloud(); return !!(cloud && cloud.sections.has('alerts')); }
+function hdAlertOpenButton(alert) {
+  return hdAlertsDetailOn() ? ` <button type="button" class="btn btn-ghost btn-sm" data-hd-alert-open="${hdEsc(alert.id)}" onclick="hdAlertOpen('${hdJsArg(alert.id)}')">Details</button>` : '';
+}
+function hdAlertOpen(id) { hdState.alertOpen = id; hdSave(); render(); }
+function hdAlertClose() { hdState.alertOpen = ''; hdSave(); render(); }
+function hdAlertDetailView() {
+  if (!hdAlertsDetailOn() || !hdState.alertOpen) return '';
+  const alert = hdSecurityAlerts().find(item => item.id === hdState.alertOpen);
+  if (!alert) return '';
+  hdServerSeen(`alert:${alert.id}`, `Endpoint Security › ${alert.id}`);
+  const ticket = alert.ticket && typeof hdTicketById === 'function' ? hdTicketById(alert.ticket) : null;
+  const linked = alert.ticket ? (ticket ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-alert-ticket onclick="hdSelectTicket('${hdJsArg(ticket.id)}')">${hdEsc(hdTicketLabel(ticket))}</button>` : `<span data-hd-alert-ticket>${hdEsc(alert.ticket)}</span>`) : '<span data-hd-alert-ticket class="muted">None yet</span>';
+  const row = (label, key, value) => `<dt>${label}</dt><dd data-hd-alert-${key}>${value}</dd>`;
+  const body = `<dl class="hd-dl">${row('Severity', 'severity', hdBadge(alert.severity, alert.severity === 'High' ? 'bad' : 'warn'))}${row('User', 'user', hdEsc(alert.user || '—'))}${row('Device', 'device', hdEsc(alert.device || '—'))}${row('Signal', 'signal', hdEsc(alert.signal || '—'))}${row('First seen', 'first-seen', hdEsc(alert.firstSeen || alert.raisedAt || '—'))}${row('Status', 'status', hdEsc(alert.status || ''))}${row('Linked ticket', 'linked', linked)}${row('Owner', 'owner', hdEsc(alert.owner || ''))}</dl>`;
+  return `${hdPageHeader('Endpoint Security', `Alert ${alert.id}`, '<button class="btn btn-secondary" data-hd-alert-back onclick="hdAlertClose()">← All alerts</button>')}<div class="card" data-hd-alert-detail="${hdEsc(alert.id)}"><div class="card-header"><strong>${hdEsc(alert.title || alert.id)}</strong><small>${hdEsc(alert.id)}</small></div><div class="card-body">${body}</div></div>`;
 }
 
 /* ---------- Mail: message inspector, message trace and mailbox audit (Module 11, key its-09, console A) ----------
@@ -11219,7 +11330,7 @@ function hdRaiseCard(ticket) {
 function hdPrinter(name){const base=HD_PRINTERS.find(p=>p.name===name);return {...base,...(hdState.printerOverrides[name]||{})};}
 function hdPrinterAction(name,action){const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
 VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear training jobs</button></td></tr>`}).join('')}</tbody></table></div></div><div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
-VIEWS['helpdesk/endpoint-security'] = () => `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; cybersecurity owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${HD_SECURITY_ALERTS.map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small></td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
+VIEWS['helpdesk/endpoint-security'] = () => hdAlertDetailView() || `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; cybersecurity owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${hdSecurityAlerts().map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small>${hdAlertOpenButton(a)}</td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
 // Knowledge drafts students create (state Review) show above the articles,
 // only once there is one.
 function hdKbDraftsHtml() {
@@ -11412,7 +11523,14 @@ function hdRemoteCommand(command, normalized, computer) {
     return `\n${shown}\n`;
   }
   // The same credit as the session's Event log tab; Module 5's answer follows.
-  if (head === 'get-winevent' && /-logname\s+["']?system["']?(\s|$)/.test(normalized)) { hdWinLogOpened(name, machine, 'system'); return null; }
+  // No credit when -ComputerName names another host, or when this PC has no
+  // event logs to read.
+  if (head === 'get-winevent' && /-logname\s+["']?system["']?(\s|$)/.test(normalized)) {
+    const target = hdParam(command, 'computername').toLowerCase();
+    const own = !target || target === '.' || target === 'localhost' || target === name.toLowerCase() || target === `${name.toLowerCase()}.${String(HD_ORG.domain).toLowerCase()}`;
+    if (own && hdWinHas(machine, 'event-logs')) hdWinLogOpened(name, machine, 'system');
+    return null;
+  }
   // A server's listening ports, on a PC without Module 09's network state
   // (which answers for itself). A server with Module 7 state answers there.
   if (head === 'test-netconnection' && !hdNetState(machine)) {
@@ -11528,9 +11646,12 @@ function hdRemoteSay(event) {
   // Quick Assist: the user types the code once it is read out.
   const pending = state.pending; const squash = value => String(value).replace(/[\s-]/g, '').toUpperCase();
   // A code lasts 10 minutes on the session clock; then the user can't use it.
-  if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && state.minutes > Number(pending.expiresMinutes)) {
+  // The user types it one minute after it is read out, so that entry time
+  // must also be inside the 10 minutes the student was shown.
+  const codeRead = !!pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && squash(text).includes(pending.code);
+  if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && (state.minutes > Number(pending.expiresMinutes) || (codeRead && state.minutes + 1 > Number(pending.expiresMinutes)))) {
     state.pending = { ...pending, status:'expired' };
-  } else if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && squash(text).includes(pending.code)) {
+  } else if (codeRead) {
     state.pending = { ...pending, status:'waiting', typedAt:hdRemoteTick(ticket) };
     hdMachineAction(pending.computer, 'remote-code-entered', `${ticket.requester} entered the Quick Assist code at ${state.pending.typedAt}`, { tool:'quick-assist' });
   }
@@ -11569,6 +11690,9 @@ function hdRemoteEventLog() {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const session = hdRemoteActive(hdRemoteState(ticket)); if (!session) return;
   const machine = hdFeatureMachine(session.computer);
+  // A PC with no event logs has nothing to read: no credit, and the Event
+  // Viewer would open another PC's events.
+  if (!hdWinHas(machine, 'event-logs')) { toast(`${session.computer} has no events to show.`); return; }
   hdState.selectedComputer = session.computer;
   hdState.eventLog = { ...hdWinEventState(), shared:'', log:'system', open:null };
   hdWinLogOpened(session.computer, machine, 'system');
@@ -11585,7 +11709,13 @@ function hdRemoteConsoleOutput(command, name) {
     if (HD_PROVE) return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>`;
     return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, Get-Date, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel${hdFeatureHelp(computer)}`;
   }
-  if (/^(get|set|new|remove|unlock|search|enable|disable)-ad[a-z]/.test(head) || ['enter-pssession', 'exit-pssession'].includes(head)) {
+  // The console runs as SYSTEM on this PC, not as the signed-in user.
+  if (normalized === 'whoami') { hdLastCommandResult = 'whoami: nt authority\\system'; return 'nt authority\\system'; }
+  if (normalized === 'whoami /groups') {
+    hdLastCommandResult = 'whoami /groups: SYSTEM';
+    return ['GROUP INFORMATION', '-----------------', '', 'Group Name                             Type             SID', '====================================== ================ ========', 'Everyone                               Well-known group S-1-1-0', 'NT AUTHORITY\\SYSTEM                    Well-known group S-1-5-18', 'BUILTIN\\Administrators                 Alias            S-1-5-32-544', 'NT AUTHORITY\\Authenticated Users       Well-known group S-1-5-11'].join('\n');
+  }
+  if (/^(get|set|new|remove|unlock|search|enable|disable|add|move|rename)-ad[a-z]/.test(head) || ['enter-pssession', 'exit-pssession'].includes(head)) {
     hdLastCommandResult = `not on ${name}: ${head}`;
     const word = command.trim().split(/\s+/)[0];
     return `${word} : The term '${word}' is not recognized as the name of a cmdlet, function, script file, or operable program.${HD_PROVE ? '' : `\nThe command console runs on ${name}. Directory lookups and sessions to other computers are in the Service Desk PowerShell.`}`;

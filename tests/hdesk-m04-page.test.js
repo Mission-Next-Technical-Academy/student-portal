@@ -461,6 +461,37 @@ function testHardwareCheck() {
   assert.match(page().view(user, HD), /Hardware check complete \(/);
 }
 
+// The Hardware check uses the same pending-save guard and rollback as the other
+// checks: Start again stays off while a passing save is on its way, and a failed
+// save takes the tick off and offers Try again.
+async function testHardwareCheckSaveGuard() {
+  const check = copy(run('ITS02_CHECKS')).hardware;
+  const user = { ...hdUser({}, 'm04hwsave'), remoteCaseState: {} };
+  fresh(user);
+  let release = null;
+  ctx.supabaseResponder = (call) => (call.op === 'select'
+    ? { data: { case_state: {} }, error: null }
+    : new Promise((resolve) => { release = () => resolve({ data: null, error: { message: 'write failed' } }); }));
+  page().view(user, HD);
+  check.questions.forEach((q, i) => run('its02Answer')('hardware', i, q.answer));
+  assert.equal(run('its02Saving').hardware, true, 'the save is pending');
+  let html = page().view(user, HD);
+  assert.match(html, /<button[^>]*data-its02-reset="hardware"[^>]*disabled/, 'Start again is off while the save is pending');
+  run('its02ResetActivity')('hardware');
+  assert.equal(Object.keys(run('its02CheckAnswers').hardware).length, 8, 'Start again does nothing while the save is pending');
+  await quiet(async () => {
+    LabRuntime.flushAllCaseStateWrites();
+    for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    if (release) release();
+    await flush();
+  });
+  assert.equal(run('its02Saving').hardware, false, 'the save settled');
+  html = page().view(user, HD);
+  assert.match(html, /Your result didn’t save\. Try again\./);
+  assert.match(html, /data-its02-retry="hardware"/);
+  assert.doesNotMatch(html, /<button[^>]*data-its02-reset="hardware"[^>]*disabled/, 'Start again is back once the save settled');
+}
+
 /* ------------------------------------------------------ instructor sheets */
 
 function testInstructorSheets() {
@@ -475,7 +506,7 @@ function testInstructorSheets() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCardsAndRail, testCardSort, testChecksAreWellFormed, testChoicesAreShuffledPerStudent, testBuildCheck, testAplusCheck, testSecondStudentStartsFresh, testCheckSaveThatFails, testHardwareCoverage, testHardwareCheck, testInstructorSheets];
+  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCardsAndRail, testCardSort, testChecksAreWellFormed, testChoicesAreShuffledPerStudent, testBuildCheck, testAplusCheck, testSecondStudentStartsFresh, testCheckSaveThatFails, testHardwareCoverage, testHardwareCheck, testHardwareCheckSaveGuard, testInstructorSheets];
   for (const test of tests) await test();
   console.log(`hdesk-m04-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
