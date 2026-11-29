@@ -2178,14 +2178,20 @@ const itsReadingsFailed = new Map();   // `${userId}|${readingKey}` -> 'done' | 
 
 function itsReadingKey(moduleKey, number) { return `${moduleKey}-reading-${number}`; }
 
-// The reading number of a lesson block ({ h: 'Reading 2 · ...' }), or 0.
+// The reading number of a lesson block ({ h: 'Reading 2 · ...' }), or 0. A
+// reading added between two others carries a letter ('Reading 2b · ...'): its
+// number is then the text '2b', so its key is <moduleKey>-reading-2b and never
+// collides with Reading 2. A plain number stays a number.
+function itsReadingParse(text) {
+  return /^\d+$/.test(String(text)) ? Number(text) : String(text);
+}
 function itsReadingNumberOf(block) {
-  const match = block && typeof block.h === 'string' ? /^Reading (\d+)/.exec(block.h) : null;
-  return match ? Number(match[1]) : 0;
+  const match = block && typeof block.h === 'string' ? /^Reading (\d+[a-z]?)(?![A-Za-z0-9])/.exec(block.h) : null;
+  return match ? itsReadingParse(match[1]) : 0;
 }
 
 function itsReadingNumbersIn(blocks) {
-  return blocks.map(itsReadingNumberOf).filter((number) => number > 0);
+  return blocks.map(itsReadingNumberOf).filter((number) => number !== 0);
 }
 
 // Registers a page: how to get its signed-in student and how to refresh its rail.
@@ -2296,10 +2302,10 @@ function itsReadingClick(button) {
   const holder = button.closest('[data-its-reading]');
   if (!holder) return;
   const moduleKey = holder.getAttribute('data-its-reading-module');
-  const number = Number(holder.getAttribute('data-its-reading-number'));
+  const number = itsReadingParse(holder.getAttribute('data-its-reading-number'));
   const page = itsReadingsPages.get(moduleKey);
   const user = page && page.getUser();
-  if (!user || !(number > 0)) return;
+  if (!user || number === 0 || number === '' || (typeof number === 'number' && !(number > 0))) return;
   const done = button.getAttribute('data-its-reading-action') === 'done';
   const redraw = (focusStatus) => {
     // A different student may have signed in on this tab while the save ran.

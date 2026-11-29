@@ -36,7 +36,7 @@ const PAGES = {
   'its-01': [1, [1, 2, 3], 'its01-lessons'],
   'its-10': [2, [1, 2, 3], 'its10-lessons'],
   'its-11': [3, [1, 2, 3], 'its11-lessons'],
-  'its-02': [4, [1, 2, 3], 'its02-lessons'],
+  'its-02': [4, [1, 2, '2b', 3], 'its02-lessons'],
   'its-03': [5, [1, 2, 3], 'its03-lessons'],
   'its-07': [6, [1, 2, 3], 'its07-lessons'],
   'its-05': [7, [1, 2, 3, 4, 5], 'its05-lessons'],
@@ -93,6 +93,11 @@ function testHelper() {
   assert.equal(run(`itsReadingKey('its-12', 2)`), 'its-12-reading-2');
   assert.equal(run(`itsReadingNumberOf({ h: 'Reading 3 · Printers' })`), 3);
   assert.equal(run(`itsReadingNumberOf({ h: 'Reading 2. The method' })`), 2);
+  // A reading added between two others has a letter: its own key, and Reading 2's key is untouched.
+  assert.equal(run(`itsReadingNumberOf({ h: 'Reading 2b · Inside the computer' })`), '2b');
+  assert.equal(run(`itsReadingKey('its-02', itsReadingNumberOf({ h: 'Reading 2b · Inside the computer' }))`), 'its-02-reading-2b');
+  assert.equal(run(`itsReadingNumberOf({ h: 'Reading 2 bold' })`), 2);
+  assert.equal(run(`itsReadingParse('3')`), 3);
   assert.equal(run(`itsReadingNumberOf({ h: 'Lesson 2' })`), 0);
   assert.equal(run(`itsReadingNumberOf({ p: 'Reading 1' })`), 0);
 
