@@ -880,7 +880,7 @@ function its04LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its04Text(item)}</li>`).join('')}</ul>
-      ${its04Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its04Blocks, its04User, 'its-04')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -1101,7 +1101,10 @@ const ITS04_DEFAULT_STATE = {
 };
 
 let its04State = null;
+// The readings' "Mark as done" keys are its-04-reading-<n> (itsReadingKey).
+const ITS04_READING_NUMBERS = itsReadingNumbersIn(ITS04_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its04User = null;
+itsReadingsRegister('its-04', () => its04User, () => its04RefreshRail());
 
 function its04Load(user) {
   // Check answers and card sort picks live in page memory: a different
@@ -1435,7 +1438,7 @@ function its04Sources() {
  * own saved status there: a rail link would land inside a closed card. */
 function its04NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its04-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-04', ITS04_READING_NUMBERS), nonBlocking: true, scrollId: 'its04-lessons' },
     { id: 'guided-lab', title: 'Guided connectivity checklist walkthrough', navTitle: 'Lab 9.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS04_LAB1_KEY]), scrollId: 'its04-lab-9-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.

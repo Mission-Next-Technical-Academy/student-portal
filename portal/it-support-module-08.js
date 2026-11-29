@@ -632,7 +632,7 @@ function its08LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its08Text(item)}</li>`).join('')}</ul>
-      ${its08Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its08Blocks, its08User, 'its-08')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -757,7 +757,10 @@ const ITS08_DEFAULT_STATE = {
 };
 
 let its08State = null;
+// The readings' "Mark as done" keys are its-08-reading-<n> (itsReadingKey).
+const ITS08_READING_NUMBERS = itsReadingNumbersIn(ITS08_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its08User = null;
+itsReadingsRegister('its-08', () => its08User, () => its08RefreshRail());
 
 function its08Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -1035,7 +1038,7 @@ function its08Sources() {
  * Lab 10.1 isn't done. */
 function its08NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its08-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-08', ITS08_READING_NUMBERS), nonBlocking: true, scrollId: 'its08-lessons' },
     { id: 'guided-lab', title: 'Guided remote support walkthrough', navTitle: 'Lab 10.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS08_LAB1_KEY]), scrollId: 'its08-lab-10-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.

@@ -613,7 +613,7 @@ function its05LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>
-      ${its05Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its05Blocks, its05User, 'its-05')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -737,7 +737,10 @@ const ITS05_DEFAULT_STATE = {
 };
 
 let its05State = null;
+// The readings' "Mark as done" keys are its-05-reading-<n> (itsReadingKey).
+const ITS05_READING_NUMBERS = itsReadingNumbersIn(ITS05_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its05User = null;
+itsReadingsRegister('its-05', () => its05User, () => its05RefreshRail());
 
 function its05Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -996,7 +999,7 @@ function its05Sources() {
  * Lab 7.1 isn't done. */
 function its05NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its05-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
     { id: 'guided-lab', title: 'Guided morning server check walkthrough', navTitle: 'Lab 7.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS05_LAB1_KEY]), scrollId: 'its05-lab-7-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
