@@ -408,8 +408,8 @@ function testLastLogonDate() {
   // "*" shows it only for an account whose fixture sets it.
   assert.match(tab.ps('Get-ADUser nwilliams -Properties *'), /LastLogonDate\s+: Wed 07:58/);
   assert.doesNotMatch(tab.ps('Get-ADUser gkim -Properties *'), /LastLogonDate/);
-  // Asked for by name on an account with no value: an empty value, never a made-up time.
-  assert.match(tab.ps('Get-ADUser gkim -Properties LastLogonDate'), /LastLogonDate\s+: \n/);
+  // Asked for by name on an account with no value: no row, so an older ticket's answer is unchanged.
+  assert.doesNotMatch(tab.ps('Get-ADUser gkim -Properties LastLogonDate'), /LastLogonDate/);
   // The help line names it only when a fixture has one.
   assert.match(tab.ps('Get-Help'), /PasswordLastSet, LastLogonDate, Search-ADAccount/);
 }
@@ -427,8 +427,9 @@ function testNslookupMx() {
   assert.equal(none.ps('nslookup -type=mx northstar.example'), 'Server:  dc01.northstar.example\nAddress:  10.20.0.10\n\nnorthstar.example\n        (no MX records)');
   assert.ok(none.seen().includes('dns-missing:@:MX'));
   assert.ok(!none.seen().includes('dns-record:@:MX'));
-  // A name that isn't the company's has no MX answer here.
+  // A name that isn't the company's has no MX answer here, and records no evidence key.
   assert.match(tab.ps('nslookup -type=mx www.example.com'), /no MX records|Non-existent/);
+  assert.ok(!tab.seen().some((key) => key.includes('www')), 'no evidence key for a public name');
 }
 
 // whoami /groups on a service desk technician's own workstation.
@@ -480,6 +481,8 @@ function testProveLocked() {
   assert.equal(tab.run("hdMailDeleteRule('u-1003', 'r-1')"), 'locked');
   assert.equal(tab.ps('Remove-InboxRule -Mailbox nwilliams -Identity r-1'), '');
   assert.match(tab.ps('Get-InboxRule -Mailbox nwilliams'), /TEST Move invoices/, 'the locked remove changed nothing');
+  tab.run("hdMailPreviewLink('m-phish', 0)");
+  assert.equal(tab.run("!!hdState.cloud.mail.previewed['m-phish:0']"), false, 'Preview link is locked too');
   tab.run("hdState.cloudView = { mailTab: 'mailboxes', mailUser: 'u-1003' }");
   assert.match(tab.view('helpdesk/exchange-admin'), /<button[^>]*disabled[^>]*data-hd-rule-delete/);
   const second = sim({ url: proveUrl('its-01'), withTest: false });

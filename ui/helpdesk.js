@@ -7866,7 +7866,7 @@ function hdNetMxAnswer(fqdn, answer, head) {
   const short = fqdn === HD_ORG.domain ? '@' : fqdn.slice(0, -HD_ORG.domain.length - 1);
   const mx = hdNetCompanyName(fqdn) ? zone.filter(record => record.type === 'MX' && String(record.name).toLowerCase() === short) : [];
   if (!mx.length) {
-    hdServerSeen(`dns-missing:${short}:MX`, `nslookup -type=mx ${fqdn}`);
+    if (hdNetCompanyName(fqdn)) hdServerSeen(`dns-missing:${short}:MX`, `nslookup -type=mx ${fqdn}`);
     hdLastCommandResult = `${fqdn}: no MX records (server ${answer.server})`;
     return [...head, `${fqdn}`, '        (no MX records)'].join('\n');
   }
@@ -9964,8 +9964,9 @@ function hdAcctGetAdUser(user, props) {
   const rows = [];
   if (want('AccountExpirationDate')) rows.push(['AccountExpirationDate', !user.accountExpires || user.accountExpires === 'Never' ? '(not set: never expires)' : user.accountExpires]);
   rows.push(['DistinguishedName', `CN=${user.name},${user.ou}`], ['Enabled', user.enabled === false ? 'False' : 'True']);
-  // Module 11 (console A): asked for by name always; with "*" only when a fixture sets it.
-  if (props.includes('lastlogondate') || (all && user.lastLogon)) rows.push(['LastLogonDate', user.lastLogon || '']);
+  // Module 11 (console A): a row only for an account whose fixture sets lastLogon, so an
+  // older ticket's answer never gains one (asked for by name or with "*").
+  if (user.lastLogon && (all || props.includes('lastlogondate'))) rows.push(['LastLogonDate', user.lastLogon]);
   if (want('LockedOut')) rows.push(['LockedOut', user.locked ? 'True' : 'False']);
   // Module 8's Prove shift (userDirectory): what the pane shows.
   const named = want;
@@ -10646,6 +10647,8 @@ function hdMailDefang(url) {
 function hdMailSafeText(text) {
   return hdEsc(String(text == null ? '' : text).replace(/\bhttps?:\/\/[^\s<>"')]+/gi, hdMailDefang));
 }
+// Kept in the shift's saved state like the phones and devices above: a report, a
+// preview, a deleted rule and a raised alert belong to the shift, not to one ticket.
 function hdMailState() {
   const state = hdCloudState();
   const mail = state.mail = hdServerObject(state.mail) || {};
@@ -10723,6 +10726,7 @@ function hdMailOpen(id) {
   hdCloudSetView({ mail:id }, 'mail-inspector');
 }
 function hdMailPreviewLink(id, index) {
+  if (hdProveLocked()) return;
   const found = hdMailMessage(id); const link = found && Array.isArray(found.message.links) ? found.message.links[Number(index)] : null;
   if (!link) return;
   hdMailState().previewed[`${id}:${Number(index)}`] = true;
