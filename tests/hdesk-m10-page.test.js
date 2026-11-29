@@ -72,7 +72,7 @@ function hdUser(attempts = {}, name = 'm10page') {
   };
 }
 function resetChecks() {
-  run(`['learn', 'aplus'].forEach((k) => { its08CheckAnswers[k] = {}; its08CheckPicks[k] = {}; its08CheckAttempt[k] = 0; }); its08CheckSaveFailed.learn = false; its08CheckSaveFailed.aplus = false;`);
+  run(`['learn', 'aplus'].forEach((k) => { its08CheckAnswers[k] = {}; its08CheckPicks[k] = {}; its08CheckAttempt[k] = 0; }); its08CheckSaveFailed.learn = false; its08CheckSaveFailed.aplus = false; its08CheckSaving.learn = false; its08CheckSaving.aplus = false;`);
 }
 function fresh(user) {
   ctx.supabaseCalls.length = 0;
@@ -239,6 +239,11 @@ function testPageContent() {
   assert.ok(shown.includes('Evidence before action.'));
   assert.ok(shown.includes('One hypothesis at a time.'));
   assert.ok(shown.includes('A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.'));
+  // Reading 3 and Table 5's action cell both send smoke or fire to the site's own procedure.
+  const emergency = 'If there is smoke or fire, also follow the site’s emergency procedure.';
+  assert.ok(shown.includes(`then escalate. ${emergency}`), 'Reading 3 has the emergency sentence after the bold smoke line');
+  assert.ok(shown.includes(`report it. ${emergency}`), 'Table 5\'s action cell has the emergency sentence');
+  assert.equal(shown.split(emergency).length - 1, 2, 'the sentence appears in Reading 3 and Table 5 only');
   // Typed lines render as code, with no stray markers.
   assert.match(html, /<code class="its08-code">w32tm \/query \/status<\/code>/);
   assert.match(html, /<code class="its08-code">w32tm \/resync<\/code>/);
@@ -573,6 +578,72 @@ async function testCheckSaveThatFails() {
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }
 
+// A small stand-in for the page, so focus can be followed: the check block, its
+// footer and status line, the Start again button and one answer button. Writing
+// the block's outerHTML (a redraw) removes the answer button, as a real one does.
+function fakePage(checkId) {
+  const original = ctx.document;
+  const status = { focused: false, focus() { status.focused = true; } };
+  const answer = { removed: false };
+  const reset = { disabled: true };
+  const footer = { contains: (el) => el === status || el === reset };
+  const block = { set outerHTML(html) { answer.removed = true; } };
+  const selectors = {
+    [`.its08-shell [data-its08-check="${checkId}"]`]: block,
+    [`.its08-shell [data-its08-check-footer="${checkId}"]`]: footer,
+    [`.its08-shell [data-its08-check-footer="${checkId}"] .its01-check-status`]: status,
+    [`.its08-shell [data-its08-check-reset="${checkId}"]`]: reset,
+  };
+  const fake = new Proxy({
+    activeElement: answer,
+    querySelector: (selector) => (selector in selectors ? selectors[selector] : original.querySelector(selector)),
+    contains: (el) => !(el && el.removed),
+  }, { get: (t, p) => (p in t ? t[p] : original[p]) });
+  ctx.document = fake;
+  return { status, answer, reset, restore() { ctx.document = original; } };
+}
+
+// A failed save redraws the check. A focused answer button the redraw removed
+// sends focus to the status line; Start again is off while the save is on its
+// way (so a failed save can still offer Try again) and works once it settles.
+async function testCheckFocusAndStartAgainWhileSaving() {
+  const user = { ...hdUser({}, 'm10focus'), remoteCaseState: {} };
+  fresh(user);
+  page().view(user, HD);
+  const dom = fakePage('learn');
+  try {
+    ctx.supabaseResponder = (call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: null, error: { message: 'write failed' } });
+    checks().learn.questions.forEach((q, i) => run('its08Answer')('learn', i, q.answer));
+    assert.equal(run('its08CheckSaving.learn'), true, 'the save is on its way');
+    assert.match(run('its08CheckFooter')('learn'), /data-its08-check-reset="learn" disabled/, 'Start again is off');
+    run('its08ResetCheck')('learn');
+    assert.equal(Object.keys(copy(run('its08CheckAnswers.learn'))).length, checks().learn.questions.length, 'Start again did nothing: the answers are kept');
+    await quiet(flush);
+    assert.equal(run('its08CheckSaving.learn'), false, 'the save has settled');
+    assert.equal(run('its08CheckSaveFailed.learn'), true, 'the failed save offers Try again');
+    assert.equal(dom.answer.removed, true, 'the redraw removed the answer button');
+    assert.equal(dom.status.focused, true, 'focus went to the status line');
+    assert.doesNotMatch(run('its08CheckFooter')('learn'), /data-its08-check-reset="learn" disabled/);
+    run('its08ResetCheck')('learn');
+    assert.equal(Object.keys(copy(run('its08CheckAnswers.learn'))).length, 0, 'Start again works after the save settled');
+  } finally { dom.restore(); }
+
+  // A save that lands also gives Start again back, without a redraw.
+  const ok = { ...hdUser({}, 'm10focus2'), remoteCaseState: {} };
+  fresh(ok);
+  page().view(ok, HD);
+  const dom2 = fakePage('aplus');
+  try {
+    ctx.supabaseResponder = (call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: [{ module_key: 'its-08' }], error: null });
+    checks().aplus.questions.forEach((q, i) => run('its08Answer')('aplus', i, q.answer));
+    assert.equal(run('its08CheckSaving.aplus'), true);
+    await quiet(flush);
+    assert.equal(run('its08CheckSaving.aplus'), false);
+    assert.equal(dom2.reset.disabled, false, 'Start again is back');
+    assert.equal(dom2.status.focused, false, 'a saved check does not move focus');
+  } finally { dom2.restore(); }
+}
+
 /* ---------------------------------------------------------- Lab 10.1 save */
 
 const note = { author: 'Tier 1', time: '09:40', text: 'Handed to Desktop Support with the evidence.' };
@@ -779,14 +850,18 @@ async function testPracticeSave() {
   assert.deepEqual(unread.replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
 }
 
-// A Prove It message while the Prove It is closed saves nothing and gets no
-// reply from the Lab 10.2 or Lab 10.1 handlers.
+// The Prove It is open (ITS08_PROVE_OPEN is true), so a valid Prove It submit
+// (the real type and a valid nonce) belongs to the Prove It handler. The Lab
+// 10.2 and Lab 10.1 handlers ignore it: no reply and no lab_attempts insert.
 async function testProveMessagesIgnored() {
   const user = hdUser();
   fresh(user);
   page().view(user, HD);
+  assert.equal(run('ITS08_PROVE_OPEN'), true, 'the Prove It is open');
   const catcher = replyCatcher();
-  await page().onMessage({ data: { type: 'mnt-prove-submitted', id: 'its-08', nonce: 'x', student: studentOf(user) }, origin: SIM, source: catcher.source });
+  const event = { data: { type: 'mnt-prove-submit', id: 'its-08', nonce: 'prove-nonce-0001', student: studentOf(user), work: {} }, origin: SIM, source: catcher.source };
+  await run('its08ReceivePracticeCompletion')(event);
+  await run('its08ReceiveCoachCompletion')(event);
   assert.equal(inserts().length, 0);
   assert.equal(catcher.replies.length, 0);
 }
@@ -816,7 +891,7 @@ function testCiRunsThisFile() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testClockCauseStaysInTheReadings, testDiagramsFit, testLabCardsAndRail, testCheckContent, testChoicesShuffled, testChecksCompleteAtSeventyPercent, testCheckSaveThatFails, testLab1CompleteRule, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testCiRunsThisFile];
+  const tests = [testCatalogue, testPageContent, testClockCauseStaysInTheReadings, testDiagramsFit, testLabCardsAndRail, testCheckContent, testChoicesShuffled, testChecksCompleteAtSeventyPercent, testCheckSaveThatFails, testCheckFocusAndStartAgainWhileSaving, testLab1CompleteRule, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m10-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

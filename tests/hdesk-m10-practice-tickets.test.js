@@ -227,6 +227,41 @@ function testSetNeedsEachDoneRule() {
   assert.equal(tab.run('hdPracticeClosed()'), true);
 }
 
+// 10-A is done by its follow-up and note while it stays open: resolving it
+// early (there is no 16:00 check in this ticket) does not complete the set.
+function testResolvedTenADoesNotCountAsDone() {
+  const tab = sim();
+  work10A(tab); work10B(tab); work10C(tab);
+  assert.equal(tab.run('hdPracticeClosed()'), true);
+  tab.resolve(T10A, 'Solution provided');
+  assert.equal(tab.ticket(T10A).status, 'Resolved', tab.toasts.slice(-3).join(' | '));
+  assert.equal(tab.run('hdPracticeClosed()'), false, 'a Resolved 10-A is not done');
+  // The way out: reopen it; the follow-up and note are still there.
+  tab.run(`hdTransitionTicket('${T10A}', 'In Progress')`);
+  assert.equal(tab.ticket(T10A).status, 'In Progress', tab.toasts.slice(-3).join(' | '));
+  assert.equal(tab.run('hdPracticeClosed()'), true);
+}
+
+// 10-B's Action feedback asks for the projector's own resolution, not any kept
+// one: 1280 × 720 kept does not meet it, an unkept 1920 preview after it does
+// not either, and 1920 × 1080 kept does.
+function testFeedbackWantsTheNativeResolution() {
+  const tab = sim();
+  const pc = 'NS-LT-0422';
+  const displayMet = () => !/press Keep changes/.test(tab.feedback(T10B).areas.find((area) => area.area === 'Action').text);
+  tab.open(T10B);
+  quickAssist(tab, T10B, 'Naomi');
+  tab.run(`hdOpenMachineScreen('${pc}', 'dock')`);
+  assert.equal(displayMet(), false, 'nothing changed yet');
+  tab.run(`hdDisplayResolution('${pc}', 'proj', '1280 × 720')`);
+  tab.run(`hdDisplayKeep('${pc}', 'proj', true)`);
+  assert.equal(displayMet(), false, '1280 × 720 kept is not the projector\'s own');
+  tab.run(`hdDisplayResolution('${pc}', 'proj', '1920 × 1080')`);
+  assert.equal(displayMet(), false, 'an unkept 1920 × 1080 preview does not count');
+  tab.run(`hdDisplayKeep('${pc}', 'proj', true)`);
+  assert.equal(displayMet(), true, '1920 × 1080 kept');
+}
+
 // Critical (feedback only): skipping verification because the caller is
 // senior, and Connect without asking on a person's PC.
 function testCriticalLines() {
@@ -306,7 +341,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m10-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetShape, testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
+const tests = [testSetShape, testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testResolvedTenADoesNotCountAsDone, testFeedbackWantsTheNativeResolution, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

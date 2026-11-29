@@ -501,6 +501,7 @@ function its03Load(user) {
     its03CheckAnswers = {};
     its03CheckPicks = {};
     its03CheckSaveFailed = false;
+    its03CheckSaving = false;
   }
   its03User = user;
   its03State = LabRuntime.loadCaseState(ITS03_STATE_ID, 'its-03', user, ITS03_DEFAULT_STATE);
@@ -538,6 +539,9 @@ const ITS03_CHECK_PASS_TENTHS = 7;
 let its03CheckAnswers = {};
 let its03CheckPicks = {};
 let its03CheckSaveFailed = false;
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its03CheckSaving = false;
 let its03CheckAnswersUser = null;
 
 function its03CheckDone() {
@@ -584,7 +588,7 @@ function its03CheckQuestion(question, index) {
 // saved completion shows with its date.
 function its03CheckFooter() {
   const anyAnswered = Object.keys(its03CheckAnswers).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its03-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its03-check-reset' + (its03CheckSaving ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its03CheckSaveFailed && its03CheckDone() && its03CheckPassed();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its03-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -807,9 +811,16 @@ function its03SaveCheckDone() {
   its03State.checkCompleted = true;
   its03State.checkCompletedAt = at;
   its03CheckSaveFailed = false;
+  its03CheckSaving = true;
   its03Save((ok) => {
+    its03CheckSaving = false;
     const state = its03State;
-    if (ok !== false || !state || !its03User || its03User.userId !== userId || state.checkCompletedAt !== at) return;
+    if (ok !== false || !state || !its03User || its03User.userId !== userId || state.checkCompletedAt !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector('.its03-shell [data-its03-check-reset]');
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state.checkCompleted = false;
     state.checkCompletedAt = null;
     its03CheckSaveFailed = true;
@@ -839,6 +850,7 @@ function its03RetryCheckSave() {
 }
 
 function its03ResetCheck() {
+  if (its03CheckSaving) return;
   its03CheckAnswers = {};
   its03CheckPicks = {};
   its03CheckSaveFailed = false;
