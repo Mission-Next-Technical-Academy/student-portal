@@ -288,6 +288,23 @@ function testResolveParent() {
   resolveWith(u, 'HD-9881', 'TEST power restored and the switch is up');
   assert.equal(status(u, 'HD-9882'), 'Resolved');
   assert.equal(status(u, 'HD-9883'), 'New', 'an unlinked ticket is not resolved');
+  // A resolved child is answered and carries the code, as a normal resolve leaves it.
+  assert.ok(t.run("hdTicketById('HD-9882').slaClock.respondedAt"));
+  assert.equal(t.run("hdTicketById('HD-9882').consoleState.resolutionCode"), 'Solution provided');
+  // A ticket under another parent is not moved by "Add to parent".
+  const w = practice();
+  w.open('HD-9881');
+  w.run("hdLinkParent('HD-9882', 'HD-9885')");
+  assert.doesNotMatch(w.open('HD-9881'), /data-hd-major-child value="HD-9882"/);
+  w.run("hdMajorAddChildren('HD-9881', ['HD-9882'])");
+  assert.equal(w.run("hdTicketById('HD-9882').parentId"), 'HD-9885');
+  // A copied update is not the student's own comment on the child.
+  assert.equal(w.run("hdArrivalMet(hdTicketById('HD-9883'), { comments: 1 })"), false);
+  w.run("hdMajorAddChildren('HD-9881', ['HD-9883'])");
+  w.ctx.document.getElementById = (id) => (id === 'hd-comment-input' ? { value: 'TEST update' } : null);
+  w.run("hdAddComment('HD-9881')");
+  assert.equal(w.run("hdComments(hdTicketById('HD-9883')).length"), 1);
+  assert.equal(w.run("hdArrivalMet(hdTicketById('HD-9883'), { comments: 1 })"), false, 'a copy does not count');
 }
 
 function testRaiseProblem() {

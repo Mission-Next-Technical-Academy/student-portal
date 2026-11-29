@@ -2665,7 +2665,7 @@ function hdMajorAddChildren(id, ids) {
   const linked = [];
   list.forEach(childId => {
     const child = hdTicketById(childId);
-    if (!child || child.id === parent.id || parent.parentId === child.id || child.parentId === parent.id || !hdCommsOpen(child)) return;
+    if (!child || child.id === parent.id || parent.parentId === child.id || child.parentId || !hdCommsOpen(child)) return;
     hdLinkChild(child, parent); linked.push(child.id);
   });
   if (linked.length) hdPracticeEvent('major_children_added', { ticket:parent.id, children:linked.join(', ') });
@@ -2701,7 +2701,7 @@ function hdMajorResolveChildren(parent) {
   if (!hdMajorConfig(parent)) return [];
   const done = [];
   hdChildTickets(parent).filter(hdCommsOpen).forEach(child => {
-    if (hdIsMatrix(child)) hdMatrixSetStatus(child, 'Resolved'); else child.status = 'Resolved';
+    if (hdIsMatrix(child)) { hdMatrixRespond(child); hdMatrixSetStatus(child, 'Resolved'); hdConsoleState(child).resolutionCode = parent.closureCode || ''; } else child.status = 'Resolved';
     child.resolution = parent.resolution; child.closureCode = parent.closureCode;
     hdHistory(child, `Resolved with the parent ${hdTicketLabel(parent)} (${parent.closureCode || 'resolution'}): ${String(parent.resolution || '').slice(0, 160)}`);
     done.push(child.id);
@@ -2772,7 +2772,7 @@ function hdMajorCard(ticket) {
   const open = hdCommsOpen(ticket);
   const children = hdChildTickets(ticket);
   const lastCall = major.calls[major.calls.length - 1];
-  const options = hdState.tickets.filter(item => item.id !== ticket.id && item.parentId !== ticket.id && ticket.parentId !== item.id && hdCommsOpen(item));
+  const options = hdState.tickets.filter(item => item.id !== ticket.id && !item.parentId && ticket.parentId !== item.id && hdCommsOpen(item));
   const pick = open && options.length
     ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to parent</button>`
     : '';
@@ -2810,7 +2810,7 @@ function hdArrivalMet(ticket, when) {
   if (!when) return true;
   if (Array.isArray(when.all)) return when.all.every(item => hdArrivalMet(ticket, item));
   const target = when.ticket ? hdTicketById(when.ticket) : ticket; if (!target) return false;
-  const mine = list => (list || []).filter(entry => entry.author === 'Riley Morgan').length;
+  const mine = list => (list || []).filter(entry => entry.author === 'Riley Morgan' && !entry.fromParent).length;
   if (when.status && ![].concat(when.status).some(value => value === target.status || value === hdStatusText(target))) return false;
   if (when.opened && target.opened !== true) return false;
   if (when.comments && mine(target.customerComments) < when.comments) return false;
