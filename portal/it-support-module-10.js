@@ -531,7 +531,7 @@ function its10LessonCard(lesson) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its10Blocks(lesson.blocks)}
+      ${itsBlocksWithReadings(lesson.blocks, its10Blocks, its10User, 'its-10')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -600,7 +600,10 @@ const ITS10_DEFAULT_STATE = {
 };
 
 let its10State = null;
+// The readings' "Mark as done" keys are its-10-reading-<n> (itsReadingKey).
+const ITS10_READING_NUMBERS = itsReadingNumbersIn(ITS10_LESSONS.flatMap((lesson) => lesson.blocks));
 let its10User = null;
+itsReadingsRegister('its-10', () => its10User, () => its10RefreshRail());
 
 function its10Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -808,7 +811,7 @@ function its10Sources() {
  * neverLocked keeps it open while Lab 2.1 isn't done. */
 function its10NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its10-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-10', ITS10_READING_NUMBERS), nonBlocking: true, scrollId: 'its10-lessons' },
     { id: 'queue-shift', title: 'Queue shift walkthrough', navTitle: 'Lab 2.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS10_LAB1_KEY]), scrollId: 'its10-lab-2-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.

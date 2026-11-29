@@ -419,7 +419,7 @@ function its03LessonCard(lesson) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its03Blocks(lesson.blocks)}
+      ${itsBlocksWithReadings(lesson.blocks, its03Blocks, its03User, 'its-03')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -490,7 +490,10 @@ const ITS03_DEFAULT_STATE = {
 };
 
 let its03State = null;
+// The readings' "Mark as done" keys are its-03-reading-<n> (itsReadingKey).
+const ITS03_READING_NUMBERS = itsReadingNumbersIn(ITS03_LESSONS.flatMap((lesson) => lesson.blocks));
 let its03User = null;
+itsReadingsRegister('its-03', () => its03User, () => its03RefreshRail());
 
 function its03Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -501,6 +504,7 @@ function its03Load(user) {
     its03CheckAnswers = {};
     its03CheckPicks = {};
     its03CheckSaveFailed = false;
+    its03CheckSaving = false;
   }
   its03User = user;
   its03State = LabRuntime.loadCaseState(ITS03_STATE_ID, 'its-03', user, ITS03_DEFAULT_STATE);
@@ -538,6 +542,9 @@ const ITS03_CHECK_PASS_TENTHS = 7;
 let its03CheckAnswers = {};
 let its03CheckPicks = {};
 let its03CheckSaveFailed = false;
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its03CheckSaving = false;
 let its03CheckAnswersUser = null;
 
 function its03CheckDone() {
@@ -584,7 +591,7 @@ function its03CheckQuestion(question, index) {
 // saved completion shows with its date.
 function its03CheckFooter() {
   const anyAnswered = Object.keys(its03CheckAnswers).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its03-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its03-check-reset' + (its03CheckSaving ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its03CheckSaveFailed && its03CheckDone() && its03CheckPassed();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its03-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -708,7 +715,7 @@ function its03Sources() {
  * neverLocked keeps it open while Lab 5.1 isn't done. */
 function its03NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its03-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-03', ITS03_READING_NUMBERS), nonBlocking: true, scrollId: 'its03-lessons' },
     { id: 'guided-lab', title: 'Guided slow-computer walkthrough', navTitle: 'Lab 5.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS03_LAB1_KEY]), scrollId: 'its03-lab-5-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -807,9 +814,16 @@ function its03SaveCheckDone() {
   its03State.checkCompleted = true;
   its03State.checkCompletedAt = at;
   its03CheckSaveFailed = false;
+  its03CheckSaving = true;
   its03Save((ok) => {
+    its03CheckSaving = false;
     const state = its03State;
-    if (ok !== false || !state || !its03User || its03User.userId !== userId || state.checkCompletedAt !== at) return;
+    if (ok !== false || !state || !its03User || its03User.userId !== userId || state.checkCompletedAt !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector('.its03-shell [data-its03-check-reset]');
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state.checkCompleted = false;
     state.checkCompletedAt = null;
     its03CheckSaveFailed = true;
@@ -819,7 +833,9 @@ function its03SaveCheckDone() {
     const footer = document.querySelector('.its03-shell [data-its03-check-footer]');
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its03RenderCheck();
-    if (focusInFooter) its03FocusCheckStatus();
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its03FocusCheckStatus();
   });
 }
 
@@ -837,6 +853,7 @@ function its03RetryCheckSave() {
 }
 
 function its03ResetCheck() {
+  if (its03CheckSaving) return;
   its03CheckAnswers = {};
   its03CheckPicks = {};
   its03CheckSaveFailed = false;

@@ -642,7 +642,7 @@ function its06LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>
-      ${its06Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its06Blocks, its06User, 'its-06')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -800,7 +800,10 @@ const ITS06_DEFAULT_STATE = {
 };
 
 let its06State = null;
+// The readings' "Mark as done" keys are its-06-reading-<n> (itsReadingKey).
+const ITS06_READING_NUMBERS = itsReadingNumbersIn(ITS06_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its06User = null;
+itsReadingsRegister('its-06', () => its06User, () => its06RefreshRail());
 
 function its06Load(user) {
   // Check answers and card sort picks live in page memory: a different
@@ -813,7 +816,7 @@ function its06Load(user) {
       its06CheckPicks[key] = {};
       its06CheckAttempt[key] = 0;
     });
-    Object.keys(its06CheckSaveFailed).forEach((key) => { its06CheckSaveFailed[key] = false; });
+    Object.keys(its06CheckSaveFailed).forEach((key) => { its06CheckSaveFailed[key] = false; its06CheckSaving[key] = false; });
     its06SortPicks = {};
   }
   its06User = user;
@@ -869,6 +872,9 @@ const its06CheckAnswers = { learn: {}, aplus: {} };
 const its06CheckPicks = { learn: {}, aplus: {} };
 // Activities whose completion the account reported it didn't save (page memory).
 const its06CheckSaveFailed = { learn: false, aplus: false, sort: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its06CheckSaving = { learn: false, aplus: false, sort: false };
 const its06CheckAttempt = { learn: 0, aplus: 0 };
 let its06SortPicks = {};
 let its06CheckAnswersUser = null;
@@ -951,7 +957,7 @@ function its06CheckQuestion(checkId, question, index) {
 // saved completion shows with its date.
 function its06CheckFooter(checkId) {
   const anyAnswered = Object.keys(its06CheckAnswers[checkId]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its06-check-reset="${checkId}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its06-check-reset="${checkId}"${its06CheckSaving[checkId] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const saveFailed = its06CheckSaveFailed[checkId] && its06CheckDone(checkId) && its06CheckPassed(checkId);
   const retry = saveFailed ? `<button type="button" class="its01-check-reset" data-its06-check-retry="${checkId}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
@@ -1006,7 +1012,7 @@ function its06SortCard(card) {
 // The card sort's status line: the same kinds as a check's, with no score.
 function its06SortFooter() {
   const anyAnswered = Object.keys(its06SortPicks).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its06-sort-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its06-sort-reset' + (its06CheckSaving.sort ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its06CheckSaveFailed.sort && its06SortDone();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its06-check-retry="sort"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -1140,7 +1146,7 @@ function its06Sources() {
  * closed card. */
 function its06NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its06-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
     { id: 'guided-lab', title: 'Guided identity morning walkthrough', navTitle: 'Lab 8.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS06_LAB1_KEY]), scrollId: 'its06-lab-8-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1257,9 +1263,16 @@ function its06SaveCheckDone(checkId) {
   its06State[done] = true;
   its06State[doneAt] = at;
   its06CheckSaveFailed[checkId] = false;
+  its06CheckSaving[checkId] = true;
   its06Save((ok) => {
+    its06CheckSaving[checkId] = false;
     const state = its06State;
-    if (ok !== false || !state || !its06User || its06User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its06User || its06User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(checkId === 'sort' ? '.its06-shell [data-its06-sort-reset]' : `.its06-shell [data-its06-check-reset="${checkId}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its06CheckSaveFailed[checkId] = true;
@@ -1269,7 +1282,9 @@ function its06SaveCheckDone(checkId) {
     const footer = document.querySelector(`.its06-shell [data-its06-check-footer="${checkId}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its06RenderCheck(checkId);
-    if (focusInFooter) its06FocusCheckStatus(checkId);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its06FocusCheckStatus(checkId);
   });
 }
 
@@ -1288,7 +1303,7 @@ function its06RetryCheckSave(checkId) {
 
 // Start again: a new attempt, so the choices come back in a new order.
 function its06ResetCheck(checkId) {
-  if (!ITS06_CHECKS[checkId]) return;
+  if (!ITS06_CHECKS[checkId] || its06CheckSaving[checkId]) return;
   its06CheckAnswers[checkId] = {};
   its06CheckPicks[checkId] = {};
   its06CheckSaveFailed[checkId] = false;
@@ -1300,6 +1315,7 @@ function its06ResetCheck(checkId) {
 
 // Start again on the card sort: every card goes back to no box.
 function its06ResetSort() {
+  if (its06CheckSaving.sort) return;
   its06SortPicks = {};
   its06CheckSaveFailed.sort = false;
   its06RenderCheck('sort');

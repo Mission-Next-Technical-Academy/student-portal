@@ -485,7 +485,7 @@ function its07LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its07Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its07Blocks, its07User, 'its-07')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -560,7 +560,10 @@ const ITS07_DEFAULT_STATE = {
 };
 
 let its07State = null;
+// The readings' "Mark as done" keys are its-07-reading-<n> (itsReadingKey).
+const ITS07_READING_NUMBERS = itsReadingNumbersIn(ITS07_LESSONS.flatMap((lesson) => (lesson.parts ? lesson.parts.flatMap((part) => part.blocks) : lesson.blocks)));
 let its07User = null;
+itsReadingsRegister('its-07', () => its07User, () => its07RefreshRail());
 
 function its07Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -571,6 +574,7 @@ function its07Load(user) {
     its07CheckAnswers = {};
     its07CheckPicks = {};
     its07CheckSaveFailed = false;
+    its07CheckSaving = false;
   }
   its07User = user;
   its07State = LabRuntime.loadCaseState(ITS07_STATE_ID, 'its-07', user, ITS07_DEFAULT_STATE);
@@ -608,6 +612,9 @@ const ITS07_CHECK_PASS_TENTHS = 7;
 let its07CheckAnswers = {};
 let its07CheckPicks = {};
 let its07CheckSaveFailed = false;
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its07CheckSaving = false;
 let its07CheckAnswersUser = null;
 
 // The order a student sees a question's choices in: shuffled from their
@@ -670,7 +677,7 @@ function its07CheckQuestion(question, index) {
 // saved completion shows with its date.
 function its07CheckFooter() {
   const anyAnswered = Object.keys(its07CheckAnswers).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its07-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its07-check-reset' + (its07CheckSaving ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its07CheckSaveFailed && its07CheckDone() && its07CheckPassed();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its07-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -793,7 +800,7 @@ function its07Sources() {
  * neverLocked keeps it open while Lab 6.1 isn't done. */
 function its07NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its07-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
     { id: 'guided-lab', title: 'Guided endpoint-check walkthrough', navTitle: 'Lab 6.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS07_LAB1_KEY]), scrollId: 'its07-lab-6-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -892,9 +899,16 @@ function its07SaveCheckDone() {
   its07State.checkCompleted = true;
   its07State.checkCompletedAt = at;
   its07CheckSaveFailed = false;
+  its07CheckSaving = true;
   its07Save((ok) => {
+    its07CheckSaving = false;
     const state = its07State;
-    if (ok !== false || !state || !its07User || its07User.userId !== userId || state.checkCompletedAt !== at) return;
+    if (ok !== false || !state || !its07User || its07User.userId !== userId || state.checkCompletedAt !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector('.its07-shell [data-its07-check-reset]');
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state.checkCompleted = false;
     state.checkCompletedAt = null;
     its07CheckSaveFailed = true;
@@ -904,7 +918,9 @@ function its07SaveCheckDone() {
     const footer = document.querySelector('.its07-shell [data-its07-check-footer]');
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its07RenderCheck();
-    if (focusInFooter) its07FocusCheckStatus();
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its07FocusCheckStatus();
   });
 }
 
@@ -922,6 +938,7 @@ function its07RetryCheckSave() {
 }
 
 function its07ResetCheck() {
+  if (its07CheckSaving) return;
   its07CheckAnswers = {};
   its07CheckPicks = {};
   its07CheckSaveFailed = false;

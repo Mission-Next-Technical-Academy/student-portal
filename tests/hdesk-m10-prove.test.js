@@ -402,6 +402,9 @@ function testPasswordsNeverKept() {
     `Set-LocalUser -Name x -Password ${SECRET}`,
     `ConvertTo-SecureString -String ${SECRET} -AsPlainText -Force`,
     `ConvertTo-SecureString ${SECRET} -AsPlainText -Force`,
+    // Flags first: the word comes after -AsPlainText (and -Force).
+    `ConvertTo-SecureString -AsPlainText -Force ${SECRET}`,
+    `ConvertTo-SecureString -Force -AsPlainText ${SECRET}`,
   ];
   const tab = sim('its-08', 'stu-password');
   connect(tab);
@@ -425,6 +428,19 @@ function testPasswordsNeverKept() {
   const text = practice.run(`hdRedactCommand(${j(lines[0])})`);
   assert.ok(!text.includes(SECRET));
   assert.match(text, /\*{8}/);
+  // The flags-first order is masked too, in every place a line is kept: the
+  // redactor, the Prove command_run event, the remote console's session.commands.
+  lines.slice(-2).forEach((line) => {
+    const masked = practice.run(`hdRedactCommand(${j(line)})`);
+    assert.ok(!masked.includes(SECRET), `masked: ${line.slice(0, 40)}`);
+    assert.match(masked, /\*{8}/);
+  });
+  const events = JSON.stringify(tab.run('hdProvePackage()'));
+  assert.ok(!events.includes(SECRET), 'not in the command_run events or the package');
+  assert.ok(!JSON.stringify(tab.run('hdState.powershell')).includes(SECRET), 'not in the PowerShell transcript');
+  assert.ok(!JSON.stringify(plain(tab.run('hdRemoteActive(hdRemoteState(hdRemoteWorkTicket())).commands'))).includes(SECRET), 'not in session.commands');
+  // A segment with no password stays as typed.
+  assert.equal(practice.run(`hdRedactCommand(${j('Read-Host -AsSecureString')})`), 'Read-Host -AsSecureString');
 }
 
 function testReturnedAttemptStartsClean() {
@@ -561,7 +577,13 @@ function testSayLinesAreNeverCut() {
   const huge = plain(work);
   for (let i = 0; i < 200; i += 1) huge.events.push({ type: 'remote_say', at: new Date().toISOString(), text: 'z'.repeat(500), time: '09:30', computer: PC });
   const refused = clean(huge, 'its-08', LAB);
-  assert.ok(refused.reason === 'too-large' || (refused.work && refused.work.events.filter((e) => e.type === 'remote_say').length >= 200), 'refused or kept whole, never cut');
+  // Refused, or every Say line kept: the same lines, in full and in order.
+  if (refused.reason !== 'too-large') {
+    const input = huge.events.filter((e) => e.type === 'remote_say').map((e) => [e.text, e.time, e.computer]);
+    const kept = (refused.work ? refused.work.events : []).filter((e) => e.type === 'remote_say').map((e) => [e.text, e.time, e.computer]);
+    assert.equal(input.length, 220, 'the input has 220 Say lines');
+    assert.deepEqual(kept, input, 'refused, or every Say line kept whole and in order');
+  }
 }
 
 const LONG = {

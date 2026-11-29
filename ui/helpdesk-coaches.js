@@ -1734,6 +1734,10 @@
   // (after an action, when the order matters).
   const hd4Run = (id, computer, typed, key, after) => hd2Rule(id, { typed, computer })
     && hd2Rule(id, after ? { seen: key, computer, after } : { seen: key, computer });
+  // Feedback only (no gate): a student who flushed before any ping got the
+  // PC's remembered answer is told what that ping would have shown.
+  const hd4FlushFirstNote = () => (hd2Rule(HD4_B, { action: 'dns-flush' }) && !hd2Rule(HD4_B, { seen: 'ping-stale:intranet.northstar.example', computer: HD4_PC_B })
+    ? ' <strong>Note:</strong> You flushed before checking what the old answer was. Next time, ping first so you can see the stale reply.' : '');
   // The request itself is closed (Closed Complete), the state the instructor
   // sheet reads. Resolving the record alone leaves it Open.
   const hd4RequestClosed = () => {
@@ -1800,7 +1804,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'Read the address on the PC',
-        instruction: 'On NS-WS-0319, open <strong>PowerShell</strong> and show the PC’s address, now that it has a link. Read it before renewing the lease. If you already released or renewed the address before reading it, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong> and relaunch the lab to try again. <details><summary>Show me the command</summary><code>ipconfig</code></details>',
+        instruction: 'On NS-WS-0319, open <strong>PowerShell</strong> and show the PC’s address, now that it has a link. Read it before renewing the lease. <details><summary>Show me the command</summary><code>ipconfig</code></details>',
         body: 'Why: Link first, then the address. Success looks like: <code>Autoconfiguration IPv4 Address . . : 169.254.33.10</code>, no default gateway. <strong>APIPA</strong>: it gave itself an address while it was unplugged.',
         waitLabel: 'Next Step: APIPA address read',
         check: () => hd2Rule(HD4_A, { seen: 'ipconfig:apipa', computer: HD4_PC_A, after: 'cable-connected' }),
@@ -1906,7 +1910,9 @@
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, .hd-chat',
         title: 'Clear the old answer, then prove it works',
-        instruction: 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page. <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>',
+        // A getter, so the note shows once the student has flushed. Feedback
+        // only: the step passes either way.
+        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
         body: 'Why: Clear the old answer, then prove the name and the web service both work. Success looks like: <code>Successfully flushed the DNS Resolver Cache.</code> · ping <code>[10.20.0.50]</code> replies · <strong>TcpTestSucceeded : True</strong> · Farah: “It’s back”.',
         waitLabel: 'Next Step: Cache cleared, intranet answers, Farah confirms',
         check: () => hd2Rule(HD4_B, { action: 'dns-flush' })
@@ -2204,7 +2210,8 @@
         instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>comment</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
         body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognises it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
         waitLabel: 'Next Step: HD-2110 noted and assigned to Desktop Support',
-        check: () => hd2Rule(HD8_B, { group: 'Desktop Support (Tier 2)' }) && hd2Rule(HD8_B, { comment: true })
+        nudge: "Not yet: a trust relationship problem is Desktop Support's job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don't resolve the ticket.",
+        check:() => hd2Rule(HD8_B, { group: 'Desktop Support (Tier 2)' }) && hd2Rule(HD8_B, { comment: true })
           && (hd2Rule(HD8_B, { handoffNote: true }) || hd2Rule(HD8_B, { note: true })) && !hd2Rule(HD8_B, { status: 'Resolved' }),
       },
       {

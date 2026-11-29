@@ -207,19 +207,27 @@ async function testFailedSaveUnticksTheCheck() {
   assert.equal(plain(saved.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }
 
-// Start again while the save is pending, then the save fails: the tick comes
-// off, but there is no Try again (nothing to save); the normal status shows.
+// Start again while the save is pending is refused (the pass would be lost if
+// the save then failed). The save fails: the tick comes off and Try again shows.
+// Start again works again once the save has settled.
 async function testStartAgainDuringAFailedSave() {
   const u = user();
   fresh((call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: null, error: { message: 'write failed' } }));
   page().view(u, HD);
   await passLearn(u);
+  assert.equal(run('its01CheckSaving.learn'), true, 'save pending');
+  assert.match(footer(page().view(u, HD), 'learn'), /data-its01-check-reset="learn" disabled/);
   run('its01ResetCheck')('learn');
+  assert.ok(Object.keys(run('its01CheckAnswers.learn')).length > 0, 'answers kept while saving');
   await quiet(flush);
   assert.notEqual(run('its01State.learnCheckCompleted'), true, 'unticked');
+  assert.equal(run('its01CheckSaving.learn'), false, 'save settled');
   let html = page().view(u, HD);
-  assert.doesNotMatch(footer(html, 'learn'), /didn’t save|data-its01-check-retry/);
-  // A retake below 70% asks for a retake, not a save.
+  assert.match(footer(html, 'learn'), /data-its01-check-retry="learn"/);
+  assert.doesNotMatch(footer(html, 'learn'), /data-its01-check-reset="learn" disabled/);
+  // Start again now, then a retake below 70% asks for a retake, not a save.
+  run('its01ResetCheck')('learn');
+  assert.equal(Object.keys(run('its01CheckAnswers.learn')).length, 0, 'answers cleared after the save settled');
   const qs = questions('learn');
   qs.forEach((question, i) => run('its01Answer')('learn', i, i < 3 ? question.answer : (question.answer + 1) % question.choices.length));
   html = page().view(u, HD);

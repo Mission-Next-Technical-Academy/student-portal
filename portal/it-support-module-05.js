@@ -613,7 +613,7 @@ function its05LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>
-      ${its05Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its05Blocks, its05User, 'its-05')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -737,7 +737,10 @@ const ITS05_DEFAULT_STATE = {
 };
 
 let its05State = null;
+// The readings' "Mark as done" keys are its-05-reading-<n> (itsReadingKey).
+const ITS05_READING_NUMBERS = itsReadingNumbersIn(ITS05_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its05User = null;
+itsReadingsRegister('its-05', () => its05User, () => its05RefreshRail());
 
 function its05Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -749,6 +752,7 @@ function its05Load(user) {
       its05CheckAnswers[key] = {};
       its05CheckPicks[key] = {};
       its05CheckSaveFailed[key] = false;
+      its05CheckSaving[key] = false;
       its05CheckAttempt[key] = 0;
     });
   }
@@ -797,6 +801,9 @@ const its05CheckAnswers = { learn: {}, aplus: {} };
 const its05CheckPicks = { learn: {}, aplus: {} };
 // Checks whose completion the account reported it didn't save (page memory).
 const its05CheckSaveFailed = { learn: false, aplus: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its05CheckSaving = { learn: false, aplus: false };
 const its05CheckAttempt = { learn: 0, aplus: 0 };
 let its05CheckAnswersUser = null;
 
@@ -869,7 +876,7 @@ function its05CheckQuestion(checkId, question, index) {
 // saved completion shows with its date.
 function its05CheckFooter(checkId) {
   const anyAnswered = Object.keys(its05CheckAnswers[checkId]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its05-check-reset="${checkId}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its05-check-reset="${checkId}"${its05CheckSaving[checkId] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const saveFailed = its05CheckSaveFailed[checkId] && its05CheckDone(checkId) && its05CheckPassed(checkId);
   const retry = saveFailed ? `<button type="button" class="its01-check-reset" data-its05-check-retry="${checkId}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
@@ -992,7 +999,7 @@ function its05Sources() {
  * Lab 7.1 isn't done. */
 function its05NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its05-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
     { id: 'guided-lab', title: 'Guided morning server check walkthrough', navTitle: 'Lab 7.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS05_LAB1_KEY]), scrollId: 'its05-lab-7-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1094,9 +1101,16 @@ function its05SaveCheckDone(checkId) {
   its05State[done] = true;
   its05State[doneAt] = at;
   its05CheckSaveFailed[checkId] = false;
+  its05CheckSaving[checkId] = true;
   its05Save((ok) => {
+    its05CheckSaving[checkId] = false;
     const state = its05State;
-    if (ok !== false || !state || !its05User || its05User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its05User || its05User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its05-shell [data-its05-check-reset="${checkId}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its05CheckSaveFailed[checkId] = true;
@@ -1106,7 +1120,9 @@ function its05SaveCheckDone(checkId) {
     const footer = document.querySelector(`.its05-shell [data-its05-check-footer="${checkId}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its05RenderCheck(checkId);
-    if (focusInFooter) its05FocusCheckStatus(checkId);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its05FocusCheckStatus(checkId);
   });
 }
 
@@ -1125,7 +1141,7 @@ function its05RetryCheckSave(checkId) {
 
 // Start again: a new attempt, so the choices come back in a new order.
 function its05ResetCheck(checkId) {
-  if (!ITS05_CHECKS[checkId]) return;
+  if (!ITS05_CHECKS[checkId] || its05CheckSaving[checkId]) return;
   its05CheckAnswers[checkId] = {};
   its05CheckPicks[checkId] = {};
   its05CheckSaveFailed[checkId] = false;
