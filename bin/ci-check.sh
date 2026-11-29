@@ -28,6 +28,9 @@ node tests/hdesk-returned-lab-resubmit.test.js
 node tests/hdesk-module-page-states.test.js
 node tests/hdesk-capstone-review.test.js
 
+echo '== Help Desk readings: Mark as done (helper, every page, SOC unchanged) =='
+node tests/hdesk-readings-done.test.js
+
 echo '== Generic Assessment Lab box saves honestly and locks while waiting =='
 node tests/module-assessment-submit.test.js
 

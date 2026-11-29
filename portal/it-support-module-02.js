@@ -332,7 +332,10 @@ const ITS02_DEFAULT_STATE = {
 };
 
 let its02State = null;
+// The readings' "Mark as done" keys are its-02-reading-<n> (itsReadingKey).
+const ITS02_READING_NUMBERS = itsReadingNumbersIn(ITS02_LESSONS.flatMap((lesson) => lesson.blocks));
 let its02User = null;
+itsReadingsRegister('its-02', () => its02User, () => its02RefreshRail());
 
 function its02Load(user) {
   // Check and card sort picks live in page memory: a different student
@@ -755,7 +758,7 @@ function its02LessonCard(lesson) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its02Blocks(lesson.blocks)}
+      ${itsBlocksWithReadings(lesson.blocks, its02Blocks, its02User, 'its-02')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -785,6 +788,9 @@ let its02SortPicks = {};
 let its02CheckAnswers = { build: {}, aplus: {} };
 let its02CheckPicks = { build: {}, aplus: {} };
 let its02SaveFailed = { sort: false, build: false, aplus: false };
+// True while a passing activity's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its02Saving = { sort: false, build: false, aplus: false };
 let its02PicksUser = null;
 
 function its02ResetPicks() {
@@ -792,6 +798,7 @@ function its02ResetPicks() {
   its02CheckAnswers = { build: {}, aplus: {} };
   its02CheckPicks = { build: {}, aplus: {} };
   its02SaveFailed = { sort: false, build: false, aplus: false };
+  its02Saving = { sort: false, build: false, aplus: false };
 }
 
 function its02Day(iso) {
@@ -865,7 +872,7 @@ function its02CheckQuestion(key, question, index) {
 // didn't save asks to try the save again; a failed full pass asks for a
 // retake (no score shown); otherwise a saved completion shows with its date.
 function its02Footer(key, opts) {
-  const reset = opts.anyAnswered ? `<button type="button" class="its01-check-reset" data-its02-reset="${key}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = opts.anyAnswered ? `<button type="button" class="its01-check-reset" data-its02-reset="${key}"${its02Saving[key] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const retry = opts.saveFailed ? `<button type="button" class="its01-check-reset" data-its02-retry="${key}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
   if (opts.saveFailed) status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
@@ -1115,7 +1122,7 @@ function its02PracticeHref(user) {
  * show their own saved status there. */
 function its02NavSections(user) {
   return [
-    { id: 'lessons', title: 'Foundation lessons', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its02-lessons' },
+    { id: 'lessons', title: 'Foundation lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-02', ITS02_READING_NUMBERS), nonBlocking: true, scrollId: 'its02-lessons' },
     { id: 'client-vm', title: 'Build the client VM', type: 'lab', ...itsLabRail(user, [ITS02_LAB21_KEY]), scrollId: 'its02-lab-2-1' },
     { id: 'recovery', title: 'Snapshot and recovery', type: 'lab', ...itsLabRail(user, [ITS02_LAB22_KEY]), scrollId: 'its02-lab-2-2' },
     { id: 'service-desk', title: 'Printers and peripherals', type: 'lab', ...itsLabRail(user, [ITS02_LAB23_KEY]), scrollId: 'its02-lab-2-3' },
@@ -1239,9 +1246,16 @@ function its02SaveDone(key) {
   its02State[fields.done] = true;
   its02State[fields.at] = at;
   its02SaveFailed[key] = false;
+  its02Saving[key] = true;
   its02Save((ok) => {
+    its02Saving[key] = false;
     const state = its02State;
-    if (ok !== false || !state || !its02User || its02User.userId !== userId || state[fields.at] !== at) return;
+    if (ok !== false || !state || !its02User || its02User.userId !== userId || state[fields.at] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its02-shell [data-its02-reset="${key}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[fields.done] = false;
     state[fields.at] = null;
     its02SaveFailed[key] = true;
@@ -1251,7 +1265,9 @@ function its02SaveDone(key) {
     const footer = document.querySelector(`.its02-shell [data-its02-footer="${key}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its02RenderActivity(key);
-    if (focusInFooter) its02FocusStatus(key);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its02FocusStatus(key);
   });
 }
 
@@ -1289,6 +1305,7 @@ function its02RetrySave(key) {
 }
 
 function its02ResetActivity(key) {
+  if (its02Saving[key]) return;
   if (key === 'sort') its02SortPicks = {};
   else { its02CheckAnswers[key] = {}; its02CheckPicks[key] = {}; }
   its02SaveFailed[key] = false;

@@ -460,8 +460,13 @@ function hdRedactCommand(command) {
   const text = String(command);
   const match = new RegExp(HD_PASSWORD_ARG, 'i').exec(text);
   const masked = match ? `${text.slice(0, match.index)}${match[1]}${match[2]}${match[3]}********` : text;
-  return HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
+  const partly = HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
     masked.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
+  // Flags first (ConvertTo-SecureString -AsPlainText -Force Secret): no pattern
+  // above finds the bare word, so mask from the cmdlet to the end of that
+  // pipeline segment unless a pattern above already masked it.
+  return partly.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
+    (all, cmdlet, rest) => (rest.includes('********') ? all : `${cmdlet} ********`));
 }
 // A password written into a ticket field (work note, customer comment, Prove
 // resolution note or reply): a label (password, passwd, pwd, pw, passcode)
@@ -1764,6 +1769,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.kb) return state.kbOpened.includes(rule.kb);
   if (rule.chat) return rule.chat.every(id => state.chat.some(entry => entry.id === id && !entry.refused));
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
+  // action + to: the last kept change of that kind ended on that value.
+  if (rule.action && rule.to !== undefined) { const last = state.actions.filter(entry => entry.id === rule.action).pop(); return !!last && last.to === rule.to; }
   if (rule.action) return state.actions.some(entry => entry.id === rule.action);
   if (rule.verified) return state.verification.passed;
   if (rule.verifyChoice) return state.verification.tries.includes(rule.verifyChoice);
@@ -7929,7 +7936,7 @@ function hdNetIpconfig(command, machine, computerName) {
   const option = (match[1] || '').toLowerCase();
   if (!option || option === 'all') {
     hdWinSeen(machine, option ? 'ipconfig-all' : 'ipconfig');
-    if (!option && hdNetAdapters(net).some(adapter => {
+    if (hdNetAdapters(net).some(adapter => {
       const ip = hdNetIp(adapter);
       return hdNetLinked(adapter) && ip.dhcp !== false && hdNetApipa(ip.address);
     })) {
@@ -7968,11 +7975,14 @@ function hdNetIpconfig(command, machine, computerName) {
       if (option === 'release') {
         if (!hdNetUp(adapter)) { notes.push(`No operation can be performed on ${adapter.name} while it has its media disconnected.`); return; }
         const was = ip.address || '';
+        // Releasing an APIPA address is the same evidence as reading it (Lab 9.1 Part A).
+        if (hdNetApipa(was) && hdNetLinked(adapter)) hdWinSeen(machine, 'ipconfig:apipa');
         adapter.ip = { dhcp:true, address:'', mask:'', gateway:'', dnsServers:[], dhcpServer:'', ...(typeof ip.suffix === 'string' ? { suffix:ip.suffix } : {}) };
         hdMachineAction(computerName, 'ip-release', `released ${adapter.name}'s address (${was || 'none'})`, { adapter:adapter.name, from:was });
         return;
       }
-      if (hdNetTakeLease(adapter, computerName)) { hdMachineAction(computerName, 'ip-renew', `renewed ${adapter.name}: ${hdNetIp(adapter).address} from DHCP`, { adapter:adapter.name, to:hdNetIp(adapter).address }); return; }
+      const wasApipa = hdNetApipa(ip.address);
+      if (hdNetTakeLease(adapter, computerName)) { if (wasApipa) hdWinSeen(machine, 'ipconfig:apipa'); hdMachineAction(computerName, 'ip-renew', `renewed ${adapter.name}: ${hdNetIp(adapter).address} from DHCP`, { adapter:adapter.name, to:hdNetIp(adapter).address }); return; }
       // An unplugged cable on a PC with another live adapter: Windows skips it.
       if (!hdNetUp(adapter) && adapters.some(other => other !== adapter && hdNetLinked(other))) { notes.push(`No operation can be performed on ${adapter.name} while it has its media disconnected.`); return; }
       notes.push(`An error occurred while renewing interface ${adapter.name} : unable to contact your DHCP server. Request has timed out.`);
@@ -8004,7 +8014,14 @@ function hdNetPing(command, machine) {
   const resolved = hdNetResolve(net, target);
   hdWinSeen(machine, `ping:${resolved.shown}`);
   if (resolved.failed) { hdLastCommandResult = `could not find host ${resolved.shown}`; return `Ping request could not find host ${target}. Please check the name and try again.`; }
-  if (count === 20) hdWinSeen(machine, `ping20:${resolved.shown}`);
+  // A reply from the PC's remembered answer, before any flush: Lab 9.1 Part B's
+  // coach reads this to tell a student who flushed first what they missed
+  // (feedback only; nothing waits for it).
+  if (resolved.cached && !HD_PROVE) {
+    const owner = machine.seededBy ? hdTicketById(machine.seededBy) : null;
+    if (owner && !hdConsoleState(owner).actions.some(entry => entry && entry.id === 'dns-flush')) hdWinSeen(machine, `ping-stale:${resolved.shown}`);
+  }
+  if (count >= 20) hdWinSeen(machine, `ping20:${resolved.shown}`);
   const address = resolved.address;
   const reach = hdNetReach(net, address);
   const head = resolved.fqdn ? `Pinging ${resolved.shown} [${address}] with 32 bytes of data:` : `Pinging ${address} with 32 bytes of data:`;
@@ -10425,7 +10442,7 @@ function hdCloud() {
     if (hdServerObject(layer.phones)) { out.sections.add('phone'); byKey(out.phones, layer.phones); }
     // Module 11 (console B): alert detail. Off unless a layer has an alerts block.
     if (hdServerObject(layer.alerts) || layer.alerts === true) out.sections.add('alerts');
-    // Module 11 (console A): mail.`mail` stays off the object (and out of every
+    // Module 11 (console A): mail. `mail` stays off the object (and out of every
     // older shift) unless a layer has a mail block.
     const mail = hdServerObject(layer.mail);
     if (mail) {
@@ -11714,7 +11731,14 @@ function hdRemoteCommand(command, normalized, computer) {
     return `\n${shown}\n`;
   }
   // The same credit as the session's Event log tab; Module 5's answer follows.
-  if (head === 'get-winevent' && /-logname\s+["']?system["']?(\s|$)/.test(normalized)) { hdWinLogOpened(name, machine, 'system'); return null; }
+  // No credit when -ComputerName names another host, or when this PC has no
+  // event logs to read.
+  if (head === 'get-winevent' && /-logname\s+["']?system["']?(\s|$)/.test(normalized)) {
+    const target = hdParam(command, 'computername').toLowerCase();
+    const own = !target || target === '.' || target === 'localhost' || target === name.toLowerCase() || target === `${name.toLowerCase()}.${String(HD_ORG.domain).toLowerCase()}`;
+    if (own && hdWinHas(machine, 'event-logs')) hdWinLogOpened(name, machine, 'system');
+    return null;
+  }
   // A server's listening ports, on a PC without Module 09's network state
   // (which answers for itself). A server with Module 7 state answers there.
   if (head === 'test-netconnection' && !hdNetState(machine)) {
@@ -11830,9 +11854,12 @@ function hdRemoteSay(event) {
   // Quick Assist: the user types the code once it is read out.
   const pending = state.pending; const squash = value => String(value).replace(/[\s-]/g, '').toUpperCase();
   // A code lasts 10 minutes on the session clock; then the user can't use it.
-  if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && state.minutes > Number(pending.expiresMinutes)) {
+  // The user types it one minute after it is read out, so that entry time
+  // must also be inside the 10 minutes the student was shown.
+  const codeRead = !!pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && squash(text).includes(pending.code);
+  if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && (state.minutes > Number(pending.expiresMinutes) || (codeRead && state.minutes + 1 > Number(pending.expiresMinutes)))) {
     state.pending = { ...pending, status:'expired' };
-  } else if (pending && pending.tool === 'quick-assist' && pending.status === 'code-sent' && squash(text).includes(pending.code)) {
+  } else if (codeRead) {
     state.pending = { ...pending, status:'waiting', typedAt:hdRemoteTick(ticket) };
     hdMachineAction(pending.computer, 'remote-code-entered', `${ticket.requester} entered the Quick Assist code at ${state.pending.typedAt}`, { tool:'quick-assist' });
   }
@@ -11871,6 +11898,9 @@ function hdRemoteEventLog() {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const session = hdRemoteActive(hdRemoteState(ticket)); if (!session) return;
   const machine = hdFeatureMachine(session.computer);
+  // A PC with no event logs has nothing to read: no credit, and the Event
+  // Viewer would open another PC's events.
+  if (!hdWinHas(machine, 'event-logs')) { toast(`${session.computer} has no events to show.`); return; }
   hdState.selectedComputer = session.computer;
   hdState.eventLog = { ...hdWinEventState(), shared:'', log:'system', open:null };
   hdWinLogOpened(session.computer, machine, 'system');
@@ -11887,7 +11917,13 @@ function hdRemoteConsoleOutput(command, name) {
     if (HD_PROVE) return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>`;
     return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, Get-Date, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel${hdFeatureHelp(computer)}`;
   }
-  if (/^(get|set|new|remove|unlock|search|enable|disable)-ad[a-z]/.test(head) || ['enter-pssession', 'exit-pssession'].includes(head)) {
+  // The console runs as SYSTEM on this PC, not as the signed-in user.
+  if (normalized === 'whoami') { hdLastCommandResult = 'whoami: nt authority\\system'; return 'nt authority\\system'; }
+  if (normalized === 'whoami /groups') {
+    hdLastCommandResult = 'whoami /groups: SYSTEM';
+    return ['GROUP INFORMATION', '-----------------', '', 'Group Name                             Type             SID', '====================================== ================ ========', 'Everyone                               Well-known group S-1-1-0', 'NT AUTHORITY\\SYSTEM                    Well-known group S-1-5-18', 'BUILTIN\\Administrators                 Alias            S-1-5-32-544', 'NT AUTHORITY\\Authenticated Users       Well-known group S-1-5-11'].join('\n');
+  }
+  if (/^(get|set|new|remove|unlock|search|enable|disable|add|move|rename)-ad[a-z]/.test(head) || ['enter-pssession', 'exit-pssession'].includes(head)) {
     hdLastCommandResult = `not on ${name}: ${head}`;
     const word = command.trim().split(/\s+/)[0];
     return `${word} : The term '${word}' is not recognized as the name of a cmdlet, function, script file, or operable program.${HD_PROVE ? '' : `\nThe command console runs on ${name}. Directory lookups and sessions to other computers are in the Service Desk PowerShell.`}`;

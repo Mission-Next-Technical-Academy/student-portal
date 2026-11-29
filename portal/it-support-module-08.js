@@ -92,6 +92,7 @@ const ITS08_LESSONS = [
           { p: 'You can’t memorise a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document. On a problem that’s new to you, two habits matter most.' },
           { p: '**Evidence before action.** Write down the exact words of the error, and ask three questions: when did it start, what changed just before, and does it happen to anyone else? Then gather what the tools show: the Event log, Reliability Monitor, the KB searched with the exact error text. Copying the exact words matters because two errors that sound alike can mean very different things.' },
           { p: '**One hypothesis at a time.** Pick the most likely theory, test it with one check or one change, and write the result down before you move on. If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem. Your work note’s **Tried** line is that list: each check and what it showed, in the order you did them (diagram 3).' },
+          { p: 'When Outlook search comes up empty, check Outlook’s Indexing Status and Windows Settings > Searching Windows. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox.' },
           { diagram: 'loop' },
           { table: {
             caption: 'Table 3 · When to stop and escalate',
@@ -143,7 +144,7 @@ const ITS08_LESSONS = [
         blocks: [
           { h: 'Reading 3 · Power, heat and displays at Tier 1' },
           { p: 'Hardware faults reach the Service Desk as symptoms. Your job is to recognise the symptom, make the safe checks a user can do, and get the right team there with good evidence. **Tier 1 never opens a computer’s case.**' },
-          { p: '**Power and the board** (Table 5). **No power at all:** the outlet, the power strip’s switch, a known-good cable. **Beeps at power-on and a black screen:** before Windows starts, the PC runs a hardware self-test (POST); beeps mean it found a fault, and the pattern says which part. Write the pattern down exactly (“one long, two short”), check the maker’s page, and check the monitor first, because “black screen” is sometimes just the display. A maker’s own crash or diagnostic screen gets photographed for Desktop Support. **Slowness** and **overheating** you met in Module 5: shutdowns under load and a loud fan point at heat; Event ID 41 only shows that the PC shut down uncleanly, not why. A **grinding noise** is usually a failing fan or an old spinning drive. **Swollen capacitors** on the board are something only Desktop Support sees, inside the case. **A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** And an **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Reading 2).' },
+          { p: '**Power and the board** (Table 5). **No power at all:** the outlet, the power strip’s switch, a known-good cable. **Beeps at power-on and a black screen:** before Windows starts, the PC runs a hardware self-test (POST); beeps mean it found a fault, and the pattern says which part. Write the pattern down exactly (“one long, two short”), check the maker’s page, and check the monitor first, because “black screen” is sometimes just the display. A maker’s own crash or diagnostic screen gets photographed for Desktop Support. **Slowness** and **overheating** you met in Module 5: shutdowns under load and a loud fan point at heat; Event ID 41 only shows that the PC shut down uncleanly, not why. A **grinding noise** is usually a failing fan or an old spinning drive. **Swollen capacitors** on the board are something only Desktop Support sees, inside the case. **A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure. And an **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Reading 2).' },
           { table: {
             caption: 'Table 5 · Power, heat and the board: Tier 1 checks (A+ Core 1 5.1)',
             head: ['Symptom', 'Most likely', 'Tier 1 checks and does', 'Owner of the fix'],
@@ -154,7 +155,7 @@ const ITS08_LESSONS = [
               ['**Proprietary crash screens** (a maker’s diagnostic screen, or a blue screen)', 'A hardware or driver fault', 'Photograph the code; the maker’s diagnostics; Module 5’s blue-screen steps', 'Desktop Support for hardware'],
               ['**Sluggish performance**', 'Disk, memory, startup apps, heat', 'Module 5’s slow-PC order', 'Tier 1 first'],
               ['**Overheating**, **intermittent shutdown** under load', 'Blocked vents, dust, a failing fan or power supply', 'Where the PC sits, blocked vents, the fan’s noise (Module 5); Event ID 41 (Kernel-Power) shows the unclean shutdown, not its cause', 'Desktop Support cleans and checks the fan'],
-              ['**Burning smell**, smoke or sparks', 'A failing power supply or board', '**Keep people away; switch off and unplug only if it’s safe**, report it', 'Desktop Support; Facilities if there’s smoke'],
+              ['**Burning smell**, smoke or sparks', 'A failing power supply or board', '**Keep people away; switch off and unplug only if it’s safe**, report it. If there is smoke or fire, also follow the site’s emergency procedure.', 'Desktop Support; Facilities if there’s smoke'],
               ['**Grinding noise**', 'A failing fan or an old spinning drive', 'Where it comes from; back up first if it’s the drive (Module 3)', 'Desktop Support'],
               ['**Capacitor swelling** (bulging tops on the board)', 'A failing board', 'Only Desktop Support sees this: inside the case', 'Desktop Support replaces the board'],
               ['**Application crashes** across several apps', 'Memory, heat or the OS', 'Reliability Monitor (Module 5)', 'Depends on the evidence'],
@@ -631,7 +632,7 @@ function its08LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its08Text(item)}</li>`).join('')}</ul>
-      ${its08Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its08Blocks, its08User, 'its-08')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -756,7 +757,10 @@ const ITS08_DEFAULT_STATE = {
 };
 
 let its08State = null;
+// The readings' "Mark as done" keys are its-08-reading-<n> (itsReadingKey).
+const ITS08_READING_NUMBERS = itsReadingNumbersIn(ITS08_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its08User = null;
+itsReadingsRegister('its-08', () => its08User, () => its08RefreshRail());
 
 function its08Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -770,6 +774,7 @@ function its08Load(user) {
       its08CheckAttempt[key] = 0;
     });
     Object.keys(its08CheckSaveFailed).forEach((key) => { its08CheckSaveFailed[key] = false; });
+    Object.keys(its08CheckSaving).forEach((key) => { its08CheckSaving[key] = false; });
   }
   its08User = user;
   its08State = LabRuntime.loadCaseState(ITS08_STATE_ID, 'its-08', user, ITS08_DEFAULT_STATE);
@@ -822,6 +827,9 @@ const its08CheckAnswers = { learn: {}, aplus: {} };
 const its08CheckPicks = { learn: {}, aplus: {} };
 // Checks whose completion the account reported it didn't save (page memory).
 const its08CheckSaveFailed = { learn: false, aplus: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its08CheckSaving = { learn: false, aplus: false };
 const its08CheckAttempt = { learn: 0, aplus: 0 };
 let its08CheckAnswersUser = null;
 
@@ -899,7 +907,7 @@ function its08CheckQuestion(checkId, question, index) {
 // saved completion shows with its date.
 function its08CheckFooter(checkId) {
   const anyAnswered = Object.keys(its08CheckAnswers[checkId]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its08-check-reset="${checkId}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its08-check-reset="${checkId}"${its08CheckSaving[checkId] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const saveFailed = its08CheckSaveFailed[checkId] && its08CheckDone(checkId) && its08CheckPassed(checkId);
   const retry = saveFailed ? `<button type="button" class="its01-check-reset" data-its08-check-retry="${checkId}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
@@ -997,7 +1005,7 @@ function its08Prove() {
     </a>`);
   return `<section class="its01-section its01-lab-section" id="its08-prove-it" aria-labelledby="its08-prove-it-title">
     <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its08-prove-it-title">${esc(itsLabTitle(ITS08_PROVE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work one new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, reach the PC with the right remote tool, rule causes in or out one at a time, fix what is yours to fix, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 25 minutes. Your instructor reviews your work.</p>
+    <p class="its01-instruction">Work one new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, fix what is yours to fix, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 25 minutes. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its08-lab-minutes>Time: ${formatInstructionalMinutes(its08LabMinutes(ITS08_PROVE_KEY))}</p>
     ${itsLabRail(user, [ITS08_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 10.1, the guided lab, first: it prepares you for this.</p>'}
     ${launch}
@@ -1030,7 +1038,7 @@ function its08Sources() {
  * Lab 10.1 isn't done. */
 function its08NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its08-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-08', ITS08_READING_NUMBERS), nonBlocking: true, scrollId: 'its08-lessons' },
     { id: 'guided-lab', title: 'Guided remote support walkthrough', navTitle: 'Lab 10.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS08_LAB1_KEY]), scrollId: 'its08-lab-10-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1134,9 +1142,16 @@ function its08SaveCheckDone(checkId) {
   its08State[done] = true;
   its08State[doneAt] = at;
   its08CheckSaveFailed[checkId] = false;
+  its08CheckSaving[checkId] = true;
   its08Save((ok) => {
+    its08CheckSaving[checkId] = false;
     const state = its08State;
-    if (ok !== false || !state || !its08User || its08User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its08User || its08User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its08-shell [data-its08-check-reset="${checkId}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its08CheckSaveFailed[checkId] = true;
@@ -1146,7 +1161,9 @@ function its08SaveCheckDone(checkId) {
     const footer = document.querySelector(`.its08-shell [data-its08-check-footer="${checkId}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its08RenderCheck(checkId);
-    if (focusInFooter) its08FocusCheckStatus(checkId);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its08FocusCheckStatus(checkId);
   });
 }
 
@@ -1165,7 +1182,7 @@ function its08RetryCheckSave(checkId) {
 
 // Start again: a new attempt, so the choices come back in a new order.
 function its08ResetCheck(checkId) {
-  if (!ITS08_CHECKS[checkId]) return;
+  if (!ITS08_CHECKS[checkId] || its08CheckSaving[checkId]) return;
   its08CheckAnswers[checkId] = {};
   its08CheckPicks[checkId] = {};
   its08CheckSaveFailed[checkId] = false;

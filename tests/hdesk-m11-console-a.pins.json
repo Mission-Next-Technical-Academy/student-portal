@@ -8,7 +8,7 @@
  "practice:its-07": { "views": "46f7250854d4dd3abc10c2e754fdfc874d4e35f7df1cf5ca015fdfa2fe246b5c", "commands": "27985a50498277a643ac7bc7584f3ee27f82c00161c592dc86dc79a93c1e13c5" },
  "practice:its-05": { "views": "395556b267c3684f3c36b5045c60c8e0ced981ef44811c1f4be173862dcf3fa0", "commands": "ae0ed4ab345c40a8f394af9669cd3b7a474cfcc3eab15e0fc485815fdf3d0097" },
  "practice:its-06": { "views": "37947cd899f413cc0106ee4463de6df10a62217304aba0df72e2b1497de739c0", "commands": "29ada8d20dfff5971a6b3e7a50f16473185af2226f2a327b06f921e7ac757023" },
- "practice:its-04": { "views": "49aa2353179fef211d8c9aca9bb4334cd5b0e8678cc5c060c55c848c8214149d", "commands": "15c72c40e3a550ea3172ffc728280c89d325a65a21a77115e506413720e1d5b3" },
+ "practice:its-04": { "views": "d3cb0cf2c3ac620717f5a80df35bbb5f20408b27f501f6127ef17f2e9d9eb899", "commands": "15c72c40e3a550ea3172ffc728280c89d325a65a21a77115e506413720e1d5b3" },
  "practice:its-08": { "views": "642fd7084a081701eefe2da1ab4838dbed97cbd6ee480dfaaa76a5473243d6df", "commands": "063d51f5106647123d0c619811a58ba3303728a37eae4d2ddcbf668a45b03692" },
  "coached:its-10-guided": { "views": "1e93c6b0cd1b748ecfd6321ada742158e04026a328ed5711e5d0370fb1090ff6", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },
  "coached:its-11-guided": { "views": "d76fc5421584ea3498b813eb404dcf70f7c6c511eeffb1ba590cb6f03c5c71cb", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },
@@ -30,5 +30,5 @@
  "prove:its-05": { "views": "d71b6dc27d9548dbce4b632921228a9d84a787f5f7e06158bce24bed9cb899cb", "commands": "47e2315e23aea4d4722b763a65c4f6b707c5788b5ed55bf6084184b0c0a35e8c" },
  "prove:its-06": { "views": "01bbb7acfbb3c909d45cdb043eb370c3569d5c93e20200bdd47831dbe542f80d", "commands": "a5955a3186e1a32d37db786d06e0f93dd364a00f6cb3818bb9bbc6b348f16888" },
  "prove:its-04": { "views": "4df10a0d40b30740ea7d444d613ffe6e5c1bb7c7e943beab313c6371b0c1e145", "commands": "30ab46c65c02460c3f8fdbb6efb766537b50b1f19e21d8e8fbd48c3b7b1b1cb5" },
- "prove:its-08": { "views": "9d0089b1d47b72a1458666ac1332d7169654cbc75ea1092c989cb554713a8a3e", "commands": "561174b13076f754f7cb319efdb7ba806b2aba3495c97ecee5380ab2e520bda8" }
+ "prove:its-08": { "views": "4995b580b55e1ed8df71e691fa2f5f5f026acd12cf6186032affebd30ef0cc84", "commands": "561174b13076f754f7cb319efdb7ba806b2aba3495c97ecee5380ab2e520bda8" }
 }

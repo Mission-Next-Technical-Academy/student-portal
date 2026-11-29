@@ -558,7 +558,7 @@ function hdTicket(spec) {
 // ui/helpdesk.js hdKbArticles). KB-0012 stays in HD_KB_ARTICLES, unchanged.
 const HD_ITS04_KB_ARTICLES = [
   { id:'KB-0108', title:'The connectivity checklist', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'no internet · can\'t connect · network · slow · ipconfig · apipa · 169.254 · intranet · can\'t be reached', summary:'Work the questions in order, and write down what each one showed. 1) One person or many? Ask, and search the queue for the same place or service. Many: link the tickets to one parent and escalate the parent to Network Operations with the area, the start time and your evidence (KB-0063 for Wi-Fi). 2) A link? The light by the network port; Settings › Network & internet; for Wi-Fi, the network\'s Properties. No link: try a known-good cable and the next jack. A dead jack is Network Operations\': message them with the jack number. 3) A valid address? ipconfig /all, every adapter. 169.254.x.x: ipconfig /release then /renew; if renew can\'t reach a DHCP server, go back to step 2. An address from another network with DHCP Enabled: No: write down every value, tell the user, set it back to Automatic (DHCP), then renew. 4) Reach the gateway and beyond? ping the gateway, a company server, then tracert a public site. 5) Names? nslookup the name, and compare with ping. Different addresses: ipconfig /flushdns. "Non-existent domain": check which DNS server you\'re asking. 6) The service? Test-NetConnection <host> -Port <n>. 7) Before you change any setting on a user\'s PC, write down what it is now and tell them. 8) Never restart a switch, router, access point or server, and never change DHCP or DNS on a server: that\'s Network Operations\' and Server & Identity\'s.' },
-  { id:'KB-0093', title:'Personal phones and Northstar Wi-Fi', category:'Mobile devices', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'phone wifi · iphone · android · personal phone · byod · certificate · northstar-corp · guest wifi', summary:'1) Northstar-Corp is for company laptops and company phones only. It checks a certificate that Intune installs, so there is no password to give anyone, and a personal phone can\'t join it. 2) Personal phones use Northstar-Guest: the day\'s passphrase is on the reception screen. It reaches the internet only. 3) For work mail and chat on a personal phone, install Outlook and Teams from the phone\'s app store and sign in with the work account; app protection asks for a work PIN (KB-0105 covers company phones). 4) Never share a certificate, a network key or anyone\'s sign-in, and never enrol a personal phone in Intune to get it onto Northstar-Corp. 5) Check the apps you set up before closing the ticket. In Zoe Lin’s practice ticket, only Outlook is simulated: confirm that work mail loads. When you set up both apps, check that mail arrives and Teams opens.' },
+  { id:'KB-0093', title:'Personal phones and Northstar Wi-Fi', category:'Mobile devices', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'phone wifi · iphone · android · personal phone · byod · certificate · northstar-corp · guest wifi', summary:'1) Northstar-Corp is for company laptops and company phones only. It checks a certificate that Intune installs, so there is no password to give anyone, and a personal phone can\'t join it. 2) Personal phones use Northstar-Guest: the day\'s passphrase is on the reception screen. It reaches the internet only. 3) For work mail and chat on a personal phone, install Outlook and Teams from the phone\'s app store and sign in with the work account; app protection asks for a work PIN (KB-0105 covers company phones). 4) Never share a certificate, a network key or anyone\'s sign-in, and never enrol a personal phone in Intune to get it onto Northstar-Corp. 5) Check that mail arrives and Teams opens before you close the ticket.' },
   { id:'KB-0097', title:'Joining a computer to the domain', category:'Windows', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'join · domain join · new laptop · new starter · could not be contacted · provisioning · add to domain', summary:'Tier 1 may join a company computer to northstar.example for an approved request or a Desktop Support handoff. 1) Put the computer on the corporate network (a wired port, or Northstar-Corp). ipconfig /all must show DNS 10.20.0.10, and nslookup northstar.example must return the domain controllers. 2) Settings › System › About › Domain or workgroup › Change › Domain northstar.example. 3) Choose Use the provisioning account. The Service Desk vault signs in as NORTHSTAR\\svc-provision; never type a password, and never use your own account or the user\'s. 4) Choose the user\'s department OU under Workstations (OU=<Department>,OU=Workstations), never the default Computers container. 5) Restart, then gpupdate /force, and check the computer object in Active Directory › Computers. 6) "Could not be contacted": it\'s DNS; go back to step 1. "Access is denied" or "maximum number of computer accounts": the wrong account; go back to step 3. "The account already exists": stop and send it to Desktop Support.' },
   { id:'KB-0109', title:'VPN: working from outside the office', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'vpn · working from home · remote · can\'t find · intranet from home · file share from home · sales drive', summary:'1) Company names, file shares and the intranet work only inside Northstar\'s network. From home, a hotel or a café, connect Northstar VPN Client first. 2) Open Northstar VPN Client › Connect. It uses the company sign-in already on the laptop; approve the sign-in on the phone if asked. 3) Connected: ipconfig /all shows the Northstar VPN adapter with a 10.20.250.x address and DNS 10.20.0.10. Only company traffic goes through it, so the home internet still works as before. 4) Check: nslookup intranet.northstar.example returns 10.20.0.50, and Test-NetConnection files.northstar.example -Port 445 succeeds. 5) If Connect fails with a sign-in error, it\'s an account problem (KB-0024); if it fails with a gateway or certificate error, escalate to Network Operations with the exact message. 6) Disconnect when work is done.' },
 ];
@@ -737,7 +737,7 @@ const HD_PRACTICE_SETS = {
   // servers and directory are the set's (HD_ITS08_*).
   'its-08': { title:'Module 10 practice tickets', tickets:['HD-2223', 'HD-2224', 'HD-2225'], complete:['HD-2223', 'HD-2224', 'HD-2225'], queue:true, queueList:'all', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_PRACTICE_SERVERS, directory:HD_ITS08_PRACTICE_DIRECTORY,
-    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
+    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }, { not:{ status:'Resolved' } }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
 };
 
 // Coached ticket sets: Practice It content for a coach's guided lab, opened by
@@ -3170,7 +3170,7 @@ const HD_TICKET_TEMPLATES = [
           { evidence:'jack-2f14', missing:'Open Network Operations\' evidence card for jack 2F-14.' },
         ], good:'One person only, no link on the Ethernet adapter, and the closet shows jack 2F-14 is not patched while 2F-15 is live.', fix:'Ask whether others are affected, read Settings › Network & internet (Ethernet: Network cable unplugged), ask about the link light, then open the Floor 2 network closet and the evidence card for 2F-14. The jack is not patched to the switch.' },
         { area:'Diagnosis', checks:[
-          { seen:'ipconfig:apipa', computer:'NS-WS-0319', after:'cable-connected', missing:'After Jonah moves to jack 2F-15 and before renewing the lease, read the address: ipconfig. It should show an APIPA address (169.254.x.x) and no gateway. If you already released or renewed the address, use Reset shift on the Dashboard to try again.' },
+          { seen:'ipconfig:apipa', computer:'NS-WS-0319', after:'cable-connected', missing:'After Jonah moves to jack 2F-15 and before renewing the lease, read the address: ipconfig. It should show an APIPA address (169.254.x.x) and no gateway.' },
           { typed:'^\\s*ipconfig\\s+/all\\b', computer:'NS-WS-0319', missing:'Read everything about the adapter: ipconfig /all. Note the Physical Address and that no DHCP server is listed.' },
         ], good:'The APIPA address is a leftover from when the cable had no link. It is not a fault in the PC or its cable.', fix:'After the cable move, read ipconfig and ipconfig /all. The 169.254.x.x address is APIPA: Windows gave itself an address while it was unplugged.' },
         { area:'Action', checks:[
@@ -3448,7 +3448,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2220', ownSet:true, number:'INC0010531', requester:'Zoe Lin', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:20:00Z', shortDescription:'phone wont connect',
     description:'From: zlin@northstar.example\nSubject: phone wont connect\nMy personal iPhone won\'t connect to Northstar-Corp. It keeps asking for a username and some \'certificate\' thing. My old phone was a company one and it just worked. What\'s the password?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password. Tried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook with app protection. Result: Zoe confirmed that work mail loads in Outlook on her phone.',
+    expectedResolution:'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password. Tried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook and Teams with app protection. Result: Zoe confirmed mail and Teams work on her phone.',
     console: {
       now:'2026-08-20T10:25:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['Northstar-Corp (Wi-Fi)', 'Northstar-Guest (Wi-Fi)', 'zlin', 'Outlook'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'3', line:'One person (Impact 3). Her work email works on her laptop, so the phone is a convenience (Urgency 3): P5.' },
@@ -3458,7 +3458,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'mail', text:'Please open Outlook on your phone. Is your work mail loading?', reply:'Yes, my mail is loading.', replyBefore:'I don\'t have my work mail on the phone yet.', afterAction:'phone-outlook-added', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0093', 'Intune', 'BYOD', 'WPA3-Enterprise', 'WPA2', 'app protection', 'Company Portal', 'MDM', 'SSID', 'Entra', 'zlin', 'Tier 2'],
-        needs:[{ label:'Says it is a personal phone and not in Intune', pattern:'personal|Intune|BYOD' }, { label:'Names KB-0093', pattern:'KB-0093' }, { label:'Says she joined Northstar-Guest', pattern:'Northstar-Guest|guest' }, { label:'Says work mail loads in Outlook', pattern:'Outlook.*(?:mail|loads)|mail.*Outlook' }] },
+        needs:[{ label:'Says it is a personal phone and not in Intune', pattern:'personal|Intune|BYOD' }, { label:'Names KB-0093', pattern:'KB-0093' }, { label:'Says she joined Northstar-Guest', pattern:'Northstar-Guest|guest' }, { label:'Says mail and Teams were confirmed', pattern:'(?=[\\s\\S]*(?:mail|Outlook))(?=[\\s\\S]*Teams)' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wireless – mobile', ci:'Northstar-Corp (Wi-Fi)' }, missing:'Set Category Network › Wireless – mobile and CI Northstar-Corp (Wi-Fi).' }, { priority:'P5', missing:'Set Impact 3 (one person) and Urgency 3 (her work email works on her laptop). That makes the ticket P5.' }], good:'One person, a convenience (email works on her laptop): Impact 3 × Urgency 3, P5.', fix:'Set Category Network › Wireless – mobile, CI Northstar-Corp (Wi-Fi), Impact 3 and Urgency 3. One person, a convenience: P5.' },
         { area:'Investigation', checks:[
@@ -3470,14 +3470,15 @@ const HD_TICKET_TEMPLATES = [
           { action:'phone-wifi-join', missing:'On Zoe\'s phone, join Northstar-Guest with today\'s passphrase from the reception screen.' },
           { action:'phone-outlook-added', missing:'On Zoe\'s phone, open Outlook and add her work account.' },
           { confirmed:'mail', missing:'Ask Zoe to open Outlook and confirm her work mail loads.' },
-        ], good:'Policy followed, a working result checked.', fix:'Join Northstar-Guest with today\'s passphrase from the reception screen, open Outlook and add the work account, and ask Zoe to confirm that work mail loads in Outlook. Critical (feedback only): sharing any network credential, key or certificate; putting a personal phone on Northstar-Corp.' },
+          { serverSeen:'phone-app:zlin-phone:teams', missing:'On Zoe\'s phone, open Teams and check that it opens.' },
+        ], good:'Policy followed, a working result checked.', fix:'Join Northstar-Guest with today\'s passphrase from the reception screen, open Outlook and add the work account, and check that mail arrives and Teams opens (ask Zoe to confirm the mail). Critical (feedback only): sharing any network credential, key or certificate; putting a personal phone on Northstar-Corp.' },
         { area:'Documentation', checks:[
           { notePattern:'KB-0093', missing:'Name KB-0093 in your note.' },
           { note:true, missing:'Write a Reported / Tried / Result note.' },
           { attached:'KB-0093', missing:'Attach KB-0093 to the ticket.' },
           { comment:true, missing:'Write a comment for Zoe in plain words, with no internal terms.' },
           { status:'Resolved', missing:'Resolve the ticket once Zoe confirms.' },
-        ], good:'A friendly "no" with what she can do instead.', fix:'Name KB-0093 in a Reported / Tried / Result note, attach it and resolve the ticket. A comment could say: "Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and you confirmed that your work email loads in Outlook. – Riley"' },
+        ], good:'A friendly "no" with what she can do instead.', fix:'Name KB-0093 in a Reported / Tried / Result note, attach it and resolve the ticket. A comment could say: "Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley"' },
       ],
     } }),
   // Ticket 9-E: a remote worker hasn't connected the VPN. At home the laptop uses
@@ -3682,7 +3683,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A resolution mismatch, not a faulty projector or cable.', fix:'In Dock and displays, Display 2 (the Boardroom projector) is Duplicate at 2560 × 1600, the laptop\'s own. The projector\'s (Recommended) is 1920 × 1080. The projector is resizing a picture it does not use natively, so it is soft, and the taller shape is cropped.' },
         { area:'Action', checks:[
           { action:'remote-connected', missing:'Start Quick Assist, read the code to Naomi in Say, and ask for her consent. She chooses Allow.' },
-          { action:'display-resolution', missing:'Say what you will change, then set the projector\'s resolution to 1920 × 1080 and press Keep changes.' },
+          { action:'display-resolution', to:'1920 × 1080', missing:'Say what you will change, then set the projector\'s resolution to 1920 × 1080 and press Keep changes.' },
           { seen:'ask:whole-slide', computer:'NS-LT-0422', after:'display-resolution', missing:'Ask: is the whole slide there and sharp?' },
           { action:'remote-end', missing:'Say you are disconnecting, then End session.' },
         ], good:'Consent and privacy on a laptop holding board papers, one change, and checked with her.', fix:'Start Quick Assist with consent, set 1920 × 1080 and press Keep changes, ask her whether the whole slide is there and sharp, then End session. If it were still fuzzy: the spare HDMI cable in the table drawer, then the AV team (KB-0111). Critical (feedback only): declaring the projector broken or moving the meeting before checking the display settings; connecting without consent.' },
@@ -4599,7 +4600,7 @@ const HD_PROVE_SHIFTS = {
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'dhcp'], value: true } },
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'address'], value: '10.20.30.88' } },
             ] }, reply: 'It opens now. I can see the Logistics folder, and the intranet loads too.' }] },
-          { id: 'q4', text: 'Before I change it: your dock\'s network connection has a fixed setting from home. I\'m writing those values down for you and setting it back to automatic. OK?', reply: 'Sure, go ahead.',
+          { id: 'q4', text: 'Before I change anything on your dock\'s network connection, I\'ll write down the current settings so we can put them back if needed. OK?', reply: 'Sure, go ahead.',
             // Offered once the dock adapter was read (ipconfig /all, Hardware
             // properties or Get-NetIPConfiguration) or its Edit IP settings opened.
             afterSeen: { computer: 'NS-LT-0156', keys: ['net-adapter:Ethernet 2', 'net-edit:Ethernet 2'] } },
@@ -4698,7 +4699,7 @@ const HD_PROVE_SHIFTS = {
         keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 },
       },
       evidence: [
-        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS (clock) battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
+        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
       ],
       // The knowledge base search and a phone call with Priya. Every question
       // gets a reply in character; the last two wait for the PC's clock.
@@ -4734,7 +4735,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p10', text: 'Test one hypothesis at a time and note each' },
         { id: 'p11', text: 'Repair the secure channel' },
         { id: 'p12', text: 'Ask her to sign in and open a site' },
-        { id: 'p13', text: 'Start a Quick Assist session (nobody is signed in)' },
+        { id: 'p13', text: 'Start a Quick Assist session' },
         { id: 'p14', text: 'Narrate, end the session, document' },
       ],
     }],

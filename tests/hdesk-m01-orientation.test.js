@@ -356,9 +356,11 @@ function testRail() {
   assert.doesNotMatch(railRow(html, 'its01-practice-tickets').cls, /mnav-chip-locked/);
   // Counted: orientation, its check, the readings, Lab 1.1, Lab 1.2, the
   // Prove It and the two checks.
-  assert.equal(percent(html), '13');
+  // The readings count once the student marks each one done (before that
+  // they were counted as done from the start), so a fresh student is at 0.
+  assert.equal(percent(html), '0');
   const done = page().view(hdUser({ remoteCaseState: { 'its-01': { [STATE_ID]: { aupAcknowledged: true, aupVersion: '2026-11-15', aupReadVersion: '2026-11-15', orientationCheckCompleted: true } } } }), HD);
-  assert.equal(percent(done), '38');
+  assert.equal(percent(done), '25');
   assert.doesNotMatch(done, /href="#its01-lab-1-1"/);
   // Orientation done, the checks not: Lab 1.1 is open, not locked behind them.
   assert.doesNotMatch(railRow(done, 'its01-lab-1-2').cls, /mnav-chip-locked/);
