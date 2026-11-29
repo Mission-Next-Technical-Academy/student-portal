@@ -643,7 +643,7 @@ function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketS
 // to no ticket, so they leave the save with the set.
 function hdDropStaleTicketSet() {
   if (HD_PROVE || HD_PRACTICE_SET || !hdState || !hdState.ticketSet || hdActiveSet()) return;
-  ['ticketSet', 'clockNow', 'daysMoved', 'workOrder', 'queueView'].forEach(key => { delete hdState[key]; });
+  ['ticketSet', 'clockNow', 'clockAdvances', 'daysMoved', 'workOrder', 'queueView'].forEach(key => { delete hdState[key]; });
 }
 
 // The fixture lists a page shows: Practice sees the shared fixtures only; a
@@ -1618,7 +1618,9 @@ function hdAddComment(id) {
   const internalTip = internal.length ? ` Internal names stay in the work notes: ${internal.join(', ')}.` : '';
   const timeTip = hdCommentTimeTip(ticket, text);
   const extraTip = `${repeatTip}${timeTip}`;
-  toast(jargon.length ? `Comment added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Comment added.${internalTip}${extraTip}` : extraTip ? `Customer comment added.${extraTip}` : 'Customer comment added.');
+  const copied = hdMajorCopyComment(ticket, text);
+  const copyTip = copied.length ? ` Sent to ${copied.length} child ticket${copied.length === 1 ? '' : 's'} as "Update from parent".` : '';
+  toast((jargon.length ? `Comment added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Comment added.${internalTip}${extraTip}` : extraTip ? `Customer comment added.${extraTip}` : 'Customer comment added.') + copyTip);
   hdRerender();
   return true;
 }
@@ -2364,6 +2366,7 @@ function hdSetImpact(id, field, value) {
   ticket.priority = hdMatrixPriority(ticket.impact, ticket.urgency);
   hdHistory(ticket, `${field === 'impact' ? 'Impact' : 'Urgency'} set to ${HD_IMPACT_LABELS[ticket[field]] || 'not set'}${ticket.priority !== before ? `; Priority ${ticket.priority ? `${ticket.priority} ${HD_PRIORITY_NAMES[ticket.priority]}` : 'not set'}` : ''}.`);
   hdPracticeEvent('priority_set', { ticket:ticket.id, impact:ticket.impact, urgency:ticket.urgency, priority:ticket.priority });
+  hdMajorSyncChildren(ticket);
   hdRerender();
 }
 function hdMatrixAssignToMe(ticket) {
@@ -2418,6 +2421,7 @@ function hdMatrixTransition(id, status) {
     hdMatrixRespond(ticket);
     hdMatrixSetStatus(ticket, 'Resolved');
     hdHistory(ticket, `State changed to Resolved (${state.resolutionCode}).`);
+    hdMajorResolveChildren(ticket);
     hdRerender(); return;
   }
   if (status === 'In Progress' && ticket.status === 'New') { hdMatrixAssignToMe(ticket); hdRerender(); return; }
@@ -2582,12 +2586,17 @@ function hdLinkParent(id, parentId) {
   const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).link) return;
   const parent = hdTicketById(parentId);
   if (!parent || parent.id === ticket.id || parent.parentId === ticket.id) { toast('Choose another ticket as the parent.'); return; }
+  hdLinkChild(ticket, parent);
+  hdRerender();
+}
+// The link itself, shared with Module 11's "Add to parent" (hdMajorAddChildren).
+function hdLinkChild(ticket, parent) {
   ticket.parentId = parent.id;
   if (hdIsMatrix(ticket)) hdMatrixRespond(ticket);
   hdHistory(ticket, `Linked as related: child of ${hdTicketLabel(parent)}.`);
   hdHistory(parent, `${hdTicketLabel(ticket)} linked as a related child ticket.`);
   hdPracticeEvent('linked', { ticket:ticket.id, parent:parent.id });
-  hdRerender();
+  hdMajorSyncChildren(parent);
 }
 function hdUnlinkParent(id) {
   const ticket = hdTicketById(id); if (!ticket || !ticket.parentId) return;
@@ -2597,6 +2606,199 @@ function hdUnlinkParent(id) {
   hdRerender();
 }
 function hdChildTickets(ticket) { return hdState.tickets.filter(item => item.parentId === ticket.id); }
+
+/* Major incident (Module 11, key its-09; Module 12 runs the same controls).
+ * Off unless a parent ticket's console block has majorIncident, never in a
+ * Prove shift:
+ *   majorIncident: { lead?:{ name, ack }, childPriority?: true,
+ *     monitoring?:{ devices:[{ id, name?, status, since, note, then?:[{ at, status?, since?, note? }] }],
+ *                   alerts?:[{ source, text, time, from? }] } }
+ * Propose major incident, Call the Service Desk lead, Add to parent (picks
+ * several tickets), Resolve parent (the children close with it), Raise
+ * problem, a read-only Monitoring panel and, only in a coached set with
+ * set.advance, Advance 30 minutes. With childPriority a linked child takes the
+ * parent's priority. An additional comment on the parent is copied to every
+ * open child. The student's work lives in consoleState.major. */
+function hdMajorConfig(ticket) {
+  if (HD_PROVE || !ticket) return null;
+  const config = hdConsole(ticket).majorIncident;
+  return config && typeof config === 'object' ? config : null;
+}
+function hdMajorState(ticket) {
+  const state = hdConsoleState(ticket);
+  const major = state.major = state.major && typeof state.major === 'object' ? state.major : {};
+  major.state = typeof major.state === 'string' ? major.state : '';
+  major.calls = Array.isArray(major.calls) ? major.calls : [];
+  major.problem = major.problem && typeof major.problem === 'object' ? major.problem : null;
+  major.monitoring = major.monitoring === true;
+  major.resolvedChildren = Array.isArray(major.resolvedChildren) ? major.resolvedChildren : [];
+  return major;
+}
+function hdMajorPropose(id) {
+  const ticket = hdTicketById(id); if (!ticket || !hdMajorConfig(ticket) || !hdCommsOpen(ticket)) return;
+  const major = hdMajorState(ticket);
+  if (major.state) return;
+  major.state = 'Proposed'; major.proposedAt = hdShiftIso(ticket);
+  hdHistory(ticket, 'Major incident: Proposed.');
+  hdPracticeEvent('major_proposed', { ticket:ticket.id, priority:ticket.priority || '' });
+  hdMajorSyncChildren(ticket);
+  hdRerender();
+}
+function hdMajorCallLead(id) {
+  const ticket = hdTicketById(id); const config = ticket && hdMajorConfig(ticket); if (!config || !hdCommsOpen(ticket)) return;
+  const lead = config.lead && typeof config.lead === 'object' ? config.lead : {};
+  const name = String(lead.name || 'the Service Desk lead');
+  const ack = String(lead.ack || 'Understood. Keep the updates coming.');
+  const at = hdShiftIso(ticket);
+  hdMajorState(ticket).calls.push({ at, name, ack });
+  hdHistory(ticket, `Called the Service Desk lead (${name}) at ${hdShiftTimeText(at).split(' ')[1]}.`);
+  hdPracticeEvent('major_lead_called', { ticket:ticket.id });
+  hdRerender();
+}
+// "Add to parent": link every ticked ticket as a child, one history line each,
+// the same lines and respond rule as linking from the child (hdLinkChild).
+function hdMajorAddChildren(id, ids) {
+  const parent = hdTicketById(id); if (!parent || !hdMajorConfig(parent) || !hdCommsOpen(parent)) return;
+  const picked = Array.isArray(ids) ? ids : Array.from(document.querySelectorAll('[data-hd-major-child]')).filter(box => box.checked).map(box => box.value);
+  const list = [...new Set(picked.map(String))];
+  if (!list.length) { toast('Tick the tickets that belong to this incident first.'); return; }
+  const linked = [];
+  list.forEach(childId => {
+    const child = hdTicketById(childId);
+    if (!child || child.id === parent.id || parent.parentId === child.id || child.parentId === parent.id || !hdCommsOpen(child)) return;
+    hdLinkChild(child, parent); linked.push(child.id);
+  });
+  if (linked.length) hdPracticeEvent('major_children_added', { ticket:parent.id, children:linked.join(', ') });
+  else toast('Those tickets can\'t be added to this one.');
+  hdRerender();
+}
+// childPriority: a linked, open child shows the parent's Impact, Urgency and Priority.
+function hdMajorSyncChildren(parent) {
+  const config = hdMajorConfig(parent); if (!config || config.childPriority !== true || !parent.priority) return;
+  hdChildTickets(parent).forEach(child => {
+    if (!hdCommsOpen(child) || child.priority === parent.priority) return;
+    if (hdIsMatrix(child) && parent.impact && parent.urgency) { child.impact = String(parent.impact); child.urgency = String(parent.urgency); }
+    child.priority = parent.priority;
+    hdHistory(child, `Priority ${parent.priority} from the major incident parent ${hdTicketLabel(parent)}.`);
+    hdPracticeEvent('major_child_priority', { ticket:child.id, parent:parent.id, priority:parent.priority });
+  });
+}
+// An additional comment on the parent goes to each open child.
+function hdMajorCopyComment(parent, text) {
+  if (!hdMajorConfig(parent)) return [];
+  const sent = [];
+  hdChildTickets(parent).filter(hdCommsOpen).forEach(child => {
+    hdComments(child).push({ time:hdConsoleTime(child), author:'Riley Morgan', text:String(text).slice(0, 2000), fromParent:parent.id });
+    hdHistory(child, `Update from parent ${hdTicketLabel(parent)}: customer comment added.`);
+    sent.push(child.id);
+  });
+  if (sent.length) hdPracticeEvent('major_update_copied', { ticket:parent.id, children:sent.join(', ') });
+  return sent;
+}
+// The parent resolved (through its State list or "Resolve parent"): the open
+// children linked at this moment resolve with the parent's resolution.
+function hdMajorResolveChildren(parent) {
+  if (!hdMajorConfig(parent)) return [];
+  const done = [];
+  hdChildTickets(parent).filter(hdCommsOpen).forEach(child => {
+    if (hdIsMatrix(child)) hdMatrixSetStatus(child, 'Resolved'); else child.status = 'Resolved';
+    child.resolution = parent.resolution; child.closureCode = parent.closureCode;
+    hdHistory(child, `Resolved with the parent ${hdTicketLabel(parent)} (${parent.closureCode || 'resolution'}): ${String(parent.resolution || '').slice(0, 160)}`);
+    done.push(child.id);
+  });
+  const major = hdMajorState(parent);
+  major.resolvedChildren = done;
+  if (done.length) hdHistory(parent, `Resolved with ${done.length} child ticket${done.length === 1 ? '' : 's'}: ${done.map(childId => hdTicketLabel(hdTicketById(childId))).join(', ')}.`);
+  hdPracticeEvent('major_resolved', { ticket:parent.id, children:done.join(', ') });
+  return done;
+}
+function hdMajorResolveParent(id) {
+  const ticket = hdTicketById(id); if (!ticket || !hdMajorConfig(ticket) || !hdCommsOpen(ticket)) return;
+  if (!hdIsMatrix(ticket)) { toast('Resolve this ticket from its State list.'); return; }
+  hdMatrixTransition(id, 'Resolved');
+}
+function hdMajorRaiseProblem(id, title) {
+  const ticket = hdTicketById(id); if (!ticket || !hdMajorConfig(ticket)) return;
+  const major = hdMajorState(ticket);
+  if (major.problem) return;
+  const text = String(title != null ? title : (document.getElementById('hd-major-problem') || {}).value || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (text.length < 10) { toast('Give the problem a one-line title that says what to find out.'); return; }
+  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'problem title')); return; }
+  major.problem = { title:text, at:hdShiftIso(ticket), state:'Candidate' };
+  hdHistory(ticket, `Problem candidate raised: "${text}".`);
+  hdPracticeEvent('major_problem_raised', { ticket:ticket.id });
+  hdRerender();
+}
+function hdMajorOpenMonitoring(id) {
+  const ticket = hdTicketById(id); const config = ticket && hdMajorConfig(ticket); if (!config || !config.monitoring) return;
+  const major = hdMajorState(ticket);
+  if (!major.monitoring) { major.monitoring = true; hdPracticeEvent('monitoring_opened', { ticket:ticket.id }); }
+  hdServerSeen(`monitoring:${ticket.id}`, 'Monitoring');
+  hdRerender();
+}
+// What a device reads now: its first reading, then the last of its `then`
+// readings the shift clock has reached.
+function hdMajorReading(ticket, device) {
+  const now = hdShiftNow(ticket).getTime();
+  let reading = { status:device.status, since:device.since, note:device.note };
+  (Array.isArray(device.then) ? device.then : []).filter(entry => entry && !Number.isNaN(Date.parse(entry.at)))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .forEach(entry => { if (Date.parse(entry.at) <= now) reading = { status:entry.status || reading.status, since:entry.since || reading.since, note:entry.note != null ? entry.note : reading.note }; });
+  return reading;
+}
+// "Advance 30 minutes": only in a coached set that sets advance:{ minutes, max }.
+function hdMajorAdvanceSet() {
+  if (HD_PROVE || HD_PRACTICE_SET) return null;
+  const set = hdActiveSet();
+  return set && set.now && set.advance && typeof set.advance === 'object' && hdCoachedSets()[hdState.ticketSet] === set ? set : null;
+}
+function hdMajorAdvance(id) {
+  const ticket = hdTicketById(id); const set = hdMajorAdvanceSet();
+  if (!ticket || !set || !hdMajorConfig(ticket)) return;
+  const minutes = Number(set.advance.minutes) || 30; const max = Number(set.advance.max) || 6;
+  const used = Number(hdState.clockAdvances) || 0;
+  if (used >= max) { toast('The clock can\'t move on any further in this lab.'); return; }
+  const ms = minutes * 60000;
+  hdState.clockNow = new Date(hdShiftNow().getTime() + ms).toISOString();
+  hdState.tickets.forEach(item => { const own = hdTicketClock(item); if (own) hdConsoleState(item).clockNow = new Date(own.getTime() + ms).toISOString(); });
+  hdState.clockAdvances = used + 1;
+  hdHistory(ticket, `Shift clock moved on ${minutes} minutes to ${hdShiftTimeText(hdShiftNow(ticket))}.`);
+  hdPracticeEvent('clock_advanced', { ticket:ticket.id, minutes, now:hdState.clockNow });
+  hdRerender();
+}
+function hdMajorCard(ticket) {
+  const config = hdMajorConfig(ticket); if (!config) return '';
+  const major = hdMajorState(ticket);
+  const open = hdCommsOpen(ticket);
+  const children = hdChildTickets(ticket);
+  const lastCall = major.calls[major.calls.length - 1];
+  const options = hdState.tickets.filter(item => item.id !== ticket.id && item.parentId !== ticket.id && ticket.parentId !== item.id && hdCommsOpen(item));
+  const pick = open && options.length
+    ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to parent</button>`
+    : '';
+  const set = hdMajorAdvanceSet();
+  const advance = set ? `<div data-hd-major-advance><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow(ticket)))}</span> <button type="button" class="btn btn-secondary" ${(Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdMajorAdvance('${hdJsArg(ticket.id)}')">Advance ${Number(set.advance.minutes) || 30} minutes</button></div>` : '';
+  const mon = config.monitoring && typeof config.monitoring === 'object' ? config.monitoring : null;
+  let panel = '';
+  if (mon) {
+    const now = hdShiftNow(ticket).getTime();
+    const devices = (Array.isArray(mon.devices) ? mon.devices : []).map(device => ({ name:device.name || device.id, ...hdMajorReading(ticket, device) }));
+    const alerts = (Array.isArray(mon.alerts) ? mon.alerts : []).filter(alert => !alert.from || Date.parse(alert.from) <= now);
+    panel = major.monitoring
+      ? `<div data-hd-monitoring="open"><strong>Monitoring (read-only)</strong><table class="table"><thead><tr><th>Device</th><th>Status</th><th>Since</th><th>Note</th></tr></thead><tbody>${devices.map(device => `<tr data-hd-monitor-device="${hdEsc(device.name)}"><td>${hdEsc(device.name)}</td><td>${hdEsc(device.status || '')}</td><td>${hdEsc(device.since || '')}</td><td>${hdEsc(device.note || '')}</td></tr>`).join('')}</tbody></table>${alerts.map(alert => `<p data-hd-monitor-alert><strong>${hdEsc(alert.source || 'Alert')} alert</strong> · ${hdEsc(alert.time || '')} · ${hdEsc(alert.text || '')}</p>`).join('')}</div>`
+      : `<button type="button" class="btn btn-secondary" data-hd-monitoring="closed" onclick="hdMajorOpenMonitoring('${hdJsArg(ticket.id)}')">Open Monitoring</button>`;
+  }
+  const problem = major.problem
+    ? `<p data-hd-major-problem="raised"><strong>Problem candidate:</strong> ${hdEsc(major.problem.title)}</p>`
+    : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise problem</button>` : '';
+  return `<div class="card hd-major" data-hd-major="${hdEsc(major.state || 'none')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Major incident</strong>${major.state ? hdBadge(`Major incident: ${major.state}`, 'p1') : '<span class="muted">Not proposed</span>'}<span class="muted">${children.length} child ticket${children.length === 1 ? '' : 's'}</span></div><div class="card-body" style="display:grid;gap:8px">`
+    + `<div><button type="button" class="btn btn-secondary" ${major.state || !open ? 'disabled' : ''} onclick="hdMajorPropose('${hdJsArg(ticket.id)}')">Propose major incident</button> <button type="button" class="btn btn-secondary" ${open ? '' : 'disabled'} onclick="hdMajorCallLead('${hdJsArg(ticket.id)}')">Call the Service Desk lead</button></div>`
+    + (lastCall ? `<p data-hd-major-lead>${hdEsc(lastCall.name)}: "${hdEsc(lastCall.ack)}"</p>` : '')
+    + pick + panel + advance
+    + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. An additional comment here goes to each open child as "Update from parent".</p>` : '')
+    + (open ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
+    + problem + '</div></div>';
+}
 
 // Messages that arrive after the student does something (arrivals): checked
 // after every change. `when` reads this ticket or another (ticket: id):
@@ -2618,6 +2820,8 @@ function hdArrivalMet(ticket, when) {
   if (when.resolved && !['Resolved', 'Closed'].includes(target.status)) return false;
   // machine: { computer, path:[keys], value | values } (a fix on a computer).
   if (when.machine && !hdMachineValueIs(when.machine)) return false;
+  // clock: not before this shift time (Module 11's "Advance 30 minutes").
+  if (when.clock && (Number.isNaN(Date.parse(when.clock)) || hdShiftNow(target).getTime() < Date.parse(when.clock))) return false;
   return true;
 }
 function hdCheckArrivals(quiet) {
@@ -3016,7 +3220,7 @@ function hdPriorityCoachCard(ticket) {
   return `<div class="callout ${match ? 'success' : 'warn'} hd-priority-coach" role="status" data-hd-priority-coach="${match ? 'match' : 'differs'}"><p style="margin:0 0 4px">${head}</p><p style="margin:0">${hdEsc(coach.line || '')}</p></div>`;
 }
 function hdMatrixCards(ticket) {
-  return `${hdPriorityCoachCard(ticket)}${hdArrivalsCard(ticket)}${hdRaiseCard(ticket)}${hdConvertCard(ticket)}${hdLinkCard(ticket)}${hdRewriteCard(ticket)}${hdContactCard(ticket)}${hdKnowledgeCard(ticket)}`;
+  return `${hdPriorityCoachCard(ticket)}${hdArrivalsCard(ticket)}${hdRaiseCard(ticket)}${hdConvertCard(ticket)}${hdLinkCard(ticket)}${hdMajorCard(ticket)}${hdRewriteCard(ticket)}${hdContactCard(ticket)}${hdKnowledgeCard(ticket)}`;
 }
 // What a coach reads about the new features on one ticket (added to
 // hdConsoleProgress only for a ticket that turns one on).
@@ -3029,6 +3233,10 @@ function hdMatrixProgress(ticket) {
   if (config.classify) out.classification = { ...hdClassification(ticket) };
   if (config.convert) out.request = ticket.request ? { item:ticket.request.item, requestedFor:ticket.request.requestedFor, approval:ticket.request.approval, state:ticket.request.state, fields:ticket.request.fields.map(field => ({ ...field })) } : null;
   if (config.link) out.parent = ticket.parentId || '';
+  if (hdMajorConfig(ticket)) {
+    const major = hdMajorState(ticket);
+    out.major = { state:major.state, calls:major.calls.length, children:hdChildTickets(ticket).map(child => child.id), resolvedChildren:major.resolvedChildren.slice(), problem:major.problem ? major.problem.title : '', monitoring:major.monitoring, advances:Number(hdState.clockAdvances) || 0 };
+  }
   if (Array.isArray(config.arrivals)) out.arrived = (state.arrived || []).map(entry => entry.id);
   if (hdKbConfig(ticket).attach) out.kbAttached = (state.kbAttached || []).slice();
   if (hdKbConfig(ticket).draft) out.kbDraft = state.kbDraft ? state.kbDraft.state : '';
