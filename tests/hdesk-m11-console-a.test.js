@@ -14,6 +14,8 @@
  * (HD-98xx, TEST text), never in ui/helpdesk-data.js. No Module 11 content.
  * Every older ticket, set and Prove shift must look and behave as before: the
  * screens and command answers are pinned against master. */
+// Some older screens print local clock text; run in UTC so the pins match on every computer and in CI.
+process.env.TZ = 'UTC';
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const childProcess = require('node:child_process');
