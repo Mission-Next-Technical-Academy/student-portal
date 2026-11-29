@@ -161,6 +161,9 @@ function test9A(tab = sim()) {
   tab.ps('ping 10.20.10.1');
   tab.ps('ping files.northstar.example -n 20');
   assert.equal(tab.feedback(id).areas.find((area) => area.area === 'Action').ok, false, 'a short gateway ping and a long ping elsewhere do not count');
+  // More evidence than the minimum counts: -n 30 passes the long-ping check.
+  tab.ps('ping 10.20.10.1 -n 30');
+  assert.equal(tab.feedback(id).areas.find((area) => area.area === 'Action').ok, true, 'a 30-packet gateway ping counts');
   const after = tab.ps('ping 10.20.10.1 -n 20');
   assert.match(after, /Sent = 20/);
   assert.match(after, /Lost = 0/);
@@ -267,9 +270,12 @@ function test9D(tab = sim()) {
   tab.run(`hdPhoneOpen('${phone}', 'outlook')`);
   tab.run(`hdPhoneOutlookAdd('${phone}')`);
   tab.run(`hdChatAsk('${id}', 'mail')`);
+  assert.equal(tab.feedback(id).areas.find((area) => area.area === 'Action').ok, false, 'Outlook alone is not enough: Teams must be opened too');
+  tab.run(`hdPhoneOpen('${phone}', 'teams')`);
+  assert.equal(tab.feedback(id).areas.find((area) => area.area === 'Action').ok, true, 'opening Teams on Zoe\'s phone completes the Action check');
   tab.open(id);
-  tab.note(id, 'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password.\nTried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook with app protection.\nResult: Zoe confirmed that her work mail loads in Outlook on her phone.');
-  tab.comment(id, 'Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and you confirmed that your work email loads in Outlook. – Riley');
+  tab.note(id, 'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password.\nTried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook and Teams with app protection.\nResult: Zoe confirmed mail and Teams work on her phone.');
+  tab.comment(id, 'Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley');
   tab.resolve(id, 'Solution provided');
   assertAllAreasOk(tab, id);
 }

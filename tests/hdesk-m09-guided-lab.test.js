@@ -433,26 +433,73 @@ function testEarlyRenewalNeedsAFreshApipaRead() {
   tab.ps('ipconfig');
   tab.run("hdChatAsk('HD-2212', 'move')");
   assert.equal(addressStep.check(), false, 'a read before the link is up does not count');
+  // A renew that replaced the APIPA address is the same evidence as reading it
+  // (no dead end, no Reset shift advice).
   tab.ps('ipconfig /renew');
   assert.match(tab.ps('ipconfig'), /10\.20\.10\.141/);
-  assert.equal(addressStep.check(), false, 'a read of the renewed lease does not count');
-  tab.input('hd-net-mode', 'manual');
-  tab.input('hd-net-ip', '169.254.33.10');
-  tab.input('hd-net-mask', '255.255.0.0');
-  tab.run(`hdNetSaveIp(null, '${PC_A}', 'Ethernet')`);
-  assert.match(tab.ps('ipconfig'), /169\.254\.33\.10/);
-  assert.equal(addressStep.check(), false, 'manually assigning a link-local address does not count');
-  assert.match(addressStep.instruction, /Reset shift/);
-  tab.run('hdResetShift()');
-  tab.open(A);
-  tab.run("hdChatAsk('HD-2212', 'move')");
-  tab.on(PC_A);
-  assert.match(tab.ps('ipconfig'), /169\.254\.33\.10/);
-  assert.equal(addressStep.check(), true, 'a fresh APIPA read after the move counts');
+  assert.equal(addressStep.check(), true, 'a renew that replaced the APIPA address counts');
+  assert.doesNotMatch(addressStep.instruction, /Reset shift/);
   tab.ps('ipconfig /release');
   tab.ps('ipconfig /renew');
   tab.ps('ipconfig');
   assert.equal(addressStep.check(), true, 'a later lease read preserves the APIPA evidence');
+}
+
+// ipconfig /all shows the APIPA address too, so it counts; a hand-set 169.254
+// address (DHCP off) still does not.
+function testApipaFromIpconfigAllAndHandSetAddress() {
+  const all = startLab();
+  const step = all.coach('hd-m04').steps[5];
+  all.open(A);
+  all.on(PC_A);
+  all.run("hdChatAsk('HD-2212', 'move')");
+  assert.match(all.ps('ipconfig /all'), /169\.254\.33\.10/);
+  assert.equal(step.check(), true, 'ipconfig /all showing APIPA counts');
+  const release = startLab();
+  const releaseStep = release.coach('hd-m04').steps[5];
+  release.open(A);
+  release.on(PC_A);
+  release.run("hdChatAsk('HD-2212', 'move')");
+  release.ps('ipconfig /release');
+  release.ps('ipconfig /renew');
+  assert.equal(releaseStep.check(), true, 'releasing then renewing an APIPA address counts');
+  const manual = startLab();
+  const manualStep = manual.coach('hd-m04').steps[5];
+  manual.open(A);
+  manual.on(PC_A);
+  manual.run("hdChatAsk('HD-2212', 'move')");
+  manual.input('hd-net-mode', 'manual');
+  manual.input('hd-net-ip', '169.254.33.10');
+  manual.input('hd-net-mask', '255.255.0.0');
+  manual.run(`hdNetSaveIp(null, '${PC_A}', 'Ethernet')`);
+  assert.match(manual.ps('ipconfig'), /169\.254\.33\.10/);
+  assert.equal(manualStep.check(), false, 'manually assigning a link-local address does not count');
+}
+
+// Feedback only: flushing before any ping got the stale answer adds a note,
+// and the step still passes.
+function testFlushBeforeStalePingGetsANote() {
+  const tab = startLab();
+  tab.open(B);
+  tab.on(PC_B);
+  const steps = plain(tab.coach('hd-m04').steps.map((s) => s.title));
+  const index = steps.indexOf('Clear the old answer, then prove it works');
+  const step = tab.coach('hd-m04').steps[index];
+  assert.doesNotMatch(step.instruction, /ping first/, 'no note before a flush');
+  tab.ps('ipconfig /flushdns');
+  assert.match(step.instruction, /You flushed before checking what the old answer was\. Next time, ping first so you can see the stale reply\./);
+  tab.ps('ping intranet.northstar.example');
+  tab.ps('Test-NetConnection intranet.northstar.example -Port 443');
+  tab.run(`hdChatAsk('${B}', 'reload')`);
+  assert.equal(step.check(), true, 'the step still passes');
+  // A ping that got the stale answer first: no note.
+  const first = startLab();
+  first.open(B);
+  first.on(PC_B);
+  first.ps('ping intranet.northstar.example');
+  first.ps('ipconfig /flushdns');
+  const firstStep = first.coach('hd-m04').steps[index];
+  assert.doesNotMatch(firstStep.instruction, /ping first/);
 }
 
 // Every step: a route the coach allows and the simulator draws, "Why:" and
@@ -660,7 +707,7 @@ function testEveryArticleCheckIsInTheSteps() {
 }
 
 const tests = [testLabOpensOnItsSet, testLab91, testTypedStepsAnyCaseAndOptionalLines, testTypedStepsNeedTheRightComputerAndOrder, testEveryStepText,
-  testOpeningAStepsScreenDoesNotPassIt, testLookupsCountOnTheirTicket, testEarlyRenewalNeedsAFreshApipaRead, testWrongOuThenResetStartsFresh, testOptionalScreenLines, testEveryModule9AdapterIsDhcp, testSharedListsUnchanged, testOldTicketsLeaveTheQueue,
+  testOpeningAStepsScreenDoesNotPassIt, testLookupsCountOnTheirTicket, testEarlyRenewalNeedsAFreshApipaRead, testApipaFromIpconfigAllAndHandSetAddress, testFlushBeforeStalePingGetsANote, testWrongOuThenResetStartsFresh, testOptionalScreenLines, testEveryModule9AdapterIsDhcp, testSharedListsUnchanged, testOldTicketsLeaveTheQueue,
   testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile, testEveryArticleCheckIsInTheSteps];
 let failed = 0;
 for (const test of tests) {

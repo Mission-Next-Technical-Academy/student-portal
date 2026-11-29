@@ -462,6 +462,8 @@ const ITS01_AUP_PARAGRAPHS = [
 
 // The case-state id Lab 1.1 used; kept so earlier acknowledgements carry over.
 const ITS01_STATE_ID = 'its01-lms-validation-v1';
+// The readings' "Mark as done" keys are its-01-reading-<n> (itsReadingKey).
+const ITS01_READING_NUMBERS = itsReadingNumbersIn(ITS01_LESSONS[1].blocks);
 // Students see the guided lab as Lab 1.1 and the practice tickets as Lab 1.2;
 // the keys are older than that numbering.
 const ITS01_LAB2_KEY = 'lab-its-01-ticket-triage';
@@ -481,6 +483,7 @@ const ITS01_DEFAULT_STATE = {
 
 let its01State = null;
 let its01User = null;
+itsReadingsRegister('its-01', () => its01User, () => its01RefreshRail());
 
 function its01Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -784,6 +787,7 @@ function its01ReadingCard(lesson, part, index, last) {
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(ITS01_READING_LESSONS[index])} · ${esc(part.title)}</strong></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       ${its01Blocks(part.blocks)}
+      ${itsReadingControlHtml(its01User, 'its-01', index + 1)}
       ${last && lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -897,7 +901,7 @@ function its01NavSections(user) {
   return [
     { id: 'orientation', title: 'Orientation', type: 'lecture', phase: 'learn', isComplete: its01AupCurrent(), scrollId: 'its01-orientation' },
     { id: 'orientation-check', title: 'Orientation check', type: 'quiz', phase: 'learn', isComplete: its01State.orientationCheckCompleted === true, doneLabel: 'Complete', scrollId: 'its01-check-orientation' },
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its01-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-01', ITS01_READING_NUMBERS), nonBlocking: true, scrollId: 'its01-lessons' },
     { id: 'service-desk', title: 'Service desk walkthrough', navTitle: 'Lab 1.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS01_LAB2_KEY]), scrollId: 'its01-lab-1-2' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1062,7 +1066,9 @@ function its01SaveCheckDone(key) {
     const footer = document.querySelector(`.its01-shell [data-its01-check-footer="${key}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its01RenderCheck(key);
-    if (focusInFooter) its01FocusCheckStatus(key);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its01FocusCheckStatus(key);
   });
 }
 

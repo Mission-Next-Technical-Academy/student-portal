@@ -642,7 +642,7 @@ function its06LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>
-      ${its06Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its06Blocks, its06User, 'its-06')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -800,7 +800,10 @@ const ITS06_DEFAULT_STATE = {
 };
 
 let its06State = null;
+// The readings' "Mark as done" keys are its-06-reading-<n> (itsReadingKey).
+const ITS06_READING_NUMBERS = itsReadingNumbersIn(ITS06_LESSONS.flatMap((lesson) => lesson.readings).flatMap((reading) => reading.blocks));
 let its06User = null;
+itsReadingsRegister('its-06', () => its06User, () => its06RefreshRail());
 
 function its06Load(user) {
   // Check answers and card sort picks live in page memory: a different
@@ -1140,7 +1143,7 @@ function its06Sources() {
  * closed card. */
 function its06NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its06-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
     { id: 'guided-lab', title: 'Guided identity morning walkthrough', navTitle: 'Lab 8.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS06_LAB1_KEY]), scrollId: 'its06-lab-8-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1269,7 +1272,9 @@ function its06SaveCheckDone(checkId) {
     const footer = document.querySelector(`.its06-shell [data-its06-check-footer="${checkId}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its06RenderCheck(checkId);
-    if (focusInFooter) its06FocusCheckStatus(checkId);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its06FocusCheckStatus(checkId);
   });
 }
 

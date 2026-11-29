@@ -485,7 +485,7 @@ function its07LessonCard(card) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its07Blocks(card.blocks)}
+      ${itsBlocksWithReadings(card.blocks, its07Blocks, its07User, 'its-07')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -560,7 +560,10 @@ const ITS07_DEFAULT_STATE = {
 };
 
 let its07State = null;
+// The readings' "Mark as done" keys are its-07-reading-<n> (itsReadingKey).
+const ITS07_READING_NUMBERS = itsReadingNumbersIn(ITS07_LESSONS.flatMap((lesson) => (lesson.parts ? lesson.parts.flatMap((part) => part.blocks) : lesson.blocks)));
 let its07User = null;
+itsReadingsRegister('its-07', () => its07User, () => its07RefreshRail());
 
 function its07Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -793,7 +796,7 @@ function its07Sources() {
  * neverLocked keeps it open while Lab 6.1 isn't done. */
 function its07NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its07-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
     { id: 'guided-lab', title: 'Guided endpoint-check walkthrough', navTitle: 'Lab 6.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS07_LAB1_KEY]), scrollId: 'its07-lab-6-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -904,7 +907,9 @@ function its07SaveCheckDone() {
     const footer = document.querySelector('.its07-shell [data-its07-check-footer]');
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its07RenderCheck();
-    if (focusInFooter) its07FocusCheckStatus();
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its07FocusCheckStatus();
   });
 }
 

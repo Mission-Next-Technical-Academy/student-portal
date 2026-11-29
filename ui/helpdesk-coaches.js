@@ -1732,6 +1732,10 @@
   // (after an action, when the order matters).
   const hd4Run = (id, computer, typed, key, after) => hd2Rule(id, { typed, computer })
     && hd2Rule(id, after ? { seen: key, computer, after } : { seen: key, computer });
+  // Feedback only (no gate): a student who flushed before any ping got the
+  // PC's remembered answer is told what that ping would have shown.
+  const hd4FlushFirstNote = () => (hd2Rule(HD4_B, { action: 'dns-flush' }) && !hd2Rule(HD4_B, { seen: 'ping-stale:intranet.northstar.example', computer: HD4_PC_B })
+    ? ' <strong>Note:</strong> You flushed before checking what the old answer was. Next time, ping first so you can see the stale reply.' : '');
   // The request itself is closed (Closed Complete), the state the instructor
   // sheet reads. Resolving the record alone leaves it Open.
   const hd4RequestClosed = () => {
@@ -1798,7 +1802,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'Read the address on the PC',
-        instruction: 'On NS-WS-0319, open <strong>PowerShell</strong> and show the PC’s address, now that it has a link. Read it before renewing the lease. If you already released or renewed the address before reading it, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong> and relaunch the lab to try again. <details><summary>Show me the command</summary><code>ipconfig</code></details>',
+        instruction: 'On NS-WS-0319, open <strong>PowerShell</strong> and show the PC’s address, now that it has a link. Read it before renewing the lease. <details><summary>Show me the command</summary><code>ipconfig</code></details>',
         body: 'Why: Link first, then the address. Success looks like: <code>Autoconfiguration IPv4 Address . . : 169.254.33.10</code>, no default gateway. <strong>APIPA</strong>: it gave itself an address while it was unplugged.',
         waitLabel: 'Next Step: APIPA address read',
         check: () => hd2Rule(HD4_A, { seen: 'ipconfig:apipa', computer: HD4_PC_A, after: 'cable-connected' }),
@@ -1904,7 +1908,9 @@
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, .hd-chat',
         title: 'Clear the old answer, then prove it works',
-        instruction: 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page. <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>',
+        // A getter, so the note shows once the student has flushed. Feedback
+        // only: the step passes either way.
+        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
         body: 'Why: Clear the old answer, then prove the name and the web service both work. Success looks like: <code>Successfully flushed the DNS Resolver Cache.</code> · ping <code>[10.20.0.50]</code> replies · <strong>TcpTestSucceeded : True</strong> · Farah: “It’s back”.',
         waitLabel: 'Next Step: Cache cleared, intranet answers, Farah confirms',
         check: () => hd2Rule(HD4_B, { action: 'dns-flush' })
