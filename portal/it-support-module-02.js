@@ -332,7 +332,10 @@ const ITS02_DEFAULT_STATE = {
 };
 
 let its02State = null;
+// The readings' "Mark as done" keys are its-02-reading-<n> (itsReadingKey).
+const ITS02_READING_NUMBERS = itsReadingNumbersIn(ITS02_LESSONS.flatMap((lesson) => lesson.blocks));
 let its02User = null;
+itsReadingsRegister('its-02', () => its02User, () => its02RefreshRail());
 
 function its02Load(user) {
   // Check and card sort picks live in page memory: a different student
@@ -755,7 +758,7 @@ function its02LessonCard(lesson) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its02Blocks(lesson.blocks)}
+      ${itsBlocksWithReadings(lesson.blocks, its02Blocks, its02User, 'its-02')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -1115,7 +1118,7 @@ function its02PracticeHref(user) {
  * show their own saved status there. */
 function its02NavSections(user) {
   return [
-    { id: 'lessons', title: 'Foundation lessons', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its02-lessons' },
+    { id: 'lessons', title: 'Foundation lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-02', ITS02_READING_NUMBERS), nonBlocking: true, scrollId: 'its02-lessons' },
     { id: 'client-vm', title: 'Build the client VM', type: 'lab', ...itsLabRail(user, [ITS02_LAB21_KEY]), scrollId: 'its02-lab-2-1' },
     { id: 'recovery', title: 'Snapshot and recovery', type: 'lab', ...itsLabRail(user, [ITS02_LAB22_KEY]), scrollId: 'its02-lab-2-2' },
     { id: 'service-desk', title: 'Printers and peripherals', type: 'lab', ...itsLabRail(user, [ITS02_LAB23_KEY]), scrollId: 'its02-lab-2-3' },
