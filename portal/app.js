@@ -6093,7 +6093,9 @@ function moduleNavStatuses(rows, titleOf = (row) => row.title) {
   const gated = (row) => row.gated !== false;
   const isAssessment = (row) => row.standardStage === 'assessment' || row.title === 'Assessment Lab';
   const inReview = (row) => row.reviewState === 'review' || row.reviewState === 'returned';
-  const blockerIndex = rows.findIndex((row) => gated(row) && !row.isComplete && !inReview(row) && !isAssessment(row));
+  // A row marked nonBlocking (the Help Desk "Readings" row) shows its own
+  // state but never holds up a later row and is never locked itself.
+  const blockerIndex = rows.findIndex((row) => gated(row) && !row.isComplete && !row.nonBlocking && !inReview(row) && !isAssessment(row));
   const blocker = rows[blockerIndex];
   return rows.map((row, index) => {
     if (!gated(row)) return { statusClass: 'munified-row-ungated', locked: false };
@@ -6102,6 +6104,7 @@ function moduleNavStatuses(rows, titleOf = (row) => row.title) {
     if (row.reviewLabel && row.reviewState === 'returned') return { statusClass: 'mnav-chip-returned', locked: false };
     if (row.reviewLabel && row.reviewState === 'approved-below-pass') return { statusClass: 'mnav-chip-review', locked: false };
     if (row.isComplete) return { statusClass: 'mnav-chip-complete', locked: false };
+    if (row.nonBlocking) return { statusClass: 'mnav-chip-current', locked: false };
     if (blockerIndex >= 0 && blockerIndex < index) {
       // Help Desk Module 1's Prove It: recommended after Practice It, never
       // locked behind it. It still counts toward the rail's percent.

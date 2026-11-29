@@ -2157,6 +2157,168 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   });
 }
 
+/* "Mark as done" on a Help Desk reading (shared by every Help Desk module page).
+ *
+ * A reading is done when the student presses the button at its end, as in
+ * Canvas and Moodle. Nothing is inferred from scrolling or time on the page.
+ * The date is saved in the module's module_progress.case_state, under the
+ * state id `<moduleKey>-readings-v1`, as { readings: { '<moduleKey>-reading-<n>': <ISO time> } }.
+ *
+ * Reading keys are `<moduleKey>-reading-<n>`, where n is the number in the
+ * reading's heading ("Reading 2 · ..."). Never rename one: a later check
+ * reads these keys on the server, and a renamed key orphans the saved dates.
+ *
+ * "Done" shows only after the save is confirmed. While it is in flight the
+ * button reads "Saving..."; a failed save leaves the reading as it was and
+ * says so. Nothing here gates a lab or a module. */
+const ITS_READINGS_STATE_VERSION = 'readings-v1';
+const itsReadingsPages = new Map();    // moduleKey -> { getUser, refreshRail }
+const itsReadingsSaving = new Set();   // `${userId}|${readingKey}` saves in flight
+const itsReadingsFailed = new Map();   // `${userId}|${readingKey}` -> 'done' | 'undo'
+
+function itsReadingKey(moduleKey, number) { return `${moduleKey}-reading-${number}`; }
+
+// The reading number of a lesson block ({ h: 'Reading 2 · ...' }), or 0.
+function itsReadingNumberOf(block) {
+  const match = block && typeof block.h === 'string' ? /^Reading (\d+)/.exec(block.h) : null;
+  return match ? Number(match[1]) : 0;
+}
+
+function itsReadingNumbersIn(blocks) {
+  return blocks.map(itsReadingNumberOf).filter((number) => number > 0);
+}
+
+// Registers a page: how to get its signed-in student and how to refresh its rail.
+function itsReadingsRegister(moduleKey, getUser, refreshRail) {
+  itsReadingsPages.set(moduleKey, { getUser, refreshRail });
+}
+
+function itsReadingsState(user, moduleKey) {
+  const state = LabRuntime.loadCaseState(`${moduleKey}-${ITS_READINGS_STATE_VERSION}`, moduleKey, user, { readings: {} });
+  if (!state.readings || typeof state.readings !== 'object' || Array.isArray(state.readings)) state.readings = {};
+  return state;
+}
+
+function itsReadingDate(user, moduleKey, number) {
+  if (!user) return '';
+  const key = itsReadingKey(moduleKey, number);
+  if (itsReadingsSaving.has(`${user.userId}|${key}`)) return '';
+  const value = itsReadingsState(user, moduleKey).readings[key];
+  return typeof value === 'string' ? value : '';
+}
+
+// True only when every reading in `numbers` has a saved date.
+function itsReadingsComplete(user, moduleKey, numbers) {
+  return Boolean(user) && numbers.length > 0 && numbers.every((number) => itsReadingDate(user, moduleKey, number));
+}
+
+function itsReadingDay(iso) {
+  const date = iso ? new Date(iso) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+}
+
+function itsReadingControlHtml(user, moduleKey, number) {
+  const key = itsReadingKey(moduleKey, number);
+  const id = `${user ? user.userId : ''}|${key}`;
+  const saving = itsReadingsSaving.has(id);
+  const failed = itsReadingsFailed.get(id);
+  const date = itsReadingDate(user, moduleKey, number);
+  let body;
+  if (saving) {
+    body = '<button type="button" class="its-reading-button" disabled>Saving…</button>';
+  } else if (date) {
+    const day = itsReadingDay(date);
+    body = `<span class="its-reading-done-label"><i class="ri-check-line" aria-hidden="true"></i> Done${day ? ` · ${esc(day)}` : ''}</span>
+      <button type="button" class="its-reading-undo" data-its-reading-action="undo">Mark as not done</button>`;
+  } else {
+    body = '<button type="button" class="its-reading-button" data-its-reading-action="done">Mark as done</button>';
+  }
+  const message = failed === 'undo' ? 'That didn’t save, so this reading is still marked done. Try again.'
+    : failed === 'done' ? 'That didn’t save, so this reading is not marked done. Try again.' : '';
+  return `<div class="its-reading-done" data-its-reading="${esc(key)}" data-its-reading-module="${esc(moduleKey)}" data-its-reading-number="${number}">
+    ${body}
+    <p class="its-reading-status" role="status" tabindex="-1">${esc(message)}</p>
+  </div>`;
+}
+
+// Renders a lesson's blocks with the control at the end of each reading: each
+// "Reading N" heading starts a reading, and it runs to the next one or to the
+// end of the blocks. `renderBlocks` is the page's own block renderer.
+function itsBlocksWithReadings(blocks, renderBlocks, user, moduleKey) {
+  let html = '';
+  let segment = [];
+  let current = 0;
+  const finish = () => {
+    html += renderBlocks(segment);
+    if (current) html += itsReadingControlHtml(user, moduleKey, current);
+    segment = [];
+  };
+  blocks.forEach((block) => {
+    const number = itsReadingNumberOf(block);
+    if (number) { finish(); current = number; }
+    segment.push(block);
+  });
+  finish();
+  return html;
+}
+
+// Saves one reading's date (or removes it). The state changes only after the
+// write is confirmed to the student; a failed write puts the old state back.
+function itsReadingSet(user, moduleKey, number, done, onSettled) {
+  const key = itsReadingKey(moduleKey, number);
+  const id = `${user.userId}|${key}`;
+  if (itsReadingsSaving.has(id)) return;
+  const stateId = `${moduleKey}-${ITS_READINGS_STATE_VERSION}`;
+  const before = itsReadingsState(user, moduleKey);
+  const previous = typeof before.readings[key] === 'string' ? before.readings[key] : '';
+  const next = { ...before, readings: { ...before.readings } };
+  if (done) next.readings[key] = new Date().toISOString(); else delete next.readings[key];
+  itsReadingsSaving.add(id);
+  itsReadingsFailed.delete(id);
+  LabRuntime.saveCaseState(stateId, moduleKey, user, next, {
+    onResult: (ok) => {
+      itsReadingsSaving.delete(id);
+      if (ok !== true) {
+        const restore = { ...next, readings: { ...next.readings } };
+        if (previous) restore.readings[key] = previous; else delete restore.readings[key];
+        LabRuntime.saveCaseState(stateId, moduleKey, user, restore, {});
+        itsReadingsFailed.set(id, done ? 'done' : 'undo');
+      }
+      onSettled(ok === true);
+    },
+  });
+}
+
+function itsReadingClick(button) {
+  const holder = button.closest('[data-its-reading]');
+  if (!holder) return;
+  const moduleKey = holder.getAttribute('data-its-reading-module');
+  const number = Number(holder.getAttribute('data-its-reading-number'));
+  const page = itsReadingsPages.get(moduleKey);
+  const user = page && page.getUser();
+  if (!user || !(number > 0)) return;
+  const done = button.getAttribute('data-its-reading-action') === 'done';
+  const redraw = (focusStatus) => {
+    const live = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
+    if (live) live.outerHTML = itsReadingControlHtml(user, moduleKey, number);
+    const fresh = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
+    if (focusStatus && fresh) {
+      const target = fresh.querySelector('[data-its-reading-action]') || fresh.querySelector('.its-reading-status');
+      if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+    }
+    if (page.refreshRail) page.refreshRail();
+  };
+  itsReadingSet(user, moduleKey, number, done, () => redraw(true));
+  redraw(false);
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (event) => {
+    const button = event.target && event.target.closest && event.target.closest('[data-its-reading-action]');
+    if (button) itsReadingClick(button);
+  });
+}
+
 function itswInDevelopment({ title, previewText }) {
   return `<div class="itsw-in-development"><i class="ri-tools-line" aria-hidden="true"></i><div><strong>${esc(title || 'Lab content in development')}</strong><p>${esc(previewText)}</p></div></div>`;
 }
