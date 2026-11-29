@@ -191,6 +191,33 @@ async function testFailedSave() {
   assert.doesNotMatch(run('itsReadingControlHtml')(user, 'its-02', 2), /didn’t save/);
 }
 
+async function testFailureKeepsAnotherReading() {
+  // Reading 1's save fails while Reading 2 is marked: Reading 2 keeps its date.
+  const user = hdUser('two');
+  fresh(user);
+  const set = run('itsReadingSet');
+  ctx.supabaseResponder = (call) => (call.table === 'module_progress' && ['insert', 'update'].includes(call.op)
+    ? { data: null, error: { message: 'offline' } } : { data: null, error: null });
+  await quiet(async () => {
+    set(user, 'its-02', 1, true, () => {});
+    set(user, 'its-02', 2, true, () => {});
+    await flush();
+  });
+  assert.equal(run('itsReadingDate')(user, 'its-02', 1), '');
+  assert.equal(run('itsReadingDate')(user, 'its-02', 2), '', 'both failed here, so neither is done');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  await done(user, 'its-02', 2);
+  assert.notEqual(run('itsReadingDate')(user, 'its-02', 2), '');
+  await quiet(async () => {
+    ctx.supabaseResponder = (call) => (call.table === 'module_progress' && ['insert', 'update'].includes(call.op)
+      ? { data: null, error: { message: 'offline' } } : { data: null, error: null });
+    set(user, 'its-02', 1, true, () => {});
+    await flush();
+  });
+  assert.notEqual(run('itsReadingDate')(user, 'its-02', 2), '', 'a failed save for Reading 1 leaves Reading 2 done');
+  assert.equal(run('itsReadingDate')(user, 'its-02', 1), '');
+}
+
 async function testClickHandler() {
   const user = hdUser('click');
   fresh(user);
@@ -271,8 +298,8 @@ function testSocUnchanged() {
     { title: 'Guided Lab', isComplete: false, scrollId: 'b' },
     { title: 'Practice', isComplete: false, scrollId: 'c' },
   ]);
-  assert.deepEqual(flagged.map((s) => [s.statusClass, s.locked]), [['mnav-chip-current', false], ['mnav-chip-current', false], ['mnav-chip-locked', true]],
-    'a nonBlocking row never holds up the row after it');
+  assert.deepEqual(flagged.map((s) => [s.statusClass, s.locked]), [['munified-row-ungated', false], ['mnav-chip-current', false], ['mnav-chip-locked', true]],
+    'a nonBlocking row never holds up the row after it, and is never the current row');
   const after = status([
     { title: 'Orientation check', isComplete: false, scrollId: 'a' },
     { title: 'Readings', isComplete: false, nonBlocking: true, scrollId: 'b' },
@@ -284,6 +311,7 @@ function testSocUnchanged() {
   testHelper();
   await testSaveAndUndo();
   await testFailedSave();
+  await testFailureKeepsAnotherReading();
   await testClickHandler();
   await testPages();
   testSocUnchanged();

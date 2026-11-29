@@ -6104,7 +6104,8 @@ function moduleNavStatuses(rows, titleOf = (row) => row.title) {
     if (row.reviewLabel && row.reviewState === 'returned') return { statusClass: 'mnav-chip-returned', locked: false };
     if (row.reviewLabel && row.reviewState === 'approved-below-pass') return { statusClass: 'mnav-chip-review', locked: false };
     if (row.isComplete) return { statusClass: 'mnav-chip-complete', locked: false };
-    if (row.nonBlocking) return { statusClass: 'mnav-chip-current', locked: false };
+    // Not "current" either, so the rail's open group stays on the student's real next row.
+    if (row.nonBlocking) return { statusClass: 'munified-row-ungated', locked: false };
     if (blockerIndex >= 0 && blockerIndex < index) {
       // Help Desk Module 1's Prove It: recommended after Practice It, never
       // locked behind it. It still counts toward the rail's percent.

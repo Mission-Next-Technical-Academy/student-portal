@@ -2279,7 +2279,10 @@ function itsReadingSet(user, moduleKey, number, done, onSettled) {
     onResult: (ok) => {
       itsReadingsSaving.delete(id);
       if (ok !== true) {
-        const restore = { ...next, readings: { ...next.readings } };
+        // Built from the saved state as it is now, so another reading marked
+        // while this one was saving keeps its date.
+        const current = itsReadingsState(user, moduleKey);
+        const restore = { ...current, readings: { ...current.readings } };
         if (previous) restore.readings[key] = previous; else delete restore.readings[key];
         LabRuntime.saveCaseState(stateId, moduleKey, user, restore, {});
         itsReadingsFailed.set(id, done ? 'done' : 'undo');
@@ -2299,6 +2302,9 @@ function itsReadingClick(button) {
   if (!user || !(number > 0)) return;
   const done = button.getAttribute('data-its-reading-action') === 'done';
   const redraw = (focusStatus) => {
+    // A different student may have signed in on this tab while the save ran.
+    const now = page.getUser();
+    if (!now || now.userId !== user.userId) return;
     const live = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
     if (live) live.outerHTML = itsReadingControlHtml(user, moduleKey, number);
     const fresh = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
