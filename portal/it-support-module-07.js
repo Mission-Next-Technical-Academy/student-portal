@@ -574,6 +574,7 @@ function its07Load(user) {
     its07CheckAnswers = {};
     its07CheckPicks = {};
     its07CheckSaveFailed = false;
+    its07CheckSaving = false;
   }
   its07User = user;
   its07State = LabRuntime.loadCaseState(ITS07_STATE_ID, 'its-07', user, ITS07_DEFAULT_STATE);
@@ -611,6 +612,9 @@ const ITS07_CHECK_PASS_TENTHS = 7;
 let its07CheckAnswers = {};
 let its07CheckPicks = {};
 let its07CheckSaveFailed = false;
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its07CheckSaving = false;
 let its07CheckAnswersUser = null;
 
 // The order a student sees a question's choices in: shuffled from their
@@ -673,7 +677,7 @@ function its07CheckQuestion(question, index) {
 // saved completion shows with its date.
 function its07CheckFooter() {
   const anyAnswered = Object.keys(its07CheckAnswers).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its07-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its07-check-reset' + (its07CheckSaving ? ' disabled' : '') + '><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   const saveFailed = its07CheckSaveFailed && its07CheckDone() && its07CheckPassed();
   const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its07-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
@@ -895,9 +899,16 @@ function its07SaveCheckDone() {
   its07State.checkCompleted = true;
   its07State.checkCompletedAt = at;
   its07CheckSaveFailed = false;
+  its07CheckSaving = true;
   its07Save((ok) => {
+    its07CheckSaving = false;
     const state = its07State;
-    if (ok !== false || !state || !its07User || its07User.userId !== userId || state.checkCompletedAt !== at) return;
+    if (ok !== false || !state || !its07User || its07User.userId !== userId || state.checkCompletedAt !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector('.its07-shell [data-its07-check-reset]');
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state.checkCompleted = false;
     state.checkCompletedAt = null;
     its07CheckSaveFailed = true;
@@ -927,6 +938,7 @@ function its07RetryCheckSave() {
 }
 
 function its07ResetCheck() {
+  if (its07CheckSaving) return;
   its07CheckAnswers = {};
   its07CheckPicks = {};
   its07CheckSaveFailed = false;

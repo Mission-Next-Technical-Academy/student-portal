@@ -788,6 +788,9 @@ let its02SortPicks = {};
 let its02CheckAnswers = { build: {}, aplus: {} };
 let its02CheckPicks = { build: {}, aplus: {} };
 let its02SaveFailed = { sort: false, build: false, aplus: false };
+// True while a passing activity's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+let its02Saving = { sort: false, build: false, aplus: false };
 let its02PicksUser = null;
 
 function its02ResetPicks() {
@@ -795,6 +798,7 @@ function its02ResetPicks() {
   its02CheckAnswers = { build: {}, aplus: {} };
   its02CheckPicks = { build: {}, aplus: {} };
   its02SaveFailed = { sort: false, build: false, aplus: false };
+  its02Saving = { sort: false, build: false, aplus: false };
 }
 
 function its02Day(iso) {
@@ -868,7 +872,7 @@ function its02CheckQuestion(key, question, index) {
 // didn't save asks to try the save again; a failed full pass asks for a
 // retake (no score shown); otherwise a saved completion shows with its date.
 function its02Footer(key, opts) {
-  const reset = opts.anyAnswered ? `<button type="button" class="its01-check-reset" data-its02-reset="${key}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = opts.anyAnswered ? `<button type="button" class="its01-check-reset" data-its02-reset="${key}"${its02Saving[key] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   const retry = opts.saveFailed ? `<button type="button" class="its01-check-reset" data-its02-retry="${key}"><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>` : '';
   let status = '';
   if (opts.saveFailed) status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
@@ -1242,9 +1246,16 @@ function its02SaveDone(key) {
   its02State[fields.done] = true;
   its02State[fields.at] = at;
   its02SaveFailed[key] = false;
+  its02Saving[key] = true;
   its02Save((ok) => {
+    its02Saving[key] = false;
     const state = its02State;
-    if (ok !== false || !state || !its02User || its02User.userId !== userId || state[fields.at] !== at) return;
+    if (ok !== false || !state || !its02User || its02User.userId !== userId || state[fields.at] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its02-shell [data-its02-reset="${key}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[fields.done] = false;
     state[fields.at] = null;
     its02SaveFailed[key] = true;
@@ -1294,6 +1305,7 @@ function its02RetrySave(key) {
 }
 
 function its02ResetActivity(key) {
+  if (its02Saving[key]) return;
   if (key === 'sort') its02SortPicks = {};
   else { its02CheckAnswers[key] = {}; its02CheckPicks[key] = {}; }
   its02SaveFailed[key] = false;

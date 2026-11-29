@@ -384,8 +384,11 @@ function testOpeningAfterConnectingNamesTheWayOut() {
   assert.equal(steps[2].check(), false, 'an opening said during the session is not the opening');
   assert.match(steps[2].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset shift<\/strong>/);
   tab.run('hdResetShift()');
-  // Relaunch on the same saved shift (a new tab has a new session store), so
-  // the check proves Reset shift cleared the session, not a fresh store.
+  // Right after Reset shift, before any relaunch (a relaunch with restart=1
+  // rebuilds the tickets itself, so it could not catch a Reset shift that left
+  // the old session behind).
+  assert.deepEqual(tab.remote(A).sessions, [], 'Reset shift itself cleared the earlier session');
+  // Then relaunch on the same saved shift (a new tab has a new session store).
   const again = startLab(null, tab.local, store());
   assert.deepEqual(again.remote(A).sessions, [], 'Reset shift cleared the earlier session');
   again.open(A);
@@ -680,7 +683,45 @@ function testEveryArticleCheckIsInTheSteps() {
   [...new Set(lab.flatMap(rules))].forEach((id) => assert.ok(labText.includes(id), `hd-m08 names ${id}`));
 }
 
-const tests = [testLabOpensOnItsSet, testLab101, testTypedStepsAnyCase, testOpeningAfterConnectingNamesTheWayOut, testTypedStepsNeedTheRightComputer, testStepsNeedTheWorkTheyName, testCriticalLines, testNoPasswordInASession, testEveryStepText,
+// A PC with no event logs (Part A's NS-LT-0421) has nothing to read: the Event
+// log tab and the typed Get-WinEvent credit nothing and don't open another
+// PC's events. -ComputerName for another host earns nothing on NS-LT-0131
+// either; the plain command and the tab still do (Part B's step needs them).
+function testRemoteEventLogNeedsEvents() {
+  const none = startLab();
+  none.open(A);
+  none.run("hdRemoteSetTool('remote-support')");
+  none.run(`hdRemoteRequest('${PC_A}', false)`);
+  assert.equal(plain(none.run('hdRemoteActive(hdRemoteState(hdRemoteWorkTicket())).computer')), PC_A, 'connected');
+  const seen = (tab, pc) => plain(tab.run(`(hdMachine('${pc}').seen || [])`));
+  const hash = none.location.hash;
+  none.run('hdRemoteEventLog()');
+  assert.ok(!seen(none, PC_A).includes('event-log:system'), 'the tab records no System log read');
+  assert.equal(none.location.hash, hash, "the Event Viewer doesn't open another PC's events");
+  assert.match(none.toasts[none.toasts.length - 1], new RegExp(`${PC_A} has no events to show`));
+  none.run("hdRemoteTab('console')");
+  none.cmd('Get-WinEvent -LogName System');
+  assert.ok(!seen(none, PC_A).includes('event-log:system'), 'the typed command records none either');
+  const has = startLab();
+  has.open(B);
+  has.run("hdRemoteSetTool('remote-support')");
+  has.run(`hdRemoteRequest('${PC_B}', false)`);
+  has.run("hdRemoteTab('console')");
+  has.cmd('Get-WinEvent -ComputerName NS-DC01 -LogName System');
+  assert.ok(!seen(has, PC_B).includes('event-log:system'), 'a log on another host is not this PC\'s log');
+  has.run('hdRemoteEventLog()');
+  assert.ok(seen(has, PC_B).includes('event-log:system'), 'a PC with events still earns the read');
+  assert.equal(has.location.hash, '#/helpdesk/event-viewer');
+}
+
+// Part B's handoff step says why Next Step is refused, in Megan's approved words.
+function testHandoffStepNudge() {
+  const step = startLab().coach('hd-m08').steps.find((item) => item.title === 'Write the handoff note and assign to Desktop Support');
+  assert.ok(step, 'the step exists');
+  assert.equal(step.nudge, "Not yet: a trust relationship problem is Desktop Support's job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don't resolve the ticket.");
+}
+
+const tests = [testRemoteEventLogNeedsEvents, testHandoffStepNudge, testLabOpensOnItsSet, testLab101, testTypedStepsAnyCase, testOpeningAfterConnectingNamesTheWayOut, testTypedStepsNeedTheRightComputer, testStepsNeedTheWorkTheyName, testCriticalLines, testNoPasswordInASession, testEveryStepText,
   testOpeningAStepsScreenDoesNotPassIt, testEveryClockIsCorrectAndTheCauseIsNeverNamed, testOldTicketsAndOldPath, testAdRowsOnlyWhereSet, testSharedListsUnchanged,
   testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile, testEveryArticleCheckIsInTheSteps];
 let failed = 0;
