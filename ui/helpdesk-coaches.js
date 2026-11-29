@@ -2365,7 +2365,8 @@
   const HD9_PHONE = 'NS-PH-0004';
   // The questions the student asks on the phone (the ids the coached tickets
   // give their chat answers).
-  const HD9_CHAT = { clicked: 'clicked', icon: 'network-icon', wifi: 'wifi-list', printer: 'printer', recheck: 'recheck' };
+  const HD9_CHAT = { clicked: 'clicked', icon: 'icon', wifi: 'wifi', printer: 'printer', recheck: 'retry' };
+  const HD9_DESK = 'NS-WS-0458';
   const hd9Ticket = (id) => (typeof hdTicketById === 'function' ? hdTicketById(id) : null);
   const hd9State = (id) => { const t = hd9Ticket(id); return t && typeof hdConsoleState === 'function' ? hdConsoleState(t) : null; };
   const hd9Opened = (id) => typeof hdState !== 'undefined' && Boolean(hdState) && hdState.openedTicketId === id;
@@ -2378,7 +2379,7 @@
   // whoami /groups typed in the Service Desk’s own PowerShell, any letter
   // case, extra valid parameters allowed.
   const hd9Whoami = () => (typeof hdState !== 'undefined' && Array.isArray(hdState.practiceLog) ? hdState.practiceLog : [])
-    .some((e) => e && e.type === 'command_run' && e.via !== 'remote-console' && /^\s*whoami(\.exe)?\s+(?:\S+\s+)*\/groups(\s|$)/i.test(String(e.command || '').trim()));
+    .some((e) => e && e.type === 'command_run' && e.via !== 'remote-console' && e.computer === HD9_DESK && /^\s*whoami(\.exe)?\s+(?:\S+\s+)*\/groups(\s|$)/i.test(String(e.command || '').trim()));
   // The handoff: assigned to the SOC, the call logged, the note complete, the
   // ticket still open with them.
   const hd9HandedOff = (id) => hd2Rule(id, { group: HD9_SOC }) && hd2Rule(id, { warmHandoff: true })
@@ -2392,7 +2393,8 @@
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-09-guided');
       // SEC-2135 starts open: lookups count only for an opened ticket.
-      if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD9_A; hdState.openedTicketId = HD9_A; }
+      // The PowerShell opens on the technician's own workstation (A2).
+      if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD9_A; hdState.openedTicketId = HD9_A; hdState.selectedComputer = HD9_DESK; }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/powershell', '#/helpdesk/mail-inspector',
       '#/helpdesk/exchange-admin', '#/helpdesk/entra-admin', '#/helpdesk/intune', '#/helpdesk/endpoint-security',
@@ -2402,7 +2404,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part A: triage Grace’s call',
-        instruction: 'Phone call, 08:55, from Grace’s directory extension. Grace Kim in Human Resources says: “I got an email from ‘IT Service Desk’ saying my mailbox will be deactivated unless I verify my password today. I didn’t click it. Is it real?” Triage <strong>“IT” wants my password</strong> (SEC-2135): <strong>Category</strong> Security › Phishing (reported), <strong>Configuration item</strong> Exchange Online, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        instruction: 'Phone call, 08:55, from Grace’s directory extension. Grace Kim in Human Resources says: “I got an email from ‘IT Service Desk’ saying my mailbox will be deactivated unless I verify my password today. I didn’t click it. Is it real?” Triage <strong>“IT” wants my password</strong> (INC0010538):<strong>Category</strong> Security › Phishing (reported), <strong>Configuration item</strong> Exchange Online, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: It went to more than one person and anyone could click any minute: the matrix gives P2. Success looks like: Priority shows <strong>P2</strong>.',
         waitLabel: 'Next Step: Triaged as P2',
         check: () => hd9Opened(HD9_A) && hd2Triaged(HD9_A, 'Security', 'Phishing (reported)', 'Exchange Online', 'P2'),
@@ -2410,8 +2412,8 @@
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
         title: 'Check you are in your everyday account',
-        instruction: 'On your own workstation, check which groups your account is in before you open anything suspicious. <details><summary>Show me the command</summary><code>whoami /groups</code></details>',
-        body: 'Why: Open suspicious content only in your everyday account, never an admin one. Success looks like: <strong>NORTHSTAR\\rmorgan</strong>: Domain Users and the Service Desk group; <strong>no Administrators</strong>.',
+        instruction: 'On your own workstation (NS-WS-0458, where the PowerShell is already connected), check which groups your account is in before you open anything suspicious. <details><summary>Show me the command</summary><code>whoami /groups</code></details>',
+        body: 'Why: Open suspicious content only in your everyday account, never an admin one. Success looks like: The list shows <strong>NORTHSTAR\\Domain Users</strong> and <strong>NORTHSTAR\\GG-ServiceDesk-T1</strong> (the Service Desk group); <strong>no Administrators</strong>.',
         waitLabel: 'Next Step: Groups checked',
         check: hd9Whoami,
       },
@@ -2459,7 +2461,7 @@
         route: '#/helpdesk/exchange-admin', target: '[data-hd-trace-query], #hd-trace-q, [data-hd-trace-row], [data-hd-alert-open]',
         title: 'Scope it: message trace, then the alert',
         instruction: 'Run a <strong>message trace</strong> on the sender, then open alert <strong>SEC-405</strong> in <strong>Endpoint Security</strong>.',
-        body: 'Why: Scope it for the SOC: who else got it. Success looks like: <strong>10 recipients</strong> (Grace and 9 others), delivered 08:12. SEC-405’s detail: owner Security Operations (SOC), linked to SEC-2135.',
+        body: 'Why: Scope it for the SOC: who else got it. Success looks like: <strong>10 recipients</strong> (Grace and 9 others), delivered 08:12. SEC-405’s detail: owner Security Operations (SOC), linked to this ticket (INC0010538).',
         waitLabel: 'Next Step: Trace run, SEC-405 read',
         check: () => hd9Seen(HD9_A, 'mail-trace') && hd9Seen(HD9_A, 'alert:SEC-405'),
       },
@@ -2474,9 +2476,9 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-assignment-group, [data-hd-field="assignmentGroup"], [data-hd-warm-handoff]',
         title: 'Hand it to Security Operations',
-        instruction: 'On SEC-2135, <strong>assign it to Security Operations (SOC)</strong>. Write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, and put the eight KB-0050 fields inside them. Then press <strong>Warm handoff</strong>. Do not resolve the ticket.',
+        instruction: 'On INC0010538, <strong>assign it to Security Operations (SOC)</strong>. Write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, and put the eight KB-0050 fields inside them. Attach <strong>KB-0050</strong>, the warm-handoff template. Then press <strong>Warm handoff</strong>. Do not resolve the ticket.',
         body: 'Why: A P2 security ticket is called in, not left in a queue. Success looks like: The history reads “Called Security Operations (SOC) at …”. The note has all eight fields. A model note:<br><strong>Reported:</strong> Grace Kim (HR) received “Mailbox deactivation notice – verify today” from “Northstar IT Service Desk” <code>it-support@northstar-helpdesk.example.net</code> at 08:12. She didn’t click, reply or open anything; she called at 08:55.<br><strong>Tried:</strong> Headers: Reply-To <code>northstar.itdesk@freemail.example</code>, Return-Path <code>bounce@mailer.example-login.test</code>; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: <code>hxxps://northstar-verify[.]example-login[.]test/login</code>. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace’s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made.<br><strong>Result:</strong> A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far.<br><strong>Next action:</strong> Security Operations (warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it’s done.',
-        waitLabel: 'Next Step: SEC-2135 noted, assigned and handed off',
+        waitLabel: 'Next Step: INC0010538 noted, assigned and handed off',
         check: () => hd9HandedOff(HD9_A),
       },
       {
@@ -2491,15 +2493,15 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: triage Andre’s call',
-        instruction: 'Open <strong>My work phone was stolen</strong> (SEC-2226) from <strong>Tickets</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>My work phone was stolen</strong> (INC0010539) from <strong>Tickets</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: Company mail and customer data on a phone someone else has now: P2. Success looks like: Priority shows <strong>P2</strong>.',
-        waitLabel: 'Next Step: SEC-2226 opened, triaged as P2',
+        waitLabel: 'Next Step: INC0010539 opened, triaged as P2',
         check: () => hd9Opened(HD9_B) && hd2Triaged(HD9_B, 'Security', 'Lost or stolen device', HD9_PHONE, 'P2'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-verify], .hd-verify, .hd-caller',
         title: 'Verify Andre the way KB-0099 says',
-        instruction: 'Verify Andre with <strong>KB-0099</strong>: his employee ID against the directory, then his manager’s confirmation in Teams.',
+        instruction: 'Search the knowledge base for “stolen phone”, open and attach <strong>KB-0099</strong>, and verify Andre the way it says: his employee ID against the directory, then his manager’s confirmation in Teams.',
         body: 'Why: A callback to his mobile is impossible: the phone is stolen. A lock is protective and reversible, so this check is enough. Success looks like: Employee ID matches. Omar Haddad in Teams: “Yes, that’s Andre, he just told me.” The ticket shows <strong>Caller verified</strong>.',
         waitLabel: 'Next Step: Andre verified',
         check: () => hd2Rule(HD9_B, { verified: true }),
@@ -2508,7 +2510,7 @@
         route: '#/helpdesk/intune', target: '[data-hd-intune-lock], [data-hd-intune-actions], [data-hd-intune-device]',
         title: 'Lock the phone',
         instruction: 'In <strong>Intune › Devices</strong>, open <strong>NS-PH-0004</strong> and read its <strong>Last check-in</strong>. Press <strong>Lock</strong>, then read the <strong>Wipe</strong> button.',
-        body: 'Why: Lock now; leave the irreversible step to the people who own that decision. Success looks like: Last check-in 08:14, Compliant. “Remote lock sent … by rmorgan”, then <strong>Locked</strong> at the next check-in. Wipe: “Security Operations only (KB-0099)”.',
+        body: 'Why: Lock now; leave the irreversible step to the people who own that decision. Success looks like: Last check-in 08:14, Compliant. “Remote lock sent … by rmorgan; locked at next check-in …”, shown as <strong>Lock pending</strong> until that check-in time. Wipe: “Security Operations only (KB-0099)”.',
         waitLabel: 'Next Step: Phone locked',
         check: () => hd9Seen(HD9_B, `intune-device:${HD9_PHONE}`) && hd2Did(HD9_B, 'intune-lock'),
       },
@@ -2523,9 +2525,9 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-assignment-group, [data-hd-field="assignmentGroup"], [data-hd-warm-handoff], .hd-comments',
         title: 'Hand it off and reply to Andre',
-        instruction: 'On SEC-2226, <strong>assign it to Security Operations (SOC)</strong>, write the <strong>work note</strong> with the KB-0050 fields (Reported, Tried, Result, Next action), press <strong>Warm handoff</strong>, and reply to Andre in plain words. Do not resolve the ticket.',
+        instruction: 'On INC0010539, <strong>assign it to Security Operations (SOC)</strong>, write the <strong>work note</strong> with the KB-0050 fields (Reported, Tried, Result, Next action), press <strong>Warm handoff</strong>, and reply to Andre in plain words. Do not resolve the ticket.',
         body: 'Why: The SOC decides on a wipe and watches the account; Andre needs to know what’s done and what’s next. Success looks like: Handoff logged. The reply passes the jargon check and says: locked, nothing has signed in since, the security team decides the rest, a replacement comes through a hardware request his manager approves. A model note:<br><strong>Reported:</strong> Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague’s phone.<br><strong>Tried:</strong> Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20.<br><strong>Result:</strong> Phone locked at its next check-in; no sign of use since the theft.<br><strong>Next action:</strong> Security Operations (warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.<br>A model reply: Hi Andre, I’m sorry about your car. Your work phone is now locked, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley',
-        waitLabel: 'Next Step: SEC-2226 handed off, Andre answered',
+        waitLabel: 'Next Step: INC0010539 handed off, Andre answered',
         check: () => hd9HandedOff(HD9_B) && hd2Rule(HD9_B, { comment: true }),
       },
       /* ---- Part C: HD-2232, Celia Morales, the floor 4 drill ---- */
@@ -2533,24 +2535,24 @@
         route: '#/helpdesk/tickets', target: '[data-hd-queue-sort], [data-hd-queue-columns], .hd-queue, table',
         title: 'Part C: read the newest tickets',
         instruction: 'Shift 4F-Drill is open at 10:10: seven tickets arrived between 10:00 and 10:09. In the queue, add the <strong>Created</strong> column, sort by it and read the seven newest. The first one: Celia Morales (Customer Service Manager), by mobile phone: “Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting.”',
-        body: 'Why: Patterns hide in arrival times. Success looks like: Six mention floor 4: “no network”, “Teams dropped”, “can’t print”. <strong>HD-2238</strong> (Leah Brooks, floor 2) is a password reset.',
+        body: 'Why: Patterns hide in arrival times. Success looks like: Six mention floor 4: “no network”, “Teams dropped”, “can’t print”. <strong>INC0010552</strong> (Leah Brooks, floor 2) is a password reset.',
         waitLabel: 'Next Step: Queue sorted by Created',
         check: () => typeof hdState !== 'undefined' && Boolean(hdState) && ((hdState.queueView && Array.isArray(hdState.queueView.columns) && hdState.queueView.columns.includes('created')) || hd9Opened(HD9_P)),
       },
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], [data-hd-major], [data-hd-major-lead]',
         title: 'Declare a major incident',
-        instruction: 'Open <strong>HD-2232</strong>. Set <strong>Impact</strong> 1 and <strong>Urgency</strong> 1. Press <strong>Propose major incident</strong>, then <strong>Call the Service Desk lead</strong>.',
+        instruction: 'Open <strong>INC0010546</strong> (Celia Morales), the parent. Set <strong>Impact</strong> 1 and <strong>Urgency</strong> 1. Press <strong>Propose major incident</strong>, then <strong>Call the Service Desk lead</strong>.',
         body: 'Why: Two customer-facing departments are stopped: declare early. Success looks like: <strong>P1</strong>. “Major incident: Proposed.” The lead answers and tells you to run the tickets and update every 30 minutes.',
         waitLabel: 'Next Step: Major incident proposed, lead called',
-        nudge: 'Not yet: HD-2232 needs Impact 1, Urgency 1 (P1), a proposed major incident and a call to the Service Desk lead.',
+        nudge: 'Not yet: INC0010546 needs Impact 1, Urgency 1 (P1), a proposed major incident and a call to the Service Desk lead.',
         check: () => { const t = hd9Ticket(HD9_P); const m = hd9Major(HD9_P); return hd9Opened(HD9_P) && Boolean(t) && t.priority === 'P1' && m.state === 'Proposed' && Array.isArray(m.calls) && m.calls.length > 0; },
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-pick], [data-hd-major-add], [data-hd-major-child]',
         title: 'Part C: your turn',
         instruction: 'Your turn. Carry on with the incident: you know what a parent needs.',
-        body: 'Why: Only real matches are children. Success looks like: 5 children linked (HD-2233 to HD-2237); HD-2238 stays separate.',
+        body: 'Why: Only real matches are children. Success looks like: 5 children linked (INC0010547 to INC0010551); INC0010552 stays separate.',
         waitLabel: 'Next Step: Children linked',
         nudge: 'Not yet. Look at each ticket’s floor and symptom. Only the floor 4 tickets belong to this incident.',
         check: () => HD9_KIDS.every((id) => { const t = hd9Ticket(id); return Boolean(t) && t.parentId === HD9_P; })
@@ -2578,7 +2580,7 @@
         route: '#/helpdesk/ticket', target: '#hd-assignment-group, [data-hd-field="assignmentGroup"], .hd-team-messages, [data-hd-team], #hd-note-input',
         title: 'Part C: your turn, with the evidence in hand',
         instruction: 'Your turn. You know the cause. Who owns the fix?',
-        body: 'Why: Network Operations owns the switch; Facilities owns the power. Success looks like: Both acknowledged in the history. A model note on the parent:<br><strong>Reported:</strong> From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (HD-2238, a password reset on floor 2) is unrelated.<br><strong>Tried:</strong> Proposed a major incident; Service Desk lead called. Linked HD-2233 to HD-2237 as children. Celia’s PC: “Network cable unplugged”; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31.<br><strong>Result:</strong> Floor 4’s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments.<br><strong>Next action:</strong> Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
+        body: 'Why: Network Operations owns the switch; Facilities owns the power. Success looks like: Both acknowledged in the history. A model note on the parent:<br><strong>Reported:</strong> From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated.<br><strong>Tried:</strong> Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia’s PC: “Network cable unplugged”; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31.<br><strong>Result:</strong> Floor 4’s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments.<br><strong>Next action:</strong> Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
         waitLabel: 'Next Step: Parent assigned, Facilities told',
         nudge: 'Not yet. The parent goes to the team that owns the switch, with a work note, and the team that owns the breaker gets a message.',
         check: () => hd2Rule(HD9_P, { group: 'Network Operations' }) && hd2Rule(HD9_P, { note: true })
@@ -2587,7 +2589,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Update every child through the parent',
-        instruction: 'Post an <strong>additional comment on the parent</strong>. Give a workaround (calls from the floor 2 hot desks or company phones; save work and it syncs later) and say when the next update will come: <strong>by 10:50</strong>.',
+        instruction: 'Post an <strong>additional comment on the parent</strong>. Give a workaround (calls from the floor 2 hot desks or company phones; save work and it syncs later) and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message reaches every child. Success looks like: The jargon check passes. It has a workaround and a next-update time. Each child shows “Update from parent”.',
         waitLabel: 'Next Step: Update posted on the parent',
         check: () => hd2Rule(HD9_P, { comment: true }) && HD9_KIDS.every((id) => hd9Comments(id).some((c) => c && c.fromParent === HD9_P)),
@@ -2596,7 +2598,7 @@
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], .hd-comments',
         title: 'Part C: your turn, the update is due',
         instruction: 'Your turn. Time has moved on. Keep your promise.',
-        body: 'Why: Updates on time even with no news. Success looks like: At 10:50 the next update is posted on the parent: “Facilities is resetting the breaker; next update by 11:20”.',
+        body: 'Why: Updates on time even with no news. Success looks like: The shift clock reads 10:40 and the next update is on the parent, on time, with the time of the one after it (11:10).',
         waitLabel: 'Next Step: Second update posted',
         nudge: 'Not yet. Move the clock on 30 minutes, then post the next update on the parent with the time of the one after it.',
         check: () => {
@@ -2608,9 +2610,9 @@
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], [data-hd-major-resolve], #hd-major-problem, .hd-chat',
         title: 'Part C: your turn, the last step',
         instruction: 'Your turn. Time has moved on again. Finish the incident the way you would on a real shift, and leave the unrelated ticket alone.',
-        body: 'Why: Verify from the user’s side, close it properly, then ask why. Success looks like: NS-SW-4F <strong>Up</strong> and the UPS charging. Celia: “Teams is back, the printer too.” Parent and 5 children <strong>Resolved</strong>. Problem raised: “Floor 4 comms room: UPS ran only 26 minutes after a breaker trip”. HD-2238 still open.',
+        body: 'Why: Verify from the user’s side, close it properly, then ask why. Success looks like: NS-SW-4F <strong>Up</strong> and the UPS charging. Celia: “Teams is back, the printer too.” Parent and 5 children <strong>Resolved</strong>. Problem raised: “Floor 4 comms room: UPS ran only 26 minutes after a breaker trip”. INC0010552 still open.',
         waitLabel: 'Next Step: Verified, resolved, problem raised',
-        nudge: 'Not yet. Move the clock on, read Monitoring again, ask Celia to try Teams and the printer, then resolve the parent and raise the problem. HD-2238 stays open.',
+        nudge: 'Not yet. Move the clock on, read Monitoring again, ask Celia to try Teams and the printer, then resolve the parent and raise the problem. INC0010552 stays open.',
         check: () => {
           const m = hd9Major(HD9_P);
           return hd9Advances() >= 2 && hd2Rule(HD9_P, { chat: [HD9_CHAT.recheck] }) && hd9Resolved(HD9_P)

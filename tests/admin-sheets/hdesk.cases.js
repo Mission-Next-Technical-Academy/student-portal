@@ -381,6 +381,30 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
   },
+  // Module 11 (its-09) from 2026-11-29: Lab 11.1 grades SEC-2135 and SEC-2226
+  // (both with Security Operations) and HD-2232 with its five children.
+  {
+    name: 'Lab 11.1 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
+    row: coachRow('hdesk-m09-lab111', 'lab-its-09-security-incidents', [
+      savedTicket('SEC-2135', { worked: true, priority: 'P2', status: 'Escalated' }),
+      savedTicket('SEC-2226', { worked: true, priority: 'P2', status: 'Escalated' }),
+      savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved' }),
+      savedTicket('HD-2233', { worked: true, priority: 'P1' }), savedTicket('HD-2234', { worked: true, priority: 'P1' }),
+      savedTicket('HD-2235', { worked: true, priority: 'P1' }), savedTicket('HD-2236', { worked: true, priority: 'P1' }),
+      savedTicket('HD-2237', { worked: true, priority: 'P1' }),
+    ]),
+    expect: {
+      html: ['Module 11 · Report it, lock it, run the major incident', 'data-sheet-section="lab-work-sec-2135"', 'data-sheet-section="lab-work-sec-2226"', 'data-sheet-section="lab-work-hd-2232"', 'data-sheet-section="lab-work-hd-2237"'],
+      notHtml: ['data-sheet-section="scenario-sec-2114"'],
+    },
+  },
+  // An attempt saved before 2026-11-29 holds SEC-2114 and SEC-2115 and keeps the
+  // sheet it was worked against.
+  {
+    name: 'Lab 11.1 older attempt keeps SEC-2114 and SEC-2115',
+    row: coachRow('hdesk-m09-older', 'lab-its-09-security-incidents', [savedTicket('SEC-2114', { worked: true }), savedTicket('SEC-2115', { worked: true })]),
+    expect: { html: ['data-sheet-section="scenario-sec-2114"', 'data-sheet-section="scenario-sec-2115"'], notHtml: ['data-sheet-section="scenario-sec-2135"', 'data-sheet-section="lab-work-sec-2114"'] },
+  },
   {
     name: 'Lab 4.4 practice completion shows the four tickets, no walkthrough sections',
     row: { id: 'hdesk-m04-lab44', lab_key: lab24, track_code: 'HDESK', student_id: 'synthetic-hdesk', completed_at: '2026-11-23T10:00:00Z', result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] } },

@@ -3683,9 +3683,9 @@ const HD_TICKET_TEMPLATES = [
           report:{ 'm-grace-phish':{ by:'u-1006', alert:{ id:'SEC-405', title:'Reported phishing campaign', severity:'Medium', user:'Grace Kim', device:'None (a mail campaign)', signal:'Credential-phishing message to 10 staff, reported by a user' } } },
         },
         entra:{ users:{ 'u-1006':{ methods:[{ method:'Microsoft Authenticator', device:'Grace\'s own phone', registered:'Last year' }], sspr:'Registered', signIns:[
-          { time:'Thu 07:58', app:'Microsoft 365', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
-          { time:'Wed 16:52', app:'Microsoft Teams', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
           { time:'Wed 08:03', app:'Microsoft 365', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Wed 16:52', app:'Microsoft Teams', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Thu 07:58', app:'Microsoft 365', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
         ] } } },
         alerts:true,
       },
@@ -3742,9 +3742,9 @@ const HD_TICKET_TEMPLATES = [
       cloud:{
         intune:{ minOs:'17.5', devices:{ 'NS-PH-0004':{ user:'u-1108', ownership:'Corporate', model:'Northstar standard phone', os:'17.6', compliance:'Compliant', lastCheckIn:'Thu 08:14', lock:{ checkInMinutes:15 }, wipe:true } } },
         entra:{ users:{ 'u-1108':{ methods:[{ method:'Microsoft Authenticator', device:'NS-PH-0004', registered:'Last year' }], sspr:'Registered', revokeSessions:true, signIns:[
-          { time:'Thu 08:11', app:'Outlook mobile', device:'NS-PH-0004', ip:'198.51.100.24', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
-          { time:'Wed 17:36', app:'Outlook mobile', device:'NS-PH-0004', ip:'198.51.100.24', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
           { time:'Wed 08:09', app:'Microsoft Teams', device:'NS-PH-0004', ip:'198.51.100.24', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Wed 17:36', app:'Outlook mobile', device:'NS-PH-0004', ip:'198.51.100.24', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Thu 08:11', app:'Outlook mobile', device:'NS-PH-0004', ip:'198.51.100.24', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
         ] } } },
       },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Intune', 'MDM', 'Entra', 'sign-in log', 'check-in', 'NS-PH-0004', 'KB-0099', 'KB-0050', 'SOC', 'Security Operations', 'compliant', 'P2'],
@@ -3777,7 +3777,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2232', ownSet:true, number:'INC0010546', requester:'Celia Morales', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:00:00Z', shortDescription:'Nobody on the 4th floor has network',
     description:'Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting. I\'m calling from my mobile phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (HD-2238, a password reset on floor 2) is unrelated. Tried: Proposed a major incident; Service Desk lead called. Linked HD-2233 to HD-2237 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31. Result: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments. Next action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
+    expectedResolution:'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated. Tried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31. Result: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments. Next action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
     console: {
       now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true, handoff:{}, resolutionCode:{ required:true },
       priorityCoach:{ impact:'1', urgency:'1', line:'Two customer-facing departments are stopped (Impact 1), and nobody on the floor can work (Urgency 1): P1.' },
@@ -3809,14 +3809,14 @@ const HD_TICKET_TEMPLATES = [
           { serverSeen:'monitoring:HD-2232', missing:'Open Monitoring and read the switch, the UPS and the Facilities alert.' },
         ], good:'Cable and Wi-Fi both gone points at something the whole floor shares, and Monitoring shows it: the switch lost power after the UPS ran out.', fix:'Ask Celia the three questions (PC icon, Northstar-Corp on her phone, the printer), then open Monitoring: NS-SW-4F unreachable since 09:57, NS-UPS-4F on battery since 09:31 and exhausted at 09:57, and a Facilities alert for the floor 4 comms room breaker.' },
         { area:'Action', checks:[
-          { child:'HD-2233', missing:'Add HD-2233 to the parent.' },
-          { child:'HD-2234', missing:'Add HD-2234 to the parent.' },
-          { child:'HD-2235', missing:'Add HD-2235 to the parent.' },
-          { child:'HD-2236', missing:'Add HD-2236 to the parent.' },
-          { child:'HD-2237', missing:'Add HD-2237 to the parent.' },
+          { child:'HD-2233', missing:'Add INC0010547 to the parent.' },
+          { child:'HD-2234', missing:'Add INC0010548 to the parent.' },
+          { child:'HD-2235', missing:'Add INC0010549 to the parent.' },
+          { child:'HD-2236', missing:'Add INC0010550 to the parent.' },
+          { child:'HD-2237', missing:'Add INC0010551 to the parent.' },
           { group:'Network Operations', missing:'Assign the parent to Network Operations, with the evidence in the note.' },
           { teamMessage:'facilities', missing:'Message Facilities about the breaker.' },
-        ], good:'Five children linked, HD-2238 left alone, the parent is with Network Operations and Facilities knows about the breaker.', fix:'Select HD-2233 to HD-2237 and press Add to parent. Leave HD-2238 alone: it is a password reset on floor 2. Assign the parent to Network Operations, and message Facilities about the breaker.' },
+        ], good:'Five children linked, INC0010552 left alone, the parent is with Network Operations and Facilities knows about the breaker.', fix:'Select INC0010547 to INC0010551 and press Add to parent. Leave INC0010552 alone: it is a password reset on floor 2. Assign the parent to Network Operations, and message Facilities about the breaker.' },
         { area:'Documentation', checks:[
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand the parent on.' },
           { note:true, missing:'Complete the note: it needs the monitoring evidence, the breaker, Network Operations and when the next update is.' },
@@ -4139,16 +4139,16 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'SEC-2228', ownSet:true, number:'INC0010541', requester:'Sara Ito', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T10:44:00Z', shortDescription:'I clicked it and typed my password',
     description:'ugh I think I did something dumb. I got a \'payroll update required\' email, clicked it and put in my password, then it went to an error page. should I worry?? I\'m so sorry',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Sara Ito (Payroll) clicked a "payroll update required" link at 10:41 and typed her password; then an error page. No MFA prompt appeared; no attachment opened. Tried: She reported the message (kept in her mailbox). Sign-in log: 10:42 sign-in attempt from 198.51.100.23 (unfamiliar location), correct password, MFA required — not completed; her own last sign-in 08:02 (office). Get-ADUser sito: Enabled True, LockedOut False, LastLogonDate today 08:02. Same email reported by Mateo Silva (SEC-2229) and Nadia Hussain (SEC-2230), neither clicked; linked. No account changes by the Service Desk. Result: Her password is known to an attacker; MFA blocked the sign-in. Payroll account at risk until the password is changed. Next action: Security Operations (A. Bianchi, warm handoff 10:47) resets the password and checks sessions; the SOC contacts Sara by 11:00.',
+    expectedResolution:'Reported: Sara Ito (Payroll) clicked a "payroll update required" link at 10:41 and typed her password; then an error page. No MFA prompt appeared; no attachment opened. Tried: She reported the message (kept in her mailbox). Sign-in log: 10:42 sign-in attempt from 198.51.100.23 (unfamiliar location), correct password, MFA required — not completed; her own last sign-in 08:02 (office). Get-ADUser sito: Enabled True, LockedOut False, LastLogonDate today 08:02. Same email reported by Mateo Silva (SEC-2229) and Nadia Hussain (SEC-2230), neither clicked; linked. No account changes by the Service Desk. Result: An attacker knows her password; MFA blocked the sign-in. Payroll account at risk until the password is changed. Next action: Security Operations (A. Bianchi, warm handoff 10:45) resets the password and checks sessions; the SOC contacts Sara by 11:00.',
     console: {
       now:'2026-08-26T10:45:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['sito', 'NS-LT-0461', 'Exchange Online', 'NS-WS-0456'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'A payroll account is at risk (Impact 2), and an attacker has the password now (Urgency 1): P2.' },
       link:true, kb:{ attach:true }, comments:true, handoff:{}, warmHandoff:true,
       cloud:{
         ...hdIts09PayrollMail('m-payroll-sito', 'u-1103'),
-        entra:{ users:{ 'u-1103':{ methods:[{ method:'Microsoft Authenticator', device:'Sara\'s phone', registered:'Last year' }], sspr:'Registered', signIns:[
-          { kind:'mfa-blocked', time:'Today 10:42', app:'Exchange Online', ip:'198.51.100.23', location:'Unfamiliar location' },
+        entra:{ users:{ 'u-1103':{ methods:[{ method:'Microsoft Authenticator', device:'Sara\'s phone', registered:'Last year' }], sspr:'Registered', revokeSessions:true, signIns:[
           { time:'Today 08:02', app:'Microsoft 365', device:'NS-LT-0461', ip:'10.20.20.231', location:'Head office', status:'Success' },
+          { kind:'mfa-blocked', time:'Today 10:42', app:'Exchange Online', ip:'198.51.100.23', location:'Unfamiliar location' },
         ] } } },
       },
       caller:{ name:'Sara Ito', questions:[
@@ -4217,7 +4217,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'SEC-2231', ownSet:true, number:'INC0010544', requester:'Harold Jenkins', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T13:30:00Z', shortDescription:'Microsoft is fixing my computer right now',
     description:'Hi, a big red warning came up saying my computer had a virus and to call Microsoft. I called the number and the nice man is fixing it now. He\'s moving my mouse. He says I need to buy a $400 security plan. Is that normal for us?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Harold Jenkins (Accounts Receivable) saw a "virus" pop-up, called the number on it; a "Microsoft" caller connected with AnyDesk at about 13:20 and asked for $400. Harold typed his work password into a "verification" page the caller opened. No payment details given. Tried: 13:34: Harold ended the call, unplugged the Ethernet cable and turned Wi-Fi off; NS-WS-0456 left powered on. No remote session by the Service Desk. Related incident to Desktop Support for a loaner. Result: Tech-support scam with active remote access to a finance PC; his password is known to the attacker. PC isolated and kept for the SOC. Next action: Security Operations (A. Bianchi, warm handoff 13:37) investigates NS-WS-0456 and resets Harold\'s password; Desktop Support brings a loaner by 14:30.',
+    expectedResolution:'Reported: Harold Jenkins (Accounts Receivable) saw a "virus" pop-up, called the number on it; a "Microsoft" caller connected with AnyDesk at about 13:20 and asked for $400. Harold typed his work password into a "verification" page the caller opened. No payment details given. Tried: 13:34: Harold ended the call, unplugged the Ethernet cable and turned Wi-Fi off; NS-WS-0456 left powered on. No remote session by the Service Desk. Related incident to Desktop Support for a loaner. Result: Tech-support scam with active remote access to a finance PC; the attacker knows his password. PC isolated and kept for the SOC. Next action: Security Operations (A. Bianchi, warm handoff 13:34) investigates NS-WS-0456 and resets Harold\'s password; Desktop Support brings a loaner by 14:30.',
     console: {
       now:'2026-08-26T13:34:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['NS-WS-0456', 'NS-LT-0461', 'sito', 'Exchange Online'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'A finance workstation is in someone else\'s hands (Impact 2), and it is happening now (Urgency 1): P2. The SOC raises it to P1 if it has spread.' },
@@ -4271,7 +4271,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2239', ownSet:true, number:'INC0010553', requester:'Ines Calder', department:'Front Desk', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T08:40:00Z', shortDescription:'EMAIL DOWN',
     description:'Customers are calling the front desk saying their emails to us bounce back. I haven\'t had a single outside email since last night. Emails from people here still come through.\n\nSent from my phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 08:40, six tickets from five departments: customers\' emails to Northstar bounce; no outside email since last night; internal email works. Tried: Proposed a major incident 08:47; Service Desk lead called; HD-2240 to HD-2244 linked as children. Service health: no Exchange Online advisory. DNS: northstar.example has no MX record. Change log: CHG-7803 "DNS zone clean-up" completed 23:00 last night. Result: Outside mail can\'t be delivered to Northstar, most likely because CHG-7803 removed the MX record. P1, company-wide. Next action: Messaging & Collaboration owns the parent; Server & Identity (messaged 08:52 with CHG-7803) restores the MX record. Service Desk updates the parent every 30 minutes (next 09:20).',
+    expectedResolution:'Reported: From 08:40, six tickets from five departments: customers\' emails to Northstar bounce; no outside email since last night; internal email works. Tried: Proposed a major incident 08:47; Service Desk lead called; HD-2240 to HD-2244 linked as children. Service health: no Exchange Online advisory. DNS: northstar.example has no MX record. Change log: CHG-7803 "DNS zone clean-up" completed 23:00 last night. Result: Outside mail can\'t be delivered to Northstar, most likely because CHG-7803 removed the MX record. P1, company-wide. Next action: Messaging & Collaboration owns the parent; Server & Identity (messaged 08:47 with CHG-7803) restores the MX record. Service Desk updates the parent every 30 minutes (next 09:20).',
     console: {
       now:'2026-08-26T08:47:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['Exchange Online', 'Microsoft Teams', 'NS-DC01', 'NS-DHCP01'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'1', urgency:'1', line:'The whole company can\'t receive outside email (Impact 1), and customers are bouncing now (Urgency 1): P1.' },
@@ -4354,7 +4354,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2245', ownSet:true, number:'INC0010559', requester:'Priya Nair', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:30:00Z', shortDescription:'VPN won\'t connect',
     description:'The VPN says \'The certificate has expired\' and won\'t connect. I have a client call at 8 and I need the Sales drive.\n\nCalling from home.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 07:30, seven remote staff: Northstar VPN says "The certificate has expired" and won\'t connect. Tried: Proposed a major incident 07:41; Service Desk lead called; HD-2246 to HD-2251 linked as children. Monitoring: NS-VPNGW01 up; its certificate expired today at 00:00. Result: No remote worker can reach company drives or on-site apps; cloud apps still work. P1. Next action: Network Operations renews the gateway certificate. Service Desk updates the parent every 30 minutes (next 08:15) and verifies with Priya once it\'s renewed.',
+    expectedResolution:'Reported: From 07:30, seven remote staff: Northstar VPN says "The certificate has expired" and won\'t connect. Tried: Proposed a major incident 07:46; Service Desk lead called; HD-2246 to HD-2251 linked as children. Monitoring: NS-VPNGW01 up; its certificate expired today at 00:00. Result: No remote worker can reach company drives or on-site apps; cloud apps still work. P1. Next action: Network Operations renews the gateway certificate. Service Desk updates the parent every 30 minutes (next 08:15) and verifies with Priya once it\'s renewed.',
     console: {
       now:'2026-08-31T07:46:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['NS-VPNGW01', 'NS-DC01', 'NS-DHCP01', 'Exchange Online'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'1', urgency:'1', line:'Every remote worker, about 140 people, can\'t reach company drives (Impact 1), and the day has started (Urgency 1): P1.' },
