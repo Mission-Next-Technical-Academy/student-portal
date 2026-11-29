@@ -4699,7 +4699,7 @@ const HD_PROVE_SHIFTS = {
         keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 },
       },
       evidence: [
-        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS (clock) battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
+        { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
       ],
       // The knowledge base search and a phone call with Priya. Every question
       // gets a reply in character; the last two wait for the PC's clock.
@@ -4735,7 +4735,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p10', text: 'Test one hypothesis at a time and note each' },
         { id: 'p11', text: 'Repair the secure channel' },
         { id: 'p12', text: 'Ask her to sign in and open a site' },
-        { id: 'p13', text: 'Start a Quick Assist session (nobody is signed in)' },
+        { id: 'p13', text: 'Start a Quick Assist session' },
         { id: 'p14', text: 'Narrate, end the session, document' },
       ],
     }],
