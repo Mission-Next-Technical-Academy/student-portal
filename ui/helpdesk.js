@@ -2692,8 +2692,10 @@ function hdChildTickets(ticket) { return hdState.tickets.filter(item => item.par
 function hdMajorConfig(ticket) {
   // Matrix parents only: Resolve parent and the child closing run through the
   // matrix State list, so a non-matrix ticket gets no major incident card.
-  // Prove shifts get the card only in the Module 12 capstone.
-  if ((HD_PROVE && !hdCapstone()) || !ticket || !hdIsMatrix(ticket)) return null;
+  // Prove shifts get the card only in the Module 12 capstone, which has no
+  // Resolve parent, so its parent need not be a matrix ticket.
+  if ((HD_PROVE && !hdCapstone()) || !ticket) return null;
+  if (!hdCapstone() && !hdIsMatrix(ticket)) return null;
   const config = hdConsole(ticket).majorIncident;
   return config && typeof config === 'object' ? config : null;
 }
