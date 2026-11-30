@@ -398,6 +398,34 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       notHtml: ['data-sheet-section="scenario-sec-2114"'],
     },
   },
+  // The five Part C children take the parent's updates: a child with no note
+  // of its own shows no "missing" work note line, while the parent still does.
+  {
+    name: 'Lab 11.1 Part C child with no note shows no missing work-note line; the parent still does',
+    row: coachRow('hdesk-m09-children', 'lab-its-09-security-incidents', [
+      savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved', notes: [] }),
+      savedTicket('HD-2233', { worked: true, priority: 'P1', notes: [] }),
+    ]),
+    expect: {
+      html: ['data-sheet-section="work-notes-hd-2232"', 'data-sheet-section="work-notes-hd-2233"'],
+      custom: ({ html }) => {
+        const part = (id) => {
+          const start = html.indexOf(`data-sheet-section="${id}"`);
+          const next = html.indexOf('data-sheet-section=', start + 10);
+          return html.slice(start, next < 0 ? html.length : next);
+        };
+        assert.ok(part('work-notes-hd-2232').includes('A work note was recorded'), 'the parent still expects a work note');
+        assert.ok(!part('work-notes-hd-2233').includes('A work note was recorded'), 'a child with no note has no missing work-note line');
+        assert.ok(!part('work-notes-hd-2233').includes('Reported / Tried / Result'), 'a child with no note has no R/T/R line');
+      },
+    },
+  },
+  // A child that does carry a note keeps the work-note check (evidence is not hidden).
+  {
+    name: 'Lab 11.1 Part C child with a note still shows its work-note check',
+    row: coachRow('hdesk-m09-child-note', 'lab-its-09-security-incidents', [savedTicket('HD-2232', { worked: true, priority: 'P1' }), savedTicket('HD-2233', { worked: true, priority: 'P1' })]),
+    expect: { html: ['data-sheet-section="work-notes-hd-2233"', 'Evidence for HD-2233 confirmed the cause'] },
+  },
   // An attempt saved before 2026-11-29 holds SEC-2114 and SEC-2115 and keeps the
   // sheet it was worked against.
   {

@@ -4184,8 +4184,8 @@ const HD_TICKET_TEMPLATES = [
         ], good:'You got the facts and times first, asked about an MFA prompt, had the message reported, read the sign-in log, read the account line, and found and linked the two related reports.', fix:'Ask what time she clicked, who the email was from and whether there was an attachment, and ask about an MFA prompt (she says none came up). Open the message and ask Sara to use Report phishing. Open her Sign-in logs: the 10:42 row from 198.51.100.23 says MFA required — not completed, and her own last sign-in was 08:02 from the office. Type the Get-ADUser line (Enabled True, LockedOut False, LastLogonDate today 08:02). Link SEC-2229 and SEC-2230, the same email reported by two others who did not click.' },
         { area:'Diagnosis', checks:[
           { notePattern:'MFA', missing:'Say in Tried or Result that the attacker had the right password and MFA stopped the sign-in.' },
-          { notePattern:'password', missing:'Say in Result that her password is known to an attacker, so the account is at risk until it is changed.' },
-        ], good:'The password is known to an attacker, and MFA stopped the sign-in: the account is at risk until the password is changed.', fix:'The sign-in log shows the attacker had the right password and was stopped at MFA. Say both in the note: her password is known, and the account is at risk until the SOC changes it.' },
+          { notePattern:'password|credential', missing:'Say in Result that her credentials are known to an attacker, so the account is at risk until the Security Operations team changes them.' },
+        ], good:'Her credentials are known to an attacker, and MFA stopped the sign-in: the account is at risk until they are changed.', fix:'The sign-in log shows the attacker had the right password and was stopped at MFA. Say both in the note: her credentials are known to an attacker, and the account is at risk until the SOC changes them.' },
         { area:'Action', checks:[
           { chat:['reassure'], missing:'Reassure her without blame in your first message.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to Security Operations (SOC).' },
@@ -4253,8 +4253,8 @@ const HD_TICKET_TEMPLATES = [
         ], good:'You asked about payment, found the tool and the times, and learned he typed his work password.', fix:'Ask whether he gave any card details (no), what the pop-up said, what the caller had him install (AnyDesk, about 13:20) and whether he typed his work password (yes, into a "verification" page).' },
         { area:'Diagnosis', checks:[
           { notePattern:'scam', missing:'Say in Result that this is a tech-support scam with active remote access.' },
-          { notePattern:'password', missing:'Say in Result that his password is known to the attacker.' },
-        ], good:'A tech-support scam with remote access to a finance PC, and his password is known.', fix:'Say in Result that this is a tech-support scam with active remote access to a finance PC, that his password is known to the attacker, and that the PC is isolated and kept for the SOC.' },
+          { notePattern:'password|credential', missing:'Say in Result that his credentials are known to the attacker.' },
+        ], good:'A tech-support scam with remote access to a finance PC, and his credentials are known to the attacker.', fix:'Say in Result that this is a tech-support scam with active remote access to a finance PC, that his credentials are known to the attacker, and that the PC is isolated and kept for the SOC.' },
         { area:'Action', checks:[
           { chat:['hang-up'], missing:'End the session first, calmly: ask him to hang up, unplug the network cable, turn Wi-Fi off, and leave the computer on.' },
           { chat:['contrast'], missing:'Tell him how we connect to a computer (we verify first, and he allows it) and that we never ask for money.' },

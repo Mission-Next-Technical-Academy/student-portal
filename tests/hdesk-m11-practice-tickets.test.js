@@ -644,6 +644,24 @@ function testCriticalLines() {
   tab.open(B);
   tab.note(B, 'Reported: her password is Summer2026!');
   assert.ok(tab.toasts.length > 0);
+  // The conclusion 11-B asks for is worded to pass the shared work-note filter:
+  // "Her credentials are known to an attacker" saves; "The password is known
+  // to an attacker" is refused (the filter stays as it is).
+  const ok = sim();
+  ok.open(B);
+  ok.note(B, 'Result: Her credentials are known to an attacker, and MFA stopped the sign-in. The account is at risk until the SOC changes them.');
+  assert.ok(!ok.toasts.some((t) => /includes a password|Stopped/.test(t)), `the new wording is not refused: ${ok.toasts.join(' | ')}`);
+  assert.equal(ok.ticket(B).notes.length, 1, 'the new wording is saved as a work note');
+  const refused = sim();
+  refused.open(B);
+  refused.note(B, 'Result: The password is known to an attacker.');
+  assert.ok(refused.toasts.some((t) => /includes a password|Stopped/.test(t)), 'the old wording is still refused by the shared filter');
+  assert.equal(refused.ticket(B).notes.length, 0, 'a refused note is not saved');
+  // No hint, good answer or fix of 11-B or 11-C asks for a note the filter refuses.
+  [B, C].forEach((id) => {
+    const texts = JSON.stringify(sim().template(id).console.feedback);
+    assert.ok(!/password is known/i.test(texts), `${id} feedback never asks for "password is known"`);
+  });
 }
 
 // ---------------------------------------------- 3. Each done rule, on its own

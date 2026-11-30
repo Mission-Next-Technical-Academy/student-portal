@@ -499,11 +499,11 @@
       prompt: 'Lab 11.1 Part B. Look in the ticket history for: Andre verified with his employee ID and his manager (no callback), the phone’s last check-in read in Intune, Lock sent (Wipe left to Security Operations), his sign-in log read for anything since the theft, the ticket assigned to Security Operations (SOC) and the warm handoff. The comment should say the phone is locked and how to get a replacement.' },
     'HD-2232': { articles: [], questions: ['icon', 'wifi', 'printer', 'retry'],
       prompt: 'Lab 11.1 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update with a workaround and a next-update time, the clock moved on twice with an update each time, the parent resolved with its children, and the problem raised.' },
-    'HD-2233': { articles: [], questions: [], comment: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2234': { articles: [], questions: [], comment: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2235': { articles: [], questions: [], comment: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2236': { articles: [], questions: [], comment: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2237': { articles: [], questions: [], comment: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2236': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2237': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
   };
   function labConsoleSections(ticket, id) {
     const spec = LAB_CONSOLE[id];
@@ -655,7 +655,10 @@
           id: `work-notes-${id.toLowerCase()}`, title: `Work notes · ${id}`, recordedSince: '2026-10-17',
           instructorPrompt: 'Look for the fact, what it proves, and the next action. Give one specific example of how to make the note more useful to the next technician.',
           response: saved ? noteResponses(notes) : [{ label: 'Student work notes', text: null }],
-          checks: [{ label: 'A work note was recorded', expected: 'At least one useful work note', test: () => saved ? notes.length > 0 : null, given: () => saved ? `${notes.length} note(s)` : null, fix: help.note }].concat(noteParts),
+          // Part C's children take the parent's updates and need no note of their
+          // own (notes:false): no "missing" line when there is none; a note that
+          // is there is still shown and checked.
+          checks: labSpec && labSpec.notes === false && !notes.length ? [] : [{ label: 'A work note was recorded', expected: 'At least one useful work note', test: () => saved ? notes.length > 0 : null, given: () => saved ? `${notes.length} note(s)` : null, fix: help.note }].concat(noteParts),
         },
         {
           id: `resolution-${id.toLowerCase()}`, title: `Resolution and history · ${id}`, recordedSince: '2026-10-17',
