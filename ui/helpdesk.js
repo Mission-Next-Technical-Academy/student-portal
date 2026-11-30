@@ -10858,7 +10858,8 @@ function hdIntuneOpen(name) {
  *     IP address column when any row has one.
  *   cloud.alerts: true   Endpoint Security rows open an alert detail view (severity, user,
  *     device, signal, first seen, linked ticket, owner). Screen key: alert:<id>.
- *   HD_SECURITY_ALERTS[].shifts: ['practice','prove'] (absent: both). Alerts raised by
+ *   HD_SECURITY_ALERTS[].shifts: ['practice','prove','prove:<module key>'] (absent: both;
+ *   'prove:its-09' is that one module's Prove shift only). Alerts raised by
  *     Report phishing (console A) join the list, under the same flag. */
 const HD_SECURITY_ONLY_TEXT = 'Security Operations only (KB-0099). Tier 1 does not make this change: hand it to Security Operations with the warm handoff.';
 function hdEntraSignInKind(row) {
@@ -10918,10 +10919,11 @@ function hdIntuneWipe(name) {
 }
 // The alert list for this shift: each alert's `shifts` flag, plus alerts a report raised.
 function hdSecurityAlerts() {
-  const kind = HD_PROVE ? 'prove' : 'practice';
+  // 'prove' shows in every Prove shift; 'prove:<module key>' in that module's own Prove shift only.
+  const kinds = HD_PROVE ? ['prove', `prove:${HD_PROVE.moduleKey}`] : ['practice'];
   const raised = hdMailRaisedAlerts().map(alert => ({ user:'', device:'', signal:'', status:'New', owner:'Security Operations (SOC)', severity:'Medium', ...alert }));
   const all = [...HD_SECURITY_ALERTS, ...raised.filter(alert => !HD_SECURITY_ALERTS.some(own => own.id === alert.id))];
-  return all.filter(alert => !Array.isArray(alert.shifts) || alert.shifts.includes(kind));
+  return all.filter(alert => !Array.isArray(alert.shifts) || alert.shifts.some(kind => kinds.includes(kind)));
 }
 function hdAlertsDetailOn() { const cloud = hdCloud(); return !!(cloud && cloud.sections.has('alerts')); }
 function hdAlertOpenButton(alert) {

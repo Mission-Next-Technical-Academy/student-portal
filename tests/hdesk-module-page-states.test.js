@@ -29,6 +29,11 @@ run(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'h
   lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
   lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
 
+// Module 11's Lab 11.1 is Practice It since its Prove It moved the gate
+// (2026-11-29). These tests are about a gating, instructor-reviewed lab, so the
+// stand-in's lab entry stays a gating one inside this test's own copy of LABS.
+run(`delete LABS.find((l) => l.key === 'lab-its-09-security-incidents').phase`);
+
 ctx.render = () => {};
 let signedIn = null;
 ctx.currentUser = async () => signedIn;

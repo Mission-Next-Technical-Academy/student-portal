@@ -82,6 +82,7 @@ node tests/hdesk-m10-console-b.test.js
 node tests/hdesk-m10-guided-lab.test.js
 node tests/hdesk-m10-practice-tickets.test.js
 node tests/hdesk-m10-prove.test.js
+node tests/hdesk-m11-prove.test.js
 node tests/hdesk-m11-console-a.test.js
 node tests/hdesk-m11-console-b.test.js
 node tests/hdesk-m11-console-c.test.js

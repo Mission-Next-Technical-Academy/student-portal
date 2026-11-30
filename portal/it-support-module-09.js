@@ -802,9 +802,10 @@ const ITS09_PROVE_KEY = 'lab-its-09-prove-it';
 const ITS09_LAB_KEYS = [ITS09_LAB1_KEY, ITS09_PRACTICE_KEY, ITS09_PROVE_KEY];
 const ITS09_COACH_ID = 'hd-m09';
 const ITS09_LAB1_START = 'Start Lab 11.1 walkthrough';
-// The Prove It opens in a later release. While this is false its card says so
-// and has no launch button; the message wiring below stays in place.
-const ITS09_PROVE_OPEN = false;
+// The Prove It is open: its card launches the its-09 Prove shift and the
+// message wiring below saves the attempt. It gates completion (the its09 Prove
+// It migration); Lab 11.1 and Lab 11.2 are Practice It.
+const ITS09_PROVE_OPEN = true;
 
 const ITS09_DEFAULT_STATE = {
   consoleStarted: false, consoleCompleted: false,
@@ -1051,6 +1052,7 @@ function its09PracticeTickets() {
 // (itsLabStatus); the simulator reports back by message (itsProveReceiveMessage).
 // While ITS09_PROVE_OPEN is false the card has no launch button (the flag
 // stays so a page test can pin that the card opens).
+// Wording: the card never says which check or how many lines to type.
 function its09Prove() {
   const user = its09User;
   const returned = itsLabReturned(user, ITS09_PROVE_KEY);
@@ -1061,7 +1063,7 @@ function its09Prove() {
     </a>`);
   return `<section class="its01-section its01-lab-section" id="its09-prove-it" aria-labelledby="its09-prove-it-title">
     <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its09-prove-it-title">${esc(itsLabTitle(ITS09_PROVE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work one new security ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, do what is Tier 1’s to do, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 20 minutes. Your instructor reviews your work.</p>
+    <p class="its01-instruction">Work one new security ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, do what is Tier 1’s to do, and write a key finding, a work note and a reply. Your work in the simulator, including anything you type, is part of your evidence. Plan on about 20 minutes. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its09-lab-minutes>Time: ${formatInstructionalMinutes(its09LabMinutes(ITS09_PROVE_KEY))}</p>
     ${itsLabRail(user, [ITS09_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 11.1, the guided lab, first: it prepares you for this.</p>'}
     ${launch}

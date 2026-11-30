@@ -3,8 +3,8 @@
 //
 //   - The catalogue: two filed lessons of 45 minutes, three labs (Lab 11.1 12
 //     minutes, Lab 11.2 8 minutes, the Prove It 10 minutes), 120 minutes in
-//     all; ITHD-101.8 keeps all 30 lab minutes. Lab 11.1 has no practice phase:
-//     it is still the gate until the Prove It part.
+//     all; ITHD-101.8 keeps all 30 lab minutes. Lab 11.1 is Practice It
+//     (the Prove It gates completion since 2026-11-29).
 //   - The page: shown as Module 11 in week 6, five reading cards (Lesson 11.1
 //     holds Readings 1 and 2; Lesson 11.2 holds Readings 3, 4 and 5), eight
 //     tables, five numbered diagrams. No card sort, no Sources section, and no
@@ -19,7 +19,7 @@
 //     SEC-2226 are handed over with a note and HD-2232 is Resolved.
 //   - Lab 11.2: the practice set's message saves one completion record, and
 //     only for the five tickets the simulator's set reports.
-//   - The Prove It card says it opens soon and has no launch link.
+//   - The Prove It card launches the its-09 Prove shift (open since 2026-11-29).
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
@@ -146,9 +146,9 @@ function testCatalogue() {
     ['its-09-lesson-02', 'Credential Handling, Least Privilege & MFA Awareness', 45, [['ITHD-101.8', 45]]],
   ], 'the filed lesson keys, titles, minutes and parents');
   const labs = copy(run('LABS').filter((l) => l.module === 'its-09'));
-  // Lab 11.1 has no practice phase: it is still the gate until the Prove It part.
+  // Lab 11.1 is Practice It since the Prove It moved the gate (2026-11-29).
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
-    [GUIDED, 'Lab 11.1 · Guided Lab: report it, lock it, run the major incident', 12, null, [['ITHD-101.8', 12]]],
+    [GUIDED, 'Lab 11.1 · Guided Lab: report it, lock it, run the major incident', 12, 'practice', [['ITHD-101.8', 12]]],
     [PRACTICE, 'Lab 11.2 · Practice tickets (not graded)', 8, 'practice', [['ITHD-101.8', 8]]],
     [PROVE, 'Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
   ]);
@@ -385,16 +385,16 @@ function testLabCardsAndRail() {
   assert.match(practice, /“Check my work” feedback and no score/);
   assert.match(practice, /Five tickets/);
   assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: work each to its handoff and give it your work note.');
-  // The Prove It is not open yet: its card says so and has no launch link.
-  assert.equal(run('ITS09_PROVE_OPEN'), false);
+  // The Prove It is open (2026-11-29): its card has a launch link.
+  assert.equal(run('ITS09_PROVE_OPEN'), true);
   const prove = section(html, 'its09-prove-it');
   assert.match(prove, /Prove It: Independent Ticket/);
   assert.match(prove, /Prove It · Assessment Lab · instructor reviewed/);
-  assert.ok(words(prove).includes('The Prove It opens soon.'), 'the card says it opens soon');
-  assert.doesNotMatch(prove, /data-its09-prove-launch|\?prove=|Start the Prove It|Reopen the Prove It/, 'the card has no launch link');
+  assert.ok(!words(prove).includes('The Prove It opens soon.'), 'the card no longer says it opens soon');
+  assert.match(prove, /data-its09-prove-launch href="[^"]*\?prove=its-09&amp;student=/, 'the card launches the its-09 Prove shift');
   assert.match(words(prove), /Work Lab 11\.1, the guided lab, first/, 'Lab 11.1 first, until it is done');
-  assert.ok(words(prove).includes('Work one new security ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, do what is Tier 1’s to do, and write a key finding, a work note and a reply. Type your checks in PowerShell: the commands you type are part of your evidence. Plan on about 20 minutes. Your instructor reviews your work.'), 'the Prove card shows the approved wording');
-  assert.equal((html.match(/data-its09-prove-launch/g) || []).length, 0, 'no Prove It launch anywhere on the page');
+  assert.ok(words(prove).includes('Work one new security ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, talk to the user, do what is Tier 1’s to do, and write a key finding, a work note and a reply. Your work in the simulator, including anything you type, is part of your evidence. Plan on about 20 minutes. Your instructor reviews your work.'), 'the Prove card shows the approved wording');
+  assert.equal((html.match(/data-its09-prove-launch/g) || []).length, 1, 'one Prove It launch on the page');
   // The lab cards' exact labels and minutes: 12 / 8 / 10.
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map(labTitle), [
     'Lab 11.1 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.2 · Practice tickets (not graded)', 'Prove It: Independent Ticket',
@@ -419,12 +419,12 @@ function testLabCardsAndRail() {
   // Both checks and the practice lab are never locked.
   ['its09-check-security', 'its09-check-escalation', 'its09-lab-11-2', 'its09-prove-it', 'its09-lab-11-1'].forEach((id) => assert.equal(railRow(html, id).locked, false, `${id} is not locked`));
 
-  // Lab 11.1 still gates: a saved walkthrough waits for the instructor.
+  // Lab 11.1 is Practice It: a saved walkthrough shows Complete, no review wait.
   const saved = hdUser({ [GUIDED]: submitted() });
   fresh(saved);
   const line = statusLine(page().view(saved, HD), GUIDED);
-  assert.match(line, /^Lab 11\.1 submitted /);
-  assert.match(line, /waiting for instructor review/, `Lab 11.1 waits for review (${line})`);
+  assert.match(line, /^Lab 11\.1: Complete/);
+  assert.doesNotMatch(line, /waiting for instructor review/, `Lab 11.1 doesn't wait for review (${line})`);
 }
 
 /* --------------------------------------------------------------- checks */
@@ -755,8 +755,8 @@ async function testGuidedLabSave() {
   const after = LabRuntime.load(STATE_ID, user, {});
   assert.deepEqual([after.consoleStarted, after.consoleCompleted], [true, true], 'the page records the walkthrough');
   const line = statusLine(page().view(user, HD), GUIDED);
-  assert.match(line, /^Lab 11\.1 submitted /);
-  assert.match(line, /waiting for instructor review/, 'Lab 11.1 still waits for the instructor');
+  assert.match(line, /^Lab 11\.1: Complete/);
+  assert.doesNotMatch(line, /waiting for instructor review/, 'Lab 11.1 is Practice It: no review wait');
   // The same message again (a duplicate) sends nothing new.
   await page().onMessage(coachMessage(replyCatcher().source, labWork()));
   assert.equal(inserts().length, 1, 'finishing again sends nothing new');
@@ -900,9 +900,9 @@ async function testPracticeSave() {
   assert.deepEqual(unread.replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
 }
 
-// The Prove It is not open (ITS09_PROVE_OPEN is false), but its message wiring
-// stays in place: its09OnMessage still hands every message to the shared
-// itsProveReceiveMessage. What this test asserts, and nothing more:
+// The Prove It is open (ITS09_PROVE_OPEN is true; the full submit is covered by
+// tests/hdesk-m11-prove.test.js). Its message wiring: its09OnMessage hands every
+// message to the shared itsProveReceiveMessage. What this test asserts here:
 //   1. A Prove It submit message never reaches the Lab 11.1 or Lab 11.2
 //      handlers: no reply and no lab_attempts insert from them.
 //   2. Through the page's full onMessage, a Prove It submit with no usable work
@@ -914,7 +914,7 @@ async function testProveMessagesIgnored() {
   const user = hdUser();
   fresh(user);
   page().view(user, HD);
-  assert.equal(run('ITS09_PROVE_OPEN'), false, 'the Prove It is closed');
+  assert.equal(run('ITS09_PROVE_OPEN'), true, 'the Prove It is open');
   const catcher = replyCatcher();
   const event = { data: { type: 'mnt-prove-submit', id: 'its-09', nonce: 'prove-nonce-0001', student: studentOf(user), work: {} }, origin: SIM, source: catcher.source };
   await run('its09ReceivePracticeCompletion')(event);
@@ -943,7 +943,7 @@ function testInstructorSheets() {
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 11.2 is never in the review queue');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), true, 'Lab 11.1 is still the gate, so it is reviewed');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'Lab 11.1 is Practice It since the Prove It moved the gate');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is too');
   const guided = sheet.render({ ...base, score: 82, id: 'm11g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
   assert.match(guided, /Module 11 · Report it, lock it, run the major incident/);
