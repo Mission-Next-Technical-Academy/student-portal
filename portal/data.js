@@ -2521,7 +2521,7 @@ const LABS = [
     skills: ['Triage', 'Customer Communication', 'Documentation'], portalEntry: '#/program/it-support/module/3' }),
   itsLab({ key: 'lab-its-12-capstone', module: 'its-12', title: 'IT Support Capstone', difficulty: 'Advanced', minutes: 210, isCapstone: true,
     parentAllocations: [allocation('ITHD-101.9', 210)], objective: 'Rank a queue of seven tickets, work each one on a support shift, link new tickets to the right parent, then write a KB article and an after-action review.',
-    description: 'One independent support shift in the IT Service Desk simulator, with no coach, hints or feedback before you submit: seven tickets across identity, endpoint, network, peripheral, server and security work, a KB article and an after-action review. Your instructor reviews it.',
+    description: 'One independent support shift in the IT Service Desk simulator, with no coach, hints or feedback before you submit: seven tickets covering the work of the Help Desk, a KB article and an after-action review. Your instructor reviews it.',
     skills: ['Full Ticket Lifecycle', 'Prioritization', 'Resolve/Escalate Judgment', 'Knowledge Base Documentation'], portalEntry: '#/program/it-support/module/12' }),
 
   /* AI & Machine Learning lab catalogue, from docs/other-tracks/AI_ML_ENGINEERING_CURRICULUM.md

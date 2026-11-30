@@ -716,11 +716,13 @@
     // is checked here. The new capstone is a simulator shift; its attempts
     // carry no ticketResponses.
     const responses = result.ticketResponses && typeof result.ticketResponses === 'object' ? result.ticketResponses : {};
-    const sections = [{
+    // The "older format" line shows only for an attempt that has worksheet
+    // answers; a simulator attempt has none.
+    const sections = Object.keys(responses).length ? [{
       id: 'capstone-older-format', title: 'Older capstone format', required: false,
       instructorPrompt: 'This attempt was made on the earlier capstone page. Its tickets are no longer part of the course, so nothing is checked here. Everything the student wrote is shown below.',
       answer: [['Format', 'Older capstone format']],
-    }];
+    }] : [];
     Object.keys(responses).forEach((id) => {
       const response = responses[id] && typeof responses[id] === 'object' ? responses[id] : {};
       sections.push({

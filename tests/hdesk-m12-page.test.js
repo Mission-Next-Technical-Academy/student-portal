@@ -44,7 +44,7 @@ const SOURCE = fs.readFileSync(PAGE_FILE, 'utf8');
 const NOT_PUBLISHED = new RegExp([
   ['SEC', '2143'], ['SR', '2144'], ['HD', '2145'], ['HD', '2146'], ['HD', '2147'], ['HD', '2148'], ['HD', '2149'],
   ['HD', '2252'], ['HD', '2253'], ['HD', '2254'], ['RITM', '0010165'], ['NS', 'APP02'], ['NS', 'AP', 'CONFB'], ['NS', 'PAY', 'SECURE'],
-  ['NorthSched'], ['svc', 'northsched'], ['Quick', 'PDF'], ['Harbor', 'Packaging'], ['Grace', 'Kimball'], ['Ava', 'Robinson'], ['Owen', 'Brooks'], ['Theo', 'Grant'],
+  ['North', 'Sched'], ['svc', 'northsched'], ['Quick', 'PDF'], ['Harbor', 'Packaging'], ['Grace', 'Kimball'], ['Ava', 'Robinson'], ['Owen', 'Brooks'], ['Theo', 'Grant'],
 ].map((parts) => parts.join(parts.length > 1 && /^[A-Z]{2,4}$/.test(parts[0]) ? '-' : ' ').replace(/ /g, '[ -]?')).join('|'), 'i');
 // A certification body's name never appears; no module key shows to a student.
 const BANNED = new RegExp('Comp' + 'TIA', 'i');

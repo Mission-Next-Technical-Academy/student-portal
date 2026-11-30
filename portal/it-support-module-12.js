@@ -44,7 +44,7 @@ const ITS12_LESSON = {
         'Connect the hardware, display, network and printer symptoms from Modules 4 to 10 into one method',
         'Say the two safety rules that come before any table: burning, smoke or swelling, and a drive that might be failing',
         'Match a symptom to its likely cause and your Tier 1 first action (Table 1)',
-        'Say when a symptom is shared (many people) and so is a different ticket',
+        'Say when many people have the same symptom, and why that is a different ticket from one laptop',
       ],
       blocks: [
         { h: 'Reading 1 · A+ domain 5.0 review: from symptom to first action' },
@@ -748,7 +748,7 @@ function its12Capstone() {
     <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
     ${body}
-    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: 'Press Submit in the simulator when you finish the shift.' })}
+    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the readings and the Capstone Readiness Check to open the capstone.' : (ITS12_PROVE_OPEN ? 'Press Submit in the simulator when you finish the shift.' : 'The capstone is not open yet.') })}
     ${itsLabStatus(user, ITS12_LAB_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS12_LAB_KEY, 'See your score and feedback')}</p>` : ''}
     ${itsRedoNoticeHtml(user, [{ key: ITS12_LAB_KEY, action: 'Reopen the capstone, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
   </section>`;

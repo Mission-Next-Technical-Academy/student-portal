@@ -134,7 +134,7 @@ function testOlderFormatSheetShowsEverythingWritten() {
 
 function testSheetWithoutOldTicketsStillOpens() {
   const sheet = sheetFor({});
-  assert.deepEqual([...sheet.sections.map((s) => s.id)], ['capstone-older-format', 'knowledge-article', 'after-action']);
+  assert.deepEqual([...sheet.sections.map((s) => s.id)], ['knowledge-article', 'after-action'], 'no "older format" line without worksheet answers');
 }
 
 (async () => {
