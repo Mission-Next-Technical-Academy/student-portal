@@ -303,6 +303,8 @@ function partB(tab) {
 /* ------------------------------------------------------------ Part C */
 function partC(tab) {
   at(tab, 16, 'C1 waits');
+  tab.open(P);
+  at(tab, 16, 'C1 still waits: opening the parent without the Created column is not enough');
   tab.run("hdQueueColumn('created', true); hdQueueSort(0, 'created')");
   const queue = tab.view('helpdesk/tickets');
   const order = [...queue.matchAll(/data-hd-row="([A-Z]+-\d+)"/g)].map((m) => m[1]);
