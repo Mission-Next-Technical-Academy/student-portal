@@ -305,7 +305,7 @@ function testKbAndAfterAction() {
   assert.equal(pack.kb.source, 'INC0019802'); assert.equal(pack.kb.title, 'TEST title'); assert.equal(pack.afterAction.best, 'TEST best');
   const missing = json(t, 'hdProveMissing()').join(' | ');
   assert.match(missing, /KB article: symptom, verification, audience, related tickets/);
-  assert.match(missing, /after-action review: 3 of 4 answers/);
+  assert.match(missing, /after-action review: 3 of 4 prompts still to answer/);
   assert.match(missing, /INC0019801: Assign to me, class, category/);
   assert.match(missing, /the rest of the queue/);
   assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.kb.title'), 'TEST title');
@@ -395,6 +395,8 @@ function testExcelSafeModeAndAddins() {
 function testQuickAssistCommandLineTakesOnlyExcel() {
   const t = cap(); confirm(t); t.open('HD-9801');
   t.run("{ const state = hdRemoteState(hdCurrentTicket()); state.sessions.push({ tool:'quick-assist', mode:'attended', control:'full', computer:'NS-LT-0131', start:'09:07', commands:[], startMinutes:0 }); state.active = state.sessions.length - 1; state.tab = 'console'; }");
+  t.run("hdRemoteTab('screen'); hdRemoteTab('console')");
+  assert.equal(t.run('hdRemoteState(hdCurrentTicket()).tab'), 'console', 'the tab can be opened in a Quick Assist session');
   assert.match(t.view('helpdesk/remote-support'), /data-hd-remote-console/, 'the command line is there');
   const run = (command) => { t.ctx.document.getElementById = (id) => (id === 'hd-remote-cmd' ? { value: command } : null); t.run('hdRemoteRun()'); return t.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).commands.slice(-1)[0].output'); };
   assert.match(run('excel.exe /safe'), /starting in safe mode/);

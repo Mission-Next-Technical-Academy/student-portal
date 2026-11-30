@@ -11987,7 +11987,7 @@ function hdRemoteAsk(id) {
 function hdRemoteTab(tab) {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const state = hdRemoteState(ticket); const session = hdRemoteActive(state); if (!session) return;
-  if (tab === 'console' && session.tool !== 'remote-support') return;
+  if (tab === 'console' && session.tool !== 'remote-support' && !hdOfficeState(hdFeatureMachine(session.computer))) return;
   state.tab = ['screen', 'sysinfo', 'console'].includes(tab) ? tab : 'screen';
   if (state.tab === 'sysinfo') {
     const machine = hdFeatureMachine(session.computer);
@@ -12684,7 +12684,7 @@ function hdCapstoneMissing() {
   const kb = [['source ticket', prove.kb.source], ...HD_CAPSTONE_KB_FIELDS.map(item => [item[1].toLowerCase(), prove.kb[item[0]]])].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
   if (kb.length) missing.push(`KB article: ${kb.join(', ')}`);
   const after = HD_CAPSTONE_AFTER_PROMPTS.filter(item => !String(prove.afterAction[item[0]] || '').trim()).length;
-  if (after) missing.push(`after-action review: ${after} of ${HD_CAPSTONE_AFTER_PROMPTS.length} answers`);
+  if (after) missing.push(`after-action review: ${after} of ${HD_CAPSTONE_AFTER_PROMPTS.length} prompts still to answer`);
   return missing;
 }
 // The work the portal receives. Each ticket's part has the names a one-ticket
