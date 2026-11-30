@@ -2549,7 +2549,7 @@
         instruction: 'Shift 4F-Drill is open at 10:10: seven tickets arrived between 10:00 and 10:09. In the queue, add the <strong>Created</strong> column, sort by it and read the seven newest. The first one: Celia Morales (Customer Service Manager), by mobile phone: “Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting.”',
         body: 'Why: Patterns hide in arrival times.',
         waitLabel: 'Next Step: Queue sorted by Created',
-        check: () => typeof hdState !== 'undefined' && Boolean(hdState) && ((hdState.queueView && Array.isArray(hdState.queueView.columns) && hdState.queueView.columns.includes('created')) || hd9Opened(HD9_P)),
+        check: () => typeof hdState !== 'undefined' && Boolean(hdState) && ((hdState.queueView && Array.isArray(hdState.queueView.columns) && hdState.queueView.columns.includes('created'))),
       },
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], [data-hd-major], [data-hd-major-lead]',

@@ -2603,9 +2603,21 @@ function hdRequestApproved(ticket) { return !!(ticket.request && hdApprovalClear
 function hdLinkParent(id, parentId) {
   const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).link) return;
   const parent = hdTicketById(parentId);
-  if (!parent || parent.id === ticket.id || parent.parentId === ticket.id) { toast('Choose another ticket as the parent.'); return; }
+  if (!parent || parent.id === ticket.id || hdIsAncestorOf(ticket.id, parent)) { toast('Choose another ticket as the parent.'); return; }
   hdLinkChild(ticket, parent);
   hdRerender();
+}
+// True when `ancestorId` is above `ticket` in the parent chain (any depth).
+// Linking a ticket under one of its own descendants would make a loop.
+function hdIsAncestorOf(ancestorId, ticket) {
+  const seen = new Set();
+  let current = ticket;
+  while (current && current.parentId && !seen.has(current.id)) {
+    if (current.parentId === ancestorId) return true;
+    seen.add(current.id);
+    current = hdTicketById(current.parentId);
+  }
+  return false;
 }
 // The link itself, shared with Module 11's "Add to parent" (hdMajorAddChildren).
 function hdLinkChild(ticket, parent) {
@@ -2638,7 +2650,9 @@ function hdChildTickets(ticket) { return hdState.tickets.filter(item => item.par
  * parent's priority. An additional comment on the parent is copied to every
  * open child. The student's work lives in consoleState.major. */
 function hdMajorConfig(ticket) {
-  if (HD_PROVE || !ticket) return null;
+  // Matrix parents only: Resolve parent and the child closing run through the
+  // matrix State list, so a non-matrix ticket gets no major incident card.
+  if (HD_PROVE || !ticket || !hdIsMatrix(ticket)) return null;
   const config = hdConsole(ticket).majorIncident;
   return config && typeof config === 'object' ? config : null;
 }
@@ -2683,7 +2697,7 @@ function hdMajorAddChildren(id, ids) {
   const linked = [];
   list.forEach(childId => {
     const child = hdTicketById(childId);
-    if (!child || child.id === parent.id || parent.parentId === child.id || child.parentId || !hdCommsOpen(child)) return;
+    if (!child || child.id === parent.id || hdIsAncestorOf(child.id, parent) || child.parentId || !hdCommsOpen(child)) return;
     hdLinkChild(child, parent); linked.push(child.id);
   });
   if (linked.length) hdPracticeEvent('major_children_added', { ticket:parent.id, children:linked.join(', ') });
@@ -2732,7 +2746,6 @@ function hdMajorResolveChildren(parent) {
 }
 function hdMajorResolveParent(id) {
   const ticket = hdTicketById(id); if (!ticket || !hdMajorConfig(ticket) || !hdCommsOpen(ticket)) return;
-  if (!hdIsMatrix(ticket)) { toast('Resolve this ticket from its State list.'); return; }
   hdMatrixTransition(id, 'Resolved');
 }
 function hdMajorRaiseProblem(id, title) {
@@ -2795,7 +2808,7 @@ function hdMajorCard(ticket) {
   const open = hdCommsOpen(ticket);
   const children = hdChildTickets(ticket);
   const lastCall = major.calls[major.calls.length - 1];
-  const options = hdState.tickets.filter(item => item.id !== ticket.id && !item.parentId && ticket.parentId !== item.id && hdCommsOpen(item));
+  const options = hdState.tickets.filter(item => item.id !== ticket.id && !item.parentId && !hdIsAncestorOf(item.id, ticket) && hdCommsOpen(item));
   const pick = open && options.length
     ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to parent</button>`
     : '';
@@ -3186,7 +3199,7 @@ function hdLinkCard(ticket) {
   if (!hdConsole(ticket).link) return '';
   const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
   const children = hdChildTickets(ticket);
-  const options = hdState.tickets.filter(item => item.id !== ticket.id && item.parentId !== ticket.id);
+  const options = hdState.tickets.filter(item => item.id !== ticket.id && !hdIsAncestorOf(ticket.id, item));
   const body = parent
     ? `<p data-hd-parent="${hdEsc(parent.id)}">Child of <strong>${hdEsc(hdTicketLabel(parent))}</strong> · ${hdEsc(hdShortDescription(parent) || parent.description)}</p><button type="button" class="btn btn-ghost btn-sm" onclick="hdUnlinkParent('${ticket.id}')">Remove link</button>`
     : `<label>Link as related: child of<select id="hd-link-parent" class="select"><option value="">Choose a ticket…</option>${options.map(item => `<option value="${hdEsc(item.id)}">${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 60))}</option>`).join('')}</select></label> <button type="button" class="btn btn-secondary" onclick="hdLinkParent('${ticket.id}',(document.getElementById('hd-link-parent')||{}).value)">Link</button>`;
@@ -11061,7 +11074,12 @@ VIEWS['helpdesk/mail-inspector'] = () => {
   }).join('');
   const attachments = (Array.isArray(message.attachments) ? message.attachments : []).map(item => `<li data-hd-mail-attachment>${hdEsc(item.name || '')} <span class="muted">(${hdEsc(item.type || 'unknown type')}) · never opened here</span></li>`).join('');
   const banner = reported ? `<div class="callout warn" data-hd-mail-reported><strong>Reported by user · retained as evidence</strong> <span class="muted">${hdEsc(reported.time || '')}</span></div>` : '';
-  const ask = rule && !reported ? `<div class="card" data-hd-mail-report-card><div class="card-body"><p>${hdEsc(hdCloudName(rule.by))} can report this message with the Report phishing button in Outlook. Nobody deletes it: the report keeps a copy as evidence.</p><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask ${hdEsc(hdCloudName(rule.by))} to use Report phishing</button></div></div>` : '';
+  // Practice explains the button on the messages that have a report rule. A Prove
+  // shift shows the same plain control on every message and no explanation,
+  // so the card itself doesn't point at the one message to report.
+  const ask = !reported && HD_PROVE
+    ? `<div class="card" data-hd-mail-report-card><div class="card-body"><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask the user to use Report phishing</button></div></div>`
+    : rule && !reported ? `<div class="card" data-hd-mail-report-card><div class="card-body"><p>${hdEsc(hdCloudName(rule.by))} can report this message with the Report phishing button in Outlook. Nobody deletes it: the report keeps a copy as evidence.</p><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask ${hdEsc(hdCloudName(rule.by))} to use Report phishing</button></div></div>` : '';
   return `${hdPageHeader('Message inspector', 'A safe viewer: nothing in the message can be clicked, opened or run (simulated).', hdCloudBack())}<div data-hd-mail-inspector="${hdEsc(id)}">${banner}`
     + `<div class="card"><div class="card-header"><strong>Message headers</strong></div><div class="card-body"><dl class="hd-dl">${row('From', 'from', hdMailAddress(message.from))}${row('Reply-To', 'reply-to', hdMailAddress(message.replyTo))}${row('Return-Path', 'return-path', hdEsc(message.returnPath || ''))}${row('To', 'to', to)}${row('Date', 'date', hdEsc(message.date || ''))}${row('Subject', 'subject', hdEsc(message.subject || ''))}</dl></div></div>`
     + `<div class="card" data-hd-mail-auth-card><div class="card-header"><strong>Authentication-Results</strong></div><div class="card-body"><p><code data-hd-mail-auth-header>${header}</code></p><ul class="hd-list">${hdMailAuthChip('spf', auth.spf)}${hdMailAuthChip('dkim', auth.dkim)}${hdMailAuthChip('dmarc', auth.dmarc)}</ul></div></div>`
@@ -11085,7 +11103,10 @@ function hdMailPreviewLink(id, index) {
 function hdMailReport(id) {
   if (hdProveLocked()) return 'locked';
   const found = hdMailMessage(id); const rule = found && found.cloud.mail.report[id];
-  if (!found || !rule) return '';
+  if (!found) return '';
+  // A Prove shift answers every press with the same one "Done." (see hdCloudToast),
+  // so the reply doesn't say which message has a rule.
+  if (!rule) { if (HD_PROVE) hdCloudToast(''); return ''; }
   const state = hdMailState();
   if (state.reported[id]) return '';
   const time = hdCloudTime(); const name = hdCloudName(rule.by);
