@@ -151,8 +151,8 @@ const COMMENT_A = 'Hi Grace, thank you for checking with us first. You were righ
 const NOTE_B = 'Reported: Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague\'s phone.\nTried: Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20.\nResult: Phone locked at its next check-in; no sign of use since the theft.\nNext action: Security Operations (warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.';
 const COMMENT_B = 'Hi Andre, I\'m sorry about your car. Your work phone is now locked, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley';
 const NOTE_C = 'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated.\nTried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31.\nResult: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments.\nNext action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.';
-const UPDATE_1 = 'Hi everyone, the network on floor 4 is down and we are working on it. For now, please take calls from the floor 2 hot desks or use your company phones, and save your work: it syncs later. Our next update will be by 10:40.';
-const UPDATE_2 = 'Hi everyone, the building team is resetting the power for floor 4. Please keep using the floor 2 hot desks or your company phones. Our next update will be by 11:10.';
+const UPDATE_1 = 'Hi everyone, the network on floor 4 is down and we are working on it. For now, please use the workaround we gave you. Our next update will be by 10:40.';
+const UPDATE_2 = 'Hi everyone, the building team is resetting the power for floor 4. Please keep using the workaround for now. Our next update will be by 11:10.';
 const RESOLVED_NOTES = 'Power is back on floor 4 and Celia confirmed Teams and the printer work.';
 const PROBLEM = 'Floor 4 comms room: UPS ran only 26 minutes after a breaker trip';
 
@@ -533,7 +533,7 @@ function testStepsNeedTheWorkTheyName() {
   tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS.slice(4))})`);
   tab.comment(P, 'Hi everyone, the network on floor 4 is down and we are working on it.');
   assert.equal(steps[22].check(), false, 'C7: no workaround and no next update time');
-  tab.comment(P, 'Hi everyone, the network on floor 4 is down. Please use the floor 2 hot desks for now.');
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down. Please use the workaround for now.');
   assert.equal(steps[22].check(), false, 'C7: a workaround but no next update time');
   tab.comment(P, 'Hi everyone, the network on floor 4 is down. Our next update will be by 10:40.');
   assert.equal(steps[22].check(), false, 'C7: a next update time but no workaround');
