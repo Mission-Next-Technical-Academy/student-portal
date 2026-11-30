@@ -89,7 +89,7 @@ const ITS09_LESSONS = [
           { ul: [
             '**From:** read the address, not the display name. `it-support@northstar-example.com` looks right at a glance; Northstar’s domain is `northstar.example`.',
             '**Reply-To:** if replies go somewhere other than the sender, ask why.',
-            '**Authentication-Results:** in Module 7 you met the DNS records that say which servers may send email for a domain (SPF, DKIM and DMARC). This header shows whether the message passed those checks. `spf=fail` or `dmarc=fail` on a message claiming to be from Northstar means it didn’t come from Northstar.',
+            '**Authentication-Results:** in Module 7 you met the DNS records that say which servers may send email for a domain (SPF, DKIM and DMARC). This header shows whether the message passed those checks. `dmarc=fail` on a message claiming to be from Northstar is a strong sign it didn’t come from Northstar. `spf=fail` alone can also happen when a message is forwarded. Either way, report it and keep it.',
             '**Links:** preview the real address; never click to check.',
             '**What it asks for:** real IT never asks for your password or an MFA code by email, text or phone.',
           ] },

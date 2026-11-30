@@ -151,8 +151,8 @@ const COMMENT_A = 'Hi Grace, thank you for checking with us first. You were righ
 const NOTE_B = 'Reported: Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague\'s phone.\nTried: Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20.\nResult: Phone locked at its next check-in; no sign of use since the theft.\nNext action: Security Operations (warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.';
 const COMMENT_B = 'Hi Andre, I\'m sorry about your car. Your work phone is now locked, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley';
 const NOTE_C = 'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated.\nTried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31.\nResult: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments.\nNext action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.';
-const UPDATE_1 = 'Hi everyone, the network on floor 4 is down and we are working on it. For now, please take calls from the floor 2 hot desks or use your company phones, and save your work: it syncs later. Our next update will be by 10:40.';
-const UPDATE_2 = 'Hi everyone, the building team is resetting the power for floor 4. Please keep using the floor 2 hot desks or your company phones. Our next update will be by 11:10.';
+const UPDATE_1 = 'Hi everyone, the network on floor 4 is down and we are working on it. For now, please use the workaround we gave you. Our next update will be by 10:40.';
+const UPDATE_2 = 'Hi everyone, the building team is resetting the power for floor 4. Please keep using the workaround for now. Our next update will be by 11:10.';
 const RESOLVED_NOTES = 'Power is back on floor 4 and Celia confirmed Teams and the printer work.';
 const PROBLEM = 'Floor 4 comms room: UPS ran only 26 minutes after a breaker trip';
 
@@ -188,7 +188,7 @@ function partA(tab) {
   at(tab, 3, 'A4 waits for the inspector to be drawn');
   const inspector = text(tab.view('helpdesk/mail-inspector'));
   assert.match(inspector, /From Northstar IT Service Desk <it-support@northstar-helpdesk\.example\.net>/);
-  assert.match(inspector, /Reply-To \(none\)|Reply-To northstar\.itdesk@freemail\.example/);
+  assert.match(inspector, /Reply-To northstar\.itdesk@freemail\.example/);
   assert.match(inspector, /Return-Path bounce@mailer\.example-login\.test/);
   at(tab, 5, 'A4 and A5 done: the inspector shows the headers and Authentication-Results together');
   assert.match(inspector, /spf=fail/);
@@ -462,13 +462,16 @@ function testStepsNeedTheWorkTheyName() {
   assert.equal(tab.run('hdState.selectedComputer'), 'NS-WS-0458', 'the PowerShell opens on the technician\'s own workstation');
   tab.ps('whoami');
   assert.equal(steps[1].check(), false, 'A2: whoami alone is not whoami /groups');
+  tab.ps('whoami /v /groups');
+  assert.equal(steps[1].check(), false, 'A2: a line with other words is not whoami /groups');
+  tab.ps('whoami.exe /groups');
+  assert.equal(steps[1].check(), false, 'A2: the shell answers only whoami /groups');
   tab.run("hdSelectComputer('NS-LT-0131')");
   tab.ps('whoami /groups');
   assert.equal(steps[1].check(), false, 'A2: another computer is not your own workstation');
   tab.run("hdSelectComputer('NS-WS-0458')");
   tab.ps('WHOAMI /GROUPS');
-  assert.equal(steps[1].check(), true, 'A2: any letter case passes');
-  // A3: only the clicked question passes.
+  assert.equal(steps[1].check(), true, 'A2: any letter case passes');  // A3: only the clicked question passes.
   tab.ask(A, 'when');
   assert.equal(steps[2].check(), false, 'A3: the arrival time is not the click question');
   tab.ask(A, 'clicked');
@@ -501,12 +504,21 @@ function testStepsNeedTheWorkTheyName() {
   tab.run(`hdVerify('${B}', 'callback')`);
   assert.equal(steps[12].check(), false, 'B2: callback');
   tab.run(`hdVerify('${B}', 'id-manager')`);
-  assert.equal(steps[12].check(), true, 'B2: employee ID and manager');
-  // B4: another user's sign-in log is not Andre's.
+  assert.equal(steps[12].check(), false, 'B2: verified, but KB-0099 is not attached');
+  tab.kb(B, 'stolen phone', 'KB-0099');
+  assert.equal(steps[12].check(), true, 'B2: employee ID and manager, with KB-0099 attached');
+  // B4: another user's sign-in log is not Andre's. Ticket B is the open one
+  // while the log is shown, so the screen is recorded on it.
+  tab.open(B);
   tab.run(`hdState.cloudView = { entraTab: 'signins', entraUser: '${GRACE}' }`);
   tab.view('helpdesk/entra-admin');
-  tab.open(B);
+  // SEC-2226's cloud has only Andre, so record another user's log directly.
+  tab.run(`hdServerSeen('entra-signins:${GRACE}', 'Grace sign-in log')`);
+  assert.equal(tab.run(`hdConsoleState(hdTicketById('${B}')).serverSeen.includes('entra-signins:${GRACE}')`), true, 'B4: the other log is recorded on B');
   assert.equal(steps[14].check(), false, 'B4: Grace\'s log is not Andre\'s');
+  tab.run(`hdState.cloudView = { entraTab: 'signins', entraUser: '${ANDRE}' }`);
+  tab.view('helpdesk/entra-admin');
+  assert.equal(steps[14].check(), true, 'B4: Andre\'s log passes');
   // C2: P1 alone, or a proposal without a call, does not pass.
   tab.open(P);
   tab.run(`hdSetImpact('${P}', 'impact', '1'); hdSetImpact('${P}', 'urgency', '1'); hdMajorPropose('${P}')`);
@@ -517,6 +529,42 @@ function testStepsNeedTheWorkTheyName() {
   // C4: two of the three questions.
   tab.ask(P, 'icon'); tab.ask(P, 'wifi');
   assert.equal(steps[19].check(), false, 'C4: two of three');
+  // C7: the update must give a workaround (in general terms) and the next update time.
+  tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS.slice(4))})`);
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down and we are working on it.');
+  assert.equal(steps[22].check(), false, 'C7: no workaround and no next update time');
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down. Please use the workaround for now.');
+  assert.equal(steps[22].check(), false, 'C7: a workaround but no next update time');
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down. Our next update will be by 10:40.');
+  assert.equal(steps[22].check(), false, 'C7: a next update time but no workaround');
+  tab.comment(P, UPDATE_1);
+  assert.equal(steps[22].check(), true, 'C7: the guided update passes');
+  assert.match(steps[22].nudge, /what to do in the meantime and when the next update comes: by 10:40\.$/);
+}
+
+// The handoff counts only a call to Security Operations, not any team.
+function testHandoffNeedsTheSocCall() {
+  const tab = startLab();
+  const steps = tab.coach().steps;
+  tab.open(A);
+  tab.kb(A, 'warm handoff', 'KB-0050');
+  tab.note(A, NOTE_A);
+  tab.group(A, 'Desktop Support (Tier 2)');
+  tab.run(`hdWarmHandoff('${A}')`);
+  tab.group(A, SOC);
+  assert.equal(steps[9].check(), false, 'A10: the call went to another team');
+  tab.run(`hdWarmHandoff('${A}')`);
+  assert.equal(steps[9].check(), true, 'A10: called Security Operations');
+}
+
+// Selecting the starting ticket and workstation is saved at once, so a reload
+// before the first action keeps them.
+function testStartingSelectionSurvivesReload() {
+  const local = store();
+  const lab = startLab(null, local);
+  const again = sim(`${SIM_URL}?coach=hd-m09&student=${STUDENT}#/helpdesk/tickets`, { local, session: lab.session });
+  assert.equal(again.run('hdState.openedTicketId'), A, 'the starting ticket is still open');
+  assert.equal(again.run('hdState.selectedComputer'), 'NS-WS-0458', 'the starting workstation is kept');
 }
 
 // Revoke sessions and Wipe do nothing, in every ticket of the set: the shift's
@@ -794,7 +842,7 @@ function testMajorIncidentFeedback() {
   assert.match(action, /Raise problem/);
 }
 
-const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testTier1ChangesNothing, testNotesAndReplies,
+const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
   testGroupName, testEndpointList, testEveryStepText, testPartsBAndCGiveNoAnswers, testMajorIncidentFeedback, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
