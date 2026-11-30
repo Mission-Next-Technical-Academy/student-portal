@@ -131,6 +131,13 @@ select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items 
   where i.kind = 'prove' and not exists (select 1 from public.course_module_labs c where c.track_code = 'HDESK' and c.lab_key = i.item_key and c.gates_completion and c.requires_official_score)),
   'every Prove It item is a lab that gates completion with an official score');
 
+-- The Prove It item reads the verified-progress view, which needs every gating lab of
+-- the module approved: so the Prove It must be the only lab that gates its module.
+select pg_temp.check(not exists (select 1 from public.course_module_labs c
+  where c.track_code = 'HDESK' and c.gates_completion and c.module_key in (select module_key from public.hdesk_capstone_gate_items)
+    and c.lab_key not in (select item_key from public.hdesk_capstone_gate_items where kind = 'prove')),
+  'no lab other than the Prove It gates Modules 1 to 11');
+
 -- ------------------------------------------------------------ one missing item of each kind
 select pg_temp.build(pg_temp.uid(1), null);
 select pg_temp.build(pg_temp.uid(2), 'its-10-reading-2');
