@@ -710,44 +710,34 @@
   }
 
   function capstoneSections(result) {
-    const tickets = typeof ITS12_TICKETS !== 'undefined' ? ITS12_TICKETS : [];
+    // An attempt saved by the earlier capstone page (a worksheet of six
+    // tickets, scored in the browser). The page no longer holds those tickets,
+    // so each is shown with what the student wrote, untruncated, and nothing
+    // is checked here. The new capstone is a simulator shift; its attempts
+    // carry no ticketResponses.
     const responses = result.ticketResponses && typeof result.ticketResponses === 'object' ? result.ticketResponses : {};
-    const sections = tickets.map((ticket) => {
-      const response = responses[ticket.id] || {};
-      // Any order inside the priority band earns the credit; the exact SLA
-      // order inside a band of two or more shows as "exceeds", score unchanged.
-      const band = its12BandPositions(ticket);
-      const priorityOk = its12RankInBand(ticket, response.priority);
-      const bandNote = band.size === 1 ? `Only ticket in the ${ticket.priority} band`
-        : priorityOk && its12BandExceeds(ticket, responses) ? `Exceeds: SLA order inside the ${ticket.priority} band` : '';
-      const categoryOk = response.category === ticket.category;
-      const stepOk = its12FirstStepOk(ticket, response.firstStep);
-      const decisionOk = response.decision === ticket.decision;
-      const reasoningText = String(response.reasoning || '').trim();
-      const reasoningOk = ticket.reasoningPattern.test(reasoningText) && reasoningText.length >= 15;
-      return {
-        id: `capstone-${ticket.id.toLowerCase()}`, title: `${ticket.id} · ${ticket.from}`, instructorPrompt: ticket.explain, recordedSince: '2026-10-17',
+    const sections = [{
+      id: 'capstone-older-format', title: 'Older capstone format', required: false,
+      instructorPrompt: 'This attempt was made on the earlier capstone page. Its tickets are no longer part of the course, so nothing is checked here. Everything the student wrote is shown below.',
+      answer: [['Format', 'Older capstone format']],
+    }];
+    Object.keys(responses).forEach((id) => {
+      const response = responses[id] && typeof responses[id] === 'object' ? responses[id] : {};
+      sections.push({
+        id: `capstone-${String(id).toLowerCase()}`, title: String(id), required: false, recordedSince: '2026-10-17',
+        instructorPrompt: 'Read what the student wrote and decide whether it shows sound judgment.',
         answer: [['Priority rank', text(response.priority)], ['Category', text(response.category)], ['First diagnostic step', text(response.firstStep)], ['Decision', text(response.decision)]],
         response: [{ label: 'Student reasoning', text: text(response.reasoning) }],
-        checks: [
-          { label: 'Priority reflects the ticket’s impact and urgency', expected: band.size === 1 ? `${ticket.priority} band, rank ${band.first}` : `${ticket.priority} band, rank ${band.first}–${band.last}`, test: () => response.priority === undefined ? null : priorityOk, given: () => [text(response.priority) || 'Not answered', bandNote].filter(Boolean).join(' · '), fix: 'Weigh this ticket’s business impact and urgency against the rest of the queue, then rank it again.' },
-          { label: 'Category fits the reported issue', expected: ticket.category, test: () => !response.category ? null : categoryOk, given: () => text(response.category), fix: `Choose the category that best matches this issue, then explain the evidence for it.` },
-          { label: 'First step addresses the issue safely', test: () => !response.firstStep ? null : stepOk, given: () => text(response.firstStep), fix: help.firstStep },
-          { label: 'Resolve or escalate decision', expected: ticket.decision, test: () => !response.decision ? null : decisionOk, given: () => text(response.decision), fix: help.disposition },
-          { label: 'Reasoning connects evidence to the decision', test: () => !reasoningText ? null : reasoningOk, given: () => text(response.reasoning), fix: help.reasoning },
-        ],
-      };
+      });
     });
-    const kb = text(result.kbArticle);
-    const after = text(result.afterAction);
     sections.push({
-      id: 'knowledge-article', title: 'Knowledge base article', instructorPrompt: 'Help the learner make this reusable: symptom, cause, fix or workaround, result and owner.', recordedSince: '2026-10-17',
-      response: [{ label: 'Student article', text: kb }],
-      checks: [{ label: 'Article includes a useful troubleshooting sequence', test: () => !kb ? null : kb.trim().length >= 80 && /(symptom|cause|fix|resolv|verif)/i.test(kb), given: () => kb ? `${kb.length} characters` : null, fix: 'Add the symptom, cause, fix or workaround, result and owner so another technician can follow it.' }],
+      id: 'knowledge-article', title: 'Knowledge base article', required: false, recordedSince: '2026-10-17',
+      instructorPrompt: 'Help the learner make this reusable: symptom, cause, fix or workaround, result and owner.',
+      response: [{ label: 'Student article', text: text(result.kbArticle) }],
     }, {
-      id: 'after-action', title: 'After-action review', instructorPrompt: 'Invite a specific reflection: what worked, what they would change, and what they learned.', recordedSince: '2026-10-17',
-      response: [{ label: 'Student reflection', text: after }],
-      checks: [{ label: 'Reflection gives a specific learning point', test: () => !after ? null : after.trim().length >= 40, given: () => after ? `${after.length} characters` : null, fix: 'Add a specific reflection about what worked, what you would change, and what you learned.' }],
+      id: 'after-action', title: 'After-action review', required: false, recordedSince: '2026-10-17',
+      instructorPrompt: 'Invite a specific reflection: what worked, what they would change, and what they learned.',
+      response: [{ label: 'Student reflection', text: text(result.afterAction) }],
     });
     return sections;
   }
@@ -814,7 +804,7 @@
 
   AdminSubmissionSheet.register('lab-its-12-capstone', {
     title: TITLES['lab-its-12-capstone'],
-    caseId: () => 'Northstar Help Desk · six-ticket integrated capstone',
+    caseId: () => 'Northstar Help Desk · capstone shift',
     rubric: {
       labels: { triage: 'Triage & prioritization', technical: 'Technical accuracy', communication: 'Communication', escalation: 'Escalation judgment', security: 'Security judgment', kb: 'Knowledge base article', afterAction: 'After-action review' },
       max: { triage: 15, technical: 20, communication: 15, escalation: 15, security: 10, kb: 15, afterAction: 10 },

@@ -617,8 +617,8 @@ function testOldTicketsAndOldPath() {
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   assert.match(coaches, /'hd-m08': \['HD-2255', 'HD-2110'\]/);
   assert.doesNotMatch(coaches, /hdRegisterSimpleCoach\('hd-m08'/);
-  // The capstone keeps its own copy of HD-2110 (Module 12's rewrite owns it).
-  assert.match(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2110/);
+  // The rebuilt capstone page no longer holds its own copy of HD-2110.
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2110/);
   // The shared NS-LT-0131 row and the default computer are unchanged.
   assert.deepEqual(plain(tab.run("HD_COMPUTERS.find((c) => c.name === 'NS-LT-0131')")).ou, 'CN=Computers');
   assert.equal(tab.run('hdState.selectedComputer'), 'NS-LT-0131');

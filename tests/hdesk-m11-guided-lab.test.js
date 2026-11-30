@@ -734,7 +734,7 @@ function testTicketsAndOldTickets() {
   assert.match(coaches, /'hd-m09': \['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'\]/);
   assert.doesNotMatch(coaches, /'hd-m09': \[[^\]]*SEC-211[45]/);
   assert.doesNotMatch(coaches, /hdRegisterSimpleCoach\('hd-m09'/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /SEC-2114/, 'the capstone keeps its own copy');
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /SEC-2114/, 'the rebuilt capstone page no longer holds its own copy');
   // The lab's own people and computers are the set's, not the shared lists.
   assert.equal(tab.run("HD_USERS.some((u) => ['u-1108', 'u-1113', 'u-1114'].includes(u.id))"), false);
   const lab = startLab();

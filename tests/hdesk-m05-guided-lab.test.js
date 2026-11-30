@@ -476,8 +476,8 @@ function testHd2109LeavesTheQueue() {
   const ids = plain(shared.run('hdState.tickets.map((t) => t.id)'));
   ['HD-2109', NOAH, 'HD-2181', 'HD-2182', 'HD-2183', 'HD-2186', 'HD-2187', 'HD-2188'].forEach((id) => assert.ok(!ids.includes(id), `${id} is not in the shared shift`));
   assert.ok(shared.run("HD_TICKET_TEMPLATES.some((t) => t.id === 'HD-2109' && t.ownSet === true)"), 'the template stays for Module 12 and older attempts');
-  // The capstone keeps its own copy of HD-2109.
-  assert.match(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2109/);
+  // The rebuilt capstone page no longer holds its own copy of HD-2109.
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2109/);
   // The shared shift still lists NS-LT-0081's events; Module 5's sets hide them.
   assert.ok(plain(shared.run("hdEvents().map((e) => e.computer)")).includes('NS-LT-0081'));
   const lab = startLab();
@@ -523,7 +523,7 @@ async function testPortalKeepsTheWork(work) {
   const sheetCtx = { console: { log() {}, info() {}, warn() {}, error: console.error } };
   vm.createContext(sheetCtx);
   sheetCtx.registerModuleLab = () => {};
-  for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', 'it-support-module-12.js', 'admin-sheets/hdesk.js']) {
+  for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', 'admin-sheets/hdesk.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'portal', file), 'utf8'), sheetCtx, { filename: file });
   }
   const Sheet = vm.runInContext('AdminSubmissionSheet', sheetCtx);
