@@ -11075,9 +11075,9 @@ VIEWS['helpdesk/mail-inspector'] = () => {
   const attachments = (Array.isArray(message.attachments) ? message.attachments : []).map(item => `<li data-hd-mail-attachment>${hdEsc(item.name || '')} <span class="muted">(${hdEsc(item.type || 'unknown type')}) · never opened here</span></li>`).join('');
   const banner = reported ? `<div class="callout warn" data-hd-mail-reported><strong>Reported by user · retained as evidence</strong> <span class="muted">${hdEsc(reported.time || '')}</span></div>` : '';
   // Practice explains the button on the messages that have a report rule. A Prove
-  // shift shows the same plain control on every message and no explanation,
+  // shift shows the same plain control on every message, before and after a report, and no explanation,
   // so the card itself doesn't point at the one message to report.
-  const ask = !reported && HD_PROVE
+  const ask = HD_PROVE
     ? `<div class="card" data-hd-mail-report-card><div class="card-body"><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask the user to use Report phishing</button></div></div>`
     : rule && !reported ? `<div class="card" data-hd-mail-report-card><div class="card-body"><p>${hdEsc(hdCloudName(rule.by))} can report this message with the Report phishing button in Outlook. Nobody deletes it: the report keeps a copy as evidence.</p><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask ${hdEsc(hdCloudName(rule.by))} to use Report phishing</button></div></div>` : '';
   return `${hdPageHeader('Message inspector', 'A safe viewer: nothing in the message can be clicked, opened or run (simulated).', hdCloudBack())}<div data-hd-mail-inspector="${hdEsc(id)}">${banner}`

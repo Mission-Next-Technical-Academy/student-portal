@@ -497,6 +497,9 @@ function testProveLocked() {
   tab.run("hdMailReport('m-phish')");
   assert.equal(json(tab, 'hdMailRaisedAlerts().length'), 1);
   assert.ok(tab.run("hdState.cloud.mail.reported['m-phish']"));
+  // After the report the control is still there and still the same on both messages.
+  assert.equal(proveCard('m-phish'), reportRule, 'the card stays after a report');
+  assert.equal(proveCard('m-clean'), noRule);
   // Once the shift is submitted (blocked), neither changes anything.
   tab.run('HD_PROVE.blocked = true');
   assert.equal(tab.run("hdMailDeleteRule('u-1003', 'r-1')"), 'locked');
