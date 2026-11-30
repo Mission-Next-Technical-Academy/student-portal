@@ -475,9 +475,31 @@ function testProveLocked() {
   tab.run('HD_PROVE.shift.cloud = JSON.parse(JSON.stringify(__mail))');
   // In a Prove shift the mail block comes from the shift itself, and Report phishing and Delete rule work.
   assert.match(tab.ps('Get-InboxRule -Mailbox nwilliams'), /TEST Move invoices/);
+  // The report card is the same plain control on every message: no explanation, no name,
+  // so it doesn't point at the one message that has a report rule.
+  const proveCard = (id) => { tab.run(`hdState.cloudView = { mail: '${id}' }`); const html = tab.view('helpdesk/mail-inspector'); const m = html.match(/<div class="card" data-hd-mail-report-card>[\s\S]*?<\/div><\/div>/); return m ? m[0] : ''; };
+  const reportRule = proveCard('m-phish'); const noRule = proveCard('m-clean');
+  assert.ok(reportRule, 'a message with a report rule has the card');
+  assert.equal(reportRule, noRule.replace(/m-clean/g, 'm-phish'), 'a message without a rule has the same card');
+  assert.match(reportRule, />Ask the user to use Report phishing</);
+  assert.doesNotMatch(reportRule, /Nobody deletes|Grace Kim|in Outlook/);
+  const beforeClean = tab.run('JSON.stringify(hdState.cloud.mail)');
+  tab.run("hdMailReport('m-clean')");
+  assert.equal(tab.run('JSON.stringify(hdState.cloud.mail)'), beforeClean, 'a message with no rule reports nothing');
+  assert.deepEqual(tab.toasts, ['Done.'], 'one neutral reply');
+  tab.toasts.length = 0;
+  tab.run("hdMailReport('m-phish')");
+  assert.deepEqual(tab.toasts, ['Done.'], 'the same one reply for a message with a rule');
+  tab.toasts.length = 0;
+  // Practice keeps the explanation.
+  const practiceTab = mail(); practiceTab.open('HD-9861'); practiceTab.run("hdMailOpen('m-phish')");
+  assert.match(practiceTab.view('helpdesk/mail-inspector'), /Nobody deletes it: the report keeps a copy as evidence/);
   tab.run("hdMailReport('m-phish')");
   assert.equal(json(tab, 'hdMailRaisedAlerts().length'), 1);
   assert.ok(tab.run("hdState.cloud.mail.reported['m-phish']"));
+  // After the report the control is still there and still the same on both messages.
+  assert.equal(proveCard('m-phish'), reportRule, 'the card stays after a report');
+  assert.equal(proveCard('m-clean'), noRule);
   // Once the shift is submitted (blocked), neither changes anything.
   tab.run('HD_PROVE.blocked = true');
   assert.equal(tab.run("hdMailDeleteRule('u-1003', 'r-1')"), 'locked');

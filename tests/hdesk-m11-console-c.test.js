@@ -421,7 +421,91 @@ function testOffByDefault() {
   assert.doesNotMatch(c.open('HD-9881'), /data-hd-major-advance/);
 }
 
-const tests = [testOldShiftsUnchanged, testProposeAndCallLead, testAddToParentAndChildPriority, testCommentCopiesToChildren, testResolveParent, testRaiseProblem, testMonitoring, testAdvanceClock, testOffByDefault];
+// CodeRabbit fixes on PR #187 (2026-11-30).
+function testReviewFixes() {
+  // A linked child takes its parent's priority: its Impact and Urgency can't be changed.
+  const t = practice();
+  t.open('HD-9881');
+  take(t, 'HD-9881');
+  t.run("hdSetImpact('HD-9881', 'impact', 1); hdSetImpact('HD-9881', 'urgency', 1)");
+  t.run("hdMajorAddChildren('HD-9881', ['HD-9882', 'HD-9883'])");
+  t.run("hdSetImpact('HD-9882', 'impact', 3)");
+  assert.ok(t.toasts.includes('This ticket takes its priority from its parent.'));
+  assert.equal(priority(t, 'HD-9882'), 'P1', 'the child keeps the parent\'s priority');
+  assert.equal(t.run("hdTicketById('HD-9882').impact"), '1');
+  // Remove link frees the child.
+  t.run("hdUnlinkParent('HD-9882')");
+  t.run("hdSetImpact('HD-9882', 'impact', 3)");
+  assert.equal(t.run("hdTicketById('HD-9882').impact"), '3');
+  // A parent that is not a major incident does not lock its child (Module 2's way).
+  t.run("hdSelectTicket('HD-9885')");
+  take(t, 'HD-9885');
+  t.run("hdSetImpact('HD-9885', 'impact', 1); hdSetImpact('HD-9885', 'urgency', 1); hdLinkParent('HD-9886', 'HD-9885'); hdSetImpact('HD-9886', 'impact', 2)");
+  assert.equal(t.run("hdTicketById('HD-9886').impact"), '2');
+
+  // A typed problem title survives a redraw and is cleared once raised.
+  const p = practice();
+  p.open('HD-9881');
+  p.run("hdKeepDraft('HD-9881', 'problem', 'TEST UPS ran only 26 minutes')");
+  assert.match(p.open('HD-9881'), /id="hd-major-problem"[^>]*value="TEST UPS ran only 26 minutes"/);
+  p.run("hdMajorRaiseProblem('HD-9881', 'TEST UPS ran only 26 minutes after a trip')");
+  assert.equal(p.run("hdDraft(hdTicketById('HD-9881'), 'problem')"), '');
+
+  // Monitoring evidence lands on the parent even when another ticket is selected.
+  const m = practice();
+  m.run("hdSelectTicket('HD-9882')");
+  m.run("hdMajorOpenMonitoring('HD-9881')");
+  assert.ok(m.run("hdConsoleState(hdTicketById('HD-9881')).serverSeen.includes('monitoring:HD-9881')"));
+
+  // A copied update is labelled with its parent, and is not the child's own comment.
+  const c = practice();
+  c.open('HD-9881');
+  c.run("hdMajorAddChildren('HD-9881', ['HD-9882'])");
+  c.ctx.document.getElementById = (id) => (id === 'hd-comment-input' ? { value: 'TEST next update by 13:50' } : null);
+  c.run("hdAddComment('HD-9881')");
+  assert.match(c.open('HD-9882'), /Riley Morgan · [^<]*· Update from parent INC0019881<\/strong>/);
+  assert.doesNotMatch(c.open('HD-9881'), /Update from parent INC/);
+  assert.equal(c.run("hdConsoleProgress('HD-9882').comments"), 0, 'a copy is not counted in the progress');
+  assert.equal(c.run("hdConsoleRule(hdTicketById('HD-9882'), { comment: true })"), false, 'and does not meet a comment rule');
+}
+
+// CodeRabbit fixes on PR #187, part 2 (2026-11-30).
+function testParentChainsAndNonMatrixParent() {
+  // A longer loop is refused: 9886 under 9885, 9885 under 9882, then 9882 under 9886 would close the circle.
+  const t = practice();
+  t.run("hdLinkParent('HD-9886', 'HD-9885'); hdLinkParent('HD-9885', 'HD-9882')");
+  assert.equal(t.run("hdTicketById('HD-9885').parentId"), 'HD-9882');
+  t.run("hdLinkParent('HD-9882', 'HD-9886')");
+  assert.equal(t.run("hdTicketById('HD-9882').parentId || ''"), '', 'a three-ticket loop is refused');
+  assert.ok(t.toasts.includes('Choose another ticket as the parent.'));
+  assert.doesNotMatch(t.open('HD-9882'), /<option value="HD-9886">/, 'the Related tickets picker leaves out a descendant');
+  assert.doesNotMatch(t.open('HD-9882'), /<option value="HD-9885">/);
+  // A ticket that is not in the chain can still be linked.
+  t.run("hdLinkParent('HD-9882', 'HD-9881')");
+  assert.equal(t.run("hdTicketById('HD-9882').parentId"), 'HD-9881');
+  // Add to parent: the picker and the action leave out the parent's own ancestors, to any depth.
+  const m = practice();
+  m.run("hdLinkParent('HD-9881', 'HD-9885'); hdLinkParent('HD-9885', 'HD-9882'); hdSelectTicket('HD-9881')");
+  assert.equal(m.run("hdTicketById('HD-9885').parentId"), 'HD-9882');
+  const html = m.open('HD-9881');
+  assert.doesNotMatch(html, /data-hd-major-child value="HD-9885"/, 'a parent can\'t be ticked');
+  assert.doesNotMatch(html, /data-hd-major-child value="HD-9882"/, 'a grandparent can\'t be ticked');
+  m.run("hdMajorAddChildren('HD-9881', ['HD-9882', 'HD-9885'])");
+  assert.equal(m.run("hdTicketById('HD-9882').parentId || ''"), '');
+  assert.equal(m.run("hdTicketById('HD-9885').parentId"), 'HD-9882', 'unchanged');
+  // A corrupt loop already saved doesn't hang the walk.
+  const loop = practice();
+  loop.run("hdTicketById('HD-9882').parentId = 'HD-9883'; hdTicketById('HD-9883').parentId = 'HD-9882'");
+  assert.equal(loop.run("hdIsAncestorOf('HD-9884', hdTicketById('HD-9882'))"), false);
+
+  // A major incident needs a matrix parent: without one there is no card and no function runs.
+  const n = practice();
+  n.run("delete hdConsole(hdTicketById('HD-9881')).matrix");
+  assert.equal(n.run("hdMajorConfig(hdTicketById('HD-9881'))"), null);
+  assert.doesNotMatch(n.open('HD-9881'), /data-hd-major|Resolve parent/);
+}
+
+const tests = [testOldShiftsUnchanged, testProposeAndCallLead, testAddToParentAndChildPriority, testCommentCopiesToChildren, testResolveParent, testRaiseProblem, testMonitoring, testAdvanceClock, testOffByDefault, testReviewFixes, testParentChainsAndNonMatrixParent];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }
