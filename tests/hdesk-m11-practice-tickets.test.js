@@ -112,7 +112,7 @@ const squash = (text) => String(text).replace(/\s+/g, ' ').trim();
 // The spec's model work notes and replies (section 8.4). A time is the time the
 // screen shows: each ticket's clock is fixed (console.now), so a warm handoff or
 // a major incident is logged at that time.
-const NOTE_A = 'Reported: Ben Ortiz (Facilities) found a USB drive in the parking garage, level P2 by the lift, at 08:40, labelled "Q4 Bonuses – CONFIDENTIAL". Not plugged in anywhere (he confirmed).\nTried: Asked him not to plug it in anywhere; he has it in a sealed envelope marked with the place and time. Queue search for "USB": no other reports.\nResult: Possible baiting attempt; the drive is unused and kept.\nNext action: Security Operations collects the envelope from Ben at the Facilities office by 10:00.';
+const NOTE_A = 'Reported: Ben Ortiz (Facilities) found a USB drive in the parking garage, level P2 by the lift, at 08:40, labelled "Q4 Bonuses – CONFIDENTIAL". Not plugged in anywhere (he confirmed).\nTried: Asked him not to plug it in anywhere; he has it in a sealed envelope marked with the place and time. Queue search for "USB": no other reports.\nResult: Possible baiting attempt; the drive is unused and kept.\nNext action: Security Operations (A. Bianchi, warm handoff) collects the envelope from Ben at the Facilities office by 10:00.';
 const REPLY_A = 'Hi Ben, thank you for asking before plugging it in. That was exactly the right call. Drives left with labels like that are a known trick to get people to plug them in. Our security team will collect it from you at the Facilities office by 10:00. If you find any more, please call us the same way. – Riley';
 const NOTE_B = 'Reported: Sara Ito (Payroll) clicked a "payroll update required" link at 10:41 and typed her password; then an error page. No MFA prompt appeared; no attachment opened.\nTried: She reported the message (kept in her mailbox). Sign-in log: 10:42 sign-in attempt from 198.51.100.23 (unfamiliar location), correct password, MFA required — not completed; her own last sign-in 08:02 (office). Get-ADUser sito: Enabled True, LockedOut False, LastLogonDate today 08:02. Same email reported by Mateo Silva (SEC-2229) and Nadia Hussain (SEC-2230), neither clicked; linked. No account changes by the Service Desk.\nResult: An attacker knows her password; MFA blocked the sign-in. Payroll account at risk until the password is changed.\nNext action: Security Operations (A. Bianchi, warm handoff 10:45) resets the password and checks sessions; the SOC contacts Sara by 11:00.';
 const REPLY_B = 'Hi Sara, thank you for telling us so quickly. That really helps, and you\'re not in trouble: these emails are made to fool people. Our security team has this now and will contact you in the next few minutes. They\'ll ask you to set a new password. Please don\'t click anything else in that email, and don\'t delete it. – Riley';
@@ -125,7 +125,7 @@ const UPDATE_E = 'Remote staff can\'t connect to the VPN this morning. We\'ve fo
 const NO_TIME_UPDATE = 'We know about the problem and our teams are fixing it now. Please use the phone or Teams for anything urgent.';
 
 // ---- The perfect path of each ticket. Each option leaves out one requirement. ----
-function work11A(tab, { group = true, note = true } = {}) {
+function work11A(tab, { group = true, note = true, warm = true } = {}) {
   tab.open(A);
   tab.triage(A, 'Security', 'Suspicious device', 'None (a found device)', '2', '2');
   assert.equal(tab.ticket(A).priority, 'P3', 'Impact 2 x Urgency 2');
@@ -134,6 +134,7 @@ function work11A(tab, { group = true, note = true } = {}) {
   tab.kbAttach(A, 'security incident', 'KB-0050');
   tab.comment(A, REPLY_A);
   if (group) tab.group(A, SOC);
+  if (warm) tab.warm(A);
 }
 function work11B(tab, { group = true, note = true, warm = true, related = B_RELATED } = {}) {
   tab.open(B);
@@ -254,7 +255,7 @@ function testKbArticles() {
   for (const field of ['the facts in the user\'s words', 'what the user did (clicked, typed, approved, installed, plugged in)', 'the times', 'the indicators (sender, subject, link, IP address, alert, file or tool name)', 'where the evidence is kept (the mailbox, the PC, the envelope)', 'what you contained', 'the impact (whose account or device, what data or money is at risk)', 'what you\'re asking the SOC to do, and by when']) assert.ok(text.includes(field), `KB-0050 field: ${field}`);
   assert.match(text, /Read them the eight fields, which are also your work note/);
   assert.match(text, /leave the computer on/);
-  assert.match(text, /A company phone or laptop that's lost or stolen: KB-0099/);
+  assert.match(text, /A company phone or laptop that's lost or stolen: lock it in Intune, then Security Operations decides what happens next \(KB-0099 where it is available\)/);
   assert.match(text, /Assign the ticket to Security Operations \(SOC\)/);
   assert.match(text, /Password resets, session revokes, MFA changes and wipes are the SOC's decisions/);
   // The article body renders as seven numbered steps.
@@ -345,8 +346,19 @@ function testTicketA() {
   assert.equal(squash(NOTE_A), tab.ticket(A).expectedResolution, 'the model note is the spec\'s');
   // The queue search: a ticket about a USB drive is the only one.
   assert.equal(plain(tab.run("hdState.tickets.filter((t) => /USB/i.test(t.shortDescription + ' ' + t.description)).map((t) => t.id)")).join(), A);
-  // The ticket has no warm handoff (P3): the SOC collects the envelope.
-  assert.ok(!tab.run(`hdConsole(hdTicketById('${A}')).warmHandoff`));
+  // 11-A needs the warm handoff to the SOC too, like 11-B and 11-C.
+  assert.ok(tab.run(`hdConsole(hdTicketById('${A}')).warmHandoff`));
+  assert.equal(plain(tab.run(`hdConsoleState(hdTicketById('${A}')).warmHandoffs.map((w) => w.group)`)).join(), SOC);
+  // A call to another team, then a move to the SOC, is not a call to the SOC.
+  const wrongTeam = sim();
+  work11A(wrongTeam, { group: false, warm: false });
+  wrongTeam.group(A, 'Desktop Support (Tier 2)');
+  wrongTeam.warm(A);
+  wrongTeam.group(A, SOC);
+  assert.equal(plain(wrongTeam.run(`hdConsoleRule(hdTicketById('${A}'), { warmHandoff: '${SOC}' })`)), false, 'the call went to Desktop Support');
+  assert.equal(area(wrongTeam.feedback(A), 'Action').ok, false, 'feedback asks for the call to the SOC');
+  wrongTeam.warm(A);
+  assert.equal(plain(wrongTeam.run(`hdConsoleRule(hdTicketById('${A}'), { warmHandoff: '${SOC}' })`)), true, 'a call to the SOC passes');
 }
 function testTicketB() {
   const tab = sim();
@@ -674,6 +686,7 @@ function testPracticeClosedRules() {
   const cases = [
     ['11-A SOC', { a: { group: false } }],
     ['11-A note', { a: { note: false } }],
+    ['11-A warm handoff', { a: { warm: false } }],
     ['11-B SOC', { b: { group: false, warm: false } }],
     ['11-B note', { b: { note: false } }],
     ['11-B warm handoff', { b: { warm: false } }],
@@ -712,8 +725,9 @@ function testPracticeClosedRules() {
   // 11-B and 11-C need the group, the warm handoff and the note; 11-B also needs its two
   // related reports linked. Feedback asks for the warm handoff too.
   const noWarm = sim();
-  workAll(noWarm, { b: { warm: false }, c: { warm: false } });
+  workAll(noWarm, { a: { warm: false }, b: { warm: false }, c: { warm: false } });
   assert.equal(noWarm.closed(), false, 'a warm handoff is needed');
+  assert.equal(area(noWarm.feedback(A), 'Action').ok, false, 'feedback asks 11-A for the warm handoff');
   assert.equal(area(noWarm.feedback(B), 'Action').ok, false, 'feedback asks for the warm handoff');
   assert.equal(area(noWarm.feedback(C), 'Action').ok, false);
   // Completion reports the five tickets, no score.

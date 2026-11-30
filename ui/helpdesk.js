@@ -1240,6 +1240,8 @@ function hdComments(ticket) {
   if (!Array.isArray(ticket.customerComments)) ticket.customerComments = [];
   return ticket.customerComments;
 }
+// The comments the student wrote here: a copy of a parent's update (fromParent) is not one.
+function hdOwnComments(ticket) { return hdComments(ticket).filter(comment => !comment.fromParent); }
 // On a set's own clock (set.now), history, work notes, customer updates and
 // comments show shift time (day and time, UTC); every other shift, Prove It
 // included, keeps the computer's time, as before.
@@ -1316,7 +1318,7 @@ function hdDraft(ticket, kind) {
   return drafts && typeof drafts[kind] === 'string' ? drafts[kind] : '';
 }
 function hdKeepDraft(id, kind, value) {
-  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp'].includes(kind)) return;
+  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem'].includes(kind)) return;
   const text = String(value || '').slice(0, HD_DRAFT_MAX);
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
@@ -1763,7 +1765,7 @@ function hdConsoleOwner(id, optionId) {
 function hdConsoleRule(ticket, rule) {
   const config = hdConsole(ticket); const state = hdConsoleState(ticket);
   const notes = (ticket.notes || []).filter(note => note.author === 'Riley Morgan');
-  const comments = hdComments(ticket);
+  const comments = hdOwnComments(ticket);
   const test = (pattern, text) => { try { return new RegExp(pattern, 'i').test(String(text || '')); } catch { return false; } };
   if (rule.owner) { const option = ((config.owner || {}).options || []).find(item => item.id === state.owner.choice); return !!(option && option.right); }
   if (rule.kb) return state.kbOpened.includes(rule.kb);
@@ -1949,7 +1951,7 @@ function hdConsoleOutcomes(ticket) {
   if (!config.resolveByOutcomes) return null;
   const state = hdConsoleState(ticket);
   const confirmIds = ((config.caller || {}).questions || []).filter(question => question.confirms).map(question => question.id);
-  const comments = hdComments(ticket);
+  const comments = hdOwnComments(ticket);
   const repeat = config.comments && typeof config.comments === 'object' && config.comments.repeatLine;
   return {
     verified:!config.verification || state.verification.passed,
@@ -1978,7 +1980,7 @@ function hdConsoleProgress(id) {
   const config = hdConsole(ticket);
   if (!Object.keys(config).length) return null;
   const state = hdConsoleState(ticket);
-  const comments = hdComments(ticket);
+  const comments = hdOwnComments(ticket);
   const lastComment = comments[comments.length - 1];
   const note = (ticket.notes || []).filter(item => item.author === 'Riley Morgan').pop();
   return {
@@ -2125,7 +2127,7 @@ function hdCommentName(ticket) {
 function hdConsoleCommentsCard(ticket) {
   if (!hdConsole(ticket).comments) return '';
   const comments = hdComments(ticket);
-  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Additional comments (customer-visible)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer comments yet.</p>'}</div><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add customer comment</button></div></div>`;
+  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Additional comments (customer-visible)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer comments yet.</p>'}</div><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add customer comment</button></div></div>`;
 }
 function hdConsolePriorityControl(ticket) {
   const reason = hdConsole(ticket).priorityReason;
@@ -2373,6 +2375,10 @@ function hdMatrixSetStatus(ticket, status, reason, at) {
 function hdSetImpact(id, field, value) {
   const ticket = hdTicketById(id); if (!ticket || !hdIsMatrix(ticket) || !['impact', 'urgency'].includes(field)) return;
   if (['Resolved', 'Closed', 'Canceled'].includes(ticket.status)) return;
+  // A child linked under a major incident parent takes the parent's priority.
+  const owner = ticket.parentId ? hdTicketById(ticket.parentId) : null;
+  const ownerConfig = owner && hdMajorConfig(owner);
+  if (ownerConfig && ownerConfig.childPriority === true && owner.priority && hdCommsOpen(owner)) { toast('This ticket takes its priority from its parent.'); return; }
   ticket[field] = ['1', '2', '3'].includes(String(value)) ? String(value) : '';
   const before = ticket.priority;
   ticket.priority = hdMatrixPriority(ticket.impact, ticket.urgency);
@@ -2737,6 +2743,7 @@ function hdMajorRaiseProblem(id, title) {
   if (text.length < 10) { toast('Give the problem a one-line title that says what to find out.'); return; }
   if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'problem title')); return; }
   major.problem = { title:text, at:hdShiftIso(ticket), state:'Candidate' };
+  hdClearDraft(ticket, 'problem');
   hdHistory(ticket, `Problem candidate raised: "${text}".`);
   hdPracticeEvent('major_problem_raised', { ticket:ticket.id });
   hdRerender();
@@ -2746,6 +2753,10 @@ function hdMajorOpenMonitoring(id) {
   const major = hdMajorState(ticket);
   if (!major.monitoring) { major.monitoring = true; hdPracticeEvent('monitoring_opened', { ticket:ticket.id }); }
   hdServerSeen(`monitoring:${ticket.id}`, 'Monitoring');
+  // Recorded on this ticket even when another one is the selected ticket.
+  const seen = hdConsoleState(ticket);
+  if (!Array.isArray(seen.serverSeen)) seen.serverSeen = [];
+  if (!seen.serverSeen.includes(`monitoring:${ticket.id}`)) seen.serverSeen.push(`monitoring:${ticket.id}`);
   hdRerender();
 }
 // What a device reads now: its first reading, then the last of its `then`
@@ -2802,7 +2813,7 @@ function hdMajorCard(ticket) {
   }
   const problem = major.problem
     ? `<p data-hd-major-problem="raised"><strong>Problem candidate:</strong> ${hdEsc(major.problem.title)}</p>`
-    : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise problem</button>` : '';
+    : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160" value="${hdEsc(hdDraft(ticket, 'problem'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','problem',this.value)"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise problem</button>` : '';
   return `<div class="card hd-major" data-hd-major="${hdEsc(major.state || 'none')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Major incident</strong>${major.state ? hdBadge(`Major incident: ${major.state}`, 'p1') : '<span class="muted">Not proposed</span>'}<span class="muted">${children.length} child ticket${children.length === 1 ? '' : 's'}</span></div><div class="card-body" style="display:grid;gap:8px">`
     + `<div><button type="button" class="btn btn-secondary" ${major.state || !open ? 'disabled' : ''} onclick="hdMajorPropose('${hdJsArg(ticket.id)}')">Propose major incident</button> <button type="button" class="btn btn-secondary" ${open ? '' : 'disabled'} onclick="hdMajorCallLead('${hdJsArg(ticket.id)}')">Call the Service Desk lead</button></div>`
     + (lastCall ? `<p data-hd-major-lead>${hdEsc(lastCall.name)}: "${hdEsc(lastCall.ack)}"</p>` : '')
@@ -3666,7 +3677,8 @@ function hdCommsRule(ticket, rule) {
   if (rule.explained) return !!(state.explain && state.explain.passed);
   if (rule.evidence) return (state.evidenceOpened || []).some(entry => entry.id === rule.evidence);
   if (rule.handoffNote) { const missing = hdHandoffMissing(ticket); return !!missing && !missing.length; }
-  if (rule.warmHandoff) return (state.warmHandoffs || []).length > 0;
+  // warmHandoff: true counts any call; a group name counts only a call to that group.
+  if (rule.warmHandoff) return typeof rule.warmHandoff === 'string' ? (state.warmHandoffs || []).some(call => call && call.group === rule.warmHandoff) : (state.warmHandoffs || []).length > 0;
   if (rule.followUp) return !!state.followUp;
   // Module 10: followUpAt: 'HH:MM'   the follow-up is at that time on the
   // ticket's own day (its console clock's start, which never moves; follow-ups
@@ -11045,7 +11057,7 @@ VIEWS['helpdesk/mail-inspector'] = () => {
   const header = `Authentication-Results: ${hdEsc(message.authFrom || HD_ORG.domain)}; spf=${hdEsc(auth.spf || 'none')}; dkim=${hdEsc(auth.dkim || 'none')}; dmarc=${hdEsc(auth.dmarc || 'none')}`;
   const links = (Array.isArray(message.links) ? message.links : []).map((link, index) => {
     const shown = state.previewed[`${id}:${index}`];
-    return `<tr data-hd-mail-link="${index}"><td>${hdMailSafeText(link.text || '')}</td><td>${shown ? `<code data-hd-mail-link-real>${hdEsc(hdMailDefang(link.url))}</code> <span class="muted">Not opened. The address is written so it cannot be clicked.</span>` : `<button type="button" class="btn btn-secondary btn-sm" data-hd-mail-preview onclick="hdMailPreviewLink('${hdJsArg(id)}',${index})">Preview link</button>`}</td></tr>`;
+    return `<tr data-hd-mail-link="${index}"><td>${hdMailSafeText(link.text || '')}</td><td>${shown ? `<code data-hd-mail-link-real>${hdEsc(hdMailDefang(link.url))}</code> <span class="muted">Not opened. The address is written so it cannot be clicked.</span>` : `<button type="button" class="btn btn-secondary btn-sm" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-preview onclick="hdMailPreviewLink('${hdJsArg(id)}',${index})">Preview link</button>`}</td></tr>`;
   }).join('');
   const attachments = (Array.isArray(message.attachments) ? message.attachments : []).map(item => `<li data-hd-mail-attachment>${hdEsc(item.name || '')} <span class="muted">(${hdEsc(item.type || 'unknown type')}) · never opened here</span></li>`).join('');
   const banner = reported ? `<div class="callout warn" data-hd-mail-reported><strong>Reported by user · retained as evidence</strong> <span class="muted">${hdEsc(reported.time || '')}</span></div>` : '';
