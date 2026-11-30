@@ -710,6 +710,16 @@
   }
 
   function capstoneSections(result) {
+    // The capstone shift from the simulator (since 20261130190000): everything
+    // the student did is in the "Student's capstone shift" panel and the
+    // server's recommendation is in the grading card, both on the review card.
+    if (result && result.kind === 'hdesk-prove') {
+      return [{
+        id: 'capstone-shift', title: 'Capstone shift', required: false,
+        instructorPrompt: 'The student\'s whole shift is in the Student\'s capstone shift panel on the review card: each ticket\'s writing and choices, the KB article and the after-action review. The server\'s recommendation is in the grading card; where it says "check this", read the writing. Your decision is final.',
+        answer: [['Format', 'Simulator shift, scored by the server']],
+      }];
+    }
     // An attempt saved by the earlier capstone page (a worksheet of six
     // tickets, scored in the browser). The page no longer holds those tickets,
     // so each is shown with what the student wrote, untruncated, and nothing
@@ -808,8 +818,8 @@
     title: TITLES['lab-its-12-capstone'],
     caseId: () => 'Northstar Help Desk · capstone shift',
     rubric: {
-      labels: { triage: 'Triage & prioritization', technical: 'Technical accuracy', communication: 'Communication', escalation: 'Escalation judgment', security: 'Security judgment', kb: 'Knowledge base article', afterAction: 'After-action review' },
-      max: { triage: 15, technical: 20, communication: 15, escalation: 15, security: 10, kb: 15, afterAction: 10 },
+      labels: { ranking: 'Queue ranking', tickets: 'The tickets', kb: 'Knowledge base article', afterAction: 'After-action review' },
+      max: { ranking: 10, tickets: 65, kb: 15, afterAction: 10 },
     },
     sections: capstoneSections,
   });

@@ -333,8 +333,8 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   markReadings(other, [1, 2]);
   html = page().view(other, HD);
   assert.doesNotMatch(section(html, 'its12-capstone'), locked, 'both readings and the check open the card');
-  assert.match(section(html, 'its12-capstone'), /The capstone opens soon\./, 'open, with no launch yet');
-  assert.doesNotMatch(html, /data-its12-prove-launch|\?prove=/, 'no launch link before the capstone is scored');
+  assert.match(section(html, 'its12-capstone'), /data-its12-prove-launch/, 'open: the card launches the shift');
+  assert.match(html, /\?prove=its-12/, 'the launch link opens the capstone shift');
 }
 
 function testRailRows() {

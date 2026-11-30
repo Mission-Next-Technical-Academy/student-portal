@@ -791,9 +791,17 @@ const ITS_PROVE_MAX_BYTES = 96 * 1024;
 // remote_session_end (the session log line). Their text is student writing or
 // the session log, so it is kept in full (ITS_PROVE_REMOTE_FIELDS) and these
 // events are the last to be trimmed (itsCleanProveWork).
+// Module 12 (the capstone shift, shape 'capstone') adds: printer_queue (a print
+// server queue action), the major incident's records (linked, major_*,
+// monitoring_opened), comment_added and comment_copied, clock_advanced,
+// order_confirmed and kb_source. They are kept only on a capstone package
+// (ITS_PROVE_CAPSTONE_EVENT_TYPES), so every other Prove It is cleaned as before.
 const ITS_PROVE_EVENT_TYPES = ['evidence_opened', 'command_run', 'diagnosis_chosen', 'step_chosen', 'step_cleared', 'decision_chosen', 'kb_search', 'action_taken',
   'field_set', 'order_changed', 'ticket_arrived', 'warm_handoff', 'caller_question',
   'remote_say', 'remote_ask', 'remote_session', 'remote_session_end'];
+const ITS_PROVE_CAPSTONE_EVENT_TYPES = ITS_PROVE_EVENT_TYPES.concat(['printer_queue', 'linked', 'major_proposed', 'major_lead_called', 'major_children_added',
+  'major_child_priority', 'major_update_copied', 'major_resolved', 'major_problem_raised', 'monitoring_opened', 'comment_added', 'comment_copied',
+  'clock_advanced', 'order_confirmed', 'kb_source']);
 const ITS_PROVE_REMOTE_TYPES = ['remote_say', 'remote_ask', 'remote_session', 'remote_session_end'];
 // Field name and its longest kept text.
 const ITS_PROVE_REMOTE_FIELDS = { id: 40, text: 500, time: 20, answer: 400, log: 300, tool: 24, mode: 16, control: 8, start: 20, end: 20, allowedBy: 60, screen: 16 };
@@ -809,9 +817,27 @@ function itsProveElapsed(value) {
 // The recorded actions and the laptop's end state, cleaned the same way for a
 // submit (itsCleanProveWork) and for a returned attempt's prefill.
 function itsProveShort(value, max) { return typeof value === 'string' ? value.slice(0, max) : ''; }
-function itsProveCleanEvents(value) {
+// capstone: true is the Module 12 shift. Its events also carry the ticket they
+// were recorded on and the action's own short values (which queue, which
+// add-in, which ticket was linked), so each is kept, bounded: letters-only
+// names, short text, numbers and true or false, at most 14 of them.
+const ITS_PROVE_CAPSTONE_BASE_FIELDS = ['type', 'at', 'source', 'label', 'command', 'computer', 'value', 'step'];
+function itsProveCleanEvents(value, { capstone = false, limit = 400 } = {}) {
   const short = itsProveShort;
-  return (Array.isArray(value) ? value : []).filter((entry) => entry && typeof entry === 'object').slice(-400).filter((entry) => ITS_PROVE_EVENT_TYPES.includes(entry.type)).map((entry) => ({
+  const types = capstone ? ITS_PROVE_CAPSTONE_EVENT_TYPES : ITS_PROVE_EVENT_TYPES;
+  const own = (entry) => {
+    if (!capstone) return {};
+    const kept = {};
+    Object.keys(entry).filter((key) => !ITS_PROVE_CAPSTONE_BASE_FIELDS.includes(key) && !ITS_PROVE_REMOTE_FIELDS[key] && /^[A-Za-z]{1,20}$/.test(key) && key !== 'constructor' && key !== 'prototype')
+      .slice(0, 14).forEach((key) => {
+        const item = entry[key];
+        if (typeof item === 'string') kept[key] = item.slice(0, key === 'ticket' ? 16 : 160);
+        else if (typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item))) kept[key] = item;
+      });
+    return kept;
+  };
+  return (Array.isArray(value) ? value : []).filter((entry) => entry && typeof entry === 'object').slice(-limit).filter((entry) => types.includes(entry.type)).map((entry) => ({
+    ...own(entry),
     type: entry.type, at: short(entry.at, 40), source: short(entry.source, 80), label: short(entry.label, 120), command: short(entry.command, 200),
     computer: short(entry.computer, 40), value: short(entry.value, 300), step: short(entry.step, 16),
     // A remote session's records keep their own fields, in full.
@@ -840,6 +866,8 @@ function itsCleanProveWork(input, moduleKey, labKey) {
   if (input.moduleKey !== moduleKey || input.labKey !== labKey || input.rubricVersion !== rubric.version) return invalid;
   // A queue shift (rubric shape 'queue') has its own package; a package and
   // a rubric that disagree on the shape are refused.
+  if ((rubric.shape === 'capstone') !== (input.shape === 'capstone')) return invalid;
+  if (rubric.shape === 'capstone') return itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey);
   if ((rubric.shape === 'queue') !== (input.shape === 'queue')) return invalid;
   if (rubric.shape === 'queue') return itsCleanProveQueueWork(input, rubric, moduleKey, labKey);
   const isText = (value, max) => typeof value === 'string' && value.length <= max;
@@ -963,6 +991,173 @@ function itsCleanProveQueueWork(input, rubric, moduleKey, labKey) {
   return JSON.stringify(work).length > ITS_PROVE_MAX_BYTES ? tooLarge : { work };
 }
 
+/* The Module 12 capstone shift's package (rubric shape 'capstone'): several
+ * tickets, each with its own work, then the work order, one KB article and one
+ * after-action review. Cleaned the same way: only known fields, writing that
+ * doesn't fit is refused and never cut, and the recorded actions can be
+ * trimmed (oldest first, and logTrimmed says so). The course page works out
+ * each ticket's Priority itself. This public file checks the shape, the counts
+ * and the id patterns, never which tickets, values or steps are right. */
+const ITS_PROVE_CAPSTONE_MAX_BYTES = 160 * 1024;
+const ITS_PROVE_CAPSTONE_KB_LIMITS = { title: 160, symptom: 600, cause: 600, resolution: 1500, verification: 400, audience: 160, related: 160 };
+const ITS_PROVE_CAPSTONE_AFTER_FIELDS = ['best', 'differently', 'lostTime', 'practise'];
+const ITS_PROVE_CAPSTONE_AFTER_MAX = 1200;
+function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
+  const invalid = { reason: 'invalid' };
+  const tooLarge = { reason: 'too-large' };
+  const short = itsProveShort;
+  const isId = (id) => /^[A-Z]{2,4}-\d{4}$/.test(String(id || ''));
+  const tickets = input.tickets;
+  if (typeof input.startedAt !== 'string' || input.startedAt.length > 40 || !tickets || typeof tickets !== 'object' || Array.isArray(tickets)) return invalid;
+  const ids = Object.keys(tickets);
+  const [minTickets, maxTickets] = [Number(rubric.ticketCount && rubric.ticketCount.min) || 1, Number(rubric.ticketCount && rubric.ticketCount.max) || 12];
+  if (ids.length < minTickets || ids.length > maxTickets || !ids.every(isId)) return invalid;
+  const order = Array.isArray(input.order) ? input.order : [];
+  if (order.length < 1 || order.length !== new Set(order).size || !order.every((id) => ids.includes(id))) return invalid;
+  const kb = input.kb && typeof input.kb === 'object' && !Array.isArray(input.kb) ? input.kb : null;
+  const after = input.afterAction && typeof input.afterAction === 'object' && !Array.isArray(input.afterAction) ? input.afterAction : null;
+  if (!kb || !after) return invalid;
+  // The KB article and the after-action review are required, each box filled.
+  const kbFields = Object.keys(ITS_PROVE_CAPSTONE_KB_LIMITS);
+  if (!kbFields.every((field) => typeof kb[field] === 'string' && kb[field].trim()) || typeof kb.source !== 'string' || !kb.source.trim()) return invalid;
+  if (!ITS_PROVE_CAPSTONE_AFTER_FIELDS.every((field) => typeof after[field] === 'string' && after[field].trim())) return invalid;
+  if (kbFields.some((field) => kb[field].length > ITS_PROVE_CAPSTONE_KB_LIMITS[field]) || ITS_PROVE_CAPSTONE_AFTER_FIELDS.some((field) => after[field].length > ITS_PROVE_CAPSTONE_AFTER_MAX)) return tooLarge;
+  const text = (value, max) => (typeof value === 'string' ? value : '').slice(0, max);
+  const clean = {};
+  let long = false;
+  for (const id of ids) {
+    const ticket = tickets[id];
+    if (!ticket || typeof ticket !== 'object' || Array.isArray(ticket)) return invalid;
+    const fields = ticket.fields && typeof ticket.fields === 'object' ? ticket.fields : {};
+    const impact = ['1', '2', '3'].includes(fields.impact) ? fields.impact : '';
+    const urgency = ['1', '2', '3'].includes(fields.urgency) ? fields.urgency : '';
+    const steps = Array.isArray(ticket.steps) ? ticket.steps : [];
+    const stepTexts = Array.isArray(ticket.stepTexts) ? ticket.stepTexts : [];
+    if (steps.length > 20 || steps.length !== stepTexts.length || !steps.every((step) => /^[a-z0-9_-]{1,16}$/i.test(String(step)))) return invalid;
+    if (!['', 'Resolve', 'Escalate'].includes(ticket.decision)) return invalid;
+    const notes = Array.isArray(ticket.workNotes) ? ticket.workNotes : [];
+    if (!notes.every((note) => typeof note === 'string')) return invalid;
+    const commands = (Array.isArray(ticket.commands) ? ticket.commands : []).filter((entry) => entry && typeof entry === 'object').slice(-200)
+      .map((entry) => ({ command: short(entry.command, 200), computer: short(entry.computer, 40), at: short(entry.at, 40) })).filter((entry) => entry.command);
+    const comments = (Array.isArray(ticket.comments) ? ticket.comments : []).filter((entry) => entry && typeof entry === 'object').slice(-20)
+      .map((entry) => ({ author: short(entry.author, 80), time: short(entry.time, 40), text: short(entry.text, 2000), ...(entry.fromParent === true ? { fromParent: true } : {}) })).filter((entry) => entry.text);
+    if ([ticket.resolutionNote, ticket.userReply, ticket.keyFinding].some((value) => typeof value === 'string' && value.length > 4000) || notes.length > 30 || notes.some((note) => note.length > 2000)) long = true;
+    const major = ticket.majorIncident && typeof ticket.majorIncident === 'object' ? ticket.majorIncident : null;
+    clean[id] = {
+      number: text(ticket.number, 16), position: Number.isInteger(ticket.position) && ticket.position >= 0 && ticket.position <= 12 ? ticket.position : 0, arrived: ticket.arrived === true,
+      fields: {
+        ticketClass: text(fields.ticketClass, 24), category: text(fields.category, 80), impact, urgency,
+        priority: impact && urgency ? ITS_PROVE_MATRIX[impact][urgency] : '', group: text(fields.group, 60), ci: text(fields.ci, 60),
+      },
+      diagnosis: text(ticket.diagnosis, 300), steps: steps.map(String), stepTexts: stepTexts.map((entry) => text(entry, 300)), decision: ticket.decision || '',
+      resolutionNote: text(ticket.resolutionNote, 4000), userReply: text(ticket.userReply, 4000), keyFinding: text(ticket.keyFinding, 4000),
+      noteIsResolution: true, workNotes: notes.map((note) => note.slice(0, 2000)), comments,
+      assignedTo: text(ticket.assignedTo, 40), ticketState: text(ticket.ticketState, 40), resolutionCode: text(ticket.resolutionCode, 80),
+      parent: text(ticket.parent, 16),
+      ...(major ? { majorIncident: { state: text(major.state, 24), leadCalls: Number.isInteger(major.leadCalls) ? Math.min(major.leadCalls, 99) : 0, monitoringOpened: major.monitoringOpened === true } } : {}),
+      commands, events: itsProveCleanEvents(ticket.events, { capstone: true, limit: 250 }),
+    };
+  }
+  if (long) return tooLarge;
+  const elapsed = Number(input.elapsedSeconds);
+  const arrivals = (Array.isArray(input.arrivals) ? input.arrivals : []).filter((entry) => entry && typeof entry === 'object' && isId(entry.ticketId)).slice(0, 6)
+    .map((entry) => ({ ticketId: entry.ticketId, at: short(entry.at, 40), shiftTime: short(entry.shiftTime, 8) }));
+  const state = itsProveCleanMachine(input.state);
+  const work = {
+    version: 1, kind: 'hdesk-prove', shape: 'capstone', moduleKey, labKey, rubricVersion: rubric.version, startedAt: input.startedAt,
+    rankedAt: short(input.rankedAt, 40), shiftClock: short(input.shiftClock, 40),
+    elapsedSeconds: Number.isFinite(elapsed) && elapsed >= 0 ? Math.min(Math.round(elapsed), 7 * 24 * 3600) : 0,
+    advancedMinutes: Number.isInteger(input.advancedMinutes) && input.advancedMinutes >= 0 ? Math.min(input.advancedMinutes, 600) : 0,
+    order: order.slice(), arrivals, tickets: clean,
+    kb: { source: text(kb.source, 16), ...Object.fromEntries(kbFields.map((field) => [field, kb[field]])) },
+    afterAction: Object.fromEntries(ITS_PROVE_CAPSTONE_AFTER_FIELDS.map((field) => [field, after[field]])),
+    events: itsProveCleanEvents(input.events, { capstone: true, limit: 200 }), state, logTrimmed: false,
+    passwordTyped: input.passwordTyped === true, passwordWritten: input.passwordWritten === true,
+    freshFor: short(input.freshFor, 40),
+  };
+  // Over the limit: the oldest recorded actions (never the remote session's
+  // own records) go first, then the oldest typed commands.
+  const oldest = () => {
+    for (const entry of Object.values(work.tickets)) {
+      const at = entry.events.findIndex((event) => !ITS_PROVE_REMOTE_TYPES.includes(event.type));
+      if (at >= 0) return () => entry.events.splice(at, 1);
+    }
+    const shared = work.events.findIndex((event) => !ITS_PROVE_REMOTE_TYPES.includes(event.type));
+    if (shared >= 0) return () => work.events.splice(shared, 1);
+    const withCommands = Object.values(work.tickets).find((entry) => entry.commands.length);
+    return withCommands ? () => withCommands.commands.shift() : null;
+  };
+  while (JSON.stringify(work).length > ITS_PROVE_CAPSTONE_MAX_BYTES) {
+    const trim = oldest();
+    if (!trim) break;
+    work.logTrimmed = true;
+    trim();
+  }
+  return JSON.stringify(work).length > ITS_PROVE_CAPSTONE_MAX_BYTES ? tooLarge : { work };
+}
+
+/* The capstone shift for the instructor: the work order, every ticket's own
+ * writing and choices in full, what the student opened and did on each, the KB
+ * article and the after-action review. The student's writing comes first on
+ * each ticket. Plain text only; nothing here says what is right. */
+function itsProveCapstoneReviewPanel(row, work) {
+  const text = (value) => esc(String(value == null ? '' : value));
+  const array = (value) => (Array.isArray(value) ? value : []);
+  const writing = (label, value) => `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">${label}</h4><p class="mt-1 text-base text-gray-900 whitespace-pre-wrap leading-relaxed">${text(value) || '<span class="text-gray-500">Nothing written.</span>'}</p>`;
+  const fact = (label, value) => `<div><dt class="text-xs font-semibold text-gray-600">${label}</dt><dd class="text-sm text-gray-900">${text(value) || '—'}</dd></div>`;
+  const items = (values, empty) => (values.length ? `<ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-900">${values.map((value) => `<li>${text(value)}</li>`).join('')}</ul>` : `<p class="mt-1 text-sm text-gray-500">${empty}</p>`);
+  const tickets = work.tickets && typeof work.tickets === 'object' ? work.tickets : {};
+  const ids = Object.keys(tickets).sort((a, b) => (tickets[a].position || 99) - (tickets[b].position || 99) || a.localeCompare(b));
+  const numberOf = (id) => (tickets[id] && tickets[id].number) || id;
+  const ticketHtml = (id) => {
+    const ticket = tickets[id];
+    const fields = ticket.fields || {};
+    const events = array(ticket.events);
+    const opened = events.filter((entry) => entry && entry.type === 'evidence_opened').map((entry) => entry.label || entry.source);
+    const searches = events.filter((entry) => entry && entry.type === 'kb_search' && entry.value).map((entry) => `“${entry.value}”`);
+    const actions = events.filter((entry) => entry && ['action_taken', 'warm_handoff', 'printer_queue', 'linked', 'major_proposed', 'major_lead_called', 'major_children_added', 'major_update_copied', 'major_resolved', 'monitoring_opened'].includes(entry.type))
+      .map((entry) => entry.label || [entry.type, entry.action, entry.printer, entry.value].filter(Boolean).join(' · '));
+    const questions = events.filter((entry) => entry && entry.type === 'caller_question').map((entry) => entry.label || entry.value);
+    const say = events.filter((entry) => entry && entry.type === 'remote_say').map((entry) => `${entry.time || ''} ${entry.text || ''}`.trim());
+    const commands = array(ticket.commands).map((entry) => `${entry.command}${entry.computer ? ` (on ${entry.computer})` : ''}`);
+    const comments = array(ticket.comments).map((entry) => `${entry.author || ''} ${entry.time || ''}${entry.fromParent ? ' (copied from the parent)' : ''}: ${entry.text}`);
+    return `<details class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3" data-its-capstone-ticket="${esc(id)}" ${ticket.arrived ? '' : 'open'}>
+      <summary class="cursor-pointer text-sm font-semibold text-[#1e3a5f]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</summary>
+      ${writing('Key finding', ticket.keyFinding)}${writing('Work note', ticket.resolutionNote)}${writing('Reply to the user', ticket.userReply)}
+      ${comments.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Comments on the ticket</h4>${items(comments, '')}` : ''}
+      <dl class="mt-3 grid gap-2 sm:grid-cols-3">${fact('Class', fields.ticketClass)}${fact('Category', fields.category)}${fact('Impact · Urgency', `${fields.impact || ''} · ${fields.urgency || ''}`)}${fact('Priority', fields.priority)}${fact('Assignment group', fields.group)}${fact('Configuration item', fields.ci)}${fact('Diagnosis', ticket.diagnosis)}${fact('Decision', ticket.decision)}${fact('Assigned to', ticket.assignedTo)}${fact('Ticket state', ticket.ticketState)}${fact('Resolution code', ticket.resolutionCode)}${fact('Parent', ticket.parent)}</dl>
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Steps the student says they took</h4>${items(array(ticket.stepTexts), 'None selected.')}
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Questions asked of the user</h4>${items(questions, 'None recorded.')}
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Evidence opened</h4>${items(opened, 'None recorded.')}
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Knowledge base searches</h4>${items(searches, 'None recorded.')}
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Actions in the simulator</h4>${items(actions, 'None recorded.')}
+      <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Commands run</h4>${items(commands, 'None recorded.')}
+      ${say.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Say to the user lines</h4>${items(say, '')}` : ''}
+    </details>`;
+  };
+  const kb = work.kb && typeof work.kb === 'object' ? work.kb : {};
+  const afterAction = work.afterAction && typeof work.afterAction === 'object' ? work.afterAction : {};
+  const kbLabels = [['title', 'Title'], ['symptom', 'Symptom'], ['cause', 'Cause'], ['resolution', 'Resolution'], ['verification', 'Verification'], ['audience', 'Audience'], ['related', 'Related tickets']];
+  const afterLabels = [['best', 'Which ticket did you handle best, and why?'], ['differently', 'Which call would you make differently?'], ['lostTime', 'Where did you lose time?'], ['practise', 'Which competency will you practise next, and how?']];
+  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-capstone-panel>
+    <h3 class="text-sm font-semibold text-[#1e3a5f]">Student's capstone shift</h3>
+    <h4 class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Work order the student confirmed</h4>
+    ${items(array(work.order).map((id, index) => `${index + 1}. ${numberOf(id)}`), 'Not recorded.')}
+    ${array(work.arrivals).length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tickets that arrived during the shift</h4>${items(array(work.arrivals).map((entry) => `${numberOf(entry.ticketId)} at ${entry.shiftTime || ''}`), '')}` : ''}
+    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">KB article · from ${text(kb.source) || 'no ticket chosen'}</h3>
+    ${kbLabels.map(([field, label]) => writing(label, kb[field])).join('')}
+    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">After-action review</h3>
+    ${afterLabels.map(([field, label]) => writing(label, afterAction[field])).join('')}
+    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Each ticket</h3>
+    ${ids.map(ticketHtml).join('')}
+    <p class="mt-3 text-xs text-gray-600">Shift clock at submit ${text(work.shiftClock)} · advanced ${text(work.advancedMinutes || 0)} minutes · ${text(Math.round((Number(work.elapsedSeconds) || 0) / 60))} minutes of work.</p>
+    ${work.passwordTyped === true ? '<p class="mt-1 text-sm font-semibold text-amber-900" data-its-prove-password>The student typed a password into the shell. The command was refused and the password was not saved.</p>' : ''}
+    ${work.passwordWritten === true ? '<p class="mt-1 text-sm font-semibold text-amber-900" data-its-prove-password-written>The student wrote a password in a ticket field. It was refused and not saved.</p>' : ''}
+    ${work.logTrimmed ? '<p class="mt-1 text-xs text-gray-500">The oldest recorded actions were left out to fit. All the student\'s writing is above.</p>' : ''}
+    ${itsProveDecisionsHtml(row)}
+  </div>`;
+}
+
 // The newest attempt, read from the server: the copy from sign-in can be out
 // of date (an instructor's return, another browser, a reply lost after an
 // insert landed). A returned attempt's notes come with it, so the course page
@@ -1067,7 +1262,7 @@ async function itsProveLastWork(user, labKey) {
  * and saved: true is sent only after the server has confirmed the new row.
  * state 'complete' with no score: the completion view counts only 'complete',
  * and only once an instructor has reviewed it. */
-async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange }) {
+async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSaved }) {
   const data = event.data;
   if (!data || (data.type !== ITS_PROVE_SUBMIT && data.type !== ITS_PROVE_STATUS) || data.id !== moduleKey) return;
   if (event.origin !== new URL(SIM_ORIGIN).origin) return;
@@ -1109,6 +1304,11 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange }) {
       if (after && after !== status && onChange) onChange();
       return;
     }
+    // After the attempt is kept: a page may keep its own record of the work
+    // (the capstone's portfolio artifact). It can't undo or delay the submit.
+    if (onSaved) {
+      Promise.resolve().then(() => onSaved(user, work)).catch((err) => console.error('Prove It: the after-save step failed', labKey, err));
+    }
     answer({ saved: true, status: 'waiting' });
     if (onChange) onChange();
   } catch (err) {
@@ -1129,6 +1329,7 @@ function itsProveReviewPanel(row) {
     return `<div class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-its-prove-panel="${esc(row.id)}"><strong>No readable Prove It package.</strong> This attempt didn't come from the simulator's Submit. Return it rather than approving it.</div>`;
   }
   if (work.shape === 'queue') return itsProveQueueReviewPanel(row, work);
+  if (work.shape === 'capstone') return itsProveCapstoneReviewPanel(row, work);
   const text = (value) => esc(String(value == null ? '' : value));
   const writing = (label, value) => `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">${label}</h4><p class="mt-1 text-base text-gray-900 whitespace-pre-wrap leading-relaxed">${text(value) || '<span class="text-gray-500">Nothing written.</span>'}</p>`;
   const fields = work.fields || {};
@@ -1467,8 +1668,11 @@ function itsProveRecommendationHtml(row, rec) {
   const foundNote = (value) => (rec.critical_error && Number.isInteger(value) ? ` <span class="font-normal text-gray-500">(criteria found ${esc(String(value))})</span>` : '');
   const comps = (rec.competencies || []).map((comp) => comp.judgment
     ? `<div class="px-3 py-2" data-its-prove-rec-comp="${esc(comp.id)}"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(comp.label)}</span><span class="font-semibold text-amber-800">Suggested ${esc(String(comp.suggested))} / ${esc(String(comp.points))}${foundNote(comp.suggested_before_critical)}</span></div>
-        ${(comp.parts || []).map((part) => `<div class="mt-1 pl-3"><p class="text-xs font-semibold text-gray-700">${esc(part.label)}: suggested ${esc(String(part.suggested))} of ${esc(String(part.points))}${foundNote(part.suggested_before_critical)}</p>${reasonList(part.criteria, true)}</div>`).join('')}</div>`
-    : `<div class="px-3 py-2" data-its-prove-rec-comp="${esc(comp.id)}"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(comp.label)}</span><span class="font-semibold ${comp.earned >= comp.points ? 'text-green-700' : 'text-amber-700'}">${esc(String(comp.earned))} / ${esc(String(comp.points))}${foundNote(comp.earned_before_critical)}</span></div>${reasonList(comp.criteria, false)}</div>`).join('');
+        ${(comp.parts || []).map((part) => `<div class="mt-1 pl-3"><p class="text-xs font-semibold text-gray-700">${esc(part.label)}: suggested ${esc(String(part.suggested))} of ${esc(String(part.points))}${foundNote(part.suggested_before_critical)}</p>${part.capped ? `<p class="text-xs text-amber-800" data-its-prove-rec-capped>Capped: ${esc(String(part.capped))}</p>` : ''}${reasonList(part.criteria, true)}</div>`).join('')}</div>`
+    // A rollup competency (the capstone's tickets and ranking) shows each part's
+    // own subtotal with its criteria; the points above are the average of them.
+    : `<div class="px-3 py-2" data-its-prove-rec-comp="${esc(comp.id)}"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(comp.label)}</span><span class="font-semibold ${comp.earned >= comp.points ? 'text-green-700' : 'text-amber-700'}">${esc(String(comp.earned))} / ${esc(String(comp.points))}${foundNote(comp.earned_before_critical)}</span></div>${reasonList(comp.criteria, false)}
+        ${(comp.parts || []).map((part) => `<div class="mt-1 pl-3" data-its-prove-rec-part="${esc(part.id)}"><p class="text-xs font-semibold text-gray-700">${esc(part.label)}: ${esc(String(part.earned))} of ${esc(String(part.points))}</p>${reasonList(part.criteria, false)}</div>`).join('')}</div>`).join('');
   const critical = rec.critical_error ? `<p class="mt-2 text-sm text-red-800" data-its-prove-rec-critical><strong>Critical error: automatic zero.</strong> ${esc((rec.critical_reasons || []).map((c) => c.reason).join('; '))} Every competency is recommended as 0.</p>` : '';
   return box(`<p class="mt-1 text-xs text-gray-500" data-its-prove-rec-how>${esc(how)} · Key ${esc(String(rec.key_rubric_version || ''))} · revision ${esc(String(rec.key_revision ?? ''))}</p>
     <p class="mt-1 text-xs text-gray-600" data-its-prove-rec-evidence>Scored from the work and actions the student's browser recorded. Check the evidence above before approving.</p>

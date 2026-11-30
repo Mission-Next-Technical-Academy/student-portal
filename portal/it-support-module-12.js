@@ -13,10 +13,9 @@
  *     wrong one. The choices are shuffled per student and per attempt.
  *   - The capstone card, "Capstone: one support shift" (lab-its-12-capstone).
  *     It opens once both readings are marked done and the check is complete.
- *     The shift runs in the simulator (?prove=its-12). Until the part that
- *     scores it merges (ITS12_PROVE_OPEN), the card has no launch button and
- *     this page listens for no simulator message, so nothing can be submitted
- *     that no key scores.
+ *     The shift runs in the simulator (?prove=its-12). The simulator's Submit is
+ *     saved through itsProveReceiveMessage, scored on the server against a key
+ *     kept outside this repository, and decided by the instructor.
  *
  * The page holds no ticket, no key, no expected answer and no scoring. The
  * old browser scorer and its worksheet are gone: CLAUDE.md says never to trust
@@ -530,11 +529,10 @@ const ITS12_STATE_ID = 'its12-page-v1';
 // The capstone is the lab; it gates completion and has its own lab key.
 const ITS12_LAB_KEY = 'lab-its-12-capstone';
 const ITS12_LAB_KEYS = [ITS12_LAB_KEY];
-// The capstone shift is not open yet: its card has no launch button, and this
-// page handles no simulator message, so no attempt can be submitted that
-// nothing scores. The part that adds the scoring turns this on (and adds the
-// message wiring) in the same change.
-const ITS12_PROVE_OPEN = false;
+// The capstone shift is open: the card launches it, and the simulator's Submit
+// is saved by itsProveReceiveMessage (the server scores it against a key kept
+// outside this repository; the instructor decides). No score is computed or
+// shown here.
 
 const ITS12_DEFAULT_STATE = { readinessCheckCompleted: false, readinessCheckCompletedAt: null };
 
@@ -736,8 +734,6 @@ function its12Capstone() {
   let body;
   if (!unlocked) {
     body = '<div class="its12-capstone-locked"><p>Opens when you’ve marked both readings done and passed the Capstone Readiness Check.</p></div>';
-  } else if (!ITS12_PROVE_OPEN) {
-    body = '<p class="its01-instruction">The capstone opens soon.</p>';
   } else {
     body = itsLabSubmitted(user, ITS12_LAB_KEY) ? '' : `<a class="itsw-evidence-button" data-its12-prove-launch href="${esc(itsProveLaunchHref('its-12', user))}" target="_blank" rel="opener">
       <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the capstone' : 'Start the capstone'}
@@ -748,7 +744,7 @@ function its12Capstone() {
     <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
     ${body}
-    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the readings and the Capstone Readiness Check to open the capstone.' : (ITS12_PROVE_OPEN ? 'Press Submit in the simulator when you finish the shift.' : 'The capstone is not open yet.') })}
+    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the readings and the Capstone Readiness Check to open the capstone.' : 'Press Submit in the simulator when you finish the shift.' })}
     ${itsLabStatus(user, ITS12_LAB_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS12_LAB_KEY, 'See your score and feedback')}</p>` : ''}
     ${itsRedoNoticeHtml(user, [{ key: ITS12_LAB_KEY, action: 'Reopen the capstone, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
   </section>`;
@@ -919,6 +915,34 @@ function wireItsModuleTwelve() {
   });
 }
 
-// No onMessage on purpose: until the capstone is scored (ITS12_PROVE_OPEN),
-// a message from the simulator saves nothing.
-registerModuleLab({ program: 'it-support', moduleNumber: 12, moduleKey: 'its-12', view: viewItsModuleTwelve, wire: wireItsModuleTwelve });
+// A Prove It message changed the attempt: show it if this page is open.
+function its12ProveChanged() {
+  if (document.querySelector('.its12-shell')) render();
+}
+
+// The portfolio artifact: the student's own answers, KB article and
+// after-action review, word for word. It never holds a score or the key's
+// reasons (the server scores the attempt; an instructor decides). Written
+// after the attempt is kept, never before.
+function its12PortfolioContent(work) {
+  const tickets = {};
+  Object.entries(work.tickets || {}).forEach(([id, ticket]) => {
+    tickets[id] = {
+      number: ticket.number, fields: ticket.fields, diagnosis: ticket.diagnosis, decision: ticket.decision, stepTexts: ticket.stepTexts,
+      keyFinding: ticket.keyFinding, resolutionNote: ticket.resolutionNote, userReply: ticket.userReply, comments: ticket.comments,
+    };
+  });
+  return { order: work.order, tickets, kb: work.kb, afterAction: work.afterAction, submittedFrom: 'capstone shift' };
+}
+function its12SaveArtifact(user, work) {
+  return persistPortfolioArtifact(user, {
+    moduleKey: 'its-12', labKey: ITS12_LAB_KEY, kind: 'capstone_report', title: 'IT Help Desk capstone shift',
+    content: its12PortfolioContent(work), rubricVersion: work.rubricVersion, scoringEngineVersion: 'instructor-review-v1',
+  });
+}
+
+function its12OnMessage(event) {
+  return itsProveReceiveMessage(event, { moduleKey: 'its-12', labKey: ITS12_LAB_KEY, onChange: its12ProveChanged, onSaved: its12SaveArtifact });
+}
+
+registerModuleLab({ program: 'it-support', moduleNumber: 12, moduleKey: 'its-12', view: viewItsModuleTwelve, wire: wireItsModuleTwelve, onMessage: its12OnMessage });

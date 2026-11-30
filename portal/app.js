@@ -3601,10 +3601,18 @@ function resolveCapstoneModule(program) {
  * rides inside capstone_submissions.answers.breakdown instead. This label
  * map is the single place that shape gets a human-readable name, shared by
  * computeCapstoneRecord() and the admin review UI below. */
+// Since 20261130190000 the Help Desk capstone is graded on four parts (the
+// instructor's own points, written by the server when a pass is approved):
+// ranking, tickets, kb and afterAction. The older seven-domain keys stay so a
+// row written before then still reads.
 const ITS12_BREAKDOWN_LABELS = {
+  ranking: 'Queue ranking', tickets: 'Tickets', kb: 'KB article', afterAction: 'After-action review',
   triage: 'Triage & Prioritization', technical: 'Technical Accuracy', communication: 'Communication',
-  escalation: 'Escalation Judgment', security: 'Security Judgment', kb: 'KB Article Quality', afterAction: 'After-Action Review',
+  escalation: 'Escalation Judgment', security: 'Security Judgment',
 };
+const ITS12_CURRENT_PARTS = ['ranking', 'tickets', 'kb', 'afterAction'];
+// A pass the instructor later took back stays on the table, marked withdrawn.
+const capstonePassRow = (rows) => (rows || []).find((c) => c.stage === 12 && !(c.answers && c.answers.withdrawn === true)) || null;
 
 /* Capstone: Module 12's real data when this track has a capstone module.
  * recordCapstoneSubmission() only ever writes a capstone_submissions row on
@@ -3640,7 +3648,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     .slice()
     .sort((a, b) => new Date(b.started_at || 0) - new Date(a.started_at || 0));
   const latestCapstoneAttempt = capstoneLabAttempts[0] || null;
-  const passingSubmission = capstoneSubmissionRows.find((c) => c.stage === 12) || null;
+  const passingSubmission = capstonePassRow(capstoneSubmissionRows);
   const criticalErrorsOnPassingSubmission = passingSubmission && passingSubmission.answers && Array.isArray(passingSubmission.answers.criticalErrors)
     ? passingSubmission.answers.criticalErrors
     : null;
@@ -3682,7 +3690,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     criticalErrorGate: {
       note: isSocCapstone
         ? 'Module 12 requires 70% (7/10 domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.'
-        : 'Module 12 requires 70/100 points (across 7 scored domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.',
+        : 'Module 12 requires 70/100 points (queue ranking, tickets, KB article and after-action review, as the instructor graded them) AND zero critical errors to pass. The server writes the capstone_submissions row only when an instructor approves a pass; its critical-error columns are 0 and true, and any critical errors on the attempt are in the instructor\'s grade.',
       criticalErrorsOnPassingSubmission,
       criticalErrorsOnLatestAttempt,
       latestAttemptState: latestCapstoneAttempt ? latestCapstoneAttempt.state : null,
@@ -3691,7 +3699,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     },
     rubricsApplied: isSocCapstone
       ? ['Triage', 'Query', 'Timeline', 'Scope', 'Enrichment', 'ATT&CK', 'Detection', 'Response', 'Reporting', 'Closure']
-      : Object.values(ITS12_BREAKDOWN_LABELS),
+      : ITS12_CURRENT_PARTS.map((key) => ITS12_BREAKDOWN_LABELS[key]),
     labKey: capstoneLabKey,
     artifacts: capstoneArtifacts.map((a) => ({ id: a.id, title: a.title, submittedAt: a.submitted_at, contentSha256: a.content_sha256 })),
     review: latestReview ? { status: latestReview.review_status, outcome: latestReview.official_outcome, reviewedBy: latestReview.reviewed_by, reviewedAt: latestReview.reviewed_at, notes: latestReview.reviewer_notes, supervisionMethod: latestReview.supervision_method } : { status: latestArtifact ? 'not_requested' : 'not_available', outcome: null, reviewedBy: null, reviewedAt: null, notes: null, supervisionMethod: 'optional faculty review' },
@@ -11376,7 +11384,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     ['Vulnerability', scorecardRow && scorecardRow.vulnerability_score],
     ['Reporting', scorecardRow && scorecardRow.reporting_score],
   ];
-  const passingCapstoneRow = capstoneRows.find((c) => c.stage === 12) || null;
+  const passingCapstoneRow = capstonePassRow(capstoneRows);
   const genericBreakdown = passingCapstoneRow && passingCapstoneRow.answers && passingCapstoneRow.answers.breakdown
     ? Object.entries(passingCapstoneRow.answers.breakdown).map(([key, value]) => [ITS12_BREAKDOWN_LABELS[key] || key, value])
     : [];

@@ -292,6 +292,31 @@
       writingAck: 'I have read the student\'s key finding, work note and reply in full.',
       facultyFinal: true,
     },
+    // Module 12 (the capstone, key its-12): one support shift in the
+    // simulator. shape 'capstone' picks the several-ticket package in the course
+    // page (itsCleanProveCapstoneWork) and the capstone review panel. The four
+    // competencies are the official grade: the queue ranking, the tickets (each
+    // scored on its own and averaged), the KB article and the after-action
+    // review. The recommendation shows every ticket's subtotal with its
+    // criteria; the KB article and the after-action review are suggested only
+    // ("check this") and entered by hand.
+    'lab-its-12-capstone': {
+      version: 'it-support-capstone-v3',
+      moduleKey: 'its-12',
+      shape: 'capstone',
+      ticketCount: { min: 7, max: 10 },
+      technicalPoints: 100,
+      competencies: [
+        { id: 'ranking', label: 'Queue ranking', points: 10 },
+        { id: 'tickets', label: 'The tickets', points: 65 },
+        { id: 'kb', label: 'KB article', points: 15 },
+        { id: 'afterAction', label: 'After-action review', points: 10 },
+      ],
+      criticalErrorRule: 'A critical error is an automatic zero: the whole capstone and every competency score 0, and it is returned, never approved. A critical error on any ticket zeroes the capstone. Where the recommendation says "check this", read the student\'s writing and confirm or clear it.',
+      partialCredit: 'Each ticket is scored on its own and the tickets are averaged. A different valid way of working a ticket earns the same credit, and no typed command is required. Criteria marked "check this" read the student\'s writing: confirm or change their points.',
+      writingAck: 'I have read the student\'s KB article, after-action review and every ticket\'s work note and reply in full.',
+      facultyFinal: true,
+    },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = { HDESK_PROVE_RUBRICS };
   if (typeof window !== 'undefined') window.HDESK_PROVE_RUBRICS = HDESK_PROVE_RUBRICS;
