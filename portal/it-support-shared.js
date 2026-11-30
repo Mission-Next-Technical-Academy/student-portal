@@ -1055,7 +1055,7 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
       assignedTo: text(ticket.assignedTo, 40), ticketState: text(ticket.ticketState, 40), resolutionCode: text(ticket.resolutionCode, 80),
       parent: text(ticket.parent, 16),
       ...(major ? { majorIncident: { state: text(major.state, 24), leadCalls: Number.isInteger(major.leadCalls) ? Math.min(major.leadCalls, 99) : 0, monitoringOpened: major.monitoringOpened === true } } : {}),
-      commands, events: itsProveCleanEvents(ticket.events, { capstone: true, limit: 250 }),
+      commands, events: itsProveCleanEvents(ticket.events, { capstone: true, limit: 400 }),
     };
   }
   if (long) return tooLarge;
@@ -1071,7 +1071,7 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
     order: order.slice(), arrivals, tickets: clean,
     kb: { source: text(kb.source, 16), ...Object.fromEntries(kbFields.map((field) => [field, kb[field]])) },
     afterAction: Object.fromEntries(ITS_PROVE_CAPSTONE_AFTER_FIELDS.map((field) => [field, after[field]])),
-    events: itsProveCleanEvents(input.events, { capstone: true, limit: 200 }), state, logTrimmed: false,
+    events: itsProveCleanEvents(input.events, { capstone: true, limit: 300 }), state, logTrimmed: false,
     passwordTyped: input.passwordTyped === true, passwordWritten: input.passwordWritten === true,
     freshFor: short(input.freshFor, 40),
   };

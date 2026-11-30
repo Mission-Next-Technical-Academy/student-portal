@@ -12708,7 +12708,7 @@ function hdCapstonePackage() {
   const order = prove.order.filter(id => hdTicketById(id));
   const tickets = {};
   hdState.tickets.forEach(ticket => {
-    const work = hdProveWork(ticket); const events = (byTicket[ticket.id] || []).slice(-250);
+    const work = hdProveWork(ticket); const events = (byTicket[ticket.id] || []).slice(-400);
     const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
     const major = ticket.consoleState && ticket.consoleState.major ? ticket.consoleState.major : null;
     tickets[ticket.id] = {
@@ -12731,7 +12731,7 @@ function hdCapstonePackage() {
     shiftClock:hdCapstoneNow().toISOString(), advancedMinutes:Number(prove.advancedMinutes) || 0,
     order, arrivals:prove.arrivals.map(item => ({ ticketId:item.ticketId, at:item.at, shiftTime:item.shiftTime })),
     tickets, kb:{ ...prove.kb }, afterAction:{ ...prove.afterAction },
-    events:shared.slice(-200), state:hdCapstoneEndState(),
+    events:shared.slice(-300), state:hdCapstoneEndState(),
     passwordTyped:prove.passwordTyped === true, passwordWritten:prove.passwordWritten === true,
     freshFor:prove.freshFor || '',
   };

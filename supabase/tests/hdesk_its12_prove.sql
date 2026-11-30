@@ -242,9 +242,12 @@ select public.record_lab_grade(
   '[{"id":"ranking","label":"Queue ranking","points":10,"earned":4,"justification":"Order."},{"id":"tickets","label":"The tickets","points":65,"earned":30,"justification":"Weak."},{"id":"kb","label":"KB article","points":15,"earned":5,"justification":"Thin."},{"id":"afterAction","label":"After-action review","points":10,"earned":5,"justification":"Thin."}]'::jsonb,
   false, null, null, 'Redo it.', 'Approved by mistake.');
 select pg_temp.act_clear();
-select pg_temp.check((select count(*) = 1 and bool_and((answers->>'withdrawn')::boolean) and bool_and(score = 44)
+select pg_temp.check((select count(*) = 1 and bool_and((answers->>'withdrawn')::boolean) and bool_and((answers->>'withdrawnScore')::int = 44)
+    and bool_and(score is null and submitted_at is null and passed_critical_error_gate is null)
   from public.capstone_submissions where user_id = 'c2000000-0000-0000-0000-000000000001' and stage = 12),
-  'a returned correction keeps the row, marked withdrawn, with the new score (44)');
+  'a returned correction keeps the row, marked withdrawn, with no score, no submission time and no passed gate');
+select pg_temp.check(not exists (select 1 from public.capstone_scorecard where user_id = 'c2000000-0000-0000-0000-000000000001' and overall_score is not null),
+  'and the scorecard no longer counts it');
 
 -- The SOC capstone keeps its own browser insert.
 select pg_temp.act_as(3);
