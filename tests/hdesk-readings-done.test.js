@@ -43,6 +43,7 @@ const PAGES = {
   'its-06': [8, [1, 2, 3, 4], 'its06-lessons'],
   'its-04': [9, [1, 2, 3, 4, 5], 'its04-lessons'],
   'its-08': [10, [1, 2, 3], 'its08-lessons'],
+  'its-09': [11, [1, 2, 3, 4, 5], 'its09-lessons'],
 };
 
 function hdUser(name = 'readings') {

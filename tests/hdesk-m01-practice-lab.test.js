@@ -93,7 +93,10 @@ function testCatalogue() {
   // Lookups by key still work for past attempts.
   assert.equal(run('itsLabTitle')(RETIRED), 'LMS & Environment Validation');
   // The practice tickets have no course_module_labs row and gate nothing.
-  const migrations = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).map((name) => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', name), 'utf8')).join('\n');
+  // The capstone gate's list (20261130180000_hdesk_capstone_gate.sql) names every
+  // practice set as something to submit; it maps no lab to a module and gates no
+  // module's completion, so it is left out of this check.
+  const migrations = fs.readdirSync(path.join(__dirname, '..', 'supabase', 'migrations')).filter((name) => !name.endsWith('_hdesk_capstone_gate.sql')).map((name) => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', name), 'utf8')).join('\n');
   assert.ok(!migrations.includes(PRACTICE), 'no migration names the practice tickets');
   assert.deepEqual([...run('moduleRequiredLabKeys')(HD, 'its-01', { requiredLabsByModuleKey: null })], [PROVE]);
 }

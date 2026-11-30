@@ -1,0 +1,248 @@
+-- Help Desk capstone gate (20261130180000_hdesk_capstone_gate.sql): Module 12
+-- opens only when every part of Modules 1 to 11 is complete. Neutral values
+-- only: no answer key. Rolls everything back.
+--
+--   - the list: 41 readings, 20 checks, 24 labs, 11 Prove Its, one row each;
+--   - a student missing one item of each kind sees exactly that item;
+--   - a Prove It waiting for the instructor, and one sent back, say so;
+--   - a complete student has an empty list;
+--   - an admin module override counts every item of that module as met;
+--   - who may ask: only the student, an admin, the Help Desk instructor;
+--   - the trigger refuses a Help Desk Module 12 attempt while items are missing,
+--     lets a complete student in, and leaves the SOC capstone alone.
+--
+-- Run against the local stack:  bin/db-security-check.sh
+
+\set ON_ERROR_STOP on
+\o /dev/null
+begin;
+
+insert into auth.users (id, instance_id, aud, role, email)
+  select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-' || n || '@test.local'
+  from generate_series(1, 9) n;
+-- 1 complete, 2 missing a reading, 3 missing a check, 4 missing a lab, 5 Prove It
+-- waiting, 6 Prove It returned, 7 complete but for Module 4 (override), 8 the
+-- Help Desk instructor, 9 the SOC instructor. 10 (below) is an admin, 11 SOC student.
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor)
+  select '9900100' || lpad(n::text, 3, '0') || '-HDESK', ('c1000000-0000-0000-0000-00000000000' || n)::uuid, 'HDESK', true, false, false
+  from generate_series(1, 7) n;
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900100008-HDINST', 'c1000000-0000-0000-0000-000000000008', 'HDINST', true, false, true),
+  ('9900100009-SOCANINST', 'c1000000-0000-0000-0000-000000000009', 'SOCANINST', true, false, true);
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('c1000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-10@test.local'),
+  ('c1000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-11@test.local');
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900100010-ADMIN', 'c1000000-0000-0000-0000-000000000010', 'ADMIN', true, true, false),
+  ('9900100011-SOCAN', 'c1000000-0000-0000-0000-000000000011', 'SOCAN', true, false, false);
+insert into public.faculty_course_assignments (user_id, track_code) values
+  ('c1000000-0000-0000-0000-000000000008', 'HDESK'),
+  ('c1000000-0000-0000-0000-000000000009', 'SOCAN');
+insert into public.site_sessions (user_id, auth_session_id)
+  select ('c1000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, ('e2000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
+  from generate_series(1, 11) n;
+
+create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
+begin
+  if not coalesce(p_ok, false) then raise exception 'FAIL %', p_label; end if;
+  raise notice 'ok   %', p_label;
+end $$;
+create function pg_temp.expect_error(p_sql text, p_code text, p_label text) returns void language plpgsql as $$
+declare v_code text; v_message text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics v_message = message_text;
+    v_code := sqlstate;
+    if p_code is not null and v_code is distinct from p_code then raise exception 'FAIL %: code was %, message %', p_label, v_code, v_message; end if;
+    raise notice 'ok   %', p_label;
+    return;
+  end;
+  raise exception 'FAIL %: statement succeeded', p_label;
+end $$;
+create function pg_temp.act_as(p_n int) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', 'c1000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'), 'role', 'authenticated', 'session_id', 'e2000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::text, true);
+  execute 'set local role authenticated';
+end $$;
+create function pg_temp.act_clear() returns void language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+create function pg_temp.uid(p_n int) returns uuid language sql as $$
+  select ('c1000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid;
+$$;
+-- Writes one value into module_progress.case_state, creating the levels above it.
+create function pg_temp.put(p_user uuid, p_module text, p_path text[], p_val jsonb) returns void language plpgsql as $$
+declare v_doc jsonb; k int;
+begin
+  insert into public.module_progress (user_id, track_code, module_key, state) values (p_user, 'HDESK', p_module, 'in_progress')
+    on conflict (user_id, module_key) do nothing;
+  select coalesce(case_state, '{}'::jsonb) into v_doc from public.module_progress where user_id = p_user and module_key = p_module;
+  for k in 1..array_length(p_path, 1) - 1 loop
+    if v_doc #> p_path[1:k] is null then v_doc := jsonb_set(v_doc, p_path[1:k], '{}'::jsonb); end if;
+  end loop;
+  v_doc := jsonb_set(v_doc, p_path, p_val);
+  update public.module_progress set case_state = v_doc where user_id = p_user and module_key = p_module;
+end $$;
+-- Everything done for one student except the skipped item (p_skip is an item_key).
+create function pg_temp.build(p_user uuid, p_skip text, p_skip_module text default null) returns void language plpgsql as $$
+declare i record; v_attempt uuid;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where item_key is distinct from p_skip and module_key is distinct from p_skip_module order by sort loop
+    if i.kind = 'reading' then
+      perform pg_temp.put(p_user, i.module_key, i.state_path, to_jsonb('2026-11-26T10:00:00.000Z'::text));
+    elsif i.kind = 'check' then
+      perform pg_temp.put(p_user, i.module_key, i.state_path, 'true'::jsonb);
+    elsif i.kind = 'lab' then
+      insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+        values (p_user, 'HDESK', i.item_key, 'complete', '{}'::jsonb, now(), now());
+    else
+      -- Approved by the instructor with an official score of 85.
+      insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at, reviewed_at, reviewed_by, redo_requested)
+        values (p_user, 'HDESK', i.item_key, 'complete', '{"kind":"hdesk-prove"}'::jsonb, now(), now(), now(), pg_temp.uid(8), false)
+        returning id into v_attempt;
+      insert into public.lab_attempt_grades (lab_attempt_id, decision, official_score, created_by)
+        values (v_attempt, 'approved', 85, pg_temp.uid(8));
+    end if;
+  end loop;
+end $$;
+create function pg_temp.left_keys(p_user uuid) returns text[] language sql as $$
+  select coalesce(array_agg(item_key order by sort), array[]::text[]) from public.hdesk_capstone_gate_missing_for(p_user);
+$$;
+grant execute on all functions in schema pg_temp to authenticated, anon;
+
+-- ------------------------------------------------------------ the list
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 41, '41 readings');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 20, '20 checks');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'lab') = 24, '24 guided labs and practice sets');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'prove') = 11, '11 Prove Its');
+select pg_temp.check((select count(distinct module_key) from public.hdesk_capstone_gate_items) = 11, 'Modules 1 to 11 only');
+select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items where module_key = 'its-12'), 'Module 12 is not in its own gate');
+select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items where item_key = 'lab-its-01-lms-validation'), 'the retired lab is not an item');
+select pg_temp.check(exists (select 1 from public.hdesk_capstone_gate_items where item_key = 'lab-its-02-vm-build')
+  and exists (select 1 from public.hdesk_capstone_gate_items where item_key = 'lab-its-02-vm-snapshot-server'), 'Module 4''s two ungraded VM labs are items');
+select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i
+  where i.kind = 'lab' and not exists (select 1 from public.hdesk_capstone_gate_items p where p.kind = 'prove' and p.module_key = i.module_key)), 'every module with a lab has a Prove It');
+select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i
+  where i.kind = 'prove' and not exists (select 1 from public.course_module_labs c where c.track_code = 'HDESK' and c.lab_key = i.item_key and c.gates_completion and c.requires_official_score)),
+  'every Prove It item is a lab that gates completion with an official score');
+
+-- ------------------------------------------------------------ one missing item of each kind
+select pg_temp.build(pg_temp.uid(1), null);
+select pg_temp.build(pg_temp.uid(2), 'its-10-reading-2');
+select pg_temp.build(pg_temp.uid(3), 'hardwareCheckCompleted');
+select pg_temp.build(pg_temp.uid(4), 'lab-its-09-practice-tickets');
+select pg_temp.build(pg_temp.uid(5), 'lab-its-08-prove-it');
+select pg_temp.build(pg_temp.uid(6), 'lab-its-05-prove-it');
+
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'a complete student has nothing left');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(2)) = array['its-10-reading-2'], 'missing one reading: that reading');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(3)) = array['hardwareCheckCompleted'], 'missing one check: that check');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(4)) = array['lab-its-09-practice-tickets'], 'missing one practice set: that set');
+
+-- A check flag that is not true, and a reading with an empty date, do not count.
+select pg_temp.put(pg_temp.uid(1), 'its-03', array['its03-page-v1', 'checkCompleted'], 'false'::jsonb);
+select pg_temp.put(pg_temp.uid(1), 'its-03', array['its-03-readings-v1', 'readings', 'its-03-reading-1'], to_jsonb(''::text));
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array['its-03-reading-1', 'checkCompleted'], 'a false flag and an empty date do not count');
+select pg_temp.put(pg_temp.uid(1), 'its-03', array['its03-page-v1', 'checkCompleted'], 'true'::jsonb);
+select pg_temp.put(pg_temp.uid(1), 'its-03', array['its-03-readings-v1', 'readings', 'its-03-reading-1'], to_jsonb('2026-11-26T10:00:00.000Z'::text));
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'and the complete student is complete again');
+
+-- A Prove It nobody has sent: missing. Sent and unreviewed: waiting. Sent back: returned.
+select pg_temp.check((select status = 'missing' from public.hdesk_capstone_gate_missing_for(pg_temp.uid(5)) where item_key = 'lab-its-08-prove-it'), 'a Prove It not sent says missing');
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(5), 'HDESK', 'lab-its-08-prove-it', 'submitted', '{"kind":"hdesk-prove"}'::jsonb, now(), now());
+select pg_temp.check((select status = 'waiting' from public.hdesk_capstone_gate_missing_for(pg_temp.uid(5)) where item_key = 'lab-its-08-prove-it'), 'a Prove It waiting for the instructor says waiting');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(5)) = array['lab-its-08-prove-it'], 'and nothing else is left');
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at, reviewed_at, reviewed_by, redo_requested)
+  values (pg_temp.uid(6), 'HDESK', 'lab-its-05-prove-it', 'submitted', '{"kind":"hdesk-prove"}'::jsonb, now(), now(), now(), pg_temp.uid(8), true);
+select pg_temp.check((select status = 'returned' from public.hdesk_capstone_gate_missing_for(pg_temp.uid(6)) where item_key = 'lab-its-05-prove-it'), 'a Prove It sent back says returned');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(6)) = array['lab-its-05-prove-it'], 'and it is the only item left');
+
+-- ------------------------------------------------------------ an admin override
+select pg_temp.build(pg_temp.uid(7), null, 'its-02');
+select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 12, 'Module 4 with nothing done lists its 4 readings, 3 checks, 4 labs and Prove It');
+select pg_temp.act_as(10);
+select public.admin_set_module_override(pg_temp.uid(7), 'HDESK', 'its-02', true, 'test');
+select pg_temp.act_clear();
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(7)) = array[]::text[], 'an admin override counts every item of that module as met');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(2)) = array['its-10-reading-2'], 'and does not touch another student');
+
+-- ------------------------------------------------------------ who may ask
+select pg_temp.act_as(2);
+select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing()) = array['its-10-reading-2'], 'a student sees their own list');
+select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'asking for themself by id works');
+select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(pg_temp.uid(3))$$, '42501', 'a student cannot ask for another student');
+select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing_for(pg_temp.uid(2))$$, '42501', 'no API role can call the unchecked list');
+select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'lab', 'x', 'x', '#', 1)$$, '42501', 'a student cannot add an item');
+select pg_temp.expect_error($$update public.hdesk_capstone_gate_items set label = 'x'$$, '42501', 'a student cannot change an item');
+select pg_temp.check((select count(*) = 96 from public.hdesk_capstone_gate_items), 'a student can read the 96 items');
+select pg_temp.act_clear();
+select pg_temp.act_as(8);
+select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'the Help Desk instructor can ask about a Help Desk student');
+select pg_temp.act_clear();
+select pg_temp.act_as(9);
+select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(pg_temp.uid(2))$$, '42501', 'another course''s instructor cannot');
+select pg_temp.act_clear();
+select pg_temp.act_as(10);
+select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'an admin can ask about any student');
+select pg_temp.act_clear();
+set local role anon;
+select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(pg_temp.uid(2))$$, '42501', 'a signed-out caller cannot ask');
+reset role;
+
+-- ------------------------------------------------------------ the refusal
+create function pg_temp.try_capstone(p_n int) returns void language plpgsql as $$
+begin
+  insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+    values (pg_temp.uid(p_n), 'HDESK', 'lab-its-12-capstone', 'submitted', '{"kind":"hdesk-prove"}'::jsonb, now(), now());
+end $$;
+grant execute on function pg_temp.try_capstone(int) to authenticated;
+select pg_temp.act_as(2);
+select pg_temp.expect_error($$select pg_temp.try_capstone(2)$$, 'P0001', 'a student missing a reading cannot start the capstone');
+select pg_temp.act_clear();
+select pg_temp.act_as(3);
+select pg_temp.expect_error($$select pg_temp.try_capstone(3)$$, 'P0001', 'a student missing a check cannot');
+select pg_temp.act_clear();
+select pg_temp.act_as(4);
+select pg_temp.expect_error($$select pg_temp.try_capstone(4)$$, 'P0001', 'a student missing a practice set cannot');
+select pg_temp.act_clear();
+select pg_temp.act_as(5);
+select pg_temp.expect_error($$select pg_temp.try_capstone(5)$$, 'P0001', 'a student whose Prove It is waiting cannot');
+select pg_temp.act_clear();
+select pg_temp.act_as(6);
+select pg_temp.expect_error($$select pg_temp.try_capstone(6)$$, 'P0001', 'a student whose Prove It was sent back cannot');
+select pg_temp.act_clear();
+select pg_temp.check(not exists (select 1 from public.lab_attempts where lab_key = 'lab-its-12-capstone'), 'no refused attempt was saved');
+select pg_temp.act_as(1);
+select pg_temp.try_capstone(1);
+select pg_temp.act_clear();
+select pg_temp.check((select count(*) = 1 from public.lab_attempts where user_id = pg_temp.uid(1) and lab_key = 'lab-its-12-capstone'), 'a complete student can start the capstone');
+select pg_temp.act_as(7);
+select pg_temp.try_capstone(7);
+select pg_temp.act_clear();
+select pg_temp.check((select count(*) = 1 from public.lab_attempts where user_id = pg_temp.uid(7) and lab_key = 'lab-its-12-capstone'), 'so can a student whose last module is an admin override');
+-- The SQL Editor and the service role have no signed-in user and are not refused.
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(2), 'HDESK', 'lab-its-12-capstone', 'submitted', '{}'::jsonb, now(), now());
+select pg_temp.check((select count(*) = 1 from public.lab_attempts where user_id = pg_temp.uid(2) and lab_key = 'lab-its-12-capstone'), 'a server-side insert with no signed-in user is not refused');
+-- Other labs and the SOC capstone are not touched.
+select pg_temp.act_as(11);
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(11), 'SOCAN', 'lab-capstone', 'submitted', '{}'::jsonb, now(), now());
+select pg_temp.act_clear();
+select pg_temp.check((select count(*) = 1 from public.lab_attempts where user_id = pg_temp.uid(11) and lab_key = 'lab-capstone'), 'the SOC capstone is not gated');
+select pg_temp.act_as(2);
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(2), 'HDESK', 'lab-its-10-practice-tickets', 'submitted', '{}'::jsonb, now(), now());
+select pg_temp.act_clear();
+-- The student already had one attempt on this lab from the fixture, so two now.
+select pg_temp.check((select count(*) = 2 from public.lab_attempts where user_id = pg_temp.uid(2) and lab_key = 'lab-its-10-practice-tickets'), 'another Help Desk lab is not gated');
+
+rollback;
+\o
+\echo 'hdesk_capstone_gate: all checks passed'

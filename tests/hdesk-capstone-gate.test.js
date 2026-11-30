@@ -1,0 +1,245 @@
+// The Help Desk capstone gate, browser side (the database side is
+// supabase/tests/hdesk_capstone_gate.sql).
+//
+//   - Module 12 opens only when the server's list loaded and is empty; a failed
+//     read, a list with items, or no list at all keeps it locked.
+//   - The locked card shows section 8.3's wording, "What's left (n)", one linked
+//     line per item, and the Prove It lines for waiting and returned work.
+//   - fetchUserDetails reads the list for Help Desk only, and never rejects.
+//   - Other Help Desk modules and every other program open as before.
+//   - The admin student detail shows the same list.
+//   - The seed in the migration matches the pages: every reading heading, every
+//     check state id and flag, every lab key a page can save, every Prove It.
+//
+// The portal runs in tests/portal-vm.js. Synthetic data only.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { loadPortal } = require('./portal-vm');
+
+const ROOT = path.join(__dirname, '..');
+const ctx = loadPortal();
+const run = (code) => vm.runInContext(code, ctx);
+const program = (slug) => run(`PROGRAMS.find((p) => p.slug === ${JSON.stringify(slug)})`);
+const HD = program('it-support');
+
+const item = (extra) => ({ module_number: 4, kind: 'reading', item_key: 'its-02-reading-2', label: 'Reading 2', action: 'Mark as done', link: '#/program/it-support/module/4', sort: 4001, status: 'missing', ...extra });
+
+function hdUser(gate, extra = {}) {
+  return {
+    userId: 'user-gate', email: 'gate@test.invalid', trackCode: 'HDESK',
+    enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
+    remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
+    openLabRedosByModuleKey: {}, latestLabAttemptByKey: {},
+    ...(gate === undefined ? {} : { capstoneGate: gate }),
+    ...extra,
+  };
+}
+const everyHdModuleVerified = () => Object.fromEntries(Object.keys(HD.modules).filter((key) => key !== 'its-12').map((key) => [key, true]));
+
+function testAccess() {
+  const access = run('hasModuleAccess');
+  assert.equal(access(hdUser({ loaded: true, items: [] }), 'it-support', 'its-12'), true, 'an empty list opens it');
+  assert.equal(access(hdUser({ loaded: true, items: [item()] }), 'it-support', 'its-12'), false, 'one item keeps it locked');
+  assert.equal(access(hdUser({ loaded: false, items: [] }), 'it-support', 'its-12'), false, 'a failed read keeps it locked (fail closed)');
+  assert.equal(access(hdUser(), 'it-support', 'its-12'), false, 'no list at all keeps it locked');
+  assert.equal(access(hdUser({ loaded: true, items: null }), 'it-support', 'its-12'), false, 'a list that is not a list keeps it locked');
+  // Every earlier module verified in the old way is not enough on its own.
+  assert.equal(access(hdUser(undefined, { remoteVerifiedModuleProgress: everyHdModuleVerified() }), 'it-support', 'its-12'), false, 'the old rule alone no longer opens it');
+  // Not enrolled in it: locked whatever the list says.
+  assert.equal(access(hdUser({ loaded: true, items: [] }, { enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'partial', modules: ['its-01'] }] }), 'it-support', 'its-12'), false);
+  // Other Help Desk modules keep the old rule, and ignore the list.
+  assert.equal(access(hdUser({ loaded: true, items: [item()] }), 'it-support', 'its-01'), true, 'Module 1 is open');
+  assert.equal(access(hdUser({ loaded: true, items: [] }), 'it-support', 'its-10'), false, 'Module 2 still needs Module 1 verified');
+  assert.equal(access(hdUser({ loaded: true, items: [] }, { remoteVerifiedModuleProgress: { 'its-01': true } }), 'it-support', 'its-10'), true, 'and opens when it is');
+}
+
+function testSocUnchanged() {
+  const soc = program('soc-analyst');
+  const user = {
+    userId: 'user-soc', email: 'soc@test.invalid', trackCode: 'SOCAN',
+    enrollments: [{ programSlug: 'soc-analyst', status: 'active', accessMode: 'full' }],
+    remoteModuleProgress: {}, remoteVerifiedModuleProgress: Object.fromEntries(Object.keys(soc.modules).filter((key) => key !== 'soc-12').map((key) => [key, true])),
+    remoteModuleDetail: {}, openLabRedosByModuleKey: {}, latestLabAttemptByKey: {},
+  };
+  assert.equal(run('hasModuleAccess')(user, 'soc-analyst', 'soc-12'), true, 'the SOC capstone opens by the old rule, with no list');
+  assert.equal(run('isCapstoneGateModule')('soc-analyst', soc.modules['soc-12']), false);
+  assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-12']), true);
+  assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-10']), false);
+}
+
+function cardFor(user) {
+  ctx.localStorage.clear();
+  return run('moduleCard')(HD, 'its-12', user);
+}
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&middot;/g, '·').replace(/&#39;|&#x27;/g, '’').replace(/\s+/g, ' ');
+
+function testLockedCard() {
+  const items = [
+    item(),
+    item({ module_number: 7, kind: 'check', item_key: 'aplusCheckCompleted', label: 'A+ check', action: 'Pass at 70%', link: '#/program/it-support/module/7', sort: 7101 }),
+    item({ module_number: 9, kind: 'lab', item_key: 'lab-its-04-practice-tickets', label: 'Lab 9.2 · Practice tickets', action: 'Submit', link: '#/program/it-support/module/9', sort: 9202 }),
+    item({ module_number: 10, kind: 'prove', item_key: 'lab-its-08-prove-it', label: 'Prove It', action: null, link: '#/program/it-support/module/10', sort: 10300, status: 'waiting' }),
+    item({ module_number: 11, kind: 'prove', item_key: 'lab-its-09-prove-it', label: 'Prove It', action: null, link: '#/program/it-support/module/11', sort: 11300, status: 'returned' }),
+    item({ module_number: 2, kind: 'prove', item_key: 'lab-its-10-prove-it', label: 'Prove It', action: null, link: '#/program/it-support/module/2', sort: 2300, status: 'missing' }),
+  ];
+  const html = cardFor(hdUser({ loaded: true, items }));
+  const shown = text(html);
+  assert.match(shown, /Locked/);
+  assert.match(shown, /The capstone opens when every part of Modules 1 to 11 is complete\./);
+  assert.match(shown, /What’s left \(6\)|What's left \(6\)/);
+  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 7 · A+ check · Pass at 70%'));
+  assert.ok(shown.includes('Module 9 · Lab 9.2 · Practice tickets · Submit'));
+  assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
+  assert.ok(shown.includes('Module 11 · Prove It · Not passed yet'));
+  assert.ok(shown.includes('Module 2 · Prove It · Not submitted yet'));
+  // In module order, whatever order the server sent.
+  const order = ['Module 2 ·', 'Module 4 ·', 'Module 7 ·', 'Module 9 ·', 'Module 10 ·', 'Module 11 ·'].map((start) => shown.indexOf(start));
+  assert.deepEqual(order.slice().sort((a, b) => a - b), order, 'lines are in module order');
+  // Each line is a link to its module's page.
+  assert.match(html, /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Reading 2 · Mark as done<\/a>/);
+  assert.match(html, /<a href="#\/program\/it-support\/module\/11"[^>]*>Module 11 · Prove It · Not passed yet<\/a>/);
+  assert.ok(!/Complete the previous module to unlock this one/.test(shown), 'not the generic line');
+  assert.ok(!html.includes('data-module-primary-action'), 'no Start button while locked');
+}
+
+function testLockedCardFailsClosed() {
+  const html = cardFor(hdUser({ loaded: false, items: [] }));
+  assert.match(text(html), /Locked/);
+  assert.match(text(html), /could not check what is left/i);
+  assert.ok(!html.includes('data-capstone-gate-list'), 'no list to show');
+  assert.ok(!html.includes('data-module-primary-action'));
+}
+
+function testReadyCard() {
+  const html = cardFor(hdUser({ loaded: true, items: [] }));
+  assert.match(text(html), /Ready/);
+  assert.ok(!/Locked/.test(text(html)));
+  assert.ok(html.includes('data-module-primary-action'), 'the card opens');
+  // An item's label can't inject markup.
+  const hostile = cardFor(hdUser({ loaded: true, items: [item({ label: '<img src=x onerror=alert(1)>', link: 'javascript:alert(1)' })] }));
+  assert.ok(!hostile.includes('<img src=x'), 'labels are escaped');
+  assert.ok(!hostile.includes('javascript:alert'), 'a link outside the portal route is shown as text');
+}
+
+async function testFetchReadsTheList() {
+  ctx.supabaseCalls.length = 0;
+  ctx.supabaseResponder = () => ({ data: [], error: null });
+  ctx.supabaseRpcResponder = () => ({ data: [item()], error: null });
+  const hd = await run('fetchUserDetails')('user-gate', 'HDESK');
+  assert.deepEqual(JSON.parse(JSON.stringify(hd.capstoneGate)), { loaded: true, items: [item()] });
+  const call = ctx.supabaseCalls.find((c) => c.rpc === 'hdesk_capstone_gate_missing');
+  assert.deepEqual(JSON.parse(JSON.stringify(call.args)), { p_user: 'user-gate' }, 'asks for the signed-in student');
+
+  ctx.supabaseCalls.length = 0;
+  const soc = await run('fetchUserDetails')('user-soc', 'SOCAN');
+  assert.ok(!ctx.supabaseCalls.some((c) => c.rpc === 'hdesk_capstone_gate_missing'), 'SOC never asks');
+  assert.deepEqual(JSON.parse(JSON.stringify(soc.capstoneGate)), { loaded: false, items: [] });
+
+  // A failed read, a thrown one, and an answer with no list all stay "not loaded".
+  ctx.supabaseRpcResponder = () => ({ data: null, error: { message: 'boom' } });
+  assert.equal((await run('fetchUserDetails')('user-gate', 'HDESK')).capstoneGate.loaded, false);
+  ctx.supabaseRpcResponder = () => ({ data: null, error: null });
+  assert.equal((await run('fetchUserDetails')('user-gate', 'HDESK')).capstoneGate.loaded, false);
+  ctx.supabaseRpcResponder = () => { throw new Error('network'); };
+  assert.equal((await run('fetchUserDetails')('user-gate', 'HDESK')).capstoneGate.loaded, false);
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  ctx.supabaseRpcResponder = () => ({ data: null, error: null });
+}
+
+function testAdminPanel() {
+  const row = { student_id: '9900100001-HDESK', user_id: 'user-gate', track_code: 'HDESK', program_slug: 'it-support', modules_complete: 3, modules_total: 12, percent_complete: 25 };
+  const render = (gate) => run('renderStudentDetail')(row, [], [], [], null, [], [], [], false, true, gate);
+  const items = [item(), item({ module_number: 10, kind: 'prove', item_key: 'lab-its-08-prove-it', label: 'Prove It', action: null, sort: 10300, status: 'waiting' })];
+  const shown = text(render({ loaded: true, items }));
+  assert.match(shown, /Capstone gate/);
+  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
+  assert.match(shown, /What’s left \(2\)|What's left \(2\)/);
+  const html = render({ loaded: true, items });
+  const panel = html.slice(html.indexOf('data-admin-capstone-gate'));
+  assert.ok(!panel.slice(0, panel.indexOf('</section>')).includes('<a href'), 'no student links in the admin panel');
+  assert.match(text(render({ loaded: true, items: [] })), /Ready: every part of Modules 1 to 11 is complete/);
+  assert.match(text(render({ loaded: false, items: [] })), /Could not load the list/);
+  assert.ok(!render(null).includes('data-admin-capstone-gate'), 'a SOC student has no panel');
+}
+
+// ---- the seed against the pages
+const MIGRATION = fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', '20261130180000_hdesk_capstone_gate.sql'), 'utf8');
+const pageFile = (moduleKey) => fs.readFileSync(path.join(ROOT, 'portal', `it-support-module-${moduleKey.slice(4)}.js`), 'utf8');
+
+// Reading numbers per module from the seed's values list.
+function seededReadings() {
+  const block = MIGRATION.slice(MIGRATION.indexOf('-- 41 readings'), MIGRATION.indexOf('-- 20 checks'));
+  const found = {};
+  for (const match of block.matchAll(/\('(its-\d\d)',\s*\d+,\s*array\[([^\]]*)\]\)/g)) {
+    found[match[1]] = match[2].split(',').map((n) => n.trim().replace(/'/g, ''));
+  }
+  return found;
+}
+function seededChecks() {
+  const block = MIGRATION.slice(MIGRATION.indexOf('-- 20 checks'), MIGRATION.indexOf('-- 24 guided labs'));
+  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'([^']+)',\s*'([^']+)',/g)].map((m) => ({ moduleKey: m[1], stateId: m[2], flag: m[3] }));
+}
+function seededLabs() {
+  const block = MIGRATION.slice(MIGRATION.indexOf('-- 24 guided labs'), MIGRATION.indexOf('-- 11 Prove Its'));
+  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(lab-its-[a-z0-9-]+)',/g)].map((m) => ({ moduleKey: m[1], labKey: m[2] }));
+}
+
+function testReadingsOnEveryPage() {
+  const seeded = seededReadings();
+  assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
+  assert.equal(Object.values(seeded).flat().length, 41);
+  Object.entries(seeded).forEach(([moduleKey, numbers]) => {
+    const source = pageFile(moduleKey);
+    // Every reading heading on the page is an item, and every item has a heading.
+    const headings = [...source.matchAll(/\bh:\s*['"`]Reading (\d+[a-z]?)(?![A-Za-z0-9])/g)].map((m) => m[1]);
+    assert.deepEqual([...new Set(headings)], numbers, `${moduleKey}: the page's reading headings match the gate`);
+    // The page registers the shared control (a heading with no control gates nothing).
+    assert.ok(/itsReadingsRegister\(\s*['"]its-\d\d['"]/.test(source) || /itsBlocksWithReadings|itsReadingControlHtml/.test(source), `${moduleKey}: has Mark as done`);
+    assert.ok(source.includes(`'${moduleKey}'`), `${moduleKey}: the page names its own key`);
+  });
+}
+
+function testChecksAreWhatPagesSave() {
+  const checks = seededChecks();
+  assert.equal(checks.length, 20);
+  checks.forEach(({ moduleKey, stateId, flag }) => {
+    const source = pageFile(moduleKey);
+    assert.ok(source.includes(`'${stateId}'`) || source.includes(`"${stateId}"`), `${moduleKey}: the page's state id is ${stateId}`);
+    assert.ok(new RegExp(`\\b${flag}\\b`).test(source), `${moduleKey}: the page sets ${flag}`);
+  });
+}
+
+function testLabsAreSaveTargets() {
+  const labs = seededLabs();
+  assert.equal(labs.length, 24);
+  const catalogue = run('LABS').map((lab) => [lab.key, lab.module, lab.retired === true]);
+  labs.forEach(({ moduleKey, labKey }) => {
+    assert.ok(pageFile(moduleKey).includes(`'${labKey}'`), `${moduleKey}: the page saves ${labKey}`);
+    const record = catalogue.find((entry) => entry[0] === labKey);
+    assert.ok(record && record[1] === moduleKey && !record[2], `${labKey} is a live lab of ${moduleKey}`);
+  });
+  assert.ok(!labs.some((lab) => lab.labKey === 'lab-its-01-lms-validation'), 'the retired lab is not an item');
+  // Every live lab of Modules 1 to 11 except the Prove Its is an item: a lab added later must be a decision.
+  const itemKeys = new Set(labs.map((lab) => lab.labKey));
+  catalogue.filter(([key, module, retired]) => /^its-(0[1-9]|1[01])$/.test(module) && !retired && !key.endsWith('-prove-it'))
+    .forEach(([key]) => assert.ok(itemKeys.has(key), `${key} is in the gate`));
+  // Each Prove It is the module's lab with the official grade.
+  const proveBlock = MIGRATION.slice(MIGRATION.indexOf('-- 11 Prove Its'));
+  const proveModules = [...proveBlock.matchAll(/\('(its-\d\d)', \d+\)/g)].map((m) => m[1]);
+  assert.equal(proveModules.length, 11);
+  proveModules.forEach((moduleKey) => assert.ok(catalogue.some(([key, module]) => key === `lab-${moduleKey}-prove-it` && module === moduleKey), `lab-${moduleKey}-prove-it exists`));
+}
+
+const tests = [testAccess, testSocUnchanged, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
+(async () => {
+  for (const test of tests) {
+    await test();
+    console.log(`ok   ${test.name}`);
+  }
+  console.log(`hdesk-capstone-gate: all ${tests.length} passed`);
+})().catch((err) => { console.error(err); process.exit(1); });
