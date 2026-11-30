@@ -2596,7 +2596,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Update every child through the parent',
-        instruction: 'Post an <strong>additional comment on the parent</strong>. Give a workaround (calls from the floor 2 hot desks or company phones; save work and it syncs later) and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
+        instruction: 'Post an <strong>additional comment on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
         waitLabel: 'Next Step: Update posted on the parent',
         check: () => hd2Rule(HD9_P, { comment: true }) && HD9_KIDS.every((id) => hd9Comments(id).some((c) => c && c.fromParent === HD9_P)),
