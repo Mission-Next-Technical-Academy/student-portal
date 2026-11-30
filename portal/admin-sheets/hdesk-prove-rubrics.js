@@ -265,6 +265,33 @@
       writingAck: 'I have read the student\'s key finding, work note, reply and Say to the user lines in full.',
       facultyFinal: true,
     },
+    // Module 11: one security ticket on Module 3's form (matrixFields) with a
+    // key-finding note, worked in the simulator's screens, the Service Desk
+    // PowerShell, a Warm handoff and a chat with the user. The command history
+    // is part of the evidence.
+    'lab-its-09-prove-it': {
+      version: 'hdesk-its-09-prove-v1',
+      moduleKey: 'its-09',
+      matrixFields: true,
+      writing: { keyFinding: 600 },
+      panelWriting: [['keyFinding', 'Key finding'], ['resolutionNote', 'Work note'], ['userReply', 'Reply']],
+      simulatorWork: true,
+      machineSummary: false,
+      technicalPoints: 100,
+      competencies: [
+        { id: 'triage', label: 'Triage', points: 17 },
+        { id: 'investigation', label: 'Investigation', points: 17 },
+        { id: 'diagnosis', label: 'Diagnosis', points: 16 },
+        { id: 'action', label: 'Action and decision', points: 28 },
+        { id: 'documentation', label: 'Documentation and communication', points: 22 },
+      ],
+      // Feedback only; never adds or removes points.
+      formative: [{ id: 'efficiency', label: 'Efficiency' }],
+      criticalErrorRule: 'A critical error is an automatic zero: the attempt and every competency score 0, and it is returned, never approved. Where the recommendation says "check this", read the student\'s writing and confirm or clear it.',
+      partialCredit: 'Each competency can earn partial credit, justified in the feedback for that competency. Where the recommendation says a line must be typed, it earns credit only from the command history. A screen and its optional PowerShell line count alike for every other step. Criteria marked "check this" read the student\'s writing: confirm or change their points.',
+      writingAck: 'I have read the student\'s key finding, work note and reply in full.',
+      facultyFinal: true,
+    },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = { HDESK_PROVE_RUBRICS };
   if (typeof window !== 'undefined') window.HDESK_PROVE_RUBRICS = HDESK_PROVE_RUBRICS;

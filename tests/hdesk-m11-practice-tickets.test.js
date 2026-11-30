@@ -806,7 +806,14 @@ function testPublicRepoGuard() {
   for (const [name, text] of [['guided set', guided], ['practice set', practice], ['tickets', tickets], ['KB', kb], ['shared consts', consts], ['coach file', coaches]]) assert.ok(!text.includes(prove), `${name} never names the Prove It ticket`);
   // Every Module 11 test file too (this one builds the id from parts).
   for (const name of fs.readdirSync(__dirname).filter((file) => /^hdesk-m11-.*\.test\.js$/.test(file))) assert.ok(!fs.readFileSync(path.join(__dirname, name), 'utf8').includes(prove), `${name} never names the Prove It ticket`);
-  assert.ok(!fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8').includes(prove), 'the data file never names the Prove It ticket either');
+  // The data file names it only inside the Prove shift's own block (what the
+  // student sees: the ticket text and the evidence screens; never the key),
+  // which tests/hdesk-m11-prove.test.js reads.
+  const data = fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8');
+  const proveStart = data.indexOf('BEGIN Module 11 Prove It shift');
+  const proveEnd = data.indexOf('END Module 11 Prove It shift');
+  assert.ok(proveStart > 0 && proveEnd > proveStart, 'the Prove shift block is marked');
+  assert.ok(!(data.slice(0, proveStart) + data.slice(proveEnd)).includes(prove), 'the data file never names the Prove It ticket outside its own Prove shift block');
   // No answer key: a Practice ticket has no hidden root cause, no correct path and no answer list.
   for (const id of ALL) {
     const t = plain(tab.template(id));

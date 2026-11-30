@@ -253,12 +253,14 @@ function testAlertsFollowTheShift() {
   const ids = (html) => [...html.matchAll(/<small>(SEC-\d+)<\/small>/g)].map((m) => m[1]);
   assert.deepEqual(ids(list), ['SEC-403', 'SEC-404', 'SEC-9801', 'SEC-9802'], 'practice: SEC-401 and SEC-402 are not shown');
   const prove = sim({ url: proveUrl('its-01'), withTest: true });
-  assert.deepEqual(ids(prove.view('helpdesk/endpoint-security')), ['SEC-401', 'SEC-402', 'SEC-403', 'SEC-404', 'SEC-9801', 'SEC-9803'], 'prove: SEC-401 and SEC-402 are shown');
+  assert.deepEqual(ids(prove.view('helpdesk/endpoint-security')), ['SEC-401', 'SEC-403', 'SEC-404', 'SEC-9801', 'SEC-9803'], 'prove: SEC-401 is shown; SEC-402 is only in the its-09 Prove shift');
+  const own = sim({ url: proveUrl('its-09'), withTest: true });
+  assert.deepEqual(ids(own.view('helpdesk/endpoint-security')), ['SEC-401', 'SEC-402', 'SEC-403', 'SEC-404', 'SEC-9801', 'SEC-9803'], 'the its-09 Prove shift shows SEC-402 too');
   // The shared queue is a practice view too.
   assert.deepEqual(ids(sim().view('helpdesk/endpoint-security')), ['SEC-403', 'SEC-404', 'SEC-9801', 'SEC-9802']);
   // The flags are on the real data: 401 and 402 prove only; 403 and 404 unflagged.
   const real = sim({ withTest: false });
-  assert.deepEqual(json(real, 'HD_SECURITY_ALERTS.map((a) => [a.id, a.shifts || null])'), [['SEC-401', ['prove']], ['SEC-402', ['prove']], ['SEC-403', null], ['SEC-404', null]]);
+  assert.deepEqual(json(real, 'HD_SECURITY_ALERTS.map((a) => [a.id, a.shifts || null])'), [['SEC-401', ['prove']], ['SEC-402', ['prove:its-09']], ['SEC-403', null], ['SEC-404', null]]);
   // Without the alerts key there is no Details button.
   assert.doesNotMatch(list, /data-hd-alert-open/);
 }

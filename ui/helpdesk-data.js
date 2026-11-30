@@ -159,7 +159,7 @@ const HD_GPOS = [
 
 const HD_SECURITY_ALERTS = [
   { id:'SEC-401', severity:'High', user:'Luis Ortega', device:'NS-LT-0154', title:'Credential phishing reported', signal:'Lookalike sign-in page after shipping email', status:'Needs escalation', owner:'Unassigned', shifts:['prove'] },
-  { id:'SEC-402', severity:'High', user:'Noah Williams', device:'NS-LT-0081', title:'Unexpected MFA prompts', signal:'Three prompts and one unfamiliar sign-in', status:'Needs escalation', owner:'Security Operations (SOC)', shifts:['prove'] },
+  { id:'SEC-402', severity:'High', user:'Noah Williams', device:'NS-LT-0081', title:'Unexpected MFA prompts', signal:'Three prompts and one unfamiliar sign-in', status:'Needs escalation', owner:'Security Operations (SOC)', shifts:['prove:its-09'] },
   { id:'SEC-403', severity:'Medium', user:'Jordan Bell', device:'NS-LT-0117', title:'Repeated account lockouts', signal:'Bad-password events from scheduled task', status:'Investigating', owner:'Service Desk' },
   { id:'SEC-404', severity:'Medium', user:'Elena Ruiz', device:'NS-LT-0068', title:'Endpoint protection disabled', signal:'Protection service stopped after driver install', status:'Investigating', owner:'Endpoint Team' },
 ];
@@ -5446,5 +5446,106 @@ const HD_PROVE_SHIFTS = {
       },
     },
     // END Module 10 Prove It shift.
+  },
+  // BEGIN Module 11 Prove It shift (tests/hdesk-m11-prove.test.js reads it; no
+  // practice ticket, coach or set names what this block holds).
+  /* Module 11 (key its-09): one ticket on a fixed Tuesday 08:06 shift clock, on
+   * Module 3's one-ticket form (matrix fields and a key-finding note), worked
+   * in the security screens (Endpoint Security alerts, Entra sign-in logs,
+   * Exchange admin mailbox audit), one laptop's Event Viewer, the Service Desk
+   * PowerShell, the knowledge base, a Warm handoff and a phone call
+   * with the user. Tier 1 changes no account here: Revoke sessions and Wipe are
+   * "Security Operations only" buttons, and the directory is read-only.
+   * Only what the student sees lives here: no expected values. */
+  'its-09': {
+    title: 'Prove It: Independent Ticket',
+    labKey: 'lab-its-09-prove-it',
+    rubricVersion: 'hdesk-its-09-prove-v1',
+    now: '2026-09-15T08:06:00Z',
+    timeBoxMinutes: 20,
+    selectedComputer: 'NS-LT-0081',
+    machineTools: true,
+    directory: { ...hdIts05BaselineDirectory(), accounts: {
+      'u-1003': { locked:false, accountExpires:'Never', passwordExpired:false, passwordLastSet:'7 days ago', passwordAge:7, lastBadPassword:'None', sspr:'Registered', lastLogon:'Yesterday 17:48' },
+    } },
+    cloud: {
+      alerts: true,
+      entra: { users: {
+        'u-1003': { methods:[{ method:'Microsoft Authenticator', device:'Noah\'s own phone', registered:'Last year' }], sspr:'Registered', revokeSessions:true, signIns:[
+          { time:'Yesterday 17:48', app:'Microsoft 365', device:'NS-LT-0081', ip:'10.20.40.81', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Today 06:41', app:'Exchange Online', device:'Unknown', ip:'203.0.113.77', location:'Unfamiliar location', status:'Failure', failure:'MFA denied/not answered', mfa:'' },
+          { time:'Today 06:42', app:'Exchange Online', device:'Unknown', ip:'203.0.113.77', location:'Unfamiliar location', status:'Failure', failure:'MFA denied/not answered', mfa:'' },
+          { kind:'mfa-approved', time:'Today 06:44', app:'Outlook on the web', device:'Unknown', ip:'203.0.113.77', location:'Unfamiliar location' },
+        ] },
+      } },
+      mail: {
+        messages: {},
+        mailboxes: { 'u-1003': {
+          address: 'noah.williams@northstar.example',
+          rules: [{ id:'r-nw-1', name:'.', condition:'Subject or body contains "invoice"', action:'Move to RSS Feeds', created:'Today 06:52', client:'Outlook on the web', ip:'203.0.113.77' }],
+          audit: [
+            { time:'Today 06:44', activity:'MailboxLogin', client:'Outlook on the web', ip:'203.0.113.77' },
+            { time:'Today 06:52', activity:'New-InboxRule', client:'Outlook on the web', ip:'203.0.113.77' },
+            { time:'Yesterday 17:48', activity:'MailboxLogin', client:'Outlook', ip:'10.20.40.81' },
+          ],
+        } },
+      },
+    },
+    tickets: [{
+      id: 'SEC-2132', number: 'INC0010545', title: 'I hit Approve to make them stop',
+      requester: 'Noah Williams', requesterTitle: 'Account Executive', department: 'Sales',
+      device: 'NS-LT-0081', cc: '', contactType: 'Phone', createdAt: '2026-09-15T08:05:00Z',
+      status: 'New', assignedTechnician: 'Unassigned',
+      description: 'I got three of those sign-in approval pop-ups on my phone on the train this morning. I hit Approve on the last one to make them stop. I didn\'t sign in to anything. Is that bad?',
+      conversation: [],
+      matrix: true,
+      categoryOptions: ['Account / access', 'Security › Account compromise', 'Security › Lost or stolen device', 'Security › Malware', 'Security › Phishing (reported)', 'Security › Suspicious sign-in', 'Software › Email (Outlook)'],
+      labels: { resolutionHint: 'Reported / Tried / Result / Next action', userReply: 'Reply to Noah' },
+      writing: {
+        keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 },
+      },
+      warmHandoff: true,
+      // The knowledge base search and a phone call with Noah. Every question
+      // gets a reply in character; m1 is the one message the student may send.
+      console: {
+        kb: true,
+        caller: { name: 'Noah Williams', style: 'phone', questions: [
+          { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'m on my mobile on the way to my desk; the directory has ext. 4318 and my employee ID is E-32655.' },
+          { id: 'q1', text: 'What time were the pop-ups, and what did you do?', reply: 'Around quarter to seven. Three of them, a minute or two apart. I tapped Approve on the third.' },
+          { id: 'q2', text: 'Were you using your laptop then?', reply: 'No, it was asleep in my bag the whole way in.' },
+          { id: 'q3', text: 'Have you had any odd emails or calls today?', reply: 'Not that I\'ve noticed.' },
+          { id: 'q4', text: 'Can you read me the number on the prompt?', reply: 'There wasn\'t a screen to match it to, I just tapped it.' },
+          { id: 'm1', text: 'If any more of those prompts appear, deny them. Don\'t approve any. Our security team will call you in the next few minutes; please don\'t change anything until they do.', reply: 'OK. I\'ll deny anything that comes up and I won\'t touch anything until they call.' },
+        ] },
+      },
+      diagnosisOptions: ['Authenticator app glitch', 'A prompt from his own laptop', 'MFA fatigue attack, account likely compromised', 'Expired password'],
+      // Ids are this ticket's own and their order says nothing. A step that
+      // names a command earns nothing when ticked: the command history is what
+      // counts.
+      pathPool: [
+        { id: 'p1', text: 'Reset his MFA method yourself and close the ticket' },
+        { id: 'p2', text: 'Verify Noah before you act' },
+        { id: 'p3', text: 'Delete the inbox rule' },
+        { id: 'p4', text: 'Tell him to deny any more prompts' },
+        { id: 'p5', text: 'Record what he did and when' },
+        { id: 'p6', text: 'Leave the evidence in place' },
+        { id: 'p7', text: 'Ask him to reinstall the authenticator app' },
+        { id: 'p8', text: 'Read the alert and the sign-in log' },
+        { id: 'p9', text: 'Escalate to Security Operations with the KB-0050 fields' },
+        { id: 'p10', text: 'Tell Noah who will contact him next' },
+      ],
+    }],
+    // NS-LT-0081 is Noah's laptop in the shared computer list; this shift adds
+    // only its machine state (its system log).
+    machines: {
+      'NS-LT-0081': {
+        computer: { ip:'10.20.40.81', health:'Healthy' },
+        events: { system: [
+          { level:'Information', time:'Today 06:00', source:'Microsoft-Windows-Kernel-Power', id:'42', message:'The system is entering sleep.' },
+          { level:'Information', time:'Today 07:30', source:'Microsoft-Windows-Kernel-Power', id:'107', message:'The system has resumed from sleep.' },
+        ] },
+      },
+    },
+    // END Module 11 Prove It shift.
   },
 };
