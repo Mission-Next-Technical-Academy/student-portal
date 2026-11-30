@@ -111,7 +111,7 @@ function testOldShiftsUnchanged() {
 }
 
 /* ---------- The test shift ---------- */
-const MON = '2026-09-21';
+const MON = '2026-11-30';
 const at = (time) => `${MON}T${time}:00Z`;
 const iso = (time) => `${MON}T${time}:00.000Z`;
 const spec = (id, number, requester, time, extra) => ({
@@ -131,10 +131,10 @@ const SHIFT = {
   serverQueues: { 'NS-FIN-PRN01': [{ id: 'j1', document: 'TEST doc 1', owner: 'TEST Owner', pages: 1, submitted: 'Mon 05:00' }, { id: 'j2', document: 'TEST doc 2', owner: 'TEST Owner', pages: 2, submitted: 'Mon 05:01' }] },
   vendors: [{ id: 'v1', name: 'TEST Vendor Co.', status: 'Active', terms: 'Net 30', nextPayment: { when: 'Mon 14:00', amount: '$1.00' },
     bankHistory: [{ when: 'Mon 07:00', by: 'tester', from: 'TEST bank ••1111', to: 'TEST bank ••2222' }] }],
-  machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' }, office: { file: 'TEST workbook', addins: [
+  machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' }, remote: { agent: 'Online' }, office: { file: 'TEST workbook', addins: [
     { id: 'x1', name: 'TEST Add-in One', publisher: 'TEST', version: '1.0', crashes: true }, { id: 'x2', name: 'TEST Add-in Two', publisher: 'TEST', version: '2.0' }] } } },
   tickets: [
-    spec('HD-9801', 'INC0019801', 'Ava Test', '08:20', {}),
+    spec('HD-9801', 'INC0019801', 'Ava Test', '08:20', { ciOptions: ['TEST ci one', 'TEST ci two'] }),
     spec('HD-9802', 'INC0019802', 'Ben Test', '08:40', {}),
     spec('HD-9803', 'INC0019803', 'Cal Test', '08:50', { console: { majorIncident: MAJOR } }),
     spec('HD-9804', 'INC0019804', 'Dee Test', '09:12', { arrives: { atShiftTime: '09:12' } }),
@@ -142,7 +142,7 @@ const SHIFT = {
   ],
 };
 // A shift that is not a capstone, and no machine office state.
-const PLAIN = { title: 'TEST plain', labKey: 'lab-test-plain', rubricVersion: 'test-plain-v1', now: at('09:05'), selectedComputer: 'NS-LT-0131', machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' } } },
+const PLAIN = { title: 'TEST plain', labKey: 'lab-test-plain', rubricVersion: 'test-plain-v1', now: at('09:05'), selectedComputer: 'NS-LT-0131', machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' }, remote: { agent: 'Online' } } },
   tickets: [spec('HD-9811', 'INC0019811', 'Fay Test', '08:20', { console: { majorIncident: MAJOR } })] };
 function addTestData(ctx) {
   ctx.__test = { cap: SHIFT, plain: PLAIN };
@@ -311,13 +311,33 @@ function testKbAndAfterAction() {
   assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.kb.title'), 'TEST title');
 }
 
+function testConfigurationItemField() {
+  const t = cap(); confirm(t);
+  assert.match(t.open('HD-9801'), /data-hd-field="ci"/, 'a ticket with ciOptions has the field');
+  assert.doesNotMatch(t.open('HD-9802'), /data-hd-field="ci"/, 'a ticket without it does not');
+  assert.equal(t.run("hdProveWork(hdTicketById('HD-9802')).fields.ci"), undefined);
+  t.open('HD-9801');
+  t.run("hdProveSetField('ci', 'nonsense')");
+  assert.equal(t.run('hdProveWork().fields.ci'), '', 'only an offered value');
+  assert.match(json(t, 'hdProveMissing()').join('|'), /INC0019801: [^|]*configuration item/);
+  t.run("hdProveSetField('ci', 'TEST ci two')");
+  assert.equal(t.run('hdProveWork().fields.ci'), 'TEST ci two');
+  assert.doesNotMatch(json(t, 'hdProveMissing()').join('|'), /configuration item/);
+  assert.doesNotMatch(json(t, 'hdProveMissing()').join('|'), /INC0019802: [^|]*configuration item/);
+  assert.equal(json(t, 'hdProvePackage()').tickets['HD-9801'].fields.ci, 'TEST ci two');
+  // Other shifts cannot set it.
+  const p = sim({ url: proveUrl('test-plain') }); p.open('HD-9811');
+  p.run("hdProveSetField('ci', 'x')");
+  assert.equal(p.run("'ci' in hdState.prove.fields"), false);
+}
+
 function testSubmitWhenComplete() {
   const t = cap(); confirm(t);
   setClock(t, 40); t.run('hdCapstoneArrive(true)');
   assert.equal(numbers(t).length, 5);
   ['HD-9801', 'HD-9802', 'HD-9803'].forEach((id) => {
     t.open(id);
-    t.run(`hdProveAssign(${JSON.stringify(id)}); hdProveSetField('ticketClass', 'Incident'); hdProveSetField('category', 'TEST category A'); hdProveSetField('impact', '2'); hdProveSetField('urgency', '2'); hdProveSetField('group', ${JSON.stringify(t.run('HD_ASSIGNMENT_GROUPS[0]'))}); hdProveChoose('diagnosis', 'TEST diagnosis one'); hdProveChoose('decision', 'Escalate'); hdProveText('resolutionNote', 'n'); hdProveText('userReply', 'r'); hdProveClose(${JSON.stringify(id)})`);
+    t.run(`hdProveAssign(${JSON.stringify(id)}); hdProveSetField('ticketClass', 'Incident'); hdProveSetField('category', 'TEST category A'); hdProveSetField('impact', '2'); hdProveSetField('urgency', '2'); hdProveSetField('ci', 'TEST ci one'); hdProveSetField('group', ${JSON.stringify(t.run('HD_ASSIGNMENT_GROUPS[0]'))}); hdProveChoose('diagnosis', 'TEST diagnosis one'); hdProveChoose('decision', 'Escalate'); hdProveText('resolutionNote', 'n'); hdProveText('userReply', 'r'); hdProveClose(${JSON.stringify(id)})`);
   });
   t.run("hdCapstoneKbSource('INC0019801')");
   ['title', 'symptom', 'cause', 'resolution', 'verification', 'audience', 'related'].forEach((field) => t.run(`hdCapstoneText('kb', ${JSON.stringify(field)}, 'TEST')`));
@@ -370,6 +390,23 @@ function testExcelSafeModeAndAddins() {
   f.run("hdRemoteConsoleOutput('excel.exe /safe', 'NS-LT-0131')");
   assert.equal(events(f, 'action_taken').filter((e) => e.value === 'excel-safe-mode').length, 1, 'already in safe mode: not recorded twice');
   assert.match(f.run("hdRemoteConsoleOutput('excel.exe /nonsense', 'NS-LT-0131')"), /did not start/);
+}
+
+function testQuickAssistCommandLineTakesOnlyExcel() {
+  const t = cap(); confirm(t); t.open('HD-9801');
+  t.run("{ const state = hdRemoteState(hdCurrentTicket()); state.sessions.push({ tool:'quick-assist', mode:'attended', control:'full', computer:'NS-LT-0131', start:'09:07', commands:[], startMinutes:0 }); state.active = state.sessions.length - 1; state.tab = 'console'; }");
+  assert.match(t.view('helpdesk/remote-support'), /data-hd-remote-console/, 'the command line is there');
+  const run = (command) => { t.ctx.document.getElementById = (id) => (id === 'hd-remote-cmd' ? { value: command } : null); t.run('hdRemoteRun()'); return t.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).commands.slice(-1)[0].output'); };
+  assert.match(run('excel.exe /safe'), /starting in safe mode/);
+  assert.match(run('Get-Service'), /is not recognized/);
+  assert.match(run('whoami'), /is not recognized/);
+  assert.equal(t.run("hdMachine('NS-LT-0131').office.safeMode"), true);
+  // A PC without Office state has no command line in a Quick Assist session.
+  const p = sim({ url: proveUrl('test-plain') }); p.open('HD-9811');
+  p.run("{ const state = hdRemoteState(hdCurrentTicket()); state.sessions.push({ tool:'quick-assist', mode:'attended', control:'full', computer:'NS-LT-0131', start:'09:07', commands:[], startMinutes:0 }); state.active = 0; state.tab = 'console'; }");
+  p.ctx.document.getElementById = () => ({ value: 'excel.exe /safe' });
+  p.run('hdRemoteRun()');
+  assert.equal(p.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).commands.length'), 0);
 }
 
 function testExcelOffWithoutOfficeState() {
@@ -475,7 +512,7 @@ function testModuleTwelveShiftOpens() {
   assert.equal(data.run('hdCapstone()'), true);
   const shift = json(data, "HD_PROVE_SHIFTS['its-12']");
   assert.equal(shift.labKey, 'lab-its-12-capstone'); assert.equal(shift.rubricVersion, 'it-support-capstone-v3');
-  assert.equal(shift.now, '2026-09-21T09:05:00Z');
+  assert.equal(shift.now, '2026-11-30T09:05:00Z');
   assert.deepEqual(shift.tickets.map((t) => t.id).sort(), ITS12_TICKETS.slice().sort());
   assert.deepEqual(shift.tickets.filter((t) => t.arrives).map((t) => [t.id, t.number, t.arrives.atShiftTime]), [['HD-2252', 'INC0010572', '09:12'], ['HD-2253', 'INC0010573', '09:14'], ['HD-2254', 'INC0010574', '09:17']]);
   assert.deepEqual(json(data, 'hdState.tickets.map((t) => t.id)').sort(), ['HD-2145', 'HD-2146', 'HD-2147', 'HD-2148', 'HD-2149', 'SEC-2143', 'SR-2144']);
@@ -518,8 +555,8 @@ function testNothingLeaksIntoOtherShifts() {
   assert.doesNotMatch(JSON.stringify(json(sim({ withTest: false }), "HD_PROVE_SHIFTS['its-12']")), /SEC-2114|HD-2110|HD-2104|SR-2107|HD-2109|HD-2106/);
 }
 
-const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testTimedArrivalsAreLinkedNotRanked,
-  testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testExcelOffWithoutOfficeState,
+const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testConfigurationItemField, testTimedArrivalsAreLinkedNotRanked,
+  testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testQuickAssistCommandLineTakesOnlyExcel, testExcelOffWithoutOfficeState,
   testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testModuleTwelveShiftOpens, testNothingLeaksIntoOtherShifts, testOffByDefault];
 let failed = 0;
 for (const test of tests) {

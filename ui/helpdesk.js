@@ -11632,14 +11632,14 @@ window.hdServerQueueAction=hdServerQueueAction;
 function hdServerQueueCard() {
   if (!hdServerQueuesOn()) return '';
   const locked = hdProveLocked() ? 'disabled' : '';
-  const sections = HD_PRINTERS.map(base => ({ p:hdPrinter(base.name), jobs:hdServerJobs(base.name) })).filter(item => item.jobs && item.jobs.length + (item.p.status === 'Paused' ? 1 : 0) > 0).map(({ p, jobs }) => {
-    const name = hdEsc(p.name);
-    const rows = jobs.map(job => `<tr data-hd-server-job="${hdEsc(job.id)}"><td>${hdEsc(job.document)}</td><td>${hdEsc(job.owner)}</td><td>${hdEsc(job.pages)}</td><td>${hdEsc(job.submitted)}</td><td><button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${name}','cancel','${hdEsc(job.id)}')">Cancel job</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No jobs in this queue.</td></tr>';
-    return `<div class="card" data-hd-server-queue="${name}"><div class="card-header"><strong>${name} queue</strong> ${hdBadge(p.status, p.status === 'Ready' ? 'ok' : p.status === 'Paused' ? 'warn' : 'bad')}</div><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p><button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${name}','pause')">Pause printer</button> <button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${name}','resume')">Resume printer</button> <button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${name}','clear')">Clear queue</button></p></div></div>`;
+  const sections = HD_PRINTERS.map(base => ({ p:hdPrinter(base.name), jobs:hdServerJobs(base.name) })).filter(item => item.jobs).map(({ p, jobs }) => {
+    const name = hdEsc(p.name); const arg = hdJsArg(p.name);
+    const rows = jobs.map(job => `<tr data-hd-server-job="${hdEsc(job.id)}"><td>${hdEsc(job.document)}</td><td>${hdEsc(job.owner)}</td><td>${hdEsc(job.pages)}</td><td>${hdEsc(job.submitted)}</td><td><button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','cancel','${hdJsArg(job.id)}')">Cancel job</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No jobs in this queue.</td></tr>';
+    return `<div class="card" data-hd-server-queue="${name}"><div class="card-header"><strong>${name} queue</strong> ${hdBadge(p.status, p.status === 'Ready' ? 'ok' : p.status === 'Paused' ? 'warn' : 'bad')}</div><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p><button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','pause')">Pause printer</button> <button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','resume')">Resume printer</button> <button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','clear')">Clear queue</button></p></div></div>`;
   }).join('');
   return sections;
 }
-function hdPrinterAction(name,action){if(hdServerQueuesOn()&&['resume','clear'].includes(action)){hdServerQueueAction(name,action);return;}const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
+function hdPrinterAction(name,action){if(hdServerQueuesOn()&&['resume','clear'].includes(action)&&hdServerJobs(name)){hdServerQueueAction(name,action);return;}const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
 VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear training jobs</button></td></tr>`}).join('')}</tbody></table></div></div>${hdServerQueueCard()}<div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
 VIEWS['helpdesk/endpoint-security'] = () => hdAlertDetailView() || `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; Security Operations (SOC) owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${hdSecurityAlerts().map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small>${hdAlertOpenButton(a)}</td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
 // Knowledge drafts students create (state Review) show above the articles,
@@ -12052,7 +12052,11 @@ function hdRemoteRun(event) {
     .replace(/(convertto-securestring\s+)("[^"]*"|'[^']*'|\S+)/ig, '$1********');
   hdProveEvent('command_run', { command:shown.slice(0, 200), computer:name, via:'remote-console' });
   hdLastCommandResult = '';
-  const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword()) : hdRemoteConsoleOutput(command, name);
+  // A Quick Assist session's command line (a PC with Office state) takes only Excel's own switch.
+  const onlyExcel = session.tool !== 'remote-support' && !/^excel(\.exe)?(\s|$)/i.test(command);
+  const word = command.split(/\s+/)[0];
+  const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword())
+    : onlyExcel ? `${word} : The term '${word}' is not recognized as the name of a cmdlet, function, script file, or operable program.` : hdRemoteConsoleOutput(command, name);
   // Module 8's one-time password is never saved (the PowerShell screen's rule).
   const saved = hdAcctOtp && hdAcctOtp.value && String(output).includes(hdAcctOtp.value) ? String(output).split(hdAcctOtp.value).join(HD_OTP_HIDDEN) : String(output);
   const time = hdRemoteTick(ticket);
@@ -12503,7 +12507,7 @@ function hdCapstoneSalt(id) { return String(id).split('').reduce((sum, char) => 
 function hdCapstoneBlankWork(spec, seed) {
   const salt = hdCapstoneSalt(spec.id || '');
   return {
-    fields:spec.matrix === true ? { ticketClass:'', category:'', impact:'', urgency:'', priority:'', group:'' } : { category:'', type:'', priority:'' },
+    fields:spec.matrix === true ? { ticketClass:'', category:'', impact:'', urgency:'', priority:'', group:'', ...(Array.isArray(spec.ciOptions) ? { ci:'' } : {}) } : { category:'', type:'', priority:'' },
     diagnosis:'', steps:[], decision:'', resolutionNote:'', userReply:'', keyFinding:'',
     order:{
       diagnosis:hdSeededOrder((spec.diagnosisOptions || []).slice(), (seed || 1) ^ salt),
@@ -12579,7 +12583,7 @@ function hdCapstoneAdvance() {
   if (used >= max) { toast('The clock can\'t move on any further in this shift.'); return; }
   hdState.prove.advancedMinutes = (Number(hdState.prove.advancedMinutes) || 0) + minutes;
   hdState.clockAdvances = used + 1;
-  hdProveEvent('clock_advanced', { minutes, now:hdCapstoneNow().toISOString() });
+  hdProveEvent('clock_advanced', { minutes, now:hdCapstoneNow().toISOString(), ticket:'' });
   hdCapstoneArrive(true);
   hdSave();
   render();
@@ -12596,7 +12600,7 @@ function hdCapstoneMove(number, delta) {
   const from = prove.order.indexOf(ticket.id); const to = from + delta;
   if (from < 0 || to < 0 || to >= prove.order.length) return;
   prove.order.splice(to, 0, prove.order.splice(from, 1)[0]);
-  hdProveEvent('order_changed', { source:number, value:String(to + 1) });
+  hdProveEvent('order_changed', { source:number, value:String(to + 1), ticket:'' });
   hdSave();
   hdProveQueueRender();
   const button = typeof document !== 'undefined' && document.querySelector ? document.querySelector(`[data-hd-capstone-move="${delta < 0 ? 'up' : 'down'}:${number}"]`) : null;
@@ -12607,7 +12611,7 @@ function hdCapstoneConfirm() {
   const prove = hdState.prove;
   if (!hdCapstone() || hdProveLocked() || !prove || prove.ranked) return;
   prove.ranked = true; prove.rankedAt = new Date().toISOString();
-  hdProveEvent('order_confirmed', { value:prove.order.map(id => (hdTicketById(id) || {}).number || id).join(',') });
+  hdProveEvent('order_confirmed', { value:prove.order.map(id => (hdTicketById(id) || {}).number || id).join(','), ticket:'' });
   hdSave();
   render();
 }
@@ -12636,7 +12640,7 @@ function hdCapstoneKbSource(number) {
   if (!hdCapstone() || hdProveLocked() || !prove) return;
   const ticket = hdProveQueueByNumber(String(number || ''));
   prove.kb.source = ticket ? ticket.number : '';
-  hdProveEvent('kb_source', { source:prove.kb.source });
+  hdProveEvent('kb_source', { source:prove.kb.source, ticket:'' });
   hdSave();
   hdProveSyncSubmit();
 }
@@ -12671,7 +12675,7 @@ function hdCapstoneMissing() {
   hdState.tickets.filter(ticket => prove.order.includes(ticket.id)).sort(hdProveQueueByCreated).forEach(ticket => {
     const work = hdProveWork(ticket); const spec = HD_PROVE.shift.tickets.find(item => item.id === ticket.id) || {};
     const parts = (spec.matrix === true
-      ? [['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''], ['class', work.fields.ticketClass], ['category', work.fields.category], ['impact', work.fields.impact], ['urgency', work.fields.urgency], ['assignment group', work.fields.group]]
+      ? [['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''], ['class', work.fields.ticketClass], ['category', work.fields.category], ['impact', work.fields.impact], ['urgency', work.fields.urgency], ['assignment group', work.fields.group], ...(Array.isArray(spec.ciOptions) ? [['configuration item', work.fields.ci]] : [])]
       : [['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''], ['category', work.fields.category], ['type', work.fields.type], ['priority', work.fields.priority]])
       .concat([['diagnosis', work.diagnosis], ['decision', work.decision], ['work note', work.resolutionNote], ['reply to the user', work.userReply], ['close the ticket', hdProveClosed(ticket) ? 'yes' : '']])
       .filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
@@ -12920,11 +12924,13 @@ function hdProveMatrixValue(field, value) {
   const text = String(value || '');
   const offered = {
     ticketClass:HD_PROVE_CLASSES, category:(spec && spec.categoryOptions) || [], impact:['1', '2', '3'], urgency:['1', '2', '3'], group:HD_ASSIGNMENT_GROUPS,
+    ci:(spec && Array.isArray(spec.ciOptions) ? spec.ciOptions : []),
   }[field] || [];
   return offered.includes(text) ? text : '';
 }
 function hdProveSetMatrixField(field, value) {
-  if (!HD_PROVE_MATRIX_FIELDS.includes(field)) return;
+  // The configuration item is a capstone ticket's own field (its spec's ciOptions).
+  if (!HD_PROVE_MATRIX_FIELDS.includes(field) && !(field === 'ci' && hdCapstone() && Array.isArray((hdProveSpec() || {}).ciOptions))) return;
   const fields = hdProveWork().fields;
   fields[field] = hdProveMatrixValue(field, value);
   fields.priority = hdMatrixPriority(fields.impact, fields.urgency) || '';
@@ -13622,7 +13628,7 @@ function hdProveFieldsCard(ticket, prove, locked) {
       ${select('ticketClass', 'Class', hdProveListOrder(HD_PROVE_CLASSES, 0x27d4eb2f))}${select('category', 'Category', hdProveListOrder(ticket.categoryOptions || [], 0x165667b1))}
       ${select('impact', 'Impact', levels, HD_IMPACT_LABELS)}${select('urgency', 'Urgency', levels, HD_IMPACT_LABELS)}
       <div class="hd-priority-preset"><span>Priority</span> <span id="hd-prove-priority">${hdProvePriorityHtml(prove.fields.priority)}</span><p class="muted" style="margin:4px 0 0">Calculated from Impact × Urgency. You don't type it.</p></div>
-      ${select('group', 'Assignment group', hdProveListOrder(HD_ASSIGNMENT_GROUPS, 0x1b873593))}
+      ${select('group', 'Assignment group', hdProveListOrder(HD_ASSIGNMENT_GROUPS, 0x1b873593))}${Array.isArray(ticket.ciOptions) ? select('ci', 'Configuration item', hdProveListOrder(ticket.ciOptions, 0x2b1d0c35)) : ''}
     </div></div>`;
   }
   const preset = hdProvePreset();
