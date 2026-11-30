@@ -435,10 +435,10 @@ const PROGRAMS = [
         skills: ['Documentation', 'Knowledge Base', 'Escalation', 'Customer Communication'] },
       'its-12': { number: 12, week: 6, title: 'IT Support Capstone', hours: '4 Hours', durationMinutes: 240, creditMinutes: 240, lessons: 1, labs: 1, isCapstone: true,
         status: 'authored',
-        summary: 'A realistic multi-category L1 ticket queue worked end to end: prioritize, resolve or escalate, document, and write a knowledge-base article — everything from the previous eleven modules, integrated.',
+        summary: 'One full support shift worked end to end: rank a queue of tickets, resolve or escalate each, handle new tickets that arrive, then write a knowledge-base article and an after-action review. Everything from the previous eleven modules, integrated.',
         curriculumItems: [
           itsItem({ key: 'its-12-lesson-01', title: 'Your Capstone: What to Expect', durationMinutes: 30, parentAllocations: [allocation('ITHD-101.9', 30)],
-            objective: 'Describe what the integrated capstone scenario requires and how it will be evaluated across triage, technical accuracy, communication, escalation, security judgment, and documentation.' }),
+            objective: 'Connect the hardware, display, network and printer symptoms from Modules 4 to 10 into one first-action method, and describe how the capstone shift works and how it is scored.' }),
         ],
         skills: ['Full Ticket Lifecycle', 'Prioritization', 'Resolve/Escalate Judgment', 'Knowledge Base Documentation'] },
     },
@@ -2520,8 +2520,8 @@ const LABS = [
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Triage', 'Customer Communication', 'Documentation'], portalEntry: '#/program/it-support/module/3' }),
   itsLab({ key: 'lab-its-12-capstone', module: 'its-12', title: 'IT Support Capstone', difficulty: 'Advanced', minutes: 210, isCapstone: true,
-    parentAllocations: [allocation('ITHD-101.9', 210)], objective: 'Prioritize and resolve or escalate a realistic multi-category L1 ticket queue, then produce a KB article and after-action review.',
-    description: 'A six-ticket integrated scenario spanning identity, endpoint, network, peripheral, server, and security issues, scored across triage, technical accuracy, communication, escalation judgment, security judgment, documentation, and reflection.',
+    parentAllocations: [allocation('ITHD-101.9', 210)], objective: 'Rank a queue of seven tickets, work each one on a support shift, link new tickets to the right parent, then write a KB article and an after-action review.',
+    description: 'One independent support shift in the IT Service Desk simulator, with no coach, hints or feedback before you submit: seven tickets covering the work of the Help Desk, a KB article and an after-action review. Your instructor reviews it.',
     skills: ['Full Ticket Lifecycle', 'Prioritization', 'Resolve/Escalate Judgment', 'Knowledge Base Documentation'], portalEntry: '#/program/it-support/module/12' }),
 
   /* AI & Machine Learning lab catalogue, from docs/other-tracks/AI_ML_ENGINEERING_CURRICULUM.md

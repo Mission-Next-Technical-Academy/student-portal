@@ -81,7 +81,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   },
   ]),
   {
-    name: 'Help Desk capstone perfect saved responses',
+    // An attempt saved by the earlier capstone page: the sheet shows everything
+    // the student wrote and an "older capstone format" line, and checks nothing
+    // (the page no longer holds those tickets).
+    name: 'Help Desk capstone older-format saved responses',
     row: {
       id: 'hdesk-capstone-real-work', lab_key: 'lab-its-12-capstone', track_code: 'HDESK',
       student_id: 'synthetic-hdesk', score: 100, pass_threshold: 70,
@@ -94,8 +97,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     },
     expect: {
       verdict: 'pass',
-      sections: { 'capstone-sec-2114': 'pass', 'capstone-hd-2110': 'pass', 'knowledge-article': 'pass', 'after-action': 'pass' },
-      html: ['SEC-2114', 'Report to security team', 'Symptom: the user cannot print', 'The queue check found the cause quickly'],
+      html: ['Older capstone format', 'SEC-2114', 'Report to security team', 'Symptom: the user cannot print', 'The queue check found the cause quickly'],
     },
   },
   {

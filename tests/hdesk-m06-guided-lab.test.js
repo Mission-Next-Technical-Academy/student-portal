@@ -511,7 +511,7 @@ async function testPortalKeepsTheWork(work) {
   const sheetCtx = { console: { log() {}, info() {}, warn() {}, error: console.error } };
   vm.createContext(sheetCtx);
   sheetCtx.registerModuleLab = () => {};
-  for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', 'it-support-module-12.js', 'admin-sheets/hdesk.js']) {
+  for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', 'admin-sheets/hdesk.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'portal', file), 'utf8'), sheetCtx, { filename: file });
   }
   const Sheet = vm.runInContext('AdminSubmissionSheet', sheetCtx);
