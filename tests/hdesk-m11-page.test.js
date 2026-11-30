@@ -761,19 +761,19 @@ async function testGuidedLabSave() {
   await page().onMessage(coachMessage(replyCatcher().source, labWork()));
   assert.equal(inserts().length, 1, 'finishing again sends nothing new');
 
-  // The real coach sends nine tickets; itsCleanCoachWork keeps the first eight,
-  // and the three Lab 11.1 tickets come first, so it still completes.
+  // The real coach sends nine tickets, in the simulator's own order (seen on
+  // hosted staging: the Part A ticket came last). itsCleanCoachWork keeps up to
+  // 12, so all nine are kept in whatever order they arrive and it completes.
   user = hdUser();
   fresh(user);
   page().view(user, HD);
-  const nine = labWork([handed('SEC-2135'), handed('SEC-2226'), ticket('HD-2232'),
-    ...['HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'].map((id) => ticket(id, 'Resolved'))]);
+  const nine = labWork(['HD-2236', 'HD-2234', 'HD-2238', 'HD-2232', 'HD-2237', 'HD-2235', 'SEC-2226', 'HD-2233', 'SEC-2135'].map((id) => (id.startsWith('SEC') ? handed(id) : ticket(id, id === 'HD-2238' ? 'New' : 'Resolved'))));
   assert.equal(nine.tickets.length, 9);
   catcher = replyCatcher();
   await page().onMessage(coachMessage(catcher.source, nine));
-  assert.equal(inserts(GUIDED).length, 1, 'nine tickets still complete');
+  assert.equal(inserts(GUIDED).length, 1, 'nine tickets complete, whatever order they arrive in');
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
-  assert.deepEqual(copy(inserts(GUIDED)[0].payload).result.work.tickets.map((t) => t.id), ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237'], 'the first eight are kept');
+  assert.deepEqual(copy(inserts(GUIDED)[0].payload).result.work.tickets.map((t) => t.id), ['HD-2236', 'HD-2234', 'HD-2238', 'HD-2232', 'HD-2237', 'HD-2235', 'SEC-2226', 'HD-2233', 'SEC-2135'], 'all nine are kept');
 
   // The save fails: not received, nothing shows submitted.
   user = hdUser();
