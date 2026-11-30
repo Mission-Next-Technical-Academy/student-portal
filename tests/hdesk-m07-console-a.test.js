@@ -168,7 +168,7 @@ function testOldTicketsTurnNothingOn() {
   // and tests/hdesk-m09-practice-tickets.test.js. Module 10's sets (its-08,
   // its-08-guided) reuse the servers: tests/hdesk-m10-guided-lab.test.js and
   // tests/hdesk-m10-practice-tickets.test.js.
-  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-06', 'its-06-guided', 'its-06-extension', 'its-04', 'its-04-guided', 'its-08', 'its-08-guided'];
+  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-06', 'its-06-guided', 'its-06-extension', 'its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
   for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !MODULE_7_SETS.includes(k))) {
     const set = sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets` });
     assertFixed(set, key);
