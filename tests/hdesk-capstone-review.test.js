@@ -153,6 +153,45 @@ function testCapstoneReviewPanelShowsEverything() {
   assert.equal((html.match(/data-its-capstone-ticket=/g) || []).length, 7, 'every ticket has its own section');
 }
 
+// The simulator's Submit, through the page's own handler: the attempt is saved
+// with no score and the v3 rubric version, the portfolio artifact is written
+// after it with the student's words and no score, and a refused package saves
+// nothing (no attempt and no artifact).
+async function testSubmitSavesAttemptThenArtifact() {
+  const user = hdUser();
+  ctx.currentUser = async () => user;
+  ctx.supabaseCalls.length = 0;
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  const replies = [];
+  const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
+  const student = LabRuntime.anonymousStudentId(user);
+  const event = (work) => ({ origin: new URL(run('SIM_ORIGIN')).origin, source, data: { type: 'mnt-prove-submit', id: 'its-12', nonce: 'capstone-nonce-01', student, work } });
+  const handler = run(`MODULE_LABS['it-support/12'].onMessage`);
+  await handler(event(capstonePackage({ order: ['XT-9999'] })));
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert').length, 0, 'a refused package saves no attempt');
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'portfolio_artifacts').length, 0, 'and no artifact');
+  assert.equal(replies[replies.length - 1].reason, 'invalid');
+  await handler(event(capstonePackage()));
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  const attempt = ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
+  assert.equal(attempt.length, 1, 'one attempt is saved');
+  assert.equal(attempt[0].payload.lab_key, LAB);
+  assert.equal(attempt[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.ok(attempt[0].payload.score == null, 'no score is sent with the attempt');
+  assert.equal(attempt[0].payload.result.shape, 'capstone');
+  assert.ok(!('score' in attempt[0].payload.result), 'and none inside the package');
+  assert.equal(replies[replies.length - 1].saved, true);
+  const artifact = ctx.supabaseCalls.filter((c) => c.table === 'portfolio_artifacts' && c.op === 'insert');
+  assert.equal(artifact.length, 1, 'one portfolio artifact is written after the attempt');
+  assert.equal(artifact[0].payload.lab_key, LAB);
+  assert.equal(artifact[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.doesNotMatch(JSON.stringify(artifact[0].payload.content), /score|recommend|critical/i);
+  assert.equal(artifact[0].payload.content.afterAction.practise, 'Test practise');
+  const order = ctx.supabaseCalls.map((c) => `${c.table}:${c.op}`);
+  assert.ok(order.indexOf('lab_attempts:insert') < order.indexOf('portfolio_artifacts:insert'), 'the attempt comes first');
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'capstone_submissions').length, 0, 'the browser never writes the capstone record');
+}
+
 function testMessageHandler() {
   const handler = run(`MODULE_LABS['it-support/12'].onMessage`);
   assert.equal(typeof handler, 'function', 'the page receives the simulator\'s Prove It messages');
@@ -219,6 +258,7 @@ function testSheetWithoutOldTicketsStillOpens() {
     testCardLaunchesTheShift,
     testCapstonePackageIsCleanedAndKept,
     testCapstoneReviewPanelShowsEverything,
+    testSubmitSavesAttemptThenArtifact,
     testMessageHandler,
     testStatusLines,
     testFinalizedLinksToMarkedLab,
