@@ -95,7 +95,7 @@ const PIN_SCREENS = ['print-queue', 'printer-properties', 'device-manager', 'cam
   'settings-apps', 'software-catalog', 'reliability', 'settings-recovery', 'default-apps', 'company-portal', 'windows-security', 'browser-extensions', 'onedrive',
   'credential-manager', 'settings-about', 'vpn-client'];
 // Module 10's own sets and shift, added by later parts, turn these on.
-const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
+const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
