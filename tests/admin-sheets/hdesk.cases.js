@@ -394,7 +394,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       savedTicket('HD-2237', { worked: true, priority: 'P1' }),
     ]),
     expect: {
-      html: ['Module 11 · Report it, lock it, run the major incident', 'data-sheet-section="lab-work-sec-2135"', 'data-sheet-section="lab-work-sec-2226"', 'data-sheet-section="lab-work-hd-2232"', 'data-sheet-section="lab-work-hd-2237"'],
+      html: ['Module 11 · Report it, lock it, run the major incident', 'data-sheet-section="lab-work-sec-2135"', 'data-sheet-section="lab-work-sec-2226"', 'data-sheet-section="lab-work-hd-2232"', 'data-sheet-section="lab-work-hd-2233"', 'data-sheet-section="lab-work-hd-2234"', 'data-sheet-section="lab-work-hd-2235"', 'data-sheet-section="lab-work-hd-2236"', 'data-sheet-section="lab-work-hd-2237"'],
       notHtml: ['data-sheet-section="scenario-sec-2114"'],
     },
   },
