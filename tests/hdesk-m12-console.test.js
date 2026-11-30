@@ -127,6 +127,7 @@ const SHIFT = {
   title: 'TEST capstone', labKey: 'lab-test-capstone', rubricVersion: 'test-v1', capstone: true, queue: undefined,
   now: at('09:05'), selectedComputer: 'NS-LT-0131', machineTools: true, advance: { minutes: 30, max: 3 },
   printerOverrides: { 'NS-FIN-PRN01': { status: 'Paused', queue: 2 } },
+  monitoring: { devices: [{ id: 'TEST-AP', status: 'Up', since: 'Mon 08:00', note: 'TEST note', then: [{ at: at('09:30'), status: 'Down', note: 'TEST later' }] }] },
   serverQueues: { 'NS-FIN-PRN01': [{ id: 'j1', document: 'TEST doc 1', owner: 'TEST Owner', pages: 1, submitted: 'Mon 05:00' }, { id: 'j2', document: 'TEST doc 2', owner: 'TEST Owner', pages: 2, submitted: 'Mon 05:01' }] },
   vendors: [{ id: 'v1', name: 'TEST Vendor Co.', status: 'Active', terms: 'Net 30', nextPayment: { when: 'Mon 14:00', amount: '$1.00' },
     bankHistory: [{ when: 'Mon 07:00', by: 'tester', from: 'TEST bank ••1111', to: 'TEST bank ••2222' }] }],
@@ -413,17 +414,31 @@ function testServerQueueResumeAndCancel() {
 function testVendorScreenIsReadOnly() {
   const t = cap(); confirm(t);
   assert.match(t.open('HD-9801'), /data-hd-capstone-systems/);
-  assert.match(t.view('helpdesk/northledger'), /data-hd-vendor="v1"/);
+  assert.match(t.view('helpdesk/vendors'), /data-hd-vendor="v1"/);
   t.run("hdVendorOpen('v1')");
-  const page = t.view('helpdesk/northledger');
+  const page = t.view('helpdesk/vendors');
   assert.match(page, /TEST bank ••1111/); assert.match(page, /TEST bank ••2222/); assert.match(page, /\$1\.00/);
   assert.doesNotMatch(page, /<input|<textarea|<select|Edit|Save/, 'nothing can be changed');
-  assert.deepEqual(json(t, 'hdState.prove.opened'), ['HD-9801|northledger:v1']);
-  assert.equal(events(t, 'evidence_opened')[0].source, 'northledger:v1');
+  assert.deepEqual(json(t, 'hdState.prove.opened'), ['HD-9801|vendors:v1']);
+  assert.equal(events(t, 'evidence_opened')[0].source, 'vendors:v1');
   // No vendors in the shift: the screen and the link are not there.
   const p = sim({ url: proveUrl('test-plain') });
-  assert.match(p.view('helpdesk/northledger'), /Not available in this shift/);
-  assert.doesNotMatch(p.open('HD-9811'), /data-hd-capstone-systems|NorthLedger/);
+  assert.match(p.view('helpdesk/vendors'), /Not available in this shift/);
+  assert.doesNotMatch(p.open('HD-9811'), /data-hd-capstone-systems|Vendors/);
+}
+
+function testMonitoringScreen() {
+  const t = cap(); confirm(t);
+  assert.match(t.open('HD-9801'), /data-hd-capstone-systems[^]*Monitoring/);
+  let page = t.view('helpdesk/monitoring');
+  assert.match(page, /data-hd-monitor-device="TEST-AP"/); assert.match(page, /TEST note/); assert.doesNotMatch(page, /TEST later/);
+  assert.doesNotMatch(page, /<input|<textarea|<select/, 'read-only');
+  t.run('hdCapstoneAdvance()'); // 09:35: the later reading shows
+  page = t.view('helpdesk/monitoring');
+  assert.match(page, /TEST later/);
+  const p = sim({ url: proveUrl('test-plain') });
+  assert.match(p.view('helpdesk/monitoring'), /Not available in this shift/);
+  assert.doesNotMatch(p.open('HD-9811'), /data-hd-capstone-systems/);
 }
 
 function testOffByDefault() {
@@ -449,9 +464,63 @@ function testOffByDefault() {
   assert.equal(queue.run('hdProveQueue()'), true);
 }
 
+/* ---------- The Module 12 shift in ui/helpdesk-data.js ----------
+ * Structure only: the ten records, their numbers and clock, and that nothing of
+ * the shift is in any other shift, ticket or list. No expected value is checked
+ * (and none is in the data). */
+const ITS12_TICKETS = ['SR-2144', 'HD-2146', 'HD-2148', 'HD-2145', 'HD-2149', 'SEC-2143', 'HD-2147', 'HD-2252', 'HD-2253', 'HD-2254'];
+function testModuleTwelveShiftOpens() {
+  const data = sim({ url: proveUrl('its-12', 'student-m12c'), withTest: false });
+  data.run("hdProveServer.status = 'not_submitted'");
+  assert.equal(data.run('hdCapstone()'), true);
+  const shift = json(data, "HD_PROVE_SHIFTS['its-12']");
+  assert.equal(shift.labKey, 'lab-its-12-capstone'); assert.equal(shift.rubricVersion, 'it-support-capstone-v3');
+  assert.equal(shift.now, '2026-09-21T09:05:00Z');
+  assert.deepEqual(shift.tickets.map((t) => t.id).sort(), ITS12_TICKETS.slice().sort());
+  assert.deepEqual(shift.tickets.filter((t) => t.arrives).map((t) => [t.id, t.number, t.arrives.atShiftTime]), [['HD-2252', 'INC0010572', '09:12'], ['HD-2253', 'INC0010573', '09:14'], ['HD-2254', 'INC0010574', '09:17']]);
+  assert.deepEqual(json(data, 'hdState.tickets.map((t) => t.id)').sort(), ['HD-2145', 'HD-2146', 'HD-2147', 'HD-2148', 'HD-2149', 'SEC-2143', 'SR-2144']);
+  assert.equal(shift.tickets.find((t) => t.id === 'SR-2144').number, 'RITM0010165');
+  // No coach, and no ticket data carries an answer marker or a score.
+  const flat = JSON.stringify(shift);
+  assert.doesNotMatch(flat, /"(expected|correct|critical|deduct\w*|points?|rubric|answerKey|isRight|weight\w*)"/i);
+  shift.tickets.forEach((ticket) => {
+    assert.equal(ticket.matrix, true, ticket.id);
+    assert.ok(ticket.diagnosisOptions.length >= 4 && ticket.pathPool.length >= 7, ticket.id);
+    ticket.pathPool.forEach((step) => assert.deepEqual(Object.keys(step).sort(), ['id', 'text']));
+    assert.equal(new Set(ticket.pathPool.map((s) => s.id)).size, ticket.pathPool.length);
+  });
+  // The shift opens, ranks, opens each ticket and builds a package without an error.
+  confirm(data);
+  data.run('hdState.prove.startedAt = new Date(' + (FIXED - 30 * 60000) + ').toISOString(); hdCapstoneArrive(true)');
+  assert.equal(data.run('hdState.tickets.length'), 10);
+  ITS12_TICKETS.forEach((id) => assert.match(data.open(id), /Your diagnosis/, id));
+  ['helpdesk/tickets', 'helpdesk/printers', 'helpdesk/windows', 'helpdesk/vendors', 'helpdesk/monitoring', 'helpdesk/change-log', 'helpdesk/server-services'].forEach((route) => assert.ok(data.view(route).length > 100, route));
+  assert.deepEqual(json(data, 'hdProvePackage().order'), json(data, 'hdState.prove.order'));
+  assert.ok(JSON.stringify(json(data, 'hdProvePackage()')).length < 90 * 1024, 'an empty package fits the course page limit');
+  // The printers: this shift's override puts the payroll printer's queue back to two jobs; the shared fixture is Ready.
+  assert.equal(json(data, "hdPrinter('NS-PAY-SECURE')").queue, 2);
+  assert.equal(json(sim({ withTest: false }), "hdPrinter('NS-PAY-SECURE')").queue, 0);
+}
+function testNothingLeaksIntoOtherShifts() {
+  const source = read('helpdesk-data.js');
+  const inside = [];
+  const blocks = [/\/\/ BEGIN Module 12 Prove It fixtures[^]*?\/\/ END Module 12 Prove It fixtures\./, /\/\/ BEGIN Module 12 Prove It shift[^]*?\/\/ END Module 12 Prove It shift\./];
+  let outside = source;
+  blocks.forEach((pattern) => { const m = pattern.exec(outside); assert.ok(m, `${pattern} block is marked`); inside.push(m[0]); outside = outside.replace(m[0], ''); });
+  // Names that belong to this shift's fixtures appear nowhere else: not in a practice ticket, set, coach list or other shift.
+  ['NS-APP02', 'NS-AP-CONFB', 'NS-LT-0462', 'Harbor Packaging', 'harborpackagng', 'CHG-7804', 'SR-8931', 'HR-8895', 'HR-8896', 'svc-northsched', 'RITM0010165', 'INC0010566', 'INC0010574', 'u-1109', 'u-1110', 'u-1111', 'HD-2252', 'HD-2254'].forEach((name) => {
+    assert.ok(!outside.includes(name), `${name} is only in the Module 12 blocks`);
+    assert.ok(inside.some((text) => text.includes(name)) || ['HR-8895', 'HR-8896'].includes(name), `${name} is in the Module 12 blocks`);
+  });
+  const helpers = ['ui/helpdesk-coaches.js'].map((name) => read(path.basename(name)));
+  helpers.forEach((text) => assert.doesNotMatch(text, /NS-APP02|Harbor Packaging|its-12/));
+  // The retired old capstone tickets stay out of the simulator shift.
+  assert.doesNotMatch(JSON.stringify(json(sim({ withTest: false }), "HD_PROVE_SHIFTS['its-12']")), /SEC-2114|HD-2110|HD-2104|SR-2107|HD-2109|HD-2106/);
+}
+
 const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testTimedArrivalsAreLinkedNotRanked,
   testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testExcelOffWithoutOfficeState,
-  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testOffByDefault];
+  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testModuleTwelveShiftOpens, testNothingLeaksIntoOtherShifts, testOffByDefault];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }

@@ -12851,7 +12851,7 @@ VIEWS['helpdesk/office-excel'] = () => {
 };
 window.hdOfficeOpenFile=hdOfficeOpenFile; window.hdOfficeSafeMode=hdOfficeSafeMode; window.hdOfficeAddin=hdOfficeAddin;
 
-/* ---------- NorthLedger › Vendors (Module 12) ----------
+/* ---------- Vendors screen (Module 12; the shift names the system) ----------
  * A read-only evidence screen: a shift with `vendors: [{ id, name, ... history }]`
  * lists its vendors and shows one record's bank-detail history. Nothing can be
  * edited here. Off in every shift that has no `vendors`. */
@@ -12859,28 +12859,41 @@ function hdVendors() { return HD_PROVE && Array.isArray(HD_PROVE.shift.vendors) 
 function hdVendorOpen(id) {
   const vendor = hdVendors().find(item => item.id === id); if (!vendor) return;
   hdState.vendorOpen = vendor.id;
-  hdProveOpened(`northledger:${vendor.id}`, `NorthLedger › Vendors › ${vendor.name}`);
+  hdProveOpened(`vendors:${vendor.id}`, `${hdVendorSystem()} › Vendors › ${vendor.name}`);
   hdSave(); render();
 }
 function hdVendorBack() { delete hdState.vendorOpen; hdSave(); render(); }
-VIEWS['helpdesk/northledger'] = () => {
+function hdVendorSystem() { return String((HD_PROVE && HD_PROVE.shift.vendorSystem) || 'Accounts payable'); }
+VIEWS['helpdesk/vendors'] = () => {
   const vendors = hdVendors();
-  if (!vendors.length) return `${hdPageHeader('NorthLedger', 'Not available in this shift.')}`;
+  if (!vendors.length) return `${hdPageHeader('Vendors', 'Not available in this shift.')}`;
   const vendor = vendors.find(item => item.id === hdState.vendorOpen);
   if (!vendor) {
-    return `${hdPageHeader('NorthLedger › Vendors', 'Accounts payable vendor records (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card"><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Status</th><th>Terms</th><th></th></tr></thead><tbody>${vendors.map(item => `<tr data-hd-vendor="${hdEsc(item.id)}"><td><strong>${hdEsc(item.name)}</strong></td><td>${hdEsc(item.status || 'Active')}</td><td>${hdEsc(item.terms || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVendorOpen('${hdJsArg(item.id)}')">Open record</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    return `${hdPageHeader(`${hdVendorSystem()} › Vendors`, 'Accounts payable vendor records (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card"><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Status</th><th>Terms</th><th></th></tr></thead><tbody>${vendors.map(item => `<tr data-hd-vendor="${hdEsc(item.id)}"><td><strong>${hdEsc(item.name)}</strong></td><td>${hdEsc(item.status || 'Active')}</td><td>${hdEsc(item.terms || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVendorOpen('${hdJsArg(item.id)}')">Open record</button></td></tr>`).join('')}</tbody></table></div></div>`;
   }
   const history = (Array.isArray(vendor.bankHistory) ? vendor.bankHistory : []).map(row => `<tr data-hd-bank-row><td>${hdEsc(row.when || '')}</td><td>${hdEsc(row.by || '')}</td><td>${hdEsc(row.from || '—')}</td><td>${hdEsc(row.to || '')}</td></tr>`).join('');
   const next = vendor.nextPayment && typeof vendor.nextPayment === 'object' ? vendor.nextPayment : null;
-  return `${hdPageHeader(`Vendor · ${vendor.name}`, 'NorthLedger › Vendors (read-only)', `<button class="btn btn-secondary" onclick="hdVendorBack()">← Vendors</button>`)}
+  return `${hdPageHeader(`Vendor · ${vendor.name}`, `${hdVendorSystem()} › Vendors (read-only)`, `<button class="btn btn-secondary" onclick="hdVendorBack()">← Vendors</button>`)}
     <div class="card" data-hd-vendor-record="${hdEsc(vendor.id)}"><div class="card-body"><div class="hd-field-grid"><div><span>Vendor</span><strong>${hdEsc(vendor.name)}</strong></div><div><span>Status</span><strong>${hdEsc(vendor.status || 'Active')}</strong></div><div><span>Terms</span><strong>${hdEsc(vendor.terms || '')}</strong></div>${next ? `<div><span>Next payment</span><strong>${hdEsc(next.when || '')} · ${hdEsc(next.amount || '')}</strong></div>` : ''}</div></div></div>
     <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Bank details history</strong><span class="muted">Read-only</span></div><div class="table-wrap"><table><thead><tr><th>Changed</th><th>By</th><th>From</th><th>To</th></tr></thead><tbody>${history || '<tr><td colspan="4" class="muted">No changes recorded.</td></tr>'}</tbody></table></div></div>`;
 };
 window.hdVendorOpen=hdVendorOpen; window.hdVendorBack=hdVendorBack;
+// Monitoring (read-only), shift-wide: `monitoring: { devices, alerts? }` on the
+// shift (the same shape a major incident's panel reads). Off with no key.
+function hdMonitoringShift() { return hdCapstone() && HD_PROVE.shift.monitoring && typeof HD_PROVE.shift.monitoring === 'object' ? HD_PROVE.shift.monitoring : null; }
+VIEWS['helpdesk/monitoring'] = () => {
+  const mon = hdMonitoringShift();
+  if (!mon) return `${hdPageHeader('Monitoring', 'Not available in this shift.')}`;
+  const now = hdShiftNow().getTime();
+  const devices = (Array.isArray(mon.devices) ? mon.devices : []).map(device => ({ name:device.name || device.id, ...hdMajorReading(null, device) }));
+  const alerts = (Array.isArray(mon.alerts) ? mon.alerts : []).filter(alert => !alert.from || Date.parse(alert.from) <= now);
+  return `${hdPageHeader('Monitoring', 'Devices and alerts (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card" data-hd-monitoring="open"><div class="card-body"><table class="table"><thead><tr><th>Device</th><th>Status</th><th>Since</th><th>Note</th></tr></thead><tbody>${devices.map(device => `<tr data-hd-monitor-device="${hdEsc(device.name)}"><td>${hdEsc(device.name)}</td><td>${hdEsc(device.status || '')}</td><td>${hdEsc(device.since || '')}</td><td>${hdEsc(device.note || '')}</td></tr>`).join('')}</tbody></table>${alerts.map(alert => `<p data-hd-monitor-alert><strong>${hdEsc(alert.source || 'Alert')} alert</strong> · ${hdEsc(alert.time || '')} · ${hdEsc(alert.text || '')}</p>`).join('')}</div></div>`;
+};
 // A capstone ticket's links to the shift's systems (only the ones it has).
 function hdCapstoneSystemsCard() {
-  if (!hdVendors().length) return '';
-  return '<div class="card" data-hd-capstone-systems><div class="card-header"><strong>Systems</strong></div><div class="card-body"><button type="button" class="btn btn-secondary btn-sm" onclick="navigate(\'#/helpdesk/northledger\')">NorthLedger › Vendors</button></div></div>';
+  const links = [hdMonitoringShift() ? ['monitoring', 'Monitoring'] : null, hdVendors().length ? ['vendors', `${hdVendorSystem()} › Vendors`] : null].filter(Boolean);
+  if (!links.length) return '';
+  return `<div class="card" data-hd-capstone-systems><div class="card-header"><strong>Systems</strong></div><div class="card-body" style="display:flex;flex-wrap:wrap;gap:6px">${links.map(([route, label]) => `<button type="button" class="btn btn-secondary btn-sm" onclick="navigate('#/helpdesk/${route}')">${label}</button>`).join('')}</div></div>`;
 }
 
 /* ---------- Prove It ticket ----------
@@ -13711,6 +13724,7 @@ if (HD_PROVE) {
   // a change log records these screens (elsewhere they show nothing).
   if (HD_PROVE.shift.servers) Object.assign(HD_PROVE_EVIDENCE_ROUTES, { 'helpdesk/server-services':'Services', 'helpdesk/server-events':'Server event logs' });
   if (Array.isArray(HD_PROVE.shift.changes) && HD_PROVE.shift.changes.length) HD_PROVE_EVIDENCE_ROUTES['helpdesk/change-log'] = 'Change log';
+  if (hdMonitoringShift()) HD_PROVE_EVIDENCE_ROUTES['helpdesk/monitoring'] = 'Monitoring';
   Object.entries(HD_PROVE_EVIDENCE_ROUTES).forEach(([route, label]) => {
     const view = VIEWS[route];
     if (typeof view === 'function') VIEWS[route] = (...args) => { hdProveOpened(`screen:${route}`, label); return view(...args); };

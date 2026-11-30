@@ -185,7 +185,7 @@ function testOldTicketsTurnNothingOn() {
   // (tests/hdesk-m09-prove.test.js), and Module 10's, whose server state lets
   // its PC ping and look up the domain controller
   // (tests/hdesk-m10-prove.test.js).
-  for (const key of Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !['its-05', 'its-04', 'its-08'].includes(k))) {
+  for (const key of Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !['its-05', 'its-04', 'its-08', 'its-12'].includes(k))) {
     const prove = sim({ url: `https://academy.test/sim/?prove=${key}&student=student-m07#/helpdesk/tickets` });
     assertFixed(prove, `prove ${key}`);
     // A screen that shows nothing is never recorded as evidence.

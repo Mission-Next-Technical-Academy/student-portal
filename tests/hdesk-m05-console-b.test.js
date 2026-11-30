@@ -183,7 +183,8 @@ function testOldTicketsTurnNothingOn() {
   // Module 10's sets (its-08, its-08-guided) reuse the Event Viewer and the
   // Active Directory Computers pane (tests/hdesk-m10-guided-lab.test.js,
   // tests/hdesk-m10-practice-tickets.test.js).
-  const module5 = (k) => /^its-0[3456789](-|$)/.test(k);
+  // Module 12's Prove shift (its-12) reuses these screens too (tests/hdesk-m12-console.test.js).
+  const module5 = (k) => /^its-(0[3456789]|12)(-|$)/.test(k);
   for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !module5(k))) {
     const set = sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets` });
     assert.doesNotMatch(set.view('helpdesk/event-viewer'), NEW_MARKERS, `${key} event viewer`);

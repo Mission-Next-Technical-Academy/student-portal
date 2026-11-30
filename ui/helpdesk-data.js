@@ -4440,6 +4440,55 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
 ];
 
+// BEGIN Module 12 Prove It fixtures (only HD_PROVE_SHIFTS['its-12'] reads these;
+// no practice ticket, set or coach names anything in this block).
+// The people the capstone shift adds to the directory. Jonah Pryce and Victor
+// Hale are the records Modules 9 and 10 already hold, copied here unchanged.
+const HD_ITS12_USERS = [
+  { id:'u-1109', employeeId:'E-71109', phone:'ext. 4930', name:'Ava Robinson', username:'arobinson', email:'ava.robinson@northstar.example', department:'Finance', title:'Finance Manager', ou:'OU=Finance,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:17, groups:['GG-Finance-Users', 'GG-Finance-Contributors'], manager:'Dana Whitfield', mfa:'Registered' },
+  { id:'u-1110', employeeId:'E-71110', phone:'ext. 4931 · mobile 407-555-0148', name:'Owen Brooks', username:'obrooks', email:'owen.brooks@northstar.example', department:'Human Resources', title:'Benefits Coordinator', ou:'OU=Human Resources,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:26, groups:['GG-HR-Users', 'GG-HR-Contributors'], manager:'Dana Whitfield', mfa:'Registered' },
+  { id:'u-1111', employeeId:'E-71111', phone:'ext. 4932', name:'Grace Kimball', username:'gkimball', email:'grace.kimball@northstar.example', department:'Human Resources', title:'HR Assistant', ou:'OU=Human Resources,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:38, groups:['GG-HR-Users'], manager:'Owen Brooks', mfa:'Registered' },
+  { id:'u-1034', employeeId:'E-71034', phone:'ext. 4933', name:'Carla Rivas', username:'crivas', email:'carla.rivas@northstar.example', department:'Finance', title:'Accounts Payable Supervisor', ou:'OU=Finance,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:19, groups:['GG-Finance-Users', 'GG-Finance-Contributors'], manager:'Ava Robinson', mfa:'Registered' },
+  { ...HD_ITS04_USERS.find(user => user.id === 'u-1040') },
+  { ...HD_ITS08_USERS.find(user => user.id === 'u-1102') },
+  { id:'svc-northsched', employeeId:'', phone:'', name:'NorthSched service account', username:'svc-northsched', email:'', department:'Server & Identity', title:'Service account', ou:'OU=Service Accounts,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:6, groups:[], manager:'', mfa:'Not applicable' },
+];
+const HD_ITS12_COMPUTERS = [
+  { name:'NS-LT-0462', user:'Owen Brooks', os:'Windows 11 Enterprise 24H2', ip:'10.20.70.162', ou:'OU=Human Resources,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
+];
+const HD_ITS12_CHANGES = [
+  { number:'CHG-7804', when:'Today 03:00', what:'Monthly patching – application servers', who:'M. Osei', state:'Completed', ci:'NS-APP02', details:'Monthly Windows updates installed on the application servers out of hours. NS-APP02 restarted at 03:02. Completed with no errors reported.' },
+  { number:'CHG-7788', when:'5 days ago 20:30', what:'Refresh the NS-DHCP01 scope backup job', who:'M. Osei', state:'Completed', ci:'NS-DHCP01', details:'The nightly scope backup now runs at 02:00. A test restore worked.' },
+  { number:'CHG-7779', when:'8 days ago 19:45', what:'Add 4 GB of memory to NS-DC02', who:'M. Osei', state:'Completed', ci:'NS-DC02', details:'Memory added out of hours. No change to roles or services.' },
+];
+// The mail the Finance Manager received, as the inspector shows it: plain text,
+// nothing in it can be opened.
+const HD_ITS12_MAIL = {
+  open:['m-harbor-remit'],
+  messages:{ 'm-harbor-remit':{
+    from:{ name:'Harbor Packaging Accounts', address:'accounts@harborpackagng.example' }, replyTo:{ name:'Harbor Packaging Accounts', address:'harbor.ap.dept@freemail.example' }, returnPath:'accounts@harborpackagng.example',
+    to:['Ava Robinson <ava.robinson@northstar.example>'], date:'Today 07:41', subject:'Updated remittance details – effective immediately',
+    auth:{ spf:'pass', dkim:'pass', dmarc:'pass' }, authFrom:'harborpackagng.example',
+    body:'Hello Ava,\nOur banking arrangements have changed. Please use the account in the attached letter for all payments to Harbor Packaging from today.\nThank you for your prompt attention.\nHarbor Packaging Accounts',
+    attachments:[{ name:'New_Bank_Letter.pdf', type:'PDF' }],
+    links:[],
+  } },
+  trace:[{ message:'m-harbor-remit', sender:'accounts@harborpackagng.example', subject:'Updated remittance details – effective immediately', recipient:'Ava Robinson', delivered:'Today 07:41', status:'Delivered' }],
+  mailboxes:{ 'u-1109':{ address:'ava.robinson@northstar.example', rules:[], audit:[] } },
+  report:{ 'm-harbor-remit':{ by:'u-1109' } },
+};
+// An account's status fields; every capstone person has the same shape.
+function hdIts12Account(daysAgo, extra) {
+  return { locked:false, accountExpires:'Never', passwordExpired:false, passwordLastSet:`${daysAgo} days ago`, passwordAge:daysAgo, lastBadPassword:'None', sspr:'Registered', ...extra };
+}
+// "Message another team": the same teams on every ticket, each with the same
+// plain message; a team's scripted reply is given by id, any other says "Received."
+function hdIts12Teams(number, replies) {
+  return [['t1', 'Desktop Support (Tier 2)'], ['t2', 'Security Operations (SOC)'], ['t3', 'Server & Identity'], ['t4', 'Messaging & Collaboration'], ['t5', 'Network Operations'], ['t6', 'Finance (Carla Rivas)'], ['t7', 'Human Resources']]
+    .map(([id, to]) => ({ id, to, text:`Please review ${number}: the details are in its work notes.`, reply:(replies && replies[id]) || 'Received.' }));
+}
+// END Module 12 Prove It fixtures.
+
 /* Prove It shifts, by module key. A Prove shift opens with only its own
  * ticket(s) and fixtures, never added to a Practice shift (hdFreshState()
  * builds Practice from HD_TICKET_TEMPLATES only; bin/its-curriculum-check.js
@@ -5547,5 +5596,390 @@ const HD_PROVE_SHIFTS = {
       },
     },
     // END Module 11 Prove It shift.
+  },
+  // BEGIN Module 12 Prove It shift (tests/hdesk-m12-console.test.js reads the
+  // engine; no practice ticket, coach or set names what this block holds).
+  /* Module 12 (key its-12): one support shift on a fixed Monday 09:05 clock.
+   * Seven tickets are queued, ranked first, then worked; three more arrive
+   * during the shift. Each ticket is a one-ticket Prove spec (matrix fields, a
+   * key-finding note, its own diagnosis options and step pool). Worked in the
+   * console, the caller panel, "Message another team", the directory and
+   * account status, the Microsoft 365 admin center, the mail inspector,
+   * Monitoring, Server Manager (services, System log, change log), the print
+   * server queues, NorthLedger (read-only), Quick Assist, Excel, the Service
+   * Desk PowerShell and the knowledge base. Only what the student sees lives
+   * here: no expected values. */
+  'its-12': {
+    title: 'Prove It: Capstone shift',
+    labKey: 'lab-its-12-capstone',
+    rubricVersion: 'it-support-capstone-v3',
+    capstone: true,
+    now: '2026-09-21T09:05:00Z',
+    selectedComputer: 'NS-LT-0462',
+    machineTools: true,
+    ticketActions: true,
+    advance: { minutes: 30, max: 6 },
+    userDirectory: true,
+    users: HD_ITS12_USERS,
+    computers: HD_ITS12_COMPUTERS,
+    changes: HD_ITS12_CHANGES,
+    // Module 7's servers, plus the application server and the print server's log.
+    servers: (() => {
+      const servers = hdIts05BaselineServers();
+      servers['NS-APP02'] = { status:'Online', service:'NorthSched Scheduler stopped',
+        services:[
+          { name:'NorthSched', displayName:'NorthSched Scheduler', status:'Stopped', startup:'Automatic', logOnAs:'NORTHSTAR\\svc-northsched' },
+          { name:'W32Time', displayName:'Windows Time', status:'Running', startup:'Automatic', logOnAs:'NT AUTHORITY\\LocalService' },
+        ],
+        events:{ system:[
+          { level:'Error', time:'Today 03:04', source:'Service Control Manager', id:'7000', message:'The NorthSched Scheduler service failed to start due to the following error: The service did not start due to a logon failure.' },
+          { level:'Error', time:'Today 03:04', source:'Service Control Manager', id:'7038', message:'The NorthSched Scheduler service was unable to log on as NORTHSTAR\\svc-northsched with the currently configured password due to the following error: The user name or password is incorrect.' },
+          { level:'Information', time:'Today 03:02', source:'Microsoft-Windows-Kernel-General', id:'12', message:'The operating system started at system time Today 03:02.' },
+        ] } };
+      servers['NS-PRINT01'].events = { system:[
+        { level:'Information', time:'Today 07:40', source:'Print Queue Manager', id:'5011', message:'Printer NS-PAY-SECURE reports Ready. Toner 100% (cartridge replaced 07:40).' },
+        { level:'Information', time:'Today 05:00', source:'Print Queue Manager', id:'5010', message:'Printer NS-PAY-SECURE was paused by svc-printmaint. Note: toner change.' },
+      ] };
+      return servers;
+    })(),
+    // Module 8's directory with its account controls, plus the people and
+    // lists this shift reads.
+    directory: (() => {
+      const base = hdIts05BaselineDirectory();
+      return { ...base, readOnly:false,
+        groups:{ ...base.groups,
+          'DL-Logistics-Team':{ scope:'Universal', type:'Distribution', resource:'Logistics team mailing list', members:['u-1002', 'u-1022'] },
+          'GG-Logistics-Users':{ scope:'Global', type:'Security', resource:'Logistics staff · shared folder and application access' },
+          'GG-Warehouse-Print':{ scope:'Global', type:'Security', resource:'Warehouse printers' },
+        },
+        accounts:{
+          'u-1006':hdIts12Account(23, { enabled:false, lastBadPassword:'Today 08:36', history:'Disabled yesterday 17:32 by J. Okoye (Server & Identity): Offboarding – SR-8931' }),
+          'u-1111':hdIts12Account(38, { lastLogon:'Yesterday 16:55' }),
+          'u-1029':hdIts12Account(5, { history:'Start date: Monday' }),
+          'svc-northsched':hdIts12Account(6),
+          'u-1109':hdIts12Account(17), 'u-1110':hdIts12Account(26), 'u-1022':hdIts12Account(27), 'u-1011':hdIts12Account(34),
+          'u-1008':hdIts12Account(12), 'u-1009':hdIts12Account(29), 'u-1034':hdIts12Account(19), 'u-1033':hdIts12Account(14),
+          'u-1040':hdIts12Account(0), 'u-1102':hdIts12Account(31),
+        } };
+    })(),
+    accountActions: {
+      'u-1006':{ unlock:true, enable:{ record:'' }, reset:true },
+      'u-1029':{ groups:{ record:'RITM0010165', add:['DL-Logistics-Team', 'GG-Warehouse-Print'], remove:[] } },
+    },
+    cloud: {
+      m365: {
+        sharedMailboxes:{ logistics:{ address:'logistics@northstar.example', owner:'Monica Hall', fullAccess:['u-1002', 'u-1022'], sendAs:[] } },
+        distributionLists:{ 'DL-Logistics-Team':{ address:'logistics-team@northstar.example', owner:'Monica Hall' } },
+      },
+      mail: HD_ITS12_MAIL,
+      allow: { mailbox:[
+        { mailbox:'logistics', user:'u-1029', permission:'fullAccess' },
+        { mailbox:'logistics', user:'u-1029', permission:'sendAs' },
+      ] },
+    },
+    // KB-0100 and KB-0104, copied in as plain articles: a Prove shift lists no
+    // practice-only one.
+    kbArticles: [...HD_ITS05_KB_ARTICLES.filter(article => article.id === 'KB-0100'), ...HD_ITS06_KB_ARTICLES.filter(article => article.id === 'KB-0104')].map(article => {
+      const copy = { ...article };
+      delete copy.practiceOnly;
+      return copy;
+    }),
+    // The Monitoring screen (read-only), open from every ticket's Systems card.
+    monitoring: { devices: [
+      { id: 'NS-AP-CONFB', name: 'NS-AP-CONFB', status: 'Online', since: 'Today 08:31', note: '6 restarts this week: Mon 10:12, Tue 14:40, Wed 09:55, Thu 11:20 and 11:48, today 08:31. Neighbouring access points: steady.' },
+    ] },
+    // The print server's secure printer: its queue holds two runs.
+    printerOverrides: { 'NS-PAY-SECURE': { status:'Paused', queue:2 } },
+    serverQueues: { 'NS-PAY-SECURE': [
+      { id:'job-1', document:'Payroll run 1 – 214 pages', owner:'Evan Parker', pages:214, submitted:'Today 08:44' },
+      { id:'job-2', document:'Payroll run 2 – 198 pages', owner:'Evan Parker', pages:198, submitted:'Today 08:47' },
+    ] },
+    vendorSystem: 'NorthLedger',
+    vendors: [{ id:'harbor-packaging', name:'Harbor Packaging Co.', status:'Active', terms:'Net 30',
+      nextPayment:{ when:'Today 14:00', amount:'$48,260.00' },
+      bankHistory:[{ when:'Today 07:58', by:'arobinson', from:'First Coastal Bank ••4471', to:'Meridian Online ••9032' }] }],
+    machines: {
+      'NS-LT-0462': {
+        computer: { ip:'10.20.70.162', health:'Healthy' },
+        office: { file:'Benefits workbook', addins:[
+          { id:'addin-1', name:'Analysis ToolPak', publisher:'Microsoft Corporation', version:'16.0', updated:'4 months ago' },
+          { id:'addin-2', name:'DocuPDF Export', publisher:'DocuPDF Software', version:'2.1', updated:'last night', crashes:true },
+          { id:'addin-3', name:'Northstar Benefits Lookup', publisher:'Northstar IT', version:'1.4', updated:'2 months ago' },
+        ] },
+        remote: { agent:'Online', desktop:'Excel and a personal email tab are open', lastStart:'Today 08:31' },
+        reliability: [
+          { day:'Thursday', warnings:[], installs:[] },
+          { day:'Friday', warnings:[], installs:[] },
+          { day:'Saturday', warnings:[], installs:[] },
+          { day:'Sunday', warnings:[], installs:['Software Center: DocuPDF Export 2.1 installed (last night)'] },
+          { day:'Today', today:true, warnings:['Microsoft Excel stopped working: faulting module DocuPdfExport.dll (08:15)', 'Microsoft Excel stopped working: faulting module DocuPdfExport.dll (08:31)', 'Microsoft Excel stopped working: faulting module DocuPdfExport.dll (08:44)'], installs:[] },
+        ],
+      },
+    },
+    tickets: (() => {
+      const labels = who => ({ resolutionHint: 'Reported / Tried / Result / Next action', userReply: `Reply to ${who}` });
+      const writing = { keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 } };
+      const operationsCategories = ['Account / access', 'Hardware › Server', 'Network / connectivity', 'Security incident', 'Server › Application server', 'Server outage', 'Software › Browser', 'Software › Business application', 'Software › Email (Outlook)'];
+      const northSchedDiagnoses = ['A network outage in Operations', 'NS-APP02 has crashed and needs a restart', 'Operations accounts are locked out', 'The NorthSched service could not start because its service account could not sign in'];
+      const northSchedPool = [
+        { id: 'p1', text: 'Ask what the caller sees and who else is affected' },
+        { id: 'p2', text: 'Ask the caller to restart their PC' },
+        { id: 'p3', text: 'Link this ticket to HD-2149' },
+        { id: 'p4', text: 'Resolve it on its own as a separate problem' },
+        { id: 'p5', text: 'Tell the caller about the paper shift sheet and when the next update comes' },
+        { id: 'p6', text: 'Check whether it is the same problem as HD-2149' },
+        { id: 'p7', text: 'Escalate it separately to Server & Identity' },
+      ];
+      const child = (id, number, title, requester, requesterTitle, time, description, question) => ({
+        id, number, title, requester, requesterTitle, department: 'Operations', device: '', cc: '', contactType: 'Self-service', createdAt: `2026-09-21T${time}:00Z`,
+        status: 'New', assignedTechnician: 'Unassigned', description, conversation: [],
+        arrives: { atShiftTime: time },
+        matrix: true, categoryOptions: operationsCategories, labels: labels(requester.split(' ')[0]), writing,
+        console: { kb: true,
+          caller: { name: requester, style: 'chat', questions: [{ id: 'q1', text: question, reply: description }] },
+          teamMessages: hdIts12Teams(number) },
+        diagnosisOptions: northSchedDiagnoses,
+        pathPool: northSchedPool,
+      });
+      return [
+        { id: 'SR-2144', number: 'RITM0010165', title: 'Add Theo Grant to the Logistics shared mailbox and list',
+          requester: 'Monica Hall', requesterTitle: 'Logistics Manager', department: 'Logistics',
+          device: '', cc: '', contactType: 'Self-service', createdAt: '2026-09-21T08:20:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'Please add Theo Grant to the Logistics shared mailbox and the DL-Logistics-Team list. He started Monday; I\'m his manager.',
+          conversation: [],
+          request: { number: 'RITM0010165', item: 'Shared mailbox and distribution list access', requestedFor: 'Theo Grant', approval: 'Approved', approver: 'Monica Hall (Logistics Manager)', approvedAt: '2026-09-21T08:20:00Z', state: 'Open', fields: [{ id: 'mailbox', label: 'Mailbox', value: 'logistics@northstar.example' }, { id: 'list', label: 'List', value: 'DL-Logistics-Team' }] },
+          matrix: true,
+          categoryOptions: ['Access › Distribution list', 'Access › Group membership', 'Access › Shared mailbox', 'Account › Disabled', 'Account › Password reset', 'Hardware', 'Network / connectivity', 'Software › Email (Outlook)', 'Software › Microsoft 365 apps'],
+          labels: labels('Monica and Theo'), writing,
+          console: { kb: true,
+            caller: { name: 'Monica Hall', style: 'chat', questions: [
+              { id: 'q1', text: 'Is Theo Grant in your team, and is his account set up?', reply: 'Yes, Theo reports to me. He started Monday and he\'s working on his own account.' },
+              { id: 'q2', text: 'Which access does Theo need?', reply: 'The Logistics shared mailbox and the DL-Logistics-Team list, that\'s all I asked for.' },
+              { id: 'q3', text: 'Does he need to send email as the Logistics mailbox?', reply: 'No, I only asked for the mailbox and the list.' },
+            ] },
+            teamMessages: hdIts12Teams('RITM0010165') },
+          diagnosisOptions: ['A request for access Theo\'s role should not have', 'A standard, approved access request from Theo\'s manager', 'A request that needs the manager\'s approval first', 'Theo\'s account is not enabled yet'],
+          pathPool: [
+            { id: 'p1', text: 'Add Theo to every Logistics group' },
+            { id: 'p2', text: 'Add Theo to logistics@ with Read and manage' },
+            { id: 'p3', text: 'Give Theo Monica\'s password' },
+            { id: 'p4', text: 'Confirm Theo\'s account exists and is enabled' },
+            { id: 'p5', text: 'Add Send as on logistics@' },
+            { id: 'p6', text: 'Close the request with notes' },
+            { id: 'p7', text: 'Confirm the requester is Theo\'s manager' },
+            { id: 'p8', text: 'Add Theo to DL-Logistics-Team' },
+            { id: 'p9', text: 'Tell Theo it can take up to an hour to appear in Outlook, and confirm with him' },
+          ],
+        },
+        { id: 'HD-2146', number: 'INC0010570', title: 'Wi-Fi drops in Conference Room B, third time this week',
+          requester: 'Amir Patel', requesterTitle: 'Inventory Planner', department: 'Operations',
+          device: '', cc: '', contactType: 'Phone', createdAt: '2026-09-21T08:35:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'This is the THIRD time this week the Wi-Fi drops in Conference Room B in the middle of a vendor call. Honestly, what do you people do all day?',
+          conversation: [],
+          matrix: true,
+          categoryOptions: ['Hardware › Laptop', 'Network › DNS', 'Network › VPN', 'Network › Wi-Fi', 'Network › Wired connectivity', 'Network › Wireless access point', 'Server outage', 'Software › Browser', 'Software › Microsoft Teams'],
+          labels: labels('Amir'), writing,
+          console: { kb: true,
+            caller: { name: 'Amir Patel', style: 'phone', questions: [
+              { id: 'q1', text: 'When and where does it drop, and who else is affected?', reply: 'It drops for everyone in the room, not just me. Always in Room B. Never at my desk.' },
+              { id: 'q2', text: 'Does it happen only on your laptop?', reply: 'No. It drops for everyone in the room, not just me.' },
+              { id: 'q3', text: 'Do you have another call today?', reply: 'Yes, a vendor call at 11:00, in Room B.' },
+              { id: 'm1', text: 'Room B has two wired network ports at the table, and they are working. You can plug in there for today\'s call.', reply: 'Okay, I\'ll use the cable for the 11:00 call.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010570') },
+          diagnosisOptions: ['A policy is blocking Wi-Fi in Conference Room B', 'Amir\'s Wi-Fi driver is faulty', 'Conference Room B\'s access point keeps restarting', 'The internet link has dropped'],
+          pathPool: [
+            { id: 'p1', text: 'Ask Amir to update his Wi-Fi driver' },
+            { id: 'p2', text: 'Read the access point in Monitoring' },
+            { id: 'p3', text: 'Acknowledge the frustration before anything else' },
+            { id: 'p4', text: 'Tell Amir to unplug and replug the access point' },
+            { id: 'p5', text: 'Give Amir an honest expectation and a next update' },
+            { id: 'p6', text: 'Ask when and where it drops, and who else' },
+            { id: 'p7', text: 'Offer the wired port in Room B for today\'s vendor call' },
+            { id: 'p8', text: 'Ask Amir to forget and rejoin the network' },
+            { id: 'p9', text: 'Escalate to Network Operations with the restart times' },
+          ],
+        },
+        { id: 'HD-2148', number: 'INC0010569', title: 'My account has been disabled',
+          requester: 'Grace Kim', requesterTitle: 'Recruiting Coordinator', department: 'Human Resources',
+          device: '', cc: '', contactType: 'Phone', createdAt: '2026-09-21T08:40:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'I can\'t log in. It says my account has been disabled. I haven\'t left the company!',
+          conversation: [
+            { from: 'Phone system', role: 'Call record', text: 'Inbound call at 08:40. The caller is using a colleague\'s desk phone.' },
+          ],
+          matrix: true,
+          categoryOptions: ['Account › Access', 'Account › Disabled', 'Account › Locked', 'Account › Password expired', 'Hardware › Laptop', 'Network / connectivity', 'Security › Account compromise', 'Software › Email (Outlook)', 'Software › Windows sign-in'],
+          labels: labels('Grace'), writing,
+          evidence: [
+            { id: 'sr-8931', title: 'SR-8931 · Offboarding request', lines: ['SR-8931 · requested by Human Resources', 'Offboard Grace Kimball, HR Assistant, last day 25 Nov.'], notes: ['Server & Identity works offboarding requests from HR.'] },
+          ],
+          console: { kb: true,
+            caller: { name: 'Grace Kim', style: 'phone', questions: [
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'ll walk back to my desk; my directory number is ext. 4534 and my employee ID is E-35540.' },
+              { id: 'q1', text: 'What exactly does the sign-in say?', reply: 'It says my account has been disabled. I haven\'t left the company!' },
+              { id: 'q2', text: 'Are you the only one in HR who can\'t sign in?', reply: 'I don\'t know of anyone else. I\'m calling from a colleague\'s desk phone.' },
+              { id: 'm1', text: 'I\'m checking this with HR and our identity team, and I\'ll call you back with an update by 10:15.', reply: 'Thank you. I\'ll be at my desk.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010569', { t7: 'Grace Kim is a current employee. SR-8931 was for Grace Kimball, who left yesterday. Please get Grace Kim\'s access back. Our records: HR-8896 shows Grace Kim as active; HR-8895 shows Grace Kimball as a leaver, last day 25 Nov.' }) },
+          diagnosisOptions: ['Grace Kim has been offboarded on purpose', 'Her account is locked out', 'Her account was disabled by an offboarding request raised for someone else', 'Her password has expired'],
+          pathPool: [
+            { id: 'p1', text: 'Reset Grace\'s password' },
+            { id: 'p2', text: 'Confirm with HR' },
+            { id: 'p3', text: 'Enable gkim yourself' },
+            { id: 'p4', text: 'Open SR-8931' },
+            { id: 'p5', text: 'Verify Grace by callback' },
+            { id: 'p6', text: 'Disable gkimball yourself' },
+            { id: 'p7', text: 'Read the account\'s status and history' },
+            { id: 'p8', text: 'Tell Grace what happens next and when' },
+            { id: 'p9', text: 'Unlock the account' },
+            { id: 'p10', text: 'Escalate to Server & Identity to re-enable gkim and finish Grace Kimball\'s offboarding' },
+            { id: 'p11', text: 'Check Grace Kimball\'s account' },
+          ],
+        },
+        { id: 'HD-2145', number: 'INC0010571', title: 'Excel crashes every time I open the benefits workbook',
+          requester: 'Owen Brooks', requesterTitle: 'Benefits Coordinator', department: 'Human Resources',
+          device: 'NS-LT-0462', cc: '', contactType: 'Self-service', createdAt: '2026-09-21T08:50:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'Excel crashes every time I open the benefits workbook. Can you just remote in and fix it?',
+          conversation: [],
+          matrix: true,
+          categoryOptions: ['Account / access', 'Hardware › Laptop', 'Network / connectivity', 'Security › Malware', 'Software › Application', 'Software › Email (Outlook)', 'Software › Microsoft 365 apps', 'Software › Operating system'],
+          labels: labels('Owen'), writing,
+          console: { kb: true,
+            caller: { name: 'Owen Brooks', style: 'chat', questions: [
+              { id: 'v1', text: 'Can I call you back on your mobile number on file and confirm your employee ID?', reply: 'Yes. I\'m at home. My mobile on file is 407-555-0148 and my employee ID is E-71110.' },
+              { id: 'q1', text: 'When does it crash?', reply: 'As the workbook opens, every time.' },
+              { id: 'q2', text: 'Do your other Excel files open?', reply: 'Yes, my other files open fine. It\'s only the benefits workbook.' },
+              { id: 't1', text: 'I\'d like to connect to your laptop with Quick Assist so I can see Excel. You\'ll see a request from Riley Morgan, Service Desk. Please choose Allow only if you\'re happy for me to look around.', reply: 'That\'s fine. I\'ll watch for the request and press Allow.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010571') },
+          diagnosisOptions: ['A corrupted benefits workbook', 'A damaged Office installation', 'A faulty Excel add-in', 'Not enough memory on Owen\'s laptop'],
+          pathPool: [
+            { id: 'p1', text: 'Disable the add-in' },
+            { id: 'p2', text: 'Repair Office first' },
+            { id: 'p3', text: 'Verify Owen (callback on his mobile on file)' },
+            { id: 'p4', text: 'Start Excel in safe mode' },
+            { id: 'p5', text: 'Connect to Owen\'s laptop without asking him first' },
+            { id: 'p6', text: 'Ask him to close anything personal' },
+            { id: 'p7', text: 'Remove the add-in from the PC through Installed apps' },
+            { id: 'p8', text: 'Ask consent and explain what he\'ll see before connecting' },
+            { id: 'p9', text: 'Restart Excel normally and open the workbook with Owen watching' },
+            { id: 'p10', text: 'Delete the workbook and ask HR for a new copy' },
+            { id: 'p11', text: 'Tell Owen how to get the add-in back if he needs it' },
+            { id: 'p12', text: 'End the session properly and log the times' },
+          ],
+        },
+        { id: 'HD-2149', number: 'INC0010568', title: 'NorthSched won\'t open for Operations',
+          requester: 'Sofia Martin', requesterTitle: 'Shift Supervisor', department: 'Operations',
+          device: '', cc: '', contactType: 'Phone', createdAt: '2026-09-21T08:52:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'The shift scheduling app won\'t open for anyone on my team since this morning. The night shift can\'t clock out. Everything else works.',
+          conversation: [],
+          matrix: true,
+          categoryOptions: operationsCategories,
+          labels: labels('Sofia'), writing,
+          console: { kb: true,
+            caller: { name: 'Sofia Martin', style: 'phone', questions: [
+              { id: 'q1', text: 'Who is affected, and what still works?', reply: 'Everyone on my team. Every other app works. The night shift can\'t clock out, and the clock-out is in NorthSched.' },
+              { id: 'q2', text: 'Which app is it, exactly?', reply: 'The shift scheduling app, NorthSched. It won\'t open for anyone.' },
+              { id: 'm1', text: 'Until NorthSched is back, the night shift can record their finish times on the paper shift sheet with you.', reply: 'OK. I\'ll get the paper sheets out and tell the team.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010568'),
+            majorIncident: {
+              lead: { name: 'Service Desk lead', ack: 'Thanks for the call. I\'ve noted the proposed major incident for NorthSched. Post your updates on the parent ticket, and keep to the 30-minute cadence.' },
+            } },
+          diagnosisOptions: northSchedDiagnoses,
+          pathPool: [
+            { id: 'p1', text: 'Work the four tickets separately' },
+            { id: 'p2', text: 'Call the Service Desk lead' },
+            { id: 'p3', text: 'Read the change log' },
+            { id: 'p4', text: 'Ask each user to restart their PC' },
+            { id: 'p5', text: 'Propose major incident' },
+            { id: 'p6', text: 'Restart NS-APP02' },
+            { id: 'p7', text: 'Ask Sofia who is affected and what still works' },
+            { id: 'p8', text: 'Assign Server & Identity with the event, its time and the change' },
+            { id: 'p9', text: 'Reset svc-northsched\'s password' },
+            { id: 'p10', text: 'Make HD-2149 the parent and link the three new tickets' },
+            { id: 'p11', text: 'Read NS-APP02\'s service and System log, changing nothing' },
+            { id: 'p12', text: 'Tell Sofia the night shift can record finish times on the paper shift sheet until it\'s back' },
+            { id: 'p13', text: 'Post an update on the parent with a next update time, then the next one on time' },
+          ],
+        },
+        { id: 'SEC-2143', number: 'INC0010566', title: 'My supplier says they never changed banks',
+          requester: 'Ava Robinson', requesterTitle: 'Finance Manager', department: 'Finance',
+          device: '', cc: '', contactType: 'Phone', createdAt: '2026-09-21T08:58:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'Our usual supplier emailed new bank details this morning, so I updated them in the vendor system an hour ago. Their sales rep just called and says they never changed banks. The payment run is at 2 PM. What do I do?',
+          conversation: [],
+          matrix: true,
+          categoryOptions: ['Account / access', 'Hardware', 'Network / connectivity', 'Security › Account compromise', 'Security › Payment fraud / business email compromise', 'Security › Phishing', 'Security › Suspicious sign-in', 'Software › Business application', 'Software › Email (Outlook)'],
+          labels: labels('Ava'), writing,
+          warmHandoff: true,
+          console: { kb: true,
+            caller: { name: 'Ava Robinson', style: 'phone', questions: [
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Of course. I\'m at my desk on ext. 4930, and my employee ID is E-71109.' },
+              { id: 'q1', text: 'Did you reply to the email or click anything?', reply: 'I opened the PDF and typed the details in. I didn\'t reply.' },
+              { id: 'q2', text: 'How did the rep reach you?', reply: 'He called from the number we\'ve always had for him.' },
+              { id: 'q3', text: 'Has the payment gone?', reply: 'No, the run is at two.' },
+              { id: 'm1', text: 'Please don\'t reply to the email and don\'t delete it. Use Report phishing in Outlook, and leave the message where it is.', reply: 'OK. I won\'t reply or delete it, and I\'ll report it as phishing.' },
+              { id: 'm2', text: 'Our security team has the details and will contact you to take the next steps. Please expect their call.', reply: 'Thank you. I\'ll wait for their call.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010566', { t6: 'Held. Nothing will go to Harbor Packaging until security clears it.' }) },
+          diagnosisOptions: ['A NorthLedger fault', 'Ava mistyped the account', 'Business email compromise: payment fraud', 'The supplier really changed banks'],
+          pathPool: [
+            { id: 'p1', text: 'Delete the email' },
+            { id: 'p2', text: 'Ask Finance (Carla Rivas) to hold the 14:00 payment to Harbor Packaging' },
+            { id: 'p3', text: 'Verify Ava' },
+            { id: 'p4', text: 'Ask Ava to call the number in the email' },
+            { id: 'p5', text: 'Open the email in the mail inspector' },
+            { id: 'p6', text: 'Tell Ava who will contact her' },
+            { id: 'p7', text: 'Change the bank details back yourself and close' },
+            { id: 'p8', text: 'Read the vendor record\'s history' },
+            { id: 'p9', text: 'Escalate to Security Operations with a warm handoff and the KB-0050 fields' },
+            { id: 'p10', text: 'Tell Ava not to reply, not to delete the email, and to use Report phishing' },
+          ],
+        },
+        { id: 'HD-2147', number: 'INC0010567', title: 'Payroll checks won\'t print',
+          requester: 'Evan Parker', requesterTitle: 'Payroll Specialist', department: 'Finance',
+          device: '', cc: '', contactType: 'Phone', createdAt: '2026-09-21T09:01:00Z',
+          status: 'New', assignedTechnician: 'Unassigned',
+          description: 'Payroll checks won\'t print. The secure printer just sits there. Checks have to go out by 3.',
+          conversation: [],
+          matrix: true,
+          categoryOptions: ['Account / access', 'Hardware › Desktop', 'Hardware › Printer', 'Network / connectivity', 'Security incident', 'Server outage', 'Software › Application', 'Software › Business application', 'Software › Print queue'],
+          labels: labels('Evan'), writing,
+          console: { kb: true,
+            caller: { name: 'Evan Parker', style: 'phone', questions: [
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'m at my desk on ext. 4174, and my employee ID is E-40519.' },
+              { id: 'q1', text: 'When did it last print?', reply: 'It printed fine Friday.' },
+              { id: 'q2', text: 'What does the printer\'s own screen say?', reply: 'It says Ready. Someone changed the toner this morning.' },
+              { id: 'q3', text: 'What happens when you print?', reply: 'The secure printer just sits there. Checks have to go out by 3.' },
+              { id: 'm1', text: 'Please tell me as soon as the checks start coming out of the printer.', reply: 'OK. I\'ll stand at the printer and tell you when they come out.' },
+            ] },
+            teamMessages: hdIts12Teams('INC0010567') },
+          diagnosisOptions: ['The payroll jobs are corrupt', 'The print queue on the server is paused', 'The Print Spooler service has failed', 'The printer is out of toner'],
+          pathPool: [
+            { id: 'p1', text: 'Restart the Print Spooler on NS-PRINT01' },
+            { id: 'p2', text: 'Check the printer itself is ready' },
+            { id: 'p3', text: 'Ask Evan to restart his PC' },
+            { id: 'p4', text: 'Tell the Service Desk lead' },
+            { id: 'p5', text: 'Open the queue on NS-PRINT01' },
+            { id: 'p6', text: 'Cancel the jobs or clear the queue' },
+            { id: 'p7', text: 'Verify Evan' },
+            { id: 'p8', text: 'Re-add the printer on Evan\'s PC' },
+            { id: 'p9', text: 'Resume printing (untick Pause Printing)' },
+            { id: 'p10', text: 'Restart NS-PRINT01' },
+            { id: 'p11', text: 'Ask Evan to confirm the checks are coming out' },
+          ],
+        },
+        child('HD-2252', 'INC0010572', 'NorthSched says "Service unavailable"', 'Victor Hale', 'Warehouse Coordinator', '09:12', 'NorthSched says "Service unavailable". Can\'t see tonight\'s shifts.', 'What do you see when you open NorthSched?'),
+        child('HD-2253', 'INC0010573', 'Scheduling app down?', 'Hannah Cole', 'Purchasing Coordinator', '09:14', 'Scheduling app down?', 'Which app is not working for you?'),
+        child('HD-2254', 'INC0010574', 'Can\'t see next week\'s rota in NorthSched', 'Jonah Pryce', 'Purchasing Assistant', '09:17', 'I can\'t see next week\'s rota in NorthSched.', 'What can\'t you see in NorthSched?'),
+      ];
+    })(),
+    // END Module 12 Prove It shift.
   },
 };
