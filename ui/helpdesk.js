@@ -3677,7 +3677,8 @@ function hdCommsRule(ticket, rule) {
   if (rule.explained) return !!(state.explain && state.explain.passed);
   if (rule.evidence) return (state.evidenceOpened || []).some(entry => entry.id === rule.evidence);
   if (rule.handoffNote) { const missing = hdHandoffMissing(ticket); return !!missing && !missing.length; }
-  if (rule.warmHandoff) return (state.warmHandoffs || []).length > 0;
+  // warmHandoff: true counts any call; a group name counts only a call to that group.
+  if (rule.warmHandoff) return typeof rule.warmHandoff === 'string' ? (state.warmHandoffs || []).some(call => call && call.group === rule.warmHandoff) : (state.warmHandoffs || []).length > 0;
   if (rule.followUp) return !!state.followUp;
   // Module 10: followUpAt: 'HH:MM'   the follow-up is at that time on the
   // ticket's own day (its console clock's start, which never moves; follow-ups

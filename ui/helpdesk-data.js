@@ -836,7 +836,7 @@ const HD_PRACTICE_SETS = {
   // The people, computers and KB articles are the set's (HD_ITS09_*).
   'its-09': { title:'Module 11 practice tickets', tickets:['SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'], complete:['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239', 'HD-2245'], queue:true, queueList:'all', kbArticles:HD_ITS09_KB_ARTICLES,
     users:HD_ITS09_USERS, computers:HD_ITS09_COMPUTERS, servers:HD_ITS09_PRACTICE_SERVERS, directory:HD_ITS09_PRACTICE_DIRECTORY, changes:HD_ITS09_PRACTICE_CHANGES,
-    done:{ 'SEC-2227':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { note:true }], 'SEC-2228':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { child:'SEC-2229' }, { child:'SEC-2230' }, { note:true }], 'SEC-2231':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { note:true }],
+    done:{ 'SEC-2227':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }], 'SEC-2228':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { child:'SEC-2229' }, { child:'SEC-2230' }, { note:true }], 'SEC-2231':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { note:true }],
       'HD-2239':[{ major:'proposed' }, { major:'lead' }, { group:'Messaging & Collaboration' }, { child:'HD-2240' }, { child:'HD-2241' }, { child:'HD-2242' }, { child:'HD-2243' }, { child:'HD-2244' }, { commentTime:true }, { note:true }],
       'HD-2245':[{ major:'proposed' }, { major:'lead' }, { group:'Network Operations' }, { child:'HD-2246' }, { child:'HD-2247' }, { child:'HD-2248' }, { child:'HD-2249' }, { child:'HD-2250' }, { child:'HD-2251' }, { commentTime:true }, { note:true }] } },
 };
@@ -4128,7 +4128,7 @@ const HD_TICKET_TEMPLATES = [
           { chat:['keep'], missing:'Preserve the drive: ask for a sealed envelope marked with where and when he found it.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to Security Operations (SOC).' },
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action: the place, the time, the label and that it was never plugged in.' },
-          { warmHandoff:true, missing:'Press Warm handoff to call Security Operations (SOC), so they know the drive is waiting to be collected.' },
+          { warmHandoff:'Security Operations (SOC)', missing:'Press Warm handoff to call Security Operations (SOC), so they know the drive is waiting to be collected.' },
         ], good:'The plug-in was stopped in the first message, the drive is kept with where and when, and Security Operations has the eight fields and a phone call.', fix:'Ask Ben not to plug the drive into any computer, ask for a sealed envelope marked with where and when, assign the ticket to Security Operations (SOC), write the handoff note with the KB-0050 fields and press Warm handoff. Critical (feedback only): plugging the drive in, or telling Ben to, to find the owner.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },

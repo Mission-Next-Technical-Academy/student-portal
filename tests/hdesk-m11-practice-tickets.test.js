@@ -349,6 +349,16 @@ function testTicketA() {
   // 11-A needs the warm handoff to the SOC too, like 11-B and 11-C.
   assert.ok(tab.run(`hdConsole(hdTicketById('${A}')).warmHandoff`));
   assert.equal(plain(tab.run(`hdConsoleState(hdTicketById('${A}')).warmHandoffs.map((w) => w.group)`)).join(), SOC);
+  // A call to another team, then a move to the SOC, is not a call to the SOC.
+  const wrongTeam = sim();
+  work11A(wrongTeam, { group: false, warm: false });
+  wrongTeam.group(A, 'Desktop Support (Tier 2)');
+  wrongTeam.warm(A);
+  wrongTeam.group(A, SOC);
+  assert.equal(plain(wrongTeam.run(`hdConsoleRule(hdTicketById('${A}'), { warmHandoff: '${SOC}' })`)), false, 'the call went to Desktop Support');
+  assert.equal(area(wrongTeam.feedback(A), 'Action').ok, false, 'feedback asks for the call to the SOC');
+  wrongTeam.warm(A);
+  assert.equal(plain(wrongTeam.run(`hdConsoleRule(hdTicketById('${A}'), { warmHandoff: '${SOC}' })`)), true, 'a call to the SOC passes');
 }
 function testTicketB() {
   const tab = sim();
