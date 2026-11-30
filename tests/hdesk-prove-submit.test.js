@@ -28,6 +28,12 @@ const SOURCES = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js', 'coach.js',
 /* ------------------------------------------------------------------ portal */
 const portal = loadPortal();
 const prun = (code) => vm.runInContext(code, portal);
+// Module 11 (key its-09) has its own page now (it-support-module-09.js). No
+// module uses the shared walkthrough page any more, but it is still shared
+// code, so the generic-box check below builds one stand-in page from it.
+prun(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
+  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
+  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
 portal.render = () => {};
 let signedIn = null;
 portal.currentUser = async () => signedIn;

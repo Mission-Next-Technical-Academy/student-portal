@@ -397,16 +397,18 @@ const PROGRAMS = [
             objective: 'Apply the troubleshooting method one hypothesis at a time to an unfamiliar problem, recognize the point where escalation is the right call, and work power, heat and display tickets at Tier 1.' }),
         ],
         skills: ['Remote Support', 'Troubleshooting Methodology', 'Escalation Judgment', 'Display and Power Troubleshooting'] },
-      'its-09': { number: 11, week: 6, title: 'Security Fundamentals for IT Support', hours: '2 Hours', durationMinutes: 120, creditMinutes: 120, lessons: 2, labs: 1,
+      // Lesson 11.1 holds Readings 1 and 2; Lesson 11.2 holds Readings 3, 4 and 5
+      // and both checks (it-support-module-09.js). Each lesson keeps its filed minutes.
+      'its-09': { number: 11, week: 6, title: 'Security Fundamentals for IT Support', hours: '2 Hours', durationMinutes: 120, creditMinutes: 120, lessons: 2, labs: 3,
         status: 'authored',
-        summary: 'Build the judgment to recognize when something isn\'t right — and know exactly what to do about it.',
+        summary: 'Build the judgment to recognize when something isn\'t right, report it the right way, and run the Service Desk side of a security incident or a major incident.',
         curriculumItems: [
           itsItem({ key: 'its-09-lesson-01', title: 'Recognizing Phishing & Social Engineering', durationMinutes: 45, parentAllocations: [allocation('ITHD-101.8', 45)],
-            objective: 'Identify common phishing and social-engineering indicators and follow the correct escalation response.' }),
+            objective: 'Identify phishing, social-engineering and business email compromise indicators, read an email\'s headers, and follow the correct reporting and escalation response.' }),
           itsItem({ key: 'its-09-lesson-02', title: 'Credential Handling, Least Privilege & MFA Awareness', durationMinutes: 45, parentAllocations: [allocation('ITHD-101.8', 45)],
-            objective: 'Apply credential-handling discipline and explain least privilege and MFA in plain language to a user.' }),
+            objective: 'Apply credential-handling discipline, recognize the signs of a compromised account, run the first five minutes of a security incident with a warm handoff to Security Operations, and run the Service Desk side of a major incident.' }),
         ],
-        skills: ['Security Awareness', 'Phishing Recognition', 'Credential Handling', 'MFA'] },
+        skills: ['Security Awareness', 'Phishing Recognition', 'Credential Handling', 'MFA', 'Incident Escalation', 'Major Incident Handling'] },
       // Lesson 2.2 holds Readings 2 and 3 and the knowledge check on the page;
       // both share this lesson's filed minutes (it-support-module-10.js).
       'its-10': { number: 2, week: 1, title: 'Ticketing, Service Management & SLAs', hours: '3.5 Hours', durationMinutes: 210, creditMinutes: 210, lessons: 2, labs: 3,
@@ -2452,10 +2454,30 @@ const LABS = [
     parentAllocations: [allocation('ITHD-101.8', 10)], objective: 'Independently work a new remote-support ticket: reach the user the right way, find the cause from the evidence, fix what is Tier 1’s, verify it, and write for both the next technician and the user.',
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Remote Support', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/10' }),
-  itsLab({ key: 'lab-its-09-security-incidents', module: 'its-09', title: 'Two Calls You Escalate, Not Fix', difficulty: 'Foundational', minutes: 30,
-    parentAllocations: [allocation('ITHD-101.8', 30)], objective: 'Recognize two real security incidents and escalate them correctly rather than attempting to resolve them at L1.',
-    description: 'A coach-guided walkthrough of tickets SEC-2114 (credential phishing) and SEC-2115 (malware alert) in the IT Service Desk simulator.',
+  // Module 11's guided lab. Students see it as Lab 11.1; the key is older than
+  // that numbering. Until Module 11's Prove It gates completion it stays the
+  // gating lab (course_module_labs), so it has no `phase: 'practice'`: an
+  // instructor still reviews and approves it. Its 30 filed minutes are split
+  // 12 / 8 / 10 across the three labs; ITHD-101.8 keeps all 30.
+  itsLab({ key: 'lab-its-09-security-incidents', module: 'its-09', title: 'Lab 11.1 · Guided Lab: report it, lock it, run the major incident', difficulty: 'Foundational', minutes: 12,
+    parentAllocations: [allocation('ITHD-101.8', 12)], objective: 'Report a phishing email and hand it to Security Operations, lock a stolen company phone and leave the wipe to Security Operations, and run the Service Desk side of a major incident on one floor.',
+    description: 'Three coach-guided tickets in the IT Service Desk simulator, each step with a why and what success looks like: a reported phish, a stolen company phone, and a floor with no network. Feedback only, no score.',
     skills: ['Security Awareness', 'Phishing Recognition', 'Incident Escalation'], portalEntry: '#/program/it-support/module/11' }),
+  // Module 11's five unguided practice tickets: not graded, no score. The
+  // simulator reports when all five are done and the course page saves a
+  // completion record (it-support-module-09.js). No course_module_labs row:
+  // it never gates completion.
+  itsLab({ key: 'lab-its-09-practice-tickets', module: 'its-09', title: 'Lab 11.2 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 8, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.8', 8)], objective: 'Work five tickets on your own: a found USB drive, a payroll phish that someone clicked, a tech-support scam, company email bouncing, and the VPN failing for remote staff.',
+    description: 'Five unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all five and a completion record is saved to your account.',
+    skills: ['Security Awareness', 'Incident Escalation', 'Major Incident Handling'], portalEntry: '#/program/it-support/module/11' }),
+  // Module 11's Prove It: one ticket (?prove=its-09), scored on the server and
+  // graded by the instructor. It will gate Module 11's completion (the its09
+  // Prove It migration). Coaching time box: 20 minutes.
+  itsLab({ key: 'lab-its-09-prove-it', module: 'its-09', title: 'Prove It: Independent Ticket', difficulty: 'Foundational', minutes: 10,
+    parentAllocations: [allocation('ITHD-101.8', 10)], objective: 'Independently work a new security ticket: read the evidence, take the safe first steps, change nothing that belongs to Security Operations, and hand it off with a complete work note.',
+    description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
+    skills: ['Security Awareness', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/11' }),
   // Module 2's guided lab. Students see it as Lab 2.1; the key is older than
   // that numbering. Since 2026-11-20 Module 2's Prove It gates completion
   // (20261120213000_hdesk_its10_prove_queue.sql) and this lab is Practice It.

@@ -81,6 +81,7 @@
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
     'lab-its-09-practice-tickets': 'Module 11 · Lab 11.2 · Practice tickets (not graded)',
+    'lab-its-09-prove-it': 'Module 11 · Prove It: Independent Ticket',
     'lab-its-10-priority-queue': 'Module 02 · Lab 2.1 · Guided Lab: queue shift',
     'lab-its-10-practice-tickets': 'Module 02 · Lab 2.2 · Practice tickets (not graded)',
     'lab-its-10-prove-it': 'Module 02 · Prove It: queue shift',
