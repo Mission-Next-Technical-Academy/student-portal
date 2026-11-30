@@ -4,7 +4,23 @@ name: Local dev launcher
 # same on macOS and Linux (ISSUE-021, ISSUE-022). Serves files only; nothing
 # here signs in or writes to a Supabase project.
 on:
+  # Runs only when a PR changes the launcher, the files its five tests load, or
+  # those tests. A launcher change outside this list skips the check: add its
+  # path here. bin/launcher-check.sh runs the same commands on a Mac.
   pull_request:
+    paths:
+      - ".github/workflows/local-dev-check.yml"
+      - "bin/dev.sh"
+      - "bin/serve.py"
+      - "bin/lib/**"
+      - "bin/launcher-check.sh"
+      - "portal/supabase-config.js"
+      - "portal/index.html"
+      - "tests/serve-override.test.js"
+      - "tests/local-config.test.js"
+      - "tests/supabase-target.test.js"
+      - "tests/production-ref-consistency.test.js"
+      - "tests/dev-launcher.smoke.sh"
 
 permissions:
   contents: read
