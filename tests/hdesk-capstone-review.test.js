@@ -198,6 +198,32 @@ async function testSubmitSavesAttemptThenArtifact() {
   assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'capstone_submissions').length, 0, 'the browser never writes the capstone record');
 }
 
+// The instructor's card for a scored capstone (synthetic recommendation, made-up
+// criteria): a rollup competency shows each part's subtotal and its criteria, a
+// criterion that reads the writing is marked "check this", a judgment part says
+// when it was capped, and a critical error keeps what the criteria found.
+function testRecommendationCardShowsSubtotals() {
+  const crit = (id, points, earned, met, reason) => ({ id, points, earned, met, reason });
+  const rec = {
+    status: 'scored', critical_error: false, critical_reasons: [], recommended_score: 71, recommended_total: 71, key_rubric_version: 'it-support-capstone-v3', key_revision: 1,
+    competencies: [
+      { id: 'tickets', label: 'The tickets', points: 65, judgment: false, earned: 40, criteria: [], parts: [
+        { id: 't1', label: 'Test ticket one', points: 100, earned: 62, criteria: [crit('a', 40, 40, 'met', 'Made-up screen opened.'), crit('b', 20, 0, 'missing', 'Note has the fields (check this: read the note).')] },
+        { id: 't2', label: 'Test ticket two', points: 100, earned: 58, criteria: [crit('c', 58, 58, 'met', 'Made-up decision.')] }] },
+      { id: 'kb', label: 'KB article', points: 15, judgment: true, suggested: 8, parts: [
+        { id: 'fields', label: 'The fields', points: 14, suggested: 7, capped: 'Made up from the ticket that was passed on: at most 7.', criteria: [crit('k', 14, 14, 'met', 'Fields found (check this).')] }] },
+    ],
+  };
+  const html = run(`itsProveRecommendationHtml({ id: 'a1', reviewed_at: null }, ${JSON.stringify(rec)})`);
+  assert.match(html, /Test ticket one: 62 of 100/);
+  assert.match(html, /Test ticket two: 58 of 100/);
+  assert.match(html, /data-its-prove-rec-part="t1"/);
+  assert.match(html, /<li class="text-amber-900" data-its-prove-check-this>[^<]*✗ Note has the fields \(check this/, 'a writing criterion is marked check this');
+  assert.doesNotMatch(html.match(/data-its-prove-rec-part="t2"[^]*?<\/div>/)[0], /check-this/, 'and a screen criterion is not');
+  assert.match(html, /Capped: Made up from the ticket/);
+  assert.match(html, /Suggested: check this\./, 'the KB part is a suggestion to read');
+}
+
 function testMessageHandler() {
   const handler = run(`MODULE_LABS['it-support/12'].onMessage`);
   assert.equal(typeof handler, 'function', 'the page receives the simulator\'s Prove It messages');
@@ -265,6 +291,7 @@ function testSheetWithoutOldTicketsStillOpens() {
     testCapstonePackageIsCleanedAndKept,
     testCapstoneReviewPanelShowsEverything,
     testSubmitSavesAttemptThenArtifact,
+    testRecommendationCardShowsSubtotals,
     testMessageHandler,
     testStatusLines,
     testFinalizedLinksToMarkedLab,
