@@ -1039,7 +1039,10 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
     if (!notes.every((note) => typeof note === 'string')) return invalid;
     const commands = (Array.isArray(ticket.commands) ? ticket.commands : []).filter((entry) => entry && typeof entry === 'object').slice(-200)
       .map((entry) => ({ command: short(entry.command, 200), computer: short(entry.computer, 40), at: short(entry.at, 40) })).filter((entry) => entry.command);
-    const comments = (Array.isArray(ticket.comments) ? ticket.comments : []).filter((entry) => entry && typeof entry === 'object').slice(-20)
+    const sentComments = (Array.isArray(ticket.comments) ? ticket.comments : []).filter((entry) => entry && typeof entry === 'object');
+    // Writing that doesn't fit is refused, never cut.
+    if (sentComments.length > 60 || sentComments.some((entry) => typeof entry.text === 'string' && entry.text.length > 2000)) long = true;
+    const comments = sentComments.slice(-60)
       .map((entry) => ({ author: short(entry.author, 80), time: short(entry.time, 40), text: short(entry.text, 2000), ...(entry.fromParent === true ? { fromParent: true } : {}) })).filter((entry) => entry.text);
     if ([ticket.resolutionNote, ticket.userReply, ticket.keyFinding].some((value) => typeof value === 'string' && value.length > 4000) || notes.length > 30 || notes.some((note) => note.length > 2000)) long = true;
     const major = ticket.majorIncident && typeof ticket.majorIncident === 'object' ? ticket.majorIncident : null;
@@ -1121,9 +1124,12 @@ function itsProveCapstoneReviewPanel(row, work) {
     const say = events.filter((entry) => entry && entry.type === 'remote_say').map((entry) => `${entry.time || ''} ${entry.text || ''}`.trim());
     const commands = array(ticket.commands).map((entry) => `${entry.command}${entry.computer ? ` (on ${entry.computer})` : ''}`);
     const comments = array(ticket.comments).map((entry) => `${entry.author || ''} ${entry.time || ''}${entry.fromParent ? ' (copied from the parent)' : ''}: ${entry.text}`);
-    return `<details class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3" data-its-capstone-ticket="${esc(id)}" ${ticket.arrived ? '' : 'open'}>
-      <summary class="cursor-pointer text-sm font-semibold text-[#1e3a5f]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</summary>
+    // The student's writing is always open (the instructor never has to expand a ticket to read it).
+    const workNotes = array(ticket.workNotes).filter((note) => typeof note === 'string' && note.trim());
+    return `<section class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3" data-its-capstone-ticket="${esc(id)}">
+      <h4 class="text-sm font-semibold text-[#1e3a5f]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</h4>
       ${writing('Key finding', ticket.keyFinding)}${writing('Work note', ticket.resolutionNote)}${writing('Reply to the user', ticket.userReply)}
+      ${workNotes.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Earlier work notes</h4>${workNotes.map((note) => `<p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">${text(note)}</p>`).join('')}` : ''}
       ${comments.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Comments on the ticket</h4>${items(comments, '')}` : ''}
       <dl class="mt-3 grid gap-2 sm:grid-cols-3">${fact('Class', fields.ticketClass)}${fact('Category', fields.category)}${fact('Impact · Urgency', `${fields.impact || ''} · ${fields.urgency || ''}`)}${fact('Priority', fields.priority)}${fact('Assignment group', fields.group)}${fact('Configuration item', fields.ci)}${fact('Diagnosis', ticket.diagnosis)}${fact('Decision', ticket.decision)}${fact('Assigned to', ticket.assignedTo)}${fact('Ticket state', ticket.ticketState)}${fact('Resolution code', ticket.resolutionCode)}${fact('Parent', ticket.parent)}</dl>
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Steps the student says they took</h4>${items(array(ticket.stepTexts), 'None selected.')}
@@ -1133,7 +1139,7 @@ function itsProveCapstoneReviewPanel(row, work) {
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Actions in the simulator</h4>${items(actions, 'None recorded.')}
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Commands run</h4>${items(commands, 'None recorded.')}
       ${say.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Say to the user lines</h4>${items(say, '')}` : ''}
-    </details>`;
+    </section>`;
   };
   const kb = work.kb && typeof work.kb === 'object' ? work.kb : {};
   const afterAction = work.afterAction && typeof work.afterAction === 'object' ? work.afterAction : {};
@@ -1662,7 +1668,8 @@ function itsProveRecommendationHtml(row, rec) {
       ${rec && rec.status === 'error' && rec.error ? `<p class="mt-1 text-xs text-gray-500" data-its-prove-rec-error>Scoring error: ${esc(rec.error)}</p>` : ''}${rescore}`);
   }
   const how = rec.scored_on === 'rescore' ? `Scored by the system on rescore, ${itsProveDay(rec.rescored_at)}` : 'Scored by the system at submit';
-  const reasonList = (criteria, suggested) => `<ul class="mt-1 space-y-0.5 text-xs text-gray-700">${(criteria || []).map((c) => `<li>${suggested ? '<span class="font-semibold text-amber-800">Suggested: check this.</span> ' : ''}${c.met === 'met' ? '✓' : c.met === 'partial' ? '◐' : '✗'} ${esc(String(c.reason || ''))} <span class="text-gray-500">(${esc(String(c.earned))} / ${esc(String(c.points))})</span></li>`).join('')}</ul>`;
+  // A criterion whose reason says "check this" reads the student's writing: marked in amber.
+  const reasonList = (criteria, suggested) => `<ul class="mt-1 space-y-0.5 text-xs text-gray-700">${(criteria || []).map((c) => `<li${/check this/i.test(String(c.reason || '')) ? ' class="text-amber-900" data-its-prove-check-this' : ''}>${suggested ?'<span class="font-semibold text-amber-800">Suggested: check this.</span> ' : ''}${c.met === 'met' ? '✓' : c.met === 'partial' ? '◐' : '✗'} ${esc(String(c.reason || ''))} <span class="text-gray-500">(${esc(String(c.earned))} / ${esc(String(c.points))})</span></li>`).join('')}</ul>`;
   // A critical error zeroes every competency; what the criteria found stays
   // beside it, so the instructor sees what was done.
   const foundNote = (value) => (rec.critical_error && Number.isInteger(value) ? ` <span class="font-normal text-gray-500">(criteria found ${esc(String(value))})</span>` : '');

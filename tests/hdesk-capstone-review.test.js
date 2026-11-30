@@ -137,6 +137,9 @@ function testCapstonePackageIsCleanedAndKept() {
   assert.equal(clean(capstonePackage({ shape: undefined })).reason, 'invalid', 'a one-ticket package is not a capstone');
   assert.equal(clean(capstonePackage({ rubricVersion: 'it-support-capstone-v1' })).reason, 'invalid', 'the rubric version must be the current one');
   assert.equal(clean(capstonePackage({ kb: { ...capstonePackage().kb, resolution: 'x'.repeat(1501) } })).reason, 'too-large', 'writing that does not fit is refused, never cut');
+  const longComment = capstonePackage();
+  longComment.tickets['XT-1001'].comments = [{ author: 'Riley Morgan', time: '09:30', text: 'x'.repeat(2001) }];
+  assert.equal(clean(longComment).reason, 'too-large', 'a comment that does not fit is refused, never cut');
   // A very long action log is trimmed, oldest first, and says so.
   const heavy = capstonePackage();
   heavy.tickets['XT-1001'].events = Array.from({ length: 250 }, (_, i) => ({ type: 'action_taken', label: 'x'.repeat(120), value: 'y'.repeat(300), source: 'z'.repeat(80), at: `t${i}`, ticket: 'XT-1001' }));
@@ -147,8 +150,11 @@ function testCapstonePackageIsCleanedAndKept() {
 }
 
 function testCapstoneReviewPanelShowsEverything() {
-  const html = run(`itsProveReviewPanel({ id: 'a1', lab_key: ${JSON.stringify(LAB)}, result: ${JSON.stringify({ ...capstonePackage(), logTrimmed: false })} })`);
-  ['Test title', 'Test symptom', 'Test best', 'Test practise', 'Test note one.', 'Test finding.', 'Test reply.', 'Test update.', 'INC0001001'].forEach((word) => assert.ok(html.includes(word), `the panel shows ${word}`));
+  const pkg = capstonePackage();
+  pkg.tickets['XT-1001'].workNotes = ['Test earlier note.'];
+  const html = run(`itsProveReviewPanel({ id: 'a1', lab_key: ${JSON.stringify(LAB)}, result: ${JSON.stringify({ ...pkg, logTrimmed: false })} })`);
+  assert.doesNotMatch(html, /<details[^>]*data-its-capstone-ticket/, 'no ticket has to be expanded to read the writing');
+  ['Test earlier note.', 'Test title','Test symptom', 'Test best', 'Test practise', 'Test note one.', 'Test finding.', 'Test reply.', 'Test update.', 'INC0001001'].forEach((word) => assert.ok(html.includes(word), `the panel shows ${word}`));
   assert.match(html, /data-its-capstone-panel/);
   assert.equal((html.match(/data-its-capstone-ticket=/g) || []).length, 7, 'every ticket has its own section');
 }
