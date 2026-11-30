@@ -2370,6 +2370,7 @@
   const HD9_SOC = 'Security Operations (SOC)';
   const HD9_GRACE = 'u-1006';
   const HD9_PHONE = 'NS-PH-0004';
+  const HD9_ANDRE = 'u-1108';
   // The questions the student asks on the phone (the ids the coached tickets
   // give their chat answers).
   const HD9_CHAT = { clicked: 'clicked', icon: 'icon', wifi: 'wifi', printer: 'printer', recheck: 'retry' };
@@ -2384,12 +2385,14 @@
   const hd9Advances = () => (typeof hdState !== 'undefined' && hdState ? Number(hdState.clockAdvances) || 0 : 0);
   const hd9Major = (id) => { const s = hd9State(id); return (s && s.major) || {}; };
   // whoami /groups typed in the Service Desk’s own PowerShell, any letter
-  // case, extra valid parameters allowed.
+  // case: the exact line the shell answers.
   const hd9Whoami = () => (typeof hdState !== 'undefined' && Array.isArray(hdState.practiceLog) ? hdState.practiceLog : [])
-    .some((e) => e && e.type === 'command_run' && e.via !== 'remote-console' && e.computer === HD9_DESK && /^\s*whoami(\.exe)?\s+(?:\S+\s+)*\/groups(\s|$)/i.test(String(e.command || '').trim()));
-  // The handoff: assigned to the SOC, the call logged, the note complete, the
-  // ticket still open with them.
-  const hd9HandedOff = (id) => hd2Rule(id, { group: HD9_SOC }) && hd2Rule(id, { warmHandoff: true })
+    .some((e) => e && e.type === 'command_run' && e.via !== 'remote-console' && e.computer === HD9_DESK && /^whoami\s+\/groups$/i.test(String(e.command || '').trim()));
+  // A warm-handoff call logged to the SOC (not just any team).
+  const hd9CalledSoc = (id) => { const s = hd9State(id); return Boolean(s) && (Array.isArray(s.warmHandoffs) ? s.warmHandoffs : []).some((call) => call && call.group === HD9_SOC); };
+  // The handoff: assigned to the SOC, the call to the SOC logged, the note
+  // complete, the ticket still open with them.
+  const hd9HandedOff = (id) => hd2Rule(id, { group: HD9_SOC }) && hd9CalledSoc(id)
     && (hd2Rule(id, { handoffNote: true }) || hd2Rule(id, { note: true })) && !hd9Resolved(id);
   hd2ForgetStale('hd-m09', 'its-09-guided');
 
@@ -2402,6 +2405,8 @@
       // SEC-2135 starts open: lookups count only for an opened ticket.
       // The PowerShell opens on the technician's own workstation (A2).
       if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD9_A; hdState.openedTicketId = HD9_A; hdState.selectedComputer = HD9_DESK; }
+      // Save the starting selection now, so a reload before the first action keeps it.
+      if (typeof hdSave === 'function') hdSave();
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/powershell', '#/helpdesk/mail-inspector',
       '#/helpdesk/exchange-admin', '#/helpdesk/entra-admin', '#/helpdesk/intune', '#/helpdesk/endpoint-security',
@@ -2486,7 +2491,7 @@
         instruction: 'On INC0010538, <strong>assign it to Security Operations (SOC)</strong>. Write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, and put the eight KB-0050 fields inside them. Attach <strong>KB-0050</strong>, the warm-handoff template. Then press <strong>Warm handoff</strong>. Do not resolve the ticket.',
         body: 'Why: A P2 security ticket is called in, not left in a queue. Success looks like: The history reads “Called Security Operations (SOC) at …”. The note has all eight fields. A model note:<br><strong>Reported:</strong> Grace Kim (HR) received “Mailbox deactivation notice – verify today” from “Northstar IT Service Desk” <code>it-support@northstar-helpdesk.example.net</code> at 08:12. She didn’t click, reply or open anything; she called at 08:55.<br><strong>Tried:</strong> Headers: Reply-To <code>northstar.itdesk@freemail.example</code>, Return-Path <code>bounce@mailer.example-login.test</code>; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: <code>hxxps://northstar-verify[.]example-login[.]test/login</code>. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace’s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made.<br><strong>Result:</strong> A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far.<br><strong>Next action:</strong> Security Operations (warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it’s done.',
         waitLabel: 'Next Step: INC0010538 noted, assigned and handed off',
-        check: () => hd9HandedOff(HD9_A),
+        check: () => hd9HandedOff(HD9_A) && hd2Rule(HD9_A, { attached: 'KB-0050' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
@@ -2511,14 +2516,14 @@
         instruction: 'Search the knowledge base for “stolen phone”, open and attach <strong>KB-0099</strong>, and verify Andre the way it says.',
         body: 'Why: A callback to his mobile is impossible: the phone is stolen, so you need the way KB-0099 gives.',
         waitLabel: 'Next Step: Andre verified',
-        check: () => hd2Rule(HD9_B, { verified: true }),
+        check: () => hd2Rule(HD9_B, { verified: true }) && hd2Rule(HD9_B, { attached: 'KB-0099' }),
       },
       {
         route: '#/helpdesk/intune', target: '[data-hd-intune-lock], [data-hd-intune-actions], [data-hd-intune-device]',
         title: 'Lock the phone',
         instruction: 'In <strong>Intune › Devices</strong>, open <strong>NS-PH-0004</strong> and read its <strong>Last check-in</strong>. Press <strong>Lock</strong>, then read the <strong>Wipe</strong> button.',
         body: 'Why: Lock now; leave the irreversible step to the people who own that decision.',
-        waitLabel: 'Next Step: Phone locked',
+        waitLabel: 'Next Step: Lock sent',
         check: () => hd9Seen(HD9_B, `intune-device:${HD9_PHONE}`) && hd2Did(HD9_B, 'intune-lock'),
       },
       {
@@ -2527,7 +2532,7 @@
         instruction: 'Open <strong>Entra › Andre Osei › Sign-in logs</strong> and read everything since 08:20.',
         body: 'Why: You need to know whether anyone has used his account from the phone since the theft.',
         waitLabel: 'Next Step: Sign-in log read',
-        check: () => hd9Seen(HD9_B, 'entra-signins:', true),
+        check: () => hd9Seen(HD9_B, `entra-signins:${HD9_ANDRE}`),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-assignment-group, [data-hd-field="assignmentGroup"], [data-hd-warm-handoff], .hd-comments',
@@ -2599,7 +2604,12 @@
         instruction: 'Post an <strong>additional comment on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
         waitLabel: 'Next Step: Update posted on the parent',
-        check: () => hd2Rule(HD9_P, { comment: true }) && HD9_KIDS.every((id) => hd9Comments(id).some((c) => c && c.fromParent === HD9_P)),
+        nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40.',
+        // A parent update, copied to every child, that gives a workaround (checked
+        // in general terms) and the next update time.
+        check: () => hd2Rule(HD9_P, { comment: true }) && hd9Comments(HD9_P).some((c) => c && typeof c.text === 'string'
+          && /workaround|in the meantime|meanwhile|for now|until then/i.test(c.text) && /10[:.]40/.test(c.text)
+          && HD9_KIDS.every((id) => hd9Comments(id).some((k) => k && k.fromParent === HD9_P && k.text === c.text.slice(0, 2000)))),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], .hd-comments',

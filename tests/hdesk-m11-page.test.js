@@ -775,6 +775,22 @@ async function testGuidedLabSave() {
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
   assert.deepEqual(copy(inserts(GUIDED)[0].payload).result.work.tickets.map((t) => t.id), ['HD-2236', 'HD-2234', 'HD-2238', 'HD-2232', 'HD-2237', 'HD-2235', 'SEC-2226', 'HD-2233', 'SEC-2135'], 'all nine are kept');
 
+  // Work over the 48 KB limit: the size trim never takes the last work note of
+  // a ticket, so Part A and Part B still count as handed over (and a note that
+  // is not the last one can still go).
+  const longNote = (n) => ({ author: 'Tier 1', time: '09:4' + n, text: 'n'.repeat(1500) });
+  const heavy = labWork(['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'].map((id) => {
+    const entry = ticket(id, id.startsWith('SEC') ? 'Escalated' : 'Resolved', Array.from({ length: 8 }, (_, n) => longNote(n)));
+    entry.customerComments = Array.from({ length: 8 }, () => ({ author: 'Riley Morgan', time: '10:10', text: 'c'.repeat(2000) }));
+    return entry;
+  }));
+  assert.ok(JSON.stringify(heavy).length > 48 * 1024, 'the fixture is over the limit');
+  const trimmed = run('itsCleanCoachWork')(heavy);
+  for (const id of ['SEC-2135', 'SEC-2226']) {
+    assert.ok(trimmed.tickets.find((t) => t.id === id).notes.length >= 1, `${id} keeps a work note`);
+  }
+  assert.equal(run('its09Lab1Complete')(trimmed), true, 'a finished lab with long notes is still complete');
+
   // The save fails: not received, nothing shows submitted.
   user = hdUser();
   fresh(user);
@@ -924,6 +940,11 @@ async function testProveMessagesIgnored() {
   // Through the page's own onMessage: the Prove It handler answers, saves nothing.
   const viaPage = replyCatcher();
   await quiet(() => page().onMessage({ ...event, source: viaPage.source }));
+  // The page does not await the Prove It handler: wait for its reply.
+  await quiet(flush);
+  assert.equal(viaPage.replies.length, 1, 'exactly one reply');
+  assert.equal(viaPage.replies[0].data.nonce, 'prove-nonce-0001', 'the reply carries the same nonce');
+  assert.equal(viaPage.replies[0].data.saved, false, 'and says nothing was saved');
   assert.equal(inserts().length, 0, 'no lab attempt of any key from an empty Prove It submit');
   assert.ok(viaPage.replies.every((r) => r.data.saved === false), 'nothing is reported saved');
   assert.ok(viaPage.replies.every((r) => r.data.type !== 'mnt-practice-received'), 'no Lab 11.2 reply');
