@@ -88,7 +88,7 @@ const PIN_COMMANDS = [
   'Get-WinEvent -LogName System -MaxEvents 20', 'Test-NetConnection NS-DC01 -Port 3389', 'Test-NetConnection NS-DC01 -Port 22', 'Get-Help',
 ];
 // Module 10's own sets and shift, added by later parts, turn these on.
-const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
+const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));

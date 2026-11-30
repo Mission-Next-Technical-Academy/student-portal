@@ -104,7 +104,7 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // Module 09's own sets and shift, added by later parts, turn these on.
 // Module 10's sets (its-08, its-08-guided) are newer and reuse the network
 // lines (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));

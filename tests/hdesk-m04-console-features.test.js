@@ -181,7 +181,8 @@ function testOldTicketsTurnNothingOn() {
   // (tests/hdesk-m09-guided-lab.test.js, tests/hdesk-m09-practice-tickets.test.js).
   // Module 10's sets (its-08, its-08-guided) reuse Dock and displays
   // (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
-  const module6 = (k) => /^its-0[456789](-|$)/.test(k);
+  // Module 12's Prove shift (its-12) is a machineTools shift too (tests/hdesk-m12-console.test.js).
+  const module6 = (k) => /^its-(0[456789]|12)(-|$)/.test(k);
   for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !module4(k) && !module5(k) && !module6(k))) {
     const set = sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets` });
     for (const id of set.run('hdState.tickets.map((t) => t.id)')) assert.doesNotMatch(set.open(id), NEW_MARKERS, `${key} ${id}`);
