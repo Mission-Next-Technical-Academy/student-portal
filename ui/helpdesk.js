@@ -379,11 +379,37 @@ function hdUseTicketSet(key) {
 // A Prove ticket's pre-set fields (Module 1: set for the student, read-only,
 // never scored), or null when the student sets them.
 function hdProvePreset() {
+  if (hdCapstone()) return null;
   const ticket = HD_PROVE && (HD_PROVE.shift.tickets || [])[0];
   return ticket && ticket.preset ? { category:'', type:'', priority:'', ...ticket.preset } : null;
 }
-// The one-ticket Prove shift's ticket as the shift data gives it, or null.
-function hdProveSpec() { return HD_PROVE && !hdProveQueue() ? (HD_PROVE.shift.tickets || [])[0] || null : null; }
+// Module 12 (key its-12): a Prove shift with `capstone: true` is several
+// tickets worked in the console, ranked first, one submit. Every capstone
+// feature asks this one question, so every other shift is exactly as before.
+// Each ticket keeps its own answers in prove.work[<ticket id>] (hdProveWork).
+function hdCapstone() { return !!(HD_PROVE && HD_PROVE.shift && HD_PROVE.shift.capstone === true); }
+// The ticket an action was taken on, for events recorded from a screen that
+// isn't a ticket (a server, a printer, a PC): the ticket the student has open.
+function hdProveTicketTag() { return hdCapstone() && hdState && hdState.selectedTicketId ? { ticket:hdState.selectedTicketId } : {}; }
+// The answers a Prove ticket holds: the shift's one set (every other shift),
+// or this ticket's own set (a capstone shift).
+function hdProveWork(ticket) {
+  const prove = hdState.prove;
+  if (!hdCapstone() || !prove) return prove;
+  const open = ticket || hdCurrentTicket();
+  const id = open ? open.id : '';
+  prove.work = prove.work && typeof prove.work === 'object' ? prove.work : {};
+  if (!prove.work[id]) prove.work[id] = hdCapstoneBlankWork(HD_PROVE.shift.tickets.find(spec => spec.id === id) || {}, hdState.seed);
+  return prove.work[id];
+}
+// The one-ticket Prove shift's ticket as the shift data gives it, or null. A
+// capstone shift answers for the ticket that is open.
+function hdProveSpec() {
+  if (!HD_PROVE || hdProveQueue()) return null;
+  const list = HD_PROVE.shift.tickets || [];
+  if (hdCapstone()) { const open = hdState && hdCurrentTicket(); return open ? list.find(spec => spec.id === open.id) || null : null; }
+  return list[0] || null;
+}
 // Module 3's ticket fields: the student sets Class, Category, Impact, Urgency
 // (Priority calculates) and the assignment group. Module 1 keeps Category,
 // Type and Priority.
@@ -408,6 +434,7 @@ function hdProveLabels() {
 function hdFreshProveState() {
   // A queue shift (Module 2) has no single ticket, diagnosis or step pool.
   if (HD_PROVE.shift.queue === true) return hdFreshProveQueueState();
+  if (hdCapstone()) return hdFreshProveCapstoneState();
   const shift = HD_PROVE.shift;
   const state = hdFreshState(shift.tickets);
   const requester = HD_USERS.find(user => user.name === shift.tickets[0].requester);
@@ -575,7 +602,7 @@ function hdProveUpgrade(saved) {
   if (!HD_PROVE || !saved || !saved.prove || saved.prove.rubricVersion === HD_PROVE.shift.rubricVersion) return saved;
   // A queue shift has only one version so far: a draft that doesn't match
   // it is not a queue draft, so it starts fresh.
-  if (HD_PROVE.shift.queue === true) { const fresh = hdFreshProveState(); try { localStorage.setItem(hdStateKey(), JSON.stringify(fresh)); } catch (_) {} return fresh; }
+  if (HD_PROVE.shift.queue === true || hdCapstone()) { const fresh = hdFreshProveState(); try { localStorage.setItem(hdStateKey(), JSON.stringify(fresh)); } catch (_) {} return fresh; }
   const fresh = hdFreshProveState();
   const old = saved.prove;
   const text = value => (typeof value === 'string' ? value.slice(0, 4000) : '');
@@ -726,19 +753,25 @@ function hdProveEdited() { if (HD_PROVE && hdState.prove) hdState.prove.editedAt
 function hdProveEvent(type, detail) {
   if (!HD_PROVE || !hdState.prove || hdProveLocked()) return;
   const events = hdState.prove.events;
-  events.push({ type, at:new Date().toISOString(), ...(detail || {}) });
-  if (events.length > 400) events.splice(0, events.length - 400);
+  // A capstone shift tags each action with the open ticket (unless the action
+  // names its own) and keeps more of them: ten tickets' work shares one log.
+  events.push({ type, at:new Date().toISOString(), ...hdProveTicketTag(), ...(detail || {}) });
+  const cap = hdCapstone() ? 1500 : 400;
+  if (events.length > cap) events.splice(0, events.length - cap);
   // A recorded action (a command, a search, a screen) is an edit too, so a
   // reload never prefills a returned attempt's actions and laptop over it.
   hdProveEdited();
 }
 function hdProveOpened(source, label) {
-  if (!HD_PROVE || !hdState.prove || hdProveLocked() || hdState.prove.opened.includes(source)) return;
-  hdState.prove.opened.push(source);
+  // A capstone shift counts a screen once for each ticket it was opened on
+  // (an evidence card or an earlier call belongs to one ticket already).
+  const key = hdCapstone() && !/^(card|history):/.test(String(source)) ? `${hdState.selectedTicketId || ''}|${source}` : source;
+  if (!HD_PROVE || !hdState.prove || hdProveLocked() || hdState.prove.opened.includes(key)) return;
+  hdState.prove.opened.push(key);
   hdProveEvent('evidence_opened', { source, label });
   hdSave();
 }
-function hdRerender() { hdCheckArrivals(); hdSave(); render(); hdPracticeReport(); }
+function hdRerender() { hdCheckArrivals(); if (hdCapstone()) hdCapstoneArrive(true); hdSave(); render(); hdPracticeReport(); }
 function hdEsc(value) { return escHtml(String(value == null ? '' : value)); }
 function hdTicketById(id) { return hdState.tickets.find(ticket => ticket.id === id); }
 function hdCurrentTicket() { return hdTicketById(hdState.selectedTicketId) || hdState.tickets[0]; }
@@ -975,6 +1008,7 @@ VIEWS['helpdesk/dashboard'] = () => {
 VIEWS['helpdesk/tickets'] = () => {
   // A queue Prove shift (Module 2) has its own list and work order.
   if (hdProveQueue() && hdState.prove) return hdProveQueueView();
+  if (hdCapstone() && hdState.prove) return hdCapstoneQueueView();
   // A set with queue: true gets the ServiceNow-style list instead.
   const set = hdActiveSet();
   if (set && set.queue) return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group. Add the columns you need, sort, then set your work order.', `${hdNextDayControl()}<button class="btn btn-secondary" onclick="hdResetShift()">Generate new shift</button>`)}${hdProveBlockedNotice()}${hdSetQueueHtml(set)}`;
@@ -992,6 +1026,8 @@ VIEWS['helpdesk/ticket'] = () => {
   const ticket = hdCurrentTicket();
   if (!ticket) return `${hdPageHeader('Ticket', 'No ticket selected.')}${hdProveBlockedNotice()}`;
   if (hdProveQueue() && hdState.prove) return hdProveQueueTicketView(ticket);
+  // Module 12: the queue is ranked and confirmed before any ticket opens.
+  if (hdCapstone() && hdState.prove && !hdState.prove.ranked) return hdCapstoneQueueView();
   if (HD_PROVE && hdState.prove && ticket.pathPool) return hdProveTicketView(ticket);
   const sla = hdSlaState(ticket);
   const related = ticket.correlationKey ? hdState.tickets.filter(t => t.correlationKey === ticket.correlationKey) : [];
@@ -1198,7 +1234,10 @@ function hdConsole(ticket) {
     const teamMessages = (actionsOn && Array.isArray(config.teamMessages) ? config.teamMessages : [])
       .filter(item => item && typeof item.id === 'string' && typeof item.to === 'string' && typeof item.text === 'string')
       .map(item => ({ id:item.id, to:item.to, text:item.text, from:String(item.from || item.to), reply:String(item.reply || '') }));
-    return { ...(config.kb === true ? { kb:true } : {}), ...(arrivals.length ? { arrivals } : {}), ...(caller && caller.questions.length ? { caller } : {}),
+    // Module 12: a capstone shift also turns on the major incident controls
+    // (never the matrix, comments box, link or Resolve parent of a coached lab).
+    const major = hdCapstone() && config.majorIncident && typeof config.majorIncident === 'object' ? { majorIncident:config.majorIncident } : {};
+    return { ...major, ...(config.kb === true ? { kb:true } : {}), ...(arrivals.length ? { arrivals } : {}), ...(caller && caller.questions.length ? { caller } : {}),
       ...(convert && convert.items.length ? { convert } : {}), ...(teamMessages.length ? { teamMessages } : {}) };
   }
   const over = hdSetTicketOverride(hdActiveSetSafe(), ticket.id);
@@ -2229,6 +2268,7 @@ function hdTicketClock(ticket) {
 function hdShiftNow(ticket) {
   // A Prove shift with its own clock (Module 2's queue, Module 3's ticket)
   // runs on it, never moved. Module 1's Prove shift has none.
+  if (hdCapstone() && HD_PROVE.shift.now) return hdCapstoneNow();
   if (HD_PROVE && HD_PROVE.shift.now) return new Date(HD_PROVE.shift.now);
   const own = hdTicketClock(ticket); if (own) return own;
   const set = hdActiveSet();
@@ -2632,7 +2672,7 @@ function hdChildTickets(ticket) { return hdState.tickets.filter(item => item.par
  * parent's priority. An additional comment on the parent is copied to every
  * open child. The student's work lives in consoleState.major. */
 function hdMajorConfig(ticket) {
-  if (HD_PROVE || !ticket) return null;
+  if ((HD_PROVE && !hdCapstone()) || !ticket) return null;
   const config = hdConsole(ticket).majorIncident;
   return config && typeof config === 'object' ? config : null;
 }
@@ -2760,6 +2800,8 @@ function hdMajorReading(ticket, device) {
 }
 // "Advance 30 minutes": only in a coached set that sets advance:{ minutes, max }.
 function hdMajorAdvanceSet() {
+  // A capstone shift offers it when the shift sets advance:{ minutes, max }.
+  if (hdCapstone()) return HD_PROVE.shift.advance && typeof HD_PROVE.shift.advance === 'object' ? HD_PROVE.shift : null;
   if (HD_PROVE || HD_PRACTICE_SET) return null;
   const set = hdActiveSet();
   return set && set.now && set.advance && typeof set.advance === 'object' && hdCoachedSets()[hdState.ticketSet] === set ? set : null;
@@ -2771,8 +2813,11 @@ function hdMajorAdvance(id) {
   const used = Number(hdState.clockAdvances) || 0;
   if (used >= max) { toast('The clock can\'t move on any further in this lab.'); return; }
   const ms = minutes * 60000;
-  hdState.clockNow = new Date(hdShiftNow().getTime() + ms).toISOString();
-  hdState.tickets.forEach(item => { const own = hdTicketClock(item); if (own) hdConsoleState(item).clockNow = new Date(own.getTime() + ms).toISOString(); });
+  if (hdCapstone()) hdState.prove.advancedMinutes = (Number(hdState.prove.advancedMinutes) || 0) + minutes;
+  else {
+    hdState.clockNow = new Date(hdShiftNow().getTime() + ms).toISOString();
+    hdState.tickets.forEach(item => { const own = hdTicketClock(item); if (own) hdConsoleState(item).clockNow = new Date(own.getTime() + ms).toISOString(); });
+  }
   hdState.clockAdvances = used + 1;
   hdHistory(ticket, `Shift clock moved on ${minutes} minutes to ${hdShiftTimeText(hdShiftNow(ticket))}.`);
   hdPracticeEvent('clock_advanced', { ticket:ticket.id, minutes, now:hdState.clockNow });
@@ -2800,7 +2845,7 @@ function hdMajorCard(ticket) {
       ? `<div data-hd-monitoring="open"><strong>Monitoring (read-only)</strong><table class="table"><thead><tr><th>Device</th><th>Status</th><th>Since</th><th>Note</th></tr></thead><tbody>${devices.map(device => `<tr data-hd-monitor-device="${hdEsc(device.name)}"><td>${hdEsc(device.name)}</td><td>${hdEsc(device.status || '')}</td><td>${hdEsc(device.since || '')}</td><td>${hdEsc(device.note || '')}</td></tr>`).join('')}</tbody></table>${alerts.map(alert => `<p data-hd-monitor-alert><strong>${hdEsc(alert.source || 'Alert')} alert</strong> · ${hdEsc(alert.time || '')} · ${hdEsc(alert.text || '')}</p>`).join('')}</div>`
       : `<button type="button" class="btn btn-secondary" data-hd-monitoring="closed" onclick="hdMajorOpenMonitoring('${hdJsArg(ticket.id)}')">Open Monitoring</button>`;
   }
-  const problem = major.problem
+  const problem = hdCapstone() ? '' : major.problem
     ? `<p data-hd-major-problem="raised"><strong>Problem candidate:</strong> ${hdEsc(major.problem.title)}</p>`
     : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise problem</button>` : '';
   return `<div class="card hd-major" data-hd-major="${hdEsc(major.state || 'none')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Major incident</strong>${major.state ? hdBadge(`Major incident: ${major.state}`, 'p1') : '<span class="muted">Not proposed</span>'}<span class="muted">${children.length} child ticket${children.length === 1 ? '' : 's'}</span></div><div class="card-body" style="display:grid;gap:8px">`
@@ -2808,7 +2853,7 @@ function hdMajorCard(ticket) {
     + (lastCall ? `<p data-hd-major-lead>${hdEsc(lastCall.name)}: "${hdEsc(lastCall.ack)}"</p>` : '')
     + pick + panel + advance
     + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. An additional comment here goes to each open child as "Update from parent".</p>` : '')
-    + (open ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
+    + (open && !hdCapstone() ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
     + problem + '</div></div>';
 }
 
@@ -4161,7 +4206,9 @@ const HD_MACHINE_SCREENS = ['print-queue', 'printer-properties', 'device-manager
   // Domain join and the VPN client (Module 09, key its-04, console B).
   'settings-about', 'vpn-client',
   // Sound, Services, search status and Outlook on the web (Module 10, key its-08, console B).
-  'settings-sound', 'pc-services', 'outlook-search', 'settings-search', 'outlook-web'];
+  'settings-sound', 'pc-services', 'outlook-search', 'settings-search', 'outlook-web',
+  // Excel's safe mode and COM add-ins (Module 12, key its-12).
+  'office-excel'];
 function hdOwn(object, key) { return !!object && typeof object === 'object' && Object.prototype.hasOwnProperty.call(object, key); }
 function hdTicketMachineSpecs(ticket) {
   if (HD_PROVE || !ticket) return null;
@@ -4254,7 +4301,10 @@ function hdMachineAction(computerName, id, label, extra) {
   const rules = ticket ? hdConsole(ticket).criticalActions : null;
   if (Array.isArray(rules)) rules.filter(rule => rule && rule.action === id).forEach(rule => hdConsoleCritical(ticket, `machine:${id}`, rule.text || label));
   hdPracticeEvent('action_taken', { ticket:ticket ? ticket.id : '', action:id, computer:computerName, label, ...(extra || {}) });
-  hdProveEvent('action_taken', { label, computer:computerName, value:id });
+  // A capstone shift also keeps the action's own short values (which add-in,
+  // which switch), so each change names its target.
+  const own = hdCapstone() ? Object.fromEntries(Object.entries(extra || {}).filter(([key, value]) => ['string', 'number', 'boolean'].includes(typeof value) && !['type', 'at', 'label', 'computer', 'value', 'ticket'].includes(key)).map(([key, value]) => [key, typeof value === 'string' ? value.slice(0, 80) : value])) : {};
+  hdProveEvent('action_taken', { ...own, label, computer:computerName, value:id });
 }
 function hdMachinePort(machine, name) { return (Array.isArray(machine.ports) ? machine.ports : []).find(port => port && port.name === name) || null; }
 function hdOpenPorts(machine, address) {
@@ -5185,6 +5235,8 @@ const HD_WIN_SCREENS = {
   'outlook-search':{ source:'outlook-indexing', label:'Outlook › Search Tools › Indexing Status', key:'search' },
   'settings-search':{ source:'searching-windows', label:'Settings › Privacy & security › Searching Windows', key:'search' },
   'outlook-web':{ source:'outlook-web', label:'Outlook on the web', key:'outlookWeb' },
+  // Module 12.
+  'office-excel':{ source:'office-excel', label:'Excel', key:'office' },
 };
 const HD_WIN_TASK_TABS = [['processes', 'Processes'], ['performance', 'Performance'], ['startup', 'Startup apps']];
 function hdWinList(machine, key) { return machine && Array.isArray(machine[key]) ? machine[key].filter(item => item && typeof item === 'object') : []; }
@@ -5224,6 +5276,8 @@ function hdWinHas(machine, screen) {
     if (screen === 'pc-services') return hdPcServices(m).length > 0;
     if (screen === 'outlook-search' || screen === 'settings-search') return !!hdSearchState(m);
     if (screen === 'outlook-web') return !!hdOwaState(m);
+    // Module 12.
+    if (screen === 'office-excel') return !!hdOfficeState(m);
     return false;
   };
   if (own(machine)) return true;
@@ -5283,6 +5337,8 @@ function hdWinToolButtons(name) {
     open('outlook-search', '📧 Outlook › Search Tools › Indexing Status'),
     open('settings-search', '⚙ Settings › Privacy &amp; security › Searching Windows'),
     open('outlook-web', '🌐 Outlook on the web'),
+    // Module 12.
+    open('office-excel', '📗 Excel'),
     hdWinHas(machine, 'sign-in-again') ? `<button data-hd-tools="sign-in-again" ${hdProveLocked() ? 'disabled' : ''} onclick="hdWinSignInAgain('${hdJsArg(name)}')">⇄ Sign out and back in</button>` : '',
   ].join('');
 }
@@ -7294,6 +7350,8 @@ function hdM01NextRunText(scenario, now = hdNowMs()) {
   return `${at} (${minutes <= 0 ? 'due now' : minutes === 1 ? 'in under a minute' : `in ${minutes} minutes`}, simulated)`;
 }
 function hdPracticeEvent(type, detail) {
+  // A capstone shift records the major-incident actions as Prove events.
+  if (hdCapstone() && /^(major_|monitoring_|clock_|linked)/.test(type)) { hdProveEvent(type, detail); return; }
   if (HD_PROVE) return;
   if (!Array.isArray(hdState.practiceLog)) hdState.practiceLog = [];
   hdState.practiceLog.push({ type, at:new Date().toISOString(), ...(detail || {}) });
@@ -11543,8 +11601,46 @@ function hdRaiseCard(ticket) {
 }
 
 function hdPrinter(name){const base=HD_PRINTERS.find(p=>p.name===name);return {...base,...(hdState.printerOverrides[name]||{})};}
-function hdPrinterAction(name,action){const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
-VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear training jobs</button></td></tr>`}).join('')}</tbody></table></div></div><div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
+// Prove shift only (shift.serverQueues): NS-PRINT01's queues list their jobs,
+// each printer can be Paused, Resumed or cleared, and a job cancelled. Every
+// one of these is recorded with the printer's name. Off in every other shift.
+function hdServerQueuesOn() { return !!(HD_PROVE && HD_PROVE.shift.serverQueues && typeof HD_PROVE.shift.serverQueues === 'object'); }
+function hdServerJobs(name) {
+  if (!hdServerQueuesOn() || !hdState.printerOverrides) return null;
+  if (!hdState.serverJobs) hdState.serverJobs = hdClone(HD_PROVE.shift.serverQueues);
+  return Array.isArray(hdState.serverJobs[name]) ? hdState.serverJobs[name] : null;
+}
+function hdServerQueueAction(name, action, jobId) {
+  const jobs = hdServerJobs(name);
+  if (!jobs || hdProveLocked() || !['pause', 'resume', 'cancel', 'clear'].includes(action)) return;
+  const patch = hdState.printerOverrides[name] || {};
+  if (action === 'resume') patch.status = 'Ready';
+  if (action === 'pause') patch.status = 'Paused';
+  if (action === 'cancel') {
+    const at = jobs.findIndex(job => job.id === jobId);
+    if (at < 0) return;
+    jobs.splice(at, 1);
+  }
+  if (action === 'clear') jobs.splice(0, jobs.length);
+  patch.queue = jobs.length;
+  hdState.printerOverrides[name] = patch;
+  hdProveEvent('printer_queue', { action, printer:name, ...(action === 'cancel' ? { job:String(jobId) } : {}), ...hdProveTicketTag() });
+  hdSave();
+  render();
+}
+window.hdServerQueueAction=hdServerQueueAction;
+function hdServerQueueCard() {
+  if (!hdServerQueuesOn()) return '';
+  const locked = hdProveLocked() ? 'disabled' : '';
+  const sections = HD_PRINTERS.map(base => ({ p:hdPrinter(base.name), jobs:hdServerJobs(base.name) })).filter(item => item.jobs && item.jobs.length + (item.p.status === 'Paused' ? 1 : 0) > 0).map(({ p, jobs }) => {
+    const name = hdEsc(p.name);
+    const rows = jobs.map(job => `<tr data-hd-server-job="${hdEsc(job.id)}"><td>${hdEsc(job.document)}</td><td>${hdEsc(job.owner)}</td><td>${hdEsc(job.pages)}</td><td>${hdEsc(job.submitted)}</td><td><button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${name}','cancel','${hdEsc(job.id)}')">Cancel job</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No jobs in this queue.</td></tr>';
+    return `<div class="card" data-hd-server-queue="${name}"><div class="card-header"><strong>${name} queue</strong> ${hdBadge(p.status, p.status === 'Ready' ? 'ok' : p.status === 'Paused' ? 'warn' : 'bad')}</div><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p><button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${name}','pause')">Pause printer</button> <button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${name}','resume')">Resume printer</button> <button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${name}','clear')">Clear queue</button></p></div></div>`;
+  }).join('');
+  return sections;
+}
+function hdPrinterAction(name,action){if(hdServerQueuesOn()&&['resume','clear'].includes(action)){hdServerQueueAction(name,action);return;}const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
+VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear training jobs</button></td></tr>`}).join('')}</tbody></table></div></div>${hdServerQueueCard()}<div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
 VIEWS['helpdesk/endpoint-security'] = () => hdAlertDetailView() || `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; Security Operations (SOC) owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${hdSecurityAlerts().map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small>${hdAlertOpenButton(a)}</td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
 // Knowledge drafts students create (state Review) show above the articles,
 // only once there is one.
@@ -11924,6 +12020,8 @@ function hdRemoteConsoleOutput(command, name) {
     if (HD_PROVE) return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>`;
     return `Command console on ${name} (PowerShell on the remote PC).\nSupported: Get-ComputerInfo, Get-Service, Get-Process, Get-WinEvent, Get-Date, ping <name>, nslookup <name>, Test-NetConnection <name> -Port <port>, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel${hdFeatureHelp(computer)}`;
   }
+  // Module 12: Excel's switch, on a PC that has Office state.
+  if (/^excel(\.exe)?(\s|$)/.test(normalized) && hdOfficeState(hdFeatureMachine(name))) return hdOfficeCommand(command, normalized, name);
   // The console runs as SYSTEM on this PC, not as the signed-in user.
   if (normalized === 'whoami') { hdLastCommandResult = 'whoami: nt authority\\system'; return 'nt authority\\system'; }
   if (normalized === 'whoami /groups') {
@@ -11941,7 +12039,7 @@ function hdRemoteRun(event) {
   if (event && event.preventDefault) event.preventDefault();
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const state = hdRemoteState(ticket); const session = hdRemoteActive(state);
-  if (!session || session.tool !== 'remote-support') return;
+  if (!session || (session.tool !== 'remote-support' && !hdOfficeState(hdFeatureMachine(session.computer)))) return;
   const input = document.getElementById('hd-remote-cmd');
   const command = String(input ? input.value : '').trim(); if (!command) return;
   const name = session.computer;
@@ -12021,7 +12119,8 @@ function hdRemoteSysInfo(name, machine) {
 function hdRemoteSessionCard(ticket, state, session) {
   const name = session.computer; const machine = hdFeatureMachine(name);
   const elapsed = Math.max(0, state.minutes - session.startMinutes);
-  const tabs = [['screen', 'Remote screen'], ['sysinfo', 'System info'], ...(session.tool === 'remote-support' ? [['console', 'Command console']] : [])];
+  // Module 12: a PC with Office state also has a command line in a Quick Assist session.
+  const tabs = [['screen', 'Remote screen'], ['sysinfo', 'System info'], ...(session.tool === 'remote-support' || hdOfficeState(machine) ? [['console', 'Command console']] : [])];
   const locked = hdProveLocked() ? ' disabled' : '';
   const buttons = tabs.map(([id, label]) => `<button type="button" class="btn ${state.tab === id ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${state.tab === id}" data-hd-remote-tab="${id}" onclick="hdRemoteTab('${id}')"${locked}>${label}</button>`).join('') + `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-tab="event-log" onclick="hdRemoteEventLog()"${locked}>Event log</button>`;
   // View only: the technician sees the desktop but can't open its settings.
@@ -12372,6 +12471,418 @@ function hdProveQueueTicketView(ticket) {
 }
 window.hdProveQueueSet=hdProveQueueSet; window.hdProveQueueText=hdProveQueueText; window.hdProveQueueMove=hdProveQueueMove; window.hdProveQueueOpen=hdProveQueueOpen;
 
+/* ---------- Module 12 capstone shift (key its-12) ----------
+ * A Prove shift with `capstone: true`: several tickets (each spec as in a
+ * one-ticket Prove shift, matrix:true), ranked first, then worked in the
+ * console, then one KB article and one after-action review, then one submit.
+ * Tickets with `arrives: { atShiftTime:'HH:MM' }` join the queue when the
+ * shift clock reaches that time; they are never ranked. The shift clock runs
+ * from shift.now in real time and moves on with "Advance 30 minutes" (only
+ * when the shift sets advance). No coach, no hints, no feedback: nothing here
+ * looks at whether a choice is right. Every capstone feature is off unless the
+ * shift sets capstone (hdCapstone), so every other shift is unchanged. */
+const HD_CAPSTONE_KB_FIELDS = [
+  ['title', 'Title', 'The words a user would type when they have this problem', 160],
+  ['symptom', 'Symptom', 'What the user sees, with the exact error text', 600],
+  ['cause', 'Cause', 'Why it happens, in one or two sentences', 600],
+  ['resolution', 'Resolution', 'Numbered steps, with any command written out', 1500],
+  ['verification', 'Verification', 'How you and the user confirm it is fixed', 400],
+  ['audience', 'Audience', 'Service Desk (Tier 1) or another team', 160],
+  ['related', 'Related tickets', 'The ticket numbers it came from', 160],
+];
+const HD_CAPSTONE_AFTER_PROMPTS = [
+  ['best', 'Which ticket did you handle best, and why?'],
+  ['differently', 'Which call would you make differently?'],
+  ['lostTime', 'Where did you lose time?'],
+  ['practise', 'Which competency will you practise next, and how?'],
+];
+const HD_CAPSTONE_AFTER_MAX = 1200;
+function hdCapstoneSalt(id) { return String(id).split('').reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 7); }
+// One ticket's own answers, empty. Option orders are seeded per ticket, so a
+// reload keeps them and no right answer has a fixed place.
+function hdCapstoneBlankWork(spec, seed) {
+  const salt = hdCapstoneSalt(spec.id || '');
+  return {
+    fields:spec.matrix === true ? { ticketClass:'', category:'', impact:'', urgency:'', priority:'', group:'' } : { category:'', type:'', priority:'' },
+    diagnosis:'', steps:[], decision:'', resolutionNote:'', userReply:'', keyFinding:'',
+    order:{
+      diagnosis:hdSeededOrder((spec.diagnosisOptions || []).slice(), (seed || 1) ^ salt),
+      path:hdSeededOrder((spec.pathPool || []).map(step => step.id), (seed || 1) ^ 0x5bd1e995 ^ salt),
+    },
+  };
+}
+// A capstone ticket as the student first sees it: nothing set.
+function hdCapstoneTicket(spec) {
+  const ticket = hdFreshState([spec]).tickets[0];
+  ticket.priority = ''; ticket.category = ''; ticket.subcategory = ''; ticket.notes = [];
+  if (ticket.matrix === true) { ticket.sla = ''; ticket.businessImpact = ''; }
+  return ticket;
+}
+function hdFreshProveCapstoneState() {
+  const shift = HD_PROVE.shift;
+  const tickets = shift.tickets.filter(spec => !spec.arrives).map(hdCapstoneTicket).sort(hdProveQueueByCreated);
+  const first = shift.tickets.find(spec => !spec.arrives);
+  const requester = first && HD_USERS.find(user => user.name === first.requester);
+  return {
+    version:1, seed:Math.floor(Math.random() * 0x7fffffff) || 8172026, mode:'prove', moduleKey:HD_PROVE.moduleKey, student:HD_PROVE.student,
+    tickets, selectedTicketId:null, queueFilter:'All', priorityFilter:'All', adTab:'users', selectedUserId:requester ? requester.id : 'u-1005',
+    selectedComputer:shift.selectedComputer || 'NS-LT-0131', selectedServer:'NS-PRINT01', userOverrides:{}, computerOverrides:{},
+    printerOverrides:hdClone(shift.printerOverrides || {}), machines:hdClone(shift.machines || {}),
+    powershell:[{ type:'system', text:'Northstar Enterprise Support Shell · training subset\nType Get-Help to list supported commands.' }],
+    prove:{
+      shape:'capstone', rubricVersion:shift.rubricVersion, startedAt:new Date().toISOString(),
+      order:tickets.map(ticket => ticket.id), ranked:false, rankedAt:'', arrivals:[], advancedMinutes:0, work:{},
+      kb:{ source:'', title:'', symptom:'', cause:'', resolution:'', verification:'', audience:'', related:'' },
+      afterAction:{ best:'', differently:'', lostTime:'', practise:'' },
+      events:[], opened:[], passwordTyped:false, passwordWritten:false,
+    },
+  };
+}
+// The shift clock: shift.now, plus the real time since the attempt started,
+// plus each "Advance 30 minutes". Shown as UTC, as every shift is.
+function hdCapstoneNow() {
+  const prove = typeof hdState !== 'undefined' && hdState ? hdState.prove : null;
+  const start = Date.parse(HD_PROVE.shift.now);
+  const real = prove ? Math.max(0, Date.now() - (Date.parse(prove.startedAt) || Date.now())) : 0;
+  return new Date(start + real + (prove ? (Number(prove.advancedMinutes) || 0) * 60000 : 0));
+}
+function hdCapstoneArrivalMs(spec) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(spec.arrives && spec.arrives.atShiftTime || ''));
+  if (!match) return NaN;
+  return hdDayStart(Date.parse(HD_PROVE.shift.now)) + (Number(match[1]) * 60 + Number(match[2])) * 60000;
+}
+// Adds every waiting ticket whose shift time has come. Not an edit of the
+// student's work: it doesn't move editedAt. Never joins the ranked order.
+function hdCapstoneArrive(quiet) {
+  if (!hdCapstone() || !hdState.prove || hdProveLocked() || HD_PROVE.blocked) return false;
+  const now = hdCapstoneNow().getTime();
+  let arrived = false;
+  HD_PROVE.shift.tickets.filter(spec => spec.arrives && !hdTicketById(spec.id) && hdCapstoneArrivalMs(spec) <= now).forEach(spec => {
+    const at = new Date().toISOString();
+    hdState.tickets.push(hdCapstoneTicket(spec));
+    hdState.prove.arrivals.push({ ticketId:spec.id, at, shiftTime:spec.arrives.atShiftTime });
+    hdState.prove.events.push({ type:'ticket_arrived', at, source:spec.number, value:spec.arrives.atShiftTime });
+    arrived = true;
+  });
+  if (arrived) {
+    hdSave();
+    if (!quiet && typeof toast === 'function') toast('A new ticket arrived in the queue.');
+  }
+  return arrived;
+}
+// The shift-level "Advance 30 minutes" (the parent ticket's card has the same one).
+function hdCapstoneAdvance() {
+  const set = hdMajorAdvanceSet();
+  if (!set || hdProveLocked()) return;
+  const minutes = Number(set.advance.minutes) || 30; const max = Number(set.advance.max) || 6;
+  const used = Number(hdState.clockAdvances) || 0;
+  if (used >= max) { toast('The clock can\'t move on any further in this shift.'); return; }
+  hdState.prove.advancedMinutes = (Number(hdState.prove.advancedMinutes) || 0) + minutes;
+  hdState.clockAdvances = used + 1;
+  hdProveEvent('clock_advanced', { minutes, now:hdCapstoneNow().toISOString() });
+  hdCapstoneArrive(true);
+  hdSave();
+  render();
+}
+function hdCapstoneOpen(id) {
+  if (!hdCapstone() || !hdState.prove || !hdTicketById(id)) return;
+  if (!hdState.prove.ranked) { toast('Put the queue in your work order and confirm it first.'); return; }
+  hdSelectTicket(id);
+}
+function hdCapstoneMove(number, delta) {
+  const prove = hdState.prove;
+  const ticket = hdProveQueueByNumber(number);
+  if (!hdCapstone() || hdProveLocked() || !prove || prove.ranked || !ticket || ![-1, 1].includes(delta)) return;
+  const from = prove.order.indexOf(ticket.id); const to = from + delta;
+  if (from < 0 || to < 0 || to >= prove.order.length) return;
+  prove.order.splice(to, 0, prove.order.splice(from, 1)[0]);
+  hdProveEvent('order_changed', { source:number, value:String(to + 1) });
+  hdSave();
+  hdProveQueueRender();
+  const button = typeof document !== 'undefined' && document.querySelector ? document.querySelector(`[data-hd-capstone-move="${delta < 0 ? 'up' : 'down'}:${number}"]`) : null;
+  if (button && !button.disabled && typeof button.focus === 'function') button.focus();
+}
+// Locks the work order: from here the ranking can't change.
+function hdCapstoneConfirm() {
+  const prove = hdState.prove;
+  if (!hdCapstone() || hdProveLocked() || !prove || prove.ranked) return;
+  prove.ranked = true; prove.rankedAt = new Date().toISOString();
+  hdProveEvent('order_confirmed', { value:prove.order.map(id => (hdTicketById(id) || {}).number || id).join(',') });
+  hdSave();
+  render();
+}
+// Typing is saved, not recorded; a box that holds a password isn't saved and
+// holds Submit back, as everywhere else in Prove It.
+function hdCapstoneText(group, field, value) {
+  const prove = hdState.prove;
+  const box = group === 'kb' ? HD_CAPSTONE_KB_FIELDS.find(item => item[0] === field) : group === 'afterAction' ? HD_CAPSTONE_AFTER_PROMPTS.find(item => item[0] === field) : null;
+  if (!hdCapstone() || hdProveLocked() || !prove || !box) return;
+  const text = String(value || '').slice(0, group === 'kb' ? box[3] : HD_CAPSTONE_AFTER_MAX);
+  const key = `${group}:${field}`;
+  if (hdPasswordInText(text)) {
+    if (!hdProveRefused[key]) hdProveRefused[key] = `${hdRefusePasswordText(null, group === 'kb' ? 'KB article' : 'after-action review')} Remove it to submit.`;
+    hdProveSyncSubmit();
+    return;
+  }
+  delete hdProveRefused[key];
+  prove[group][field] = text;
+  hdProveEdited();
+  hdSave();
+  hdProveSyncSubmit();
+}
+// The source ticket: only a ticket of this shift.
+function hdCapstoneKbSource(number) {
+  const prove = hdState.prove;
+  if (!hdCapstone() || hdProveLocked() || !prove) return;
+  const ticket = hdProveQueueByNumber(String(number || ''));
+  prove.kb.source = ticket ? ticket.number : '';
+  hdProveEvent('kb_source', { source:prove.kb.source });
+  hdSave();
+  hdProveSyncSubmit();
+}
+// An additional comment on a ticket; a comment on a major incident parent goes
+// to each open child (hdMajorCopyComment). Saved with the ticket's work.
+function hdCapstoneComment(id) {
+  const ticket = hdTicketById(id);
+  if (!hdCapstone() || hdProveLocked() || !ticket) return;
+  const box = typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-capstone-comment') : null;
+  const text = String(box ? box.value : '').trim().slice(0, 2000);
+  if (!text) { toast('Write the update first.'); return; }
+  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'comment')); return; }
+  hdComments(ticket).push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text });
+  hdHistory(ticket, 'Customer comment added.');
+  hdProveEvent('comment_added', { ticket:ticket.id, shiftTime:hdShiftTimeText(hdShiftNow()) });
+  const copied = hdMajorCopyComment(ticket, text);
+  if (copied.length) hdProveEvent('comment_copied', { ticket:ticket.id, children:copied.map(childId => (hdTicketById(childId) || {}).number || childId).join(',') });
+  hdProveEdited();
+  hdSave();
+  render();
+}
+function hdCapstoneCommentsCard(ticket, locked) {
+  const comments = hdComments(ticket);
+  return `<div class="card" data-hd-capstone-comments><div class="card-header" ${HD_PROVE_HEADER}><strong>Additional comments</strong><span class="muted">What you tell ${hdEsc(ticket.requester)} while the ticket is open. On a major incident parent, a comment also goes to each open child.</span></div><div class="card-body hd-control-stack">${comments.map(item => `<div><strong>${hdEsc(item.author)} · ${hdEsc(item.time)}${item.fromParent ? ' · update from the parent' : ''}</strong><p>${hdEsc(item.text)}</p></div>`).join('')}${locked ? '' : `<textarea id="hd-capstone-comment" class="ipt hd-note-input" aria-label="Additional comment" rows="3" maxlength="2000"></textarea><button type="button" class="btn btn-secondary" onclick="hdCapstoneComment('${hdJsArg(ticket.id)}')">Add comment</button>`}</div></div>`;
+}
+// Completeness only, as hdProveMissing: never whether a choice is right.
+function hdCapstoneMissing() {
+  const prove = hdState.prove;
+  const missing = [];
+  if (!prove.ranked) missing.push('confirm your work order');
+  if (HD_PROVE.shift.tickets.some(spec => spec.arrives && !hdTicketById(spec.id))) missing.push('the rest of the queue (keep working: it is still coming in)');
+  hdState.tickets.filter(ticket => prove.order.includes(ticket.id)).sort(hdProveQueueByCreated).forEach(ticket => {
+    const work = hdProveWork(ticket); const spec = HD_PROVE.shift.tickets.find(item => item.id === ticket.id) || {};
+    const parts = (spec.matrix === true
+      ? [['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''], ['class', work.fields.ticketClass], ['category', work.fields.category], ['impact', work.fields.impact], ['urgency', work.fields.urgency], ['assignment group', work.fields.group]]
+      : [['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''], ['category', work.fields.category], ['type', work.fields.type], ['priority', work.fields.priority]])
+      .concat([['diagnosis', work.diagnosis], ['decision', work.decision], ['work note', work.resolutionNote], ['reply to the user', work.userReply], ['close the ticket', hdProveClosed(ticket) ? 'yes' : '']])
+      .filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+    if (parts.length) missing.push(`${ticket.number}: ${parts.join(', ')}`);
+  });
+  const kb = [['source ticket', prove.kb.source], ...HD_CAPSTONE_KB_FIELDS.map(item => [item[1].toLowerCase(), prove.kb[item[0]]])].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+  if (kb.length) missing.push(`KB article: ${kb.join(', ')}`);
+  const after = HD_CAPSTONE_AFTER_PROMPTS.filter(item => !String(prove.afterAction[item[0]] || '').trim()).length;
+  if (after) missing.push(`after-action review: ${after} of ${HD_CAPSTONE_AFTER_PROMPTS.length} answers`);
+  return missing;
+}
+// The work the portal receives. Each ticket's part has the names a one-ticket
+// package has (fields, steps, decision, resolutionNote, commands, events), so
+// one key can read it. `order` is the ranked work order only; an arrival is
+// listed in `arrivals`, never in `order`.
+function hdCapstonePackage() {
+  const prove = hdState.prove; const shift = HD_PROVE.shift;
+  const byTicket = {};
+  const shared = [];
+  prove.events.forEach(event => {
+    const safe = typeof event.command === 'string' ? { ...event, command:hdRedactCommand(event.command) } : event;
+    if (event.ticket && hdTicketById(event.ticket)) (byTicket[event.ticket] = byTicket[event.ticket] || []).push(safe); else shared.push(safe);
+  });
+  const order = prove.order.filter(id => hdTicketById(id));
+  const tickets = {};
+  hdState.tickets.forEach(ticket => {
+    const work = hdProveWork(ticket); const events = (byTicket[ticket.id] || []).slice(-250);
+    const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
+    const major = ticket.consoleState && ticket.consoleState.major ? ticket.consoleState.major : null;
+    tickets[ticket.id] = {
+      number:ticket.number, position:order.indexOf(ticket.id) + 1, arrived:!order.includes(ticket.id),
+      fields:{ ...work.fields }, diagnosis:work.diagnosis, steps:work.steps.slice(),
+      stepTexts:work.steps.map(id => (ticket.pathPool.find(step => step.id === id) || {}).text || ''), decision:work.decision,
+      resolutionNote:work.resolutionNote, userReply:work.userReply, noteIsResolution:true, keyFinding:work.keyFinding || '',
+      workNotes:ticket.notes.map(note => note.text),
+      comments:hdComments(ticket).map(item => ({ author:item.author, time:item.time, text:item.text, ...(item.fromParent ? { fromParent:true } : {}) })),
+      assignedTo:ticket.assignedTechnician, ticketState:ticket.status, resolutionCode:ticket.status === 'Resolved' ? ticket.closureCode || '' : '',
+      parent:parent ? parent.number : '', ...(major && major.state ? { majorIncident:{ state:major.state, leadCalls:major.calls.length, monitoringOpened:major.monitoring === true } } : {}),
+      commands:events.filter(event => event.type === 'command_run').map(event => ({ command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at })),
+      events,
+    };
+  });
+  return {
+    version:1, kind:'hdesk-prove', shape:'capstone', moduleKey:HD_PROVE.moduleKey, labKey:shift.labKey, rubricVersion:shift.rubricVersion,
+    startedAt:prove.startedAt, rankedAt:prove.rankedAt,
+    elapsedSeconds:Math.max(0, Math.round((Date.now() - (Date.parse(prove.startedAt) || Date.now())) / 1000)),
+    shiftClock:hdCapstoneNow().toISOString(), advancedMinutes:Number(prove.advancedMinutes) || 0,
+    order, arrivals:prove.arrivals.map(item => ({ ticketId:item.ticketId, at:item.at, shiftTime:item.shiftTime })),
+    tickets, kb:{ ...prove.kb }, afterAction:{ ...prove.afterAction },
+    events:shared.slice(-200), state:hdCapstoneEndState(),
+    passwordTyped:prove.passwordTyped === true, passwordWritten:prove.passwordWritten === true,
+    freshFor:prove.freshFor || '',
+  };
+}
+// Where the shared things the shift can change stand at submit: the server
+// queues and each computer's Office add-ins. Small, and says nothing about
+// which values are right.
+function hdCapstoneEndState() {
+  const state = {};
+  const queues = HD_PROVE.shift.serverQueues && typeof HD_PROVE.shift.serverQueues === 'object' ? Object.keys(HD_PROVE.shift.serverQueues) : [];
+  if (queues.length) state.printers = Object.fromEntries(queues.slice(0, 8).map(name => { const p = hdPrinter(name); const jobs = hdServerJobs(name) || []; return [name, { status:p.status, jobs:jobs.length }]; }));
+  const offices = Object.keys(HD_PROVE.shift.machines || {}).filter(name => hdOfficeState(hdMachine(name)));
+  if (offices.length) state.office = Object.fromEntries(offices.slice(0, 6).map(name => { const office = hdOfficeState(hdMachine(name)); return [name, { safeMode:office.safeMode === true, addins:Object.fromEntries(office.addins.map(item => [item.id, item.enabled !== false])) }]; }));
+  return state;
+}
+function hdCapstoneHeaderCell(ticket) {
+  const prove = hdState.prove; const arrived = !prove.order.includes(ticket.id);
+  return `<strong>${hdEsc(hdTicketLabel(ticket))}</strong>${arrived ? '<small>Arrived during the shift</small>' : ''}`;
+}
+// The queue, the ranking, the clock, the KB article and the after-action
+// review, with the one Submit.
+function hdCapstoneQueueView() {
+  const prove = hdState.prove; const locked = hdProveLocked();
+  Object.keys(hdProveRefused).forEach(field => { delete hdProveRefused[field]; });
+  if (HD_PROVE.blocked) return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group › Unassigned')}${hdProveBlockedNotice()}`;
+  const tickets = hdState.tickets.slice().sort(hdProveQueueByCreated);
+  const rows = tickets.map(ticket => {
+    const work = hdProveWork(ticket); const number = hdEsc(ticket.number); const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
+    return `<tr class="hd-ticket-row" data-hd-capstone-row="${number}" tabindex="0" onclick="hdCapstoneOpen('${hdJsArg(ticket.id)}')" onkeydown="if(event.key==='Enter')hdCapstoneOpen('${hdJsArg(ticket.id)}')"><td>${hdCapstoneHeaderCell(ticket)}${parent ? `<small>Child of ${hdEsc(parent.number)}</small>` : ''}</td><td>${hdEsc(ticket.title)}</td><td><strong>${hdEsc(ticket.requester)}</strong><small>${hdEsc(ticket.department)}</small></td><td>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</td><td>${work.fields.priority ? hdBadge(work.fields.priority, work.fields.priority.toLowerCase()) : '<span class="muted">Not set</span>'}</td><td>${hdEsc(ticket.status)}</td></tr>`;
+  }).join('');
+  const ordered = prove.order.map(id => hdTicketById(id)).filter(Boolean);
+  const items = ordered.map((ticket, index) => {
+    const number = hdEsc(ticket.number); const off = locked || prove.ranked;
+    return `<li data-hd-capstone-order="${number}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px"><strong>${index + 1}. ${number}</strong><span style="flex:1 1 160px">${hdEsc(ticket.title)}</span><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="up:${number}" aria-label="Move ${number} up" ${off || index === 0 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',-1)">Move up</button><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="down:${number}" aria-label="Move ${number} down" ${off || index === ordered.length - 1 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',1)">Move down</button></li>`;
+  }).join('');
+  const set = hdMajorAdvanceSet();
+  const advance = set ? `<button type="button" class="btn btn-secondary btn-sm" data-hd-capstone-advance ${locked || (Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdCapstoneAdvance()">Advance ${Number(set.advance.minutes) || 30} minutes</button>` : '';
+  const sources = hdState.tickets.slice().sort((a, b) => String(a.number).localeCompare(String(b.number)));
+  const kbBoxes = HD_CAPSTONE_KB_FIELDS.map(([field, label, hint, max]) => {
+    const common = `id="hd-capstone-kb-${field}" maxlength="${max}" ${locked ? 'disabled' : ''} oninput="hdCapstoneText('kb','${field}',this.value)"`;
+    const box = ['title', 'audience', 'related'].includes(field)
+      ? `<input class="ipt" ${common} value="${hdEsc(prove.kb[field])}">`
+      : `<textarea class="ipt hd-note-input" rows="${field === 'resolution' ? 6 : 3}" ${common}>${hdEsc(prove.kb[field])}</textarea>`;
+    return `<label>${hdEsc(label)} <span class="muted">${hdEsc(hint)}</span>${box}</label>`;
+  }).join('');
+  const afterBoxes = HD_CAPSTONE_AFTER_PROMPTS.map(([field, label]) => `<label>${hdEsc(label)}<textarea id="hd-capstone-after-${field}" class="ipt hd-note-input" rows="3" maxlength="${HD_CAPSTONE_AFTER_MAX}" ${locked ? 'disabled' : ''} oninput="hdCapstoneText('afterAction','${field}',this.value)">${hdEsc(prove.afterAction[field])}</textarea></label>`).join('');
+  return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group › Unassigned')}${hdProveBlockedNotice()}
+    <div class="callout info"><strong>Prove It.</strong> This is one support shift. There is no coach and no feedback before you submit. First put the queue in the order you would work it and confirm that order; after that it can't change. Then work each ticket in the console. Later in the shift more tickets arrive. At the end, write one KB article and your after-action review, then submit once. Your instructor reviews your work.</div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Short description</th><th>Caller</th><th>Created</th><th>Priority</th><th>State</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="card hd-work-order" data-hd-capstone-ranking="${prove.ranked ? 'confirmed' : 'open'}"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your work order</strong><span class="muted">${prove.ranked ? 'Confirmed. The first ticket is the one you work first.' : 'Use Move up and Move down. The first ticket is the one you work first.'}</span></div><div class="card-body"><ol style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${items}</ol>${prove.ranked ? '' : `<p><button type="button" id="hd-capstone-confirm" class="btn btn-primary" ${locked ? 'disabled' : ''} onclick="hdCapstoneConfirm()">Confirm my work order</button></p>`}</div></div>
+    <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Shift clock</strong></div><div class="card-body"><p id="hd-capstone-clock" role="status">${hdEsc(hdShiftTimeText(hdShiftNow()))} ${advance}</p></div></div>
+    <div class="card" data-hd-capstone-kb><div class="card-header" ${HD_PROVE_HEADER}><strong>KB article</strong><span class="muted">Write it from a ticket you resolved, so the next technician can fix it without starting from scratch.</span></div><div class="card-body hd-control-stack"><label>From ticket<select id="hd-capstone-kb-source" class="select" ${locked ? 'disabled' : ''} onchange="hdCapstoneKbSource(this.value)"><option value="">Choose…</option>${sources.map(ticket => `<option value="${hdEsc(ticket.number)}" ${prove.kb.source === ticket.number ? 'selected' : ''}>${hdEsc(ticket.number)} · ${hdEsc(ticket.title)}</option>`).join('')}</select></label>${kbBoxes}</div></div>
+    <div class="card" data-hd-capstone-after><div class="card-header" ${HD_PROVE_HEADER}><strong>After-action review</strong><span class="muted">Answer all four, honestly.</span></div><div class="card-body hd-control-stack">${afterBoxes}</div></div>
+    <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack">${hdProveSubmitCard()}</div></div>`;
+}
+window.hdCapstoneOpen=hdCapstoneOpen; window.hdCapstoneMove=hdCapstoneMove; window.hdCapstoneConfirm=hdCapstoneConfirm; window.hdCapstoneText=hdCapstoneText;
+window.hdCapstoneKbSource=hdCapstoneKbSource; window.hdCapstoneComment=hdCapstoneComment; window.hdCapstoneAdvance=hdCapstoneAdvance;
+
+/* ---------- Excel safe mode and COM add-ins (Module 12) ----------
+ * A computer's machine state `office: { file, safeMode?, addins:[{ id, name,
+ * publisher, version, enabled?, crashes? }] }` turns on an Excel screen on
+ * that PC: open the workbook, Start in safe mode, and File › Options ›
+ * Add-ins › COM Add-ins with a tick box for each add-in. `excel.exe /safe`
+ * in the session's command line starts Excel in safe mode. Every change is an
+ * action on the PC, recorded with its name. A PC without `office` is
+ * untouched. Nothing here says which add-in is the problem. */
+function hdOfficeState(machine) {
+  const office = machine && machine.office;
+  return office && typeof office === 'object' && !Array.isArray(office) && Array.isArray(office.addins) ? office : null;
+}
+// Excel stops working while it opens the file when an enabled add-in that
+// can't load is loading: safe mode loads none.
+function hdOfficeBroken(office) { return office.safeMode !== true && office.addins.some(item => item && item.enabled !== false && item.crashes === true); }
+function hdOfficeOpenFile(name) {
+  hdMachineChange(name, machine => {
+    const office = hdOfficeState(machine); if (!office) return false;
+    const ok = !hdOfficeBroken(office);
+    office.last = ok ? 'opened' : 'stopped';
+    hdMachineAction(name, 'excel-open', ok ? `opened ${office.file || 'the workbook'}${office.safeMode === true ? ' in safe mode' : ''}` : `Excel stopped working while opening ${office.file || 'the workbook'}`, { ok, safeMode:office.safeMode === true });
+  });
+}
+function hdOfficeSafeMode(name, on) {
+  hdMachineChange(name, machine => {
+    const office = hdOfficeState(machine); if (!office || (office.safeMode === true) === !!on) return false;
+    office.safeMode = !!on; office.last = '';
+    hdMachineAction(name, on ? 'excel-safe-mode' : 'excel-normal-mode', on ? 'started Excel in safe mode' : 'started Excel normally', { via:'screen' });
+  });
+}
+function hdOfficeAddin(name, id, enabled) {
+  hdMachineChange(name, machine => {
+    const office = hdOfficeState(machine); const addin = office && office.addins.find(item => item && item.id === id);
+    if (!addin || (addin.enabled !== false) === !!enabled) return false;
+    addin.enabled = !!enabled; office.last = '';
+    hdMachineAction(name, enabled ? 'addin-enabled' : 'addin-disabled', `${enabled ? 'ticked' : 'unticked'} ${addin.name} in COM Add-ins`, { addin:id });
+  });
+}
+// The session's command line: only Excel's own switch is understood.
+function hdOfficeCommand(command, normalized, name) {
+  const machine = hdFeatureMachine(name); const office = hdOfficeState(machine);
+  if (!office) return null;
+  const args = normalized.replace(/^excel(\.exe)?\s*/, '');
+  if (args === '/safe') {
+    if (office.safeMode !== true) { office.safeMode = true; office.last = ''; hdMachineAction(name, 'excel-safe-mode', 'started Excel in safe mode', { via:'command' }); }
+    hdLastCommandResult = 'excel /safe';
+    return 'Microsoft Excel is starting in safe mode.';
+  }
+  if (!args) {
+    if (office.safeMode === true) { office.safeMode = false; office.last = ''; hdMachineAction(name, 'excel-normal-mode', 'started Excel normally', { via:'command' }); }
+    hdLastCommandResult = 'excel';
+    return 'Microsoft Excel is starting.';
+  }
+  hdLastCommandResult = 'excel: switch not recognised';
+  return `Excel did not start: "${args.split(' ')[0]}" is not a switch it knows.`;
+}
+VIEWS['helpdesk/office-excel'] = () => {
+  const found = hdWinScreen('office-excel'); const office = found && hdOfficeState(found.machine);
+  if (!office) return hdMachineMissing('Excel');
+  const { computer } = found; const n = `'${hdJsArg(computer.name)}'`;
+  const locked = hdProveLocked() ? 'disabled' : '';
+  const status = office.last === 'opened' ? `<div class="callout info" role="status" data-hd-excel="opened">${hdEsc(office.file || 'The workbook')} opened${office.safeMode === true ? ' in safe mode' : ''}.</div>`
+    : office.last === 'stopped' ? '<div class="callout warn" role="alert" data-hd-excel="stopped">Microsoft Excel has stopped working. Windows is closing the program.</div>' : '';
+  const addins = office.addins.filter(Boolean).map(item => `<li data-hd-addin="${hdEsc(item.id)}"><label><input type="checkbox" ${item.enabled !== false ? 'checked' : ''} ${locked} onchange="hdOfficeAddin(${n},'${hdJsArg(item.id)}',this.checked)"> <strong>${hdEsc(item.name)}</strong></label> <span class="muted">${hdEsc(item.publisher || '')}${item.version ? ` · version ${hdEsc(item.version)}` : ''}${item.updated ? ` · updated ${hdEsc(item.updated)}` : ''}</span></li>`).join('');
+  return `${hdPageHeader('Excel', `${computer.name} · ${computer.user || ''}`, hdMachineBack(computer))}
+    <div class="card" data-hd-office="${hdEsc(computer.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Microsoft Excel</strong><span class="muted" data-hd-excel-mode="${office.safeMode === true ? 'safe' : 'normal'}">${office.safeMode === true ? 'Safe mode' : 'Normal mode'}</span></div><div class="card-body" style="display:grid;gap:8px">${status}
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="btn btn-primary" ${locked} onclick="hdOfficeOpenFile(${n})">Open ${hdEsc(office.file || 'the workbook')}</button><button type="button" class="btn btn-secondary" data-hd-excel-safe ${locked} onclick="hdOfficeSafeMode(${n},${office.safeMode === true ? 'false' : 'true'})">${office.safeMode === true ? 'Start Excel normally' : 'Start in safe mode'}</button></div></div></div>
+    <div class="card" data-hd-com-addins><div class="card-header" ${HD_CONSOLE_HEADER}><strong>File › Options › Add-ins › COM Add-ins</strong><span class="muted">Tick an add-in to load it when Excel starts.</span></div><div class="card-body"><ul class="hd-list" style="list-style:none;padding:0">${addins || '<li class="muted">No COM add-ins are installed.</li>'}</ul></div></div>`;
+};
+window.hdOfficeOpenFile=hdOfficeOpenFile; window.hdOfficeSafeMode=hdOfficeSafeMode; window.hdOfficeAddin=hdOfficeAddin;
+
+/* ---------- NorthLedger › Vendors (Module 12) ----------
+ * A read-only evidence screen: a shift with `vendors: [{ id, name, ... history }]`
+ * lists its vendors and shows one record's bank-detail history. Nothing can be
+ * edited here. Off in every shift that has no `vendors`. */
+function hdVendors() { return HD_PROVE && Array.isArray(HD_PROVE.shift.vendors) ? HD_PROVE.shift.vendors.filter(item => item && item.id) : []; }
+function hdVendorOpen(id) {
+  const vendor = hdVendors().find(item => item.id === id); if (!vendor) return;
+  hdState.vendorOpen = vendor.id;
+  hdProveOpened(`northledger:${vendor.id}`, `NorthLedger › Vendors › ${vendor.name}`);
+  hdSave(); render();
+}
+function hdVendorBack() { delete hdState.vendorOpen; hdSave(); render(); }
+VIEWS['helpdesk/northledger'] = () => {
+  const vendors = hdVendors();
+  if (!vendors.length) return `${hdPageHeader('NorthLedger', 'Not available in this shift.')}`;
+  const vendor = vendors.find(item => item.id === hdState.vendorOpen);
+  if (!vendor) {
+    return `${hdPageHeader('NorthLedger › Vendors', 'Accounts payable vendor records (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card"><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Status</th><th>Terms</th><th></th></tr></thead><tbody>${vendors.map(item => `<tr data-hd-vendor="${hdEsc(item.id)}"><td><strong>${hdEsc(item.name)}</strong></td><td>${hdEsc(item.status || 'Active')}</td><td>${hdEsc(item.terms || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVendorOpen('${hdJsArg(item.id)}')">Open record</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  const history = (Array.isArray(vendor.bankHistory) ? vendor.bankHistory : []).map(row => `<tr data-hd-bank-row><td>${hdEsc(row.when || '')}</td><td>${hdEsc(row.by || '')}</td><td>${hdEsc(row.from || '—')}</td><td>${hdEsc(row.to || '')}</td></tr>`).join('');
+  const next = vendor.nextPayment && typeof vendor.nextPayment === 'object' ? vendor.nextPayment : null;
+  return `${hdPageHeader(`Vendor · ${vendor.name}`, 'NorthLedger › Vendors (read-only)', `<button class="btn btn-secondary" onclick="hdVendorBack()">← Vendors</button>`)}
+    <div class="card" data-hd-vendor-record="${hdEsc(vendor.id)}"><div class="card-body"><div class="hd-field-grid"><div><span>Vendor</span><strong>${hdEsc(vendor.name)}</strong></div><div><span>Status</span><strong>${hdEsc(vendor.status || 'Active')}</strong></div><div><span>Terms</span><strong>${hdEsc(vendor.terms || '')}</strong></div>${next ? `<div><span>Next payment</span><strong>${hdEsc(next.when || '')} · ${hdEsc(next.amount || '')}</strong></div>` : ''}</div></div></div>
+    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Bank details history</strong><span class="muted">Read-only</span></div><div class="table-wrap"><table><thead><tr><th>Changed</th><th>By</th><th>From</th><th>To</th></tr></thead><tbody>${history || '<tr><td colspan="4" class="muted">No changes recorded.</td></tr>'}</tbody></table></div></div>`;
+};
+window.hdVendorOpen=hdVendorOpen; window.hdVendorBack=hdVendorBack;
+// A capstone ticket's links to the shift's systems (only the ones it has).
+function hdCapstoneSystemsCard() {
+  if (!hdVendors().length) return '';
+  return '<div class="card" data-hd-capstone-systems><div class="card-header"><strong>Systems</strong></div><div class="card-body"><button type="button" class="btn btn-secondary btn-sm" onclick="navigate(\'#/helpdesk/northledger\')">NorthLedger › Vendors</button></div></div>';
+}
+
 /* ---------- Prove It ticket ----------
  * One assigned ticket, worked with no coach and no feedback: the student sets
  * the ticket fields, chooses a diagnosis from a shuffled list and the steps
@@ -12384,7 +12895,7 @@ function hdProveSetField(field, value) {
   if (hdProveLocked() || hdProvePreset()) return;
   if (hdProveMatrix()) { hdProveSetMatrixField(field, value); return; }
   if (!['category','type','priority'].includes(field)) return;
-  hdState.prove.fields[field] = String(value || '');
+  hdProveWork().fields[field] = String(value || '');
   hdProveEdited();
   hdSave();
   hdProveSyncSubmit();
@@ -12401,7 +12912,7 @@ function hdProveMatrixValue(field, value) {
 }
 function hdProveSetMatrixField(field, value) {
   if (!HD_PROVE_MATRIX_FIELDS.includes(field)) return;
-  const fields = hdState.prove.fields;
+  const fields = hdProveWork().fields;
   fields[field] = hdProveMatrixValue(field, value);
   fields.priority = hdMatrixPriority(fields.impact, fields.urgency) || '';
   hdProveEdited();
@@ -12430,10 +12941,10 @@ function hdProveOpenCard(kind, id) {
 // instructor sees it.
 function hdProveWarmHandoff() {
   const spec = hdProveSpec();
-  const ticket = hdState.tickets[0];
-  const group = hdState.prove && hdState.prove.fields.group;
+  const ticket = hdCapstone() ? hdCurrentTicket() : hdState.tickets[0];
+  const group = hdState.prove && ticket && hdProveWork(ticket).fields.group;
   if (hdProveLocked() || !spec || spec.warmHandoff !== true || !ticket || !group) return;
-  if (hdState.prove.events.some(event => event.type === 'warm_handoff' && event.value === group)) return;
+  if (hdState.prove.events.some(event => event.type === 'warm_handoff' && event.value === group && (!hdCapstone() || event.ticket === ticket.id))) return;
   const label = `Called ${group} at ${hdShiftTimeText(hdShiftNow())}`;
   hdProveEvent('warm_handoff', { value:group, label });
   hdHistory(ticket, `${label}.`);
@@ -12443,13 +12954,15 @@ function hdProveWarmHandoff() {
 window.hdProveOpenCard=hdProveOpenCard; window.hdProveWarmHandoff=hdProveWarmHandoff;
 function hdProveChoose(field, value) {
   if (hdProveLocked() || !['diagnosis','decision'].includes(field)) return;
-  hdState.prove[field] = String(value || '');
-  hdProveEvent(field === 'diagnosis' ? 'diagnosis_chosen' : 'decision_chosen', { value:hdState.prove[field] });
+  const work = hdProveWork();
+  work[field] = String(value || '');
+  hdProveEvent(field === 'diagnosis' ? 'diagnosis_chosen' : 'decision_chosen', { value:work[field] });
   hdProveEdited();
   // The close control follows the decision, so a ticket closed the other way
-  // goes back to In Progress and the close card is drawn again.
+  // goes back to In Progress and the close card is drawn again. A capstone
+  // shift reopens only the ticket that is open.
   if (field === 'decision') {
-    hdState.tickets.filter(ticket => hdProveClosed(ticket) && ticket.status !== HD_PROVE_CLOSE[hdState.prove.decision]).forEach(ticket => { ticket.status = 'In Progress'; });
+    hdState.tickets.filter(ticket => (!hdCapstone() || ticket.id === hdCurrentTicket().id) && hdProveClosed(ticket) && ticket.status !== HD_PROVE_CLOSE[work.decision]).forEach(ticket => { ticket.status = 'In Progress'; });
     hdSave();
     render();
     return;
@@ -12458,11 +12971,12 @@ function hdProveChoose(field, value) {
   hdProveSyncSubmit();
 }
 function hdProveToggleStep(id, checked) {
-  const ticket = hdState.tickets[0];
+  const ticket = hdCapstone() ? hdCurrentTicket() : hdState.tickets[0];
   if (hdProveLocked() || !ticket || !ticket.pathPool.some(step => step.id === id)) return;
-  const steps = new Set(hdState.prove.steps);
+  const work = hdProveWork(ticket);
+  const steps = new Set(work.steps);
   if (checked) steps.add(id); else steps.delete(id);
-  hdState.prove.steps = hdState.prove.order.path.filter(stepId => steps.has(stepId));
+  work.steps = work.order.path.filter(stepId => steps.has(stepId));
   hdProveEvent(checked ? 'step_chosen' : 'step_cleared', { step:id });
   hdProveEdited();
   hdSave();
@@ -12499,7 +13013,7 @@ function hdProveSetCode(id, code) {
 }
 function hdProveClose(id) {
   const ticket = hdTicketById(id);
-  const decision = hdState.prove && hdState.prove.decision;
+  const decision = hdState.prove && ticket && hdProveWork(ticket).decision;
   if (hdProveLocked() || !ticket || !hdProveAssigned(ticket) || !HD_PROVE_CLOSE[decision]) return;
   if (decision === 'Resolve' && !HD_PROVE_RESOLUTION_CODES.includes(ticket.closureCode)) return;
   ticket.status = HD_PROVE_CLOSE[decision];
@@ -12510,7 +13024,7 @@ function hdProveClose(id) {
 }
 // The close card: what the student can do next, never whether it is right.
 function hdProveCloseCard(ticket, locked) {
-  const decision = hdState.prove.decision;
+  const decision = hdProveWork(ticket).decision;
   const off = locked ? 'disabled' : '';
   let body;
   if (hdProveClosed(ticket)) body = `<p role="status"><strong>${hdEsc(ticket.status)}</strong>${ticket.status === 'Resolved' && ticket.closureCode ? ` · ${hdEsc(ticket.closureCode)}` : ''}</p>${locked ? '' : '<p class="muted">Changing your decision reopens the ticket.</p>'}`;
@@ -12542,7 +13056,7 @@ function hdProveText(field, value) {
     return;
   }
   delete hdProveRefused[field];
-  hdState.prove[field] = text;
+  hdProveWork()[field] = text;
   hdProveEdited();
   hdSave();
   hdProveSyncSubmit();
@@ -12553,6 +13067,7 @@ function hdProveText(field, value) {
 function hdProvePackage() {
   if (!HD_PROVE || !hdState.prove) return null;
   if (hdProveQueue()) return hdProveQueuePackage();
+  if (hdCapstone()) return hdCapstonePackage();
   const prove = hdState.prove;
   const ticket = hdState.tickets[0];
   const shift = HD_PROVE.shift;
@@ -12823,6 +13338,7 @@ function hdProveExtraPackage(prove) {
 // at what was chosen or written, so it can never hint at what is right.
 function hdProveMissing() {
   if (hdProveQueue()) return hdProveQueueMissing();
+  if (hdCapstone()) return hdCapstoneMissing();
   const prove = hdState.prove;
   const ticket = hdState.tickets[0];
   if (hdProveMatrix()) {
@@ -12890,6 +13406,8 @@ function hdProveAsk(type, extra, done) {
 // empty (hdProveFreshLog).
 function hdProvePrefill(work) {
   if (hdProveQueue()) return hdProveQueuePrefill(work);
+  // A capstone attempt's returned-work prefill comes with its server scoring.
+  if (hdCapstone()) return false;
   const prove = hdState.prove;
   const ticket = hdState.tickets[0];
   const submitted = Date.parse(work && work.completedAt);
@@ -13101,7 +13619,8 @@ function hdProveFieldsCard(ticket, prove, locked) {
   return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Ticket fields</strong></div><div class="card-body hd-control-stack">${body}</div></div>`;
 }
 function hdProveTicketView(ticket) {
-  const prove = hdState.prove;
+  // A capstone shift: this ticket's own answers.
+  const prove = hdProveWork(ticket);
   const locked = hdProveLocked();
   // The boxes are drawn from the saved text, which never holds a refused
   // password, so a redraw (Assign to me, Resolve, a decision) clears the
@@ -13121,7 +13640,7 @@ function hdProveTicketView(ticket) {
         ${hdConsoleChatCard(ticket)}
         ${hdProveOpenList('history', 'Earlier calls on this ticket', 'Open an entry to read it.', ticket.history, locked)}
         ${hdProveOpenList('card', 'Evidence', 'Open a card to see it.', ticket.evidence, locked)}
-        ${hdConsoleKbCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConvertCard(ticket)}${hdTeamMessagesCard(ticket)}
+        ${hdConsoleKbCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConvertCard(ticket)}${hdTeamMessagesCard(ticket)}${hdCapstone() ? `${hdMajorCard(ticket)}${hdCapstoneCommentsCard(ticket, locked)}${hdCapstoneSystemsCard()}` : ''}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Steps you took</strong><span class="muted">Select every step you actually took.</span></div><div class="card-body"><div class="hd-path">${steps.map(step => `<label style="${hdProveChoiceStyle(prove.steps.includes(step.id))}"><input type="checkbox" ${off} onchange="hdProveToggleStep('${step.id}',this.checked);hdProveMark(this)" ${prove.steps.includes(step.id) ? 'checked' : ''}>${hdEsc(step.text)}</label>`).join('')}</div></div></div>
@@ -13134,7 +13653,7 @@ function hdProveTicketView(ticket) {
         ${hdProveFieldsCard(ticket, prove, locked)}
         ${hdProveWarmCard(ticket, prove, locked)}
         ${hdProveCloseCard(ticket, locked)}
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack">${HD_PROVE.shift.timeBoxMinutes ? `<p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>` : ''}${hdProveSubmitCard()}</div></div>
+        ${hdCapstone() ? `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack"><p class="muted">The KB article, the after-action review and Submit are on the queue page.</p><button type="button" class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">Go to the queue</button></div></div>` : `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack">${HD_PROVE.shift.timeBoxMinutes ? `<p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>` : ''}${hdProveSubmitCard()}</div></div>`}
       </aside>
     </div>`;
 }
@@ -13172,7 +13691,7 @@ function hdProveWritingCard(field, prove, off) {
 function hdProveWarmCard(ticket, prove, locked) {
   const spec = hdProveSpec();
   if (!spec || spec.warmHandoff !== true) return '';
-  const calls = prove.events.filter(event => event.type === 'warm_handoff' && event.label).map(event => `<p>${hdEsc(event.label)}</p>`).join('');
+  const calls = hdState.prove.events.filter(event => event.type === 'warm_handoff' && event.label && (!hdCapstone() || event.ticket === ticket.id)).map(event => `<p>${hdEsc(event.label)}</p>`).join('');
   return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Warm handoff</strong></div><div class="card-body hd-control-stack"><p class="muted">Calls the assignment group you chose and logs the call on the ticket.</p>${locked ? '' : `<button id="hd-prove-warm" type="button" class="btn btn-secondary" ${prove.fields.group ? '' : 'disabled'} onclick="hdProveWarmHandoff()">Call the assignment group</button>`}${calls || '<p class="muted">No calls logged.</p>'}</div></div>`;
 }
 window.hdProveSetField=hdProveSetField; window.hdProveChoose=hdProveChoose; window.hdProveToggleStep=hdProveToggleStep;
@@ -13208,6 +13727,23 @@ if (HD_PROVE) {
         const time = typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-prove-time') : null;
         if (time) time.textContent = hdProveTimeText();
         if (!hdProveQueueArrive()) return;
+        const active = typeof document !== 'undefined' ? document.activeElement : null;
+        if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || '')) return;
+        hdProveQueueRender();
+      }, 15000);
+    }
+  }
+  // A capstone shift: the dashboard is the queue too. A ticket waiting for its
+  // shift time is checked now and every 15 seconds (the clock text updates in
+  // place; a redraw waits while the student is typing or choosing).
+  if (hdCapstone() && !HD_PROVE.blocked) {
+    VIEWS['helpdesk/dashboard'] = () => VIEWS['helpdesk/tickets']();
+    hdCapstoneArrive(true);
+    if (typeof setInterval === 'function') {
+      setInterval(() => {
+        const clock = typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-capstone-clock') : null;
+        if (clock && clock.firstChild) clock.firstChild.nodeValue = `${hdShiftTimeText(hdShiftNow())} `;
+        if (!hdCapstoneArrive()) return;
         const active = typeof document !== 'undefined' ? document.activeElement : null;
         if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || '')) return;
         hdProveQueueRender();

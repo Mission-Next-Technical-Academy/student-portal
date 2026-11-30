@@ -1,0 +1,460 @@
+'use strict';
+/* Help Desk simulator: Module 12 (key its-12), console part. A Prove shift
+ * with `capstone: true` ranks the queue first, then works several tickets in
+ * the console with each ticket's own answers, receives timed arrivals on the
+ * shift clock, takes the KB article and the after-action review, and submits
+ * once. Also: Excel safe mode and COM add-ins, the print server's queue (Pause,
+ * Resume, Cancel, Clear), the read-only vendor screen and the shared printer
+ * fixture that starts Ready.
+ *
+ * Every feature is tried on a test-only shift defined here (HD-98xx, TEST text),
+ * never in ui/helpdesk-data.js, and nothing here is a Module 12 ticket, key or
+ * expected answer. Every older shift's ticket pages are pinned against the
+ * branch this part starts from, so they must look as before. */
+process.env.TZ = 'UTC';
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const UI = path.join(__dirname, '..', 'ui');
+const read = (name) => fs.readFileSync(path.join(UI, name), 'utf8');
+const sha = (text) => crypto.createHash('sha256').update(String(text)).digest('hex');
+const FIXED = Date.parse('2026-08-19T13:05:00Z');
+class FixedDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(FIXED); }
+  static now() { return FIXED; }
+}
+function seededMath() {
+  let seed = 11;
+  const math = Object.create(Math);
+  math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  return math;
+}
+const store = (initial) => {
+  const map = new Map(initial || []);
+  return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+};
+let helpdeskSource = null;
+function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = true, local = store() } = {}) {
+  const u = new URL(url);
+  const toasts = [];
+  const ctx = {
+    console, URL, URLSearchParams, JSON, Math: seededMath(), Date: FixedDate,
+    location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
+    document: { readyState: 'complete', activeElement: null, getElementById: () => null, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
+    localStorage: local, sessionStorage: store(),
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    addEventListener() {}, removeEventListener() {}, confirm: () => true,
+    toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
+    escHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+    VIEWS: {}, PORTALS: [], CLOUD_NAV: [], NAV: {}, PORTAL_CONTEXT: {}, CLOUD_HIGHLIGHT: {}, CLOUD_APP_ROUTE: {},
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('helpdesk-data.js'), ctx, { filename: 'helpdesk-data.js' });
+  if (withTest) addTestData(ctx);
+  vm.runInContext(helpdeskSource || read('helpdesk.js'), ctx, { filename: 'helpdesk.js' });
+  const run = (code) => vm.runInContext(code, ctx);
+  const j = (value) => JSON.stringify(value);
+  return {
+    ctx, toasts, run,
+    open: (id) => { run(`hdSelectTicket(${j(id)})`); return run("VIEWS['helpdesk/ticket']()"); },
+    view: (route) => run(`VIEWS[${j(route)}]()`),
+  };
+}
+const proveUrl = (key, student = 'student-m12c') => `https://academy.test/sim/?prove=${key}&student=${student}#/helpdesk/tickets`;
+const json = (tab, code) => JSON.parse(tab.run(`JSON.stringify(${code})`));
+
+/* ---------- The branch this part starts from, pinned ----------
+ * Computed with `node tests/hdesk-m12-console.test.js --print-pins --ref origin/master`.
+ * Every ticket page of every older shift (shared, practice, coached and Prove),
+ * plus its queue page. The test shift is added after the pins are made. */
+function shiftsOf(plain) {
+  const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
+  Object.keys(plain.run('HD_PRACTICE_SETS')).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
+  Object.keys(plain.run('HD_COACHED_SETS')).forEach((key) => shifts.push({ name: `coached:${key}`, make: () => { const tab = sim({ withTest: false }); assert.equal(tab.run(`hdUseTicketSet(${JSON.stringify(key)})`), true); return tab; } }));
+  Object.keys(plain.run('HD_PROVE_SHIFTS')).forEach((key) => shifts.push({ name: `prove:${key}`, make: () => sim({ url: proveUrl(key, 'student-m12c'), withTest: false }) }));
+  return shifts;
+}
+function pinsOf(shift) {
+  const first = shift.make();
+  const tickets = first.run('hdState.tickets.map((t) => t.id)');
+  const views = [];
+  for (const id of ['', ...tickets]) {
+    const tab = shift.make();
+    if (id) tab.run(`hdSelectTicket(${JSON.stringify(id)})`);
+    views.push(sha([id ? tab.view('helpdesk/ticket') : '', tab.view('helpdesk/tickets')].join('\n')));
+  }
+  return { views: sha(views.join(',')) };
+}
+if (process.argv.includes('--print-pins')) {
+  const ref = process.argv.indexOf('--ref');
+  if (ref > -1) helpdeskSource = childProcess.execFileSync('git', ['show', `${process.argv[ref + 1]}:ui/helpdesk.js`], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const pins = {};
+  for (const shift of shiftsOf(sim({ withTest: false }))) pins[shift.name] = pinsOf(shift);
+  console.log(JSON.stringify(pins, null, 1));
+  process.exit(0);
+}
+const PINNED = require('./hdesk-m12-console.pins.json');
+function testOldShiftsUnchanged() {
+  let checked = 0;
+  for (const shift of shiftsOf(sim({ withTest: false }))) {
+    const pins = PINNED[shift.name];
+    if (!pins) continue; // a shift added after this part: covered by its own module's tests
+    assert.deepEqual(pinsOf(shift), pins, `${shift.name} unchanged`);
+    checked += 1;
+  }
+  assert.ok(checked >= 15, `pinned shifts checked: ${checked}`);
+}
+
+/* ---------- The test shift ---------- */
+const MON = '2026-09-21';
+const at = (time) => `${MON}T${time}:00Z`;
+const iso = (time) => `${MON}T${time}:00.000Z`;
+const spec = (id, number, requester, time, extra) => ({
+  id, number, title: `TEST ${id}`, requester, requesterTitle: 'Tester', department: 'Operations', device: 'NS-LT-0131', cc: '',
+  contactType: 'Phone', createdAt: at(time), status: 'New', assignedTechnician: 'Unassigned', description: `TEST description of ${id}`, conversation: [],
+  matrix: true, categoryOptions: ['TEST category A', 'TEST category B'],
+  diagnosisOptions: ['TEST diagnosis one', 'TEST diagnosis two'],
+  pathPool: [{ id: 'a1', text: 'TEST step one' }, { id: 'a2', text: 'TEST step two' }],
+  ...extra,
+});
+const MAJOR = { lead: { name: 'TEST Lead', ack: 'TEST acknowledged.' }, monitoring: { devices: [{ id: 'TEST-AP', status: 'Up', since: 'Mon 08:00', note: 'TEST note' }] } };
+const SHIFT = {
+  title: 'TEST capstone', labKey: 'lab-test-capstone', rubricVersion: 'test-v1', capstone: true, queue: undefined,
+  now: at('09:05'), selectedComputer: 'NS-LT-0131', machineTools: true, advance: { minutes: 30, max: 3 },
+  printerOverrides: { 'NS-FIN-PRN01': { status: 'Paused', queue: 2 } },
+  serverQueues: { 'NS-FIN-PRN01': [{ id: 'j1', document: 'TEST doc 1', owner: 'TEST Owner', pages: 1, submitted: 'Mon 05:00' }, { id: 'j2', document: 'TEST doc 2', owner: 'TEST Owner', pages: 2, submitted: 'Mon 05:01' }] },
+  vendors: [{ id: 'v1', name: 'TEST Vendor Co.', status: 'Active', terms: 'Net 30', nextPayment: { when: 'Mon 14:00', amount: '$1.00' },
+    bankHistory: [{ when: 'Mon 07:00', by: 'tester', from: 'TEST bank ••1111', to: 'TEST bank ••2222' }] }],
+  machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' }, office: { file: 'TEST workbook', addins: [
+    { id: 'x1', name: 'TEST Add-in One', publisher: 'TEST', version: '1.0', crashes: true }, { id: 'x2', name: 'TEST Add-in Two', publisher: 'TEST', version: '2.0' }] } } },
+  tickets: [
+    spec('HD-9801', 'INC0019801', 'Ava Test', '08:20', {}),
+    spec('HD-9802', 'INC0019802', 'Ben Test', '08:40', {}),
+    spec('HD-9803', 'INC0019803', 'Cal Test', '08:50', { console: { majorIncident: MAJOR } }),
+    spec('HD-9804', 'INC0019804', 'Dee Test', '09:12', { arrives: { atShiftTime: '09:12' } }),
+    spec('HD-9805', 'INC0019805', 'Eli Test', '09:17', { arrives: { atShiftTime: '09:17' } }),
+  ],
+};
+// A shift that is not a capstone, and no machine office state.
+const PLAIN = { title: 'TEST plain', labKey: 'lab-test-plain', rubricVersion: 'test-plain-v1', now: at('09:05'), selectedComputer: 'NS-LT-0131', machines: { 'NS-LT-0131': { computer: { ip: '10.20.40.131', health: 'Healthy' } } },
+  tickets: [spec('HD-9811', 'INC0019811', 'Fay Test', '08:20', { console: { majorIncident: MAJOR } })] };
+function addTestData(ctx) {
+  ctx.__test = { cap: SHIFT, plain: PLAIN };
+  vm.runInContext(`HD_PROVE_SHIFTS['test-cap'] = JSON.parse(JSON.stringify(__test.cap)); HD_PROVE_SHIFTS['test-plain'] = JSON.parse(JSON.stringify(__test.plain));`, ctx);
+}
+const cap = () => { const t = sim({ url: proveUrl('test-cap') }); t.run("hdProveServer.status = 'not_submitted'"); return t; };
+const setClock = (t, minutes) => t.run(`hdState.prove.startedAt = new Date(${FIXED - minutes * 60000}).toISOString()`);
+const numbers = (t) => json(t, 'hdState.tickets.map((x) => x.number)');
+const events = (t, type) => json(t, `hdState.prove.events.filter((e) => e.type === ${JSON.stringify(type)})`);
+const confirm = (t) => t.run('hdCapstoneConfirm()');
+
+function testNsPaySecureReady() {
+  const shared = sim({ withTest: false });
+  assert.deepEqual(json(shared, "HD_PRINTERS.find((p) => p.name === 'NS-PAY-SECURE')"), { name: 'NS-PAY-SECURE', server: 'NS-PRINT01', location: 'Payroll secure room', driver: 'SecurePrint v7.1', queue: 0, status: 'Ready', group: 'GG-Payroll-Print' });
+  assert.match(shared.view('helpdesk/printers'), /NS-PAY-SECURE<\/strong><\/td>[^]*?<td>0<\/td>[^]*?Ready/);
+  // The test shift's override puts a printer back to Paused with two jobs, in this shift only.
+  const t = cap();
+  assert.equal(json(t, "hdPrinter('NS-FIN-PRN01')").status, 'Paused');
+  assert.equal(json(t, "hdPrinter('NS-FIN-PRN01')").queue, 2);
+  assert.equal(json(sim({ url: proveUrl('test-plain') }), "hdPrinter('NS-FIN-PRN01')").status, 'Ready');
+  assert.equal(json(shared, "hdPrinter('NS-FIN-PRN01')").status, 'Ready');
+}
+
+function testRankFirstThenWork() {
+  const t = cap();
+  assert.equal(t.run('hdCapstone()'), true);
+  assert.deepEqual(numbers(t), ['INC0019801', 'INC0019802', 'INC0019803'], 'the arrivals are not there yet');
+  assert.match(t.view('helpdesk/tickets'), /data-hd-capstone-ranking="open"/);
+  // A ticket does not open before the work order is confirmed.
+  t.run("hdCapstoneOpen('HD-9802')");
+  assert.ok(t.toasts.some((x) => /confirm it first/.test(x)));
+  assert.equal(t.run('hdState.selectedTicketId'), null);
+  assert.match(t.open('HD-9802'), /data-hd-capstone-ranking="open"/, 'a ticket page shows the queue until the order is confirmed');
+  // Move, then confirm: the order is kept and locked.
+  t.run("hdCapstoneMove('INC0019803', -1); hdCapstoneMove('INC0019803', -1)");
+  assert.deepEqual(json(t, 'hdState.prove.order'), ['HD-9803', 'HD-9801', 'HD-9802']);
+  assert.equal(events(t, 'order_changed').length, 2);
+  confirm(t);
+  assert.equal(t.run('hdState.prove.ranked'), true);
+  t.run("hdCapstoneMove('INC0019803', 1)");
+  assert.deepEqual(json(t, 'hdState.prove.order'), ['HD-9803', 'HD-9801', 'HD-9802'], 'the order is locked');
+  assert.match(t.view('helpdesk/tickets'), /data-hd-capstone-ranking="confirmed"/);
+  assert.equal(events(t, 'order_confirmed')[0].value, 'INC0019803,INC0019801,INC0019802');
+  t.run("hdCapstoneOpen('HD-9802')");
+  assert.equal(t.run('hdState.selectedTicketId'), 'HD-9802');
+  assert.match(t.view('helpdesk/ticket'), /Your diagnosis/);
+}
+
+function testEachTicketHasItsOwnAnswers() {
+  const t = cap(); confirm(t);
+  t.open('HD-9801');
+  t.run("hdProveSetField('impact', '1'); hdProveSetField('urgency', '2'); hdProveChoose('diagnosis', 'TEST diagnosis one'); hdProveChoose('decision', 'Escalate'); hdProveToggleStep('a1', true); hdProveText('resolutionNote', 'TEST note A')");
+  t.run("hdProveAssign('HD-9801')");
+  t.open('HD-9802');
+  assert.equal(t.run("hdProveWork().fields.impact"), '', 'the second ticket starts empty');
+  assert.equal(t.run("hdProveWork().diagnosis"), '');
+  assert.equal(t.run("hdProveWork().resolutionNote"), '');
+  t.run("hdProveSetField('impact', '3'); hdProveChoose('decision', 'Resolve'); hdProveToggleStep('a2', true)");
+  const a = json(t, "hdProveWork(hdTicketById('HD-9801'))"); const b = json(t, "hdProveWork(hdTicketById('HD-9802'))");
+  assert.equal(a.fields.impact, '1'); assert.equal(a.fields.priority, 'P2'); assert.equal(a.decision, 'Escalate'); assert.deepEqual(a.steps, ['a1']);
+  assert.equal(b.fields.impact, '3'); assert.equal(b.decision, 'Resolve'); assert.deepEqual(b.steps, ['a2']);
+  // Only the open ticket reopens when its decision changes.
+  assert.equal(t.run("hdTicketById('HD-9801').status"), 'In Progress');
+  // The package nests each ticket's work under tickets.<id>, with the one-ticket names.
+  const pack = json(t, 'hdProvePackage()');
+  assert.equal(pack.shape, 'capstone'); assert.equal(pack.kind, 'hdesk-prove');
+  assert.deepEqual(pack.order, ['HD-9801', 'HD-9802', 'HD-9803']);
+  assert.equal(pack.tickets['HD-9801'].resolutionNote, 'TEST note A');
+  assert.equal(pack.tickets['HD-9801'].position, 1);
+  assert.deepEqual(pack.tickets['HD-9801'].stepTexts, ['TEST step one']);
+  assert.ok(pack.tickets['HD-9801'].events.every((e) => e.ticket === 'HD-9801'), 'each ticket keeps its own events');
+  assert.ok(pack.tickets['HD-9802'].events.length > 0 && pack.tickets['HD-9802'].events.every((e) => e.ticket === 'HD-9802'));
+  // Option orders are per ticket and kept on reload.
+  const again = sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage });
+  assert.deepEqual(json(again, "hdProveWork(hdTicketById('HD-9801')).order"), json(t, "hdProveWork(hdTicketById('HD-9801')).order"));
+  assert.equal(json(again, "hdProveWork(hdTicketById('HD-9801'))").resolutionNote, 'TEST note A');
+}
+
+function testTimedArrivalsAreLinkedNotRanked() {
+  const t = cap(); confirm(t);
+  assert.equal(t.run('hdCapstoneNow().toISOString()'), iso('09:05'));
+  setClock(t, 8); // 09:13: the first arrival's time has come
+  assert.equal(t.run('hdCapstoneArrive(true)'), true);
+  assert.deepEqual(numbers(t), ['INC0019801', 'INC0019802', 'INC0019803', 'INC0019804']);
+  assert.deepEqual(json(t, 'hdState.prove.order'), ['HD-9801', 'HD-9802', 'HD-9803'], 'an arrival never joins the ranked order');
+  assert.equal(t.run('hdCapstoneArrive(true)'), false, 'once only');
+  // Advance 30 minutes brings the next one, and the clock reads on.
+  t.run("hdCapstoneAdvance()");
+  assert.equal(t.run('hdCapstoneNow().toISOString()'), iso('09:43'));
+  assert.equal(numbers(t).length, 5);
+  assert.deepEqual(json(t, 'hdState.prove.arrivals').map((x) => x.shiftTime), ['09:12', '09:17']);
+  assert.deepEqual(events(t, 'ticket_arrived').map((e) => e.source), ['INC0019804', 'INC0019805']);
+  const pack = json(t, 'hdProvePackage()');
+  assert.deepEqual(pack.order, ['HD-9801', 'HD-9802', 'HD-9803']);
+  assert.equal(pack.tickets['HD-9804'].arrived, true);
+  assert.equal(pack.advancedMinutes, 30);
+  // The advance has a limit, and a reload keeps the clock.
+  t.run('hdCapstoneAdvance(); hdCapstoneAdvance(); hdCapstoneAdvance()');
+  assert.equal(t.run('hdState.prove.advancedMinutes'), 90);
+  assert.ok(t.toasts.some((x) => /can't move on any further/.test(x)));
+  assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.advancedMinutes'), 90);
+}
+
+function testMajorIncidentInTheShift() {
+  const t = cap(); confirm(t);
+  setClock(t, 15);
+  t.run('hdCapstoneArrive(true)');
+  const page = t.open('HD-9803');
+  assert.match(page, /data-hd-major=/, 'the controls are on the ticket that turns them on');
+  assert.doesNotMatch(page, /data-hd-major-resolve|Raise problem/, 'no Resolve parent here');
+  assert.match(page, /data-hd-major-advance/);
+  assert.doesNotMatch(t.open('HD-9801'), /data-hd-major=/, 'a ticket without the key has none');
+  t.run("hdSelectTicket('HD-9803'); hdMajorPropose('HD-9803'); hdMajorCallLead('HD-9803')");
+  t.run("hdMajorAddChildren('HD-9803', ['HD-9804', 'HD-9805'])");
+  assert.equal(t.run("hdTicketById('HD-9804').parentId"), 'HD-9803');
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).state"), 'Proposed');
+  assert.match(t.open('HD-9803'), /TEST Lead: "TEST acknowledged\./);
+  t.run("hdMajorOpenMonitoring('HD-9803')");
+  assert.match(t.open('HD-9803'), /data-hd-monitor-device="TEST-AP"/);
+  // A comment on the parent goes to each open child.
+  t.ctx.document.getElementById = (id) => (id === 'hd-capstone-comment' ? { value: 'TEST update' } : null);
+  t.run("hdCapstoneComment('HD-9803')");
+  assert.equal(t.run("hdComments(hdTicketById('HD-9804')).length"), 1);
+  assert.equal(t.run("hdComments(hdTicketById('HD-9804'))[0].fromParent"), 'HD-9803');
+  t.run("hdMajorAdvance('HD-9803')");
+  assert.equal(t.run('hdCapstoneNow().toISOString()'), iso('09:50'), 'the clock was at 09:20; Advance moved it on 30 minutes');
+  const types = json(t, 'hdState.prove.events').map((e) => e.type);
+  ['major_proposed', 'major_lead_called', 'major_children_added', 'linked', 'monitoring_opened', 'comment_added', 'comment_copied', 'clock_advanced'].forEach((type) => assert.ok(types.includes(type), `${type} recorded`));
+  const pack = json(t, 'hdProvePackage()');
+  assert.equal(pack.tickets['HD-9804'].parent, 'INC0019803');
+  assert.equal(pack.tickets['HD-9803'].majorIncident.state, 'Proposed');
+  assert.equal(pack.tickets['HD-9803'].majorIncident.leadCalls, 1);
+  assert.equal(pack.tickets['HD-9803'].comments[0].text, 'TEST update');
+}
+
+function testKbAndAfterAction() {
+  const t = cap(); confirm(t);
+  const view = t.view('helpdesk/tickets');
+  assert.equal((view.match(/hd-capstone-kb-(title|symptom|cause|resolution|verification|audience|related)"/g) || []).length, 7);
+  assert.equal((view.match(/hd-capstone-after-(best|differently|lostTime|practise)"/g) || []).length, 4);
+  // The source picker lists only this shift's tickets (an arrival once it has arrived).
+  assert.deepEqual([...view.matchAll(/<option value="(INC\d+)"/g)].map((m) => m[1]), ['INC0019801', 'INC0019802', 'INC0019803']);
+  t.run("hdCapstoneKbSource('INC0019999')");
+  assert.equal(t.run('hdState.prove.kb.source'), '', 'a ticket outside the shift is refused');
+  t.run("hdCapstoneKbSource('INC0019802')");
+  assert.equal(t.run('hdState.prove.kb.source'), 'INC0019802');
+  t.run("hdCapstoneText('kb', 'title', 'TEST title'); hdCapstoneText('kb', 'resolution', '1. TEST step')");
+  t.run(`hdCapstoneText('kb', 'cause', ${JSON.stringify('x'.repeat(5000))})`);
+  assert.equal(t.run('hdState.prove.kb.cause.length'), 600, 'lengths are capped');
+  t.run("hdCapstoneText('afterAction', 'best', 'TEST best')");
+  t.run("hdCapstoneText('kb', 'nonsense', 'x'); hdCapstoneText('nonsense', 'title', 'x')");
+  assert.equal(t.run("hdState.prove.kb.nonsense"), undefined);
+  // A password is refused and flagged, not saved.
+  t.run("hdCapstoneText('afterAction', 'lostTime', 'The password is Summer2026! so I used it')");
+  assert.equal(t.run('hdState.prove.afterAction.lostTime'), '');
+  assert.equal(t.run('hdState.prove.passwordWritten'), true);
+  assert.ok(t.run('Object.keys(hdProveRefused).length') > 0);
+  // The saved work and the package carry them; Submit lists what is missing, never what is right.
+  const pack = json(t, 'hdProvePackage()');
+  assert.equal(pack.kb.source, 'INC0019802'); assert.equal(pack.kb.title, 'TEST title'); assert.equal(pack.afterAction.best, 'TEST best');
+  const missing = json(t, 'hdProveMissing()').join(' | ');
+  assert.match(missing, /KB article: symptom, verification, audience, related tickets/);
+  assert.match(missing, /after-action review: 3 of 4 answers/);
+  assert.match(missing, /INC0019801: Assign to me, class, category/);
+  assert.match(missing, /the rest of the queue/);
+  assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.kb.title'), 'TEST title');
+}
+
+function testSubmitWhenComplete() {
+  const t = cap(); confirm(t);
+  setClock(t, 40); t.run('hdCapstoneArrive(true)');
+  assert.equal(numbers(t).length, 5);
+  ['HD-9801', 'HD-9802', 'HD-9803'].forEach((id) => {
+    t.open(id);
+    t.run(`hdProveAssign(${JSON.stringify(id)}); hdProveSetField('ticketClass', 'Incident'); hdProveSetField('category', 'TEST category A'); hdProveSetField('impact', '2'); hdProveSetField('urgency', '2'); hdProveSetField('group', ${JSON.stringify(t.run('HD_ASSIGNMENT_GROUPS[0]'))}); hdProveChoose('diagnosis', 'TEST diagnosis one'); hdProveChoose('decision', 'Escalate'); hdProveText('resolutionNote', 'n'); hdProveText('userReply', 'r'); hdProveClose(${JSON.stringify(id)})`);
+  });
+  t.run("hdCapstoneKbSource('INC0019801')");
+  ['title', 'symptom', 'cause', 'resolution', 'verification', 'audience', 'related'].forEach((field) => t.run(`hdCapstoneText('kb', ${JSON.stringify(field)}, 'TEST')`));
+  ['best', 'differently', 'lostTime', 'practise'].forEach((field) => t.run(`hdCapstoneText('afterAction', ${JSON.stringify(field)}, 'TEST')`));
+  assert.deepEqual(json(t, 'hdProveMissing()'), []);
+  assert.equal(json(t, 'hdProveSubmitState()').enabled, true);
+  // One submit sends one package, with every ticket's work in it.
+  let sent = null;
+  t.ctx.hdProveAsk = (type, extra) => { sent = { type, work: extra.work }; };
+  t.run('hdProveSubmit()');
+  assert.equal(sent.type, 'mnt-prove-submit');
+  assert.equal(sent.work.shape, 'capstone');
+  assert.deepEqual(Object.keys(sent.work.tickets).sort(), ['HD-9801', 'HD-9802', 'HD-9803', 'HD-9804', 'HD-9805']);
+  assert.equal(sent.work.tickets['HD-9802'].ticketState, 'Escalated');
+  // Not before the order is confirmed.
+  const early = cap();
+  assert.ok(json(early, 'hdProveMissing()').includes('confirm your work order'));
+}
+
+function testExcelSafeModeAndAddins() {
+  const t = cap(); confirm(t);
+  t.open('HD-9801');
+  assert.match(t.view('helpdesk/windows'), /data-hd-tools="office-excel"/);
+  t.run("hdOpenMachineScreen('NS-LT-0131', 'office-excel')");
+  let page = t.view('helpdesk/office-excel');
+  assert.match(page, /data-hd-com-addins/);
+  assert.match(page, /Start in safe mode/);
+  // Normal start: the add-in that can't load stops Excel. Safe mode opens the file.
+  t.run("hdOfficeOpenFile('NS-LT-0131')");
+  assert.match(t.view('helpdesk/office-excel'), /data-hd-excel="stopped"/);
+  t.run("hdOfficeSafeMode('NS-LT-0131', true); hdOfficeOpenFile('NS-LT-0131')");
+  page = t.view('helpdesk/office-excel');
+  assert.match(page, /data-hd-excel="opened"/); assert.match(page, /data-hd-excel-mode="safe"/);
+  // Disabling an add-in is recorded with the add-in and the PC; normal start then opens.
+  t.run("hdOfficeAddin('NS-LT-0131', 'x1', false); hdOfficeSafeMode('NS-LT-0131', false); hdOfficeOpenFile('NS-LT-0131')");
+  assert.match(t.view('helpdesk/office-excel'), /data-hd-excel="opened"/);
+  const actions = events(t, 'action_taken');
+  assert.deepEqual(actions.map((e) => e.value), ['excel-open', 'excel-safe-mode', 'excel-open', 'addin-disabled', 'excel-normal-mode', 'excel-open']);
+  const disabled = actions.find((e) => e.value === 'addin-disabled');
+  assert.equal(disabled.computer, 'NS-LT-0131'); assert.equal(disabled.addin, 'x1'); assert.equal(disabled.ticket, 'HD-9801');
+  assert.equal(json(t, 'hdProvePackage()').state.office['NS-LT-0131'].addins.x1, false);
+  // Ticking it again is allowed and recorded; an unknown add-in does nothing.
+  t.run("hdOfficeAddin('NS-LT-0131', 'x1', true); hdOfficeAddin('NS-LT-0131', 'nope', false)");
+  assert.equal(events(t, 'action_taken').filter((e) => e.value === 'addin-enabled').length, 1);
+  // The command line: excel.exe /safe answers, once, and is recorded.
+  const f = cap(); confirm(f); f.open('HD-9801');
+  assert.match(f.run("hdRemoteConsoleOutput('excel.exe /safe', 'NS-LT-0131')"), /starting in safe mode/);
+  assert.equal(f.run("hdMachine('NS-LT-0131').office.safeMode"), true);
+  assert.equal(events(f, 'action_taken').filter((e) => e.value === 'excel-safe-mode').length, 1);
+  f.run("hdRemoteConsoleOutput('excel.exe /safe', 'NS-LT-0131')");
+  assert.equal(events(f, 'action_taken').filter((e) => e.value === 'excel-safe-mode').length, 1, 'already in safe mode: not recorded twice');
+  assert.match(f.run("hdRemoteConsoleOutput('excel.exe /nonsense', 'NS-LT-0131')"), /did not start/);
+}
+
+function testExcelOffWithoutOfficeState() {
+  const p = sim({ url: proveUrl('test-plain') });
+  assert.equal(p.run("hdOfficeState(hdMachine('NS-LT-0131'))"), null);
+  assert.doesNotMatch(p.view('helpdesk/windows'), /office-excel/);
+  assert.match(p.view('helpdesk/office-excel'), /Not available|Nothing to show/);
+  p.run("hdOfficeSafeMode('NS-LT-0131', true); hdOfficeOpenFile('NS-LT-0131')");
+  assert.equal(json(p, 'hdState.prove.events').filter((e) => e.type === 'action_taken').length, 0);
+  assert.doesNotMatch(p.run("hdRemoteConsoleOutput('excel.exe /safe', 'NS-LT-0131')"), /safe mode/);
+  const shared = sim({ withTest: false });
+  assert.doesNotMatch(shared.view('helpdesk/windows'), /office-excel/);
+}
+
+function testServerQueueResumeAndCancel() {
+  const t = cap(); confirm(t); t.open('HD-9801');
+  let page = t.view('helpdesk/printers');
+  assert.match(page, /data-hd-server-queue="NS-FIN-PRN01"/);
+  assert.equal((page.match(/data-hd-server-job=/g) || []).length, 2);
+  t.run("hdServerQueueAction('NS-FIN-PRN01', 'cancel', 'j1')");
+  assert.equal(json(t, "hdServerJobs('NS-FIN-PRN01')").length, 1);
+  assert.equal(json(t, "hdPrinter('NS-FIN-PRN01')").queue, 1);
+  t.run("hdPrinterAction('NS-FIN-PRN01', 'resume')");
+  assert.equal(json(t, "hdPrinter('NS-FIN-PRN01')").status, 'Ready');
+  t.run("hdServerQueueAction('NS-FIN-PRN01', 'pause'); hdServerQueueAction('NS-FIN-PRN01', 'clear')");
+  assert.equal(json(t, "hdServerJobs('NS-FIN-PRN01')").length, 0);
+  assert.equal(json(t, "hdPrinter('NS-FIN-PRN01')").status, 'Paused');
+  t.run("hdServerQueueAction('NS-FIN-PRN01', 'cancel', 'nope'); hdServerQueueAction('NS-HR-MFP01', 'resume')");
+  const recorded = events(t, 'printer_queue');
+  assert.deepEqual(recorded.map((e) => `${e.action}:${e.printer}${e.job ? `:${e.job}` : ''}`), ['cancel:NS-FIN-PRN01:j1', 'resume:NS-FIN-PRN01', 'pause:NS-FIN-PRN01', 'clear:NS-FIN-PRN01']);
+  assert.ok(recorded.every((e) => e.ticket === 'HD-9801'));
+  assert.deepEqual(json(t, 'hdProvePackage()').state.printers['NS-FIN-PRN01'], { status: 'Paused', jobs: 0 });
+  // A shift without serverQueues: Resume and Clear behave as they always did.
+  const p = sim({ url: proveUrl('test-plain') });
+  assert.equal(p.run('hdServerQueuesOn()'), false);
+  assert.doesNotMatch(p.view('helpdesk/printers'), /data-hd-server-queue/);
+  p.run("hdPrinterAction('NS-HR-MFP01', 'clear')");
+  assert.equal(json(p, "hdPrinter('NS-HR-MFP01')").queue, 0);
+  assert.equal(json(p, 'hdState.prove.events').filter((e) => e.type === 'printer_queue').length, 0);
+}
+
+function testVendorScreenIsReadOnly() {
+  const t = cap(); confirm(t);
+  assert.match(t.open('HD-9801'), /data-hd-capstone-systems/);
+  assert.match(t.view('helpdesk/northledger'), /data-hd-vendor="v1"/);
+  t.run("hdVendorOpen('v1')");
+  const page = t.view('helpdesk/northledger');
+  assert.match(page, /TEST bank ••1111/); assert.match(page, /TEST bank ••2222/); assert.match(page, /\$1\.00/);
+  assert.doesNotMatch(page, /<input|<textarea|<select|Edit|Save/, 'nothing can be changed');
+  assert.deepEqual(json(t, 'hdState.prove.opened'), ['HD-9801|northledger:v1']);
+  assert.equal(events(t, 'evidence_opened')[0].source, 'northledger:v1');
+  // No vendors in the shift: the screen and the link are not there.
+  const p = sim({ url: proveUrl('test-plain') });
+  assert.match(p.view('helpdesk/northledger'), /Not available in this shift/);
+  assert.doesNotMatch(p.open('HD-9811'), /data-hd-capstone-systems|NorthLedger/);
+}
+
+function testOffByDefault() {
+  // A shift that is not a capstone: one ticket, no new keys. Nothing new shows.
+  const p = sim({ url: proveUrl('test-plain') });
+  assert.equal(p.run('hdCapstone()'), false);
+  assert.equal(p.run("hdMajorConfig(hdTicketById('HD-9811'))"), null, 'major incident stays off in every other Prove shift');
+  assert.equal(p.run('hdMajorAdvanceSet()'), null);
+  assert.equal(p.run("hdProveWork() === hdState.prove"), true);
+  const page = p.open('HD-9811');
+  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Additional comments/);
+  assert.equal(p.run("hdProveSpec().id"), 'HD-9811');
+  p.run("hdPracticeEvent('major_proposed', {})");
+  assert.equal(json(p, 'hdState.prove.events').length, 0, 'practice events still do nothing in Prove');
+  assert.equal(p.run("hdShiftNow().toISOString()"), iso('09:05'), 'the one-ticket clock does not run');
+  // The event log keeps its older limit.
+  p.run('for (let i = 0; i < 450; i++) hdProveEvent("x", { i })');
+  assert.equal(p.run('hdState.prove.events.length'), 400);
+  assert.equal(p.run("hdState.prove.events[0].ticket"), undefined);
+  // Module 2's queue Prove shift is not a capstone.
+  const queue = sim({ url: proveUrl('its-10'), withTest: false });
+  assert.equal(queue.run('hdCapstone()'), false);
+  assert.equal(queue.run('hdProveQueue()'), true);
+}
+
+const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testTimedArrivalsAreLinkedNotRanked,
+  testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testExcelOffWithoutOfficeState,
+  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testOffByDefault];
+let failed = 0;
+for (const test of tests) {
+  try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }
+}
+if (failed) { console.error(`${failed} of ${tests.length} failed`); process.exit(1); }
+console.log(`hdesk-m12-console: ${tests.length} tests passed`);
