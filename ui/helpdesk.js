@@ -716,11 +716,17 @@ function hdKbArticles() {
   const set = typeof hdActiveSet === 'function' ? hdActiveSet() : null;
   return set && Array.isArray(set.kbArticles) && set.kbArticles.length ? [...HD_KB_ARTICLES, ...set.kbArticles] : HD_KB_ARTICLES;
 }
+// The servers of this shift: the shared ones, plus the ones a Prove shift adds
+// itself (extraServers). The Module 12 capstone's application server is one: it
+// has no row in the shared list, so Server Manager couldn't open it.
+function hdAllServers() {
+  return HD_PROVE && Array.isArray(HD_PROVE.shift.extraServers) ? [...HD_SERVERS, ...HD_PROVE.shift.extraServers] : HD_SERVERS;
+}
 function hdServers() {
   const overrides = HD_PROVE ? HD_PROVE.shift.serverOverrides || {} : {};
   // Module 7 (console A): a server state's row fields win (hdServerState).
   const ROW = ['role', 'os', 'ip', 'status', 'cpu', 'memory', 'service'];
-  return HD_SERVERS.map(server => {
+  return hdAllServers().map(server => {
     const state = hdServerState(server.name);
     const row = state ? Object.fromEntries(ROW.filter(key => hdOwn(state, key)).map(key => [key, state[key]])) : {};
     return { ...server, ...(overrides[server.name] || {}), ...row };
@@ -9003,7 +9009,7 @@ function hdServerState(name) {
   });
   return state;
 }
-function hdServerNames() { return HD_SERVERS.map(server => server.name).filter(name => hdServerState(name)); }
+function hdServerNames() { return hdAllServers().map(server => server.name).filter(name => hdServerState(name)); }
 function hdServerList(state, key) { return state && Array.isArray(state[key]) ? state[key].filter(item => item && typeof item === 'object') : []; }
 function hdServerEvents(state) { return state && hdServerObject(state.events); }
 function hdServerChanges() {
@@ -9330,7 +9336,7 @@ VIEWS['helpdesk/change-log'] = () => hdChangeLogView();
 function hdConsoleServersCard(ticket) {
   if (HD_PROVE || !ticket) return '';
   const own = hdServerObject(hdConsole(ticket).servers);
-  const names = own ? Object.keys(own).filter(name => HD_SERVERS.some(server => server.name === name)) : [];
+  const names = own ? Object.keys(own).filter(name => hdAllServers().some(server => server.name === name)) : [];
   const changes = Array.isArray(hdConsole(ticket).changes) && hdConsole(ticket).changes.length;
   if (!names.length && !changes) return '';
   const buttons = names.map(name => `<button type="button" class="btn btn-secondary" onclick="hdServerOpen('${hdJsArg(name)}')">Open ${hdEsc(name)}</button>`).join('');
@@ -9633,7 +9639,7 @@ function hdDhcpView(dir) {
 function hdServerByTarget(target) {
   const value = String(target || '').replace(/^["']|["']$/g, '').toLowerCase();
   if (!value) return null;
-  const server = HD_SERVERS.find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`, item.ip].includes(value));
+  const server = hdAllServers().find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`, item.ip].includes(value));
   return server && hdServerState(server.name) ? server : null;
 }
 function hdServerPorts(state) { return Array.isArray(state.ports) ? state.ports.map(Number) : [135, 445, 3389, 5985]; }
@@ -11751,7 +11757,7 @@ function hdRemoteShortTime(date) {
 function hdRemoteSynced(clock) { return clock.synced !== false && !/cmos|free-running/i.test(String(clock.source || '')); }
 function hdRemoteSourceIp(source, clock) {
   if (clock.sourceIp) return String(clock.sourceIp);
-  const server = HD_SERVERS.find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`].includes(String(source).toLowerCase()));
+  const server = hdAllServers().find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`].includes(String(source).toLowerCase()));
   return server ? server.ip : '';
 }
 function hdRemoteLastSync(name, machine) {
@@ -11846,7 +11852,7 @@ function hdRemoteCommand(command, normalized, computer) {
   // (which answers for itself). A server with Module 7 state answers there.
   if (head === 'test-netconnection' && !hdNetState(machine)) {
     const named = (hdParam(command, 'computername') || (/^test-netconnection\s+("[^"]*"|'[^']*'|[^\s-]\S*)/i.exec(command.trim()) || [])[1] || '').replace(/^["']|["']$/g, '').toLowerCase();
-    const server = HD_SERVERS.find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`, item.ip].includes(named));
+    const server = hdAllServers().find(item => [item.name.toLowerCase(), `${item.name.toLowerCase()}.${HD_ORG.domain}`, item.ip].includes(named));
     if (!server || hdServerState(server.name)) return null;
     const port = hdParam(command, 'port');
     if (port && !/^\d{1,5}$/.test(port)) return "Test-NetConnection : Cannot validate argument on parameter 'Port'.";
