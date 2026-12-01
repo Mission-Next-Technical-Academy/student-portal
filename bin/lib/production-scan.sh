@@ -9,5 +9,5 @@
 production_ref_hits() {
   local root="$1" ref="$2"
   grep -rIl "$ref" "$root/portal" "$root/ui" 2>/dev/null \
-    | grep -vx "$root/portal/supabase-config.js" || true
+    | grep -Fvx -- "$root/portal/supabase-config.js" || true
 }

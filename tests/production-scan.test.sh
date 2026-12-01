@@ -54,6 +54,14 @@ echo "const url = '$FAKE_REF';" > "$TMP/ui/planted.js"
 check "planted ref in ui/ is reported" "$TMP/ui/planted.js" \
   "$(production_ref_hits "$TMP" "$FAKE_REF")"
 
+# 5. The allowed path is matched literally: a look-alike name (dot replaced by
+#    another character) is reported, while the real config file stays allowed.
+rm -f "${TMP:?}/ui/planted.js"
+echo "const url = '$FAKE_REF';" > "$TMP/portal/supabase-configXjs"
+check "look-alike supabase-configXjs is reported, supabase-config.js stays allowed" \
+  "$TMP/portal/supabase-configXjs" \
+  "$(production_ref_hits "$TMP" "$FAKE_REF")"
+
 if [ "$failures" -ne 0 ]; then
   echo "production-scan: $failures check(s) failed" >&2
   exit 1
