@@ -210,8 +210,50 @@ function testLiveMessageWaitsForTheGate() {
   assert.deepEqual(plain(describe(before, { ...after, complete: [keyOf(4)] }, closed)), ['Module 5 is now open.']);
 }
 
+async function testSavingAReviewSignsItAsTheReviewer() {
+  const student = { user_id: 'u-r', track_code: 'HDESK' };
+  const base = { artifactId: 'art-1', studentRow: student, reviewStatus: 'approved', officialOutcome: 'approved', reviewerNotes: ' ok ', existingId: '', reviewerId: 'admin-1' };
+  ctx.supabaseCalls.length = 0;
+  assert.equal(await run('saveCapstoneReview')(base), null);
+  const insert = ctx.supabaseCalls.find((c) => c.table === 'capstone_reviews');
+  assert.equal(insert.op, 'insert');
+  assert.equal(insert.payload.reviewed_by, 'admin-1', 'a decided review is signed as the signed-in reviewer');
+  assert.ok(insert.payload.reviewed_at);
+  assert.equal(insert.payload.user_id, 'u-r');
+  ctx.supabaseCalls.length = 0;
+  await run('saveCapstoneReview')({ ...base, reviewStatus: 'changes_requested', existingId: 'rev-9' });
+  const update = ctx.supabaseCalls.find((c) => c.table === 'capstone_reviews');
+  assert.equal(update.op, 'update');
+  assert.equal(update.payload.reviewed_by, 'admin-1');
+  assert.equal(update.payload.official_outcome, 'changes_requested');
+  ctx.supabaseCalls.length = 0;
+  await run('saveCapstoneReview')({ ...base, reviewStatus: 'pending' });
+  assert.ok(!('reviewed_by' in ctx.supabaseCalls[0].payload), 'a pending review is not signed');
+  // No signed-in reviewer: nothing is written.
+  ctx.supabaseCalls.length = 0;
+  const refused = await run('saveCapstoneReview')({ ...base, reviewerId: undefined });
+  assert.ok(refused && refused.message);
+  assert.equal(ctx.supabaseCalls.length, 0);
+  // The handler reads the signed-in user itself and redraws after a save.
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'portal', 'app.js'), 'utf8');
+  const handler = src.slice(src.indexOf("closest('[data-capstone-review-form]')"));
+  const body = handler.slice(0, handler.indexOf('preserveView: true });') + 30);
+  assert.ok(!/\buser\.userId\b/.test(body), 'the handler must not read an undefined user');
+  assert.match(body, /await currentUser\(\)/);
+  assert.match(body, /await render\(\{ reuseAdminRoster: false/, 'the roster is reloaded and redrawn after a save');
+}
+
+function testBannerFollowsTheRosterAndAdminOnly() {
+  const detail = (row, asAdmin) => run('renderStudentDetail')(row, [], [], [{ stage: 12, score: 88, submitted_at: '2026-11-30T12:00:00Z', answers: { breakdown: {} } }], null, artifact, [], [], false, asAdmin, null);
+  const base = { student_id: 'S-P', user_id: 'u-p', track_code: 'HDESK', program_slug: 'it-support', modules_complete: 12, modules_total: 12, percent_complete: 100 };
+  const marked = { ...base, provisionalCompletion: true };
+  assert.match(detail(marked, true), /data-provisional-completion/, 'the admin sees the banner on a marked row');
+  assert.doesNotMatch(detail(marked, false), /data-provisional-completion/, 'an instructor does not');
+  assert.doesNotMatch(detail(base, true), /data-provisional-completion/, 'a row the roster does not mark (another requirement is open) has no banner');
+}
+
 (async () => {
-  const tests = [testReturnedScoreIsNotShown, testWithdrawnRowIsLabelled, testProvisionalCompletion, testRosterMarksProvisional, testChangesRequestedIsNotFinal, testMissingArtifactIsWrittenOnce, testLiveMessageWaitsForTheGate];
+  const tests = [testReturnedScoreIsNotShown, testWithdrawnRowIsLabelled, testProvisionalCompletion, testRosterMarksProvisional, testChangesRequestedIsNotFinal, testMissingArtifactIsWrittenOnce, testLiveMessageWaitsForTheGate, testSavingAReviewSignsItAsTheReviewer, testBannerFollowsTheRosterAndAdminOnly];
   let failed = 0;
   for (const test of tests) {
     try { await test(); console.log(`ok   ${test.name}`); } catch (err) { failed += 1; console.log(`FAIL ${test.name}\n     ${String(err && err.stack).split('\n').slice(0, 5).join('\n     ')}`); }

@@ -4232,6 +4232,19 @@ async function mergeProvisionalCompletion(rows) {
   });
 }
 
+/* Saves one capstone review (insert, or update when the review already exists).
+ * reviewerId is the signed-in staff member's user id: a decided review is
+ * signed as them. Returns the Supabase error, or null on success. */
+async function saveCapstoneReview({ artifactId, studentRow, reviewStatus, officialOutcome, reviewerNotes, existingId, reviewerId }) {
+  if (!artifactId || !studentRow || !reviewerId) return { message: 'Sign in again to save a review.' };
+  const outcome = reviewStatus === 'approved' ? officialOutcome : (reviewStatus === 'changes_requested' ? 'changes_requested' : null);
+  const payload = { artifact_id: artifactId, user_id: studentRow.user_id, track_code: studentRow.track_code, review_status: reviewStatus, official_outcome: outcome, reviewer_notes: reviewerNotes || null, supervision_method: 'optional faculty review' };
+  if (reviewStatus === 'approved' || reviewStatus === 'changes_requested') { payload.reviewed_by = reviewerId; payload.reviewed_at = new Date().toISOString(); }
+  const query = existingId ? mntSupabase.from('capstone_reviews').update(payload).eq('id', existingId) : mntSupabase.from('capstone_reviews').insert(payload);
+  const { error } = await query;
+  return error || null;
+}
+
 async function setTestAccountRemote(studentId, isTest) {
   const { error } = await mntSupabase.rpc('admin_set_test_account', { p_student_id: studentId, p_is_test: isTest });
   return error || null;
@@ -11113,19 +11126,25 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         const artifactId = form.getAttribute('data-artifact-id');
         const studentId = form.getAttribute('data-student-id');
         const row = activeStudents.find((r) => r.student_id === studentId);
-        if (!artifactId || !row || !user.userId) return;
-        const reviewStatus = form.elements.review_status.value;
-        const outcome = reviewStatus === 'approved' ? form.elements.official_outcome.value : (reviewStatus === 'changes_requested' ? 'changes_requested' : null);
-        const payload = { artifact_id: artifactId, user_id: row.user_id, track_code: row.track_code, review_status: reviewStatus, official_outcome: outcome, reviewer_notes: form.elements.reviewer_notes.value.trim() || null, supervision_method: 'optional faculty review' };
-        if (reviewStatus === 'approved' || reviewStatus === 'changes_requested') { payload.reviewed_by = user.userId; payload.reviewed_at = new Date().toISOString(); }
-        const existingId = form.getAttribute('data-review-id');
-        const query = existingId ? mntSupabase.from('capstone_reviews').update(payload).eq('id', existingId) : mntSupabase.from('capstone_reviews').insert(payload);
-        const { error: reviewError } = await query;
+        if (!artifactId || !row) return;
+        // The signed-in staff member, read the way the rest of this page does.
+        const reviewer = await currentUser();
         const status = form.querySelector('[data-review-status]');
+        const reviewError = await saveCapstoneReview({
+          artifactId,
+          studentRow: row,
+          reviewStatus: form.elements.review_status.value,
+          officialOutcome: form.elements.official_outcome.value,
+          reviewerNotes: form.elements.reviewer_notes.value.trim(),
+          existingId: form.getAttribute('data-review-id'),
+          reviewerId: reviewer && reviewer.userId,
+        });
         if (reviewError) { if (status) status.textContent = `Could not save review: ${reviewError.message}`; return; }
-        // The roster's Provisional Completion depends on this review: load it fresh next time.
+        if (status) status.textContent = 'Review saved. Refreshing the roster…';
+        // The roster's Provisional Completion and the diploma list depend on this
+        // review: reload the roster and redraw, so no stale row stays on screen.
         adminRosterSnapshot = null;
-        if (status) status.textContent = 'Review saved. Re-select the student to refresh the evidence summary.';
+        await render({ reuseAdminRoster: false, silent: true, preserveView: true });
       });
     });
   }
@@ -11501,9 +11520,12 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   const capstoneOwnArtifact = artifactRows.find((a) => studentCapstoneInfo && a.lab_key === studentCapstoneInfo.labKey) || null;
   const capstoneArtifact = capstoneOwnArtifact || (studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) ? null : artifactRows[0] || null);
   const capstoneReview = capstoneArtifact ? reviewRows.find((review) => review.artifact_id === capstoneArtifact.id) : null;
-  // Help Desk: a standing approved pass with no evaluator review recorded is
-  // Provisional Completion until the admin records this review.
-  const provisionalStudent = !!(studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) && passingCapstoneRow
+  // Help Desk: the banner follows the roster. mergeProvisionalCompletion (admin
+  // only) marks a row only when every other completion requirement is met and
+  // the passing capstone has no evaluator review yet, so the two always agree.
+  // Instructors never get that mark, so they never see the banner.
+  const provisionalStudent = !!(canOverrideModules && row.provisionalCompletion === true
+    && studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) && passingCapstoneRow
     && !(capstoneReview && ['approved', 'changes_requested'].includes(capstoneReview.review_status)));
   const provisionalBanner = provisionalStudent
     ? `<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-provisional-completion><strong>${esc(PROVISIONAL_COMPLETION_LABEL)}.</strong> The instructor approved a passing capstone. Review the complete record and save the review below; completion is final only after that.</p>`
