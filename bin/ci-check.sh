@@ -31,6 +31,9 @@ node tests/hdesk-capstone-review.test.js
 echo '== Help Desk readings: Mark as done (helper, every page, SOC unchanged) =='
 node tests/hdesk-readings-done.test.js
 
+echo '== Help Desk capstone gate (Module 12 card, list, seed against the pages) =='
+node tests/hdesk-capstone-gate.test.js
+
 echo '== Generic Assessment Lab box saves honestly and locks while waiting =='
 node tests/module-assessment-submit.test.js
 
@@ -71,6 +74,7 @@ node tests/hdesk-m08-page.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m10-page.test.js
 node tests/hdesk-m11-page.test.js
+node tests/hdesk-m12-page.test.js
 node tests/hdesk-m07-guided-lab.test.js
 node tests/hdesk-m07-practice-tickets.test.js
 node tests/hdesk-m07-page.test.js

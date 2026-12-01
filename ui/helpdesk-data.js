@@ -5624,6 +5624,9 @@ const HD_PROVE_SHIFTS = {
     users: HD_ITS12_USERS,
     computers: HD_ITS12_COMPUTERS,
     changes: HD_ITS12_CHANGES,
+    // The application server has no row in the shared server list, so this shift
+    // adds it (Server Manager, Get-Service and the event log then reach it).
+    extraServers: [{ name: 'NS-APP02', role: 'Enterprise Application', os: 'Windows Server', ip: '10.20.0.51', status: 'Online', cpu: '9%', memory: '37%', service: 'NorthSched Scheduler stopped' }],
     // Module 7's servers, with this shift's server state.
     servers: (() => {
       const servers = hdIts05BaselineServers();

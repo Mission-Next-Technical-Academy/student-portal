@@ -325,8 +325,10 @@ async function fetchUserDetails(userId, trackCode) {
   // True only when this student's lab_attempts read succeeded, so an empty
   // latestLabAttemptByKey means "no attempt" rather than "not loaded".
   let labAttemptsLoaded = false;
+  // Help Desk only: what is left before Module 12 opens (see hasModuleAccess).
+  let capstoneGate = { loaded: false, items: [] };
   if (!trackCode) {
-    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages };
+    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
   }
 
   const [
@@ -336,6 +338,7 @@ async function fetchUserDetails(userId, trackCode) {
     { data: attemptRows, error: attemptsError },
     { data: messageRows, error: messagesError },
     { data: requiredLabRows, error: requiredLabsError },
+    capstoneGateResult,
   ] = await Promise.all([
     mntSupabase.from('module_progress').select('module_key, state, detail, case_state').eq('user_id', userId).eq('track_code', trackCode),
     // This view is the institutional completion record.  It derives a
@@ -370,7 +373,9 @@ async function fetchUserDetails(userId, trackCode) {
     // Only the labs that gate completion; Practice It rows (gates_completion
     // false) still save and upload evidence but never make a module required.
     mntSupabase.from('course_module_labs').select('module_key, lab_key').eq('track_code', trackCode).eq('gates_completion', true),
+    trackCode === 'HDESK' ? loadCapstoneGate(userId) : Promise.resolve(null),
   ]);
+  if (capstoneGateResult) capstoneGate = capstoneGateResult;
 
   if (progressError) {
     console.error('fetchUserDetails: module_progress fetch failed', progressError);
@@ -467,7 +472,7 @@ async function fetchUserDetails(userId, trackCode) {
     });
   }
 
-  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages };
+  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
 }
 
 async function buildUserFromSession(session) {
@@ -746,6 +751,61 @@ function isModuleEntitled(user, slug, moduleKey) {
     || (e.accessMode === 'partial' && (e.modules || []).includes(moduleKey));
 }
 
+/* The Help Desk capstone gate (Module 12). The database lists what a student
+ * has not finished in Modules 1 to 11 (hdesk_capstone_gate_missing, migration
+ * 20261130180000) and refuses a Module 12 attempt while the list is not empty.
+ * The portal reads the same list: the capstone card opens only when the list
+ * loaded and is empty. A failed read keeps the card locked. */
+const CAPSTONE_GATE_RPC = 'hdesk_capstone_gate_missing';
+
+// Never rejects. { loaded: false, items: [] } when the read failed.
+async function loadCapstoneGate(forUserId) {
+  try {
+    const { data, error } = await mntSupabase.rpc(CAPSTONE_GATE_RPC, { p_user: forUserId });
+    if (error || !Array.isArray(data)) {
+      if (error) console.error('capstone gate read failed', error);
+      return { loaded: false, items: [] };
+    }
+    return { loaded: true, items: data };
+  } catch (err) {
+    console.error('capstone gate read threw', err);
+    return { loaded: false, items: [] };
+  }
+}
+
+function isCapstoneGateModule(slug, module) {
+  return slug === 'it-support' && !!module && module.isCapstone === true;
+}
+
+function capstoneGateIsOpen(user) {
+  const gate = user && user.capstoneGate;
+  return !!gate && gate.loaded === true && Array.isArray(gate.items) && gate.items.length === 0;
+}
+
+// One missing item, as the card and the admin panel word it.
+function capstoneGateLine(item) {
+  const action = item.kind === 'prove'
+    ? (item.status === 'waiting' ? 'Waiting for your instructor' : item.status === 'returned' ? 'Not passed yet' : 'Not submitted yet')
+    : (item.action || '');
+  return `Module ${item.module_number} · ${item.label}${action ? ` · ${action}` : ''}`;
+}
+
+// "What's left (n)": one line per item, in module order, each a link when asked.
+function capstoneGateListHtml(items, { links = true } = {}) {
+  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
+  return `<p class="text-[#1e3a5f] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
+    <ul class="text-sm space-y-1" data-capstone-gate-list>
+      ${rows.map((item, index) => {
+        const first = index === 0 || rows[index - 1].module_number !== item.module_number;
+        const line = esc(capstoneGateLine(item));
+        const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
+          ? `<a href="${esc(item.link)}" class="text-[#1e3a5f] underline hover:text-[#f97316]">${line}</a>`
+          : line;
+        return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-gray-600" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
+      }).join('')}
+    </ul>`;
+}
+
 function hasModuleAccess(user, slug, moduleKey) {
   if (!isModuleEntitled(user, slug, moduleKey)) return false;
 
@@ -753,6 +813,9 @@ function hasModuleAccess(user, slug, moduleKey) {
   if (!program || !program.modules) return true;
   const module = program.modules[moduleKey];
   if (!module || module.number <= 1) return true;
+  // Help Desk capstone: the server's list decides (it covers every earlier
+  // module and counts an admin override as met).
+  if (isCapstoneGateModule(slug, module)) return capstoneGateIsOpen(user);
   return Object.values(program.modules)
     .filter((item) => item.number < module.number)
     .every((item) => moduleCompletion(program, item.key, user).complete);
@@ -3538,10 +3601,18 @@ function resolveCapstoneModule(program) {
  * rides inside capstone_submissions.answers.breakdown instead. This label
  * map is the single place that shape gets a human-readable name, shared by
  * computeCapstoneRecord() and the admin review UI below. */
+// Since 20261130190000 the Help Desk capstone is graded on four parts (the
+// instructor's own points, written by the server when a pass is approved):
+// ranking, tickets, kb and afterAction. The older seven-domain keys stay so a
+// row written before then still reads.
 const ITS12_BREAKDOWN_LABELS = {
+  ranking: 'Queue ranking', tickets: 'Tickets', kb: 'KB article', afterAction: 'After-action review',
   triage: 'Triage & Prioritization', technical: 'Technical Accuracy', communication: 'Communication',
-  escalation: 'Escalation Judgment', security: 'Security Judgment', kb: 'KB Article Quality', afterAction: 'After-Action Review',
+  escalation: 'Escalation Judgment', security: 'Security Judgment',
 };
+const ITS12_CURRENT_PARTS = ['ranking', 'tickets', 'kb', 'afterAction'];
+// A pass the instructor later took back stays on the table, marked withdrawn.
+const capstonePassRow = (rows) => (rows || []).find((c) => c.stage === 12 && !(c.answers && c.answers.withdrawn === true)) || null;
 
 /* Capstone: Module 12's real data when this track has a capstone module.
  * recordCapstoneSubmission() only ever writes a capstone_submissions row on
@@ -3577,7 +3648,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     .slice()
     .sort((a, b) => new Date(b.started_at || 0) - new Date(a.started_at || 0));
   const latestCapstoneAttempt = capstoneLabAttempts[0] || null;
-  const passingSubmission = capstoneSubmissionRows.find((c) => c.stage === 12) || null;
+  const passingSubmission = capstonePassRow(capstoneSubmissionRows);
   const criticalErrorsOnPassingSubmission = passingSubmission && passingSubmission.answers && Array.isArray(passingSubmission.answers.criticalErrors)
     ? passingSubmission.answers.criticalErrors
     : null;
@@ -3619,7 +3690,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     criticalErrorGate: {
       note: isSocCapstone
         ? 'Module 12 requires 70% (7/10 domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.'
-        : 'Module 12 requires 70/100 points (across 7 scored domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.',
+        : 'Module 12 requires 70/100 points (queue ranking, tickets, KB article and after-action review, as the instructor graded them) AND zero critical errors to pass. The server writes the capstone_submissions row only when an instructor approves a pass; its critical-error columns are 0 and true, and any critical errors on the attempt are in the instructor\'s grade.',
       criticalErrorsOnPassingSubmission,
       criticalErrorsOnLatestAttempt,
       latestAttemptState: latestCapstoneAttempt ? latestCapstoneAttempt.state : null,
@@ -3628,7 +3699,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     },
     rubricsApplied: isSocCapstone
       ? ['Triage', 'Query', 'Timeline', 'Scope', 'Enrichment', 'ATT&CK', 'Detection', 'Response', 'Reporting', 'Closure']
-      : Object.values(ITS12_BREAKDOWN_LABELS),
+      : ITS12_CURRENT_PARTS.map((key) => ITS12_BREAKDOWN_LABELS[key]),
     labKey: capstoneLabKey,
     artifacts: capstoneArtifacts.map((a) => ({ id: a.id, title: a.title, submittedAt: a.submitted_at, contentSha256: a.content_sha256 })),
     review: latestReview ? { status: latestReview.review_status, outcome: latestReview.official_outcome, reviewedBy: latestReview.reviewed_by, reviewedAt: latestReview.reviewed_at, notes: latestReview.reviewer_notes, supervisionMethod: latestReview.supervision_method } : { status: latestArtifact ? 'not_requested' : 'not_available', outcome: null, reviewedBy: null, reviewedAt: null, notes: null, supervisionMethod: 'optional faculty review' },
@@ -6672,6 +6743,8 @@ function moduleCard(program, key, user) {
               : completion.contentOpened || completion.fixtureState !== 'not_started' ? 'in_progress'
               : 'not_started';
   const s = { ...STATE_STYLES[state], label: (program.stateLabels || {})[state] || STATE_STYLES[state].label };
+  // Help Desk capstone: nothing left in Modules 1 to 11 reads "Ready".
+  if (state === 'not_started' && isCapstoneGateModule(program.slug, m)) s.label = 'Ready';
   const curriculumItems = Array.isArray(m.curriculumItems) ? m.curriculumItems : [];
   const parentRecords = moduleParentRecords(program, m, labs);
   const completionLabel = moduleCompletionDotLabel(program, completion.complete);
@@ -6804,7 +6877,14 @@ function moduleCard(program, key, user) {
                      <i class="ri-lock-line text-lg text-[#1e3a5f]"></i>
                    </div>
                    <div>
-                     ${isModuleEntitled(user, program.slug, key)
+                     ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
+                       ? `<div data-capstone-gate>
+                            <p class="text-[#1e3a5f] font-medium text-sm mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+                            ${user.capstoneGate && user.capstoneGate.loaded
+                              ? capstoneGateListHtml(user.capstoneGate.items)
+                              : '<p class="text-gray-500 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                          </div>`
+                     : isModuleEntitled(user, program.slug, key)
                        ? `<p class="text-[#1e3a5f] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
                           <p class="text-gray-500 text-sm">
                             Each module opens once the one before it is marked complete. The outline stays visible so
@@ -10751,13 +10831,15 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     if (!row) { panel.innerHTML = ''; return; }
     panel.dataset.studentId = studentId;
     panel.innerHTML = `<div class="text-sm text-gray-400 py-6">Loading student record…</div>`;
-    const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes] = await Promise.all([
+    const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes, capstoneGate] = await Promise.all([
       mntSupabase.from('module_progress').select('module_key, state, percent, started_at, completed_at, admin_override, admin_override_at').eq('user_id', row.user_id).eq('track_code', row.track_code),
       mntSupabase.from('lab_attempts').select('id, lab_key, state, score, started_at, completed_at, result, reviewed_at, redo_requested, pass_threshold').eq('user_id', row.user_id).eq('track_code', row.track_code),
       mntSupabase.from('capstone_submissions').select('stage, score, submitted_at, answers').eq('user_id', row.user_id).eq('track_code', row.track_code).order('stage', { ascending: true }),
       mntSupabase.from('capstone_scorecard').select('overall_score, investigation_accuracy, detection_score, threat_hunting_score, incident_response_score, vulnerability_score, reporting_score, stages_submitted').eq('user_id', row.user_id).eq('track_code', row.track_code).maybeSingle(),
       mntSupabase.from('portfolio_artifacts').select('id, lab_key, submitted_at, content_sha256').eq('user_id', row.user_id).eq('track_code', row.track_code).order('submitted_at', { ascending: false }),
       mntSupabase.from('capstone_reviews').select('id, artifact_id, review_status, official_outcome, reviewed_by, reviewed_at, reviewer_notes, supervision_method').eq('user_id', row.user_id).eq('track_code', row.track_code).order('created_at', { ascending: false }),
+      // The same list the student's Module 12 card shows (Help Desk only).
+      row.track_code === 'HDESK' ? loadCapstoneGate(row.user_id) : Promise.resolve(null),
     ]);
     await applyOfficialLabGrades(labRes.data || []);
     if (panel.dataset.studentId !== studentId) return;
@@ -10766,7 +10848,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const detailViewer = await currentUser();
     const canEditName = !!(detailViewer && detailViewer.isAdmin) && ACCOUNT_NAMES.available !== false && ACCOUNT_NAMES.rpcAvailable !== false;
     // Module completion override is admin-only too (admin_set_module_override).
-    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, !!(detailViewer && detailViewer.isAdmin));
+    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, !!(detailViewer && detailViewer.isAdmin), capstoneGate);
   }
 
   const archivedSearch = document.getElementById('archived-student-search');
@@ -11175,7 +11257,17 @@ function adminDate(value) {
   return value ? new Date(value).toLocaleDateString() : '—';
 }
 
-function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false) {
+function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null) {
+  // Help Desk only: the list the student's locked Module 12 card shows.
+  const capstoneGateSection = !capstoneGate ? ''
+    : `<section class="mt-8" data-admin-capstone-gate>
+         <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Capstone gate</h3>
+         ${!capstoneGate.loaded
+           ? '<p class="text-sm text-gray-500">Could not load the list. Reload the record to try again.</p>'
+           : capstoneGate.items.length === 0
+             ? '<p class="text-sm text-gray-600">Ready: every part of Modules 1 to 11 is complete, so Module 12 is open for this student.</p>'
+             : `<p class="text-sm text-gray-600">Module 12 is locked until every part of Modules 1 to 11 is complete.</p>${capstoneGateListHtml(capstoneGate.items, { links: false })}`}
+       </section>`;
   const m360Detail = row.m360_required
     ? `<section class="mt-8"><h3 class="text-base font-semibold text-[#1e3a5f] mb-3">M360 Career Readiness</h3><div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Accepted weeks</p><p class="text-lg font-semibold text-[#1e3a5f]">${Number(row.m360_accepted_weeks || 0)} / ${Number(row.m360_required_weeks || 6)}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Final grade</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_final_grade == null ? '—' : esc(Number(row.m360_final_grade).toFixed(1))}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Start Here</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_start_here_complete ? 'Complete' : 'Not started'}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Networking confidence</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.networking_comfort == null ? '— / 5' : `${Number(row.networking_comfort)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Interview readiness</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.interview_readiness == null ? '— / 5' : `${Number(row.interview_readiness)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Course status</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_course_complete ? 'Complete' : 'In progress'}</p></div></div><p class="text-xs text-gray-500 mt-3">M360 is a separate career-readiness course record. It appears on the student transcript but is not technical-module credit.</p></section>`
     : '';
@@ -11292,7 +11384,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     ['Vulnerability', scorecardRow && scorecardRow.vulnerability_score],
     ['Reporting', scorecardRow && scorecardRow.reporting_score],
   ];
-  const passingCapstoneRow = capstoneRows.find((c) => c.stage === 12) || null;
+  const passingCapstoneRow = capstonePassRow(capstoneRows);
   const genericBreakdown = passingCapstoneRow && passingCapstoneRow.answers && passingCapstoneRow.answers.breakdown
     ? Object.entries(passingCapstoneRow.answers.breakdown).map(([key, value]) => [ITS12_BREAKDOWN_LABELS[key] || key, value])
     : [];
@@ -11359,6 +11451,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
       </div>
       <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Modules</h3>
       ${moduleSection}
+      ${capstoneGateSection}
       <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Labs</h3>
       ${labSection}
       <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Capstone</h3>

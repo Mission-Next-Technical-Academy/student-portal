@@ -1,33 +1,26 @@
-// Help Desk capstone (Module 12): every submitted attempt reaches the
-// instructor, and the student sees no score or pass/fail until the instructor
-// finalizes it (owner rule, 2026-10-20).
+// Help Desk capstone (Module 12, key its-12): what the course page does and
+// does not do with an attempt, and how the instructor sheet shows an attempt
+// saved by the earlier capstone page.
 //
-//   - A failed attempt (below 70) is saved as 'submitted', so it appears in
-//     the grading queue instead of staying 'in_progress'.
-//   - An attempt with a critical error but a score of 70 or more is saved
-//     with critical_errors, so verified progress never counts it.
-//   - A passing attempt is saved as 'complete' with the capstone's own rubric
-//     version, as before.
-//   - After Submit the page shows only "Submitted to your instructor for
-//     review": no score, pass/fail heading, breakdown or explanations.
-//   - While an attempt waits on the instructor, Submit and Reset are off and
-//     a submit sends nothing (the database's one-pending rule).
-//   - A returned attempt can be resubmitted once; a finalized one links to
-//     the marked lab.
-//   - A failed save keeps the answers and lets the student try again.
-//
-// Scoring and the instructor sheet:
-//   - Ranking is scored by priority band: any order inside a band earns the
-//     same triage credit; a rank outside the band loses it. Only the exact
-//     SLA order inside a band of two or more shows "Exceeds" on the sheet.
-//   - The saved feedback is domain scores only: no explanation or answer.
-//   - A first step earns technical credit only as a real action of 15+
-//     characters, never a bare decision such as "escalate" or "report it".
-//   - Submit refuses two tickets with the same rank.
-//   - No priority or category tag is shown on any capstone ticket.
-//   - While an attempt waits, every answer field is locked; a return
-//     unlocks them. The ticket widget is unchanged when not locked.
+//   - The browser never scores the capstone: the page has no scorer, no ticket
+//     list, no worksheet, and never calls recordCapstoneSubmission or
+//     markModuleLabComplete (CLAUDE.md: never trust a score computed in the
+//     browser). Its portfolio artifact holds the student's words, no score.
+//   - The card launches the shift once the readings and the check are done, and
+//     the page keeps the simulator's Submit (itsProveReceiveMessage). The
+//     shared cleaner keeps a capstone package's tickets, order, KB article and
+//     after-action review, drops a score the browser sends, and refuses a
+//     package without them. The instructor's panel shows all of it.
+//   - A finalized capstone links to the marked lab; a waiting attempt, a
+//     returned one and a failed save show the shared status lines. No score
+//     or pass mark is shown before the instructor finalizes.
+//   - The instructor sheet shows an older-format attempt (six worksheet
+//     tickets, a KB article and a reflection) with everything the student
+//     wrote, untruncated, and checks nothing.
+// Synthetic data only.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -39,11 +32,8 @@ ctx.requestAnimationFrame = (fn) => fn();
 const HD = run(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 const LabRuntime = run('LabRuntime');
 const LAB = 'lab-its-12-capstone';
-const STATE_ID = run('ITS12_LAB_ID');
-const TICKETS = run('ITS12_TICKETS');
-const realScore = run('its12Score');
 const Sheet = run('AdminSubmissionSheet');
-const ticket = (id) => TICKETS.find((t) => t.id === id);
+const PAGE = fs.readFileSync(path.join(__dirname, '..', 'portal', 'it-support-module-12.js'), 'utf8');
 
 const SUBMITTED = '2026-10-01T10:00:00Z';
 const REVIEWED = '2026-10-02T10:00:00Z';
@@ -60,339 +50,254 @@ function hdUser(attempts = {}) {
   };
 }
 
-// Every field the capstone requires, so validation passes; the score itself
-// is stubbed per test.
-const answered = () => ({
-  ticketResponses: Object.fromEntries(TICKETS.map((t, i) => [t.id, {
-    priority: String(i + 1), category: 'Identity', decision: 'escalate',
-    firstStep: 'Confirm scope with the user', reasoning: 'Outside L1 authority, escalate per runbook',
-  }])),
-  kbArticle: 'Symptom, cause, fix, verification.', afterAction: 'Went well, do differently, learned.',
-});
-
-// Answers that earn every domain, in the correct SLA order. Rank, category
-// and decision come from the tickets; the text is just enough to match each
-// ticket's patterns.
-const STEP = {
-  'SEC-2114': 'isolate the laptop', 'HD-2110': 'confirm the scope', 'HD-2104': 'run ipconfig first',
-  'SR-2107': 'check the group list', 'HD-2109': 'check the user profile', 'HD-2106': 'restart the spooler',
-};
-const REASON = {
-  'SEC-2114': 'possible phishing', 'HD-2110': 'outside L1 scope', 'HD-2104': 'looks like APIPA here',
-  'SR-2107': 'missing group access', 'HD-2109': 'profile looks corrupt', 'HD-2106': 'print spooler fault',
-};
-const strong = () => Object.fromEntries(TICKETS.map((t) => [t.id, {
-  priority: String(t.correctRank), category: t.category, decision: t.decision, firstStep: STEP[t.id], reasoning: REASON[t.id],
-}]));
-const KB = 'Symptom: connected to Wi-Fi but nothing loads. Cause: no DHCP lease (APIPA). Fix: renew the lease. Verification: internal site loads.';
-const AFTER = 'Ranking went well; next time I would confirm scope sooner before writing notes.';
-const withRanks = (ranks) => {
-  const responses = strong();
-  Object.entries(ranks).forEach(([id, rank]) => { responses[id].priority = String(rank); });
-  return responses;
-};
-function scoreOf(ticketResponses) {
-  ctx.__state = { ...run('ITS12_DEFAULT_STATE'), ticketResponses, kbArticle: KB, afterAction: AFTER };
-  run('its12State = __state');
-  return realScore();
-}
-const sheetFor = (ticketResponses) => Sheet.evaluate({
-  lab_key: LAB, track_code: 'HDESK', score: 90, pass_threshold: 70, completed_at: '2026-10-21T10:00:00Z',
-  result: { ticketResponses, kbArticle: KB, afterAction: AFTER },
-});
-const priorityCheck = (sheet, id) => sheet.sections.find((s) => s.id === `capstone-${id.toLowerCase()}`).checks[0];
-
-function open(user, { score = 80, criticalErrors = [], real = false, responses = null } = {}) {
+function open(user) {
   ctx.supabaseCalls.length = 0;
   ctx.localStorage.clear();
   ctx.supabaseResponder = () => ({ data: null, error: null });
-  const answers = answered();
-  if (responses) answers.ticketResponses = responses;
-  LabRuntime.save(STATE_ID, user, { ...LabRuntime.load(STATE_ID, user, {}), ...answers });
-  ctx.its12Score = real ? realScore : () => ({
-    score, criticalErrors, feedback: ['Ticket HD-2110: the correct call was escalate.'],
-    breakdown: { triage: 9, technical: 9, communication: 9, escalation: 9, security: 9, kb: 9, afterAction: 9 },
-  });
-  run('its12Submitting = false');
   return run(`MODULE_LABS['it-support/12']`).view(user, HD);
 }
-
-const inserts = () => ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert' && c.payload.lab_key === LAB);
-const panel = () => run('its12ScorePanel()');
-const buttons = () => run('its12ActionButtons()');
-const submitButton = () => /<button[^>]*data-its12-submit[^>]*>/.exec(buttons())[0];
 const noGrade = (page, label) => {
-  // The hero states the published pass mark; anything else out of 100 is a score.
-  const html = page.replace(/passing score \d+\/100/g, '');
-  assert.doesNotMatch(html, /\d+\/100/, `${label}: no score shown`);
-  assert.doesNotMatch(html, /Capstone passed|Review the feedback and retry|Provisional/, `${label}: no pass/fail shown`);
-  assert.doesNotMatch(html, /Triage & prioritization|correct call was/, `${label}: no breakdown or explanations`);
+  assert.doesNotMatch(page, /\d+\/100|Capstone passed|Provisional|Triage & prioritization/, `${label}: no score, pass mark or breakdown`);
 };
 
-async function testFailedAttemptReachesReview() {
+function testNoBrowserScorer() {
+  ['its12Score', 'ITS12_TICKETS', 'ITS12_RUBRIC', 'itswTicketQueue', 'recordCapstoneSubmission', 'markModuleLabComplete'].forEach((name) => {
+    assert.ok(!PAGE.includes(name), `the page never mentions ${name}`);
+  });
+  assert.equal(run(`typeof its12Score`), 'undefined', 'no browser scorer is defined');
+  assert.equal(run(`typeof ITS12_TICKETS`), 'undefined', 'the page holds no tickets');
+  // The portfolio artifact keeps the student's own words and choices, never a score.
+  const content = run(`its12PortfolioContent(${JSON.stringify(capstonePackage())})`);
+  assert.deepEqual(Object.keys(content).sort(), ['afterAction', 'kb', 'order', 'submittedFrom', 'tickets']);
+  assert.doesNotMatch(JSON.stringify(content), /score|recommend|critical/i, 'the artifact holds no score');
+  assert.equal(content.kb.title, 'Test title');
+  assert.equal(content.tickets['XT-1001'].resolutionNote, 'Test note one.');
+}
+
+function testCardLaunchesTheShift() {
   const user = hdUser();
-  open(user, { score: 65 });
-  await run('its12Submit()');
-  const rows = inserts();
-  assert.equal(rows.length, 1, 'one attempt saved');
-  assert.equal(rows[0].payload.state, 'submitted', 'a 65 is saved for instructor review');
-  assert.equal(rows[0].payload.rubric_version, 'it-support-capstone-v1', 'capstone rubric version kept');
-  noGrade(panel(), 'after a failed submit');
-  assert.match(panel(), /Submitted to your instructor for review/);
-  assert.match(submitButton(), /disabled/, 'Submit is off while the attempt waits');
-  assert.equal(run('its12StatusLabel()'), 'Submitted for review');
-}
-
-async function testCriticalErrorIsNeverVerified() {
-  const user = hdUser();
-  open(user, { score: 85, criticalErrors: ['Resolved a security incident instead of escalating'] });
-  await run('its12Submit()');
-  const row = inserts()[0];
-  assert.deepEqual(row.payload.result.critical_errors, ['Resolved a security incident instead of escalating'],
-    'critical_errors stored where the verified-progress view checks');
-  assert.equal(row.payload.result.passedAutomatedGate, false);
-  noGrade(panel(), 'after a critical-error submit');
-}
-
-async function testPassingAttemptUnchangedButHidden() {
-  const user = hdUser();
-  open(user, { score: 92 });
-  await run('its12Submit()');
-  const row = inserts()[0];
-  assert.equal(row.payload.state, 'complete', 'a pass is saved as complete, as before');
-  assert.equal(row.payload.score, 92, 'the score is saved for the instructor');
-  assert.equal(row.payload.scoring_engine_version, 'it-support-capstone-scorer-v1');
-  assert.ok(ctx.supabaseCalls.some((c) => c.table === 'portfolio_artifacts' && c.op === 'insert'), 'capstone report artifact saved');
-  noGrade(panel(), 'after a passing submit');
-  assert.match(panel(), /Submitted to your instructor for review/);
-}
-
-async function testWaitingAttemptBlocksResubmit() {
-  const user = hdUser({ [LAB]: waiting() });
-  const html = open(user, { score: 95 });
-  noGrade(html, 'page with a waiting attempt');
-  assert.match(submitButton(), /disabled/, 'Submit off on load when an attempt waits (server state)');
-  await run('its12Submit()');
-  assert.equal(inserts().length, 0, 'nothing is sent while an attempt waits');
-}
-
-async function testDoubleClickSendsOne() {
-  const user = hdUser();
-  open(user, { score: 50 });
-  await Promise.all([run('its12Submit()'), run('its12Submit()')]);
-  assert.equal(inserts().length, 1, 'a double click sends one attempt');
-}
-
-async function testReturnedAttemptResubmitsOnce() {
-  const user = hdUser({ [LAB]: returned() });
-  const html = open(user, { score: 74 });
-  assert.match(html, /Returned for revision/, 'return notice shown');
-  assert.doesNotMatch(submitButton(), /disabled/, 'Submit on after a return');
-  await run('its12Submit()');
-  await run('its12Submit()');
-  assert.equal(inserts().length, 1, 'one resubmission');
-  assert.match(panel(), /Submitted to your instructor for review/);
-}
-
-async function testFinalizedLinksToMarkedLab() {
-  const user = hdUser({ [LAB]: approved() });
   const html = open(user);
-  noGrade(html, 'finalized page');
-  assert.match(panel(), /Your instructor has finalized your capstone/);
-  assert.match(panel(), /data-action="open-marked-lab" data-lab-key="lab-its-12-capstone"/, 'links to the marked lab');
-  assert.match(submitButton(), /disabled/, 'no new attempt after approval');
+  assert.doesNotMatch(html, /data-its12-prove-launch/, 'locked until the readings and the check are done');
+  assert.match(html, /Opens when you’ve marked both readings done and passed the Capstone Readiness Check/);
+  run('its12State.readinessCheckCompleted = true');
+  run(`itsReadingsComplete = () => true`);
+  const card = run('its12Capstone()');
+  assert.match(card, /data-its12-prove-launch[^>]*\?prove=its-12|\?prove=its-12[^>]*data-its12-prove-launch/, 'an opened card launches the shift');
+  assert.match(card, /Start the capstone/);
+  noGrade(card, 'open card');
 }
 
-async function testFailedSaveKeepsAnswers() {
+// A synthetic package of the capstone shape: made-up tickets, no key content.
+function capstonePackage(changes = {}) {
+  const ticket = (number, position, note) => ({
+    number, position, arrived: position === 0, fields: { ticketClass: 'Incident', category: 'Test category', impact: '2', urgency: '2', priority: 'P9', group: 'Service Desk (Tier 1)', ci: '' },
+    diagnosis: 'Test diagnosis', steps: ['p1'], stepTexts: ['Test step'], decision: 'Resolve', resolutionNote: note, userReply: 'Test reply.', keyFinding: 'Test finding.',
+    workNotes: [], comments: [{ author: 'Riley Morgan', time: '09:30', text: 'Test update.' }], assignedTo: 'Riley Morgan', ticketState: 'Resolved', resolutionCode: 'Fixed', parent: '',
+    commands: [{ command: 'Get-Date', computer: 'NS-LT-0001', at: '2026-11-30T09:10:00.000Z' }],
+    events: [{ type: 'evidence_opened', source: 'test-screen', label: 'Test screen', ticket: 'XT-1001', at: '2026-11-30T09:09:00.000Z' }, { type: 'printer_queue', action: 'resume', printer: 'TEST-PRN', ticket: 'XT-1001' }, { type: 'not_a_real_type', value: 'x' }],
+  });
+  const tickets = {};
+  for (let i = 1; i <= 7; i += 1) tickets[`XT-100${i}`] = ticket(`INC000100${i}`, i, i === 1 ? 'Test note one.' : `Test note ${i}.`);
+  return {
+    version: 1, kind: 'hdesk-prove', shape: 'capstone', moduleKey: 'its-12', labKey: LAB, rubricVersion: 'it-support-capstone-v3',
+    startedAt: '2026-11-30T09:05:00.000Z', rankedAt: '2026-11-30T09:06:00.000Z', elapsedSeconds: 600, shiftClock: '2026-11-30T09:15:00.000Z', advancedMinutes: 0,
+    order: Object.keys(tickets), arrivals: [], tickets,
+    kb: { source: 'INC0001001', title: 'Test title', symptom: 'Test symptom', cause: 'Test cause', resolution: '1. a 2. b', verification: 'Test check', audience: 'Service Desk (Tier 1)', related: 'XT-1001' },
+    afterAction: { best: 'Test best', differently: 'Test different', lostTime: 'Test time', practise: 'Test practise' },
+    events: [], state: { printers: { 'TEST-PRN': { status: 'Ready', jobs: 0 } } }, passwordTyped: false, passwordWritten: false, freshFor: '',
+    score: 100, recommendedScore: 100,
+    ...changes,
+  };
+}
+
+function testCapstonePackageIsCleanedAndKept() {
+  const clean = (input) => run(`itsCleanProveWork(${JSON.stringify(input)}, 'its-12', 'lab-its-12-capstone')`);
+  const ok = clean(capstonePackage());
+  assert.ok(ok.work, `a capstone package is accepted: ${ok.reason}`);
+  const work = ok.work;
+  assert.equal(work.shape, 'capstone');
+  assert.equal(work.rubricVersion, 'it-support-capstone-v3');
+  assert.equal(Object.keys(work.tickets).length, 7);
+  assert.deepEqual([...work.order], Object.keys(capstonePackage().tickets));
+  assert.equal(work.kb.title, 'Test title');
+  assert.equal(work.afterAction.practise, 'Test practise');
+  assert.ok(!('score' in work) && !('recommendedScore' in work), 'a score the browser sends is never kept');
+  const first = work.tickets['XT-1001'];
+  assert.equal(first.fields.priority, 'P3', 'the page works out the priority itself (impact 2 x urgency 2), not the browser');
+  assert.equal(first.resolutionNote, 'Test note one.');
+  assert.equal(first.commands.length, 1);
+  assert.deepEqual([...first.events.map((e) => e.type)], ['evidence_opened', 'printer_queue'], 'only known event types are kept');
+  assert.equal(first.events[1].printer, 'TEST-PRN', 'an action keeps its own short values');
+  assert.equal(first.events[0].ticket, 'XT-1001', 'and the ticket it was recorded on');
+  assert.equal(work.state.printers['TEST-PRN'].status, 'Ready');
+  // Refused: no KB article, a missing after-action answer, an order naming another ticket, a one-ticket package, a one-ticket shape.
+  assert.equal(clean(capstonePackage({ kb: { ...capstonePackage().kb, symptom: '' } })).reason, 'invalid');
+  assert.equal(clean(capstonePackage({ afterAction: { ...capstonePackage().afterAction, best: ' ' } })).reason, 'invalid');
+  assert.equal(clean(capstonePackage({ order: ['XT-99'] })).reason, 'invalid');
+  assert.equal(clean(capstonePackage({ shape: undefined })).reason, 'invalid', 'a one-ticket package is not a capstone');
+  assert.equal(clean(capstonePackage({ rubricVersion: 'it-support-capstone-v1' })).reason, 'invalid', 'the rubric version must be the current one');
+  assert.equal(clean(capstonePackage({ kb: { ...capstonePackage().kb, resolution: 'x'.repeat(1501) } })).reason, 'too-large', 'writing that does not fit is refused, never cut');
+  const longComment = capstonePackage();
+  longComment.tickets['XT-1001'].comments = [{ author: 'Riley Morgan', time: '09:30', text: 'x'.repeat(2001) }];
+  assert.equal(clean(longComment).reason, 'too-large', 'a comment that does not fit is refused, never cut');
+  // A very long action log is trimmed, oldest first, and says so.
+  const heavy = capstonePackage();
+  heavy.tickets['XT-1001'].events = Array.from({ length: 250 }, (_, i) => ({ type: 'action_taken', label: 'x'.repeat(120), value: 'y'.repeat(300), source: 'z'.repeat(80), at: `t${i}`, ticket: 'XT-1001' }));
+  Object.keys(heavy.tickets).forEach((id) => { heavy.tickets[id].events = heavy.tickets['XT-1001'].events; });
+  const trimmed = clean(heavy);
+  assert.ok(trimmed.work && trimmed.work.logTrimmed === true, 'a very long action log is trimmed and flagged');
+  assert.equal(trimmed.work.tickets['XT-1001'].resolutionNote, 'Test note one.', 'the writing is never trimmed');
+}
+
+function testCapstoneReviewPanelShowsEverything() {
+  const pkg = capstonePackage();
+  pkg.tickets['XT-1001'].workNotes = ['Test earlier note.'];
+  const html = run(`itsProveReviewPanel({ id: 'a1', lab_key: ${JSON.stringify(LAB)}, result: ${JSON.stringify({ ...pkg, logTrimmed: false })} })`);
+  assert.doesNotMatch(html, /<details[^>]*data-its-capstone-ticket/, 'no ticket has to be expanded to read the writing');
+  ['Test earlier note.', 'Test title','Test symptom', 'Test best', 'Test practise', 'Test note one.', 'Test finding.', 'Test reply.', 'Test update.', 'INC0001001'].forEach((word) => assert.ok(html.includes(word), `the panel shows ${word}`));
+  assert.match(html, /data-its-capstone-panel/);
+  assert.equal((html.match(/data-its-capstone-ticket=/g) || []).length, 7, 'every ticket has its own section');
+}
+
+// The simulator's Submit, through the page's own handler: the attempt is saved
+// with no score and the v3 rubric version, the portfolio artifact is written
+// after it with the student's words and no score, and a refused package saves
+// nothing (no attempt and no artifact).
+async function testSubmitSavesAttemptThenArtifact() {
   const user = hdUser();
-  open(user, { score: 80 });
-  ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert'
-    ? { data: null, error: { code: '42501', message: 'refused' } } : { data: null, error: null });
-  await run('its12Submit()');
-  assert.equal(run('its12State.attempts'), 0, 'no attempt counted');
-  assert.ok(Object.keys(run('its12State.ticketResponses')).length === TICKETS.length, 'answers kept');
-  assert.doesNotMatch(submitButton(), /disabled/, 'student can submit again');
-  assert.ok(!ctx.supabaseCalls.some((c) => c.table === 'portfolio_artifacts'), 'no artifact without a saved attempt');
+  ctx.currentUser = async () => user;
+  ctx.supabaseCalls.length = 0;
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  const replies = [];
+  const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
+  const student = LabRuntime.anonymousStudentId(user);
+  const event = (work) => ({ origin: new URL(run('SIM_ORIGIN')).origin, source, data: { type: 'mnt-prove-submit', id: 'its-12', nonce: 'capstone-nonce-01', student, work } });
+  const handler = run(`MODULE_LABS['it-support/12'].onMessage`);
+  await handler(event(capstonePackage({ order: ['XT-9999'] })));
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert').length, 0, 'a refused package saves no attempt');
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'portfolio_artifacts').length, 0, 'and no artifact');
+  assert.equal(replies[replies.length - 1].reason, 'invalid');
+  await handler(event(capstonePackage()));
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  const attempt = ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
+  assert.equal(attempt.length, 1, 'one attempt is saved');
+  assert.equal(attempt[0].payload.lab_key, LAB);
+  assert.equal(attempt[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.ok(attempt[0].payload.score == null, 'no score is sent with the attempt');
+  assert.equal(attempt[0].payload.result.shape, 'capstone');
+  assert.ok(!('score' in attempt[0].payload.result), 'and none inside the package');
+  assert.equal(replies[replies.length - 1].saved, true);
+  const artifact = ctx.supabaseCalls.filter((c) => c.table === 'portfolio_artifacts' && c.op === 'insert');
+  assert.equal(artifact.length, 1, 'one portfolio artifact is written after the attempt');
+  assert.equal(artifact[0].payload.lab_key, LAB);
+  assert.equal(artifact[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.doesNotMatch(JSON.stringify(artifact[0].payload.content), /score|recommend|critical/i);
+  assert.equal(artifact[0].payload.content.afterAction.practise, 'Test practise');
+  const order = ctx.supabaseCalls.map((c) => `${c.table}:${c.op}`);
+  assert.ok(order.indexOf('lab_attempts:insert') < order.indexOf('portfolio_artifacts:insert'), 'the attempt comes first');
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'capstone_submissions').length, 0, 'the browser never writes the capstone record');
 }
 
-async function testPracticeLabsKeepHelpDeskVersion() {
+// The instructor's card for a scored capstone (synthetic recommendation, made-up
+// criteria): a rollup competency shows each part's subtotal and its criteria, a
+// criterion that reads the writing is marked "check this", a judgment part says
+// when it was capped, and a critical error keeps what the criteria found.
+function testRecommendationCardShowsSubtotals() {
+  const crit = (id, points, earned, met, reason) => ({ id, points, earned, met, reason });
+  const rec = {
+    status: 'scored', critical_error: false, critical_reasons: [], recommended_score: 71, recommended_total: 71, key_rubric_version: 'it-support-capstone-v3', key_revision: 1,
+    competencies: [
+      { id: 'tickets', label: 'The tickets', points: 65, judgment: false, earned: 40, criteria: [], parts: [
+        { id: 't1', label: 'Test ticket one', points: 100, earned: 62, criteria: [crit('a', 40, 40, 'met', 'Made-up screen opened.'), crit('b', 20, 0, 'missing', 'Note has the fields (check this: read the note).')] },
+        { id: 't2', label: 'Test ticket two', points: 100, earned: 58, criteria: [crit('c', 58, 58, 'met', 'Made-up decision.')] }] },
+      { id: 'kb', label: 'KB article', points: 15, judgment: true, suggested: 8, parts: [
+        { id: 'fields', label: 'The fields', points: 14, suggested: 7, capped: 'Made up from the ticket that was passed on: at most 7.', criteria: [crit('k', 14, 14, 'met', 'Fields found (check this).')] }] },
+    ],
+  };
+  const html = run(`itsProveRecommendationHtml({ id: 'a1', reviewed_at: null }, ${JSON.stringify(rec)})`);
+  assert.match(html, /Test ticket one: 62 of 100/);
+  assert.match(html, /Test ticket two: 58 of 100/);
+  assert.match(html, /data-its-prove-rec-part="t1"/);
+  assert.match(html, /<li class="text-amber-900" data-its-prove-check-this>[^<]*✗ Note has the fields \(check this/, 'a writing criterion is marked check this');
+  assert.doesNotMatch(html.match(/data-its-prove-rec-part="t2"[^]*?<\/div>/)[0], /check-this/, 'and a screen criterion is not');
+  assert.match(html, /Capped: Made up from the ticket/);
+  assert.match(html, /Suggested: check this\./, 'the KB part is a suggestion to read');
+}
+
+function testMessageHandler() {
+  const handler = run(`MODULE_LABS['it-support/12'].onMessage`);
+  assert.equal(typeof handler, 'function', 'the page receives the simulator\'s Prove It messages');
+  assert.ok(/itsProveReceiveMessage/.test(PAGE));
+  // A message for another module's Prove It saves nothing here.
+  ctx.supabaseCalls.length = 0;
+  const event = { origin: new URL(run('SIM_ORIGIN')).origin, data: { type: 'mnt-prove-submit', id: 'its-09', moduleKey: 'its-09', labKey: 'lab-its-09-prove-it', kind: 'hdesk-prove', nonce: 'abcdefgh1234' }, source: { postMessage() {} } };
+  run(`(function(){ MODULE_LABS['it-support/12'].onMessage(${JSON.stringify(event)}); })()`);
+  assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert').length, 0, 'nothing is saved for another module');
+}
+
+function testStatusLines() {
+  const waitingHtml = open(hdUser({ [LAB]: waiting() }));
+  assert.match(waitingHtml, /waiting for instructor review/);
+  noGrade(waitingHtml, 'waiting');
+  const returnedHtml = open(hdUser({ [LAB]: returned() }));
+  assert.match(returnedHtml, /returned for revision/i);
+  noGrade(returnedHtml, 'returned');
+}
+
+function testFinalizedLinksToMarkedLab() {
+  const html = open(hdUser({ [LAB]: approved() }));
+  assert.match(html, /data-action="open-marked-lab" data-lab-key="lab-its-12-capstone"/, 'links to the marked lab');
+  assert.doesNotMatch(html, /Start the capstone|Reopen the capstone/, 'no new attempt after approval');
+}
+
+function testPracticeLabsKeepHelpDeskVersion() {
   const user = hdUser();
   ctx.supabaseCalls.length = 0;
   ctx.supabaseResponder = () => ({ data: null, error: null });
-  await run('itsSubmitLabAttempt')(user, 'its-03', 'lab-its-03-coach', { state: 'complete', result: {} });
-  const row = ctx.supabaseCalls.find((c) => c.table === 'lab_attempts' && c.op === 'insert');
-  assert.equal(row.payload.rubric_version, 'it-support-practice-v1', 'callers without a version keep the Help Desk default');
-}
-
-// Every other check reads the tickets, so they must not pass on empty data.
-function testCapstoneHasSixTickets() {
-  assert.equal(TICKETS.length, 6, 'the capstone has exactly six tickets');
-  assert.deepEqual([...TICKETS].map((t) => t.id).sort(), Object.keys(STEP).sort(), 'every ticket has a test fixture');
-}
-
-function testWithinBandSwapScoresSame() {
-  const correct = scoreOf(strong());
-  const swapped = scoreOf(withRanks({ 'SR-2107': 5, 'HD-2109': 4 }));
-  assert.equal(correct.breakdown.triage, 15, 'correct order: full triage credit');
-  assert.equal(swapped.breakdown.triage, 15, 'swapping two P3 tickets keeps full triage credit');
-  assert.equal(swapped.score, correct.score, 'same total score');
-  const good = sheetFor(strong());
-  const swap = sheetFor(withRanks({ 'SR-2107': 5, 'HD-2109': 4 }));
-  ['SR-2107', 'HD-2109', 'HD-2110', 'HD-2104'].forEach((id) => {
-    assert.equal(priorityCheck(good, id).outcome, 'pass');
-    assert.match(priorityCheck(good, id).given, /Exceeds: SLA order inside the P[23] band/, `${id}: correct order exceeds`);
-  });
-  ['SR-2107', 'HD-2109'].forEach((id) => {
-    assert.equal(priorityCheck(swap, id).outcome, 'pass', `${id}: band credit when swapped`);
-    assert.doesNotMatch(priorityCheck(swap, id).given, /Exceeds/, `${id}: no exceeds when swapped`);
-  });
-  assert.equal(priorityCheck(good, 'SR-2107').expected, 'P3 band, rank 4–5');
-  ['SEC-2114', 'HD-2106'].forEach((id) => {
-    assert.match(priorityCheck(good, id).given, /Only ticket in the P[14] band/, `${id}: alone in its band`);
-    assert.doesNotMatch(priorityCheck(good, id).given, /Exceeds/, `${id}: no exceeds when alone in a band`);
-  });
-  assert.equal(priorityCheck(good, 'SEC-2114').expected, 'P1 band, rank 1');
-}
-
-function testOutOfBandLosesCredit() {
-  const result = scoreOf(withRanks({ 'SR-2107': 2, 'HD-2110': 4 }));
-  assert.equal(result.breakdown.triage, 10, 'two tickets outside their band: 4 of 6 ranked in band');
-  const sheet = sheetFor(withRanks({ 'SR-2107': 2, 'HD-2110': 4 }));
-  assert.equal(priorityCheck(sheet, 'SR-2107').outcome, 'fail', 'a P3 ticket at rank 2 fails the priority check');
-  assert.doesNotMatch(priorityCheck(sheet, 'SR-2107').fix, /rank \d/i, 'the red-pen note does not give the rank');
-}
-
-async function testFeedbackIsDomainOnly() {
-  const weak = Object.fromEntries(TICKETS.map((t, i) => [t.id, {
-    priority: String(6 - i), category: 'network', decision: 'resolve', firstStep: 'escalate', reasoning: 'no idea',
-  }]));
-  const result = scoreOf(weak);
-  assert.deepEqual([...result.feedback].map((line) => line.replace(/\d+\/\d+$/, 'N')), [
-    'Triage N', 'Technical accuracy N', 'Communication N', 'Escalation judgment N',
-    'Security handling N', 'KB article N', 'After-action review N',
-  ], 'one line per domain, nothing else');
-  assert.equal(result.criticalErrors.length, 1, 'resolving the security ticket is a critical error');
-  assert.match(result.criticalErrors[0], /^SEC-2114: critical error\./);
-  assert.doesNotMatch(result.criticalErrors[0], /escalat|Security Incident|security/i, 'no right decision or category');
-  // What is saved with the attempt (student-readable) carries none of it.
-  open(hdUser(), { real: true, responses: weak });
-  await run('its12Submit()');
-  const saved = JSON.stringify([inserts()[0].payload.result.feedback, inserts()[0].payload.result.criticalErrors,
-    ctx.supabaseCalls.find((c) => c.table === 'portfolio_artifacts').payload.content.feedback]);
-  TICKETS.forEach((t) => assert.ok(!saved.includes(t.explain), `${t.id}: explain text not saved`));
-  assert.doesNotMatch(saved, /always rank 1|correct call|should be|instead of|resolved|escalated/i, 'no answers or hints');
-}
-
-function testFirstStepNeedsRealAction() {
-  const ok = run('its12FirstStepOk');
-  assert.equal(ok(ticket('HD-2110'), 'escalate'), false, 'bare escalate');
-  assert.equal(ok(ticket('HD-2110'), 'escalate to the server team'), false, 'decision only, even when long');
-  assert.equal(ok(ticket('HD-2110'), 'escalate to tier 2 now'), false);
-  assert.equal(ok(ticket('HD-2110'), 'rejoin the PC to the domain'), false, 'rejoin is the repair, not L1');
-  assert.equal(ok(ticket('SEC-2114'), 'report it'), false, 'bare report');
-  assert.equal(ok(ticket('SEC-2114'), 'report it to the security team'), false, 'decision only, even when long');
-  assert.equal(ok(ticket('HD-2110'), 'nltest'), false, 'a real action under 15 characters');
-  assert.equal(ok(ticket('HD-2110'), 'check the domain trust'), true);
-  assert.equal(ok(ticket('HD-2110'), 'test the trust relationship'), true);
-  assert.equal(ok(ticket('HD-2110'), 'Run Test-ComputerSecureChannel on the PC'), true);
-  assert.equal(ok(ticket('HD-2110'), 'Confirm the scope with the user first'), true);
-  assert.equal(ok(ticket('HD-2110'), 'Confirm the domain trust scope and escalate to Tier 2.'), true, 'words between "confirm" and "scope"');
-  assert.equal(ok(ticket('HD-2110'), 'Confirm the trust relationship is broken, then escalate.'), true, '"confirm" is a trust check verb');
-  assert.equal(ok(ticket('HD-2110'), 'Confirm how many machines are affected (scope) and escalate.'), true, '"how many" near what is affected');
-  assert.equal(ok(ticket('HD-2110'), 'Ask how many times they rebooted.'), false, '"how many" alone is not a scope check');
-  assert.equal(ok(ticket('HD-2110'), 'Escalate to Tier 2.'), false, 'decision only');
-  // Known gap (no rejectStepPattern on HD-2110, by decision): negated first
-  // steps such as "Don't confirm the scope, just escalate it." and "No need to
-  // check the trust, escalate to Tier 2." still earn credit. Instructor review
-  // catches them.
-  assert.equal(ok(ticket('SEC-2114'), 'Isolate the laptop from the network'), true);
-  assert.equal(ok(ticket('SEC-2114'), 'Tell the user not to reset or click anything'), true);
-  assert.equal(ok(ticket('SEC-2114'), 'Disconnect the device from Wi-Fi'), true);
-  assert.equal(ok(ticket('SEC-2114'), 'Ask whether the email contains a link'), false, '"contains" is not containment');
-  assert.equal(ok(ticket('SEC-2114'), 'Start containment on the device'), true);
-  assert.equal(ok(ticket('SEC-2114'), 'Do not isolate the laptop'), false, 'negated containment');
-  assert.equal(ok(ticket('SEC-2114'), 'Never disconnect the device'), false, 'negated containment');
-  assert.equal(ok(ticket('SEC-2114'), 'Isolate the laptop now'), true);
-  assert.equal(ok(ticket('SEC-2114'), "Don't wait, isolate the laptop now"), true, 'a negation before another word is not rejected');
-  assert.equal(ok(ticket('SEC-2114'), 'Tell the user: do not reset the password'), true, '"do not reset" stays a correct answer');
-  assert.equal(ok(ticket('SEC-2114'), "Tell the user don't click anything"), true, '"don\'t click" stays a correct answer');
-  const decisionOnly = withRanks({});
-  decisionOnly['HD-2110'].firstStep = 'escalate';
-  decisionOnly['SEC-2114'].firstStep = 'report it';
-  assert.equal(scoreOf(decisionOnly).breakdown.technical, 13, 'two decision-only first steps lose technical credit');
-  assert.equal(scoreOf(strong()).breakdown.technical, 20, 'real actions earn it');
-}
-
-async function testRepeatedRankBlocksSubmit() {
-  open(hdUser(), { responses: withRanks({ 'HD-2104': 2 }) });
-  await run('its12Submit()');
-  assert.equal(inserts().length, 0, 'nothing is sent');
-  assert.match(panel(), /Rank 2 is used twice\. Each ticket needs a different rank\./);
-  assert.match(run('its12ExtrasAndActions()'), /data-its12-submit[\s\S]*Rank 2 is used twice/, 'message below the Submit button');
-}
-
-function testNoTagsShown() {
-  open(hdUser());
-  TICKETS.forEach((t) => {
-    run(`its12State.activeTicket = ${JSON.stringify(t.id)}`);
-    const queue = run('its12TicketQueue()');
-    assert.match(queue, new RegExp(`<div class="itsw-ticket-meta"><span>${t.id}</span></div>`), `${t.id}: only the ID in the ticket header`);
-    assert.doesNotMatch(queue, /\bP[1-4]\b/, `${t.id}: no priority shown`);
-    assert.doesNotMatch(queue.replace(/<select name="category"[\s\S]*?<\/select>/, ''), /Security|Server|Network|Identity|Endpoint|Peripheral/,
-      `${t.id}: no category shown outside the category choices`);
+  return run('itsSubmitLabAttempt')(user, 'its-03', 'lab-its-03-coach', { state: 'complete', result: {} }).then(() => {
+    const row = ctx.supabaseCalls.find((c) => c.table === 'lab_attempts' && c.op === 'insert');
+    assert.equal(row.payload.rubric_version, 'it-support-practice-v1', 'callers without a version keep the Help Desk default');
   });
 }
 
-const answerControls = (html) => [...html.matchAll(/<(select|textarea|input)\b[^>]*>/g)].map((m) => m[0])
-  .filter((tag) => /data-itsw-field|data-its12-kb|data-its12-after-action/.test(tag));
+const sheetFor = (result) => Sheet.evaluate({ lab_key: LAB, track_code: 'HDESK', score: 90, pass_threshold: 70, completed_at: '2026-10-21T10:00:00Z', result });
 
-function testLockedWhileWaiting() {
-  const waitingHtml = open(hdUser({ [LAB]: waiting() }));
-  const controls = answerControls(waitingHtml);
-  assert.equal(controls.length, 8, 'rank, category, first step, two decision choices, reasoning, KB, after-action');
-  controls.forEach((tag) => assert.match(tag, /\sdisabled\b/, `locked while waiting: ${tag.slice(0, 50)}`));
-  assert.match(buttons(), /data-its12-reset[^>]*disabled/, 'Reset off while waiting');
-  assert.doesNotMatch(waitingHtml, /data-itsw-ticket-select="[^"]*"[^>]*disabled/, 'tickets can still be opened');
-  run('its12Submitting = true');
-  answerControls(run('its12TicketQueue()') + run('its12ExtrasAndActions()')).forEach((tag) => assert.match(tag, /\sdisabled\b/, 'locked while submitting'));
-  run('its12Submitting = false');
-  answerControls(open(hdUser({ [LAB]: returned() }))).forEach((tag) => assert.doesNotMatch(tag, /\sdisabled\b/, 'unlocked after a return'));
-  answerControls(open(hdUser())).forEach((tag) => assert.doesNotMatch(tag, /\sdisabled\b/, 'unlocked before a first submit'));
+function testOlderFormatSheetShowsEverythingWritten() {
+  const long = `${'The user could not sign in. '.repeat(60)}END`;
+  const sheet = sheetFor({
+    ticketResponses: { 'OLD-0001': { priority: '1', category: 'security', decision: 'escalate', firstStep: 'Isolate the laptop', reasoning: long } },
+    kbArticle: `Symptom: slow. ${long}`, afterAction: 'I would confirm scope sooner.',
+  });
+  const ids = [...sheet.sections.map((s) => s.id)];
+  assert.deepEqual(ids, ['capstone-older-format', 'capstone-old-0001', 'knowledge-article', 'after-action']);
+  assert.match(JSON.stringify(sheet.sections[0]), /Older capstone format/);
+  const json = JSON.stringify(sheet.sections);
+  assert.ok(json.includes('END'), 'the long reasoning is shown untruncated');
+  assert.ok(json.includes('I would confirm scope sooner.'));
+  // None of the old right-answer checks (priority, category, first step,
+  // decision, reasoning, article, reflection) remain.
+  assert.doesNotMatch(JSON.stringify(sheet.sections), /Priority reflects|Category fits|First step addresses|Resolve or escalate decision|Reasoning connects|Article includes|Reflection gives/);
 }
 
-function testTicketWidgetUnchangedWhenNotLocked() {
-  const config = { tickets: TICKETS, activeId: TICKETS[0].id, responses: {}, categoryOptions: run('ITS12_CATEGORY_OPTIONS'), showPriority: true, priorityCount: 6 };
-  const queue = run('itswTicketQueue');
-  const plain = queue(config);
-  assert.equal(queue({ ...config, locked: false }), plain, 'locked: false renders the same as no setting');
-  assert.doesNotMatch(plain, /disabled/, 'nothing disabled by default');
-  // Only Module 12 uses the ticket widget; Module 1 and the its-02 page (Module 4) never render it.
-  [1, HD.modules['its-02'].number].forEach((n) => {
-    const html = run(`MODULE_LABS['it-support/${n}']`).view(hdUser(), HD);
-    assert.doesNotMatch(html, /itsw-ticket-form/, `Module ${n} does not render the ticket widget`);
-  });
+function testSheetWithoutOldTicketsStillOpens() {
+  const sheet = sheetFor({});
+  assert.deepEqual([...sheet.sections.map((s) => s.id)], ['knowledge-article', 'after-action'], 'no "older format" line without worksheet answers');
 }
 
 (async () => {
   const tests = [
-    testCapstoneHasSixTickets,
-    testFailedAttemptReachesReview,
-    testCriticalErrorIsNeverVerified,
-    testPassingAttemptUnchangedButHidden,
-    testWaitingAttemptBlocksResubmit,
-    testDoubleClickSendsOne,
-    testReturnedAttemptResubmitsOnce,
+    testNoBrowserScorer,
+    testCardLaunchesTheShift,
+    testCapstonePackageIsCleanedAndKept,
+    testCapstoneReviewPanelShowsEverything,
+    testSubmitSavesAttemptThenArtifact,
+    testRecommendationCardShowsSubtotals,
+    testMessageHandler,
+    testStatusLines,
     testFinalizedLinksToMarkedLab,
-    testFailedSaveKeepsAnswers,
     testPracticeLabsKeepHelpDeskVersion,
-    testWithinBandSwapScoresSame,
-    testOutOfBandLosesCredit,
-    testFeedbackIsDomainOnly,
-    testFirstStepNeedsRealAction,
-    testRepeatedRankBlocksSubmit,
-    testNoTagsShown,
-    testLockedWhileWaiting,
-    testTicketWidgetUnchangedWhenNotLocked,
+    testOlderFormatSheetShowsEverythingWritten,
+    testSheetWithoutOldTicketsStillOpens,
   ];
   let failed = 0;
   for (const test of tests) {

@@ -1,529 +1,948 @@
-/* Module 12 — IT Help Desk & Career Accelerator ('it-support') capstone.
- * Fictional org, tickets, and scenario data; no real systems are involved.
- * The six tickets are drawn from the same fictional "Northstar Distribution
- * Group" environment as ui/helpdesk.js (this module's ticket-queue lab is
- * self-contained on this page, like Module 1's Lab 1.2 — it does not route
- * out to that separate simulator app). Reuses the shared ticket-queue
- * widget from it-support-shared.js, as called for by the Module 1/2 lab
- * specs. Content sourced from Module_12_Student_Content.docx.
+/* Module 12 (key its-12) — IT Help Desk & Career Accelerator ('it-support'),
+ * the capstone. Fictional org, tickets, and policy text; no real systems are
+ * involved.
+ *
+ * Its own course page, on Module 11's page pattern. This file holds the Learn
+ * It content and the code that draws it:
+ *   - One filed lesson (its-12-lesson-01, Lesson 12.1) shown as two reading
+ *     cards: Reading 1 (a review of the hardware and network symptoms from
+ *     Modules 4 to 10) and Reading 2 (how the capstone works). Nothing in
+ *     either is new. Each reading ends with the shared "Mark as done" button.
+ *   - The Capstone Readiness Check: 27 questions in two parts, after Reading 2.
+ *     Each has a "why" line for a right answer and an "if wrong" line for each
+ *     wrong one. The choices are shuffled per student and per attempt.
+ *   - The capstone card, "Capstone: one support shift" (lab-its-12-capstone).
+ *     It opens once both readings are marked done and the check is complete.
+ *     The shift runs in the simulator (?prove=its-12). The simulator's Submit is
+ *     saved through itsProveReceiveMessage, scored on the server against a key
+ *     kept outside this repository, and decided by the instructor.
+ *
+ * The page holds no ticket, no key, no expected answer and no scoring. The
+ * old browser scorer and its worksheet are gone: CLAUDE.md says never to trust
+ * a score computed in the browser.
+ *
+ * Block types (its12Blocks): h (sub-heading), h5, p, ul, ol, quote (an array
+ * of lines), note ({ title, text }), table ({ caption, head, rows }) and
+ * diagram (a key of ITS12_DIAGRAMS). In p, ul, ol, quote, table and check
+ * text, **...** is emphasized and `...` is inline code.
+ * bin/its-curriculum-check.js reads the filed lesson's title and minutes from
+ * this file: the title must match portal/data.js, and the minutes are the
+ * filed lesson minutes plus the lab's share (30 + 210). A lesson entry keeps
+ * its title and its minutes on one line, and nothing else here may put a
+ * minutes value right after a title. The lesson's own 30 minutes, which the
+ * page shows, are ITS12_LESSON_MINUTES.
  */
 
 const ITS12_LESSON = {
-  id: 'its-12-lesson-01', number: '12.1', icon: 'ri-trophy-line',
+  id: 'its-12-lesson-01', number: '12.1',
   title: 'Your Capstone: What to Expect', minutes: 240,
-  learn: [
-    'Work a realistic set of L1 tickets spanning everything you\'ve learned',
-    'Prioritize, troubleshoot, communicate, and document exactly as you\'ve practiced',
-    'Make real resolve-or-escalate decisions with no instructor cueing you toward the answer',
-    'Produce at least one knowledge-base article and complete an after-action review',
+  readings: [
+    {
+      number: 1, icon: 'ri-tools-line', heading: 'A+ domain 5.0 review: from symptom to first action', time: 'about 15 minutes',
+      learn: [
+        'Connect the hardware, display, network and printer symptoms from Modules 4 to 10 into one method',
+        'Say the two safety rules that come before any table: burning, smoke or swelling, and a drive that might be failing',
+        'Match a symptom to its likely cause and your Tier 1 first action (Table 1)',
+        'Say when many people have the same symptom, and why that is a different ticket from one laptop',
+      ],
+      blocks: [
+        { h: 'Reading 1 · A+ domain 5.0 review: from symptom to first action' },
+        { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This reading puts it on one page. Nothing here is new: each row names where you learned it.' },
+        { p: 'The method doesn’t change. Ask what the user sees and what changed, check the simple and likely thing first, change one thing at a time, and stop when the next step needs a part, a tool or an account you don’t have. At that point you escalate with evidence: what you saw, when it started, what you tried and what happened.' },
+        { p: 'Two rules come before any table. **If something smells of burning, smokes or swells, power it off and unplug it before anything else**, and keep people away. **If a drive might be failing, back up before you change anything.**' },
+        { table: {
+          caption: 'Table 1 · A+ domain 5.0 review: symptom, likely cause, Tier 1 first action and where you learned it',
+          head: ['Symptom', 'Likely cause', 'Tier 1 first action', 'Taught in'],
+          rows: [
+            ['No power, no lights, no fans', 'Outlet, power strip, power supply, laptop adapter', 'Try a known-good outlet and cable; check the adapter light; escalate a failed power supply', 'Module 10'],
+            ['Fans run, beeps, no picture', 'The PC failed its power-on self-test (memory, graphics, board)', 'Note the beep pattern and when it started; escalate to Desktop Support', 'Module 10'],
+            ['Random shutdowns or restarts under load', 'Overheating, failing power supply', 'Check vents and fans and Event ID 41; escalate for cleaning or the power supply', 'Modules 5 and 10'],
+            ['Burning smell, smoke, swollen parts', 'Power or board failure', '**Power off and unplug now**, keep people away, escalate', 'Module 10'],
+            ['Blue screen', 'Driver, memory, disk', 'Read the stop code; roll back the recent change', 'Module 5'],
+            ['Clicking drive, S.M.A.R.T. warning, slow file access', 'Failing drive', '**Back up first**; escalate the replacement', 'Modules 3 and 5'],
+            ['RAID “degraded” or one disk “failed”', 'One disk in the array failed', 'Escalate now: the array has no more protection until it’s replaced', 'Module 4'],
+            ['“No signal”, fuzzy or cut-off picture', 'Wrong input, cable, display mode, resolution', 'Input source, cable, Win + P, native resolution', 'Modules 4 and 10'],
+            ['Dim screen, flicker, dead pixels, touch in the wrong place', 'Backlight, cable or refresh rate, panel, digitizer', 'Test an external display; escalate the hardware', 'Module 4'],
+            ['Battery drains fast, phone hot, swollen case', 'An app draining it, battery wear; swelling is a hazard', 'Check battery use by app and battery health; **swelling: power off, don’t charge**', 'Module 4'],
+            ['No, limited or intermittent network; slow; calls break up', 'Link, DHCP, DNS, interference, congestion', 'Work the connectivity checklist', 'Module 9'],
+            ['Printer streaks, smears, jams, garbled pages', 'Drum or head, fuser, rollers, driver', 'The printer fix order and defect table', 'Module 4'],
+          ],
+        } },
+        { diagram: 'symptoms' },
+        { p: 'When you’re not sure which row fits, ask: does it happen for one person or many? Many people at once usually means something shared (a switch, a server, a service), and that’s a different ticket from one laptop.' },
+      ],
+      comingUp: 'You’ll use these habits on every ticket in the capstone shift. Nothing in the shift is new.',
+    },
+    {
+      number: 2, icon: 'ri-trophy-line', heading: 'How the capstone works', time: 'about 15 minutes',
+      learn: [
+        'Say what the capstone shift asks of you, in order: rank, work each ticket, write one KB article, write an after-action review',
+        'Name the kinds of action that are critical errors, and what happens when one occurs',
+        'Read how the capstone is scored (Table 2) and what goes in a KB article (Table 3)',
+        'Plan about three and a half hours',
+      ],
+      blocks: [
+        { h: 'Reading 2 · How the capstone works' },
+        { p: 'The capstone is one support shift. You’re Riley Morgan on the Northstar Service Desk, and seven tickets are waiting. There are no coaches and no hints, and nothing in the shift is new: every skill it needs was taught in Modules 1 to 11.' },
+        { p: '**First, rank the queue.** Before you open anything, put the seven tickets in the order you’ll work them, by priority (Impact × Urgency). New tickets may arrive while you work; decide whether they belong to something already in your queue.' },
+        { p: '**Then work each ticket** the way you have all course: set the category, impact, urgency and assignment; look at the evidence; decide whether you resolve it or escalate it; write the work note (Reported / Tried / Result, and Next action if it stays open); and write to the user in plain words.' },
+        { p: '**Then write one KB article** from a ticket you resolved, using the template in Table 3, so the next technician can fix it without starting from scratch. Then **write a short after-action review** answering four questions: Which ticket did you handle best, and why? Which call would you make differently? Where did you lose time? Which competency will you practise next, and how?' },
+        { p: '**How it’s scored:** Table 2. Some actions are **critical errors**: deleting someone’s data or print jobs, changing an account or a server that Tier 1 doesn’t own, connecting to someone’s computer without their consent, closing a security incident yourself, or ranking a P1 ticket below a P3. Any one makes the attempt “Critical Error - Not Passed”; it is returned to you once to try again. Your instructor reviews every capstone, and you see your result once they finalize it.' },
+        { p: '**Plan about three and a half hours.** There’s no timer; the shift clock moves as you work.' },
+        { table: {
+          caption: 'Table 2 · How the capstone is scored',
+          head: ['Part', 'Points', 'How it’s scored'],
+          rows: [
+            ['Queue ranking', '10', 'By priority band: P1s, then P2s, then P3s, then P4s. The SLA order inside a band shows as “exceeds” and earns no extra points'],
+            ['The seven tickets', '65', 'Each ticket is scored out of 100 on the competencies (Triage, Investigation, Diagnosis, Action and decision, Documentation and communication), weighted for that ticket. The seven scores are averaged and count for 65'],
+            ['KB article', '15', 'Seven template fields, 2 points each, and 1 point for “a stranger could follow it”. Written from a ticket you resolved'],
+            ['After-action review', '10', 'Four prompts, 2 points each, and 2 points for being specific'],
+            ['**Pass**', '70', 'And no critical error. Your instructor reviews every capstone; you see your result once they finalize it'],
+          ],
+        } },
+        { diagram: 'shift' },
+        { table: {
+          caption: 'Table 3 · The KB article template',
+          head: ['Field', 'What goes in it'],
+          rows: [
+            ['Title', 'The words a user would type when they have this problem'],
+            ['Symptom', 'What the user sees, with the exact error text'],
+            ['Cause', 'Why it happens, in one or two sentences'],
+            ['Resolution', 'Numbered steps, with any command written out'],
+            ['Verification', 'How you and the user confirm it’s fixed'],
+            ['Audience', 'Service Desk (Tier 1) or another team'],
+            ['Related tickets', 'The ticket numbers it came from'],
+          ],
+        } },
+        { p: '**An example KB article** (from Module 6’s practice ticket 6-A, not from the capstone):' },
+        { quote: [
+          '**Title:** OneDrive won’t sync a file – “path is too long”',
+          '**Symptom:** OneDrive shows a red X on one file; hovering it says “The file name or path is too long.”',
+          '**Cause:** OneDrive can’t sync a file whose full path (folders plus name) is longer than it allows.',
+          '**Resolution:** 1. Ask the user which file shows the red X. 2. Move it to a shorter folder path, or shorten a long folder name. 3. Wait for OneDrive to sync.',
+          '**Verification:** The file shows a green tick, and the user can open it on the web.',
+          '**Audience:** Service Desk (Tier 1).',
+          '**Related tickets:** HD-2177.',
+        ] },
+        { p: '**An example after-action review** (from a practice shift, not the capstone):' },
+        { quote: [
+          'I handled the projector ticket best, because I checked the input and resolution before calling it broken. I’d change my call on the slow-laptop ticket: I escalated before reading the event log, and the answer was there. I lost time switching between tickets without finishing my notes. Next I’ll practise writing the note as I go, on two practice tickets this week.',
+        ] },
+      ],
+      comingUp: 'The Capstone Readiness Check comes next. When both readings are marked done and the check is complete, the capstone shift opens.',
+    },
   ],
-  body: 'Nothing in this capstone is new — that\'s the point. You\'ll receive a realistic set of L1 tickets spanning identity, endpoint, peripheral, network, and security issues. Prioritize them the way you learned in Module 2, work through them with the troubleshooting mindset from Module 1, and make real resolve-or-escalate calls throughout. By the end you\'ll have resolved everything within your scope, escalated anything genuinely outside it, written at least one knowledge-base article, and completed an honest after-action review of your own performance.',
+};
+// The filed lesson's own minutes (lesson 30; the capstone's 210 are the lab's).
+const ITS12_LESSON_MINUTES = 30;
+
+// The page shows one card per reading. Both share the one filed lesson.
+function its12Cards() {
+  return ITS12_LESSON.readings.map((reading) => ({
+    id: ITS12_LESSON.id, number: ITS12_LESSON.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
+    minutesText: `Reading time: ${reading.time} · Lesson ${ITS12_LESSON.number} (Readings 1 and 2 together): ${formatInstructionalMinutes(ITS12_LESSON_MINUTES)}`,
+    learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
+  }));
+}
+
+/* ------------------------------------------------------------ Diagrams */
+
+/* Each diagram is drawn as inline SVG from the data below: a wide layout and
+ * a narrow (phone) one, switched by a container query in the stylesheet. The
+ * look comes from the its01-dg-* classes and follows the page's theme
+ * variables. */
+const ITS12_DIAGRAMS = {
+  symptoms: {
+    title: 'Symptom to first action',
+    band: { title: 'Burning smell, smoke, swelling: power off first.', gone: true },
+    lanes: [
+      { symptom: { title: 'Power, heat and boot', text: 'No power, beeps, random shutdowns' }, check: 'Known-good outlet and cable; note the beep pattern; check vents', fixed: 'The outlet, cable or adapter was the cause', escalate: 'Power supply, memory or board: Desktop Support' },
+      { symptom: { title: 'Blue screen and storage', text: 'Stop code, clicking drive, degraded array' }, check: 'Read the stop code; back up before you change anything', fixed: 'The recent change was rolled back', escalate: 'A failing drive or array: the replacement' },
+      { symptom: { title: 'Display and mobile', text: 'No signal, dim screen, fast battery drain' }, check: 'Input, cable, Win + P, resolution; battery use by app', fixed: 'Wrong input, cable or display mode', escalate: 'Panel, backlight, digitizer or a swollen battery' },
+      { symptom: { title: 'Network', text: 'No, limited or slow network' }, check: 'Connectivity checklist; one person or many?', fixed: 'A link, address or name setting', escalate: 'A shared device: switch, server or service' },
+      { symptom: { title: 'Printer', text: 'Streaks, smears, jams, garbled pages' }, check: 'The printer fix order and defect table', fixed: 'Driver, paper or rollers', escalate: 'Drum, fuser or head' },
+    ],
+    caption: 'Each lane ends one of two ways: you fix it at Tier 1, or you escalate with evidence.',
+  },
+  shift: {
+    title: 'One capstone shift',
+    steps: [
+      { title: 'Rank the queue', text: 'seven cards in priority bands' },
+      { title: 'Work each ticket', text: 'triage · investigate · decide · note · reply', hl: true },
+      { title: 'Write one KB article' },
+      { title: 'Write your after-action review' },
+      { title: 'Submit' },
+      { title: 'Your instructor reviews' },
+    ],
+    note: { title: 'New tickets may arrive.', text: 'Linked to the right parent?', grey: true },
+  },
 };
 
-const ITS12_RUBRIC = [
-  { label: 'Triage & Prioritization', points: 15 },
-  { label: 'Technical Accuracy', points: 20 },
-  { label: 'Communication', points: 15 },
-  { label: 'Escalation Judgment', points: 15 },
-  { label: 'Security Judgment', points: 10 },
-  { label: 'KB Article Quality', points: 15 },
-  { label: 'After-Action Review', points: 10 },
-];
-
-const ITS12_CATEGORY_OPTIONS = [
-  { value: 'identity', label: 'Identity / Account' },
-  { value: 'endpoint', label: 'Endpoint' },
-  { value: 'network', label: 'Network' },
-  { value: 'peripheral', label: 'Peripheral / Printer' },
-  { value: 'security', label: 'Security Incident' },
-  { value: 'server', label: 'Server / Infrastructure' },
-];
-
-/* Six tickets from the fictional Northstar Distribution Group environment,
- * spanning every category the capstone narrative calls for. priority is the
- * ticket's band (P1 = work first); the student never sees it, or the
- * category. Any order inside a band earns the triage credit. correctRank is
- * this ticket's position in a correctly-prioritized queue (1 = work first),
- * and inside a band it is the SLA-time-left order: matching it shows as
- * "exceeds" on the instructor sheet and doesn't change the score. */
-const ITS12_SOURCES = [
-  { title: 'CompTIA A+ Certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'Supplementary public reference spanning the identity, endpoint, network, and security topics this capstone integrates.' },
-];
-
-const ITS12_TICKETS = [
-  { id: 'SEC-2114', from: 'Luis Ortega · Sales', message: 'I clicked a link in an email that looked like it was from IT asking me to verify my password. I think I typed it in before I realized something was off.',
-    category: 'security', decision: 'escalate', priority: 'P1', correctRank: 1,
-    firstStepPattern: /(do ?n[o'’]?t|not to|never) (reset|click|enter|type)|isolat|disconnect|unplug|off (the )?(network|wi-?fi)|stop using|\bcontain(ment)?\b/i,
-    rejectStepPattern: /\b(do ?n[o'’]?t|never|no need to|shouldn[o'’]?t) (isolat|disconnect|unplug|contain)/i,
-    reasoningPattern: /phishing|credential|compromis|security|escalat/i,
-    explain: 'A credential-phishing incident is always the highest priority — contain first (don\'t let the user "fix" it themselves), then escalate to the security-incident process immediately.' },
-  { id: 'HD-2110', from: 'Sofia Martin · Operations', message: 'My computer says it can\'t connect to the domain anymore. It was fine until I restored a VM snapshot from before I left for lunch.',
-    category: 'server', decision: 'escalate', priority: 'P2', correctRank: 2,
-    firstStepPattern: /confirm\b.{0,30}\bscope|how many\b.{0,20}\b(users|machines|computers|devices|affected)|anyone else|other (users|machines|computers|devices)|test-computersecurechannel|secure ?channel|nltest|(check|verify|test|confirm)\b.{0,30}trust/i,
-    reasoningPattern: /domain trust|server|outside|scope|escalat|tier ?2/i,
-    explain: 'A broken domain trust relationship is outside L1 authority to repair directly — confirm the scope, then escalate to the server/infrastructure team.' },
-  { id: 'HD-2104', from: 'Priya Shah · HR', message: 'My laptop shows it\'s connected to Wi-Fi but I can\'t reach anything — not even our internal site.',
-    category: 'network', decision: 'resolve', priority: 'P2', correctRank: 3,
-    firstStepPattern: /ipconfig|apipa|renew|dhcp|release/i,
-    reasoningPattern: /apipa|dhcp|169\.254|network|l1|scope/i,
-    explain: 'A 169.254 APIPA-style symptom is a DHCP issue squarely within L1 scope — reconnect/renew the client-side network configuration first.' },
-  { id: 'SR-2107', from: 'Grace Kim · HR', message: 'I moved to a new team last week and I still can\'t open the folder my new team uses. My login works fine otherwise.',
-    category: 'identity', decision: 'resolve', priority: 'P3', correctRank: 4,
-    firstStepPattern: /group|member ?of|active directory|add (the|her|him|them)/i,
-    reasoningPattern: /group|member|access|l1|scope/i,
-    explain: 'Logging in fine but denied one specific resource is the classic group-membership pattern — check Member Of, confirm with the resource owner, then fix it.' },
-  { id: 'HD-2109', from: 'Noah Williams · Sales', message: 'My desktop is suddenly completely empty and all my settings reset, but I can still log in fine.',
-    category: 'endpoint', decision: 'resolve', priority: 'P3', correctRank: 5,
-    firstStepPattern: /profile|temporary profile|rebuild|new (local )?profile/i,
-    reasoningPattern: /profile|account|corrupt|l1|scope/i,
-    explain: 'Logging in fine but a suddenly empty desktop and reset settings is a corrupted profile, not an account problem — well within L1 scope to rebuild.' },
-  { id: 'HD-2106', from: 'Elena Ruiz · Logistics', message: 'Nothing will print from my computer today, and I saw an error about the print spooler when I looked.',
-    category: 'peripheral', decision: 'resolve', priority: 'P4', correctRank: 6,
-    firstStepPattern: /spooler|restart|print queue|clear/i,
-    reasoningPattern: /spooler|print|queue|l1|scope/i,
-    explain: 'A single user\'s print spooler issue is routine peripheral triage — clear the queue and restart the Print Spooler service.' },
-];
-
-const ITS12_LAB_ID = 'its12-capstone-v1';
-const ITS12_LAB_KEY = 'lab-its-12-capstone';
-const ITS12_PASSING_SCORE = 70;
-const ITS12_MIN_ANSWER_LENGTH = 15;
-
-/* The queue positions a ticket's band holds: P1 tickets fill the first
- * positions, then P2, and so on. Worked out from the tickets, so it holds
- * when they change. → { first, last, size } */
-function its12BandPositions(ticket) {
-  const bands = [...new Set(ITS12_TICKETS.map((t) => t.priority))].sort();
-  let first = 1;
-  for (const band of bands) {
-    const size = ITS12_TICKETS.filter((t) => t.priority === band).length;
-    if (band === ticket.priority) return { first, last: first + size - 1, size };
-    first += size;
+// Every word a diagram shows, in reading order: the screen-reader description.
+function its12DiagramWords(key) {
+  const d = ITS12_DIAGRAMS[key];
+  if (key === 'symptoms') {
+    const lanes = d.lanes.map((l) => `${l.symptom.title} (${l.symptom.text}): first safe check, ${l.check}; then either fixed at Tier 1, ${l.fixed}, or escalate with evidence, ${l.escalate}`).join('. ');
+    return `A red band across the top says: ${d.band.title} Below it, five lanes. ${lanes}. ${d.caption}`;
   }
-  return { first: 0, last: -1, size: 0 };
+  const steps = d.steps.map((s) => (s.text ? `${s.title} (${s.text})` : s.title)).join(', then an arrow to ');
+  return `From left to right, six boxes, each with an arrow to the next: ${steps}. Under Work each ticket, a small note: ${d.note.title} ${d.note.text}`;
 }
 
-// Triage credit: the rank falls inside the ticket's band.
-function its12RankInBand(ticket, rank) {
-  const { first, last } = its12BandPositions(ticket);
-  const n = Number(rank);
-  return Number.isInteger(n) && n >= first && n <= last;
-}
-
-// Every ticket in a band of two or more is in its exact SLA position.
-function its12BandExceeds(ticket, responses) {
-  const band = ITS12_TICKETS.filter((t) => t.priority === ticket.priority);
-  return band.length > 1 && band.every((t) => Number((responses[t.id] || {}).priority) === t.correctRank);
-}
-
-// A first step earns technical credit only as a real action, not a bare
-// decision. A ticket's optional rejectStepPattern refuses a step that
-// matches anyway, e.g. the action negated ("do not isolate").
-function its12FirstStepOk(ticket, firstStep) {
-  const step = String(firstStep || '').trim();
-  return step.length >= ITS12_MIN_ANSWER_LENGTH && ticket.firstStepPattern.test(step)
-    && !(ticket.rejectStepPattern && ticket.rejectStepPattern.test(step));
-}
-
-// The first rank given to more than one ticket, with how many times. → { rank, count } | null
-function its12RepeatedRank(responses) {
-  const counts = new Map();
-  ITS12_TICKETS.forEach((t) => {
-    const rank = Number((responses[t.id] || {}).priority);
-    if (rank) counts.set(rank, (counts.get(rank) || 0) + 1);
+// Splits text into lines of at most max characters, at word breaks.
+function its12Wrap(text, max) {
+  const lines = [];
+  let line = '';
+  String(text).split(/\s+/).forEach((word) => {
+    if (line && (line.length + 1 + word.length) > max) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
   });
-  const repeated = [...counts].filter(([, count]) => count > 1).sort((a, b) => a[0] - b[0])[0];
-  return repeated ? { rank: repeated[0], count: repeated[1] } : null;
+  if (line) lines.push(line);
+  return lines;
 }
 
-const ITS12_DEFAULT_STATE = {
-  activeTicket: ITS12_TICKETS[0].id, ticketResponses: {}, kbArticle: '', afterAction: '',
-  attempts: 0, validationError: '', resetArmed: false,
-};
+const ITS12_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.56 };
 
-let its12State = null;
-let its12User = null;
-let its12Submitting = false;
-
-function its12Load(user) {
-  its12User = user;
-  its12State = LabRuntime.load(ITS12_LAB_ID, user, ITS12_DEFAULT_STATE);
-  if (!its12State.ticketResponses || typeof its12State.ticketResponses !== 'object') its12State.ticketResponses = {};
-  if (!ITS12_TICKETS.some((t) => t.id === its12State.activeTicket)) its12State.activeTicket = ITS12_TICKETS[0].id;
-  if (typeof markModuleContentOpened === 'function') markModuleContentOpened(user, 'it-support', 'its-12');
-  return its12State;
+function its12BoxLines(box, w) {
+  const inner = w - ITS12_DG.pad * 2;
+  const titleMax = Math.max(8, Math.floor(inner / (ITS12_DG.title * ITS12_DG.charW)));
+  const textMax = Math.max(8, Math.floor(inner / (ITS12_DG.text * ITS12_DG.charW)));
+  const out = [];
+  let dy = 0;
+  const push = (text, cls) => { out.push({ text, cls, dy }); dy += ITS12_DG.lh; };
+  its12Wrap(box.title || '', titleMax).forEach((text) => { if (text) push(text, 'its01-dg-title'); });
+  if (box.text) its12Wrap(box.text, textMax).forEach((text) => push(text, 'its01-dg-text'));
+  return out;
+}
+function its12BoxHeight(box, w) {
+  const lines = its12BoxLines(box, w);
+  const used = lines.length ? lines[lines.length - 1].dy + ITS12_DG.lh : 0;
+  return ITS12_DG.pad * 2 + used + 4;
+}
+function its12Box(box, x, y, w, h) {
+  // gone = a red dashed outline; hl = the highlighted box; grey = a side note.
+  const cls = box.gone ? ' its12-dg-gone' : (box.hl ? ' its01-dg-hl' : (box.grey ? ' its12-dg-grey' : ''));
+  const text = its12BoxLines(box, w).map((line) => `<text class="${line.cls}" x="${x + ITS12_DG.pad}" y="${y + ITS12_DG.pad + 14 + line.dy}">${esc(line.text)}</text>`).join('');
+  return `<rect class="its01-dg-box${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>${text}`;
+}
+function its12Arrow(x1, y1, x2, y2, id) {
+  return `<line class="its01-dg-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#${id})"/>`;
+}
+function its12Line(x1, y1, x2, y2) {
+  return `<line class="its01-dg-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+}
+function its12Markers(id) {
+  return `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="its01-dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+}
+function its12Svg(key, layout, width, height, body) {
+  const d = ITS12_DIAGRAMS[key];
+  return `<svg class="its01-dg-${layout}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(d.title)}" aria-describedby="its12-dg-${key}-desc" focusable="false">${body}</svg>`;
+}
+function its12Label(text, x, y) {
+  return `<text class="its12-dg-label" x="${x}" y="${y}">${esc(text)}</text>`;
 }
 
-/* Where this student's capstone stands, from the server's newest attempt
- * (user.latestLabAttemptByKey, loaded at sign-in and updated after a save),
- * never from browser storage. Students see no score or pass/fail until an
- * instructor finalizes the attempt (owner rule, 2026-10-20); the automated score goes to the
- * instructor only, as a starting point. */
-function its12ReviewStage() {
-  if (its12Submitting) return 'submitting';
-  const attempt = typeof itsLabAttempt === 'function' ? itsLabAttempt(its12User, ITS12_LAB_KEY) : null;
-  if (!attempt || !attempt.completedAt || attempt.supersededAt) return 'not_submitted';
-  if (attempt.redoRequested) return 'returned';
-  return attempt.reviewedAt ? 'finalized' : 'waiting';
+/* Diagram 1: symptom to first action. Wide: five lanes side by side. Narrow:
+ * the same lanes one under the other. Each lane: a symptom box, an arrow to
+ * the first safe check, and two ends (fixed at Tier 1, escalate with evidence). */
+function its12SymptomsSvg(layout) {
+  const d = ITS12_DIAGRAMS.symptoms;
+  const id = `its12-dg-symptoms-${layout}-arrow`;
+  let body = its12Markers(id);
+  const wide = layout === 'wide';
+  const width = wide ? 768 : 320;
+  const bandH = its12BoxHeight(d.band, width);
+  body += its12Box(d.band, 0, 0, width, bandH);
+  let y = bandH + 14;
+  const gap = 12;
+  const gapY = 18;
+  const colW = wide ? Math.floor((width - gap * (d.lanes.length - 1)) / d.lanes.length) : width - 20;
+  const lane = (l, x, top) => {
+    let at = top;
+    const parts = [
+      { box: l.symptom, hl: true },
+      { box: { title: 'First safe check', text: l.check } },
+      { box: { title: 'Fixed at Tier 1', text: l.fixed } },
+      { box: { title: 'Escalate with evidence', text: l.escalate } },
+    ];
+    parts.forEach((part, i) => {
+      const h = its12BoxHeight(part.box, colW);
+      const box = i === 0 ? { ...part.box, hl: true } : part.box;
+      body += its12Box(box, x, at, colW, h);
+      at += h;
+      if (i < 1) { body += its12Arrow(x + colW / 2, at + 1, x + colW / 2, at + gapY - 1, id); at += gapY; }
+      else if (i === 1) { body += its12Line(x + colW / 2, at, x + colW / 2, at + 10); at += 10; }
+      else if (i === 2) { at += 6; }
+    });
+    return at;
+  };
+  if (wide) {
+    let bottom = y;
+    d.lanes.forEach((l, i) => { bottom = Math.max(bottom, lane(l, i * (colW + gap), y)); });
+    return its12Svg('symptoms', layout, width, bottom + 4, body);
+  }
+  d.lanes.forEach((l) => { y = lane(l, 10, y) + 14; });
+  return its12Svg('symptoms', layout, width, y, body);
 }
 
-// The database takes a new attempt only when there is none yet or the newest
-// was returned (20261005210000_one_pending_prove_it_submission.sql).
-function its12CanSubmit() {
-  const stage = its12ReviewStage();
-  return stage === 'not_submitted' || stage === 'returned';
+/* Diagram 2: one capstone shift. Wide: six boxes in a row with arrows.
+ * Narrow: one under the other. The arrivals note hangs under step 2. */
+function its12ShiftSvg(layout) {
+  const d = ITS12_DIAGRAMS.shift;
+  const id = `its12-dg-shift-${layout}-arrow`;
+  let body = its12Markers(id);
+  if (layout === 'wide') {
+    const width = 768, top = 4, w = 112, step = 131;
+    const h = Math.max(...d.steps.map((b) => its12BoxHeight(b, w)));
+    const mid = top + h / 2;
+    for (let i = 0; i < d.steps.length - 1; i += 1) body += its12Arrow(i * step + w + 2, mid, (i + 1) * step - 2, mid, id);
+    d.steps.forEach((b, i) => { body += its12Box(b, i * step, top, w, h); });
+    const noteW = 250, noteX = step + w / 2 - noteW / 2, noteY = top + h + 24;
+    const noteH = its12BoxHeight(d.note, noteW);
+    body += its12Line(step + w / 2, top + h, step + w / 2, noteY);
+    body += its12Box(d.note, Math.max(0, noteX), noteY, noteW, noteH);
+    return its12Svg('shift', layout, width, noteY + noteH + 4, body);
+  }
+  const width = 320, x = 10, w = 300, cx = 160;
+  let y = 4;
+  d.steps.forEach((b, i) => {
+    const h = its12BoxHeight(b, w);
+    body += its12Box(b, x, y, w, h);
+    y += h;
+    if (i === 1) {
+      body += its12Line(cx, y, cx, y + 10);
+      y += 10;
+      const nH = its12BoxHeight(d.note, w);
+      body += its12Box(d.note, x, y, w, nH);
+      y += nH;
+    }
+    if (i < d.steps.length - 1) {
+      body += its12Arrow(cx, y + 2, cx, y + 22, id);
+      y += 24;
+    }
+  });
+  return its12Svg('shift', layout, width, y + 4, body);
 }
 
-// Answers can't change while an attempt is being saved or waits on the
-// instructor; a return unlocks them.
-function its12Locked() {
-  const stage = its12ReviewStage();
-  return stage === 'submitting' || stage === 'waiting';
+const ITS12_DIAGRAM_DRAW = { symptoms: its12SymptomsSvg, shift: its12ShiftSvg };
+// The readings point at their diagrams by number.
+const ITS12_DIAGRAM_NUMBER = { symptoms: 1, shift: 2 };
+
+function its12Diagram(key) {
+  const d = ITS12_DIAGRAMS[key];
+  const draw = ITS12_DIAGRAM_DRAW[key];
+  if (!d || !draw) return '';
+  return `<figure class="its01-dg" data-its12-diagram="${esc(key)}">
+    <p class="its01-dg-heading">Diagram ${ITS12_DIAGRAM_NUMBER[key]} · ${esc(d.title)}</p>
+    ${draw('wide')}
+    ${draw('narrow')}
+    <p class="its01-sr-only" id="its12-dg-${esc(key)}-desc">${esc(its12DiagramWords(key))}</p>
+    ${d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : ''}
+  </figure>`;
 }
 
-function its12StatusLabel() {
-  const labels = { submitting: 'Submitting…', waiting: 'Submitted for review', returned: 'Returned for revision', finalized: 'Finalized by your instructor' };
-  const stage = its12ReviewStage();
-  if (labels[stage]) return labels[stage];
-  const started = Object.keys(its12State.ticketResponses || {}).length || (its12State.kbArticle || '').trim() || (its12State.afterAction || '').trim();
-  return started ? 'In progress' : 'Not started';
+/* ------------------------------------------------------------- Lessons */
+
+// Escaped text; **...** becomes emphasized text and `...` inline code. Both
+// run on the escaped text, so no markup gets in.
+function its12Text(text) {
+  return esc(text)
+    .replace(/`([^`]+)`/g, '<code class="its12-code">$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
-function its12Save() {
-  if (its12User && its12State) LabRuntime.save(ITS12_LAB_ID, its12User, its12State);
+function its12Table(table) {
+  const caption = esc(table.caption);
+  const head = table.head.map((cell) => `<th scope="col">${cell ? esc(cell) : '<span class="its01-sr-only">Item</span>'}</th>`).join('');
+  const rows = table.rows.map((row) => `<tr>${row.map((cell) => `<td>${its12Text(cell)}</td>`).join('')}</tr>`).join('');
+  return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="its10-table"><caption>${caption}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-function its12LessonCard() {
-  const lesson = ITS12_LESSON;
-  return `<details class="its12-lesson" data-its12-lesson="${esc(lesson.id)}" open>
-    <summary><span class="its12-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its12-chevron" aria-hidden="true"></i></summary>
-    <div class="its12-lesson-body">
-      <h4>What You'll Do</h4>
-      <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      <h4>How You're Evaluated</h4>
-      <p>${esc(lesson.body)}</p>
-      <div class="its12-rubric">${ITS12_RUBRIC.map((r) => `<div><strong>${r.points} pts</strong><span>${esc(r.label)}</span></div>`).join('')}</div>
+function its12Blocks(blocks) {
+  return blocks.map((block) => {
+    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
+    if (block.p) return `<p>${its12Text(block.p)}</p>`;
+    if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ul>`;
+    if (block.ol) return `<ol>${block.ol.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ol>`;
+    if (block.quote) return `<blockquote class="its12-quote">${block.quote.map((line) => `<p>${its12Text(line)}</p>`).join('')}</blockquote>`;
+    if (block.table) return its12Table(block.table);
+    if (block.diagram) return its12Diagram(block.diagram);
+    if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong><p>${its12Text(block.note.text)}</p></div>`;
+    return '';
+  }).join('');
+}
+
+function its12LessonCard(card) {
+  return `<details class="its01-lesson" data-its12-lesson="${esc(card.id)}" data-its12-reading="${esc(String(card.reading))}">
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <div class="its01-lesson-body">
+      <h4>What You'll Learn</h4>
+      <ul>${card.learn.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ul>
+      ${itsBlocksWithReadings(card.blocks, its12Blocks, its12User, 'its-12')}
+      ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up:</strong> ${esc(card.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
 }
 
-function its12TicketQueue() {
-  return itswTicketQueue({
-    tickets: ITS12_TICKETS, activeId: its12State.activeTicket, responses: its12State.ticketResponses,
-    categoryOptions: ITS12_CATEGORY_OPTIONS, showPriority: true, priorityCount: ITS12_TICKETS.length,
-    locked: its12Locked(),
-  });
+/* ------------------------------------------------- Capstone Readiness Check */
+
+/* 27 questions answered one at a time. A right pick shows its why line, a
+ * wrong pick shows its ifWrong line (never the right answer). ifWrong is keyed
+ * by the choice's place in the data and has null on the right answer. The
+ * choices are shuffled per student, per question and per attempt
+ * (its12ChoiceOrder), so no line refers to a choice by its letter, and the
+ * saved data order never decides where the right answer shows.
+ *   Part 1 (questions 1 to 9): one question for each of the nine competencies.
+ *   Part 2 (questions 10 to 27): A+ Core 1 questions, by the exam's domain
+ *   weights.
+ * `tag` is staff-only (the competency number or the A+ objective); it is never
+ * drawn on this page. Complete at 70% of a full pass of first picks: 19 of 27. */
+const ITS12_CHECK = {
+  title: 'Capstone Readiness Check',
+  intro: 'Twenty-seven questions on what Modules 1 to 11 taught. Part 1 has one question for each of the nine job competencies. Part 2 has 18 questions on the hardware, networking and troubleshooting an entry-level technician is expected to know. It is a program check. It’s complete when 19 of your first answers are right. Retake it as often as you like.',
+  parts: [
+    { first: 0, title: 'Part 1 · The job (one question for each competency)' },
+    { first: 9, title: 'Part 2 · A+ Core 1' },
+  ],
+  questions: [
+    { tag: 'C1', q: 'Mia started yesterday. Her account is enabled, not locked and her password is fine, but she can’t open the HR share her teammates use. What is most likely?',
+      choices: ['She isn’t in the security group that grants access to the share', 'Her account is disabled', 'The file server is down', 'Her password has expired'], answer: 0,
+      why: 'A working sign-in with one resource denied points at group membership, the way access to a share is granted.',
+      ifWrong: [null, 'A disabled account can’t sign in at all, and hers can.', 'Her teammates are opening the share right now.', 'An expired password stops the sign-in, not one share.'] },
+    { tag: 'C2', q: 'A laptop has a 10.20 address and a gateway, and `ping` to the gateway and to 8.8.8.8 both reply, but no website opens by name. Which command confirms the likely cause?',
+      choices: ['`ipconfig /release`', '`nslookup` with a site’s name', '`tracert` to the gateway', '`ipconfig /renew`'], answer: 1,
+      why: 'Replies by address but nothing by name points at DNS, and nslookup asks DNS directly.',
+      ifWrong: ['Releasing the address takes the laptop off the network without testing anything.', null, 'The gateway already replies, so the path to it isn’t the question.', 'The laptop already has a working address.'] },
+    { tag: 'C3', q: 'You are escalating a ticket. Which work note is complete?',
+      choices: ['“Escalated to network team.”', '“User can’t print. Tried stuff. Sending on.”', '“Reported: invoices print blank from one PC since 9:10. Tried: test page blank, other PCs fine, driver re-added. Result: still blank. Next action: Desktop Support to check the PC’s print driver by noon.”', '“See previous ticket.”'], answer: 2,
+      why: 'Reported, Tried, Result and Next action tell the next technician everything without asking the user again.',
+      ifWrong: ['It says where it went, not what is known.', '“Tried stuff” gives the next team nothing to build on.', null, 'The next technician can’t act on a pointer.'] },
+    { tag: 'C4', q: 'Nina moved departments, and her Microsoft 365 apps now say “Unlicensed product.” Licenses and apps shows her licence was “Assigned via group” and is now gone. What fixes it?',
+      choices: ['Assign a licence to her directly', 'Add her to the licence group her new department uses', 'Reinstall Office', 'Reset her password'], answer: 1,
+      why: 'Northstar assigns licences through groups, so the move removed her from the group that gave it; adding her to the right group restores it the standard way.',
+      ifWrong: ['A direct licence works but bypasses how licences are managed and is missed at the next audit.', null, 'The apps are fine; the licence is missing.', 'Her password has nothing to do with licensing.'] },
+    { tag: 'C5', q: 'Halfway through a Quick Assist session, the user says, “I’ve got a meeting, just stay connected and finish it.” What do you do?',
+      choices: ['Stay connected and finish while they’re away', 'End the session, note where you stopped, and book a time to reconnect with them there', 'Switch to connecting without asking so you can come back later', 'Ask for their password so you can sign in later'], answer: 1,
+      why: 'A remote session runs with the user present and agreeing; when they leave, you end it, record where you got to, and reconnect with them.',
+      ifWrong: ['Working unattended on their screen breaks the consent you were given.', null, 'Connecting without asking is for servers and room PCs, never a person’s computer.', 'You never need, or take, a user’s password.'] },
+    { tag: 'C6', q: 'A barcode scanner works on one warehouse PC but not on an identical one, where Device Manager lists it under “Other devices” with a yellow mark. What first?',
+      choices: ['Replace the scanner', 'Install the scanner’s driver from the approved software catalog', 'Reimage the PC', 'Move it to a different USB hub'], answer: 1,
+      why: '“Other devices” with a yellow mark means Windows has no driver for it, and the approved catalog is where drivers come from.',
+      ifWrong: ['The scanner works on the other PC, so it isn’t broken.', null, 'A reimage is far too much for one missing driver.', 'Windows already sees the device; the hub isn’t the problem.'] },
+    { tag: 'C7', q: 'A user writes: “This is the third time this month my dock has stopped working. Does anyone there actually fix things?” Which reply is best?',
+      choices: ['“Docks fail sometimes. Please reboot.”', '“I’ve escalated it.”', '“I’m sorry this has happened again. I’ve sent the details and all three dates to Desktop Support, who can replace the dock, and I’ll update you by 2:00 today even if it isn’t fixed yet.”', '“Please calm down and open a new ticket.”'], answer: 2,
+      why: 'It acknowledges the frustration, says what happened in plain words, and promises a specific next update.',
+      ifWrong: ['It dismisses the problem and repeats a fix that hasn’t worked.', 'It gives no reason to trust anything will change.', null, 'Telling someone to calm down makes it worse, and the ticket already exists.'] },
+    { tag: 'C8', q: 'While helping a user remotely, you see a sticky note on their monitor with their password on it. What do you do?',
+      choices: ['Say nothing; it’s not your ticket', 'Tell them to hide it better', 'Tell them, ask them to change the password now and remove the note, and record it in the ticket', 'Take a photo of it for the ticket'], answer: 2,
+      why: 'A written-down password is a security risk you’ve now seen, so it gets changed and removed, and the ticket records it.',
+      ifWrong: ['Ignoring a risk you’ve seen isn’t safe practice.', 'Hiding it doesn’t stop it being found.', null, 'A photo of a password is another copy of it.'] },
+    { tag: 'C9', q: 'Four tickets arrive at once. Which do you work first?',
+      choices: ['One user can’t change their desktop background', 'A request for a second monitor', 'Customer Service’s phone queue system is down for the whole team at 9:00', 'One user says Excel is slow'], answer: 2,
+      why: 'A whole team unable to take customer calls is the highest impact and the most urgent of the four.',
+      ifWrong: ['One person, cosmetic, nothing blocked.', 'A request, not something broken.', null, 'One person, with a workaround.'] },
+    { tag: '1.2', q: 'A technician is replacing a laptop’s keyboard. Before opening the case, what should they do?',
+      choices: ['Update the firmware', 'Remove the hard drive', 'Shut it down, unplug the charger, disconnect the internal battery and use ESD protection', 'Put it to sleep'], answer: 2,
+      why: 'No power anywhere and ESD protection keep the technician and the parts safe.',
+      ifWrong: ['Firmware has nothing to do with a keyboard swap.', 'The drive doesn’t need to come out to reach the keyboard.', null, 'A sleeping laptop is still powered.'] },
+    { tag: '1.1', q: 'A user’s laptop has one USB-C port with a lightning-bolt mark. They want two external monitors and charging through one cable. What should they get?',
+      choices: ['A USB-A hub', 'A Thunderbolt (USB-C) docking station', 'An HDMI splitter', 'A Bluetooth adapter'], answer: 1,
+      why: 'A Thunderbolt dock carries video for two monitors, power and data over that one port.',
+      ifWrong: ['USB-A hubs don’t carry display or charging.', null, 'A splitter copies one picture and doesn’t charge.', 'Bluetooth can’t carry monitor video.'] },
+    { tag: '2.1', q: 'Which port does a tool use to look up users in Active Directory with LDAP?',
+      choices: ['53', '443', '389', '3389'], answer: 2,
+      why: 'LDAP uses TCP 389.',
+      ifWrong: ['53 is DNS.', '443 is HTTPS.', null, '3389 is Remote Desktop.'] },
+    { tag: '2.4', q: 'Northstar wants `www.northstar.example` to point to the name `web01.northstar.example` instead of an address. Which DNS record?',
+      choices: ['CNAME', 'MX', 'A', 'TXT'], answer: 0,
+      why: 'A CNAME is an alias from one name to another.',
+      ifWrong: [null, 'MX names a mail server.', 'An A record points a name to an IPv4 address.', 'TXT holds text, such as SPF.'] },
+    { tag: '2.5', q: 'Which device forwards traffic between Northstar’s network and the internet provider’s network?',
+      choices: ['An unmanaged switch', 'A patch panel', 'An access point', 'A router'], answer: 3,
+      why: 'A router connects different networks and forwards traffic between them.',
+      ifWrong: ['A switch connects devices on the same network.', 'A patch panel only terminates cables.', 'An access point connects wireless devices to the local network.', null] },
+    { tag: '2.7', q: 'Two Northstar offices across the same city are joined by the provider’s network. Which network type is this?',
+      choices: ['MAN', 'PAN', 'SAN', 'WLAN'], answer: 0,
+      why: 'A metropolitan area network spans a city.',
+      ifWrong: [null, 'A PAN is a few metres around one person.', 'A SAN connects servers to storage.', 'A WLAN is wireless inside a site.'] },
+    { tag: '3.3', q: 'A desktop has two free DDR5 slots, and the user needs more memory for large spreadsheets. Which module fits?',
+      choices: ['A DDR4 DIMM', 'A DDR5 DIMM', 'A DDR5 SODIMM', 'A DDR3 DIMM'], answer: 1,
+      why: 'The slots take DDR5, and desktops use full-size DIMMs.',
+      ifWrong: ['Each memory generation has its own notch, and DDR4 won’t fit a DDR5 slot.', null, 'SODIMMs are the small laptop size.', 'Each memory generation has its own notch, and DDR3 won’t fit a DDR5 slot.'] },
+    { tag: '3.4', q: 'Which storage gives the fastest start-up and app loading in a modern laptop?',
+      choices: ['A 5,400 rpm hard drive', 'A SATA SSD', 'A USB flash drive', 'An NVMe M.2 SSD'], answer: 3,
+      why: 'NVMe drives connect over PCIe and are several times faster than SATA.',
+      ifWrong: ['A spinning drive is the slowest here.', 'A SATA SSD is fast but limited by the SATA connection.', 'Flash drives are for carrying files, not running Windows.', null] },
+    { tag: '3.6', q: 'A desktop’s power supply has failed. What must the replacement match or beat?',
+      choices: ['The fan’s colour', 'The case’s weight', 'The cable length to the monitor', 'The wattage, with the same connectors the parts need'], answer: 3,
+      why: 'Too little wattage or a missing connector leaves parts without power.',
+      ifWrong: ['A fan’s colour powers nothing.', 'A case’s weight powers nothing.', 'The monitor cable powers nothing in the PC.', null] },
+    { tag: '3.1', q: 'Which display type needs no backlight, because each pixel makes its own light?',
+      choices: ['OLED', 'IPS LCD', 'TN LCD', 'VA LCD'], answer: 0,
+      why: 'OLED pixels light themselves, which gives true blacks.',
+      ifWrong: [null, 'An IPS panel is an LCD, which needs a backlight behind it.', 'A TN panel is an LCD, which needs a backlight behind it.', 'A VA panel is an LCD, which needs a backlight behind it.'] },
+    { tag: '3.8', q: 'A laser printer’s pages come out smudged and the toner rubs off when touched. Which part is most likely worn?',
+      choices: ['The fuser', 'The toner cartridge', 'The pickup roller', 'The duplexer'], answer: 0,
+      why: 'The fuser melts toner onto the paper; when it fails, toner sits loose on the page.',
+      ifWrong: [null, 'Low toner prints faint, not loose.', 'A worn pickup roller causes misfeeds and jams.', 'The duplexer only turns pages over.'] },
+    { tag: '4.1', q: 'Before a risky update on a virtual machine, a technician takes a snapshot. The update fails. What does the snapshot let them do?',
+      choices: ['Restore the host computer’s files', 'Copy the VM to the cloud', 'Deploy the VM to many PCs', 'Put the VM back exactly as it was before the update'], answer: 3,
+      why: 'A snapshot is a checkpoint of the VM you can return to.',
+      ifWrong: ['It covers the VM, not the host.', 'Copying a VM to the cloud is a different tool.', 'Deploying a VM to many PCs is a different tool.', null] },
+    { tag: '4.2', q: 'A company runs its own cloud for its departments and moves extra work to a public provider at month-end. Which deployment is this?',
+      choices: ['Public', 'Private', 'Hybrid', 'Community'], answer: 2,
+      why: 'Using a private cloud and a public one together is hybrid.',
+      ifWrong: ['A public cloud describes only one of the two.', 'A private cloud describes only one of the two.', null, 'A community cloud is shared by several organisations with the same needs.'] },
+    { tag: '5.1', q: 'After a memory upgrade, a PC’s fans spin but nothing appears on screen and it beeps repeatedly. What is most likely?',
+      choices: ['The new memory isn’t seated properly or isn’t compatible', 'The monitor is set to the wrong input', 'Windows is installing updates', 'DNS has failed'], answer: 0,
+      why: 'The beeps are the self-test failing, and the memory is the part that just changed.',
+      ifWrong: [null, 'Beeps come from the PC’s self-test, not the monitor.', 'Updates run after Windows starts, with a picture.', 'DNS plays no part before Windows starts.'] },
+    { tag: '5.2', q: 'A file server’s mirrored pair (RAID 1) shows one disk “Failed”, but the server still works. What is true?',
+      choices: ['The data is lost', 'Nothing needs doing', 'A restart will fix it', 'The server is running on one disk with no protection left, so escalate now'], answer: 3,
+      why: 'The mirror is running on its last disk; another failure loses the data.',
+      ifWrong: ['The surviving disk still holds the data.', 'Waiting risks everything on the server.', 'A restart doesn’t repair a failed disk.', null] },
+    { tag: '5.4', q: 'After a phone was dropped, the screen looks fine but taps land in the wrong place and it sometimes taps by itself. What is most likely?',
+      choices: ['A low battery', 'The wrong time zone', 'Full storage', 'A damaged digitizer'], answer: 3,
+      why: 'The digitizer is the touch layer; damage shows up as wrong or phantom touches while the picture stays fine.',
+      ifWrong: ['A low battery doesn’t move touches.', 'The time zone has nothing to do with the screen.', 'Full storage slows apps; it doesn’t misplace taps.', null] },
+    { tag: '5.5', q: 'A switch log shows the port for one desk PC going up and down every few seconds, and the user says the network keeps dropping. What is this, and what first?',
+      choices: ['Jitter; restart the router', 'Port flapping; swap the patch cable and report it to Network Operations', 'APIPA; set a static address', 'A DNS failure; flush the cache'], answer: 1,
+      why: 'A link that keeps going up and down is port flapping; a known-good cable is the first Tier 1 check, and the switch belongs to Network Operations.',
+      ifWrong: ['Jitter is uneven delay on a working link, and restarting shared equipment isn’t Tier 1’s call.', null, 'APIPA is a missing address, not a dropping link, and a static address hides the fault.', 'DNS doesn’t drop the link.'] },
+    { tag: '5.6', q: 'Paper jams in the same place every few pages, and the pickup roller looks shiny and smooth. What is most likely?',
+      choices: ['A worn pickup roller', 'The wrong print driver', 'A network problem', 'Low toner'], answer: 0,
+      why: 'A glazed roller can’t grip the paper, so it feeds unevenly and jams.',
+      ifWrong: [null, 'A driver problem prints garbage, not jams.', 'The network doesn’t feed paper.', 'Low toner prints faint pages.'] },
+  ],
+};
+
+/* ------------------------------------------------------------- Objective */
+
+// The page objective, shown in the hero.
+const ITS12_OBJECTIVE = 'By the end of this module you can connect the hardware, display, network and printer symptoms from Modules 4 to 10 into one method, and you can work a full support shift on your own. In the capstone you rank a queue of seven tickets, work each one (triage, investigate, decide, write the work note, reply to the user), watch for new tickets that belong to something already in your queue, write one KB article from a ticket you resolved, and write an after-action review. Your instructor reviews it. Competencies: all nine · A+ Core 1 5.1 to 5.6 (review).';
+
+/* ----------------------------------------------------------- Page state */
+
+// Saved to the student's account (module_progress.case_state): the check's
+// "complete" and its time. Never answers or a score.
+const ITS12_STATE_ID = 'its12-page-v1';
+// The capstone is the lab; it gates completion and has its own lab key.
+const ITS12_LAB_KEY = 'lab-its-12-capstone';
+const ITS12_LAB_KEYS = [ITS12_LAB_KEY];
+// The capstone shift is open: the card launches it, and the simulator's Submit
+// is saved by itsProveReceiveMessage (the server scores it against a key kept
+// outside this repository; the instructor decides). No score is computed or
+// shown here.
+
+const ITS12_DEFAULT_STATE = { readinessCheckCompleted: false, readinessCheckCompletedAt: null };
+
+let its12State = null;
+let its12User = null;
+// The readings' "Mark as done" keys are its-12-reading-<n> (itsReadingKey).
+const ITS12_READING_NUMBERS = itsReadingNumbersIn(ITS12_LESSON.readings.flatMap((reading) => reading.blocks));
+itsReadingsRegister('its-12', () => its12User, () => its12Refresh());
+
+function its12Load(user) {
+  // Check answers live in page memory: a different student signing in
+  // without a reload starts the check fresh.
+  const userId = user && user.userId;
+  if (userId !== its12CheckAnswersUser) {
+    its12CheckAnswersUser = userId;
+    its12CheckAnswers = {};
+    its12CheckPicks = {};
+    its12CheckAttempt = 0;
+    its12CheckSaveFailed = false;
+    its12CheckSaving = false;
+  }
+  its12User = user;
+  its12State = LabRuntime.loadCaseState(ITS12_STATE_ID, 'its-12', user, ITS12_DEFAULT_STATE);
+  if (typeof markModuleContentOpened === 'function') markModuleContentOpened(user, 'it-support', 'its-12');
+  return its12State;
 }
 
-function its12ScorePanel() {
-  if (its12State.validationError) {
-    return `<div class="its12-validation" id="its12-feedback" role="alert" tabindex="-1"><i class="ri-information-line" aria-hidden="true"></i><div><strong>Complete the capstone</strong><p>${esc(its12State.validationError)}</p></div></div>`;
-  }
-  const stage = its12ReviewStage();
-  if (stage === 'submitting') {
-    return `<div class="its12-score-empty" id="its12-feedback" role="status" tabindex="-1">Submitting your capstone…</div>`;
-  }
-  if (stage === 'waiting') {
-    return `<div class="its12-score-empty" id="its12-feedback" role="status" tabindex="-1"><strong>Submitted to your instructor for review.</strong> Your result and your instructor's notes will appear here once they have finalized it. You can't submit again while this attempt is waiting.</div>`;
-  }
-  if (stage === 'returned') {
-    return `<div class="its12-score-empty" id="its12-feedback" role="status" tabindex="-1"><strong>Your instructor returned this attempt.</strong> Read their notes above, revise your answers, then submit your capstone again.</div>`;
-  }
-  if (stage === 'finalized') {
-    const link = typeof markedLabLinkHtml === 'function' ? ` ${markedLabLinkHtml(ITS12_LAB_KEY, 'See your result and notes')}` : '';
-    return `<div class="its12-score-empty" id="its12-feedback" role="status" tabindex="-1"><strong>Your instructor has finalized your capstone.</strong>${link}</div>`;
-  }
-  return `<div class="its12-score-empty" id="its12-feedback" role="status">Your answers save automatically. Submit once every ticket has a priority rank, category, first step, decision, and reasoning, and both the KB article and after-action review are written. Your instructor reviews every capstone; your result appears here once they finalize it.</div>`;
+function its12Save(onResult) {
+  if (its12User && its12State) LabRuntime.saveCaseState(ITS12_STATE_ID, 'its-12', its12User, its12State, onResult ? { onResult } : {});
 }
 
-function its12ActionButtons() {
-  const off = its12CanSubmit() ? '' : ' disabled aria-disabled="true" aria-describedby="its12-feedback"';
-  return `<button class="its12-submit" type="button" data-its12-submit${off}><i class="ri-checkbox-circle-line" aria-hidden="true"></i> Submit my capstone</button><button class="its12-reset" type="button" data-its12-reset${off}><i class="ri-restart-line" aria-hidden="true"></i> Reset this lab</button>`;
+function its12Day(iso) {
+  const date = iso ? new Date(iso) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
-function its12ExtrasAndActions() {
-  const lock = its12Locked() ? ' disabled' : '';
-  return `<div class="its12-extra">
-    <label for="its12-kb">Knowledge-base article</label>
-    <p class="its12-extra-hint">Write at least one KB article based on something you worked through above — symptom, cause, fix or workaround, result and owner, so the next technician doesn't have to re-diagnose it from scratch.</p>
-    <textarea id="its12-kb" data-its12-kb rows="3"${lock} placeholder="Symptom… Cause… Fix or workaround… Result… Owner…">${esc(its12State.kbArticle)}</textarea>
-  </div>
-  <div class="its12-extra">
-    <label for="its12-after-action">After-action review</label>
-    <p class="its12-extra-hint">Step back and review your own performance — what went well, what you'd do differently, and what you learned about your own troubleshooting instincts.</p>
-    <textarea id="its12-after-action" data-its12-after-action rows="3"${lock} placeholder="What went well… What I'd do differently… What I learned…">${esc(its12State.afterAction)}</textarea>
-  </div>
-  <div class="its12-worksheet-actions">${its12ActionButtons()}</div>
-  ${its12State.resetArmed && its12CanSubmit() ? `<div class="its12-reset-confirm" id="its12-reset-confirm" role="alert"><p><strong>Reset the capstone?</strong> All ticket answers, the KB article and the after-action review on this page will be cleared.</p><div><button type="button" data-its12-reset-confirm>Yes, reset the capstone</button><button type="button" data-its12-reset-cancel>Cancel</button></div></div>` : ''}
-  ${its12ScorePanel()}`;
+// A lab's minutes, from the course data (LABS in portal/data.js).
+function its12LabMinutes(labKey) {
+  const lab = typeof LABS !== 'undefined' ? LABS.find((item) => item.key === labKey) : null;
+  return lab && lab.instructionalMinutes ? lab.instructionalMinutes : 0;
+}
+
+/* ------------------------------------------------------- Readiness check */
+
+/* One question at a time, as on Module 11. A wrong pick shows why that choice
+ * is wrong, never the right answer, and the student picks again. A right pick
+ * shows the Why. Only the first pick on each question counts. The check is
+ * complete the first time a full pass of first picks is 70% or more (whole
+ * numbers only: correct x 10 >= total x 7), so 19 of 27. Once complete it
+ * stays complete; Start again is a retake. A completion whose save hasn't
+ * come back counts as not complete (the capstone card opens from it). */
+const ITS12_LETTERS = ['A', 'B', 'C', 'D'];
+const ITS12_CHECK_PASS_TENTHS = 7;
+
+// This page's picks, kept in page memory only (a reload starts the check
+// again), by the choice's place in the data (not the place shown):
+//   its12CheckAnswers: { questionIndex: the first pick }, the one that counts.
+//   its12CheckPicks: { questionIndex: [every pick, in order] }.
+//   its12CheckAttempt: how many times the check was started again; it is part
+//   of the shuffle, so a retake shows the choices in a new order.
+let its12CheckAnswers = {};
+let its12CheckPicks = {};
+let its12CheckAttempt = 0;
+// The account reported it didn't save the completion (page memory).
+let its12CheckSaveFailed = false;
+// True while a passing check's save is on its way. Start again is off until
+// it settles, so a failed save can still offer Try again.
+let its12CheckSaving = false;
+let its12CheckAnswersUser = null;
+
+// The order a student sees a question's choices in: shuffled from their
+// anonymous id, the question and the attempt, so it differs between students
+// and between retakes, and stays the same for one student on every redraw and
+// reload of the same attempt.
+function its12ChoiceOrder(index) {
+  const question = ITS12_CHECK.questions[index];
+  const seed = `${its12User ? LabRuntime.anonymousStudentId(its12User) : ''}|its-12|readiness|${index}|${its12CheckAttempt}`;
+  let n = 2166136261;
+  for (const ch of seed) n = Math.imul(n ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const order = question.choices.map((_, c) => c);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((n / 4294967296) * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+function its12CheckDone() {
+  return ITS12_CHECK.questions.every((_, i) => Object.prototype.hasOwnProperty.call(its12CheckAnswers, i));
+}
+function its12CheckRightCount() {
+  return ITS12_CHECK.questions.filter((question, i) => its12CheckAnswers[i] === question.answer).length;
+}
+// Whole numbers only, so 18 of 27 (66.7%) can never round up to a pass.
+function its12CheckPassed() {
+  return its12CheckRightCount() * 10 >= ITS12_CHECK.questions.length * ITS12_CHECK_PASS_TENTHS;
+}
+function its12CheckNeeded() {
+  return Math.ceil((ITS12_CHECK.questions.length * ITS12_CHECK_PASS_TENTHS) / 10);
+}
+// The check is saved as complete. A save still on its way doesn't count.
+function its12CheckCompleted() {
+  return Boolean(its12State && its12State.readinessCheckCompleted === true) && !its12CheckSaving;
+}
+function its12Ready() {
+  return its12CheckDone() && its12CheckPassed();
+}
+
+function its12CheckQuestion(question, index) {
+  const picks = its12CheckPicks[index] || [];
+  const last = picks.length ? picks[picks.length - 1] : undefined;
+  const settled = picks.includes(question.answer);
+  // Only the student's own picks are marked: a wrong pick never marks or
+  // names the right answer. data-choice stays the data index; the letter
+  // comes from the place the choice is shown in.
+  const choices = its12ChoiceOrder(index).map((c, place) => {
+    const picked = picks.includes(c);
+    const cls = picked ? (c === question.answer ? ' is-answer' : ' is-wrong') : '';
+    return `<button type="button" class="its01-choice${cls}" data-its12-answer data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS12_LETTERS[place]}</span> ${its12Text(question.choices[c])}</button>`;
+  }).join('');
+  const why = settled && question.why ? `<p class="its01-check-why">${its12Text(question.why)}</p>` : '';
+  const wrongLine = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? `<p class="its01-check-why">${its12Text(question.ifWrong[last])}</p>` : '';
+  const feedback = last === undefined ? ''
+    : settled
+      ? `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong> Try another answer.</p>${wrongLine}`;
+  return `<li class="its01-check-q">
+    <p class="its01-check-prompt" id="its12-readiness-q${index}">${its12Text(question.q)}</p>
+    <div class="its01-choices" role="group" aria-labelledby="its12-readiness-q${index}">${choices}</div>
+    <div class="its01-check-feedback" id="its12-readiness-q${index}-feedback" tabindex="-1" aria-live="polite">${feedback}</div>
+  </li>`;
+}
+
+// The status line: a completion the account didn't save asks to try the save
+// again; a failed full pass asks for a retake (no score shown); otherwise a
+// saved completion shows with its date.
+function its12CheckFooter() {
+  const anyAnswered = Object.keys(its12CheckAnswers).length > 0;
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its12-check-reset${its12CheckSaving ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const saveFailed = its12CheckSaveFailed && its12CheckDone() && its12CheckPassed();
+  const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its12-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
+  let status = '';
+  if (saveFailed) {
+    status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
+  } else if (its12CheckDone() && !its12CheckPassed()) {
+    status = `Retake: you need ${its12CheckNeeded()} of ${ITS12_CHECK.questions.length}. Press Start again to retake the check.`;
+  } else if (its12CheckCompleted()) {
+    const day = its12Day(its12State.readinessCheckCompletedAt);
+    status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS12_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
+  }
+  return `<div class="its01-check-footer" data-its12-check-footer><p class="its01-check-status" role="status" tabindex="-1">${status}</p><span class="its01-check-actions">${retry}${reset}</span></div>`;
+}
+
+// Each part has its heading and its own numbered list, which carries on the
+// question numbers (Part 2 starts at 10).
+function its12CheckParts() {
+  return ITS12_CHECK.parts.map((part, i) => {
+    const end = i + 1 < ITS12_CHECK.parts.length ? ITS12_CHECK.parts[i + 1].first : ITS12_CHECK.questions.length;
+    const items = ITS12_CHECK.questions.slice(part.first, end).map((question, k) => its12CheckQuestion(question, part.first + k)).join('');
+    return `<h4 class="its12-check-part">${esc(part.title)}</h4><ol class="its01-check-list" start="${part.first + 1}">${items}</ol>`;
+  }).join('');
+}
+
+function its12Check() {
+  return `<div class="its01-check" data-its12-check id="its12-check">
+    <h3>${esc(ITS12_CHECK.title)}</h3>
+    <p class="its01-instruction">${esc(ITS12_CHECK.intro)}</p>
+    <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor, and only that you completed the check is saved to your account.</p>
+    ${its12CheckParts()}
+    ${its12CheckFooter()}
+  </div>`;
+}
+
+/* ------------------------------------------------------------- Sections */
+
+function its12Learn() {
+  return `<section class="its01-section" id="its12-lessons" aria-labelledby="its12-lessons-title">
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone preparation</h2></div></div>
+    <p class="its01-instruction">One lesson, two readings. Nothing in them is new: Reading 1 reviews the hardware and network symptoms you’ve met, and Reading 2 explains how the capstone works. Mark each reading as done when you’ve finished it. The Capstone Readiness Check comes after Reading 2.</p>
+    ${its12Cards().map((card) => `<div class="its01-lesson-grid">${its12LessonCard(card)}</div>`).join('')}
+    ${its12Check()}
+  </section>`;
+}
+
+// Readings marked done: both. The capstone opens when both are done and the
+// check is complete (and no save is still on its way).
+function its12Unlocked(user) {
+  return itsReadingsComplete(user, 'its-12', ITS12_READING_NUMBERS) && its12CheckCompleted();
+}
+
+// The capstone card (Prove It). Opens per the readings and the check; until
+// ITS12_PROVE_OPEN it has no launch button either way. What the status line
+// shows comes from the server's attempt (itsLabStatus).
+function its12Capstone() {
+  const user = its12User;
+  const unlocked = its12Unlocked(user);
+  const returned = itsLabReturned(user, ITS12_LAB_KEY);
+  let body;
+  if (!unlocked) {
+    body = '<div class="its12-capstone-locked"><p>Opens when you’ve marked both readings done and passed the Capstone Readiness Check.</p></div>';
+  } else {
+    body = itsLabSubmitted(user, ITS12_LAB_KEY) ? '' : `<a class="itsw-evidence-button" data-its12-prove-launch href="${esc(itsProveLaunchHref('its-12', user))}" target="_blank" rel="opener">
+      <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the capstone' : 'Start the capstone'}
+    </a>`;
+  }
+  return `<section class="its01-section its01-lab-section" id="its12-capstone" aria-labelledby="its12-capstone-title">
+    <div class="its01-section-heading"><span>P</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its12-capstone-title">Capstone: one support shift</h2></div></div>
+    <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
+    <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
+    ${body}
+    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the readings and the Capstone Readiness Check to open the capstone.' : 'Press Submit in the simulator when you finish the shift.' })}
+    ${itsLabStatus(user, ITS12_LAB_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS12_LAB_KEY, 'See your score and feedback')}</p>` : ''}
+    ${itsRedoNoticeHtml(user, [{ key: ITS12_LAB_KEY, action: 'Reopen the capstone, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
+  </section>`;
+}
+
+/* The rail. The readings, the check and the capstone count toward the
+ * module's percent (shown only; it saves nothing). The check comes before the
+ * capstone, and neverLocked keeps every row open. */
+function its12NavSections(user) {
+  return [
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-12', ITS12_READING_NUMBERS), nonBlocking: true, scrollId: 'its12-lessons' },
+    { id: 'readiness-check', title: ITS12_CHECK.title, type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its12CheckCompleted(), doneLabel: 'Complete', scrollId: 'its12-check' },
+    // Named so the platform's generic Assessment Lab box isn't added
+    // (normalizeModuleStages).
+    { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS12_LAB_KEY]), scrollId: 'its12-capstone' },
+  ];
+}
+function its12Rail(user) {
+  return moduleProgressShell(its12NavSections(user), { moduleKey: 'its12', stageKey: 'its-12' });
 }
 
 function viewItsModuleTwelve(user, program) {
   its12Load(user);
   const module = program.modules['its-12'];
-  const navSections = [
-    { id: 'expectations', title: 'Capstone preparation', type: 'lecture', isComplete: true, scrollId: 'its12-lesson-title' },
-    { id: 'scenario', title: 'Integrated scenario', type: 'lab', phase: 'prove', isComplete: its12ReviewStage() === 'finalized', scrollId: 'its12-lab-title' },
-    { id: 'sources', title: 'Sources & Further Reading', type: 'read', isComplete: null, scrollId: 'its12-sources', gated: false, supplemental: true },
-  ];
   return `<div class="its12-shell">
     ${moduleTopbar(user, program)}
-    ${moduleProgressShell(navSections, { moduleKey: 'its12', stageKey: 'its-12' })}
-    <main class="its12-main">
-      <section class="its12-hero" aria-labelledby="its12-title"><p class="its12-kicker">Module 12 · Capstone · ${formatInstructionalMinutes(module.durationMinutes)}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its12-lede">Nothing new — this is where you prove you can do the job. A realistic queue, real resolve-or-escalate calls, a knowledge-base article, and an honest look back at your own work.</p>
-        <dl class="its12-progress" aria-label="Saved capstone progress"><div><dt>Tickets</dt><dd>${ITS12_TICKETS.length}</dd></div><div><dt>Status</dt><dd id="its12-status">${esc(its12StatusLabel())}</dd></div></dl>
-      </section>
+    ${its12Rail(user)}
+    <main class="its01-main">
+      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Capstone</dt><dd id="its12-status">${itsLabCounterText(user, ITS12_LAB_KEYS)}</dd></div></dl></section>
 
-      <section class="its12-section" aria-labelledby="its12-lesson-title"><div class="its12-section-heading"><span>L</span><div><p class="its12-kicker">Learn</p><h2 id="its12-lesson-title">What to expect</h2></div></div>${its12LessonCard()}</section>
-
-      <section class="its12-section its12-lab-section" aria-labelledby="its12-lab-title"><div class="its12-section-heading"><span>P</span><div><p class="its12-kicker">Prove · passing score ${ITS12_PASSING_SCORE}/100</p><h2 id="its12-lab-title">The integrated scenario</h2></div></div>
-        ${itsRedoNoticeHtml(user, [{ key: ITS12_LAB_KEY, action: 'Revise your answers using these notes, then submit your capstone again.' }])}
-        <div class="its12-brief"><p>You're covering the Northstar Distribution Group help desk queue. Six tickets just came in, spanning identity, endpoint, network, peripheral, server, and a security concern. Rank them in the order you'd actually work them, then triage each one: category, first step, resolve-or-escalate, and your reasoning.</p></div>
-        <div id="its12-lab-dynamic">
-          ${its12TicketQueue()}
-          ${its12ExtrasAndActions()}
-        </div>
-      </section>
-
-      <section class="its12-section" id="its12-sources" aria-labelledby="its12-sources-title"><div class="its12-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its12-kicker">Reference — not a graded step</p><h2 id="its12-sources-title">Sources &amp; Further Reading</h2></div></div>${moduleSourcesBlock(ITS12_SOURCES)}</section>
+      ${its12Learn()}
+      ${its12Capstone()}
     </main>
   </div>`;
 }
 
-function its12RenderQueue(focusId) {
-  const listAndForm = document.querySelector('.its12-shell .itsw-tickets');
-  if (listAndForm) listAndForm.outerHTML = its12TicketQueue();
-  // Re-render the trailing extras+actions+score block (everything after the ticket queue).
-  const root = document.getElementById('its12-lab-dynamic');
-  document.querySelectorAll('.its12-shell .its12-extra, .its12-shell .its12-worksheet-actions, .its12-shell .its12-reset-confirm, .its12-shell .its12-score-empty, .its12-shell .its12-score, .its12-shell .its12-validation')
-    .forEach((el) => el.remove());
-  if (root) root.insertAdjacentHTML('beforeend', its12ExtrasAndActions());
-  const status = document.getElementById('its12-status');
-  if (status) status.textContent = its12StatusLabel();
-  if (focusId) requestAnimationFrame(() => document.getElementById(focusId)?.focus());
+/* ----------------------------------------------------------- Re-renders */
+
+// Updates the rail's rows and percent in place, so its open groups, drawer
+// and listeners stay as they are.
+function its12RefreshRail() {
+  const rail = document.querySelector('.its12-shell [data-mquick-nav-rail]');
+  if (!rail || !its12User) return;
+  const holder = document.createElement('div');
+  holder.innerHTML = its12Rail(its12User);
+  const fresh = holder.querySelector('[data-mquick-nav-rail]');
+  if (!fresh) return;
+  const percent = rail.querySelector('.munified-percent');
+  const freshPercent = fresh.querySelector('.munified-percent');
+  if (percent && freshPercent) percent.textContent = freshPercent.textContent;
+  fresh.querySelectorAll('a.munified-row').forEach((row) => {
+    const old = rail.querySelector(`a.munified-row[href="${row.getAttribute('href')}"]`);
+    if (!old) return;
+    old.className = row.className;
+    ['aria-disabled', 'data-mnav-locked-reason', 'data-mnav-locked-target'].forEach((name) => {
+      if (row.hasAttribute(name)) old.setAttribute(name, row.getAttribute(name)); else old.removeAttribute(name);
+    });
+    old.innerHTML = row.innerHTML;
+  });
 }
 
-function its12Score() {
-  let triageCorrect = 0;
-  let technicalCorrect = 0;
-  let communicationOk = 0;
-  let escalationCorrect = 0;
-  ITS12_TICKETS.forEach((ticket) => {
-    const r = its12State.ticketResponses[ticket.id] || {};
-    if (its12RankInBand(ticket, r.priority)) triageCorrect += 1;
-    if (r.category === ticket.category && its12FirstStepOk(ticket, r.firstStep)) technicalCorrect += 1;
-    const reasoning = (r.reasoning || '').trim();
-    if (ticket.reasoningPattern.test(reasoning) && reasoning.length >= ITS12_MIN_ANSWER_LENGTH) communicationOk += 1;
-    if (r.decision === ticket.decision) escalationCorrect += 1;
-  });
-  const triage = Math.round((triageCorrect / ITS12_TICKETS.length) * 15);
-  const technical = Math.round((technicalCorrect / ITS12_TICKETS.length) * 20);
-  const communication = Math.round((communicationOk / ITS12_TICKETS.length) * 15);
-  const escalation = Math.round((escalationCorrect / ITS12_TICKETS.length) * 15);
+// A reading or the check changed: the rail and the capstone card follow.
+function its12Refresh() {
+  its12RefreshRail();
+  const card = document.getElementById('its12-capstone');
+  if (card && its12User) card.outerHTML = its12Capstone();
+}
 
-  const secTicket = ITS12_TICKETS.find((t) => t.category === 'security');
-  const secResponse = its12State.ticketResponses[secTicket.id] || {};
-  const security = (secResponse.category === secTicket.category && secResponse.decision === secTicket.decision) ? 10 : 0;
+// Redraws the check in place. focusId: the feedback element to move focus to.
+function its12RenderCheck(focusId) {
+  const el = document.querySelector('.its12-shell [data-its12-check]');
+  if (el) el.outerHTML = its12Check();
+  if (focusId) {
+    const target = document.getElementById(focusId);
+    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  }
+  its12Refresh();
+}
 
-  const criticalErrors = [];
-  ITS12_TICKETS.filter((t) => t.category === 'security').forEach((ticket) => {
-    const r = its12State.ticketResponses[ticket.id] || {};
-    if (r.decision !== ticket.decision) {
-      criticalErrors.push(`${ticket.id}: critical error. This attempt can't pass, whatever its overall score.`);
+/* -------------------------------------------------------------- Actions */
+
+// One pick on one question. The check is complete, and saved as such
+// (complete and its time only), the first time a full pass of first picks
+// passes.
+function its12Answer(index, choice) {
+  const question = ITS12_CHECK.questions[index];
+  if (!question || !(choice >= 0 && choice < question.choices.length)) return;
+  const picks = its12CheckPicks[index] || [];
+  if (picks.includes(question.answer) || picks.includes(choice)) return;
+  its12CheckPicks[index] = picks.concat(choice);
+  if (its12CheckAnswers[index] === undefined) its12CheckAnswers[index] = choice;
+  if (its12State && its12Ready() && its12State.readinessCheckCompleted !== true) its12SaveCheckDone();
+  its12RenderCheck(`its12-readiness-q${index}-feedback`);
+}
+
+// Ticks the check and saves it. While the save is on its way the check doesn't
+// count as complete (its12CheckSaving), so the capstone card can't open from a
+// tick the account hasn't kept. Only an explicit false from the save takes the
+// tick off again (an unknown result leaves it), and only if the same student
+// still has the same completion (matched by its time, because a render
+// reloads its12State).
+function its12SaveCheckDone() {
+  const userId = its12User && its12User.userId;
+  const at = new Date().toISOString();
+  its12State.readinessCheckCompleted = true;
+  its12State.readinessCheckCompletedAt = at;
+  its12CheckSaveFailed = false;
+  its12CheckSaving = true;
+  its12Save((ok) => {
+    its12CheckSaving = false;
+    const state = its12State;
+    if (ok !== false || !state || !its12User || its12User.userId !== userId || state.readinessCheckCompletedAt !== at) {
+      // The save settled (or it is no longer this student's): redraw so the
+      // card and Start again reflect it.
+      if (its12User && its12User.userId === userId) its12RenderCheck();
+      return;
     }
-  });
-
-  const kb = its12State.kbArticle.trim();
-  const kbOk = kb.length >= 80 && /(symptom|cause|fix|resolv|verif)/i.test(kb);
-  const kbScore = kbOk ? 15 : (kb.length >= 40 ? 8 : 0);
-
-  const after = its12State.afterAction.trim();
-  const afterScore = after.length >= 40 ? 10 : (after.length >= 15 ? 5 : 0);
-
-  // Domain scores only: no expected answers or explanations, because this
-  // is saved with the attempt and the student can read it.
-  const feedback = [
-    `Triage ${triage}/15`, `Technical accuracy ${technical}/20`, `Communication ${communication}/15`,
-    `Escalation judgment ${escalation}/15`, `Security handling ${security}/10`, `KB article ${kbScore}/15`,
-    `After-action review ${afterScore}/10`,
-  ];
-
-  return {
-    score: triage + technical + communication + escalation + security + kbScore + afterScore,
-    breakdown: { triage, technical, communication, escalation, security, kb: kbScore, afterAction: afterScore },
-    feedback,
-    criticalErrors,
-  };
-}
-
-/* Submit: one attempt to the instructor's queue. Returns the save promise
- * (tests await it); returns nothing when the attempt is refused or invalid. */
-function its12Submit() {
-  // An attempt is already waiting on the instructor (or approved), or a
-  // save is in flight: the database would refuse another one.
-  if (!its12CanSubmit()) {
-    its12RenderQueue('its12-feedback');
-    return;
-  }
-  const missing = ITS12_TICKETS.some((ticket) => {
-    const r = its12State.ticketResponses[ticket.id] || {};
-    return !r.priority || !r.category || !r.decision || !(r.firstStep || '').trim() || !(r.reasoning || '').trim();
-  });
-  if (missing || !its12State.kbArticle.trim() || !its12State.afterAction.trim()) {
-    its12State.validationError = missing
-      ? 'Every ticket needs a priority rank, category, first step, decision, and reasoning before you submit.'
-      : 'Write both the KB article and the after-action review before you submit.';
+    state.readinessCheckCompleted = false;
+    state.readinessCheckCompletedAt = null;
+    its12CheckSaveFailed = true;
     its12Save();
-    its12RenderQueue('its12-feedback');
-    return;
-  }
-  const repeated = its12RepeatedRank(its12State.ticketResponses);
-  if (repeated) {
-    its12State.validationError = `Rank ${repeated.rank} is used ${repeated.count === 2 ? 'twice' : `${repeated.count} times`}. Each ticket needs a different rank.`;
-    its12Save();
-    its12RenderQueue('its12-feedback');
-    return;
-  }
-  // Scored for the instructor's review sheet only; the student sees no
-  // score until the instructor finalizes the attempt.
-  const result = its12Score();
-  const passed = result.score >= ITS12_PASSING_SCORE && result.criticalErrors.length === 0;
-  const attemptNumber = (its12State.attempts || 0) + 1;
-  its12State.validationError = '';
-  its12State.resetArmed = false;
-  its12Submitting = true;
-  its12RenderQueue('its12-feedback');
-  // state 'complete': recordLabAttempt() stores a below-pass score as
-  // 'submitted', and critical_errors keeps an attempt with a critical
-  // error out of verified progress even if it scores 70 or more, so every
-  // attempt, pass or fail, reaches the instructor's queue.
-  const fields = {
-    state: 'complete', score: result.score,
-    rubricVersion: 'it-support-capstone-v1', scoringEngineVersion: 'it-support-capstone-scorer-v1',
-    result: {
-      breakdown: result.breakdown, criticalErrors: result.criticalErrors, critical_errors: result.criticalErrors,
-      attempts: attemptNumber, ticketResponses: its12State.ticketResponses, kbArticle: its12State.kbArticle,
-      afterAction: its12State.afterAction, feedback: result.feedback, passedAutomatedGate: passed,
-    },
-  };
-  return itsSubmitLabAttempt(its12User, 'its-12', ITS12_LAB_KEY, fields).then((saved) => {
-    its12Submitting = false;
-    // Nothing reached the instructor: keep the answers; the portal shows
-    // its shared save-failure message.
-    if (saved) {
-      its12State.attempts = attemptNumber;
-      const artifactContent = {
-        responses: its12State.ticketResponses,
-        kbArticle: its12State.kbArticle,
-        afterAction: its12State.afterAction,
-        score: result.score,
-        breakdown: result.breakdown,
-        feedback: result.feedback,
-        criticalErrors: result.criticalErrors,
-        attemptNumber,
-        passedAutomatedGate: passed,
-      };
-      if (typeof persistPortfolioArtifact === 'function') {
-        persistPortfolioArtifact(its12User, {
-          moduleKey: 'its-12', labKey: ITS12_LAB_KEY,
-          kind: 'capstone_report', title: `IT Help Desk Capstone — attempt ${attemptNumber}`,
-          content: artifactContent, rubricVersion: 'it-support-capstone-v1',
-        });
-      }
-      if (passed) {
-        if (typeof markModuleLabComplete === 'function') markModuleLabComplete(its12User, 'it-support', 'its-12', ITS12_LAB_KEY);
-        if (typeof recordCapstoneSubmission === 'function') {
-          recordCapstoneSubmission(its12User, {
-            score: result.score,
-            answers: artifactContent,
-            criticalErrorCount: result.criticalErrors.length,
-            rubricVersion: 'it-support-capstone-v1',
-          });
-        }
-      }
-    }
-    its12Save();
-    its12RenderQueue('its12-feedback');
+    // Keep focus where it was, unless it was on a button this render removes.
+    const active = document.activeElement;
+    const footer = document.querySelector('.its12-shell [data-its12-check-footer]');
+    const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
+    its12RenderCheck();
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its12FocusCheckStatus();
   });
 }
 
-function wireItsModuleTwelveLab() {
+function its12FocusCheckStatus() {
+  const status = document.querySelector('.its12-shell [data-its12-check-footer] .its01-check-status');
+  if (status && typeof status.focus === 'function') status.focus({ preventScroll: true });
+}
+
+// Try again: the answers are still in page memory, so save the pass again.
+function its12RetryCheckSave() {
+  if (!its12CheckSaveFailed || !its12State || !its12Ready()) return;
+  its12SaveCheckDone();
+  its12RenderCheck();
+  its12FocusCheckStatus();
+}
+
+// Start again: a new attempt, so the choices come back in a new order.
+function its12ResetCheck() {
+  if (its12CheckSaving) return;
+  its12CheckAnswers = {};
+  its12CheckPicks = {};
+  its12CheckSaveFailed = false;
+  its12CheckAttempt += 1;
+  its12RenderCheck();
+  const first = document.querySelector('.its12-shell [data-its12-check] [data-its12-answer]');
+  if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
+}
+
+function wireItsModuleTwelve() {
   const shell = document.querySelector('.its12-shell');
   if (!shell || !its12State) return;
-
-  shell.addEventListener('change', (event) => {
-    const field = event.target.closest('[data-itsw-field]');
-    if (field) {
-      const form = field.closest('[data-itsw-ticket-form]');
-      const ticketId = form && form.dataset.itswTicketForm;
-      if (!ticketId) return;
-      const key = field.dataset.itswField;
-      its12State.ticketResponses[ticketId] = { ...(its12State.ticketResponses[ticketId] || {}), [key]: field.value };
-      its12State.validationError = '';
-      its12State.resetArmed = false;
-      its12Save();
-    }
-  });
-
-  shell.addEventListener('input', (event) => {
-    const field = event.target.closest('[data-itsw-field]');
-    if (field && field.tagName === 'TEXTAREA') {
-      const form = field.closest('[data-itsw-ticket-form]');
-      const ticketId = form && form.dataset.itswTicketForm;
-      if (ticketId) {
-        const key = field.dataset.itswField;
-        its12State.ticketResponses[ticketId] = { ...(its12State.ticketResponses[ticketId] || {}), [key]: field.value };
-        its12State.resetArmed = false;
-        its12Save();
-      }
-      return;
-    }
-    if (event.target.matches('[data-its12-kb]')) {
-      its12State.kbArticle = event.target.value;
-      its12State.resetArmed = false;
-      its12Save();
-      return;
-    }
-    if (event.target.matches('[data-its12-after-action]')) {
-      its12State.afterAction = event.target.value;
-      its12State.resetArmed = false;
-      its12Save();
-    }
-  });
-
   shell.addEventListener('click', (event) => {
-    const ticketButton = event.target.closest('[data-itsw-ticket-select]');
-    if (ticketButton) {
-      its12State.activeTicket = ticketButton.dataset.itswTicketSelect;
-      its12State.resetArmed = false;
-      its12Save();
-      its12RenderQueue();
+    const answer = event.target.closest('[data-its12-answer]');
+    if (answer) {
+      if (!answer.disabled) its12Answer(Number(answer.dataset.q), Number(answer.dataset.choice));
       return;
     }
-
-    if (event.target.closest('[data-its12-reset]')) {
-      if (!its12CanSubmit()) return;
-      its12State.resetArmed = true;
-      its12Save();
-      its12RenderQueue('its12-reset-confirm');
-      return;
-    }
-    if (event.target.closest('[data-its12-reset-cancel]')) {
-      its12State.resetArmed = false;
-      its12Save();
-      its12RenderQueue();
-      return;
-    }
-    if (event.target.closest('[data-its12-reset-confirm]')) {
-      if (!its12CanSubmit()) return;
-      its12State = LabRuntime.reset(ITS12_LAB_ID, its12User, ITS12_DEFAULT_STATE);
-      if (typeof markModuleLabComplete === 'function') markModuleLabComplete(its12User, 'it-support', 'its-12', ITS12_LAB_KEY, false);
-      its12RenderQueue('its12-lab-title');
-      return;
-    }
-
-    if (event.target.closest('[data-its12-submit]')) its12Submit();
+    if (event.target.closest('[data-its12-check-reset]')) { its12ResetCheck(); return; }
+    if (event.target.closest('[data-its12-check-retry]')) its12RetryCheckSave();
   });
 }
 
-registerModuleLab({ program: 'it-support', moduleNumber: 12, moduleKey: 'its-12', view: viewItsModuleTwelve, wire: wireItsModuleTwelveLab });
+// A Prove It message changed the attempt: show it if this page is open.
+function its12ProveChanged() {
+  if (document.querySelector('.its12-shell')) render();
+}
+
+// The portfolio artifact: the student's own answers, KB article and
+// after-action review, word for word. It never holds a score or the key's
+// reasons (the server scores the attempt; an instructor decides). Written
+// after the attempt is kept, never before.
+function its12PortfolioContent(work) {
+  const tickets = {};
+  Object.entries(work.tickets || {}).forEach(([id, ticket]) => {
+    tickets[id] = {
+      number: ticket.number, fields: ticket.fields, diagnosis: ticket.diagnosis, decision: ticket.decision, stepTexts: ticket.stepTexts,
+      keyFinding: ticket.keyFinding, resolutionNote: ticket.resolutionNote, userReply: ticket.userReply, comments: ticket.comments,
+    };
+  });
+  return { order: work.order, tickets, kb: work.kb, afterAction: work.afterAction, submittedFrom: 'capstone shift' };
+}
+function its12SaveArtifact(user, work) {
+  return persistPortfolioArtifact(user, {
+    moduleKey: 'its-12', labKey: ITS12_LAB_KEY, kind: 'capstone_report', title: 'IT Help Desk capstone shift',
+    content: its12PortfolioContent(work), rubricVersion: work.rubricVersion, scoringEngineVersion: 'instructor-review-v1',
+  });
+}
+
+function its12OnMessage(event) {
+  return itsProveReceiveMessage(event, { moduleKey: 'its-12', labKey: ITS12_LAB_KEY, onChange: its12ProveChanged, onSaved: its12SaveArtifact });
+}
+
+registerModuleLab({ program: 'it-support', moduleNumber: 12, moduleKey: 'its-12', view: viewItsModuleTwelve, wire: wireItsModuleTwelve, onMessage: its12OnMessage });

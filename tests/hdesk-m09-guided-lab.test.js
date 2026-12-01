@@ -660,8 +660,8 @@ function testOldTicketsLeaveTheQueue() {
   }
   assert.deepEqual(plain(tab.run("HD_COACHED_SETS['its-04-guided'].tickets")), [A, B, R]);
   assert.equal(tab.run("MODULE_COACHES.filter((c) => c.id === 'hd-m04').length"), 1, 'one hd-m04 coach');
-  // The capstone keeps its own copy of HD-2104 (Module 12's rewrite owns it).
-  assert.match(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2104/);
+  // The rebuilt capstone page no longer holds its own copy of HD-2104.
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'portal', 'it-support-module-12.js'), 'utf8'), /HD-2104/);
 }
 
 // A saved run of the old hd-m04 (on the shared shift) starts fresh; a run on

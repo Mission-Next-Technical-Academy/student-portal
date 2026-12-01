@@ -508,6 +508,21 @@ function testOffByDefault() {
  * the shift is in any other shift, ticket or list. No expected value is checked
  * (and none is in the data). */
 const ITS12_TICKETS = ['SR-2144', 'HD-2146', 'HD-2148', 'HD-2145', 'HD-2149', 'SEC-2143', 'HD-2147', 'HD-2252', 'HD-2253', 'HD-2254'];
+// The shift's application server has no row in the shared server list, so the
+// shift adds it: Server Manager lists it and its services and System log open.
+function testShiftAddsItsApplicationServer() {
+  const shift = sim({ url: proveUrl('its-12', 'student-m12c'), withTest: false });
+  shift.run("hdProveServer.status = 'not_submitted'");
+  assert.ok(json(shift, 'hdServerNames()').includes('NS-APP02'), 'the shift\'s server is listed');
+  assert.match(shift.view('helpdesk/server-manager'), /NS-APP02/, 'Server Manager shows it');
+  assert.equal(json(shift, "hdServers().find((s) => s.name === 'NS-APP02').status"), 'Online');
+  // Every other shift and the shared list are unchanged.
+  const other = sim({ url: proveUrl('its-09', 'student-m12c'), withTest: false });
+  assert.ok(!json(other, 'hdServerNames()').includes('NS-APP02'));
+  assert.ok(!json(other, 'hdServers().map((s) => s.name)').includes('NS-APP02'));
+  assert.ok(!json(sim({ withTest: false }), 'hdServers().map((s) => s.name)').includes('NS-APP02'));
+}
+
 function testModuleTwelveShiftOpens() {
   const data = sim({ url: proveUrl('its-12', 'student-m12c'), withTest: false });
   data.run("hdProveServer.status = 'not_submitted'");
@@ -559,7 +574,7 @@ function testNothingLeaksIntoOtherShifts() {
 
 const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testConfigurationItemField, testTimedArrivalsAreLinkedNotRanked,
   testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testQuickAssistCommandLineTakesOnlyExcel, testExcelOffWithoutOfficeState,
-  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testModuleTwelveShiftOpens, testNothingLeaksIntoOtherShifts, testOffByDefault];
+  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testShiftAddsItsApplicationServer, testModuleTwelveShiftOpens,testNothingLeaksIntoOtherShifts, testOffByDefault];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }
