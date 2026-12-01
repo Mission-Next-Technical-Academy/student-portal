@@ -306,9 +306,10 @@ function testCapstoneFixes() {
   t.run("hdMajorPropose('HD-9803'); hdMajorCallLead('HD-9803'); hdMajorOpenMonitoring('HD-9803'); hdMajorAddChildren('HD-9803', ['HD-9804'])");
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).state"), 'Proposed');
   // The parent was resolved in the earlier attempt: it opens again, or nothing could be recorded.
-  t.run("hdTicketById('HD-9803').status = 'Resolved'");
+  t.run("hdTicketById('HD-9803').status = 'Resolved'; hdTicketById('HD-9801').status = 'Resolved'");
   t.run("hdProveFreshLog('2026-11-30T11:00:00.000Z')");
   assert.equal(t.run("hdTicketById('HD-9803').status"), 'In Progress', 'a resolved parent is open again');
+  assert.equal(t.run("hdTicketById('HD-9801').status"), 'Resolved', 'a ticket the controls were never used on keeps its status');
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).state"), '');
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).calls.length"), 0);
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).monitoring"), false);

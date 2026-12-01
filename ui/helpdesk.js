@@ -13591,13 +13591,16 @@ function hdProveFreshLog(returnedAt) {
     // the monitoring screen are actions too, so the retry can record them again
     // (hdMajorPropose refuses while a state is set). The links between tickets
     // and the student's writing stay.
+    let usedMajor = false;
     if (hdCapstone() && state.major && typeof state.major === 'object') {
+      usedMajor = !!(state.major.state || (Array.isArray(state.major.calls) && state.major.calls.length) || state.major.monitoring);
       state.major.state = ''; state.major.calls = []; state.major.monitoring = false; delete state.major.proposedAt;
     }
-    // A major incident parent the student resolved is open again, or the
-    // proposal and the calls could not be recorded (hdCommsOpen); closing it
-    // again is part of the retry. Its children, links and writing stay.
-    if (hdCapstone() && hdMajorConfig(ticket) && !hdCommsOpen(ticket)) ticket.status = 'In Progress';
+    // A ticket the student used the major incident controls on, and then
+    // resolved, is open again, or the proposal and the calls could not be
+    // recorded (hdCommsOpen); closing it again is part of the retry. Its
+    // children, links and writing stay. Other tickets keep their status.
+    if (usedMajor && hdMajorConfig(ticket) && !hdCommsOpen(ticket)) ticket.status = 'In Progress';
   });
   if (hdCapstone()) prove.logTrimmed = false;
   // The PC's remote block (who is signed in, the desktop) starts as the shift
