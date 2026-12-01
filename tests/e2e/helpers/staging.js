@@ -12,10 +12,23 @@ function withSlash(url) {
   return url.endsWith('/') ? url : `${url}/`;
 }
 
-// Production must never be reachable from these tests, even by mistake.
+// Production must never be reachable from these tests, and the sign-in helper types the
+// synthetic staging logins into whatever page loads, so the host must match exactly.
+const STAGING_ORIGIN = 'https://mission-next-technical-academy.github.io';
+const STAGING_PATH = '/student-portal-staging/';
+
 function assertStaging(url) {
-  if (!/student-portal-staging/.test(url) && !/^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) {
-    throw new Error(`Refusing to run: ${url} is not the hosted staging site.`);
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch (_) {
+    throw new Error(`Refusing to run: "${url}" is not a valid URL.`);
+  }
+  const isStaging = parsed.origin === STAGING_ORIGIN && parsed.pathname.startsWith(STAGING_PATH);
+  const isLoopback = ['http:', 'https:'].includes(parsed.protocol)
+    && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+  if (!isStaging && !isLoopback) {
+    throw new Error(`Refusing to run: ${parsed.origin}${parsed.pathname} is not the hosted staging site.`);
   }
   if (/eokvngifirjgfozzbieu/.test(url)) {
     throw new Error('Refusing to run: URL names the production project.');
