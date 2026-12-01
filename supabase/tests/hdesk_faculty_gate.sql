@@ -87,8 +87,8 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 -- ------------------------------------------------------------ scope
-select pg_temp.check((select array_agg(lab_key order by lab_key) from public.course_module_labs where requires_official_score) = array['lab-its-01-prove-it', 'lab-its-02-prove-it', 'lab-its-03-prove-it', 'lab-its-04-prove-it', 'lab-its-05-prove-it', 'lab-its-06-prove-it', 'lab-its-07-prove-it', 'lab-its-08-prove-it', 'lab-its-09-prove-it', 'lab-its-10-prove-it', 'lab-its-11-prove-it'],
-  'only the Help Desk Prove Its (Module 1, Module 2 since 20261120213000, Module 3 since 20261123022947, Module 4 since 20261123190000, Module 5 since 20261124200131, Module 6 since 20261125052435, Module 7 since 20261126021451, Module 8 since 20261126162912, Module 9 since 20261127060125, Module 10 since 20261127220000, Module 11 since 20261129120000) require an official score');
+select pg_temp.check((select array_agg(lab_key order by lab_key) from public.course_module_labs where requires_official_score) = array['lab-its-01-prove-it', 'lab-its-02-prove-it', 'lab-its-03-prove-it', 'lab-its-04-prove-it', 'lab-its-05-prove-it', 'lab-its-06-prove-it', 'lab-its-07-prove-it', 'lab-its-08-prove-it', 'lab-its-09-prove-it', 'lab-its-10-prove-it', 'lab-its-11-prove-it', 'lab-its-12-capstone'],
+  'only the Help Desk Prove Its (Module 1, Module 2 since 20261120213000, Module 3 since 20261123022947, Module 4 since 20261123190000, Module 5 since 20261124200131, Module 6 since 20261125052435, Module 7 since 20261126021451, Module 8 since 20261126162912, Module 9 since 20261127060125, Module 10 since 20261127220000, Module 11 since 20261129120000, the Module 12 capstone since 20261130190000) require an official score');
 select pg_temp.check(public.lab_pass_mark() = 70, 'the pass mark is 70');
 
 -- ------------------------------------------------------------ a waiting attempt
@@ -242,6 +242,11 @@ alter table public.module_progress disable trigger module_progress_guard_complet
 insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, started_at, completed_at, reviewed_at, reviewed_by)
   select 'f0000000-0000-0000-0000-000000000003', r.track_code, r.lab_key, 'complete', 85, '{}'::jsonb, now(), now(), now(), 'f0000000-0000-0000-0000-000000000004'
   from public.course_module_labs r where r.track_code = 'HDESK' and r.gates_completion and r.module_key <> 'its-01';
+-- Since 20261130190000 the capstone takes an official grade too, so no lab that
+-- gates completion is left unflagged. The sample unflagged lab is Module 11's
+-- guided lab (Practice It since 20261129120000).
+insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, started_at, completed_at, reviewed_at, reviewed_by)
+  values ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'lab-its-09-security-incidents', 'complete', 85, '{}'::jsonb, now(), now(), now(), 'f0000000-0000-0000-0000-000000000004');
 -- Modules 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11 gate on an official-grade Prove It (since
 -- 20261120213000, 20261123022947, 20261123190000, 20261124200131,
 -- 20261125052435, 20261126021451, 20261126162912, 20261127060125,
@@ -257,7 +262,8 @@ insert into public.module_progress (user_id, track_code, module_key, state, perc
          ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-06', 'complete', 100, now(), now()),
          ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-04', 'complete', 100, now(), now()),
          ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-08', 'complete', 100, now(), now()),
-         ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-09', 'complete', 100, now(), now())
+         ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-09', 'complete', 100, now(), now()),
+         ('f0000000-0000-0000-0000-000000000003', 'HDESK', 'its-12', 'complete', 100, now(), now())
   on conflict (user_id, module_key) do update set state = 'complete', percent = 100, completed_at = now();
 alter table public.module_progress enable trigger module_progress_guard_completion;
 select pg_temp.check((select count(*) = 11 from public.module_progress where user_id = 'f0000000-0000-0000-0000-000000000003' and state = 'complete'), 'eleven modules complete for the records check');
@@ -296,15 +302,16 @@ select pg_temp.check((select m->>'state' = 'complete' and m->>'completed_at' is 
 -- lab-its-03-blank-desktop since 20261124200131, and Module 6's
 -- lab-its-07-app-cert since 20261125052435, and Module 10's
 -- lab-its-08-unfamiliar-problems since 20261127220000, and Module 11's
--- lab-its-09-security-incidents since 20261129120000, so the sample is
--- Module 12's lab-its-12-capstone.
+-- lab-its-09-security-incidents since 20261129120000, and Module 12's
+-- lab-its-12-capstone is an official-grade Prove It since 20261130190000, so
+-- the sample is Module 11's guided lab, which has no official score.
 select pg_temp.check((select not (lab ? 'status')
     from public.completion_reporting_snapshots s, jsonb_array_elements(s.lab_attempts_snapshot) lab
-    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-12-capstone'),
+    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-09-security-incidents'),
   'an unflagged lab has no new field');
 select pg_temp.check((select lab->>'last_completed_at' is not null
     from public.completion_reporting_snapshots s, jsonb_array_elements(s.lab_attempts_snapshot) lab
-    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-12-capstone'),
+    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-09-security-incidents'),
   'and keeps its date');
 select pg_temp.check((select passed and official_score = 82 and decided_at is not null from public.lab_standing_decision('f0000000-0000-0000-0000-000000000003', 'HDESK', 'lab-its-01-prove-it')),
   'an approval at or above the pass mark stands');
@@ -318,7 +325,7 @@ select pg_temp.expect_error($$select * from public.lab_standing_decision('f00000
 reset role;
 select pg_temp.check((select (lab->>'best_score')::numeric = 85 and (lab->>'ever_passed')::boolean
     from public.completion_reporting_snapshots s, jsonb_array_elements(s.lab_attempts_snapshot) lab
-    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-12-capstone'),
+    where s.user_id = 'f0000000-0000-0000-0000-000000000003' and lab->>'lab_key' = 'lab-its-09-security-incidents'),
   'an unflagged lab reports its score as before');
 
 -- ------------------------------------------------------------ every unflagged lab, every track
@@ -373,8 +380,8 @@ left join public.module_progress mp on mp.user_id = s.user_id and mp.track_code 
 where not r.requires_official_score
 group by s.user_id, r.track_code, r.module_key, mp.detail, mp.admin_override;
 
-select pg_temp.check((select count(distinct track_code) from old_view join matrix_students using (user_id, track_code)) = (select count(distinct track_code) from public.course_module_labs),
-  'the comparison covers every track that has labs');
+select pg_temp.check((select count(distinct track_code) from old_view join matrix_students using (user_id, track_code)) = (select count(distinct track_code) from public.course_module_labs where gates_completion and not requires_official_score),
+  'the comparison covers every track that has an unflagged lab that gates completion (Help Desk has none since 20261130190000)');
 select pg_temp.check((select count(*) filter (where complete) > 0 and count(*) filter (where not complete) > 0 from old_view join matrix_students using (user_id, track_code)),
   'and both complete and incomplete modules');
 select pg_temp.check(not exists (
