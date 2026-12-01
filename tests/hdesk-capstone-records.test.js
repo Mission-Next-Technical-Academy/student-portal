@@ -85,16 +85,22 @@ async function testRosterMarksProvisional() {
     { track_code: 'HDESK', status: 'active', user_id: 'u-d', student_id: 'S-D' },
     // Resubmitted after a return: the review is on the older artifact only.
     { track_code: 'HDESK', status: 'completed', user_id: 'u-e', student_id: 'S-E', program_requirements_complete: true },
+    { track_code: 'HDESK', status: 'completed', user_id: 'u-g', student_id: 'S-G', program_requirements_complete: true },
+    { track_code: 'HDESK', status: 'completed', user_id: 'u-h', student_id: 'S-H', program_requirements_complete: true },
   ];
   ctx.supabaseCalls.length = 0;
   ctx.supabaseResponder = (call) => {
     if (call.table === 'portfolio_artifacts') return { data: [{ id: 'art-a', user_id: 'u-a', submitted_at: '2026-11-30T10:00:00Z' }, { id: 'art-b', user_id: 'u-b', submitted_at: '2026-11-30T10:00:00Z' }, { id: 'art-e1', user_id: 'u-e', submitted_at: '2026-11-29T10:00:00Z' }, { id: 'art-e2', user_id: 'u-e', submitted_at: '2026-11-30T10:00:00Z' }], error: null };
     if (call.table === 'capstone_reviews') return { data: [{ artifact_id: 'art-b', user_id: 'u-b', review_status: 'approved' }, { artifact_id: 'art-e1', user_id: 'u-e', review_status: 'approved' }], error: null };
+    // u-g was completed by an override: no pass row. u-h's pass was withdrawn.
+    if (call.table === 'capstone_submissions') return { data: ['u-a', 'u-b', 'u-e'].map((id) => ({ user_id: id, answers: { breakdown: {} } })).concat([{ user_id: 'u-h', answers: { withdrawn: true } }]), error: null };
     return { data: null, error: null };
   };
   const roster = rows();
   await run('mergeProvisionalCompletion')(roster);
-  const [a, b, c, d, e] = roster;
+  const [a, b, c, d, e, g, h] = roster;
+  assert.equal(g.status, 'completed', 'no standing pass (an override): the view says completed, as before');
+  assert.equal(h.status, 'completed', 'a withdrawn pass is not a standing pass');
   assert.equal(e.status, 'provisional_completion', 'an older artifact\'s review does not make a resubmission final');
   assert.equal(a.status, 'provisional_completion');
   assert.equal(a.completionDate, null, 'no final completion date');
@@ -106,7 +112,7 @@ async function testRosterMarksProvisional() {
   // The completion report counts them apart and gives no completion date.
   const cohort = plain(run('buildCohortReportData')(roster.map((row) => ({ ...row, percent_complete: 100 })), {}));
   assert.equal(cohort.summary.provisionalCompletion, 2);
-  assert.equal(cohort.summary.completed, 2, 'a final completion is counted apart (the approved and the SOC student)');
+  assert.equal(cohort.summary.completed, 4, 'final completions are counted apart (the approved, the SOC student, the override and the withdrawn pass)');
   const first = cohort.students.find((student) => student.studentId === 'S-A');
   assert.equal(first.progressState, 'Provisional Completion');
   assert.equal(first.completionDate, null);
@@ -127,6 +133,7 @@ async function testChangesRequestedIsNotFinal() {
   ctx.supabaseResponder = (call) => {
     if (call.table === 'portfolio_artifacts') return { data: [{ id: 'art-f', user_id: 'u-f', submitted_at: '2026-11-30T10:00:00Z' }], error: null };
     if (call.table === 'capstone_reviews') return { data: [{ artifact_id: 'art-f', user_id: 'u-f', review_status: 'changes_requested' }], error: null };
+    if (call.table === 'capstone_submissions') return { data: [{ user_id: 'u-f', answers: {} }], error: null };
     return { data: null, error: null };
   };
   const roster = [{ track_code: 'HDESK', status: 'completed', user_id: 'u-f', student_id: 'S-F', program_requirements_complete: true, completionDate: '2026-11-30' }];

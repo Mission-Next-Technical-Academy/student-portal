@@ -4191,23 +4191,28 @@ async function mergeProvisionalCompletion(rows) {
   if (!info || !info.labKey || !labTakesOfficialGrade(info.labKey)) return;
   const ids = candidates.map((row) => row.user_id);
   // In chunks, so a long roster never makes the request address too long.
-  const artifactRows = []; const reviewRows = [];
+  const artifactRows = []; const reviewRows = []; const passRows = [];
   let readFailed = false;
   for (let start = 0; start < ids.length && !readFailed; start += 100) {
     const chunk = ids.slice(start, start + 100);
-    const [artifacts, reviews] = await Promise.all([
+    const [artifacts, reviews, passes] = await Promise.all([
       mntSupabase.from('portfolio_artifacts').select('id, user_id, submitted_at').eq('track_code', 'HDESK').eq('lab_key', info.labKey).in('user_id', chunk),
       mntSupabase.from('capstone_reviews').select('artifact_id, user_id, review_status').eq('track_code', 'HDESK').in('user_id', chunk),
+      mntSupabase.from('capstone_submissions').select('user_id, answers').eq('track_code', 'HDESK').eq('stage', 12).in('user_id', chunk),
     ]);
-    if (artifacts.error || reviews.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error); readFailed = true; break; }
-    artifactRows.push(...(artifacts.data || [])); reviewRows.push(...(reviews.data || []));
+    if (artifacts.error || reviews.error || passes.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error || passes.error); readFailed = true; break; }
+    artifactRows.push(...(artifacts.data || [])); reviewRows.push(...(reviews.data || [])); passRows.push(...(passes.data || []));
   }
+  // Only a standing approved pass is provisional. A module completed some other
+  // way (an admin override) has no pass and reads as the view says.
+  const passed = new Set(passRows.filter((p) => !(p.answers && p.answers.withdrawn === true)).map((p) => p.user_id));
   // The review that counts is the one on the student's newest capstone artifact.
   const newest = new Map();
   artifactRows.forEach((a) => { const seen = newest.get(a.user_id); if (!seen || String(a.submitted_at || '') > String(seen.submitted_at || '')) newest.set(a.user_id, a); });
   const outcome = new Map(reviewRows.filter((r) => newest.has(r.user_id) && newest.get(r.user_id).id === r.artifact_id).map((r) => [r.user_id, r.review_status]));
   candidates.forEach((row) => {
     const status = readFailed ? null : outcome.get(row.user_id);
+    if (!readFailed && !passed.has(row.user_id)) return;
     if (status === 'approved') return; // final
     // Not final: no completion date and no diploma.
     row.completionDate = null;
