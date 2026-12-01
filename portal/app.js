@@ -3780,6 +3780,11 @@ function capstoneAwaitsEvaluatorReview(capstoneRecord) {
   return !!capstoneRecord && capstoneRecord.status === 'passed' && labTakesOfficialGrade(capstoneRecord.labKey)
     && !(capstoneRecord.review && ['approved', 'changes_requested'].includes(capstoneRecord.review.status));
 }
+// A Help Desk capstone with a standing pass whose evaluator review asked for changes.
+function capstoneChangesRequested(capstoneRecord) {
+  return !!capstoneRecord && capstoneRecord.status === 'passed' && labTakesOfficialGrade(capstoneRecord.labKey)
+    && !!(capstoneRecord.review && capstoneRecord.review.status === 'changes_requested');
+}
 function assessProgressGradesCompletion(program,moduleScores, capstoneRecord, hourRecord) {
   const totalModules = moduleScores.length;
   const completedCount = moduleScores.filter((m) => m.completed).length;
@@ -3911,10 +3916,13 @@ async function buildTranscriptData(studentId, identity) {
       credential: (program.compliance && program.compliance.credential) || null,
       curriculumRevision: (program.compliance && program.compliance.revision) || null,
     } : null,
-    // While completion is provisional there is no final completion date.
+    // While completion is provisional, or the evaluator asked for changes, there
+    // is no final completion date (the roster reads the same way).
     enrollment: grades.programCompletionAssessment.status === 'provisional_completion'
       ? { ...enrollmentStatus, status: 'provisional_completion', statusLabel: PROVISIONAL_COMPLETION_LABEL, completionDate: null }
-      : enrollmentStatus,
+      : (capstoneChangesRequested(capstoneRecord)
+        ? { ...enrollmentStatus, status: 'active', statusLabel: academicStatusLabel('active'), completionDate: null }
+        : enrollmentStatus),
     requiredProgramHours: program && program.compliance ? {
       total: program.compliance.totalHours || null,
       technical: program.compliance.technicalHours || null,
@@ -11487,7 +11495,9 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
            </div>`).join('')}
        </div>`);
   // The capstone's own newest artifact (not another lab's).
-  const capstoneArtifact = artifactRows.find((a) => studentCapstoneInfo && a.lab_key === studentCapstoneInfo.labKey) || artifactRows[0] || null;
+  // A Help Desk capstone never falls back to another lab's artifact (SOC keeps its fallback).
+  const capstoneOwnArtifact = artifactRows.find((a) => studentCapstoneInfo && a.lab_key === studentCapstoneInfo.labKey) || null;
+  const capstoneArtifact = capstoneOwnArtifact || (studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) ? null : artifactRows[0] || null);
   const capstoneReview = capstoneArtifact ? reviewRows.find((review) => review.artifact_id === capstoneArtifact.id) : null;
   // Help Desk: a standing approved pass with no evaluator review recorded is
   // Provisional Completion until the admin records this review.

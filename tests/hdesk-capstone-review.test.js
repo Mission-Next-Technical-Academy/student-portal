@@ -218,7 +218,8 @@ async function testSubmitSavesAttemptThenArtifact() {
   const user = hdUser();
   ctx.currentUser = async () => user;
   ctx.supabaseCalls.length = 0;
-  ctx.supabaseResponder = () => ({ data: null, error: null });
+  // The artifact insert answers with its id, as the account does.
+  ctx.supabaseResponder = (call) => (call.table === 'portfolio_artifacts' && call.op === 'insert' ? { data: { id: 'art-new' }, error: null } : { data: null, error: null });
   const replies = [];
   const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
   const student = LabRuntime.anonymousStudentId(user);
@@ -247,6 +248,25 @@ async function testSubmitSavesAttemptThenArtifact() {
   const order = ctx.supabaseCalls.map((c) => `${c.table}:${c.op}`);
   assert.ok(order.indexOf('lab_attempts:insert') < order.indexOf('portfolio_artifacts:insert'), 'the attempt comes first');
   assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'capstone_submissions').length, 0, 'the browser never writes the capstone record');
+  assert.equal(run("itsArtifactChecked.has('user-hdesk:lab-its-12-capstone')"), true, 'a written artifact keeps the marker, so no second one is written');
+}
+
+// An artifact write that fails clears the marker, so a later status check can repair it.
+async function testFailedArtifactWriteCanBeRepaired() {
+  const user = { ...hdUser(), userId: 'user-hdesk-two' };
+  ctx.currentUser = async () => user;
+  ctx.supabaseCalls.length = 0;
+  ctx.supabaseResponder = (call) => (call.table === 'portfolio_artifacts' ? { data: null, error: { message: 'lost' } } : { data: null, error: null });
+  const replies = [];
+  const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
+  const student = LabRuntime.anonymousStudentId(user);
+  const quiet = console.error; console.error = () => {};
+  await run(`MODULE_LABS['it-support/12'].onMessage`)({ origin: new URL(run('SIM_ORIGIN')).origin, source, data: { type: 'mnt-prove-submit', id: 'its-12', nonce: 'capstone-nonce-02', student, work: capstonePackage() } });
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  console.error = quiet;
+  assert.equal(replies[replies.length - 1].saved, true, 'the submit itself was kept');
+  assert.equal(run("itsArtifactChecked.has('user-hdesk-two:lab-its-12-capstone')"), false, 'a failed artifact write clears the marker');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
 }
 
 // The instructor's card for a scored capstone (synthetic recommendation, made-up
@@ -344,6 +364,7 @@ function testSheetWithoutOldTicketsStillOpens() {
     testCapstoneReviewPanelShowsRemoteRecordsAndTrimmedLine,
     testCapstoneReviewPanelShowsEverything,
     testSubmitSavesAttemptThenArtifact,
+    testFailedArtifactWriteCanBeRepaired,
     testRecommendationCardShowsSubtotals,
     testMessageHandler,
     testStatusLines,

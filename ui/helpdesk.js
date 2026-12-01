@@ -13592,6 +13592,10 @@ function hdProveFreshLog(returnedAt) {
     if (hdCapstone() && state.major && typeof state.major === 'object') {
       state.major.state = ''; state.major.calls = []; state.major.monitoring = false; delete state.major.proposedAt;
     }
+    // A major incident parent the student resolved is open again, or the
+    // proposal and the calls could not be recorded (hdCommsOpen); closing it
+    // again is part of the retry. Its children, links and writing stay.
+    if (hdCapstone() && hdMajorConfig(ticket) && !hdCommsOpen(ticket)) ticket.status = 'In Progress';
   });
   if (hdCapstone()) prove.logTrimmed = false;
   // The PC's remote block (who is signed in, the desktop) starts as the shift

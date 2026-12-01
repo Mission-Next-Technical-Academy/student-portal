@@ -75,6 +75,12 @@ function testProvisionalCompletion() {
   const socArtifact = [{ id: 'art-1', lab_key: socLab }];
   assert.equal(assess(SOC, record(SOC, [], [socPass], socArtifact, [])).status, 'incomplete');
   assert.equal(run('academicStatusLabel')('provisional_completion'), 'Provisional Completion');
+  // A review that asked for changes: not final, not provisional, no completion date on the transcript.
+  const changes = record(HD, [], [passRow], artifact, review('changes_requested'));
+  assert.equal(run('capstoneChangesRequested')(changes), true);
+  assert.equal(run('capstoneChangesRequested')(record(HD, [], [passRow], artifact, review('approved'))), false);
+  assert.equal(run('capstoneChangesRequested')(record(HD, [], [passRow], artifact, [])), false);
+  assert.equal(run('capstoneChangesRequested')(record(SOC, [], [{ ...passRow, answers: {} }], [{ id: 'art-1', lab_key: run(`resolveCapstoneModule(PROGRAMS.find((p) => p.slug === 'soc-analyst')).labKey`) }], review('changes_requested'))), false, 'SOC is unchanged');
 }
 
 async function testRosterMarksProvisional() {

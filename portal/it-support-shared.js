@@ -1386,8 +1386,11 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
     // (the capstone's portfolio artifact). It can't undo or delay the submit.
     if (onSaved) {
       // This submit writes its own artifact; a status check right now must not write a second.
-      itsArtifactChecked.add(`${user.userId}:${labKey}`);
-      Promise.resolve().then(() => onSaved(user, work)).catch((err) => console.error('Prove It: the after-save step failed', labKey, err));
+      // The marker stays while the write runs and after it works; a failed write clears it, so a later status check repairs it.
+      const marker = `${user.userId}:${labKey}`;
+      itsArtifactChecked.add(marker);
+      Promise.resolve().then(() => onSaved(user, work)).then((kept) => { if (!kept) itsArtifactChecked.delete(marker); })
+        .catch((err) => { itsArtifactChecked.delete(marker); console.error('Prove It: the after-save step failed', labKey, err); });
     }
     answer({ saved: true, status: 'waiting' });
     if (onChange) onChange();
