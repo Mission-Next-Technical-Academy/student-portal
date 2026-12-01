@@ -116,36 +116,68 @@ async function testRosterMarksProvisional() {
   const quiet = console.error; console.error = () => {};
   await run('mergeProvisionalCompletion')(failed);
   console.error = quiet;
-  assert.equal(failed[0].status, 'completed');
+  assert.equal(failed[0].status, 'provisional_completion', 'a failed read fails closed: never final');
+  assert.equal(failed[0].completionDate, null);
+  assert.equal(failed[0].program_requirements_complete, false);
+  assert.equal(failed[2].status, 'completed', 'SOC is still untouched');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+}
+
+async function testChangesRequestedIsNotFinal() {
+  ctx.supabaseResponder = (call) => {
+    if (call.table === 'portfolio_artifacts') return { data: [{ id: 'art-f', user_id: 'u-f', submitted_at: '2026-11-30T10:00:00Z' }], error: null };
+    if (call.table === 'capstone_reviews') return { data: [{ artifact_id: 'art-f', user_id: 'u-f', review_status: 'changes_requested' }], error: null };
+    return { data: null, error: null };
+  };
+  const roster = [{ track_code: 'HDESK', status: 'completed', user_id: 'u-f', student_id: 'S-F', program_requirements_complete: true, completionDate: '2026-11-30' }];
+  await run('mergeProvisionalCompletion')(roster);
+  assert.equal(roster[0].status, 'active', 'a review that asked for changes is not final and not provisional');
+  assert.equal(roster[0].completionDate, null);
+  assert.equal(roster[0].program_requirements_complete, false, 'no diploma');
   ctx.supabaseResponder = () => ({ data: null, error: null });
 }
 
 async function testMissingArtifactIsWrittenOnce() {
-  const user = { userId: 'u-1', trackCode: 'HDESK' };
   const work = { shape: 'capstone', tickets: {}, kb: {}, afterAction: {}, order: [] };
-  const respond = (attempts, artifacts) => (call) => {
-    if (call.table === 'lab_attempts') return call.columns === 'id' ? { data: null, count: attempts, error: null } : { data: [{ result: work }], error: null };
-    if (call.table === 'portfolio_artifacts') return { data: null, count: artifacts, error: null };
+  // attempt: when it was completed; artifact: when the newest artifact was saved (null: none).
+  const respond = (attemptAt, artifactAt) => (call) => {
+    if (call.table === 'lab_attempts') return { data: attemptAt ? [{ completed_at: attemptAt, result: work }] : [], error: null };
+    if (call.table === 'portfolio_artifacts') return { data: artifactAt ? [{ submitted_at: artifactAt }] : [], error: null };
     return { data: null, error: null };
   };
   const ensure = run('itsProveEnsureArtifact');
   let written = 0;
   const onSaved = async () => { written += 1; return { id: 'new' }; };
-  ctx.supabaseResponder = respond(1, 0);
-  await ensure(user, 'its-12', LAB, onSaved);
-  assert.equal(written, 1, 'a kept attempt with no artifact gets one');
-  await ensure(user, 'its-12', LAB, onSaved);
+  const T = '2026-11-30T12:00:00Z';
+  // Waiting for review: no artifact at all, or none newer than the attempt.
+  ctx.supabaseResponder = respond(T, null);
+  await ensure({ userId: 'u-1', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'waiting');
+  assert.equal(written, 1, 'a waiting attempt with no artifact gets one');
+  await ensure({ userId: 'u-1', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'waiting');
   assert.equal(written, 1, 'and only once per page load');
-  // Every attempt already has its artifact.
+  ctx.supabaseResponder = respond(T, '2026-11-29T12:00:00Z');
+  await ensure({ userId: 'u-2', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'waiting');
+  assert.equal(written, 2, 'a resubmission whose artifact was lost gets one');
+  // Its artifact is there (a few seconds after the attempt, or just before it: clock slack).
   written = 0;
-  ctx.supabaseResponder = respond(2, 2);
-  await ensure({ userId: 'u-3', trackCode: 'HDESK' }, 'its-12', LAB, onSaved);
-  assert.equal(written, 0, 'nothing to write when the counts match');
+  ctx.supabaseResponder = respond(T, '2026-11-30T12:00:05Z');
+  await ensure({ userId: 'u-3', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'waiting');
+  ctx.supabaseResponder = respond(T, '2026-11-30T11:59:30Z');
+  await ensure({ userId: 'u-3b', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'waiting');
+  assert.equal(written, 0, 'nothing to write when the artifact is there');
+  // An approved attempt: never add an artifact newer than one that may carry the review.
+  ctx.supabaseResponder = respond(T, '2026-11-29T12:00:00Z');
+  await ensure({ userId: 'u-5', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'passed');
+  assert.equal(written, 0, 'a decided attempt with an older artifact is left alone');
+  ctx.supabaseResponder = respond(T, null);
+  await ensure({ userId: 'u-6', trackCode: 'HDESK' }, 'its-12', LAB, onSaved, 'passed');
+  assert.equal(written, 1, 'a decided attempt with no artifact at all gets one, so the admin can review it');
   // A failed write is tried again on the next check.
-  ctx.supabaseResponder = respond(1, 0);
+  written = 0;
+  ctx.supabaseResponder = respond(T, null);
   const failing = async () => { written += 1; return null; };
-  await ensure({ userId: 'u-4', trackCode: 'HDESK' }, 'its-12', LAB, failing);
-  await ensure({ userId: 'u-4', trackCode: 'HDESK' }, 'its-12', LAB, failing);
+  await ensure({ userId: 'u-4', trackCode: 'HDESK' }, 'its-12', LAB, failing, 'waiting');
+  await ensure({ userId: 'u-4', trackCode: 'HDESK' }, 'its-12', LAB, failing, 'waiting');
   assert.equal(written, 2, 'a failed write is retried');
   ctx.supabaseResponder = () => ({ data: null, error: null });
 }
@@ -166,7 +198,7 @@ function testLiveMessageWaitsForTheGate() {
 }
 
 (async () => {
-  const tests = [testReturnedScoreIsNotShown, testWithdrawnRowIsLabelled, testProvisionalCompletion, testRosterMarksProvisional, testMissingArtifactIsWrittenOnce, testLiveMessageWaitsForTheGate];
+  const tests = [testReturnedScoreIsNotShown, testWithdrawnRowIsLabelled, testProvisionalCompletion, testRosterMarksProvisional, testChangesRequestedIsNotFinal, testMissingArtifactIsWrittenOnce, testLiveMessageWaitsForTheGate];
   let failed = 0;
   for (const test of tests) {
     try { await test(); console.log(`ok   ${test.name}`); } catch (err) { failed += 1; console.log(`FAIL ${test.name}\n     ${String(err && err.stack).split('\n').slice(0, 5).join('\n     ')}`); }

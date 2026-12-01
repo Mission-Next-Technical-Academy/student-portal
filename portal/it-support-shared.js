@@ -1300,23 +1300,32 @@ async function itsProveLastWork(user, labKey) {
   return itsProvePrefillWork(data && data[0]);
 }
 
-// Each kept submission has one portfolio artifact, written after it. When there
-// are fewer artifacts than kept submissions, the newest submission's artifact is
-// written now. Never throws, and never delays the status answer for long.
+// Each kept submission has one portfolio artifact, written after it. When the
+// newest submission has none, its artifact is written now. A submission waiting
+// for review has none when no artifact is newer than it (a minute of slack for
+// the two clocks). A submission already decided gets one only when the student
+// has no artifact at all: an artifact with a review on it is never followed by
+// a newer one that has none. Never throws, and runs after the status answer.
 const itsArtifactChecked = new Set();
-async function itsProveEnsureArtifact(user, moduleKey, labKey, onSaved) {
+async function itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status) {
   const key = `${user.userId}:${labKey}`;
   if (itsArtifactChecked.has(key)) return;
   itsArtifactChecked.add(key);
   try {
-    const count = (table) => mntSupabase.from(table).select('id', { count: 'exact', head: true }).eq('user_id', user.userId).eq('track_code', user.trackCode).eq('lab_key', labKey);
-    const [attempts, artifacts] = await Promise.all([count('lab_attempts').not('completed_at', 'is', null), count('portfolio_artifacts')]);
+    const own = (table, columns) => mntSupabase.from(table).select(columns).eq('user_id', user.userId).eq('track_code', user.trackCode).eq('lab_key', labKey);
+    const [attempts, artifacts] = await Promise.all([
+      own('lab_attempts', 'completed_at, result').not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(1),
+      own('portfolio_artifacts', 'submitted_at').order('submitted_at', { ascending: false }).limit(1),
+    ]);
     if (attempts.error || artifacts.error) { itsArtifactChecked.delete(key); return; }
-    if ((attempts.count || 0) <= (artifacts.count || 0)) return;
-    const { data, error } = await mntSupabase.from('lab_attempts').select('result').eq('user_id', user.userId).eq('track_code', user.trackCode)
-      .eq('lab_key', labKey).not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(1);
-    if (error || !data || !data[0] || !data[0].result || data[0].result.shape !== 'capstone') { itsArtifactChecked.delete(key); return; }
-    if (!(await onSaved(user, data[0].result))) itsArtifactChecked.delete(key);
+    const attempt = attempts.data && attempts.data[0];
+    const newest = artifacts.data && artifacts.data[0];
+    if (!attempt || !attempt.result || attempt.result.shape !== 'capstone') return;
+    const missing = status === 'waiting'
+      ? !newest || (Date.parse(newest.submitted_at) || 0) < (Date.parse(attempt.completed_at) || 0) - 60000
+      : !newest;
+    if (!missing) return;
+    if (!(await onSaved(user, attempt.result))) itsArtifactChecked.delete(key);
   } catch (err) {
     itsArtifactChecked.delete(key);
     console.error('Prove It: could not check the portfolio artifact', labKey, err);
@@ -1350,7 +1359,7 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
       // A kept attempt whose artifact was never written (the save worked but the
       // answer was lost) gets it now, so the admin's review has its artifact.
       // It runs after the answer, so a slow check never holds the status back.
-      if (onSaved && (status === 'waiting' || status === 'passed')) Promise.resolve().then(() => itsProveEnsureArtifact(user, moduleKey, labKey, onSaved));
+      if (onSaved && (status === 'waiting' || status === 'passed')) Promise.resolve().then(() => itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status));
       const lastWork = status === 'returned' ? await itsProveLastWork(user, labKey) : null;
       answer(lastWork ? { status, ...returned, lastWork } : { status, ...returned });
       return;

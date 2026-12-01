@@ -4180,8 +4180,9 @@ async function mergeTestAccountFlags(rows) {
 /* Help Desk only. A student whose view row reads "completed" but whose capstone
  * has no evaluator review recorded yet is "Provisional Completion": no final
  * completion date, no diploma, and the completion report counts them apart.
- * Admin only (capstone_reviews is staff-readable by admins); a failed read
- * leaves the rows as the view has them. */
+ * Admin only (capstone_reviews is staff-readable by admins). A review that
+ * asked for changes is not final either: that student reads "active". A failed
+ * read fails closed: every candidate stays provisional, never final. */
 async function mergeProvisionalCompletion(rows) {
   const candidates = (rows || []).filter((row) => row.track_code === 'HDESK' && row.status === 'completed' && row.user_id);
   if (!candidates.length) return;
@@ -4191,26 +4192,30 @@ async function mergeProvisionalCompletion(rows) {
   const ids = candidates.map((row) => row.user_id);
   // In chunks, so a long roster never makes the request address too long.
   const artifactRows = []; const reviewRows = [];
-  for (let start = 0; start < ids.length; start += 100) {
+  let readFailed = false;
+  for (let start = 0; start < ids.length && !readFailed; start += 100) {
     const chunk = ids.slice(start, start + 100);
     const [artifacts, reviews] = await Promise.all([
       mntSupabase.from('portfolio_artifacts').select('id, user_id, submitted_at').eq('track_code', 'HDESK').eq('lab_key', info.labKey).in('user_id', chunk),
       mntSupabase.from('capstone_reviews').select('artifact_id, user_id, review_status').eq('track_code', 'HDESK').in('user_id', chunk),
     ]);
-    if (artifacts.error || reviews.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error); return; }
+    if (artifacts.error || reviews.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error); readFailed = true; break; }
     artifactRows.push(...(artifacts.data || [])); reviewRows.push(...(reviews.data || []));
   }
   // The review that counts is the one on the student's newest capstone artifact.
   const newest = new Map();
   artifactRows.forEach((a) => { const seen = newest.get(a.user_id); if (!seen || String(a.submitted_at || '') > String(seen.submitted_at || '')) newest.set(a.user_id, a); });
-  const reviewed = new Set(reviewRows.filter((r) => newest.has(r.user_id) && newest.get(r.user_id).id === r.artifact_id && ['approved', 'changes_requested'].includes(r.review_status)).map((r) => r.user_id));
+  const outcome = new Map(reviewRows.filter((r) => newest.has(r.user_id) && newest.get(r.user_id).id === r.artifact_id).map((r) => [r.user_id, r.review_status]));
   candidates.forEach((row) => {
-    if (reviewed.has(row.user_id)) return;
-    row.status = 'provisional_completion';
-    row.provisionalCompletion = true;
+    const status = readFailed ? null : outcome.get(row.user_id);
+    if (status === 'approved') return; // final
+    // Not final: no completion date and no diploma.
     row.completionDate = null;
     row.completion_date = null;
     row.program_requirements_complete = false;
+    if (status === 'changes_requested') { row.status = 'active'; row.capstoneChangesRequested = true; return; }
+    row.status = 'provisional_completion';
+    row.provisionalCompletion = true;
   });
 }
 
