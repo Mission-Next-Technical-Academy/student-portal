@@ -1,0 +1,100 @@
+// Signs in to hosted staging as a synthetic Student or Instructor and saves the
+// browser storage state, so tests can start already signed in:
+//   const { test, expect } = require('./helpers/fixtures');   // gives studentPage / instructorPage
+//
+// The portal keeps its Supabase session in sessionStorage only (no cookies, no auth key
+// in localStorage), and sessionStorage is per tab. Playwright's own storageState cannot
+// carry it, so the state file also holds a "sessionStorage" map that fixtures.js puts
+// back into every new page.
+//
+// Run once (or when a state expires):
+//   node tests/e2e/helpers/auth.js            # both roles
+//   node tests/e2e/helpers/auth.js student    # one role
+//
+// State files hold live session tokens. They live in .claude/work/ (git-ignored).
+// We do NOT click Sign Out after saving: that would end the session the file holds.
+// If a later sign-in says "Maximum active sessions", sign that account out by hand.
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('@playwright/test');
+const { STAGING_URL, WORK_DIR, loadLogins } = require('./staging');
+
+const ROLES = {
+  student: { prefix: 'STAGING_STUDENT', file: path.join(WORK_DIR, 'student.json') },
+  instructor: { prefix: 'STAGING_INSTRUCTOR', file: path.join(WORK_DIR, 'instructor.json') }
+};
+const STATE_FILES = { student: ROLES.student.file, instructor: ROLES.instructor.file };
+
+async function saveAuthState(role) {
+  const cfg = ROLES[role];
+  if (!cfg) throw new Error(`Unknown role "${role}". Use student or instructor.`);
+  const logins = loadLogins();
+  const username = logins[`${cfg.prefix}_EMAIL`];
+  const password = logins[`${cfg.prefix}_PASSWORD`];
+  if (!username || !password) {
+    throw new Error(`${cfg.prefix}_EMAIL / ${cfg.prefix}_PASSWORD missing from the staging logins file.`);
+  }
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ baseURL: STAGING_URL });
+    const page = await context.newPage();
+    await page.goto('./');
+    await page.locator('#email').fill(username);
+    await page.locator('#password').fill(password);
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+
+    // Signed in = the form is gone. A failed sign-in shows #login-error instead.
+    // One try only: never retry a rejected login (it can lock the account).
+    const outcome = await Promise.race([
+      page.locator('#login-form').waitFor({ state: 'detached', timeout: 20000 }).then(() => 'ok'),
+      page.locator('#login-error:not(.hidden)').waitFor({ timeout: 20000 }).then(() => 'rejected')
+    ]).catch(() => 'timeout');
+    if (outcome !== 'ok') {
+      const msg = outcome === 'rejected'
+        ? (await page.locator('#login-error-text').innerText()).trim()
+        : 'The sign-in page did not change within 20 seconds.';
+      throw new Error(`${role} sign-in failed: ${msg}`);
+    }
+
+    fs.mkdirSync(WORK_DIR, { recursive: true });
+    // The portal writes the session a moment after the form goes away.
+    await page.waitForFunction(
+      () => Object.keys(sessionStorage).some((k) => /^sb-.*-auth-token$/.test(k)),
+      null,
+      { timeout: 20000 }
+    ).catch(() => {});
+    const state = await context.storageState();
+    state.sessionStorage = await page.evaluate(() => {
+      const items = {};
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const key = sessionStorage.key(i);
+        if (/^sb-.*-auth-token$/.test(key)) items[key] = sessionStorage.getItem(key);
+      }
+      return items;
+    });
+    if (!Object.keys(state.sessionStorage).length) {
+      throw new Error(`${role} signed in but no Supabase session key was found in sessionStorage.`);
+    }
+    fs.writeFileSync(cfg.file, JSON.stringify(state), { mode: 0o600 });
+    return cfg.file;
+  } finally {
+    await browser.close();
+  }
+}
+
+module.exports = { saveAuthState, STATE_FILES };
+
+if (require.main === module) {
+  const wanted = process.argv.slice(2);
+  const roles = wanted.length ? wanted : Object.keys(ROLES);
+  (async () => {
+    for (const role of roles) {
+      const file = await saveAuthState(role);
+      console.log(`${role}: saved ${path.relative(process.cwd(), file)}`);
+    }
+  })().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}
