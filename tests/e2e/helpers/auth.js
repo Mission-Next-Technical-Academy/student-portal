@@ -44,16 +44,18 @@ async function saveAuthState(role) {
     await page.locator('#password').fill(password);
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
-    // Signed in = the form is gone. A failed sign-in shows #login-error instead.
+    // The portal swaps the form for a loader while it signs in, so a missing form does not
+    // mean success. Signed in = "Sign Out" is visible. Rejected (bad login, "Maximum active
+    // sessions", blocked location) = the restored form shows #login-error.
     // One try only: never retry a rejected login (it can lock the account).
     const outcome = await Promise.race([
-      page.locator('#login-form').waitFor({ state: 'detached', timeout: 20000 }).then(() => 'ok'),
-      page.locator('#login-error:not(.hidden)').waitFor({ timeout: 20000 }).then(() => 'rejected')
+      page.getByText('Sign Out').first().waitFor({ state: 'visible', timeout: 30000 }).then(() => 'ok'),
+      page.locator('#login-error:not(.hidden)').waitFor({ timeout: 30000 }).then(() => 'rejected')
     ]).catch(() => 'timeout');
     if (outcome !== 'ok') {
       const msg = outcome === 'rejected'
         ? (await page.locator('#login-error-text').innerText()).trim()
-        : 'The sign-in page did not change within 20 seconds.';
+        : 'No sign-in result within 30 seconds.';
       throw new Error(`${role} sign-in failed: ${msg}`);
     }
 
