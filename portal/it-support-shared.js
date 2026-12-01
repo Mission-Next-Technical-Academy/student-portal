@@ -670,10 +670,12 @@ function itsCleanCoachWork(input, coachId) {
   // The investigation's oldest events go first, then history and notes.
   while (JSON.stringify(work).length > 48 * 1024 && work.investigation && work.investigation.events.length) work.investigation.events.shift();
   while (JSON.stringify(work).length > 48 * 1024) {
-    const ticket = work.tickets.find((entry) => entry.statusHistory.length || entry.notes.length || (entry.customerComments || []).length);
+    // A ticket's last work note stays: Lab 11.1 and Lab 10.1 need one note on
+    // some tickets to count as finished (2026-11-30).
+    const ticket = work.tickets.find((entry) => entry.statusHistory.length || entry.notes.length > 1 || (entry.customerComments || []).length);
     if (!ticket) break;
     if (ticket.statusHistory.length) ticket.statusHistory.shift();
-    else if (ticket.notes.length) ticket.notes.shift();
+    else if (ticket.notes.length > 1) ticket.notes.shift();
     else ticket.customerComments.shift();
   }
   return work;
