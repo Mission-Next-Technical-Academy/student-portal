@@ -679,7 +679,7 @@ function its12CheckFooter() {
   if (saveFailed) {
     status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
   } else if (its12CheckDone() && !its12CheckPassed()) {
-    status = `Retake: you need ${its12CheckNeeded()} of ${ITS12_CHECK.questions.length}. Press Start again to retake the check.`;
+    status = `Retake: you need ${its12CheckNeeded()} of ${ITS12_CHECK.questions.length}. Press Start again to retake the check.${its12CheckCompleted() ? ' Your earlier completion still counts.' : ''}`;
   } else if (its12CheckCompleted()) {
     const day = its12Day(its12State.readinessCheckCompletedAt);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS12_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
@@ -859,7 +859,16 @@ function its12SaveCheckDone() {
     if (ok !== false || !state || !its12User || its12User.userId !== userId || state.readinessCheckCompletedAt !== at) {
       // The save settled (or it is no longer this student's): redraw so the
       // card and Start again reflect it.
-      if (its12User && its12User.userId === userId) its12RenderCheck();
+      // Keep keyboard focus where it was: the redraw replaces the whole check.
+      if (its12User && its12User.userId === userId) {
+        const active = document.activeElement;
+        const id = active && active.id ? active.id : '';
+        const inCheck = Boolean(active && active.closest && active.closest('.its12-shell [data-its12-check]'));
+        its12RenderCheck(id);
+        const now = document.activeElement;
+        const lost = !now || now === document.body || (typeof document.contains === 'function' && !document.contains(now));
+        if (inCheck && lost) its12FocusCheckStatus();
+      }
       return;
     }
     state.readinessCheckCompleted = false;

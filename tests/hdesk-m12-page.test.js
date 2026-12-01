@@ -288,6 +288,23 @@ function testCompleteAtNineteenOfTwentySeven() {
   assert.equal(saved(user).readinessCheckCompleted, true, 'a clean retake completes it');
 }
 
+// A failed retake after a saved pass says the earlier completion still counts.
+async function testFailedRetakeKeepsEarlierCompletion() {
+  const questions = check().questions;
+  const answer = run('its12Answer');
+  const user = hdUser('m12retake');
+  fresh();
+  page().view(user, HD);
+  questions.forEach((q, i) => answer(i, q.answer));
+  await flush();
+  assert.equal(LabRuntime.load(STATE_ID, user, {}).readinessCheckCompleted, true);
+  run('its12ResetCheck()');
+  questions.forEach((q, i) => answer(i, i < 9 ? (q.answer + 1) % 4 : q.answer));
+  const html = page().view(user, HD);
+  assert.match(html, /Retake: you need 19 of 27[^<]*Your earlier completion still counts\./);
+  assert.equal(LabRuntime.load(STATE_ID, user, {}).readinessCheckCompleted, true, 'the saved completion stays');
+}
+
 async function testSaveThatFailsTakesTheTickOff() {
   const user = { ...hdUser('m12save'), remoteCaseState: {} };
   fresh();
@@ -302,8 +319,13 @@ async function testSaveThatFailsTakesTheTickOff() {
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).readinessCheckCompleted, true, 'the tick comes off');
   assert.equal(run('its12CheckCompleted()'), false);
   ctx.supabaseResponder = (call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: [{ module_key: 'its-12' }], error: null });
+  ctx.supabaseCalls.length = 0;
   run('its12RetryCheckSave()');
   await flush();
+  // The retry sends one save of the completion to the account, not only the local tick.
+  const writes = ctx.supabaseCalls.filter((c) => c.table === 'module_progress' && c.op === 'update' && c.payload && c.payload.case_state);
+  assert.equal(writes.length, 1, 'one write of the saved check');
+  assert.equal(writes[0].payload.case_state[STATE_ID].readinessCheckCompleted, true);
   assert.doesNotMatch(page().view(user, HD), /didn’t save/);
   assert.equal(LabRuntime.load(STATE_ID, user, {}).readinessCheckCompleted, true);
 }
@@ -316,6 +338,7 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   let html = page().view(user, HD);
   const locked = /Opens when you’ve marked both readings done and passed the Capstone Readiness Check\./;
   assert.match(section(html, 'its12-capstone'), locked, 'locked at the start');
+  assert.doesNotMatch(section(html, 'its12-capstone'), /data-its12-prove-launch/, 'no launch control while locked');
   assert.match(section(html, 'its12-capstone'), /Capstone: one support shift/);
   assert.match(section(html, 'its12-capstone'), /about 3½ hours/);
   assert.ok(words(section(html, 'its12-capstone')).includes(run('formatInstructionalMinutes(210)')), 'the card shows the 210 minutes');
@@ -324,6 +347,7 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   markReadings(user);
   html = page().view(user, HD);
   assert.match(section(html, 'its12-capstone'), locked, 'both readings are not enough');
+  assert.doesNotMatch(section(html, 'its12-capstone'), /data-its12-prove-launch/, 'no launch control with readings alone');
 
   // Only one reading, even with the check, doesn't open it.
   run('its12State.readinessCheckCompleted = true');
@@ -333,7 +357,9 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   markReadings(other, [1]);
   check().questions.forEach((q, i) => run('its12Answer')(i, q.answer));
   await flush();
-  assert.match(section(page().view(other, HD), 'its12-capstone'), locked, 'one reading and the check are not enough');
+  const oneReading = section(page().view(other, HD), 'its12-capstone');
+  assert.match(oneReading, locked, 'one reading and the check are not enough');
+  assert.doesNotMatch(oneReading, /data-its12-prove-launch/, 'no launch control with one reading and the check');
   markReadings(other, [1, 2]);
   html = page().view(other, HD);
   assert.doesNotMatch(section(html, 'its12-capstone'), locked, 'both readings and the check open the card');
@@ -352,7 +378,7 @@ function testRailRows() {
 (async () => {
   const tests = [
     testCatalogue, testPageContent, testCheckContent, testTagsNeverShown, testChoicesShuffleAcrossAttemptsAndStudents,
-    testCompleteAtNineteenOfTwentySeven, testSaveThatFailsTakesTheTickOff, testCapstoneCardOpensOnReadingsAndCheck, testRailRows,
+    testCompleteAtNineteenOfTwentySeven, testFailedRetakeKeepsEarlierCompletion, testSaveThatFailsTakesTheTickOff, testCapstoneCardOpensOnReadingsAndCheck, testRailRows,
   ];
   let failed = 0;
   for (const test of tests) {

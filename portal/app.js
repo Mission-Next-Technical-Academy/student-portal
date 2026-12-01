@@ -1702,6 +1702,7 @@ function deriveAcademicStatus(row) {
 function academicStatusLabel(status) {
   switch (status) {
     case 'completed': return 'Completed';
+    case 'provisional_completion': return PROVISIONAL_COMPLETION_LABEL;
     case 'credential_awarded': return 'Credential awarded';
     case 'withdrawn': return 'Withdrawn';
     case 'active': return 'Active';
@@ -1983,6 +1984,7 @@ function buildCohortReportData(rows, options) {
     enrolled: scopedRows.filter((r) => r.enrolled !== false).length,
     completed: statuses.filter((s) => s === 'completed' || s === 'credential_awarded').length,
     credentialAwarded: statuses.filter((s) => s === 'credential_awarded').length,
+    provisionalCompletion: statuses.filter((s) => s === 'provisional_completion').length,
     active: statuses.filter((s) => s === 'active').length,
     withdrawn: statuses.filter((s) => s === 'withdrawn').length,
     withdrawnOrNeverEnrolled: statuses.filter((s) => s === 'withdrawn_or_never_enrolled').length,
@@ -3154,7 +3156,7 @@ async function renderTranscriptPdf(transcriptData, reportId) {
     ['Total Credited Hours', fmtVal(transcriptData.attendedInstructionalHours, 'Not recorded')],
   ];
   const outcomePairs2 = [
-    ['Program Completion (verifiable conditions)', transcriptData.programCompletionAssessment.status === 'all_currently_verifiable_conditions_met' ? 'All currently-verifiable conditions met' : 'Incomplete'],
+    ['Program Completion (verifiable conditions)', transcriptData.programCompletionAssessment.status === 'all_currently_verifiable_conditions_met' ? 'All currently-verifiable conditions met' : (transcriptData.programCompletionAssessment.status === 'provisional_completion' ? PROVISIONAL_COMPLETION_LABEL : 'Incomplete')],
     ['Credential Award Status', fmtVal(transcriptData.credentialAwardStatus)],
   ];
   const oLeftEnd = kvBlock(marginX, cursorY, colW, outcomePairs);
@@ -3612,6 +3614,7 @@ const ITS12_BREAKDOWN_LABELS = {
 };
 const ITS12_CURRENT_PARTS = ['ranking', 'tickets', 'kb', 'afterAction'];
 // A pass the instructor later took back stays on the table, marked withdrawn.
+const CAPSTONE_WITHDRAWN_LABEL = 'Withdrawn (returned after approval)';
 const capstonePassRow = (rows) => (rows || []).find((c) => c.stage === 12 && !(c.answers && c.answers.withdrawn === true)) || null;
 
 /* Capstone: Module 12's real data when this track has a capstone module.
@@ -3665,9 +3668,12 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     statusLabel: passingSubmission
       ? 'Complete — passed (70%+ and zero critical errors)'
       : (capstoneLabAttempts.length ? 'In progress — attempted, not yet passed' : 'Not started'),
+    // A Help Desk capstone takes an official grade, and a returned one is a
+    // withdrawn grade: with no standing pass the record shows no score. SOC keeps
+    // its latest-attempt fallback.
     score: passingSubmission
       ? Number(passingSubmission.score)
-      : (latestCapstoneAttempt && latestCapstoneAttempt.score !== null && latestCapstoneAttempt.score !== undefined ? Number(latestCapstoneAttempt.score) : null),
+      : (labTakesOfficialGrade(capstoneLabKey) ? null : latestCapstoneAttempt &&latestCapstoneAttempt.score !== null && latestCapstoneAttempt.score !== undefined ? Number(latestCapstoneAttempt.score) : null),
     submittedAt: passingSubmission ? passingSubmission.submitted_at : null,
     scorecard: (isSocCapstone && scorecardRow) ? {
       overallScore: scorecardRow.overall_score,
@@ -3686,6 +3692,8 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
       stage: c.stage,
       score: c.score === null || c.score === undefined ? null : Number(c.score),
       submittedAt: c.submitted_at,
+      // A pass the instructor took back stays on the record, and says so.
+      ...(c.answers && c.answers.withdrawn === true ? { withdrawn: true, label: CAPSTONE_WITHDRAWN_LABEL } : {}),
     })),
     criticalErrorGate: {
       note: isSocCapstone
@@ -3763,7 +3771,16 @@ function deriveStudentEnrollmentStatus(studentRow, moduleScores) {
  *     (docs/compliance/COMPLIANCE_DECISIONS_NEEDED.md Decisions 1 & 2 — Agents 6/7). This
  *     status is therefore never a claim of official CIE program completion,
  *     only of what this system can currently verify. */
-function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, hourRecord) {
+const PROVISIONAL_COMPLETION_LABEL = 'Provisional Completion';
+const PROVISIONAL_COMPLETION_NOTE = 'Provisional Completion: the instructor approved a passing capstone. The admin reviews the complete record and records the review. Completion is final only after that review.';
+// Help Desk only (a capstone that takes an official grade): a passing capstone
+// whose evaluator review is not recorded yet. A review that asked for changes is
+// not provisional. SOC's completion path is unchanged.
+function capstoneAwaitsEvaluatorReview(capstoneRecord) {
+  return !!capstoneRecord && capstoneRecord.status === 'passed' && labTakesOfficialGrade(capstoneRecord.labKey)
+    && !(capstoneRecord.review && ['approved', 'changes_requested'].includes(capstoneRecord.review.status));
+}
+function assessProgressGradesCompletion(program,moduleScores, capstoneRecord, hourRecord) {
   const totalModules = moduleScores.length;
   const completedCount = moduleScores.filter((m) => m.completed).length;
   const progressPercentage = totalModules > 0 ? (completedCount / totalModules) * 100 : 0;
@@ -3807,6 +3824,12 @@ function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, h
     : 'not_applicable';
   const verifiableConditionsMet = requiredModulesComplete && requiredLabsComplete && requiredAssessmentsPassed && capstonePassed && zeroCriticalErrors && requiredHoursSatisfied && (evaluatorApprovalObtained === true || evaluatorApprovalObtained === 'not_applicable');
 
+  // Help Desk only: an approved passing capstone with no evaluator review
+  // recorded yet reads "Provisional Completion", not "incomplete". It is never
+  // final: the admin reviews the complete record and records the review first.
+  const provisionalCompletion = !verifiableConditionsMet && capstoneAwaitsEvaluatorReview(capstoneRecord)
+    && requiredModulesComplete && requiredLabsComplete && requiredAssessmentsPassed && capstonePassed && zeroCriticalErrors && requiredHoursSatisfied;
+
   return {
     progressPercentage: Number(progressPercentage.toFixed(1)),
     academicAverage: academicAverage === null ? null : Number(academicAverage.toFixed(1)),
@@ -3814,10 +3837,12 @@ function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, h
     gradeScale: `${passingThreshold}/100 passing threshold per module (docs/specs/ASSESSMENT_REPORTING_SPEC.md §2)`,
     capstoneOutcome: capstoneRecord.status,
     programCompletionAssessment: {
-      status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : 'incomplete',
+      status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : (provisionalCompletion ? 'provisional_completion' : 'incomplete'),
       note: verifiableConditionsMet
         ? 'All currently recorded conditions (required modules, fixed-credit hours, labs, assessments, capstone pass, and zero critical errors) are met. This is NOT an official CIE program-completion or credential determination until the institution records credential award and any required evaluator approval.'
-        : 'One or more currently-verifiable completion conditions are not met.',
+        : (provisionalCompletion
+          ? PROVISIONAL_COMPLETION_NOTE
+          : 'One or more currently-verifiable completion conditions are not met.'),
       conditions: {
         requiredModulesComplete,
         requiredLabsComplete,
@@ -3886,7 +3911,10 @@ async function buildTranscriptData(studentId, identity) {
       credential: (program.compliance && program.compliance.credential) || null,
       curriculumRevision: (program.compliance && program.compliance.revision) || null,
     } : null,
-    enrollment: enrollmentStatus,
+    // While completion is provisional there is no final completion date.
+    enrollment: grades.programCompletionAssessment.status === 'provisional_completion'
+      ? { ...enrollmentStatus, status: 'provisional_completion', statusLabel: PROVISIONAL_COMPLETION_LABEL, completionDate: null }
+      : enrollmentStatus,
     requiredProgramHours: program && program.compliance ? {
       total: program.compliance.totalHours || null,
       technical: program.compliance.technicalHours || null,
@@ -4147,6 +4175,43 @@ async function mergeTestAccountFlags(rows) {
   TEST_ACCOUNTS.available = true;
   const flags = new Map((data || []).map((r) => [r.student_id, r.is_test_account === true]));
   rows.forEach((row) => { row.is_test_account = flags.get(row.student_id) === true; });
+}
+
+/* Help Desk only. A student whose view row reads "completed" but whose capstone
+ * has no evaluator review recorded yet is "Provisional Completion": no final
+ * completion date, no diploma, and the completion report counts them apart.
+ * Admin only (capstone_reviews is staff-readable by admins); a failed read
+ * leaves the rows as the view has them. */
+async function mergeProvisionalCompletion(rows) {
+  const candidates = (rows || []).filter((row) => row.track_code === 'HDESK' && row.status === 'completed' && row.user_id);
+  if (!candidates.length) return;
+  const program = PROGRAMS.find((p) => p.slug === TRACK_CODE_TO_PROGRAM_SLUG.HDESK);
+  const info = program ? resolveCapstoneModule(program) : null;
+  if (!info || !info.labKey || !labTakesOfficialGrade(info.labKey)) return;
+  const ids = candidates.map((row) => row.user_id);
+  // In chunks, so a long roster never makes the request address too long.
+  const artifactRows = []; const reviewRows = [];
+  for (let start = 0; start < ids.length; start += 100) {
+    const chunk = ids.slice(start, start + 100);
+    const [artifacts, reviews] = await Promise.all([
+      mntSupabase.from('portfolio_artifacts').select('id, user_id, submitted_at').eq('track_code', 'HDESK').eq('lab_key', info.labKey).in('user_id', chunk),
+      mntSupabase.from('capstone_reviews').select('artifact_id, user_id, review_status').eq('track_code', 'HDESK').in('user_id', chunk),
+    ]);
+    if (artifacts.error || reviews.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error); return; }
+    artifactRows.push(...(artifacts.data || [])); reviewRows.push(...(reviews.data || []));
+  }
+  // The review that counts is the one on the student's newest capstone artifact.
+  const newest = new Map();
+  artifactRows.forEach((a) => { const seen = newest.get(a.user_id); if (!seen || String(a.submitted_at || '') > String(seen.submitted_at || '')) newest.set(a.user_id, a); });
+  const reviewed = new Set(reviewRows.filter((r) => newest.has(r.user_id) && newest.get(r.user_id).id === r.artifact_id && ['approved', 'changes_requested'].includes(r.review_status)).map((r) => r.user_id));
+  candidates.forEach((row) => {
+    if (reviewed.has(row.user_id)) return;
+    row.status = 'provisional_completion';
+    row.provisionalCompletion = true;
+    row.completionDate = null;
+    row.completion_date = null;
+    row.program_requirements_complete = false;
+  });
 }
 
 async function setTestAccountRemote(studentId, isTest) {
@@ -8327,7 +8392,7 @@ function liveModuleLabel(moduleKey) {
 }
 
 // Plain-language lines for the notice, from what changed between snapshots.
-function describeLearnerLiveChange(previous, next) {
+function describeLearnerLiveChange(previous, next, user = null) {
   const lines = [];
   const before = (previous && previous.decisions) || {};
   Object.entries((next && next.decisions) || {}).forEach(([id, decision]) => {
@@ -8345,7 +8410,10 @@ function describeLearnerLiveChange(previous, next) {
     const where = liveModuleLabel(key);
     if (!where) return;
     const following = Object.values(where.program.modules).find((m) => m.number === where.module.number + 1);
-    lines.push(following ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
+    // The Help Desk capstone stays locked until the whole gate is clear (what is
+    // left in Modules 1 to 11), so finishing the module before it does not open it.
+    const stillLocked = following && isCapstoneGateModule(where.program.slug, following) && !capstoneGateIsOpen(user);
+    lines.push(following && !stillLocked ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
   });
   const hadMessages = new Set((previous && previous.facultyMessages) || []);
   if (((next && next.facultyMessages) || []).some((id) => !hadMessages.has(id))) lines.push('You have a new message from your instructor.');
@@ -8424,14 +8492,14 @@ function startLiveRefreshForRoute(user, hash, { adminTrackCode = null } = {}) {
     autoApply: !onModulePage,
     // On a module page a completion with no staff decision or message is the
     // learner's own work, which that page already shows.
-    isRelevant: (change) => !onModulePage || describeLearnerLiveChange(change.previous, change.next).some((line) => !/ is now open\.$| is complete\.$/.test(line)),
+    isRelevant: (change) => !onModulePage || describeLearnerLiveChange(change.previous, change.next, user).some((line) => !/ is now open\.$| is complete\.$/.test(line)),
     apply: async (change, { forced } = {}) => {
-      const lines = describeLearnerLiveChange(change.previous, change.next);
+      const lines = describeLearnerLiveChange(change.previous, change.next, user);
       await render({ silent: true, preserveView: true });
       if (lines.length) LiveRefresh.showNotice(document, { message: lines.join(' '), autoHideMs: forced ? 8000 : 15000, setTimer: setTimeout });
     },
     onDeferred: (change, info) => {
-      const lines = describeLearnerLiveChange(change.previous, change.next);
+      const lines = describeLearnerLiveChange(change.previous, change.next, user);
       const message = lines.length ? lines.join(' ') : 'Your instructor updated your coursework.';
       if (!onModulePage) { liveRefreshDeferredNotice(message, info); return; }
       // Module and lab pages: the learner chooses when. render() flushes
@@ -8716,6 +8784,7 @@ async function render(options = {}) {
         dashboardRows = normalizeAdminProgramProgressRows(sorted);
         // Admin only: faculty never see or set test-account flags.
         if (user.isAdmin) await mergeTestAccountFlags(dashboardRows);
+        if (user.isAdmin) await mergeProvisionalCompletion(dashboardRows);
         adminRosterSnapshot = { route: hash, dashboardRows };
       }
 
@@ -9948,6 +10017,10 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       // admin_student_program_progress view: technical modules AND (on
       // M360-required tracks) M360 course completion. percent_complete is
       // technical-only and must never gate diploma eligibility by itself.
+      if (row && row.provisionalCompletion) {
+        if (statusEl) statusEl.textContent = 'This student is at Provisional Completion. Record the capstone review first; the diploma is available after that.';
+        return;
+      }
       if (!row || row.enrolled === false || !row.program_requirements_complete) {
         if (statusEl) statusEl.textContent = 'This student has not completed every technical module and M360 requirement yet — diploma not available.';
         return;
@@ -11364,7 +11437,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
            <tbody>
              ${capstoneRows.map((c) => `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">Stage ${c.stage}</td>
+                 <td class="px-4 py-2 text-gray-900">Stage ${c.stage}${c.answers && c.answers.withdrawn === true ? ` · ${CAPSTONE_WITHDRAWN_LABEL}` : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(c.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${adminDate(c.submitted_at)}</td>
                </tr>`).join('')}
@@ -11403,11 +11476,19 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              <p class="text-lg font-semibold text-[#1e3a5f]">${adminScore(value)}</p>
            </div>`).join('')}
        </div>`);
-  const capstoneArtifact = artifactRows[0] || null;
+  // The capstone's own newest artifact (not another lab's).
+  const capstoneArtifact = artifactRows.find((a) => studentCapstoneInfo && a.lab_key === studentCapstoneInfo.labKey) || artifactRows[0] || null;
   const capstoneReview = capstoneArtifact ? reviewRows.find((review) => review.artifact_id === capstoneArtifact.id) : null;
+  // Help Desk: a standing approved pass with no evaluator review recorded is
+  // Provisional Completion until the admin records this review.
+  const provisionalStudent = !!(studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) && passingCapstoneRow
+    && !(capstoneReview && ['approved', 'changes_requested'].includes(capstoneReview.review_status)));
+  const provisionalBanner = provisionalStudent
+    ? `<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-provisional-completion><strong>${esc(PROVISIONAL_COMPLETION_LABEL)}.</strong> The instructor approved a passing capstone. Review the complete record and save the review below; completion is final only after that.</p>`
+    : '';
   const reviewSection = !capstoneArtifact
-    ? `<p class="text-sm text-gray-500 mt-4">No durable capstone artifact is available for review yet.</p>`
-    : `<form data-capstone-review-form data-artifact-id="${esc(capstoneArtifact.id)}" data-review-id="${esc(capstoneReview ? capstoneReview.id : '')}" data-student-id="${esc(row.student_id)}" class="mt-5 border border-[#fed7aa] bg-[#fff7ed] rounded-xl p-4">
+    ? `${provisionalBanner}<p class="text-sm text-gray-500 mt-4">No durable capstone artifact is available for review yet.${provisionalStudent ? ' It is written the next time the student opens Module 12.' : ''}</p>`
+    : provisionalBanner + `<form data-capstone-review-form data-artifact-id="${esc(capstoneArtifact.id)}" data-review-id="${esc(capstoneReview ? capstoneReview.id : '')}" data-student-id="${esc(row.student_id)}" class="mt-5 border border-[#fed7aa] bg-[#fff7ed] rounded-xl p-4">
          <p class="text-sm font-semibold text-[#9a3412]">Optional faculty review · latest submitted capstone artifact</p>
          <p class="text-xs text-gray-600 mt-1">Artifact ${esc(capstoneArtifact.id)} · submitted ${adminDate(capstoneArtifact.submitted_at)} · SHA-256 ${esc(capstoneArtifact.content_sha256 || 'pending')}</p>
          <div class="grid sm:grid-cols-2 gap-3 mt-3"><label class="text-xs font-semibold text-gray-600">Review status<select name="review_status" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="pending" ${capstoneReview && capstoneReview.review_status === 'pending' ? 'selected' : ''}>Pending</option><option value="approved" ${capstoneReview && capstoneReview.review_status === 'approved' ? 'selected' : ''}>Approved</option><option value="changes_requested" ${capstoneReview && capstoneReview.review_status === 'changes_requested' ? 'selected' : ''}>Changes requested</option></select></label><label class="text-xs font-semibold text-gray-600">Official outcome<select name="official_outcome" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="approved" ${capstoneReview && capstoneReview.official_outcome === 'approved' ? 'selected' : ''}>Approved</option><option value="approved_with_notes" ${capstoneReview && capstoneReview.official_outcome === 'approved_with_notes' ? 'selected' : ''}>Approved with notes</option></select></label></div>
