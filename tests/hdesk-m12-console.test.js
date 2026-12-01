@@ -317,6 +317,11 @@ function testCapstoneFixes() {
   assert.equal(events(t, 'major_proposed').length, 1, 'the retry records the proposal again');
   // After Submit the controls change nothing.
   t.run("hdProveServer.status = 'waiting'");
+  const frozenCard = t.open('HD-9803');
+  assert.match(frozenCard, /data-hd-monitoring="closed"[^>]*disabled/, 'Open Monitoring is off after Submit');
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorAdvance\(/, 'the card\'s Advance is off after Submit');
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorPropose\(/);
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorCallLead\(/);
   t.run("hdMajorCallLead('HD-9803'); hdMajorOpenMonitoring('HD-9803'); hdMajorAdvance('HD-9803')");
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).calls.length"), 0);
   assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).monitoring"), false);

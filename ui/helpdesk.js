@@ -2870,7 +2870,9 @@ function hdMajorAdvance(id) {
 function hdMajorCard(ticket) {
   const config = hdMajorConfig(ticket); if (!config) return '';
   const major = hdMajorState(ticket);
-  const open = hdCommsOpen(ticket);
+  // After Submit the shift is fixed work: the card's buttons are off (the functions refuse too).
+  const frozen = hdProveLocked();
+  const open = hdCommsOpen(ticket) && !frozen;
   const children = hdChildTickets(ticket);
   const lastCall = major.calls[major.calls.length - 1];
   const options = hdState.tickets.filter(item => item.id !== ticket.id && !item.parentId && !hdIsAncestorOf(item.id, ticket) && hdCommsOpen(item));
@@ -2878,7 +2880,7 @@ function hdMajorCard(ticket) {
     ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to parent</button>`
     : '';
   const set = hdMajorAdvanceSet();
-  const advance = set ? `<div data-hd-major-advance><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow(ticket)))}</span> <button type="button" class="btn btn-secondary" ${(Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdMajorAdvance('${hdJsArg(ticket.id)}')">Advance ${Number(set.advance.minutes) || 30} minutes</button></div>` : '';
+  const advance = set ? `<div data-hd-major-advance><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow(ticket)))}</span> <button type="button" class="btn btn-secondary" ${frozen || (Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdMajorAdvance('${hdJsArg(ticket.id)}')">Advance ${Number(set.advance.minutes) || 30} minutes</button></div>` : '';
   const mon = config.monitoring && typeof config.monitoring === 'object' ? config.monitoring : null;
   let panel = '';
   if (mon) {
@@ -2887,7 +2889,7 @@ function hdMajorCard(ticket) {
     const alerts = (Array.isArray(mon.alerts) ? mon.alerts : []).filter(alert => !alert.from || Date.parse(alert.from) <= now);
     panel = major.monitoring
       ? `<div data-hd-monitoring="open"><strong>Monitoring (read-only)</strong><table class="table"><thead><tr><th>Device</th><th>Status</th><th>Since</th><th>Note</th></tr></thead><tbody>${devices.map(device => `<tr data-hd-monitor-device="${hdEsc(device.name)}"><td>${hdEsc(device.name)}</td><td>${hdEsc(device.status || '')}</td><td>${hdEsc(device.since || '')}</td><td>${hdEsc(device.note || '')}</td></tr>`).join('')}</tbody></table>${alerts.map(alert => `<p data-hd-monitor-alert><strong>${hdEsc(alert.source || 'Alert')} alert</strong> · ${hdEsc(alert.time || '')} · ${hdEsc(alert.text || '')}</p>`).join('')}</div>`
-      : `<button type="button" class="btn btn-secondary" data-hd-monitoring="closed" onclick="hdMajorOpenMonitoring('${hdJsArg(ticket.id)}')">Open Monitoring</button>`;
+      : `<button type="button" class="btn btn-secondary" data-hd-monitoring="closed"${frozen ? ' disabled' : ''} onclick="hdMajorOpenMonitoring('${hdJsArg(ticket.id)}')">Open Monitoring</button>`;
   }
   const problem = hdCapstone() ? '' : major.problem
     ? `<p data-hd-major-problem="raised"><strong>Problem candidate:</strong> ${hdEsc(major.problem.title)}</p>`

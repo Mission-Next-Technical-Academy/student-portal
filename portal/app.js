@@ -11123,6 +11123,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         const { error: reviewError } = await query;
         const status = form.querySelector('[data-review-status]');
         if (reviewError) { if (status) status.textContent = `Could not save review: ${reviewError.message}`; return; }
+        // The roster's Provisional Completion depends on this review: load it fresh next time.
+        adminRosterSnapshot = null;
         if (status) status.textContent = 'Review saved. Re-select the student to refresh the evidence summary.';
       });
     });
