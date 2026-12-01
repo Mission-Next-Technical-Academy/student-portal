@@ -167,7 +167,11 @@ function testPageContent() {
   // Reading 2's wording: the critical errors are generic and the plan is 3½ hours.
   assert.match(shown, /Plan about three and a half hours\./);
   assert.match(shown, /Critical Error - Not Passed/);
-  assert.match(shown, /ranking a P1 ticket below a P3/);
+  assert.match(shown, /Critical errors are unsafe or harmful actions, and they score zero\./);
+  assert.doesNotMatch(shown, /ranking a P1 ticket below a P3/, 'no list of critical-error triggers');
+  assert.match(shown, /seven tickets are waiting, plus up to three more that arrive during the shift/);
+  assert.match(shown, /The order of tickets inside a band is not scored/);
+  assert.doesNotMatch(shown, /exceeds/);
   assert.match(shown, /An example KB article/);
   assert.match(shown, /An example after-action review/);
   // Table 2's points add to 100.
