@@ -5,6 +5,20 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+echo '== No file under portal/ or ui/ names the production project (except portal/supabase-config.js) =='
+# shellcheck source=lib/targets.sh
+. "$ROOT/bin/lib/targets.sh"
+# shellcheck source=lib/production-scan.sh
+. "$ROOT/bin/lib/production-scan.sh"
+production_hits="$(production_ref_hits "$ROOT" "$PRODUCTION_REF")"
+if [ -n "$production_hits" ]; then
+  echo "$production_hits" >&2
+  echo "FAIL: the files above hard-code the production project. Only portal/supabase-config.js may." >&2
+  exit 1
+fi
+echo 'pass: no hard-coded production project outside portal/supabase-config.js'
+bash tests/production-scan.test.sh
+
 echo '== JavaScript syntax =='
 find portal ui -type f -name '*.js' -print0 | xargs -0 -n1 node --check
 

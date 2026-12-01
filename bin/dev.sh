@@ -27,6 +27,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/targets.sh
 . "$ROOT/bin/lib/targets.sh"
+# shellcheck source=lib/production-scan.sh
+. "$ROOT/bin/lib/production-scan.sh"
 
 TARGET_FILE="$ROOT/.dev-target"   # STAGING or PRODUCTION while servers run
 TMPDIR_FILE="$ROOT/.dev-tmpdir"   # temp folder holding the generated config
@@ -73,8 +75,7 @@ find_python() {
 # bypass the config swap, so refuse to serve at all.
 check_no_hardcoded_production() {
   local hits
-  hits="$(grep -rIl "$PRODUCTION_REF" "$ROOT/portal" "$ROOT/ui" 2>/dev/null \
-    | grep -vx "$ROOT/portal/supabase-config.js" || true)"
+  hits="$(production_ref_hits "$ROOT" "$PRODUCTION_REF")"
   if [ -n "$hits" ]; then
     echo "$hits" >&2
     fail "the files above hard-code the production project ($PRODUCTION_REF). Only portal/supabase-config.js may; it is swapped for staging locally. Not serving."
