@@ -824,7 +824,22 @@ function itsProveShort(value, max) { return typeof value === 'string' ? value.sl
 // add-in, which ticket was linked), so each is kept, bounded: letters-only
 // names, short text, numbers and true or false, at most 14 of them.
 const ITS_PROVE_CAPSTONE_BASE_FIELDS = ['type', 'at', 'source', 'label', 'command', 'computer', 'value', 'step'];
-function itsProveCleanEvents(value, { capstone = false, limit = 400 } = {}) {
+// A capstone log keeps the remote session's records and every screen opened
+// (evidence_opened) whole; only the other events are windowed to the newest
+// `limit`. `info.dropped` is set when anything was left out.
+const ITS_PROVE_WINDOW_EXEMPT = ITS_PROVE_REMOTE_TYPES.concat(['evidence_opened']);
+function itsProveWindowEvents(list, limit, info) {
+  const loose = list.filter((entry) => !ITS_PROVE_WINDOW_EXEMPT.includes(entry.type)).length;
+  if (loose <= limit) return list;
+  if (info) info.dropped = true;
+  let skip = loose - limit;
+  return list.filter((entry) => {
+    if (ITS_PROVE_WINDOW_EXEMPT.includes(entry.type)) return true;
+    if (skip > 0) { skip -= 1; return false; }
+    return true;
+  });
+}
+function itsProveCleanEvents(value, { capstone = false, limit = 400, info = null } = {}) {
   const short = itsProveShort;
   const types = capstone ? ITS_PROVE_CAPSTONE_EVENT_TYPES : ITS_PROVE_EVENT_TYPES;
   const own = (entry) => {
@@ -838,7 +853,12 @@ function itsProveCleanEvents(value, { capstone = false, limit = 400 } = {}) {
       });
     return kept;
   };
-  return (Array.isArray(value) ? value : []).filter((entry) => entry && typeof entry === 'object').slice(-limit).filter((entry) => types.includes(entry.type)).map((entry) => ({
+  const objects = (Array.isArray(value) ? value : []).filter((entry) => entry && typeof entry === 'object');
+  // Other Prove Its: the newest `limit` entries, then the type filter, as before.
+  // The capstone: the type filter, then a window that spares the remote
+  // session's records and the screens opened.
+  const windowed = capstone ? itsProveWindowEvents(objects.filter((entry) => types.includes(entry.type)), limit, info) : objects.slice(-limit);
+  return windowed.filter((entry) => types.includes(entry.type)).map((entry) => ({
     ...own(entry),
     type: entry.type, at: short(entry.at, 40), source: short(entry.source, 80), label: short(entry.label, 120), command: short(entry.command, 200),
     computer: short(entry.computer, 40), value: short(entry.value, 300), step: short(entry.step, 16),
@@ -1001,6 +1021,10 @@ function itsCleanProveQueueWork(input, rubric, moduleKey, labKey) {
  * each ticket's Priority itself. This public file checks the shape, the counts
  * and the id patterns, never which tickets, values or steps are right. */
 const ITS_PROVE_CAPSTONE_MAX_BYTES = 160 * 1024;
+// Which recorded events change nothing, and which change something (the byte trim goes in that order).
+const ITS_PROVE_CAPSTONE_LOOK_TYPES = ['evidence_opened', 'kb_search', 'caller_question'];
+const ITS_PROVE_CAPSTONE_CHANGE_TYPES = ['action_taken', 'warm_handoff', 'printer_queue', 'linked', 'major_proposed', 'major_lead_called', 'major_children_added',
+  'major_update_copied', 'major_resolved', 'monitoring_opened'];
 const ITS_PROVE_CAPSTONE_KB_LIMITS = { title: 160, symptom: 600, cause: 600, resolution: 1500, verification: 400, audience: 160, related: 160 };
 const ITS_PROVE_CAPSTONE_AFTER_FIELDS = ['best', 'differently', 'lostTime', 'practise'];
 const ITS_PROVE_CAPSTONE_AFTER_MAX = 1200;
@@ -1026,6 +1050,7 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
   if (kbFields.some((field) => kb[field].length > ITS_PROVE_CAPSTONE_KB_LIMITS[field]) || ITS_PROVE_CAPSTONE_AFTER_FIELDS.some((field) => after[field].length > ITS_PROVE_CAPSTONE_AFTER_MAX)) return tooLarge;
   const text = (value, max) => (typeof value === 'string' ? value : '').slice(0, max);
   const clean = {};
+  const trimInfo = { dropped: false };
   let long = false;
   for (const id of ids) {
     const ticket = tickets[id];
@@ -1060,7 +1085,7 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
       assignedTo: text(ticket.assignedTo, 40), ticketState: text(ticket.ticketState, 40), resolutionCode: text(ticket.resolutionCode, 80),
       parent: text(ticket.parent, 16),
       ...(major ? { majorIncident: { state: text(major.state, 24), leadCalls: Number.isInteger(major.leadCalls) ? Math.min(major.leadCalls, 99) : 0, monitoringOpened: major.monitoringOpened === true } } : {}),
-      commands, events: itsProveCleanEvents(ticket.events, { capstone: true, limit: 400 }),
+      commands, events: itsProveCleanEvents(ticket.events, { capstone: true, limit: 400, info: trimInfo }),
     };
   }
   if (long) return tooLarge;
@@ -1076,19 +1101,24 @@ function itsCleanProveCapstoneWork(input, rubric, moduleKey, labKey) {
     order: order.slice(), arrivals, tickets: clean,
     kb: { source: text(kb.source, 16), ...Object.fromEntries(kbFields.map((field) => [field, kb[field]])) },
     afterAction: Object.fromEntries(ITS_PROVE_CAPSTONE_AFTER_FIELDS.map((field) => [field, after[field]])),
-    events: itsProveCleanEvents(input.events, { capstone: true, limit: 300 }), state, logTrimmed: false,
+    events: itsProveCleanEvents(input.events, { capstone: true, limit: 300, info: trimInfo }), state, logTrimmed: trimInfo.dropped || input.logTrimmed === true,
     passwordTyped: input.passwordTyped === true, passwordWritten: input.passwordWritten === true,
     freshFor: short(input.freshFor, 40),
   };
-  // Over the limit: the oldest recorded actions (never the remote session's
-  // own records) go first, then the oldest typed commands.
+  // Over the limit: the oldest event across all tickets goes first (never the
+  // remote session's own records). Events that change nothing (a screen opened,
+  // a search, a question) go before the rest, and an action that changes
+  // something goes last. Then the oldest typed commands.
+  const lists = () => Object.values(work.tickets).map((entry) => entry.events).concat([work.events]);
+  const tierOf = (event) => (ITS_PROVE_CAPSTONE_LOOK_TYPES.includes(event.type) ? 0 : ITS_PROVE_CAPSTONE_CHANGE_TYPES.includes(event.type) ? 2 : 1);
   const oldest = () => {
-    for (const entry of Object.values(work.tickets)) {
-      const at = entry.events.findIndex((event) => !ITS_PROVE_REMOTE_TYPES.includes(event.type));
-      if (at >= 0) return () => entry.events.splice(at, 1);
-    }
-    const shared = work.events.findIndex((event) => !ITS_PROVE_REMOTE_TYPES.includes(event.type));
-    if (shared >= 0) return () => work.events.splice(shared, 1);
+    let best = null;
+    lists().forEach((list) => list.forEach((event, index) => {
+      if (ITS_PROVE_REMOTE_TYPES.includes(event.type)) return;
+      const rank = [tierOf(event), event.at || ''];
+      if (!best || rank[0] < best.rank[0] || (rank[0] === best.rank[0] && rank[1] < best.rank[1])) best = { rank, list, index };
+    }));
+    if (best) return () => best.list.splice(best.index, 1);
     const withCommands = Object.values(work.tickets).find((entry) => entry.commands.length);
     return withCommands ? () => withCommands.commands.shift() : null;
   };
@@ -1124,6 +1154,7 @@ function itsProveCapstoneReviewPanel(row, work) {
       .map((entry) => entry.label || [entry.type, entry.action, entry.printer, entry.value].filter(Boolean).join(' · '));
     const questions = events.filter((entry) => entry && entry.type === 'caller_question').map((entry) => entry.label || entry.value);
     const say = events.filter((entry) => entry && entry.type === 'remote_say').map((entry) => `${entry.time || ''} ${entry.text || ''}`.trim());
+    const remote = itsProveRemoteLines(events);
     const commands = array(ticket.commands).map((entry) => `${entry.command}${entry.computer ? ` (on ${entry.computer})` : ''}`);
     const comments = array(ticket.comments).map((entry) => `${entry.author || ''} ${entry.time || ''}${entry.fromParent ? ' (copied from the parent)' : ''}: ${entry.text}`);
     // The student's writing is always open (the instructor never has to expand a ticket to read it).
@@ -1141,6 +1172,8 @@ function itsProveCapstoneReviewPanel(row, work) {
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Actions in the simulator</h4>${items(actions, 'None recorded.')}
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Commands run</h4>${items(commands, 'None recorded.')}
       ${say.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Say to the user lines</h4>${items(say, '')}` : ''}
+      ${remote.remoteAsks.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Remote session prompts and answers</h4>${items(remote.remoteAsks, '')}` : ''}
+      ${remote.sessions.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Remote session log</h4>${items(remote.sessions, '')}` : ''}
     </section>`;
   };
   const kb = work.kb && typeof work.kb === 'object' ? work.kb : {};
@@ -1149,6 +1182,7 @@ function itsProveCapstoneReviewPanel(row, work) {
   const afterLabels = [['best', 'Which ticket did you handle best, and why?'], ['differently', 'Which call would you make differently?'], ['lostTime', 'Where did you lose time?'], ['practise', 'Which competency will you practise next, and how?']];
   return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-capstone-panel>
     <h3 class="text-sm font-semibold text-[#1e3a5f]">Student's capstone shift</h3>
+    ${work.logTrimmed === true ? '<p class="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-its-capstone-trimmed>Some early actions were trimmed from this record. Check for critical errors by hand before you decide.</p>' : ''}
     <h4 class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Work order the student confirmed</h4>
     ${items(array(work.order).map((id, index) => `${index + 1}. ${numberOf(id)}`), 'Not recorded.')}
     ${array(work.arrivals).length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tickets that arrived during the shift</h4>${items(array(work.arrivals).map((entry) => `${numberOf(entry.ticketId)} at ${entry.shiftTime || ''}`), '')}` : ''}
@@ -1266,6 +1300,38 @@ async function itsProveLastWork(user, labKey) {
   return itsProvePrefillWork(data && data[0]);
 }
 
+// Each kept submission has one portfolio artifact, written after it. When the
+// newest submission has none, its artifact is written now. A submission waiting
+// for review has none when no artifact is newer than it (a minute of slack for
+// the two clocks). A submission already decided gets one only when the student
+// has no artifact at all: an artifact with a review on it is never followed by
+// a newer one that has none. Never throws, and runs after the status answer.
+const itsArtifactChecked = new Set();
+async function itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status) {
+  const key = `${user.userId}:${labKey}`;
+  if (itsArtifactChecked.has(key)) return;
+  itsArtifactChecked.add(key);
+  try {
+    const own = (table, columns) => mntSupabase.from(table).select(columns).eq('user_id', user.userId).eq('track_code', user.trackCode).eq('lab_key', labKey);
+    const [attempts, artifacts] = await Promise.all([
+      own('lab_attempts', 'completed_at, result').not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(1),
+      own('portfolio_artifacts', 'submitted_at').order('submitted_at', { ascending: false }).limit(1),
+    ]);
+    if (attempts.error || artifacts.error) { itsArtifactChecked.delete(key); return; }
+    const attempt = attempts.data && attempts.data[0];
+    const newest = artifacts.data && artifacts.data[0];
+    if (!attempt || !attempt.result || attempt.result.shape !== 'capstone') return;
+    const missing = status === 'waiting'
+      ? !newest || (Date.parse(newest.submitted_at) || 0) < (Date.parse(attempt.completed_at) || 0) - 60000
+      : !newest;
+    if (!missing) return;
+    if (!(await onSaved(user, attempt.result))) itsArtifactChecked.delete(key);
+  } catch (err) {
+    itsArtifactChecked.delete(key);
+    console.error('Prove It: could not check the portfolio artifact', labKey, err);
+  }
+}
+
 /* Answers both messages. Every message that names this Prove It gets a reply,
  * and saved: true is sent only after the server has confirmed the new row.
  * state 'complete' with no score: the completion view counts only 'complete',
@@ -1290,6 +1356,10 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
     const returnedAt = status === 'returned' ? String((user.latestLabAttemptByKey || {})[labKey]?.completedAt || '') : '';
     const returned = returnedAt ? { returnedAt } : {};
     if (data.type === ITS_PROVE_STATUS) {
+      // A kept attempt whose artifact was never written (the save worked but the
+      // answer was lost) gets it now, so the admin's review has its artifact.
+      // It runs after the answer, so a slow check never holds the status back.
+      if (onSaved && (status === 'waiting' || status === 'passed')) Promise.resolve().then(() => itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status));
       const lastWork = status === 'returned' ? await itsProveLastWork(user, labKey) : null;
       answer(lastWork ? { status, ...returned, lastWork } : { status, ...returned });
       return;
@@ -1315,7 +1385,12 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
     // After the attempt is kept: a page may keep its own record of the work
     // (the capstone's portfolio artifact). It can't undo or delay the submit.
     if (onSaved) {
-      Promise.resolve().then(() => onSaved(user, work)).catch((err) => console.error('Prove It: the after-save step failed', labKey, err));
+      // This submit writes its own artifact; a status check right now must not write a second.
+      // The marker stays while the write runs and after it works; a failed write clears it, so a later status check repairs it.
+      const marker = `${user.userId}:${labKey}`;
+      itsArtifactChecked.add(marker);
+      Promise.resolve().then(() => onSaved(user, work)).then((kept) => { if (!kept) itsArtifactChecked.delete(marker); })
+        .catch((err) => { itsArtifactChecked.delete(marker); console.error('Prove It: the after-save step failed', labKey, err); });
     }
     answer({ saved: true, status: 'waiting' });
     if (onChange) onChange();
@@ -1433,6 +1508,15 @@ function itsProveWindowsLines(work) {
   if (running) lines.push(`Running processes: ${running.join(', ') || '(none)'}`);
   return lines;
 }
+// The remote session's prompts and answers, and its start and end lines, as
+// plain text for the instructor sheet (the matrix panel and the capstone panel).
+function itsProveRemoteLines(events) {
+  const remoteAsks = events.filter((entry) => entry && entry.type === 'remote_ask').map((entry) => `${entry.time ? `${entry.time} · ` : ''}Asked: ${entry.label || entry.id || ''} → “${entry.answer || ''}”`);
+  const sessions = events.filter((entry) => entry && (entry.type === 'remote_session' || entry.type === 'remote_session_end')).map((entry) => (entry.type === 'remote_session'
+    ? `Started ${entry.start || ''} · ${entry.computer || ''} · ${entry.tool === 'quick-assist' ? 'Quick Assist' : 'Remote Support'} (${entry.mode || ''}, ${entry.control === 'view' ? 'view only' : 'full control'})${entry.mode === 'unattended' ? ' · nobody was asked' : entry.allowedBy ? ` · allowed by ${entry.allowedBy}` : ''}${entry.screen === 'sign-in' ? ' · at the sign-in screen' : ''}`
+    : entry.log || `Ended ${entry.end || ''} · ${entry.computer || ''}`));
+  return { remoteAsks, sessions };
+}
 function itsProveMatrixReviewPanel(row, work, { text, writing, fact, items, opened, notes, rubric, searches, actions, commands }) {
   const fields = work.fields || {};
   const headings = Array.isArray(rubric && rubric.panelWriting) ? rubric.panelWriting : ITS_PROVE_MATRIX_WRITING;
@@ -1448,10 +1532,7 @@ function itsProveMatrixReviewPanel(row, work, { text, writing, fact, items, open
   // (student writing, untruncated), the prompts asked and answered, and the
   // session log the tool wrote. A ticket with no session shows no section.
   const says = events.filter((entry) => entry.type === 'remote_say').map((entry) => `${entry.time ? `${entry.time} · ` : ''}${entry.text || ''}${entry.computer ? ` (during the session on ${entry.computer})` : ' (before the session)'}`);
-  const remoteAsks = events.filter((entry) => entry.type === 'remote_ask').map((entry) => `${entry.time ? `${entry.time} · ` : ''}Asked: ${entry.label || entry.id || ''} → “${entry.answer || ''}”`);
-  const sessions = events.filter((entry) => entry.type === 'remote_session' || entry.type === 'remote_session_end').map((entry) => (entry.type === 'remote_session'
-    ? `Started ${entry.start || ''} · ${entry.computer || ''} · ${entry.tool === 'quick-assist' ? 'Quick Assist' : 'Remote Support'} (${entry.mode || ''}, ${entry.control === 'view' ? 'view only' : 'full control'})${entry.mode === 'unattended' ? ' · nobody was asked' : entry.allowedBy ? ` · allowed by ${entry.allowedBy}` : ''}${entry.screen === 'sign-in' ? ' · at the sign-in screen' : ''}`
-    : entry.log || `Ended ${entry.end || ''} · ${entry.computer || ''}`));
+  const { remoteAsks, sessions } = itsProveRemoteLines(events);
   const minutes = Number.isFinite(Number(work.elapsedSeconds)) ? Math.round(Number(work.elapsedSeconds) / 60) : null;
   return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-prove-shape="matrix">
     <h3 class="text-sm font-semibold text-[#1e3a5f]">Student Analyst Response · ${text(work.ticketId)}</h3>
@@ -1681,7 +1762,7 @@ function itsProveRecommendationHtml(row, rec) {
     // A rollup competency (the capstone's tickets and ranking) shows each part's
     // own subtotal with its criteria; the points above are the average of them.
     : `<div class="px-3 py-2" data-its-prove-rec-comp="${esc(comp.id)}"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(comp.label)}</span><span class="font-semibold ${comp.earned >= comp.points ? 'text-green-700' : 'text-amber-700'}">${esc(String(comp.earned))} / ${esc(String(comp.points))}${foundNote(comp.earned_before_critical)}</span></div>${reasonList(comp.criteria, false)}
-        ${(comp.parts || []).map((part) => `<div class="mt-1 pl-3" data-its-prove-rec-part="${esc(part.id)}"><p class="text-xs font-semibold text-gray-700">${esc(part.label)}: ${esc(String(part.earned))} of ${esc(String(part.points))}</p>${reasonList(part.criteria, false)}</div>`).join('')}</div>`).join('');
+        ${(comp.parts || []).map((part) => `<div class="mt-1 pl-3" data-its-prove-rec-part="${esc(part.id)}"><p class="text-xs font-semibold text-gray-700">${esc(part.label)}: ${esc(String(rec.critical_error ? 0 : part.earned))} of ${esc(String(part.points))}${rec.critical_error && Number.isFinite(Number(part.earned)) ? ` <span class="font-normal text-gray-500">(criteria found ${esc(String(part.earned))})</span>` : ''}</p>${reasonList(part.criteria, false)}</div>`).join('')}</div>`).join('');
   const critical = rec.critical_error ? `<p class="mt-2 text-sm text-red-800" data-its-prove-rec-critical><strong>Critical error: automatic zero.</strong> ${esc((rec.critical_reasons || []).map((c) => c.reason).join('; '))} Every competency is recommended as 0.</p>` : '';
   return box(`<p class="mt-1 text-xs text-gray-500" data-its-prove-rec-how>${esc(how)} · Key ${esc(String(rec.key_rubric_version || ''))} · revision ${esc(String(rec.key_revision ?? ''))}</p>
     <p class="mt-1 text-xs text-gray-600" data-its-prove-rec-evidence>Scored from the work and actions the student's browser recorded. Check the evidence above before approving.</p>

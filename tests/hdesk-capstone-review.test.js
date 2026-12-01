@@ -149,6 +149,57 @@ function testCapstonePackageIsCleanedAndKept() {
   assert.equal(trimmed.work.tickets['XT-1001'].resolutionNote, 'Test note one.', 'the writing is never trimmed');
 }
 
+// A long shift: the remote session's records and the screens opened are never
+// dropped by the event window, the window sets the trimmed flag, and the byte
+// trim takes the oldest event across all tickets, harmless ones first.
+function testLongShiftKeepsWhatMatters() {
+  const clean = (input) => run(`itsCleanProveWork(${JSON.stringify(input)}, 'its-12', 'lab-its-12-capstone')`);
+  const pkg = capstonePackage();
+  const first = pkg.tickets['XT-1001'];
+  const remote = [
+    { type: 'remote_say', text: 'Test say line', time: '09:11', ticket: 'XT-1001', at: '2026-11-30T09:01:00.000Z' },
+    { type: 'remote_ask', id: 'ask1', label: 'Test prompt', answer: 'Test answer', time: '09:12', ticket: 'XT-1001', at: '2026-11-30T09:02:00.000Z' },
+    { type: 'remote_session', tool: 'quick-assist', mode: 'attended', control: 'view', computer: 'NS-LT-0001', start: '09:13', allowedBy: 'Test User', ticket: 'XT-1001', at: '2026-11-30T09:03:00.000Z' },
+    { type: 'evidence_opened', source: 'early-screen', label: 'Early screen', ticket: 'XT-1001', at: '2026-11-30T09:00:00.000Z' },
+  ];
+  const noise = Array.from({ length: 450 }, (_, i) => ({ type: 'kb_search', value: `q${i}`, ticket: 'XT-1001', at: `2026-11-30T10:${String(i % 60).padStart(2, '0')}:00.000Z` }));
+  first.events = remote.concat(noise);
+  const result = clean(pkg);
+  assert.ok(result.work, `a long shift still submits: ${result.reason}`);
+  const kept = result.work.tickets['XT-1001'].events;
+  ['remote_say', 'remote_ask', 'remote_session', 'evidence_opened'].forEach((type) => assert.ok(kept.some((e) => e.type === type), `${type} survives the window`));
+  assert.equal(kept.filter((e) => e.type === 'kb_search').length, 400, 'the other events are windowed to the newest 400');
+  assert.equal(result.work.logTrimmed, true, 'dropping events sets the flag');
+  assert.equal(clean(capstonePackage()).work.logTrimmed, false, 'a short shift is not flagged');
+  // The byte trim: oldest first across tickets, and an action that changes something goes last.
+  const heavy = capstonePackage();
+  const big = (type, at, id) => ({ type, label: 'x'.repeat(120), value: 'y'.repeat(300), source: 'z'.repeat(80), at, ticket: id });
+  heavy.tickets['XT-1001'].events = [big('action_taken', '2026-11-30T08:00:00.000Z', 'XT-1001')].concat(Array.from({ length: 300 }, (_, i) => big('kb_search', `2026-11-30T09:${String(i % 60).padStart(2, '0')}:${String(i % 50).padStart(2, '0')}.000Z`, 'XT-1001')));
+  Object.keys(heavy.tickets).filter((id) => id !== 'XT-1001').forEach((id) => { heavy.tickets[id].events = Array.from({ length: 300 }, (_, i) => big('kb_search', `2026-11-30T09:${String(i % 60).padStart(2, '0')}:00.000Z`, id)); });
+  const trimmed = clean(heavy);
+  assert.ok(trimmed.work && trimmed.work.logTrimmed === true, 'the byte trim flags the record');
+  assert.ok(trimmed.work.tickets['XT-1001'].events.some((e) => e.type === 'action_taken'), 'the oldest event of a changing kind stays while harmless ones can go');
+  Object.keys(heavy.tickets).filter((id) => id !== 'XT-1001').forEach((id) => assert.ok(trimmed.work.tickets[id].events.length > 0, 'the trim does not empty one ticket before touching the next'));
+  // Other Prove Its keep their own window (the newest 400 of all, then the type filter).
+  const one = run(`itsProveCleanEvents(${JSON.stringify(Array.from({ length: 450 }, (_, i) => ({ type: 'kb_search', value: `q${i}` })))})`);
+  assert.equal(one.length, 400);
+  assert.equal(one[0].value, 'q50');
+}
+
+function testCapstoneReviewPanelShowsRemoteRecordsAndTrimmedLine() {
+  const pkg = capstonePackage();
+  pkg.tickets['XT-1001'].events = [
+    { type: 'remote_ask', id: 'ask1', label: 'Test prompt', answer: 'Test answer', time: '09:12' },
+    { type: 'remote_session', tool: 'quick-assist', mode: 'attended', control: 'view', computer: 'NS-LT-0001', start: '09:13', allowedBy: 'Test User' },
+    { type: 'remote_session_end', computer: 'NS-LT-0001', end: '09:20', log: 'Test session log line' },
+  ];
+  const panel = (changes) => run(`itsProveReviewPanel({ id: 'a1', lab_key: ${JSON.stringify(LAB)}, result: ${JSON.stringify({ ...pkg, ...changes })} })`);
+  const html = panel({ logTrimmed: false });
+  ['Asked: Test prompt', 'Test answer', 'Quick Assist', 'allowed by Test User', 'Test session log line'].forEach((word) => assert.ok(html.includes(word), `the sheet shows ${word}`));
+  assert.doesNotMatch(html, /data-its-capstone-trimmed/, 'no trimmed line on a whole record');
+  assert.match(panel({ logTrimmed: true }), /Some early actions were trimmed from this record\. Check for critical errors by hand before you decide\./);
+}
+
 function testCapstoneReviewPanelShowsEverything() {
   const pkg = capstonePackage();
   pkg.tickets['XT-1001'].workNotes = ['Test earlier note.'];
@@ -167,7 +218,8 @@ async function testSubmitSavesAttemptThenArtifact() {
   const user = hdUser();
   ctx.currentUser = async () => user;
   ctx.supabaseCalls.length = 0;
-  ctx.supabaseResponder = () => ({ data: null, error: null });
+  // The artifact insert answers with its id, as the account does.
+  ctx.supabaseResponder = (call) => (call.table === 'portfolio_artifacts' && call.op === 'insert' ? { data: { id: 'art-new' }, error: null } : { data: null, error: null });
   const replies = [];
   const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
   const student = LabRuntime.anonymousStudentId(user);
@@ -196,6 +248,25 @@ async function testSubmitSavesAttemptThenArtifact() {
   const order = ctx.supabaseCalls.map((c) => `${c.table}:${c.op}`);
   assert.ok(order.indexOf('lab_attempts:insert') < order.indexOf('portfolio_artifacts:insert'), 'the attempt comes first');
   assert.equal(ctx.supabaseCalls.filter((c) => c.table === 'capstone_submissions').length, 0, 'the browser never writes the capstone record');
+  assert.equal(run("itsArtifactChecked.has('user-hdesk:lab-its-12-capstone')"), true, 'a written artifact keeps the marker, so no second one is written');
+}
+
+// An artifact write that fails clears the marker, so a later status check can repair it.
+async function testFailedArtifactWriteCanBeRepaired() {
+  const user = { ...hdUser(), userId: 'user-hdesk-two' };
+  ctx.currentUser = async () => user;
+  ctx.supabaseCalls.length = 0;
+  ctx.supabaseResponder = (call) => (call.table === 'portfolio_artifacts' ? { data: null, error: { message: 'lost' } } : { data: null, error: null });
+  const replies = [];
+  const source = { postMessage: (data) => replies.push(JSON.parse(JSON.stringify(data))) };
+  const student = LabRuntime.anonymousStudentId(user);
+  const quiet = console.error; console.error = () => {};
+  await run(`MODULE_LABS['it-support/12'].onMessage`)({ origin: new URL(run('SIM_ORIGIN')).origin, source, data: { type: 'mnt-prove-submit', id: 'its-12', nonce: 'capstone-nonce-02', student, work: capstonePackage() } });
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  console.error = quiet;
+  assert.equal(replies[replies.length - 1].saved, true, 'the submit itself was kept');
+  assert.equal(run("itsArtifactChecked.has('user-hdesk-two:lab-its-12-capstone')"), false, 'a failed artifact write clears the marker');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
 }
 
 // The instructor's card for a scored capstone (synthetic recommendation, made-up
@@ -289,8 +360,11 @@ function testSheetWithoutOldTicketsStillOpens() {
     testNoBrowserScorer,
     testCardLaunchesTheShift,
     testCapstonePackageIsCleanedAndKept,
+    testLongShiftKeepsWhatMatters,
+    testCapstoneReviewPanelShowsRemoteRecordsAndTrimmedLine,
     testCapstoneReviewPanelShowsEverything,
     testSubmitSavesAttemptThenArtifact,
+    testFailedArtifactWriteCanBeRepaired,
     testRecommendationCardShowsSubtotals,
     testMessageHandler,
     testStatusLines,

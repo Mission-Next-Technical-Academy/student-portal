@@ -41,6 +41,7 @@ echo '== Help Desk returned-lab resubmit =='
 node tests/hdesk-returned-lab-resubmit.test.js
 node tests/hdesk-module-page-states.test.js
 node tests/hdesk-capstone-review.test.js
+node tests/hdesk-capstone-records.test.js
 
 echo '== Help Desk readings: Mark as done (helper, every page, SOC unchanged) =='
 node tests/hdesk-readings-done.test.js

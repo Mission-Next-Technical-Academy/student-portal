@@ -38,15 +38,17 @@ const store = (initial) => {
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
 let helpdeskSource = null;
+let dataSource = null;
 function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = true, local = store() } = {}) {
   const u = new URL(url);
   const toasts = [];
+  const intervals = [];
   const ctx = {
     console, URL, URLSearchParams, JSON, Math: seededMath(), Date: FixedDate,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
     document: { readyState: 'complete', activeElement: null, getElementById: () => null, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
     localStorage: local, sessionStorage: store(),
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    setTimeout: () => 0, clearTimeout() {}, setInterval: (fn) => { intervals.push(fn); return 0; }, clearInterval() {},
     addEventListener() {}, removeEventListener() {}, confirm: () => true,
     toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
     escHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
@@ -54,13 +56,13 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(read('helpdesk-data.js'), ctx, { filename: 'helpdesk-data.js' });
+  vm.runInContext(dataSource || read('helpdesk-data.js'), ctx, { filename: 'helpdesk-data.js' });
   if (withTest) addTestData(ctx);
   vm.runInContext(helpdeskSource || read('helpdesk.js'), ctx, { filename: 'helpdesk.js' });
   const run = (code) => vm.runInContext(code, ctx);
   const j = (value) => JSON.stringify(value);
   return {
-    ctx, toasts, run,
+    ctx, toasts, run, intervals,
     open: (id) => { run(`hdSelectTicket(${j(id)})`); return run("VIEWS['helpdesk/ticket']()"); },
     view: (route) => run(`VIEWS[${j(route)}]()`),
   };
@@ -92,7 +94,12 @@ function pinsOf(shift) {
 }
 if (process.argv.includes('--print-pins')) {
   const ref = process.argv.indexOf('--ref');
-  if (ref > -1) helpdeskSource = childProcess.execFileSync('git', ['show', `${process.argv[ref + 1]}:ui/helpdesk.js`], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  // Both files come from the ref, so the pins describe one branch, not a mix of it and the working folder.
+  if (ref > -1) {
+    const fromRef = (file) => childProcess.execFileSync('git', ['show', `${process.argv[ref + 1]}:ui/${file}`], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    helpdeskSource = fromRef('helpdesk.js');
+    dataSource = fromRef('helpdesk-data.js');
+  }
   const pins = {};
   for (const shift of shiftsOf(sim({ withTest: false }))) pins[shift.name] = pinsOf(shift);
   console.log(JSON.stringify(pins, null, 1));
@@ -101,13 +108,17 @@ if (process.argv.includes('--print-pins')) {
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;
+  const visited = new Set();
   for (const shift of shiftsOf(sim({ withTest: false }))) {
     const pins = PINNED[shift.name];
     if (!pins) continue; // a shift added after this part: covered by its own module's tests
     assert.deepEqual(pinsOf(shift), pins, `${shift.name} unchanged`);
+    visited.add(shift.name);
     checked += 1;
   }
   assert.ok(checked >= 15, `pinned shifts checked: ${checked}`);
+  // A pinned shift that was renamed or removed must fail here, not be skipped.
+  assert.deepEqual(Object.keys(PINNED).filter((name) => !visited.has(name)), [], 'every pinned shift still exists and was checked');
 }
 
 /* ---------- The test shift ---------- */
@@ -278,6 +289,77 @@ function testMajorIncidentInTheShift() {
   assert.equal(pack.tickets['HD-9803'].comments[0].text, 'TEST update');
 }
 
+// The capstone fixes: the major incident controls stop at Submit, the card's
+// Advance uses the capstone clock, a returned attempt can record the proposal
+// again, a typed comment and the key finding are kept and asked for, Excel's
+// command line obeys a view-only session, and an arrival while typing is drawn
+// as soon as the field loses focus.
+function testCapstoneFixes() {
+  const t = cap(); confirm(t);
+  setClock(t, 15); t.run('hdCapstoneArrive(true)');
+  t.run("hdSelectTicket('HD-9803'); hdMajorAdvance('HD-9803')");
+  const advanced = events(t, 'clock_advanced');
+  assert.equal(advanced.length, 1);
+  assert.equal(advanced[0].now, iso('09:50'), 'the card records the capstone clock');
+  assert.equal(advanced[0].ticket, '', 'the same event the queue button records');
+  // A returned attempt: the proposal, the calls and the monitoring flag go, the links stay.
+  t.run("hdMajorPropose('HD-9803'); hdMajorCallLead('HD-9803'); hdMajorOpenMonitoring('HD-9803'); hdMajorAddChildren('HD-9803', ['HD-9804'])");
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).state"), 'Proposed');
+  // The parent was resolved in the earlier attempt: it opens again, or nothing could be recorded.
+  t.run("hdTicketById('HD-9803').status = 'Resolved'; hdTicketById('HD-9801').status = 'Resolved'");
+  t.run("hdProveFreshLog('2026-11-30T11:00:00.000Z')");
+  assert.equal(t.run("hdTicketById('HD-9803').status"), 'In Progress', 'a resolved parent is open again');
+  assert.equal(t.run("hdTicketById('HD-9801').status"), 'Resolved', 'a ticket the controls were never used on keeps its status');
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).state"), '');
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).calls.length"), 0);
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).monitoring"), false);
+  assert.equal(t.run("hdTicketById('HD-9804').parentId"), 'HD-9803', 'the link stays');
+  t.run("hdMajorPropose('HD-9803')");
+  assert.equal(events(t, 'major_proposed').length, 1, 'the retry records the proposal again');
+  // After Submit the controls change nothing.
+  t.run("hdProveServer.status = 'waiting'");
+  const frozenCard = t.open('HD-9803');
+  assert.match(frozenCard, /data-hd-monitoring="closed"[^>]*disabled/, 'Open Monitoring is off after Submit');
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorAdvance\(/, 'the card\'s Advance is off after Submit');
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorPropose\(/);
+  assert.match(frozenCard, /<button[^>]*disabled[^>]*onclick="hdMajorCallLead\(/);
+  t.run("hdMajorCallLead('HD-9803'); hdMajorOpenMonitoring('HD-9803'); hdMajorAdvance('HD-9803')");
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).calls.length"), 0);
+  assert.equal(t.run("hdMajorState(hdTicketById('HD-9803')).monitoring"), false);
+  assert.equal(events(t, 'clock_advanced').length, 0, 'the log was cleared for the retry and nothing was added after Submit');
+  // A typed comment is kept in the ticket and drawn again; a password is never kept.
+  const c = cap(); confirm(c);
+  c.run("hdKeepDraft('HD-9801', 'comment', 'TEST unsent comment')");
+  assert.match(c.open('HD-9801'), /<textarea[^>]*id="hd-capstone-comment"[^>]*>TEST unsent comment<\/textarea>/);
+  // The key finding is asked for on a ticket whose spec has the box.
+  c.run("HD_PROVE.shift.tickets.find((x) => x.id === 'HD-9801').writing = { keyFinding: { label: 'Key finding', rows: 3, max: 600 } }");
+  assert.ok(json(c, 'hdProveMissing()').some((line) => /INC0019801:.*key finding/.test(line)), 'a blank key finding holds Submit back');
+  c.run("hdProveWork(hdTicketById('HD-9801')).keyFinding = 'TEST finding'");
+  assert.ok(!json(c, 'hdProveMissing()').some((line) => /key finding/.test(line)));
+  // Excel's command line: a view-only session changes nothing.
+  const e = cap(); confirm(e);
+  e.ctx.hdRemoteViewOnly = () => true;
+  assert.match(e.run("hdOfficeCommand('excel /safe', 'excel /safe', 'NS-LT-0131')"), /view-only/);
+  assert.match(e.run("hdOfficeCommand('excel', 'excel', 'NS-LT-0131')"), /view-only/);
+  assert.notEqual(e.run("hdOfficeState(hdFeatureMachine('NS-LT-0131')).safeMode"), true, 'safe mode was not set');
+  e.ctx.hdRemoteViewOnly = () => false;
+  assert.match(e.run("hdOfficeCommand('excel /safe', 'excel /safe', 'NS-LT-0131')"), /safe mode/);
+  // The typed first word of an unrecognised command never reaches the saved message.
+  assert.match(read('helpdesk.js'), /const word = shown\.split\(\/\\s\+\/\)\[0\];/, 'the message uses the masked line');
+  // An arrival while a field has focus owes a redraw, done on the first tick without one.
+  const r = cap(); confirm(r);
+  let redraws = 0; r.ctx.hdProveQueueRender = () => { redraws += 1; };
+  setClock(r, 8);
+  const tick = r.intervals[r.intervals.length - 1];
+  r.ctx.document.activeElement = { tagName: 'TEXTAREA' };
+  tick(); assert.equal(redraws, 0, 'not while typing');
+  assert.equal(numbers(r).includes('INC0019804'), true, 'the arrival itself is saved');
+  tick(); assert.equal(redraws, 0, 'still typing');
+  r.ctx.document.activeElement = null;
+  tick(); assert.equal(redraws, 1, 'drawn once the field loses focus');
+  tick(); assert.equal(redraws, 1, 'and only once');
+}
+
 function testKbAndAfterAction() {
   const t = cap(); confirm(t);
   const view = t.view('helpdesk/tickets');
@@ -345,9 +427,12 @@ function testSubmitWhenComplete() {
   assert.deepEqual(json(t, 'hdProveMissing()'), []);
   assert.equal(json(t, 'hdProveSubmitState()').enabled, true);
   // One submit sends one package, with every ticket's work in it.
-  let sent = null;
-  t.ctx.hdProveAsk = (type, extra) => { sent = { type, work: extra.work }; };
+  const calls = [];
+  t.ctx.hdProveAsk = (type, extra) => { calls.push({ type, work: extra.work }); };
   t.run('hdProveSubmit()');
+  assert.equal(calls.filter((call) => call.type === 'mnt-prove-submit').length, 1, 'exactly one submit message is sent');
+  assert.equal(calls.length, 1, 'and nothing else is sent with it');
+  const sent = calls[0];
   assert.equal(sent.type, 'mnt-prove-submit');
   assert.equal(sent.work.shape, 'capstone');
   assert.deepEqual(Object.keys(sent.work.tickets).sort(), ['HD-9801', 'HD-9802', 'HD-9803', 'HD-9804', 'HD-9805']);
@@ -537,6 +622,12 @@ function testModuleTwelveShiftOpens() {
   // No coach, and no ticket data carries an answer marker or a score.
   const flat = JSON.stringify(shift);
   assert.doesNotMatch(flat, /"(expected|correct|critical|deduct\w*|points?|rubric|answerKey|isRight|weight\w*)"/i);
+  // Also the names older modules use for the answer, at any depth (this check
+  // covers only this shift's data, where none belongs).
+  assert.doesNotMatch(flat, /"(correct\w*|expected\w*)"\s*:/i);
+  const fixtureSource = /\/\/ BEGIN Module 12 Prove It fixtures[^]*?\/\/ END Module 12 Prove It fixtures\./.exec(read('helpdesk-data.js'));
+  assert.ok(fixtureSource, 'the fixtures block is marked');
+  assert.doesNotMatch(fixtureSource[0], /\b(correct\w*|expected\w*)\s*:/i, 'no answer field names in the fixtures');
   shift.tickets.forEach((ticket) => {
     assert.equal(ticket.matrix, true, ticket.id);
     assert.ok(ticket.diagnosisOptions.length >= 4 && ticket.pathPool.length >= 7, ticket.id);
@@ -573,7 +664,7 @@ function testNothingLeaksIntoOtherShifts() {
 }
 
 const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testConfigurationItemField, testTimedArrivalsAreLinkedNotRanked,
-  testMajorIncidentInTheShift, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testQuickAssistCommandLineTakesOnlyExcel, testExcelOffWithoutOfficeState,
+  testMajorIncidentInTheShift, testCapstoneFixes, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testQuickAssistCommandLineTakesOnlyExcel, testExcelOffWithoutOfficeState,
   testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testShiftAddsItsApplicationServer, testModuleTwelveShiftOpens,testNothingLeaksIntoOtherShifts, testOffByDefault];
 let failed = 0;
 for (const test of tests) {
