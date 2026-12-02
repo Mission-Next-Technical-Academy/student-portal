@@ -58,7 +58,7 @@ function sim(url = SET_URL) {
   const u = new URL(url);
   const fields = {};
   const toasts = [];
-  const opener = { sent: [], closed: false, postMessage(data) { this.sent.push(JSON.parse(JSON.stringify(data))); } };
+  const opener = { sent: [], closed: false, postMessage(data) { if (!data || data.type !== 'mnt-hd-name') this.sent.push(JSON.parse(JSON.stringify(data))); } };
   const ctx = {
     console, URL, URLSearchParams, JSON, Math, Date,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },

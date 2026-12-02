@@ -142,7 +142,9 @@ const ticket = (tab, id) => tab.hd().tickets.find((t) => t.id === id);
 const ticketIds = (tab) => Array.from(tab.hd().tickets, (t) => t.id);
 function fakeOpener() {
   const sent = [];
-  return { sent, closed: false, focus() {}, postMessage: (data, origin) => sent.push({ data: JSON.parse(JSON.stringify(data)), origin }) };
+  // The simulator's display-name request (mnt-hd-name) is not a Finish message; these tests count Finish messages.
+  const names = [];
+  return { sent, names, closed: false, focus() {}, postMessage: (data, origin) => (data && data.type === 'mnt-hd-name' ? names : sent).push({ data: JSON.parse(JSON.stringify(data)), origin }) };
 }
 
 // hd-m08 (Module 10's Lab 10.1, two tickets: HD-2255 then HD-2110, last step
