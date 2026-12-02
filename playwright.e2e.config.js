@@ -9,6 +9,9 @@ module.exports = defineConfig({
   testDir: './tests/e2e',
   // helpers/ holds plain modules, not tests.
   testIgnore: ['**/helpers/**'],
+  // Reuses or refreshes the saved Student/Instructor sessions before each run.
+  // Only this config has it: the M360 workflow (default config) is not affected.
+  globalSetup: require.resolve('./tests/e2e/helpers/global-setup.js'),
   retries: 1,
   reporter: [['list']],
   use: {
