@@ -54,14 +54,30 @@ const shown = (p, s) => p.getByText(s).filter({ visible: true });
 const btn = (p, name) => p.getByRole('button', { name });
 // A tab or a pill may be built as a button or as a tab; accept either.
 const control = (p, name) => p.getByRole('tab', { name }).or(p.getByRole('button', { name })).first();
-const ST = (id, loc, opts) => soft(loc, `ST ${id} ${loc}`).toBeVisible(opts);
-const IN = (id, loc, opts) => soft(loc, `IN ${id} ${loc}`).toBeVisible(opts);
+// A check ID is the step plus an optional short name, for example 'A1.141 status'. The text after
+// "::" says what was checked. KNOWN_PORTAL_DIFFERENCES is keyed by the part before "::".
+const ST = (id, loc, opts) => soft(loc, `ST ${id} :: ${loc}`).toBeVisible(opts);
+const IN = (id, loc, opts) => soft(loc, `IN ${id} :: ${loc}`).toBeVisible(opts);
 const MODULE_URL = './#/program/it-support/module/1';
 const PROGRAM_URL = './#/program/it-support';
 const TRACK_URL = './#/admin/track/HDESK';
 
 async function seeAll(check, id, page, items) {
   for (const s of list(items)) await check(id, txt(page, s));
+}
+
+// Opens the knowledge-base result whose title matches, and checks that same result now offers
+// Close. Each result is a plain block with no label, so the match is by position: the Nth
+// "KB-nnnn · title" line belongs to the Nth Open/Close button.
+async function openKbArticle(scope, id, title) {
+  const titles = await shown(scope, /^KB-\d+ · /).allInnerTexts();
+  const at = titles.findIndex((t) => t.includes(title));
+  await soft(at >= 0, `ST ${id} kb-card :: a result card holds the article "${title}"`).toBe(true);
+  if (at < 0) return;
+  const toggles = btn(scope, /^(Open|Close)$/).filter({ visible: true });
+  await soft(await toggles.count(), `ST ${id} kb-card :: one Open button per result`).toBe(titles.length);
+  await toggles.nth(at).click();
+  await soft(toggles.nth(at), `ST ${id} kb-close :: Close shows on the card of "${title}"`).toHaveText('Close');
 }
 
 // A quiz question is a role=group named by its prompt (portal/it-support-module-01.js).
@@ -100,7 +116,7 @@ async function runStep(sim, step) {
       if (step.expect) await say(step.expect);
       break;
     case 'pressSoft':
-      await soft(btn(sim, step.text).first(), `ST ${step.id} button "${step.text}"`).toBeVisible();
+      await soft(btn(sim, step.text).first(), `ST ${step.id} button :: "${step.text}"`).toBeVisible();
       break;
     case 'pressLast':
       await btn(sim, step.text).last().click();
@@ -111,8 +127,7 @@ async function runStep(sim, step) {
       await btn(sim, 'Search').click();
       if (step.open) {
         await ST(step.id, txt(sim, step.open));
-        await btn(sim, 'Open').first().click();
-        await ST(step.id, btn(sim, 'Close').first());
+        await openKbArticle(sim, step.id, step.open);
       }
       break;
     case 'comment':
@@ -311,7 +326,7 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
 
   // A1.63-A1.64: sources and placeholder text.
   await seeAll(ST, 'A1.63', page, ['Further Reading', 'School Catalog v1.2 (effective 2026-08-25)', 'CompTIA A+ Certification']);
-  await soft(page.getByText('To be confirmed'), 'ST A1.64 no "To be confirmed" text on the module page').toHaveCount(0);
+  await soft(page.getByText('To be confirmed'), 'ST A1.64 placeholder :: no "To be confirmed" text on the module page').toHaveCount(0);
 
   // A1.65-A1.66: Lab 1.1 before it is done.
   await ST('A1.65', txt(page, 'Lab 1.1 · Guided Lab: A Day in the Life of an L1 Technician'));
@@ -335,8 +350,8 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
     await ST('A1.70', txt(coach, w.expect));
   }
   await ST('A1.70', txt(coach, 'Not verified'));
-  await soft(btn(coach, 'Unlock account'), 'ST A1.71 unlock is disabled before verification').toBeDisabled();
-  await ST('A1.71', txt(coach, 'Verify the caller on HD-2150 before you unlock this account.'));
+  await soft(btn(coach, 'Unlock account'), 'ST A1.71 unlock-disabled :: unlock is disabled before verification').toBeDisabled();
+  await ST('A1.71 reason', txt(coach, 'Verify the caller on HD-2150 before you unlock this account.'));
   await btn(coach, g.verifyCorrect).click();
   await seeAll(ST, 'A1.72', coach, ['Verified', g.verified]);
   await btn(coach, g.notAskedChat).click();
@@ -348,8 +363,7 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
   await coach.getByRole('textbox', { name: /e\.g\. locked out/ }).fill(g.kbSearch);
   await btn(coach, 'Search').click();
   await ST('A1.75', txt(coach, g.kbArticle));
-  await btn(coach, 'Open').first().click();
-  await ST('A1.75', btn(coach, 'Close').first());
+  await openKbArticle(coach, 'A1.75', g.kbArticle);
   await btn(coach, 'Unlock account').click();
   await seeAll(ST, 'A1.76', coach, ['Unlocked', 'Account srivera unlocked.']);
   await btn(coach, g.signIn.q).click();
@@ -501,7 +515,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A1.02-A1.2
     'Caller verification and unlock · HD-2150', 'Customer comment · HD-2150', 'Work notes · HD-2150',
     'Resolution and history · HD-2150', 'What we looked for', 'Technical record'
   ]);
-  await IN('A1.12', page.getByLabel('Instructor guidance').filter({ visible: true }).first());
+  await IN('A1.12 guidance', page.getByLabel('Instructor guidance').filter({ visible: true }).first());
   await btn(page, 'Close').first().click();
 
   await openPill(page, /^Module 1 · PROVE IT/);
@@ -525,7 +539,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A1.02-A1.2
   await seeAll(IN, 'A1.17', page, ['A critical error is an automatic zero', 'Reason (required)', 'Critical error: automatic zero']);
   await soft(approve, 'IN A1.17 Approve stays disabled with a critical error').toBeDisabled();
   await critical.uncheck();
-  await soft(shown(page, 'Reason (required)'), 'IN A1.17 reason box hides when unticked').toHaveCount(0);
+  await soft(shown(page, 'Reason (required)'), 'IN A1.17 reason-hides :: reason box hides when unticked').toHaveCount(0);
 
   for (const [name, val] of Object.entries(ins.returnPoints)) await soft(page.getByLabel(`${name} points`, { exact: true }), `IN A1.18 ${name} is pre-filled`).toHaveValue(val);
   for (const [name, val] of Object.entries(ins.returnWriting)) await page.getByLabel(`${name} points`, { exact: true }).fill(val);
@@ -555,10 +569,11 @@ test('student: read the return, redo the Prove It and resubmit (ST A1.127-A1.136
   await page.getByRole('button', { name: 'See your marked lab' }).or(page.getByRole('link', { name: 'See your marked lab' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A1.128', dialog, { timeout: 30000 });
-  await seeAll(ST, 'A1.128', dialog, ['Prove It: Independent Ticket: Returned for revision', s.returnedScoreLine, s.returnedTriage, "Your instructor's feedback"]);
+  await seeAll(ST, 'A1.128', dialog, ['Prove It: Independent Ticket: Returned for revision', s.returnedScoreLine, s.returnedTriage, "Your instructor's feedback", A.instructor.returnNote]);
   await btn(dialog, 'Close').click();
   await btn(page, 'Back to Modules').or(page.getByRole('link', { name: 'Back to Modules' })).first().click();
-  await seeAll(ST, 'A1.129', page, ['Returned for Revision', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: Independent Ticket returned for revision.', 'Locked']);
+  await seeAll(ST, 'A1.129', page, ['Returned for Revision', 'Continue Module', 'Prove It: Independent Ticket returned for revision.', 'Locked']);
+  await ST('A1.129 counter', txt(page, '1 of 1 required lab submitted'));
 
   await page.goto(MODULE_URL);
   const [prove] = await Promise.all([
@@ -577,8 +592,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A1.127-A1.136
   await prove.getByRole('textbox', { name: /e\.g\. locked out/ }).fill(p.kbRight);
   await btn(prove, 'Search').click();
   await ST('A1.131', txt(prove, p.kbArticle));
-  await btn(prove, 'Open').first().click();
-  await ST('A1.131', btn(prove, 'Close').first());
+  await openKbArticle(prove, 'A1.131', p.kbArticle);
   await txt(prove, 'Windows Desktop').click();
   await btn(prove, p.settingsButton).first().click();
   await btn(prove, 'Add device').first().click();
@@ -665,16 +679,34 @@ test('student: read the pass, open Module 2 and download the records (ST A1.138-
   await page.getByRole('button', { name: 'See your score and feedback' }).or(page.getByRole('link', { name: 'See your score and feedback' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A1.139', dialog, { timeout: 30000 });
-  await seeAll(ST, 'A1.139', dialog, ['Prove It: Independent Ticket: Passed', s.passedScoreLine, ...s.passedLines, "Your instructor's feedback"]);
+  await seeAll(ST, 'A1.139', dialog, ['Prove It: Independent Ticket: Passed', s.passedScoreLine, ...s.passedLines, "Your instructor's feedback", A.instructor.approveNote]);
   await btn(dialog, 'Close').click();
   await btn(page, 'Back to Modules').or(page.getByRole('link', { name: 'Back to Modules' })).first().click();
   await seeAll(ST, 'A1.140', page, ['Passed', 'Prove It: Independent Ticket passed.', 'You passed this module. Open it to review your work.', 'Review Module', s.moduleProgress]);
   await ST('A1.140', page.getByRole('status', { name: /Module Passed: all required labs passed and reviewed by your instructor/ }).first());
+  // Module 2's own card. A card has no label or role to find it by (a data-testid on the card
+  // would fix that), so each part is matched by its position in the list of cards: the Nth card
+  // has the Nth curriculum toggle, the Nth status chip, and, when unlocked, the Nth module link.
+  // Both positions are checked against Module 2's own title and link address first.
+  const cardToggles = page.getByRole('button', { name: /^View curriculum blocks and labs for / });
+  await expect(cardToggles.first()).toBeVisible();
+  const cardTitles = await cardToggles.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+  const at2 = cardTitles.findIndex((t) => t.includes('Ticketing, Service Management & SLAs'));
+  await soft(at2, 'ST A1.141 card :: Module 2 has its own card on the modules page').toBeGreaterThanOrEqual(0);
   await ST('A1.141', txt(page, 'Ticketing, Service Management & SLAs'));
-  await ST('A1.141', page.getByRole('link', { name: 'Start Module' }).first());
-  await ST('A1.141', txt(page, 'Not Started'));
+  const chipNames = ['Not Started', 'In Progress', 'Passed', 'Locked', 'Ready', 'Returned for Revision', 'Awaiting Approval', 'Practice Submitted', 'Draft'];
+  const chips = chipNames.map((n) => page.getByText(n, { exact: true })).reduce((all, one) => all.or(one)).filter({ visible: true });
+  await soft(await chips.count(), 'ST A1.141 card :: one status chip per card').toBe(cardTitles.length);
+  const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
+  const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const link2 = hrefs.findIndex((h) => /\/module\/2$/.test(h));
+  await soft(link2, 'ST A1.141 card :: Module 2 card has a module link').toBeGreaterThanOrEqual(0);
+  const status2 = chips.nth(at2);
+  const action2 = moduleLinks.nth(link2);
+  await ST('A1.141 action', action2.filter({ hasText: /^Start Module$/ }));
+  await ST('A1.141 status', status2.filter({ hasText: /^Not Started$/ }));
   // Doc says "Start Module"; if the portal shows another label, still open Module 2 and go on.
-  await page.getByRole('link', { name: /^(Start|Continue) Module$/ }).first().click();
+  await action2.click();
   await expect(page).toHaveURL(/#\/program\/it-support\/module\/2$/);
   await ST('A1.142', txt(page, 'Ticketing, Service Management & SLAs'));
   await page.goto(PROGRAM_URL);
@@ -690,7 +722,9 @@ test('student: read the pass, open Module 2 and download the records (ST A1.138-
   for (const [id, label, pattern] of downloads) {
     if (!(await txt(page, label).isVisible())) await page.getByLabel('Open program downloads').click();
     const [file] = await Promise.all([page.waitForEvent('download'), txt(page, label).click()]);
-    soft(file.suggestedFilename(), `ST ${id} download file name`).toMatch(pattern);
+    await soft(file.suggestedFilename(), `ST ${id} download-name :: download file name`).toMatch(pattern);
+    // failure() waits for the download to finish: null means it completed without an error.
+    await soft(await file.failure(), `ST ${id} download-done :: download finished without an error`).toBeNull();
   }
 });
 
@@ -699,19 +733,22 @@ test('student: read the pass, open Module 2 and download the records (ST A1.138-
 // last test passes only when the run finds exactly these: a new difference fails it, and so
 // does a listed one that went away (then remove it here). That lets the Module 2 project run.
 const KNOWN_PORTAL_DIFFERENCES = {
-  'ST A1.64': 'The module page shows the placeholder text "To be confirmed" five times.',
-  'ST A1.71': 'The account card says "Verify the caller first (KB-0024)."; the longer sentence only appears in a toast a disabled button cannot trigger.',
-  'ST A1.92': 'Closing the ticket already shows the feedback card, so the button reads "Check again", not "Check my work".',
-  'IN A1.12': 'The Lab 1.1 sheet sections have no "Instructor guidance" box.',
-  'IN A1.17': 'After "Critical error" is unticked the "Reason (required)" row stays visible: its display class overrides the hidden attribute.',
-  'ST A1.129': 'A returned Prove It counts as not submitted, so the card reads "0 of 1 required lab submitted".',
-  'ST A1.141': 'Module 2 shows "In Progress" and "Continue Module", not "Not Started" and "Start Module".'
+  'ST A1.64 placeholder': 'The module page shows the placeholder text "To be confirmed" five times.',
+  'ST A1.71 reason': 'The account card says "Verify the caller first (KB-0024)."; the longer sentence only appears in a toast a disabled button cannot trigger.',
+  'ST A1.92 button': 'Closing the ticket already shows the feedback card, so the button reads "Check again", not "Check my work".',
+  'IN A1.12 guidance': 'The Lab 1.1 sheet sections have no "Instructor guidance" box.',
+  'IN A1.17 reason-hides': 'After "Critical error" is unticked the "Reason (required)" row stays visible: its display class overrides the hidden attribute.',
+  'ST A1.129 counter': 'A returned Prove It counts as not submitted, so the card reads "0 of 1 required lab submitted".',
+  'ST A1.141 status': 'Module 2 shows "In Progress", not "Not Started".',
+  'ST A1.141 action': 'Module 2 shows "Continue Module", not "Start Module".'
 };
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
   const found = {};
   for (const m of mismatches) {
-    const id = (m.match(/^(?:ST|IN) A1\.\d+/) || [m.slice(0, 40)])[0];
+    // "ST A1.141 status :: ..." has the ID "ST A1.141 status"; a check with no name has the step.
+    const named = m.match(/^((?:ST|IN) A1\.\d+(?: [a-z-]+)?) ::/);
+    const id = named ? named[1] : (m.match(/^(?:ST|IN) A1\.\d+/) || [m.slice(0, 40)])[0];
     (found[id] = found[id] || []).push(m);
   }
   const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
