@@ -6724,7 +6724,7 @@ function viewPortal(user) {
         <div class="inline-flex items-center gap-2 bg-white/10 text-white/80 text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6 border border-white/15">
           <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>Student Portal
         </div>
-        <h1 class="text-3xl font-bold text-white mb-4">Welcome back!</h1>
+        <h1 class="text-3xl font-bold text-white mb-4">Welcome back${user.firstName ? `, ${esc(user.firstName)}` : ''}!</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-6"></div>
         <p class="text-white/55 text-base max-w-xl">
           ${
