@@ -40,8 +40,8 @@ async function saveAuthState(role) {
     const context = await browser.newContext({ baseURL: STAGING_URL });
     const page = await context.newPage();
     await page.goto('./');
-    await page.locator('#email').fill(username);
-    await page.locator('#password').fill(password);
+    await page.getByLabel('Username', { exact: true }).fill(username);
+    await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
     // The portal swaps the form for a loader while it signs in, so a missing form does not

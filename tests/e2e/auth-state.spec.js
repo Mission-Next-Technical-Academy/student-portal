@@ -5,7 +5,7 @@ const { test, expect } = require('./helpers/fixtures');
 async function expectSignedIn(page) {
   await page.goto('./');
   await expect(page.getByText('Sign Out').first()).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('#login-form')).toHaveCount(0);
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
 }
 
 test('student saved session opens the portal signed in', async ({ studentPage }) => {
