@@ -28,6 +28,9 @@ node bin/portal-check.js
 echo '== Test-account progress reset (admin RPC calls, browser-state clearing) =='
 node tests/test-account-reset.test.js
 
+echo '== E2E private answers folder (git-ignored, main checkout) =='
+node tests/e2e-private-dir.test.js
+
 echo '== Module card states =='
 node tests/module-card-state.test.js
 

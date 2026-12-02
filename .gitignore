@@ -32,3 +32,6 @@ _site/
 # Playwright output (test runs and HTML reports).
 test-results/
 playwright-report/
+# Private E2E data: answers and expected scores from the QA docs (2026-12-02).
+# Never commit: the repo is public. See tests/e2e/helpers/private.js.
+.e2e-private/
