@@ -49,6 +49,9 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const list = (v) => (Array.isArray(v) ? v : [v]);
 const choiceName = (t) => new RegExp(`^[A-D]\\s+${esc(t)}$`);
 // Visible matches only: the same text can also sit in hidden cards or closed panels.
+// The simulator shows the signed-in student's own name where it stores 'Riley Morgan'. Set E2E_STUDENT_NAME
+// to the test student's "First Last"; an account with no name on file still shows Riley Morgan.
+const TECH_NAME = process.env.E2E_STUDENT_NAME || 'Riley Morgan';
 const txt = (p, s) => p.getByText(s).filter({ visible: true }).first();
 const shown = (p, s) => p.getByText(s).filter({ visible: true });
 const btn = (p, name) => p.getByRole('button', { name });
@@ -342,7 +345,7 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
   await ST('A1.67', txt(coach, g.ticket));
   await txt(coach, g.ticket).click();
   await btn(coach, 'Assign to me').click();
-  await seeAll(ST, 'A1.68', coach, ['In Progress', 'Riley Morgan']);
+  await seeAll(ST, 'A1.68', coach, ['In Progress', TECH_NAME]);
   await btn(coach, /I.ve read it/).click();
   await ST('A1.69', txt(coach, 'Pre-set: P3'));
   for (const w of g.verifyWrong) {
@@ -436,7 +439,7 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
   await ST('A1.113', txt(prove, 'Still needed: Assign to me, diagnosis, decision, work note, reply to the user, close the ticket.'));
   await ST('A1.114', txt(prove, 'Assign the ticket to yourself first.'));
   await btn(prove, 'Assign to me').click();
-  await seeAll(ST, 'A1.115', prove, ['In Progress', 'Riley Morgan', 'Choose your decision first.']);
+  await seeAll(ST, 'A1.115', prove, ['In Progress', TECH_NAME, 'Choose your decision first.']);
   await prove.getByRole('textbox', { name: /e\.g\. locked out/ }).fill(p.kbWrong);
   await btn(prove, 'Search').click();
   const diagnosis = prove.getByRole('combobox').first();
@@ -582,7 +585,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A1.127-A1.136
   ]);
   await ST('A1.130', txt(prove, p.ticket), { timeout: 30000 });
   await txt(prove, p.ticket).click();
-  await ST('A1.130', txt(prove, 'Riley Morgan'));
+  await ST('A1.130', txt(prove, TECH_NAME));
   await ST('A1.130', btn(prove, 'Resubmit for faculty review'));
   await ST('A1.130', txt(prove, 'Your instructor returned this Prove It. Their notes are on your course page.'));
   await soft(prove.getByLabel('Work note'), 'ST A1.130 note is pre-filled').toHaveValue(p.firstNote);

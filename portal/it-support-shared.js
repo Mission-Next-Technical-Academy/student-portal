@@ -1332,6 +1332,34 @@ async function itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status) 
   }
 }
 
+/* The simulator tab asks the portal tab that opened it for the student's name, so the
+ * simulator can show it where it shows "Riley Morgan" / "Riley" (display only: the stored
+ * values never change). The reply goes only to the window that asked, at the simulator's
+ * origin, and carries the signed-in user's first and last name and nothing else. The name
+ * is never put in a URL or saved by the simulator. */
+const ITS_NAME_ASK = 'mnt-hd-name';
+const ITS_NAME_REPLY = 'mnt-hd-name-reply';
+async function itsNameReceiveMessage(event) {
+  const data = event.data;
+  if (!data || data.type !== ITS_NAME_ASK) return;
+  if (event.origin !== new URL(SIM_ORIGIN).origin) return;
+  if (typeof data.nonce !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(data.nonce)) return;
+  if (!event.source || typeof event.source.postMessage !== 'function') return;
+  try {
+    const user = await currentUser();
+    if (!user || user.trackCode !== 'HDESK') return;
+    if (typeof data.student === 'string' && data.student && itsCoachStudentMismatch(event, user)) return;
+    event.source.postMessage({
+      type: ITS_NAME_REPLY, nonce: data.nonce,
+      firstName: typeof user.firstName === 'string' ? user.firstName : '',
+      lastName: typeof user.lastName === 'string' ? user.lastName : '',
+    }, event.origin);
+  } catch (err) {
+    console.error('Help Desk: could not answer the name request', err);
+  }
+}
+window.addEventListener('message', itsNameReceiveMessage);
+
 /* Answers both messages. Every message that names this Prove It gets a reply,
  * and saved: true is sent only after the server has confirmed the new row.
  * state 'complete' with no score: the completion view counts only 'complete',
