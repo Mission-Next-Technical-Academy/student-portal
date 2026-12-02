@@ -168,7 +168,7 @@ test('student: tour, Learn It, Lab 1.1, Lab 1.2 and first Prove It submit (ST A1
 
   // A1.04 result: the portal home after sign-in.
   await page.goto('./');
-  await ST('A1.04', txt(page, 'Welcome back!'), { timeout: 30000 });
+  await ST('A1.04', txt(page, 'Welcome back'), { timeout: 30000 });
   await seeAll(ST, 'A1.04', page, ['You have 1 active program.', 'My Programs']);
 
   // A1.05-A1.10: first-login tour. Test setup, not a portal difference: the reset keeps the

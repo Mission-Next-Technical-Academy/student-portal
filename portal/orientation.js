@@ -150,7 +150,7 @@ const AcademyOrientation = (() => {
         route: /^#\/portal$/,
         advance: 'button',
         cta: 'Begin Orientation',
-        eyebrow: 'Welcome to the',
+        eyebrow: ctx.user && ctx.user.firstName ? `Welcome, ${escapeHtml(ctx.user.firstName)}, to the` : 'Welcome to the',
         title: 'Mission Next Technical Academy',
         body: `Your training starts here. We'll give you a quick tour of the Academy, show you how your program is organized, and take you to your first module so you know exactly where to begin.`,
       },
@@ -255,6 +255,9 @@ const AcademyOrientation = (() => {
     if (toggle) toggle.click();
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function cssEscape(s) { return window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/["\\]/g, '\\$&'); }
 
