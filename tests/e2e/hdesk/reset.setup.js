@@ -14,14 +14,18 @@ const { loadLogins } = require('../helpers/staging');
 test.describe.configure({ mode: 'serial' });
 
 test('erase all progress of the synthetic Help Desk test student', async ({ adminPage: page }) => {
+  // Loading the full roster and running the reset can take longer than the 30s default.
+  test.setTimeout(120000);
   // The portal's student id is the sign-in username (for example 9900000022-HDESK).
   const studentId = (loadLogins().STAGING_STUDENT_EMAIL || '').trim();
   expect(studentId, 'STAGING_STUDENT_EMAIL must be a Help Desk student id ending in -HDESK')
     .toMatch(/^\d+-HDESK$/);
 
-  await page.goto('./#/admin/track/HDESK');
+  // The "Test account" checkbox and "Reset Progress" button are only on the All Students
+  // roster table (#/admin). The track page (#/admin/track/HDESK) shows cards without them.
+  await page.goto('./#/admin');
   const testAccountBox = page.getByLabel(`Test account: ${studentId}`, { exact: true });
-  await expect(testAccountBox).toBeVisible({ timeout: 30000 });
+  await expect(testAccountBox).toBeVisible({ timeout: 60000 });
 
   // Never reset an account an admin has not flagged. Stop instead of ticking it here.
   if (!(await testAccountBox.isChecked())) {
