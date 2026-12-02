@@ -3,6 +3,6 @@
   "private": true,
   "description": "Dev-only tooling for browser tests. The portal itself has no build step.",
   "devDependencies": {
-    "@playwright/test": "1.55.0"
+    "@playwright/test": "1.65.2"
   }
 }
