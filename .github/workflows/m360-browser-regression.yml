@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pinned Playwright test runner
-        run: npm install --no-save @playwright/test@1.65.2
+        run: npm install --no-save @playwright/test@1.55.0
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start local portal
