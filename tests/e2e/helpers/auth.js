@@ -59,33 +59,50 @@ async function saveAuthState(role) {
       throw new Error(`${role} sign-in failed: ${msg}`);
     }
 
-    fs.mkdirSync(WORK_DIR, { recursive: true });
-    // The portal writes the session a moment after the form goes away.
-    await page.waitForFunction(
-      () => Object.keys(sessionStorage).some((k) => /^sb-.*-auth-token$/.test(k)),
-      null,
-      { timeout: 20000 }
-    ).catch(() => {});
-    const state = await context.storageState();
-    state.sessionStorage = await page.evaluate(() => {
-      const items = {};
-      for (let i = 0; i < sessionStorage.length; i += 1) {
-        const key = sessionStorage.key(i);
-        if (/^sb-.*-auth-token$/.test(key)) items[key] = sessionStorage.getItem(key);
-      }
-      return items;
-    });
-    if (!Object.keys(state.sessionStorage).length) {
-      throw new Error(`${role} signed in but no Supabase session key was found in sessionStorage.`);
-    }
-    fs.writeFileSync(cfg.file, JSON.stringify(state), { mode: 0o600 });
+    await writeStateFromPage(role, context, page);
     return cfg.file;
   } finally {
     await browser.close();
   }
 }
 
-module.exports = { saveAuthState, STATE_FILES };
+// Saves the signed-in page's cookies, localStorage and Supabase session (sessionStorage).
+// Also used by global-setup.js to write back tokens the portal renewed on load, because
+// refresh-token rotation makes the old refresh token unsafe to reuse.
+async function writeStateFromPage(role, context, page) {
+  const cfg = ROLES[role];
+  fs.mkdirSync(WORK_DIR, { recursive: true });
+  // The portal writes the session a moment after the form goes away.
+  await page.waitForFunction(
+    () => Object.keys(sessionStorage).some((k) => /^sb-.*-auth-token$/.test(k)),
+    null,
+    { timeout: 20000 }
+  ).catch(() => {});
+  const state = await context.storageState();
+  state.sessionStorage = await page.evaluate(() => {
+    const items = {};
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (/^sb-.*-auth-token$/.test(key)) items[key] = sessionStorage.getItem(key);
+    }
+    return items;
+  });
+  if (!Object.keys(state.sessionStorage).length) {
+    throw new Error(`${role} signed in but no Supabase session key was found in sessionStorage.`);
+  }
+  // Write to a temp file, then rename, so a crash never leaves a half-written state file.
+  const tmp = `${cfg.file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(state), { mode: 0o600 });
+  fs.renameSync(tmp, cfg.file);
+}
+
+// The portal shows this text when an account is at its open-session cap
+// (docs/SESSION_SECURITY_SPEC.md: 2 for students and instructors, 4 for admins).
+function isSessionCapError(err) {
+  return /Maximum active sessions/i.test(String(err && err.message));
+}
+
+module.exports = { saveAuthState, writeStateFromPage, isSessionCapError, STATE_FILES };
 
 if (require.main === module) {
   const wanted = process.argv.slice(2);
