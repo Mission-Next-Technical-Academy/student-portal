@@ -13,7 +13,12 @@ const run = (code) => vm.runInContext(code, ctx);
 const heading = (html) => (html.match(/<h1[^>]*>(.*?)<\/h1>/) || [])[1];
 const user = (extra) => ({ userId: 'u1', email: 'a@test.invalid', enrollments: [], ...extra });
 
-// 1. app.js viewPortal (the fallback copy)
+// 1. The dashboard heading students see: viewPortalWithDiscovery from m360-entry.js (it replaces
+// app.js's viewPortal at load). The test harness skips m360-entry.js, so load it here.
+vm.runInContext('var MutationObserver = class { observe() {} disconnect() {} }; var requestAnimationFrame = () => 0;', ctx);
+assert.equal(run('viewPortal.name'), 'viewPortal', 'app.js viewPortal before m360-entry.js loads');
+vm.runInContext(fs.readFileSync(path.join(PORTAL, 'm360-entry.js'), 'utf8'), ctx, { filename: 'm360-entry.js' });
+assert.equal(run('viewPortal.name'), 'viewPortalWithDiscovery', 'm360-entry.js replaces viewPortal');
 ctx.u = user({ firstName: 'Ana' });
 assert.equal(heading(run('viewPortal(u)')), 'Welcome back, Ana!');
 ctx.u = user({ firstName: null });
@@ -21,12 +26,7 @@ assert.equal(heading(run('viewPortal(u)')), 'Welcome back!');
 ctx.u = user({ firstName: '<img src=x onerror=1>&"\'' });
 assert.equal(heading(run('viewPortal(u)')), 'Welcome back, &lt;img src=x onerror=1&gt;&amp;&quot;&#39;!');
 
-// 2. m360-entry.js (the copy that is actually rendered) holds the same expression
-const entry = fs.readFileSync(path.join(PORTAL, 'm360-entry.js'), 'utf8');
-assert.ok(entry.includes("Welcome back${user.firstName ? `, ${esc(user.firstName)}` : ''}!"), 'm360-entry heading uses the escaped first name');
-assert.ok(!entry.includes('>Welcome back!<'), 'm360-entry has no fixed heading left');
-
-// 3. orientation.js: first card eyebrow, captured from the card the tour mounts
+// 2. orientation.js: first card eyebrow, captured from the card the tour mounts
 function firstCard(u) {
   const cards = [];
   const el = () => new Proxy({ appendChild(c) { return c; } }, {
