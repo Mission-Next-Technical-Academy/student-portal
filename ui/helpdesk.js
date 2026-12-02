@@ -13954,6 +13954,8 @@ function hdNameSkip(node) {
   for (let el = node && node.parentNode; el; el = el.parentNode) {
     const tag = el.nodeName;
     if (tag === 'TEXTAREA' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'INPUT' || tag === 'NOSCRIPT') return true;
+    // An option with no value attribute uses its text as its value: swapping it would change what the select returns.
+    if (tag === 'OPTION' && !(typeof el.hasAttribute === 'function' && el.hasAttribute('value'))) return true;
     if (el.isContentEditable === true) return true;
   }
   return false;

@@ -70,6 +70,11 @@ const again = shown[0].data; api.hdNameApplyText(shown[0]); assert.equal(shown[0
   assert.equal(skipped.data, 'Riley Morgan', tag);
 });
 
+// an option with no value attribute is its own value: never swapped; one with a value attribute is a label only
+const optionNode = (hasValue) => ({ nodeType: 3, data: 'Riley Morgan', parentNode: { nodeName: 'OPTION', hasAttribute: (name) => hasValue && name === 'value', parentNode: { nodeName: 'SELECT', parentNode: null } } });
+const bareOption = optionNode(false); api.hdNameApplyText(bareOption); assert.equal(bareOption.data, 'Riley Morgan', 'option without a value stays');
+const labelledOption = optionNode(true); api.hdNameApplyText(labelledOption); assert.equal(labelledOption.data, 'Ana Lee', 'option with a value is only a label');
+
 // with no name the screen is left alone
 api.hdNameShown.first = 'Riley'; api.hdNameShown.full = 'Riley Morgan';
 assert.equal(api.hdNameChanged(), false);
