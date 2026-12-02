@@ -1,5 +1,5 @@
 // Runs once before every `npx playwright test -c playwright.e2e.config.js`.
-// Makes sure the saved Student and Instructor sessions are signed in on hosted staging:
+// Makes sure the saved Student, Instructor and Admin sessions are signed in on hosted staging:
 //   - state file exists and the portal opens signed in -> reuse it, no sign-in
 //   - state file missing or expired                    -> sign in once, save a new file
 // At most ONE sign-in per role per run. Logs show only the role and the outcome:
@@ -10,9 +10,10 @@
 const fs = require('fs');
 const { chromium } = require('@playwright/test');
 const { STAGING_URL } = require('./staging');
-const { saveAuthState, writeStateFromPage, isSessionCapError, STATE_FILES } = require('./auth');
+const { saveAuthState, writeStateFromPage, isSessionCapError, STATE_FILES, ROLE_NAMES } = require('./auth');
 
-const ROLES = ['student', 'instructor'];
+// Admin is here for the Help Desk reset step (tests/e2e/hdesk/reset.setup.js, 2026-12-02).
+const ROLES = ROLE_NAMES;
 
 function log(role, message) {
   console.log(`[e2e-auth] ${role}: ${message}`);

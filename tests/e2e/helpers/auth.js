@@ -1,6 +1,9 @@
-// Signs in to hosted staging as a synthetic Student or Instructor and saves the
+// Signs in to hosted staging as a synthetic Student, Instructor or Admin and saves the
 // browser storage state, so tests can start already signed in:
-//   const { test, expect } = require('./helpers/fixtures');   // gives studentPage / instructorPage
+//   const { test, expect } = require('./helpers/fixtures');   // gives studentPage / instructorPage / adminPage
+//
+// The admin session is used only by tests/e2e/hdesk/reset.setup.js, to erase the synthetic
+// Help Desk student's progress before each Help Desk journey run (added 2026-12-02).
 //
 // The portal keeps its Supabase session in sessionStorage only (no cookies, no auth key
 // in localStorage), and sessionStorage is per tab. Playwright's own storageState cannot
@@ -8,7 +11,7 @@
 // back into every new page.
 //
 // Run once (or when a state expires):
-//   node tests/e2e/helpers/auth.js            # both roles
+//   node tests/e2e/helpers/auth.js            # every role
 //   node tests/e2e/helpers/auth.js student    # one role
 //
 // State files hold live session tokens. They live in .claude/work/ (git-ignored).
@@ -21,13 +24,14 @@ const { STAGING_URL, WORK_DIR, loadLogins } = require('./staging');
 
 const ROLES = {
   student: { prefix: 'STAGING_STUDENT', file: path.join(WORK_DIR, 'student.json') },
-  instructor: { prefix: 'STAGING_INSTRUCTOR', file: path.join(WORK_DIR, 'instructor.json') }
+  instructor: { prefix: 'STAGING_INSTRUCTOR', file: path.join(WORK_DIR, 'instructor.json') },
+  admin: { prefix: 'STAGING_ADMIN', file: path.join(WORK_DIR, 'admin.json') }
 };
-const STATE_FILES = { student: ROLES.student.file, instructor: ROLES.instructor.file };
+const STATE_FILES = Object.fromEntries(Object.entries(ROLES).map(([role, cfg]) => [role, cfg.file]));
 
 async function saveAuthState(role) {
   const cfg = ROLES[role];
-  if (!cfg) throw new Error(`Unknown role "${role}". Use student or instructor.`);
+  if (!cfg) throw new Error(`Unknown role "${role}". Use ${Object.keys(ROLES).join(', ')}.`);
   const logins = loadLogins();
   const username = logins[`${cfg.prefix}_EMAIL`];
   const password = logins[`${cfg.prefix}_PASSWORD`];
@@ -102,7 +106,7 @@ function isSessionCapError(err) {
   return /Maximum active sessions/i.test(String(err && err.message));
 }
 
-module.exports = { saveAuthState, writeStateFromPage, isSessionCapError, STATE_FILES };
+module.exports = { saveAuthState, writeStateFromPage, isSessionCapError, STATE_FILES, ROLE_NAMES: Object.keys(ROLES) };
 
 if (require.main === module) {
   const wanted = process.argv.slice(2);

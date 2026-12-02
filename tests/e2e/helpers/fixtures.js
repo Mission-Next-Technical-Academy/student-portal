@@ -27,6 +27,8 @@ function signedInPage(role) {
 
 exports.test = base.test.extend({
   studentPage: signedInPage('student'),
-  instructorPage: signedInPage('instructor')
+  instructorPage: signedInPage('instructor'),
+  // Admin: only for tests/e2e/hdesk/reset.setup.js (resetting the synthetic test student).
+  adminPage: signedInPage('admin')
 });
 exports.expect = base.expect;
