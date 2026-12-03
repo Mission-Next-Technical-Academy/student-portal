@@ -34,6 +34,9 @@ node tests/e2e-private-dir.test.js
 echo '== Module card states =='
 node tests/module-card-state.test.js
 
+echo '== Shared header and module top bar menu =='
+node tests/shared-header-menu.test.js
+
 echo '== SOC Instructor Guide tab (no guide content shipped; SOC staff only) =='
 node tests/soc-instructor-guide.test.js
 
