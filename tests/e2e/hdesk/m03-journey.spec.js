@@ -435,6 +435,7 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await backLink(page).click();
   // The card chip is "Practice Submitted" only when both practice labs have a record.
   await ST('A3.61 chip', txt(page, 'Practice Submitted'), { timeout: 15000 });
+  await ST('A3.61 chip-text', txt(page, 'In Progress'));
   await ST('A3.61', txt(page, 'Continue Module'));
 
   // A3.62-A3.81: Lab 3.2 practice tickets.
@@ -491,12 +492,12 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await prove.getByLabel(/^Key finding/).first().fill(p.keyFinding);
   for (const s of p.steps) await prove.getByRole('checkbox', { name: s }).check();
   await prove.getByRole('radio', { name: p.decision }).check();
-  await ST('A3.94', btn(prove, 'Escalate').last());
+  await ST('A3.94', btn(prove, A.prove.decision).last());
   await writeProve(prove, { keyFinding: p.keyFinding, note: p.weakNote, update: p.weakUpdate, kb: p.weakKb });
   await btn(prove, 'Call the assignment group').click();
   await ST('A3.98', txt(prove, new RegExp(`Called ${esc(p.fields.group)} at `)));
-  await btn(prove, 'Escalate').last().click();
-  await seeAll(ST, 'A3.99', prove, ['Escalated', 'Changing your decision reopens the ticket.']);
+  await btn(prove, A.prove.decision).last().click();
+  await seeAll(ST, 'A3.99', prove, [A.prove.decisionDone, 'Changing your decision reopens the ticket.']);
   await soft(submit, 'ST A3.100 submit is enabled when the work is done').toBeEnabled();
   await submit.click();
   await seeAll(ST, 'A3.100', prove, ['Submitted for faculty review', "Your instructor has your work. This page only shows this browser's copy."]);
@@ -565,6 +566,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A3.01-A3.1
   await seeAll(IN, 'A3.09', page, ['Student Analyst Response · HD-2133', 'Key finding', 'Handoff note', 'Customer update', 'KB draft', p.weakUpdate, p.weakNote, p.weakKb, p.keyFinding]);
   await seeAll(IN, 'A3.10', page, ["Student's choices", ...p.choicesShown, 'Steps the student says they took', 'What the student did in the simulator', 'Earlier calls and evidence cards opened', ...p.evidenceCards.filter((c) => c !== 'Loaners'), 'Warm handoff']);
   await IN('A3.10 loaners', txt(page, 'Loaners'), { timeout: 3000 });
+  await IN('A3.10 loaner-title', txt(page, 'Service Desk loaner pool'));
   await seeAll(IN, 'A3.11', page, ['System rubric (recommendation, your review decides)', /Scored by the system at submit · Key hdesk-its-11-prove-v1/, 'Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication', /Checked automatically: \d+ of 50 · Writing: suggested \d+ of 50/]);
   await seeAll(IN, 'A3.12', page, ['Rubric hdesk-its-11-prove-v1', 'Each competency can earn partial credit', 'Efficiency feedback (earns no points)', 'Notes to the student (a return needs at least one note)', 'Critical error']);
   const approve = vis(btn(page, 'Approve'));
@@ -618,7 +620,8 @@ test('instructor: review the first Prove It attempt and Return it (IN A3.01-A3.1
 
   // A3.17: the decided record.
   await openPill(/^Module 3 · PROVE IT/);
-  await seeAll(IN, 'A3.17', page, [`Current decision: Returned ${ins.returnedScore}`, `Official grade: ${ins.returnedScore} · Returned`, ...(state.returnedWithoutNote ? [] : ['Notes sent to the student']), 'Open redo requests', "Waiting for the student's new attempt."]);
+  await seeAll(IN, 'A3.17', page, [`Current decision: Returned ${ins.returnedScore}`, `Official grade: ${ins.returnedScore} · Returned`, 'Open redo requests', "Waiting for the student's new attempt."]);
+  await IN('A3.17 notes-sent', txt(page, 'Notes sent to the student'), { timeout: 5000 });
 
   // A3.18: student progress.
   await control(page, 'Student Progress').click();
@@ -639,7 +642,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A3.104-A3.112
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A3.105', dialog, { timeout: 30000 });
   await seeAll(ST, 'A3.105', dialog, ['Prove It: Independent Ticket: Returned for revision', s.returnedScoreLine, /Triage: \d+ \/ 11/, /Investigation: \d+ \/ 11/, /Diagnosis: \d+ \/ 11/, /Action and decision: \d+ \/ 17/, /Documentation and communication: \d+ \/ 50/, "Your instructor's feedback"]);
-  if (!state.returnedWithoutNote) await ST('A3.105', txt(dialog, A.instructor.returnNote));
+  await ST('A3.105 note', txt(dialog, A.instructor.returnNote));
   await btn(dialog, 'Close').click();
   await backLink(page).click();
   await seeAll(ST, 'A3.106', page, ['Returned for Revision', 'Continue Module', 'Prove It: Independent Ticket returned for revision.', 'Locked']);
@@ -664,9 +667,9 @@ test('student: read the return, redo the Prove It and resubmit (ST A3.104-A3.112
   await writeProve(prove, p);
   await btn(prove, 'Call the assignment group').click();
   await ST('A3.110', txt(prove, new RegExp(`Called ${esc(p.fields.group)} at `)));
-  const escalate = btn(prove, 'Escalate').last();
+  const escalate = btn(prove, A.prove.decision).last();
   if (await escalate.isVisible()) await escalate.click();
-  await ST('A3.110', txt(prove, 'Escalated'));
+  await ST('A3.110', txt(prove, A.prove.decisionDone));
   await btn(prove, 'Resubmit for faculty review').click();
   await seeAll(ST, 'A3.111', prove, ['Submitted for faculty review', "Your instructor has your work. This page only shows this browser's copy."]);
 
@@ -724,7 +727,7 @@ test('instructor: review the second Prove It attempt and Approve it (IN A3.20-A3
 
   await control(page, 'Student Progress').click();
   await card().getByRole('button', { name: 'View details' }).click();
-  await IN('A3.28', txt(page, 'Pass'));
+  await IN('A3.28', txt(page, /^Pass$/));
   for (const n of ['Mark complete (override)', 'Remove override']) await soft(shown(page, n), `IN A3.28 no "${n}"`).toHaveCount(0);
 });
 
@@ -748,6 +751,8 @@ test('student: read the pass and see Module 4 open (ST A3.114-A3.117)', async ({
   const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
   const at4 = hrefs.findIndex((h) => /\/module\/4$/.test(h));
   await soft(at4, 'ST A3.117 card :: Module 4 card has a module link').toBeGreaterThanOrEqual(0);
+  // Guard for the known difference below: the card must read exactly what it reads today.
+  await soft(moduleLinks.nth(at4), 'ST A3.117 action-text :: the Module 4 link reads "Continue Module"').toHaveText('Continue Module');
   await ST('A3.117 action', moduleLinks.nth(at4).filter({ hasText: /^Start Module$/ }));
 });
 
@@ -762,6 +767,8 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'IN A3.06 guidance': 'The Lab 3.1 sheet sections have no "Instructor guidance" box (same as the Lab 1.1 sheet).',
   'IN A3.10 loaners': 'The evidence list names the card "Service Desk loaner pool", not "Loaners".',
   'IN A3.16 empty-note': 'Return with the notes box empty is saved (the pre-filled justifications count as notes); the message "Not saved: Write at least one note ..." does not exist in the portal code.',
+  'IN A3.17 notes-sent': 'Follows from A3.16: the empty-note Return was saved with no typed note, so the decided record has no "Notes sent to the student" block.',
+  'ST A3.105 note': 'Follows from A3.16: the student\'s marked-lab dialog cannot show the instructor note that the portal let the instructor skip.',
   'ST A3.117 action': 'After Module 3 passes, the Module 4 card shows "Continue Module", not "Start Module" (the same as Module 2 after Module 1).'
 };
 
