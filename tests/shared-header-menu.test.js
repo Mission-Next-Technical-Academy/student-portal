@@ -135,8 +135,9 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
   const panel = makeEl({ id: 'p1', classes: ['hidden', 'lg:hidden'], attrs: { 'data-menu-panel': '' } });
   const download = makeEl({ tagName: 'BUTTON' });
   const message = makeEl({ tagName: 'BUTTON', attrs: { 'data-message-instructor': '' } });
-  const link = makeEl({ tagName: 'A' });
-  panel.children = [download, message, link];
+  const link = makeEl({ tagName: 'A', attrs: { href: '#/program/it-support' } });
+  const sameLink = makeEl({ tagName: 'A', attrs: { href: '#/portal' } });
+  panel.children = [download, message, link, sameLink];
   const outside = makeEl();
   const doc = {
     listeners: {}, focused: null,
@@ -149,7 +150,7 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
     },
     querySelector: (sel) => (sel === '[data-menu-toggle][aria-controls="p1"]' ? toggle : null),
   };
-  const wctx = vm.createContext({ document: doc });
+  const wctx = vm.createContext({ document: doc, location: { hash: '#/portal' } });
   vm.runInContext([
     'let headerMenuDocumentWired = false;', grab('function closeHeaderMenus'), grab('function wireHeaderMenus'),
   ].join('\n'), wctx);
@@ -200,7 +201,15 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
   doc.focused = null;
   fire(link, 'click');
   assert.ok(!isOpen(), 'a link closes the menu');
-  assert.equal(doc.focused, null, 'a link leaves the page; no focus move');
+  assert.equal(doc.focused, null, 'a link to another page leaves the page; no focus move');
+
+  // A link to the page you are already on (#/portal while on #/portal) changes no hash, so nothing re-renders:
+  // focus must go back to the Menu button.
+  fire(toggle, 'click');
+  doc.focused = sameLink;
+  fire(sameLink, 'click');
+  assert.ok(!isOpen(), 'a link to the current page closes the menu');
+  assert.equal(doc.focused, toggle, 'a link to the current page returns focus to the Menu button');
 
   fire(outside, 'keydown', { key: 'Enter' });
   assert.ok(!isOpen());

@@ -9238,8 +9238,12 @@ function wireHeaderMenus() {
     // user keeps their place. Message Instructor passes its own trigger.
     panel.addEventListener('click', (event) => {
       const item = event.target.closest('a, button');
+      if (!item) return;
+      // A link to the page you are already on changes no hash, so nothing re-renders and the
+      // focused link would vanish: hand focus back to the Menu button for that case too.
+      const sameRoute = item.tagName === 'A' && item.getAttribute('href') === location.hash;
       // Message Instructor opens its own pane and passes the Menu button as its trigger.
-      if (item) closeHeaderMenus(item.tagName === 'BUTTON' && !item.hasAttribute('data-message-instructor'));
+      closeHeaderMenus(sameRoute || (item.tagName === 'BUTTON' && !item.hasAttribute('data-message-instructor')));
     });
   });
   // One document listener for the whole page life. A click outside closes an
