@@ -13,7 +13,7 @@ const { STAGING_URL } = require('./tests/e2e/helpers/staging');
 // Each module runs alone (changed 2026-12-02):
 //   --project=hdesk-m01       reset, then Module 1.
 //   --project=hdesk-mNN       reset, then the admin marks Modules 1 to NN-1 complete through the
-//                             portal's override button (hdesk-unlock-mNN), then Module NN only.
+//                             admin_set_module_override() RPC (hdesk-unlock-mNN), then Module NN only.
 //   --project=hdesk-chain-mNN the full chain: reset, then every real journey 1 to NN in order.
 //                             This is the final check; it takes as long as the journeys do.
 // Each module's spec is tests/e2e/hdesk/mNN-<anything>.spec.js and runs its steps in order
