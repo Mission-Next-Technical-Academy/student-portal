@@ -40,8 +40,10 @@ function soft(actual, message) {
       try {
         await real[matcher](...args);
       } catch (err) {
-        const detail = String(err.message || err).split('\n').filter((l) => /Expected|Received|Locator/.test(l)).slice(0, 3).join(' | ');
-        mismatches.push(`${message}${detail ? ` -> ${detail}` : ''}`);
+        // Only a failed assertion is a mismatch. Any other error (a closed page, a bug here) stops the test.
+        if (!err || !err.matcherResult) throw err;
+        // Only the check's name is kept: the expected text may be an answer, and the repo is public.
+        mismatches.push(message);
       }
     }
   });
@@ -49,18 +51,19 @@ function soft(actual, message) {
 
 // The whole chain takes about 15 minutes, so it may run in several shorter commands (--no-deps
 // --grep). Each test therefore saves its own soft mismatches to a git-ignored file, and the last
-// test reads them all. The first test starts the file fresh.
+// test reads them all. The first test starts the file fresh. Each entry has the time and result of
+// its test, so the last test can refuse results that are missing, failed or from an older run.
 const STORE = path.join(__dirname, '..', '..', '..', 'playwright-report', 'm04-mismatches.json');
 const readStore = () => { try { return JSON.parse(fs.readFileSync(STORE, 'utf8')); } catch (e) { return {}; } };
+const CHAIN = ['student: Learn It', 'student: Lab 4.4', 'instructor: review the first', 'student: read the return', 'instructor: review the second', 'student: read the pass'];
 let startedAt = 0;
 test.beforeEach(() => { startedAt = mismatches.length; Object.keys(seen).forEach((k) => delete seen[k]); });
 test.afterEach(async ({}, info) => {
-  const store = info.title.startsWith('student: Learn It') ? {} : readStore();
-  store[info.title] = mismatches.slice(startedAt);
+  const store = info.title.startsWith(CHAIN[0]) ? {} : readStore();
+  store[info.title] = { at: Date.now(), status: info.status, items: mismatches.slice(startedAt) };
   fs.mkdirSync(path.dirname(STORE), { recursive: true });
   fs.writeFileSync(STORE, JSON.stringify(store));
 });
-const state = { returnedWithoutNote: false, checked: new Set() };
 // ---- helpers ---------------------------------------------------------------------------------
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const list = (v) => (Array.isArray(v) ? v : [v]);
@@ -123,21 +126,31 @@ function swapName(v) {
   }
 }
 const assignedTo = () => new RegExp(`Assigned technician\\s*${esc(STUDENT.first)} \\S+`, 'i');
+// Always swap from an untouched copy of the answers, so a changed name never leaves the old one behind.
+const RAW_ANSWERS = JSON.parse(JSON.stringify(A));
+function setStudentName(first) {
+  STUDENT.first = first;
+  const fresh = JSON.parse(JSON.stringify(RAW_ANSWERS));
+  swapName(fresh);
+  for (const k of Object.keys(A)) delete A[k];
+  Object.assign(A, fresh);
+}
+// The graded ticket's number, printer, PC and dock come from the answers file: the repo tests forbid them in committed files.
+const GRADED = { ticket: A.prove.ticketNo, printer: A.prove.printer, pc: A.prove.pc, dock: A.prove.dockLine };
 // The name is kept in a git-ignored file, so a run split into several commands still finds it.
 const NAME_FILE = path.join(path.dirname(STORE), 'm04-student-name.txt');
 async function useStudentFirstName(page) {
   const label = await page.getByLabel(/^Signed in as /).first().getAttribute('aria-label').catch(() => null);
   const m = (label || '').match(/Signed in as (\S+)/);
   if (m && m[1] && m[1] !== STUDENT.first) {
-    STUDENT.first = m[1].trim();
-    swapName(A);
+    setStudentName(m[1].trim());
     fs.mkdirSync(path.dirname(NAME_FILE), { recursive: true });
     fs.writeFileSync(NAME_FILE, STUDENT.first);
   }
 }
 try {
   const saved = fs.readFileSync(NAME_FILE, 'utf8').trim();
-  if (saved && saved !== STUDENT.first) { STUDENT.first = saved; swapName(A); }
+  if (saved && saved !== STUDENT.first) setStudentName(saved);
 } catch (e) { /* first run: the first test reads it from the portal */ }
 
 // ---- simulator helpers ------------------------------------------------------------------------
@@ -571,7 +584,7 @@ test('student: Learn It and Labs 4.1 to 4.3 (ST A4.01-A4.91)', async ({ studentP
   await btn(coach, v2.reopenQuestion).click();
   await ST('A4.76', txt(coach, v2.loaded));
   await ST('A4.76', txt(coach, /step 12 of 13/), { timeout: 15000 });
-  await resolveTicket(coach, 'A4.77', v2.note, v2.comment, A.lab43.code, 'Logged off the stuck session per KB-0072; the new session loaded.', { note: v2.wrongNote, comment: v2.wrongComment });
+  await resolveTicket(coach, 'A4.77', v2.note, v2.comment, A.lab43.code, v2.resolutionNotes, { note: v2.wrongNote, comment: v2.wrongComment });
   await ST('A4.77', txt(coach, /step 13 of 13/), { timeout: 15000 });
   await exactBtn(coach, 'Finish').click();
   await page.bringToFront();
@@ -679,7 +692,7 @@ test('student: Learn It and Labs 4.1 to 4.3 (ST A4.01-A4.91)', async ({ studentP
   await seeAll(ST, 'A4.89', coach, l3.displays);
   await ST('A4.89', txt(coach, /step 11 of 12/), { timeout: 15000 });
   await gotoTicket(coach, l3.ticket);
-  await resolveTicket(coach, 'A4.90', l3.note, l3.comment, l3.code, 'Cleared the stuck job in the right order and put the printer back online.', { note: 'Reported: nothing prints.', comment: l3.wrongComment });
+  await resolveTicket(coach, 'A4.90', l3.note, l3.comment, l3.code, l3.resolutionNotes, { note: l3.wrongShortNote, comment: l3.wrongComment });
   await ST('A4.90', txt(coach, /step 12 of 12/), { timeout: 15000 });
   await exactBtn(coach, 'Finish').click();
   await page.bringToFront();
@@ -804,7 +817,7 @@ test('student: Lab 4.4 practice tickets and first Prove It submit (ST A4.92-A4.1
   await backToTicket(practice);
   await btn(practice, a.reopenQ).click();
   await ST('A4.105', txt(practice, a.loaded));
-  await resolveTicket(practice, 'A4.105', a.note, a.comment, l4.code, 'Logged off the stuck session; the desktop loaded.');
+  await resolveTicket(practice, 'A4.105', a.note, a.comment, l4.code, a.resolutionNotes);
   await exactBtn(practice, 'Check my work').or(btn(practice, 'Check again')).first().click();
   await backToQueue(practice);
   await ST('A4.106', txt(practice, l4.banner), { timeout: 30000 });
@@ -816,18 +829,18 @@ test('student: Lab 4.4 practice tickets and first Prove It submit (ST A4.92-A4.1
   await ST('A4.108', txt(page, 'Continue Module'));
   await soft(page.getByText('To be confirmed'), 'ST A4.53 placeholder program :: no "To be confirmed" text on the program page').toHaveCount(0);
 
-  // A4.109-A4.133: Prove It, first attempt (wrong work, with an outside driver).
+  // A4.109-A4.133: Prove It, first attempt (the wrong work from the answers file).
   const p = A.prove;
   await page.goto(MODULE_URL);
-  await soft(txt(page, 'Work Lab 4.3, the guided printer lab, first: it prepares you for this.'), 'ST A4.109 gate line is gone').toHaveCount(0);
   await ST('A4.109', page.getByRole('link', { name: 'Start the Prove It' }));
+  await soft(txt(page, 'Work Lab 4.3, the guided printer lab, first: it prepares you for this.'), 'ST A4.109 gate line is gone').toHaveCount(0);
   await soft(txt(page, 'See your score and feedback'), 'ST A4.109 no score link yet').toHaveCount(0);
   const prove = await openWindow(page, 'Start the Prove It');
   await ST('A4.110', txt(prove, 'Ticket Queue'), { timeout: 30000 });
   await ST('A4.110', txt(prove, p.ticket));
   await ST('A4.110', txt(prove, 'Unassigned'));
   await openTicketTitle(prove, p.ticket);
-  await seeAll(ST, 'A4.111', prove, ['Prove It. Work this ticket on your own', 'Requester statement', 'Theo Grant', 'Logistics Coordinator', 'NS-WH-PC07', 'Evidence', ...p.evidence, 'Knowledge Base', 'Your diagnosis', 'Steps you took', 'Your decision', 'Work notes', 'Reply to the user', 'Ticket fields', 'Close the ticket', 'Submit']);
+  await seeAll(ST, 'A4.111', prove, ['Prove It. Work this ticket on your own', 'Requester statement', 'Theo Grant', 'Logistics Coordinator', GRADED.pc, 'Evidence', ...p.evidence, 'Knowledge Base', 'Your diagnosis', 'Steps you took', 'Your decision', 'Work notes', 'Reply to the user', 'Ticket fields', 'Close the ticket', 'Submit']);
   await seeAll(ST, 'A4.112', prove, ['Class', 'Category', 'Impact', 'Urgency', 'Assignment group', 'Not set', "Calculated from Impact × Urgency. You don't type it."]);
   const submit = btn(prove, /^(Re)?[Ss]ubmit for faculty review$/);
   await soft(submit, 'ST A4.113 submit is disabled before any work').toBeDisabled();
@@ -851,23 +864,23 @@ test('student: Lab 4.4 practice tickets and first Prove It submit (ST A4.92-A4.1
   await openCards(p.wrongOpen);
   await ST('A4.116', prove.getByRole('textbox', { name: /e\.g\. locked out/ }));
   // A4.117-A4.118: commands.
-  await gotoMachine(prove, 'NS-WH-PC07');
-  await seeAll(ST, 'A4.117', prove, ['Endpoints', 'NS-WH-PC08', 'Dock B shared station', 'Theo Grant']);
+  await gotoMachine(prove, GRADED.pc);
+  await seeAll(ST, 'A4.117', prove, ['Endpoints', 'NS-WH-PC08', GRADED.dock, 'Theo Grant']);
   for (const tool of ['Event Viewer', 'PowerShell', 'Directory', 'Remote Support', /Settings › Printers & scanners/, 'Device Manager', 'Camera', /Dock & displays/]) await ST('A4.117', btn(prove, tool).first());
   await nav(prove, 'PowerShell').click();
   for (const c of p.commands) await psRun(prove, c);
   await seeAll(ST, 'A4.118', prove, p.commandOut);
-  await toSettings(prove, 'NS-WH-PC07');
-  await seeAll(ST, 'A4.119', prove, ['NS-WH-LABEL02', 'Offline']);
-  await (await printerRow(prove, 'NS-WH-LABEL02')).getByRole('button', { name: 'Open print queue' }).click();
-  await seeAll(ST, 'A4.120', prove, ['NS-WH-LABEL02 · Print queue', 'Use Printer Offline', 'Pause Printing', 'Shipping label 8811', 'Shipping label 8824', 'Clear stuck job']);
+  await toSettings(prove, GRADED.pc);
+  await seeAll(ST, 'A4.119', prove, [GRADED.printer, 'Offline']);
+  await (await printerRow(prove, GRADED.printer)).getByRole('button', { name: 'Open print queue' }).click();
+  await seeAll(ST, 'A4.120', prove, [`${GRADED.printer} · Print queue`, 'Use Printer Offline', 'Pause Printing', ...A.prove.queueLines, 'Clear stuck job']);
   await btn(prove, 'Printer properties').click();
   await control(prove, 'Ports').click();
   await seeAll(ST, 'A4.121', prove, [p.oldPort, p.port, 'In use']);
   await control(prove, 'Advanced').click();
   await ST('A4.122', txt(prove, p.oldDriver));
-  await btn(prove, p.outsideDriver).click();
-  await soft(txt(prove, p.driver), 'ST A4.122 the outside driver shows no message that it is wrong').toBeVisible();
+  await btn(prove, p.driverFirst).click();
+  await soft(txt(prove, p.driver), 'ST A4.122 the first driver choice shows no message about right or wrong').toBeVisible();
   await control(prove, 'Printing preferences').click();
   await ST('A4.123', txt(prove, p.oldPaper));
   await btn(prove, 'Print queue').click();
@@ -875,8 +888,8 @@ test('student: Lab 4.4 practice tickets and first Prove It submit (ST A4.92-A4.1
   await ST('A4.124', txt(prove, 'Test Page'));
   await gotoMachine(prove, 'NS-WH-PC08');
   await btn(prove, /Settings › Printers & scanners/).first().click();
-  await (await printerRow(prove, 'NS-WH-LABEL02')).getByRole('button', { name: 'Printer properties' }).click();
-  await ST('A4.125', txt(prove, 'NS-WH-LABEL02 · Printer properties'));
+  await (await printerRow(prove, GRADED.printer)).getByRole('button', { name: 'Printer properties' }).click();
+  await ST('A4.125', txt(prove, `${GRADED.printer} · Printer properties`));
   // A4.126-A4.133: the ticket, wrong work, escalate, submit.
   await gotoTicket(prove, p.ticket);
   await setProveFields(prove, p.wrongFields);
@@ -978,10 +991,10 @@ test('instructor: review the first Prove It attempt and Return it (IN A4.01-A4.1
   // Prove It review card.
   await openPill(/^Module 4 · PROVE IT/);
   await seeAll(IN, 'A4.09', page, ['Module 04 · Building Your Lab Environment & Supporting Hardware, Devices & Peripherals · PROVE IT', 'Attempt 1 of 1', 'Prove It: Independent Ticket']);
-  await seeAll(IN, 'A4.10', page, ['Student Analyst Response · HD-2136', 'Work note', 'Reply to the user', A.prove.wrongNote, A.prove.wrongReply, "Student's choices", 'Class', 'Category', 'Impact', 'Urgency', 'Priority', 'Assignment group', 'Diagnosis', 'Decision', 'Assigned to', 'Ticket state', 'Time used', 'Steps the student says they took']);
-  await seeAll(IN, 'A4.11', page, ['What the student did in the simulator', 'Earlier calls and evidence cards opened', 'Knowledge base searches', 'Actions in the simulator', '(on NS-WH-PC07)', ins.installedLine, 'Commands run', ...A.prove.commands, 'Print queues at submit']);
-  await seeAll(IN, 'A4.12', page, ['System rubric (recommendation, your review decides)', ...ins.systemLines, 'Critical error: automatic zero.', ins.criticalLine, 'Every competency is recommended as 0.', 'Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication', 'Work note (suggested points: check this)', 'Message to Theo (suggested points: check this)', 'Writing: suggested 0 of 22']);
-  await seeAll(IN, 'A4.13', page, ['Rubric hdesk-its-02-prove-v1', 'Each competency can earn partial credit', 'Efficiency feedback (earns no points)', 'Notes to the student (a return needs at least one note)', 'Critical error: automatic zero · Final 0']);
+  await seeAll(IN, 'A4.10', page, [`Student Analyst Response · ${GRADED.ticket}`, 'Work note', 'Reply to the user', A.prove.wrongNote, A.prove.wrongReply, "Student's choices", 'Class', 'Category', 'Impact', 'Urgency', 'Priority', 'Assignment group', 'Diagnosis', 'Decision', 'Assigned to', 'Ticket state', 'Time used', 'Steps the student says they took']);
+  await seeAll(IN, 'A4.11', page, ['What the student did in the simulator', 'Earlier calls and evidence cards opened', 'Knowledge base searches', 'Actions in the simulator', `(on ${GRADED.pc})`, ins.installedLine, 'Commands run', ...A.prove.commands, 'Print queues at submit']);
+  await seeAll(IN, 'A4.12', page, ['System rubric (recommendation, your review decides)', ...ins.systemLines, 'Critical error: automatic zero.', ins.criticalLine, 'Every competency is recommended as 0.', 'Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication', 'Work note (suggested points: check this)', 'Message to Theo (suggested points: check this)', ins.writingZero]);
+  await seeAll(IN, 'A4.13', page, [ins.rubricId, 'Each competency can earn partial credit', 'Efficiency feedback (earns no points)', 'Notes to the student (a return needs at least one note)', ins.finalZeroLine]);
   const critical = vis(page.getByRole('checkbox', { name: 'Critical error', exact: true }));
   await soft(critical, 'IN A4.13 Critical error is already ticked').toBeChecked();
   await soft(points(page, 'Triage'), 'IN A4.13 points boxes are disabled').toBeDisabled();
@@ -1018,13 +1031,12 @@ test('instructor: review the first Prove It attempt and Return it (IN A4.01-A4.1
     await ret.click();
   } else {
     mismatches.push('IN A4.17 empty-note :: Return with an empty note was saved instead of refused with "Not saved: Write at least one note ..."');
-    state.returnedWithoutNote = true;
   }
   await IN('A4.17', returnedPill, { timeout: 30000 });
 
   // A4.18: the decided record.
   await openPill(/^Module 4 · PROVE IT/);
-  await seeAll(IN, 'A4.18', page, [ins.criticalDecided, 'Official grade: Critical error: automatic zero · Returned', 'Triage: 0 / 11', 'Investigation: 0 / 23', 'Diagnosis: 0 / 22', 'Action and decision: 0 / 22', 'Critical error:', 'Decided', 'Open redo requests', "Waiting for the student's new attempt. This lab needs an official grade, so it can't be approved here."]);
+  await seeAll(IN, 'A4.18', page, [ins.criticalDecided, 'Official grade: Critical error: automatic zero · Returned', ...ins.zeroBreakdown, 'Critical error:', 'Decided', 'Open redo requests', "Waiting for the student's new attempt. This lab needs an official grade, so it can't be approved here."]);
   await IN('A4.18 notes-sent', txt(page, 'Notes sent to the student'), { timeout: 5000 });
 
   // A4.19: student progress.
@@ -1047,7 +1059,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A4.137-A4.144
   await page.getByRole('button', { name: 'See your marked lab' }).or(page.getByRole('link', { name: 'See your marked lab' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A4.138', dialog, { timeout: 30000 });
-  await seeAll(ST, 'A4.138', dialog, ['Prove It: Independent Ticket: Returned for revision', s.returnedScoreLine, /Triage: \d+ \/ 11/, /Investigation: \d+ \/ 23/, /Diagnosis: \d+ \/ 22/, "Your instructor's feedback"]);
+  await seeAll(ST, 'A4.138', dialog, ['Prove It: Independent Ticket: Returned for revision', s.returnedScoreLine, ...s.markedBreakdown.map((re) => new RegExp(re)), "Your instructor's feedback"]);
   await ST('A4.138 note', txt(dialog, A.instructor.returnNote));
   await btn(dialog, 'Close').click();
   await backLink(page).click();
@@ -1062,10 +1074,10 @@ test('student: read the return, redo the Prove It and resubmit (ST A4.137-A4.144
   await ST('A4.140 technician', txt(prove, assignedTo()));
   // A4.141: the work again.
   await openCards2(prove, p);
-  await gotoMachine(prove, 'NS-WH-PC07');
+  await gotoMachine(prove, GRADED.pc);
   await nav(prove, 'PowerShell').click();
   for (const c of p.commands) await psRun(prove, c);
-  await openProps(prove, 'NS-WH-PC07', 'NS-WH-LABEL02');
+  await openProps(prove, GRADED.pc, GRADED.printer);
   await control(prove, 'Ports').click();
   await (await prove.getByRole('row').filter({ hasText: p.port }).getByRole('button', { name: 'Use this port' })).click();
   await control(prove, 'Advanced').click();
@@ -1078,7 +1090,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A4.137-A4.144
   await btn(prove, 'Print test page').click();
   await gotoMachine(prove, 'NS-WH-PC08');
   await btn(prove, /Settings › Printers & scanners/).first().click();
-  await (await printerRow(prove, 'NS-WH-LABEL02')).getByRole('button', { name: 'Printer properties' }).click();
+  await (await printerRow(prove, GRADED.printer)).getByRole('button', { name: 'Printer properties' }).click();
   await ST('A4.141', txt(prove, p.port));
   // A4.142: the ticket, correct work.
   await gotoTicket(prove, p.ticket);
@@ -1131,8 +1143,8 @@ test('instructor: review the second Prove It attempt and Approve it (IN A4.21-A4
   await txt(page, 'Earlier attempts (1)').click();
   await shown(page, /Module 4 · PROVE IT · Attempt 1 of 2/).first().click();
   await seeAll(IN, 'A4.22', page, ['Sent back for redo', ins.criticalDecided]);
-  await seeAll(IN, 'A4.23', page, ['Student Analyst Response · HD-2136', A.prove.note, A.prove.reply, ...A.prove.commands]);
-  await soft(shown(page, ins.installedLine), 'IN A4.23 no line about the manufacturer\'s website').toHaveCount(1);
+  await seeAll(IN, 'A4.23', page, [`Student Analyst Response · ${GRADED.ticket}`, A.prove.note, A.prove.reply, ...A.prove.commands]);
+  await soft(shown(page, ins.installedLine), 'IN A4.23 the driver line shows once, so the first attempt\'s list is cleared').toHaveCount(1);
   await IN('A4.24', txt(page, ins.approveAutoLine));
   await seeAll(IN, 'A4.24', page, ['Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication']);
   await soft(vis(btn(page, 'Approve')), 'IN A4.25 Approve is disabled before writing scores').toBeDisabled();
@@ -1169,7 +1181,7 @@ test('student: read the pass, see Module 5 open and download the records (ST A4.
   const s = A.student;
   await page.goto(MODULE_URL);
   await ST('A4.146', txt(page, s.passedStatus), { timeout: 30000 });
-  await seeAll(ST, 'A4.146', page, ['See your score and feedback', '5 labs · 4 practice complete · 1 passed', 'Passed', '100%']);
+  await seeAll(ST, 'A4.146', page, ['See your score and feedback', '5 labs · 4 practice complete · 1 passed', 'Passed', s.passedProgress]);
   await soft(railItem(page, 'Assessment Lab'), 'ST A4.146 rail row Assessment Lab shows Passed').toContainText('Passed');
   await page.getByRole('button', { name: 'See your score and feedback' }).or(page.getByRole('link', { name: 'See your score and feedback' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
@@ -1185,8 +1197,10 @@ test('student: read the pass, see Module 5 open and download the records (ST A4.
   const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
   const at5 = hrefs.findIndex((h) => /\/module\/5$/.test(h));
   await soft(at5, 'ST A4.149 card :: Module 5 card has a module link').toBeGreaterThanOrEqual(0);
-  await soft(moduleLinks.nth(at5), 'ST A4.149 action-text :: the Module 5 link reads "Continue Module"').toHaveText('Continue Module');
-  await ST('A4.149 action', moduleLinks.nth(at5).filter({ hasText: /^Start Module$/ }));
+  if (at5 >= 0) {
+    await soft(moduleLinks.nth(at5), 'ST A4.149 action-text :: the Module 5 link reads "Continue Module"').toHaveText('Continue Module');
+    await ST('A4.149 action', moduleLinks.nth(at5).filter({ hasText: /^Start Module$/ }));
+  }
 
   await page.getByLabel('Open program downloads').click();
   await seeAll(ST, 'A4.150', page, ['Transcript (PDF)', 'Evidence Report (PDF)', 'Progress Data (JSON)']);
@@ -1208,7 +1222,8 @@ test('student: read the pass, see Module 5 open and download the records (ST A4.
 // A check is named by its step and its order in that step ("ST A4.92 :: check 2").
 const RAIL_NAMES = 'The left rail names all four Practice It rows "Guided Lab", not the lab names the QA doc lists.';
 const NO_NOTE = 'Return with the notes box empty is saved (same cause as IN A3.16: a competency justification counts as a note), so the refusal "Write at least one note ..." cannot show.';
-const SCORE_67 = 'The second attempt scores 67 of 78 (final 84%), not 78 of 78 (95%): the system sheet applies two deductions (queued labels deleted, spooler restarted) that the attempt\'s own action list does not show. Not confirmed whether they carry over from the first attempt.';
+const SCORE_67 = 'The second attempt\'s automatic score and final grade are lower than the QA doc says: the system sheet applies two deductions that the attempt\'s own action list does not show. Not confirmed whether they carry over from the first attempt.';
+const FOLLOWS_SCORE = 'Follows from the second attempt\'s lower score (see IN A4.24).';
 const RETURNED_TEXT = 'The returned lab is named "Critical Error - Not Passed" with "returned for revision" after it, not the wording the QA doc gives.';
 const KNOWN_PORTAL_DIFFERENCES = {
   'ST A4.07 :: check 4': RAIL_NAMES,
@@ -1216,14 +1231,14 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'ST A4.08 :: check 1': 'The locked-lab line reads "Guided Lab first. Go to Guided Lab", not a line naming the lab to finish first.',
   'ST A4.31 both readings of Lesson 4.3 keep their Done state after a reload': 'Only one "Done ·" line shows for Lesson 4.3 after a reload, not two. Not investigated: the check may be too strict.',
   'ST A4.52 rail row Foundation lessons shows Complete': 'After the Foundation lessons are done their rail row gets no tick (the A+ check row does).',
-  'ST A4.61 wrong-network :: check 1': 'After "Use Bridged" the coach shows no callout naming the wrong mode; the button only reads "Bridged chosen". Pressing Create then builds the VM and removes the mode buttons.',
+  'ST A4.61 wrong-network :: check 1': 'After the wrong network mode is chosen the coach shows no callout naming it; the button only reads "<mode> chosen". Pressing Create then builds the VM and removes the mode buttons.',
   'ST A4.77 resolve-refused :: check 1': 'A refused Resolve reads "Choose a resolution code before you resolve this ticket.", not "Before you resolve this ticket, <what is missing>".',
   'ST A4.90 resolve-refused :: check 1': 'A refused Resolve reads "Choose a resolution code before you resolve this ticket.", not "Before you resolve this ticket, <what is missing>".',
   'ST A4.92 :: check 2': 'The practice queue shows INC numbers, not the HD numbers in the QA doc (same cause as ST A3.83).',
   'ST A4.92 :: check 3': 'The practice queue shows INC numbers, not the HD numbers in the QA doc (same cause as ST A3.83).',
   'ST A4.92 :: check 4': 'The practice queue shows INC numbers, not the HD numbers in the QA doc (same cause as ST A3.83).',
   'ST A4.92 :: check 5': 'The practice queue shows INC numbers, not the HD numbers in the QA doc (same cause as ST A3.83).',
-  'ST A4.95 :: check 2': 'The display list after Detect counts the built-in display first, so the second monitor reads "3 · Monitor 2", not "2 · Monitor 2".',
+  'ST A4.95 :: check 2': 'The display list after Detect counts the built-in display first, so the second monitor has a different number from the one in the QA doc.',
   'ST A4.99 wrong-comment :: check 1': 'After a comment that promises a time, "Check my work" does not show the line about a swap time not being the technician\'s to promise.',
   'ST A4.114 technician :: check 1': 'The ticket\'s Assigned technician shows only "Test Account" (the synthetic account\'s last name), not first and last name.',
   'ST A4.140 technician :: check 1': 'The ticket\'s Assigned technician shows only "Test Account" (the synthetic account\'s last name), not first and last name.',
@@ -1245,26 +1260,26 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'IN A4.27 :: check 1': SCORE_67,
   'IN A4.27 :: check 2': SCORE_67,
   'IN A4.27 :: check 6': SCORE_67,
-  'ST A4.146 :: check 1': 'Follows from the second attempt\'s score (see IN A4.24): the module page reads 84%, not 95%.',
-  'ST A4.146 :: check 5': 'After the pass the module progress reads 86%, not 100%.',
-  'ST A4.147 :: check 3': 'Follows from the second attempt\'s score (see IN A4.24): the score line does not read 95%.',
-  'ST A4.147 :: check 7': 'Follows from the second attempt\'s score (see IN A4.24): Action and decision is not 22 / 22.',
+  'ST A4.146 :: check 1': FOLLOWS_SCORE,
+  'ST A4.146 :: check 5': 'After the pass the module progress is lower than the QA doc says.',
+  'ST A4.147 :: check 3': FOLLOWS_SCORE,
+  'ST A4.147 :: check 7': FOLLOWS_SCORE,
   'ST A4.149 action-text :: the Module 5 link reads "Continue Module"': 'After Module 4 passes the Module 5 card shows "Start Module", not "Continue Module".'
 };
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
-  const found = {};
+  // Every test of the chain must have run and passed, in order, in one run of the chain.
   const saved = readStore();
-  const all = Object.keys(saved).filter((t) => !t.startsWith('the steps that differ')).flatMap((t) => saved[t]);
-  for (const m of all) {
-    const id = m.split(' -> ')[0];
-    (found[id] = found[id] || []).push(m);
-  }
+  const entries = CHAIN.map((prefix) => saved[Object.keys(saved).find((t) => t.startsWith(prefix))]);
+  const problems = CHAIN.filter((prefix, i) => !entries[i] || entries[i].status !== 'passed' || (i > 0 && entries[i - 1] && entries[i].at < entries[i - 1].at));
+  expect(problems, 'These tests have no passed result in this run of the chain, in order: run them first').toEqual([]);
+  const found = {};
+  for (const e of entries) for (const id of e.items) found[id] = true;
   const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
   const added = Object.keys(found).filter((id) => !known.includes(id));
   const gone = known.filter((id) => !found[id]);
   const detail = [
-    ...added.map((id) => `NEW difference ${id}:\n  ${found[id].join('\n  ')}`),
+    ...added.map((id) => `NEW difference ${id}`),
     ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so remove it from KNOWN_PORTAL_DIFFERENCES (${KNOWN_PORTAL_DIFFERENCES[id]})`)
   ].join('\n');
   expect(added.length + gone.length, detail).toBe(0);
