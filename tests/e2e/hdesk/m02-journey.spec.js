@@ -63,6 +63,12 @@ async function seeAll(check, id, page, items) {
   for (const s of list(items)) await check(id, txt(page, s));
 }
 
+// Like seeAll, but each text is its own named check, for example 'A2.01 hours': a known
+// difference then lists the one check that differs, and no other check can hide behind it.
+async function seeNamed(check, id, page, pairs) {
+  for (const [name, text] of pairs) await check(`${id} ${name}`, txt(page, text));
+}
+
 async function answerQuiz(page, items, tag, wrongFirst) {
   for (const it of items) {
     const group = page.getByRole('group', { name: it.q });
@@ -79,26 +85,31 @@ async function answerQuiz(page, items, tag, wrongFirst) {
 }
 
 // One step of a simulator ticket, described in the answers file.
-async function runStep(sim, id, step) {
+// id is the step plus the ticket, for example 'A2.45 inc0010161'; n is the position of the step in
+// the ticket. Each expected text is its own check, for example 'A2.45 inc0010161-s12-1'.
+async function runStep(sim, id, step, n) {
+  const see = async (items) => {
+    for (const [k, s] of list(items).entries()) await ST(`${id}-s${n}-${k + 1}`, txt(sim, s));
+  };
   switch (step.do) {
     case 'select':
       if (step.optional) {
         // The control may be gone because the portal already moved on; that is recorded, not hidden.
         const there = await sim.getByLabel(new RegExp(`^${esc(step.label)}`)).first().waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
-        if (!there) { mismatches.push(`ST ${id} optional-${step.label} :: "${step.label}" was not offered after the previous press`); break; }
+        if (!there) { mismatches.push(`ST ${id}-s${n}-optional :: "${step.label}" was not offered after the previous press`); break; }
       }
       await sim.getByLabel(new RegExp(`^${esc(step.label)}`)).first().selectOption({ label: step.value });
       break;
     case 'press':
       if (step.optional && !(await btn(sim, step.text).first().isVisible())) {
-        if (step.expect) await seeAll(ST, id, sim, step.expect);
+        if (step.expect) await see(step.expect);
         break;
       }
       await btn(sim, step.text).first().click();
-      if (step.expect) await seeAll(ST, id, sim, step.expect);
+      if (step.expect) await see(step.expect);
       break;
     case 'expect':
-      await seeAll(ST, id, sim, step.text);
+      await see(step.text);
       break;
     default:
       throw new Error(`Unknown step type "${step.do}" in the answers file.`);
@@ -164,7 +175,7 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
 
   // A2.01-A2.03: program page, Module 2 card, start.
   await page.goto(PROGRAM_URL);
-  await seeAll(ST, 'A2.01', page, ['Ticketing, Service Management & SLAs', '3.5 Hours hands-on', '1 of 12 modules']);
+  await seeNamed(ST, 'A2.01', page, [['title', 'Ticketing, Service Management & SLAs'], ['hours', '3.5 Hours hands-on'], ['module-count', '1 of 12 modules']]);
   const toggle = page.getByRole('button', { name: /View curriculum blocks and labs for Ticketing, Service Management & SLAs/ });
   await toggle.click();
   await seeAll(ST, 'A2.02', page, ['Skills Developed', 'Ticket Management', 'Anatomy of a Ticket: Fields, Categories & Status', 'Impact, Urgency, Priority & SLAs', 'Lab 2.1 · Guided Lab: queue shift', 'Lab 2.2 · Practice tickets', 'Prove It: queue shift']);
@@ -237,13 +248,13 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
     page.waitForEvent('popup'),
     page.getByRole('link', { name: 'Start Lab 2.1 walkthrough' }).click()
   ]);
-  await ST('A2.43', txt(coach, /step 1 of 11/), { timeout: 30000 });
-  await seeAll(ST, 'A2.43', coach, ['See the whole queue', 'Ticket Queue', 'Generate new shift']);
+  await ST('A2.43 step-count', txt(coach, /step 1 of 11/), { timeout: 30000 });
+  await seeNamed(ST, 'A2.43', coach, [['title', 'See the whole queue'], ['queue-tab', 'Ticket Queue'], ['new-shift', 'Generate new shift']]);
   for (const col of ['Priority', 'SLA due', 'Category', 'Caller', 'Created']) await coach.getByRole('checkbox', { name: col, exact: true }).check();
   await ST('A2.44', txt(coach, /step 2 of 11/));
   for (const t of g.tickets) {
     await openTicket(coach, t.id);
-    for (const step of t.steps) await runStep(coach, 'A2.45-A2.52 ' + t.id, step);
+    for (const [n, step] of t.steps.entries()) await runStep(coach, `A2.45 ${t.id.toLowerCase()}`, step, n + 1);
     await backToQueue(coach);
   }
   // Step 4: link INC0010160 under INC0010159, rewrite, then rate it as its parent.
@@ -658,11 +669,11 @@ test('student: read the return, redo the Prove It and resubmit (ST A2.105-A2.112
     await sim.getByLabel(/^Urgency/).first().selectOption({ label: v.urgency });
     await sim.getByLabel(/^Class/).first().selectOption({ label: v.class });
     if (v.parent) await sim.getByLabel(/^Parent ticket/).selectOption({ label: v.parent });
-    await ST('A2.109', txt(sim, new RegExp(`${v.priority} `)));
+    await ST('A2.109 priority', txt(sim, new RegExp(`${v.priority} `)));
     await backToQueue(sim);
   };
   for (const v of p.triage) await triage(prove, v);
-  await seeAll(ST, 'A2.109', prove, ['Parent of INC0010465', 'Child of INC0010462']);
+  await seeNamed(ST, 'A2.109', prove, [['parent-label', 'Parent of INC0010465'], ['child-label', 'Child of INC0010462']]);
 
   await setOrder(prove, p.order);
   await openTicket(prove, 'INC0010464');
@@ -765,18 +776,23 @@ test('student: read the pass and open Module 3 (ST A2.114-A2.118)', async ({ stu
 // finds exactly these: a new difference fails it, and so does a listed one that went away.
 const KNOWN_PORTAL_DIFFERENCES = {
   'ST A2.01 action': 'Module 2 already shows "Continue Module" after Module 1 (same as Module 1 journey step A1.141).',
-  'ST A2.01': 'The Module 2 card does not show the text "3.5 Hours hands-on" (it uses the hours-and-minutes form, as the hero does).',
-  'ST A2.43': 'The coach bar for step 1 does not show the title "See the whole queue" as visible text.',
-  'ST A2.45': 'On INC0010161 the second "Convert to Request" press (catalog item only) does not show "Choose who the request is for."; the portal converts at once, and the coach then returns to the queue, so the request card text (RITM, approval, approver) is not on screen.',
+  'ST A2.01 hours': 'The Module 2 card does not show the text "3.5 Hours hands-on" (it uses the hours-and-minutes form, as the hero does).',
+  'ST A2.43 title': 'The coach bar for step 1 does not show the title "See the whole queue" as visible text.',
+  'ST A2.45 inc0010161-s11-1': 'On INC0010161 the second "Convert to Request" press (catalog item only) does not show "Choose who the request is for."; the portal converts at once and the coach returns to the queue.',
+  'ST A2.45 inc0010161-s12-optional': 'Because the portal converts at once, the "Requested for" box is never offered.',
+  'ST A2.45 inc0010161-s13-1': 'The request card text "Canceled – Converted" is not on screen: the coach has already returned to the queue.',
+  'ST A2.45 inc0010161-s13-2': 'The request card text for the RITM number is not on screen: the coach has already returned to the queue.',
+  'ST A2.45 inc0010161-s13-3': 'The request card text "Approval: Approved" is not on screen: the coach has already returned to the queue.',
+  'ST A2.45 inc0010161-s13-4': 'The approver line (Caleb Wright) is not on screen: the coach has already returned to the queue.',
   'IN A2.14 reason-hides': 'After "Critical error" is unticked the "Reason (required)" row stays visible: its display class overrides the hidden attribute (same as Module 1).',
   'IN A2.19 empty-note': 'Return with an empty "Notes to the student" box is saved, not refused with "Not saved: Write at least one note ...".',
-  'ST A2.109': 'The queue does not show "Parent of INC0010465" on INC0010462; that text is on the parent ticket\'s own page.'
+  'ST A2.109 parent-label': 'The queue does not show "Parent of INC0010465" on INC0010462; that text is on the parent ticket\'s own page.'
 };
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
   const found = {};
   for (const m of mismatches) {
-    const named = m.match(/^((?:ST|IN) A2\.\d+(?: [a-z-]+)?) ::/);
+    const named = m.match(/^((?:ST|IN) A2\.\d+(?: [a-z0-9-]+)?) ::/);
     const id = named ? named[1] : (m.match(/^(?:ST|IN) A2\.\d+/) || [m.slice(0, 40)])[0];
     (found[id] = found[id] || []).push(m);
   }
