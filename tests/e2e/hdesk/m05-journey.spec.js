@@ -187,8 +187,11 @@ async function psRun(sim, command) {
 // The computer's tool page. After "Windows Desktop" the page may list computers first.
 async function toDesktop(sim, pc) {
   await nav(sim, 'Windows Desktop').click();
-  const tools = btn(sim, 'Task Manager').first();
-  if (!(await tools.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) await btn(sim, new RegExp(esc(pc))).first().click();
+  // The page may open on another computer: pick this one from the endpoint list when it is listed.
+  const card = btn(sim, new RegExp(esc(pc))).first();
+  await card.or(btn(sim, 'Event Viewer').first()).first().waitFor({ state: 'visible' });
+  if (await card.count()) await card.click();
+  await btn(sim, 'Event Viewer').first().waitFor({ state: 'visible' });
 }
 const tool = async (sim, pc, name) => { await toDesktop(sim, pc); await btn(sim, name).first().click(); };
 // Sets every select of the ticket rating block that the answers describe.
@@ -308,6 +311,7 @@ test('student: Learn It and Lab 5.1 (ST A5.01-A5.64)', async ({ studentPage: pag
   const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
   const at = hrefs.findIndex((h) => /\/module\/5$/.test(h));
   await soft(at, 'ST A5.05 card :: Module 5 card has a module link').toBeGreaterThanOrEqual(0);
+  expect(at, 'the Module 5 card must have a module link to go on').toBeGreaterThanOrEqual(0);
   await ST('A5.05 action', moduleLinks.nth(at).filter({ hasText: /^Start Module$/ }));
   await moduleLinks.nth(at).click();
   await expect(page).toHaveURL(/#\/program\/it-support\/module\/5$/);
@@ -529,7 +533,7 @@ test('student: Lab 5.2 practice tickets (ST A5.65-A5.101)', async ({ studentPage
   await ST('A5.68 wrong', txt(practice, new RegExp(a.wrongRating.priority)));
   await ST('A5.68 look-again', txt(practice, 'Look again:'));
   await rate(practice, a.rating);
-  await ST('A5.68', txt(practice, 'Matches the facts: Impact 3 – Low × Urgency 2 – Medium = P4.'));
+  await ST('A5.68', txt(practice, A.matches));
   await ask(practice, 'A5.69', a.q1, a.a1);
   await ask(practice, 'A5.69', a.q2, a.a2);
   await btn(practice, a.q3).click();
@@ -576,7 +580,7 @@ test('student: Lab 5.2 practice tickets (ST A5.65-A5.101)', async ({ studentPage
   await rate(practice, b.wrongRating);
   await ST('A5.78 wrong', txt(practice, new RegExp(b.wrongRating.priority)));
   await rate(practice, b.rating);
-  await ST('A5.78', txt(practice, 'Matches the facts: Impact 3 – Low × Urgency 2 – Medium = P4.'));
+  await ST('A5.78', txt(practice, A.matches));
   await ask(practice, 'A5.79', b.q1, b.a1);
   await ask(practice, 'A5.79', b.q2, b.a2);
   await btn(practice, b.q3).click();
@@ -715,7 +719,7 @@ test('student: first Prove It submit (ST A5.102-A5.120)', async ({ studentPage: 
   await ST('A5.103', txt(prove, p.ticketNo));
   await ST('A5.103', txt(prove, 'Unassigned'));
   await openTicketTitle(prove, p.ticket);
-  await seeAll(ST, 'A5.104', prove, ['Prove It. Work this ticket on your own', 'Requester statement', p.requester, 'Recruiting Coordinator', 'Human Resources', p.pc, 'Evidence', ...p.evidence, 'Knowledge Base', 'Your diagnosis', 'Steps you took', 'Your decision', 'Work notes', 'Reply to the user', 'Ticket fields', 'Close the ticket', 'Submit']);
+  await seeAll(ST, 'A5.104', prove, ['Prove It. Work this ticket on your own', 'Requester statement', ...A.proveSee.headerLines, p.pc, 'Evidence', ...p.evidence, 'Knowledge Base', 'Your diagnosis', 'Steps you took', 'Your decision', 'Work notes', 'Reply to the user', 'Ticket fields', 'Close the ticket', 'Submit']);
   await seeAll(ST, 'A5.105', prove, ['Class', 'Category', 'Impact', 'Urgency', 'Assignment group', 'Not set', "Calculated from Impact × Urgency. You don't type it."]);
   const submit = prove.getByRole('button', { name: /^(Re)?[Ss]ubmit for faculty review$/ });
   await soft(submit, 'ST A5.106 submit is disabled before any work').toBeDisabled();
@@ -801,7 +805,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A5.02-A5.2
   // Prove It review card.
   await openPill(/^Module 5 · PROVE IT/);
   await seeAll(IN, 'A5.11', page, ['Module 05 · Windows Operating System Support · PROVE IT', 'Attempt 1 of 1', 'Prove It: Independent Ticket']);
-  await seeAll(IN, 'A5.12', page, ['Student Analyst Response · HD-2126', 'Work note', 'Reply to the user', p.note, p.reply]);
+  await seeAll(IN, 'A5.12', page, [/Student Analyst Response · HD-\d+/, 'Work note', 'Reply to the user', p.note, p.reply]);
   await seeAll(IN, 'A5.13', page, ["Student's choices", 'Class', 'Category', 'Impact', 'Urgency', 'Priority', 'Assignment group', 'Diagnosis', 'Decision', 'Assigned to', 'Ticket state', 'Time used', ...Object.values(ins.choices)]);
   await seeAll(IN, 'A5.14', page, ['Steps the student says they took', 'Earlier calls and evidence cards opened', 'None opened.', 'Knowledge base searches', 'Actions in the simulator', 'Commands run', 'None recorded.', 'The laptop at submit', 'Startup apps', ins.installedLine, 'Restarted', 'Last boot time (Event ID 100)']);
   await seeAll(IN, 'A5.15', page, ['System rubric (recommendation, your review decides)', `Key ${ins.rubricId}`, ins.returnAuto, 'Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication', 'Work note (suggested points: check this)', 'Message to Grace (suggested points: check this)']);
@@ -862,7 +866,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A5.02-A5.2
 
   // A5.23: the decided record.
   await openPill(/^Module 5 · PROVE IT/);
-  await seeAll(IN, 'A5.23', page, ['Student Analyst Response · HD-2126', ins.returnedDecision, 'Official grade: 14% · Returned', 'Efficiency:', 'Notes sent to the student', ins.returnNote, 'Decided', 'Open redo requests', "Waiting for the student's new attempt. This lab needs an official grade, so it can't be approved here."]);
+  await seeAll(IN, 'A5.23', page, [/Student Analyst Response · HD-\d+/, ins.returnedDecision, ins.officialReturned, 'Efficiency:', 'Notes sent to the student', ins.returnNote, 'Decided', 'Open redo requests', "Waiting for the student's new attempt. This lab needs an official grade, so it can't be approved here."]);
   await soft(shown(page, 'Approve without resubmission'), 'IN A5.23 no "Approve without resubmission"').toHaveCount(0);
 
   // A5.24: student progress.
@@ -902,12 +906,13 @@ test('student: read the return, redo the Prove It and resubmit (ST A5.122-A5.138
   await ST('A5.125 technician', txt(prove, assignedTo()));
   // A5.126-A5.134: the work again, each screen and action in this attempt.
   await nav(prove, 'Windows Desktop').click();
-  await seeAll(ST, 'A5.126', prove, [`${p.pc} · Remote session`, 'Grace Kim', 'Event Viewer', 'PowerShell', 'Directory', 'Remote Support', 'Task Manager', 'Software Catalog']);
+  await seeAll(ST, 'A5.126', prove, [`${p.pc} · Remote session`, p.requester, 'Event Viewer', 'PowerShell', 'Directory', 'Remote Support', 'Task Manager', 'Software Catalog']);
   // The two evidence cards (A5.109): each opened card loses its Open button.
   await gotoTicket(prove, p.ticket);
   const left = p.evidence.slice();
   for (const title of p.evidence) {
     const at = left.indexOf(title);
+    // The cards' buttons are named "Open <card>", so match the start of the name, in card order.
     await btn(prove, 'Open').nth(at).click();
     left.splice(at, 1);
     await ST('A5.109', txt(prove, p.evidenceText[title]));
@@ -916,27 +921,25 @@ test('student: read the return, redo the Prove It and resubmit (ST A5.122-A5.138
   await control(prove, 'Startup apps').click();
   await seeAll(ST, 'A5.127', prove, [p.app, 'High', 'Disable']);
   await eventLog(prove, p.pc, 'Windows Logs › Application');
-  await seeAll(ST, 'A5.128', prove, ['1000', 'QPUpdater.exe', 'MsiInstaller']);
+  await seeAll(ST, 'A5.128', prove, A.proveSee.appLogLines);
   await control(prove, DIAG).click();
   await seeAll(ST, 'A5.129', prove, [p.bootOld]);
   await tool(prove, p.pc, 'Settings › Apps › Installed apps');
   await ST('A5.130 installed', txt(prove, p.installed));
   await nav(prove, 'Windows Desktop').click();
   await btn(prove, 'Software Catalog').first().click();
-  await ST('A5.130 catalog', txt(prove, 'PDF Studio Enterprise'));
-  await soft(shown(prove, p.installed), 'ST A5.130 the catalog does not list QuickPDF').toHaveCount(0);
+  await ST('A5.130 catalog', txt(prove, A.proveSee.catalogApp));
+  await soft(shown(prove, p.installed), 'ST A5.130 the catalog does not list the unapproved app').toHaveCount(0);
   await tool(prove, p.pc, 'Settings › System › Storage');
-  await seeAll(ST, 'A5.131', prove, ['Drive health: Good', '290.4 GB free of 476 GB']);
+  await seeAll(ST, 'A5.131', prove, A.proveSee.storageLines);
   await tool(prove, p.pc, 'Task Manager');
   await control(prove, 'Startup apps').click();
   await prove.getByRole('row').filter({ hasText: p.app }).getByRole('button', { name: 'Disable' }).click();
   await ST('A5.132', prove.getByRole('row').filter({ hasText: p.app }).getByRole('button', { name: 'Enable' }));
   await tool(prove, p.pc, 'Settings › Apps › Installed apps');
   prove.once('dialog', (d) => d.accept());
-  await prove.getByRole('row').filter({ hasText: /QuickPDF 2\.4|QuickPDF\s+2/ }).getByRole('button', { name: 'Uninstall' }).first().click().catch(async () => {
-    await prove.getByRole('listitem').filter({ hasText: p.installed }).getByRole('button', { name: 'Uninstall' }).first().click();
-  });
-  await soft(prove.getByText(p.installed, { exact: true }), 'ST A5.133 QuickPDF row is gone').toHaveCount(0);
+  await prove.getByRole('row').filter({ hasText: p.installed }).getByRole('button', { name: 'Uninstall' }).first().click();
+  await soft(prove.getByText(p.installed, { exact: true }), 'ST A5.133 the uninstalled app row is gone').toHaveCount(0);
   await toDesktop(prove, p.pc);
   await restartBtn(prove).click();
   await eventLog(prove, p.pc, DIAG);
@@ -983,8 +986,8 @@ test('instructor: review the second Prove It attempt and Approve it (IN A5.27-A5
   await txt(page, 'Earlier attempts (1)').click();
   await shown(page, /Module 5 · PROVE IT · Attempt 1 of 2/).first().click();
   await seeAll(IN, 'A5.28', page, ['Sent back for redo', ins.returnedDecision]);
-  await seeAll(IN, 'A5.29', page, ['Student Analyst Response · HD-2126', A.prove.note, A.prove.reply, "Student's choices", 'Actions in the simulator', 'disabled QuickPDF Updater at startup', 'uninstalled QuickPDF', 'restarted the computer', 'The laptop at submit', 'Restarted: yes (1 time)', 'Last boot time (Event ID 100): 51 s', ins.approveAuto]);
-  await seeAll(IN, 'A5.29 choices', page, ['Incident', 'Unapproved startup application', 'Resolve', 'P4']);
+  await seeAll(IN, 'A5.29', page, [/Student Analyst Response · HD-\d+/, A.prove.note, A.prove.reply, "Student's choices", 'Actions in the simulator', ...ins.approveActions, 'The laptop at submit', ...ins.approveLaptop, ins.approveAuto]);
+  await seeAll(IN, 'A5.29 choices', page, ins.approveFacts);
   await soft(vis(btn(page, 'Approve')), 'IN A5.30 Approve is disabled before writing scores').toBeDisabled();
   await IN('A5.30', txt(page, 'Enter the work note (suggested points: check this) and message to grace (suggested points: check this) scores by hand.'));
 
@@ -1025,7 +1028,7 @@ test('instructor: review the second Prove It attempt and Approve it (IN A5.27-A5
   await control(page, 'Student Progress').click();
   await card().getByRole('button', { name: 'View details' }).click();
   await IN('A5.35', txt(page, /^Pass$/));
-  await seeAll(IN, 'A5.35', page, ['Prove It: Independent Ticket (Attempt 2 of 2)', 'Prove It: Independent Ticket (Attempt 1 of 2)', '97.0']);
+  await seeAll(IN, 'A5.35', page, ['Prove It: Independent Ticket (Attempt 2 of 2)', 'Prove It: Independent Ticket (Attempt 1 of 2)', ins.approveScoreCell]);
   for (const nm of ['Mark complete (override)', 'Remove override', 'Save Progress File']) await soft(shown(page, nm), `IN A5.36 no "${nm}"`).toHaveCount(0);
 });
 
@@ -1077,8 +1080,8 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'ST A5.66 :: check 9': 'The practice queue does not show requester names (the Caller column is off until ticked) or the text "Not set" for the priority.',
   'ST A5.67 technician :: check 1': TECHNICIAN,
   'ST A5.89 early-refusal :: check 1': 'Pressing "Read key" before the caller is verified does not show the line "Verify the caller first (KB-0024)." where the run looks for it. Not investigated: it may show only for a moment.',
-  'ST A5.91 :: check 1': 'After the matching key is read, the card "Take an action" does not show the line about reading it aloud in groups of six where the run looks for it.',
-  'ST A5.97 :: check 1': 'After the payroll export question the answer "It finished, and the fan is much quieter." is not found on the page.',
+  'ST A5.91 :: check 1': 'After the matching key is read, the card "Take an action" does not show the confirming line the QA doc names, where the run looks for it.',
+  'ST A5.97 :: check 1': 'After the payroll export question the user\'s answer from the QA doc is not found on the page.',
   'ST A5.108 technician :: check 1': TECHNICIAN,
   'IN A5.16 :: check 5': 'The grading card has no separate line that reads "Total"; the total shows inside the "Checked automatically ... Final" line.',
   'ST A5.125 technician :: check 1': TECHNICIAN,
