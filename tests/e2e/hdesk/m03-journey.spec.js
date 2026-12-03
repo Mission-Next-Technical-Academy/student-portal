@@ -87,6 +87,9 @@ function swapName(v) {
     else swapName(v[k]);
   }
 }
+// The ticket's "Assigned technician" field must read the student's own first name and a surname
+// (the QA doc says "Riley Morgan", the placeholder name; the portal uses the signed-in student's).
+const assignedTo = () => new RegExp(`Assigned technician\\s*${esc(STUDENT.first)} \\S+`, 'i');
 async function useStudentFirstName(sim) {
   const greet = sim.getByRole('button', { name: /^Northstar Service Desk, this is .+\. May I have/ }).first();
   await greet.waitFor({ state: 'visible', timeout: 20000 });
@@ -143,9 +146,10 @@ async function expectEach(id, sim, items) {
 async function runStep(sim, id, step) {
   switch (step.do) {
     case 'select':
-      // A label that wraps its select also holds the option names, so match its leading text too.
+      // A label that wraps its select also holds the option names, so getByLabel can miss it:
+      // the select's accessible name ("Requested for Choose…") is matched by role as well.
       await sim.getByLabel(new RegExp(`^${esc(step.label)}`))
-        .or(sim.locator('label').filter({ hasText: new RegExp(`^${esc(step.label)}`) }).locator('select'))
+        .or(sim.getByRole('combobox', { name: new RegExp(`^${esc(step.label)}`) }))
         .first().selectOption({ label: step.value });
       break;
     case 'press':
@@ -162,10 +166,14 @@ async function runStep(sim, id, step) {
       if (step.expect) await expectEach(id, sim, step.expect);
       break;
     case 'open':
-      // "card" names the evidence card whose own Open button to press.
-      await (step.card
-        ? sim.locator('.card').filter({ has: sim.locator('strong', { hasText: step.card }) }).getByRole('button', { name: 'Open' }).first()
-        : btn(sim, 'Open').first()).click();
+      if (step.all) {
+        // Evidence cards have no role or label of their own: open every card that is still
+        // closed (an opened card loses its Open button, so the first Open is always the next one).
+        const openBtn = sim.getByRole('button', { name: 'Open', exact: true });
+        for (let i = 0; i < 8 && (await openBtn.count()); i++) await openBtn.first().click();
+      } else {
+        await btn(sim, 'Open').first().click();
+      }
       if (step.expect) await expectEach(id, sim, step.expect);
       break;
     case 'expect':
@@ -184,7 +192,7 @@ async function runStep(sim, id, step) {
       break;
     case 'resolution-notes':
       // The portal asks for these before it resolves a ticket; the QA step names only the code.
-      await sim.locator('#hd-resolution-notes').fill(step.text);
+      await sim.getByLabel(/^Resolution notes/).first().fill(step.text);
       break;
     case 'comment':
       await commentBox(sim).fill(step.text);
@@ -307,8 +315,8 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.38', txt(coach, g.greetingReply));
   await btn(coach, 'Save caller details').click();
   await ST('A3.39', txt(coach, 'Choose the caller from the directory.'));
-  // The label of this field also holds the list of names, so find it by its id.
-  await coach.locator('#hd-intake-caller').selectOption({ label: g.caller });
+  // The label of this field also holds the list of names, so find it by role and accessible name.
+  await coach.getByRole('combobox', { name: /^Caller/ }).first().selectOption({ label: g.caller });
   await coach.getByLabel(/^Callback number/).fill('abc');
   await btn(coach, 'Save caller details').click();
   await ST('A3.39', txt(coach, 'Type the number to call back on, for example an extension.'));
@@ -380,7 +388,9 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.49', txt(coach, /step 5 of 9/));
   // A3.50: plain words.
   const say = async (text) => {
-    await coach.locator('#hd-explain-input').fill(text);
+    // This text box has no label or placeholder, so it is the one box with an empty name.
+    // (Suggested data-testid for the portal: "explain-input".)
+    await coach.getByRole('textbox', { name: '', exact: true }).first().fill(text);
     await btn(coach, 'Say it').click();
   };
   await btn(coach, 'Say it').click();
@@ -480,7 +490,8 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.86', txt(prove, 'Assign the ticket to yourself first.'));
   await ST('A3.87', txt(prove, 'Open an entry to read it.'));
   await btn(prove, 'Assign to me').click();
-  await seeAll(ST, 'A3.88', prove, ['In Progress', process.env.E2E_STUDENT_NAME || STUDENT.first, 'Choose your decision first.']);
+  await seeAll(ST, 'A3.88', prove, ['In Progress', 'Choose your decision first.']);
+  await ST('A3.88 technician', txt(prove, assignedTo()));
   await openAllEvidence(prove, p, 'A3.89');
   await setProveFields(prove, p.wrongFields);
   await ST('A3.90', txt(prove, new RegExp(p.wrongFields.priority)));
@@ -656,7 +667,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A3.104-A3.112
   await openTicket(prove, p.ticket);
   await ST('A3.107', btn(prove, 'Resubmit for faculty review'));
   await ST('A3.107', txt(prove, 'Your instructor returned this Prove It. Their notes are on your course page.'));
-  await ST('A3.107', txt(prove, process.env.E2E_STUDENT_NAME || STUDENT.first));
+  await ST('A3.107 technician', txt(prove, assignedTo()));
   // A3.108-A3.110: the evidence is cleared, so open it again; then set the work and the writing.
   await openAllEvidence(prove, p, 'A3.108');
   await setProveFields(prove, p.fields);
@@ -702,7 +713,7 @@ test('instructor: review the second Prove It attempt and Approve it (IN A3.20-A3
   await seeAll(IN, 'A3.21', page, ['Sent back for redo', `Current decision: Returned ${ins.returnedScore}`]);
   await seeAll(IN, 'A3.22', page, ['Student Analyst Response · HD-2133', p.keyFinding, ...p.choicesShown]);
   await IN('A3.23', txt(page, ins.approveAutoLine));
-  await seeAll(IN, 'A3.23', page, ['Suggested 50 / 50', 'suggested 20 of 20', 'suggested 18 of 18', 'suggested 12 of 12']);
+  await seeAll(IN, 'A3.23', page, ins.approveSuggested);
   await soft(vis(btn(page, 'Approve')), 'IN A3.24 Approve is disabled before writing scores').toBeDisabled();
   await IN('A3.24', txt(page, 'Enter the customer update (suggested points: check this) and handoff note (suggested points: check this) and kb draft (suggested points: check this) scores by hand.'));
 
@@ -737,7 +748,7 @@ test('student: read the pass and see Module 4 open (ST A3.114-A3.117)', async ({
   const s = A.student;
   await page.goto(MODULE_URL);
   await ST('A3.114', txt(page, s.passedStatus), { timeout: 30000 });
-  await seeAll(ST, 'A3.114', page, ['See your score and feedback', '3 labs · 2 practice complete · 1 passed', 'Passed', '100%']);
+  await seeAll(ST, 'A3.114', page, ['See your score and feedback', '3 labs · 2 practice complete · 1 passed', 'Passed', s.passedPercent]);
   await page.getByRole('button', { name: 'See your score and feedback' }).or(page.getByRole('link', { name: 'See your score and feedback' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A3.115', dialog, { timeout: 30000 });
@@ -766,7 +777,7 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'ST A3.83 ticket-id': 'The Prove It queue row shows the ticket number INC0010402 only, not HD-2133.',
   'IN A3.06 guidance': 'The Lab 3.1 sheet sections have no "Instructor guidance" box (same as the Lab 1.1 sheet).',
   'IN A3.10 loaners': 'The evidence list names the card "Service Desk loaner pool", not "Loaners".',
-  'IN A3.16 empty-note': 'Return with the notes box empty is saved (the pre-filled justifications count as notes); the message "Not saved: Write at least one note ..." does not exist in the portal code.',
+  'IN A3.16 empty-note': 'Return with the notes box empty is saved: the database only refuses a Return with no note at all, and a competency justification counts as a note (record_lab_grade, v_has_note), so with points below full the refusal "Write at least one note ..." cannot show.',
   'IN A3.17 notes-sent': 'Follows from A3.16: the empty-note Return was saved with no typed note, so the decided record has no "Notes sent to the student" block.',
   'ST A3.105 note': 'Follows from A3.16: the student\'s marked-lab dialog cannot show the instructor note that the portal let the instructor skip.',
   'ST A3.117 action': 'After Module 3 passes, the Module 4 card shows "Continue Module", not "Start Module" (the same as Module 2 after Module 1).'
