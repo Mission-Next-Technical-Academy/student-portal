@@ -798,7 +798,12 @@ test('the steps that differ from the QA docs are exactly the known portal differ
   }
   const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
   const added = Object.keys(found).filter((id) => !known.includes(id));
-  const gone = known.filter((id) => !found[id]);
+  // 'ST A2.01 action' holds in both run modes (added 2026-12-02). After the full chain, Module 2
+  // already shows "Continue Module" (a known difference). When the admin unlocks Module 1 by
+  // override instead, Module 2 shows "Start Module", which matches the QA doc, so that id may be
+  // absent. Every other id must still appear. This is not an override effect added to the list.
+  const MAY_MATCH_AFTER_UNLOCK = ['ST A2.01 action'];
+  const gone = known.filter((id) => !found[id] && !MAY_MATCH_AFTER_UNLOCK.includes(id));
   const detail = [
     ...added.map((id) => `NEW difference ${id}:\n  ${found[id].join('\n  ')}`),
     ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so remove it from KNOWN_PORTAL_DIFFERENCES (${KNOWN_PORTAL_DIFFERENCES[id]})`)
