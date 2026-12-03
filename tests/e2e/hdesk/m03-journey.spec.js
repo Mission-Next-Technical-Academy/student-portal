@@ -39,8 +39,7 @@ function soft(actual, message) {
   });
 }
 
-const state = { returnedWithoutNote: false };
-
+const state = { returnedWithoutNote: false, checked: new Set() };
 // ---- helpers ---------------------------------------------------------------------------------
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const list = (v) => (Array.isArray(v) ? v : [v]);
@@ -77,6 +76,27 @@ async function answerQuiz(page, items, tag, wrongFirst) {
   }
 }
 
+// The portal signs every message with the student's own first name, which is not the placeholder
+// name the answers file uses. Read it from the greeting button, then use it in every answer.
+const STUDENT = { first: 'Riley' };
+// Edits the answers in place: the spec already holds references to their parts.
+function swapName(v) {
+  if (!v || typeof v !== 'object') return;
+  for (const k of Object.keys(v)) {
+    if (typeof v[k] === 'string') v[k] = v[k].split('Riley').join(STUDENT.first);
+    else swapName(v[k]);
+  }
+}
+async function useStudentFirstName(sim) {
+  const greet = sim.getByRole('button', { name: /^Northstar Service Desk, this is .+\. May I have/ }).first();
+  await greet.waitFor({ state: 'visible', timeout: 20000 });
+  const m = (await greet.innerText()).match(/this is (.+?)\. May I have/);
+  if (m) {
+    STUDENT.first = m[1].trim();
+    swapName(A);
+  }
+}
+
 // ---- simulator helpers ------------------------------------------------------------------------
 const noteBox = (sim) => sim.getByRole('textbox', { name: /Reported/ }).first();
 const commentBox = (sim) => sim.getByRole('textbox', { name: /^Hi .*…/ }).first();
@@ -87,8 +107,12 @@ async function openTicket(sim, id) {
     if (!(await sim.getByRole('cell', { name: new RegExp(`^${id}`) }).count())) await lst.selectOption({ label: 'All incidents' });
   }
   await expect(async () => {
+    // A ticket page already open (the coach may open it) counts as done: the queue cell is gone.
+    // (the Practice and coached pages say "Ticket controls", the Prove It page "Ticket fields").
+    const panel = /^Ticket (controls|fields)$/;
+    if (await shown(sim, panel).count()) return;
     await sim.getByRole('cell', { name: new RegExp(`^${id}`) }).first().click({ timeout: 5000 });
-    await expect(txt(sim, /← Queue/)).toBeVisible({ timeout: 5000 });
+    await expect(txt(sim, panel)).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 30000 });
 }
 async function backToQueue(sim) {
@@ -107,22 +131,45 @@ async function setFollowUp(sim, time, id) {
   await ST(id, txt(sim, /Follow-up: .* · now /));
 }
 
+// An expected text is a plain string, or {id, n, t}: a check with its own ID and name.
+async function expectEach(id, sim, items) {
+  for (const it of list(items)) {
+    if (it && typeof it === 'object') await ST(`${it.id} ${it.n}`, txt(sim, it.t));
+    else await ST(id, txt(sim, it));
+  }
+}
+
 // One step of a simulator ticket, described in the answers file.
 async function runStep(sim, id, step) {
   switch (step.do) {
     case 'select':
-      await sim.getByLabel(new RegExp(`^${esc(step.label)}`)).first().selectOption({ label: step.value });
+      // A label that wraps its select also holds the option names, so match its leading text too.
+      await sim.getByLabel(new RegExp(`^${esc(step.label)}`))
+        .or(sim.locator('label').filter({ hasText: new RegExp(`^${esc(step.label)}`) }).locator('select'))
+        .first().selectOption({ label: step.value });
       break;
     case 'press':
-      await btn(sim, step.text).first().click();
-      if (step.expect) await seeAll(ST, id, sim, step.expect);
+      if (step.text === 'Check my work') {
+        // Once the ticket is closed out, the portal may already show the feedback card and call
+        // the button "Check again" (the same difference as Module 1).
+        // After a first check the card is already there, so only the first press must say "Check my work".
+        const mine = btn(sim, 'Check my work').first();
+        if (!state.checked.has(id)) await soft(mine, `ST ${id} check-button :: the button reads "Check my work"`).toBeVisible({ timeout: 3000 });
+        state.checked.add(id);
+        await (((await mine.count()) ? mine : btn(sim, 'Check again').first())).click();
+      } else {
+        await btn(sim, step.text).first().click();      }
+      if (step.expect) await expectEach(id, sim, step.expect);
       break;
     case 'open':
-      await btn(sim, 'Open').first().click();
-      if (step.expect) await seeAll(ST, id, sim, step.expect);
+      // "card" names the evidence card whose own Open button to press.
+      await (step.card
+        ? sim.locator('.card').filter({ has: sim.locator('strong', { hasText: step.card }) }).getByRole('button', { name: 'Open' }).first()
+        : btn(sim, 'Open').first()).click();
+      if (step.expect) await expectEach(id, sim, step.expect);
       break;
     case 'expect':
-      await seeAll(ST, id, sim, step.text);
+      await expectEach(id, sim, step.text);
       break;
     case 'kb':
       await sim.getByRole('textbox', { name: /e\.g\. locked out/ }).fill(step.search);
@@ -133,12 +180,16 @@ async function runStep(sim, id, step) {
     case 'note':
       await noteBox(sim).fill(step.text);
       await btn(sim, 'Add work note').click();
-      if (step.expect) await seeAll(ST, id, sim, step.expect);
+      if (step.expect) await expectEach(id, sim, step.expect);
+      break;
+    case 'resolution-notes':
+      // The portal asks for these before it resolves a ticket; the QA step names only the code.
+      await sim.locator('#hd-resolution-notes').fill(step.text);
       break;
     case 'comment':
       await commentBox(sim).fill(step.text);
       await btn(sim, 'Add customer comment').click();
-      if (step.expect) await seeAll(ST, id, sim, step.expect);
+      if (step.expect) await expectEach(id, sim, step.expect);
       break;
     case 'followup':
       await setFollowUp(sim, step.time, id);
@@ -248,6 +299,7 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.36', txt(coach, /step 1 of 9/), { timeout: 30000 });
   await ST('A3.36', txt(coach, g.ticket));
   await openTicket(coach, g.ticket);
+  await useStudentFirstName(coach);
   // A3.37-A3.40: greeting, caller details, contact type.
   await btn(coach, g.wrongGreeting).first().click();
   await ST('A3.37', txt(coach, g.wrongGreetingMsg));
@@ -255,7 +307,8 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.38', txt(coach, g.greetingReply));
   await btn(coach, 'Save caller details').click();
   await ST('A3.39', txt(coach, 'Choose the caller from the directory.'));
-  await coach.getByLabel('Caller', { exact: true }).selectOption({ label: g.caller });
+  // The label of this field also holds the list of names, so find it by its id.
+  await coach.locator('#hd-intake-caller').selectOption({ label: g.caller });
   await coach.getByLabel(/^Callback number/).fill('abc');
   await btn(coach, 'Save caller details').click();
   await ST('A3.39', txt(coach, 'Type the number to call back on, for example an extension.'));
@@ -274,7 +327,9 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
       await expect(txt(coach, m)).toBeVisible({ timeout: 6000 });
     }).toPass({ timeout: 60000 });
   }
-  await ST('A3.42', txt(coach, 'Wes Turner has finished. Choose your reply.'));
+  // The toast shows for a moment, so press "Keep listening" once more and look for it at once.
+  if (await btn(coach, 'Keep listening').count()) await btn(coach, 'Keep listening').first().click();
+  await ST('A3.42 finished-toast', txt(coach, 'Wes Turner has finished. Choose your reply.'), { timeout: 3000 });
   await btn(coach, g.wrongReply).first().click();
   await ST('A3.43', txt(coach, g.wrongReplyMsg));
   await btn(coach, g.rightReply).click();
@@ -304,11 +359,15 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   // A3.47-A3.49: hold.
   await btn(coach, 'Start hold').click();
   await ST('A3.47', txt(coach, g.holdEarly));
+  // QA A3.47 presses the question next. While the hold runs the portal shows only the "come back"
+  // button, so the question comes back after the student ends the unasked hold.
+  await soft(btn(coach, g.holdAsk), 'ST A3.47 ask-button :: the question is still offered after an unasked hold starts').toBeVisible({ timeout: 3000 });
+  if (!(await btn(coach, g.holdAsk).count())) await btn(coach, g.backFromHold).click();
   await btn(coach, g.holdAsk).click();
   await ST('A3.47', txt(coach, g.holdAnswer));
   await btn(coach, 'Start hold').click();
   await btn(coach, 'Open').first().click();
-  await seeAll(ST, 'A3.48', coach, [g.healthCard, g.healthText]);
+  await seeAll(ST, 'A3.48', coach, [g.healthCard, 'Disk health', g.healthText]);
   await btn(coach, g.backFromHold).click();
   await ST('A3.48', txt(coach, /Back from hold after \d+ seconds/));
   await coach.getByRole('textbox', { name: /e\.g\. locked out/ }).fill('printer colour');
@@ -321,7 +380,7 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.49', txt(coach, /step 5 of 9/));
   // A3.50: plain words.
   const say = async (text) => {
-    await coach.getByRole('textbox', { name: /plain words|say to the caller|You said/i }).first().fill(text);
+    await coach.locator('#hd-explain-input').fill(text);
     await btn(coach, 'Say it').click();
   };
   await btn(coach, 'Say it').click();
@@ -374,7 +433,9 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await soft(txt(page, 'Work Lab 3.1, the guided lab, first: it prepares you for this.'), 'ST A3.60 gate line is gone').toHaveCount(0);
   await ST('A3.60', page.getByRole('link', { name: 'Start the Prove It' }));
   await backLink(page).click();
-  await seeAll(ST, 'A3.61', page, ['Practice Submitted', 'Continue Module']);
+  // The card chip is "Practice Submitted" only when both practice labs have a record.
+  await ST('A3.61 chip', txt(page, 'Practice Submitted'), { timeout: 15000 });
+  await ST('A3.61', txt(page, 'Continue Module'));
 
   // A3.62-A3.81: Lab 3.2 practice tickets.
   await page.goto(MODULE_URL);
@@ -406,7 +467,8 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
     page.getByRole('link', { name: 'Start the Prove It' }).click()
   ]);
   await ST('A3.83', txt(prove, 'Ticket Queue'), { timeout: 30000 });
-  await seeAll(ST, 'A3.83', prove, [p.ticket, 'HD-2133']);
+  await ST('A3.83', txt(prove, p.ticket));
+  await ST('A3.83 ticket-id', txt(prove, 'HD-2133'));
   await openTicket(prove, p.ticket);
   await seeAll(ST, 'A3.84', prove, ['Prove It. Work this ticket on your own', 'Requester statement', 'Earlier calls on this ticket', 'Evidence', 'Your diagnosis', 'Key finding', 'Steps you took', 'Your decision', 'Warm handoff', 'Close the ticket', 'Jordan Bell']);
   const submit = btn(prove, /^(Re)?[Ss]ubmit for faculty review$/);
@@ -417,7 +479,7 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await ST('A3.86', txt(prove, 'Assign the ticket to yourself first.'));
   await ST('A3.87', txt(prove, 'Open an entry to read it.'));
   await btn(prove, 'Assign to me').click();
-  await seeAll(ST, 'A3.88', prove, ['In Progress', process.env.E2E_STUDENT_NAME || 'Riley Morgan', 'Choose your decision first.']);
+  await seeAll(ST, 'A3.88', prove, ['In Progress', process.env.E2E_STUDENT_NAME || STUDENT.first, 'Choose your decision first.']);
   await openAllEvidence(prove, p, 'A3.89');
   await setProveFields(prove, p.wrongFields);
   await ST('A3.90', txt(prove, new RegExp(p.wrongFields.priority)));
@@ -474,13 +536,26 @@ test('instructor: review the first Prove It attempt and Return it (IN A3.01-A3.1
 
   // Practice It sheets.
   await openPill(/^Module 3 · PRACTICE IT/);
-  await seeAll(IN, 'A3.04', page, ['Module 03 · Customer Service, Documentation & Escalation · PRACTICE IT', 'Earlier attempts (1)', 'Autograded', 'No score']);
-  await txt(page, 'Lab 3.2 · Practice tickets').click();
-  await seeAll(IN, 'A3.05', page, ['Practice completion', 'Tickets finished', 'HD-2165', 'HD-2166', 'HD-2167']);
-  await soft(btn(page, 'Approve'), 'IN A3.05 no Approve button on a practice sheet').toHaveCount(0);
-  await txt(page, 'Earlier attempts (1)').click();
-  await shown(page, /Module 3 · PRACTICE IT · Attempt 1 of 1/).last().click();
-  await seeAll(IN, 'A3.06', page, ['This is a recommendation. Your decision below is final.', 'HD-2164', 'Instructor guidance', 'Caller details taken first', 'KB-0067 opened', 'Priority matches the facts']);
+  await seeAll(IN, 'A3.04', page, ['Module 03 · Customer Service, Documentation & Escalation · PRACTICE IT', 'Autograded', 'No score']);
+  // QA A3.04 allows either lab to be the newest row; the other sits in "Earlier attempts (1)".
+  const rowHeads = () => shown(page, /Module 3 · PRACTICE IT · Attempt 1 of 1/);
+  const showSheet = async (marker) => {
+    const n = await rowHeads().count();
+    for (let i = 0; i < n && !(await shown(page, marker).count()); i++) await rowHeads().nth(i).click();
+  };
+  await IN('A3.04 earlier-attempts', txt(page, 'Earlier attempts (1)'), { timeout: 3000 });
+  if (await shown(page, 'Earlier attempts (1)').count()) {
+    await txt(page, 'Earlier attempts (1)').click();
+    await showSheet('Practice completion');
+    await seeAll(IN, 'A3.05', page, ['Practice completion', 'Tickets finished', 'HD-2165', 'HD-2166', 'HD-2167']);
+    await soft(btn(page, 'Approve'), 'IN A3.05 no Approve button on a practice sheet').toHaveCount(0);
+  } else {
+    // The portal listed only Lab 3.1: no Lab 3.2 completion row reaches the instructor.
+    await IN('A3.05 practice-sheet', txt(page, 'Practice completion'), { timeout: 3000 });
+  }
+  await showSheet('Caller details taken first');
+  await seeAll(IN, 'A3.06', page, ['This is a recommendation. Your decision below is final.', 'HD-2164', 'Caller details taken first', 'KB-0067 opened', 'Priority matches the facts']);
+  await IN('A3.06 guidance', txt(page, 'Instructor guidance'), { timeout: 3000 });
   await seeAll(IN, 'A3.07', page, ['Student explanation to the caller', 'Tries before it passed', 'Explained with no flagged terms', 'Assigned to Desktop Support (Tier 2)', 'Handoff note has all four labels', 'Warm handoff logged', 'Follow-up set', 'Update posted at the follow-up time']);
   await btn(page, 'Close').first().click();
 
@@ -488,7 +563,8 @@ test('instructor: review the first Prove It attempt and Return it (IN A3.01-A3.1
   await openPill(/^Module 3 · PROVE IT/);
   await seeAll(IN, 'A3.08', page, ['Module 03 · Customer Service, Documentation & Escalation · PROVE IT', 'Attempt 1 of 1', 'Prove It: Independent Ticket']);
   await seeAll(IN, 'A3.09', page, ['Student Analyst Response · HD-2133', 'Key finding', 'Handoff note', 'Customer update', 'KB draft', p.weakUpdate, p.weakNote, p.weakKb, p.keyFinding]);
-  await seeAll(IN, 'A3.10', page, ["Student's choices", ...p.choicesShown, 'Steps the student says they took', 'What the student did in the simulator', 'Earlier calls and evidence cards opened', ...p.evidenceCards, 'Warm handoff']);
+  await seeAll(IN, 'A3.10', page, ["Student's choices", ...p.choicesShown, 'Steps the student says they took', 'What the student did in the simulator', 'Earlier calls and evidence cards opened', ...p.evidenceCards.filter((c) => c !== 'Loaners'), 'Warm handoff']);
+  await IN('A3.10 loaners', txt(page, 'Loaners'), { timeout: 3000 });
   await seeAll(IN, 'A3.11', page, ['System rubric (recommendation, your review decides)', /Scored by the system at submit · Key hdesk-its-11-prove-v1/, 'Triage', 'Investigation', 'Diagnosis', 'Action and decision', 'Documentation and communication', /Checked automatically: \d+ of 50 · Writing: suggested \d+ of 50/]);
   await seeAll(IN, 'A3.12', page, ['Rubric hdesk-its-11-prove-v1', 'Each competency can earn partial credit', 'Efficiency feedback (earns no points)', 'Notes to the student (a return needs at least one note)', 'Critical error']);
   const approve = vis(btn(page, 'Approve'));
@@ -577,7 +653,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A3.104-A3.112
   await openTicket(prove, p.ticket);
   await ST('A3.107', btn(prove, 'Resubmit for faculty review'));
   await ST('A3.107', txt(prove, 'Your instructor returned this Prove It. Their notes are on your course page.'));
-  await ST('A3.107', txt(prove, process.env.E2E_STUDENT_NAME || 'Riley Morgan'));
+  await ST('A3.107', txt(prove, process.env.E2E_STUDENT_NAME || STUDENT.first));
   // A3.108-A3.110: the evidence is cleared, so open it again; then set the work and the writing.
   await openAllEvidence(prove, p, 'A3.108');
   await setProveFields(prove, p.fields);
@@ -618,6 +694,8 @@ test('instructor: review the second Prove It attempt and Approve it (IN A3.20-A3
   if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click();
   await seeAll(IN, 'A3.21', page, ['Attempt 2 of 2', 'Earlier attempts (1)']);
   await txt(page, 'Earlier attempts (1)').click();
+  // The earlier attempt is a closed row until it is clicked.
+  await shown(page, /Module 3 · PROVE IT · Attempt 1 of 2/).first().click();
   await seeAll(IN, 'A3.21', page, ['Sent back for redo', `Current decision: Returned ${ins.returnedScore}`]);
   await seeAll(IN, 'A3.22', page, ['Student Analyst Response · HD-2133', p.keyFinding, ...p.choicesShown]);
   await IN('A3.23', txt(page, ins.approveAutoLine));
@@ -676,13 +754,25 @@ test('student: read the pass and see Module 4 open (ST A3.114-A3.117)', async ({
 // ---- result: the steps that differ from the QA docs --------------------------------------------
 // Portal differences found on staging, one per QA step. The last test passes only when the run
 // finds exactly these: a new difference fails it, and so does a listed one that went away.
-const KNOWN_PORTAL_DIFFERENCES = {};
+const KNOWN_PORTAL_DIFFERENCES = {
+  'ST A3.47 ask-button': 'While a hold runs the Hold card shows only the "Thanks for holding" button, so the question cannot be pressed after an unasked "Start hold" (ui/helpdesk.js hdHoldCard).',
+  'ST A3.61 chip': 'After Lab 3.1 alone the Module 3 card reads "In Progress": "Practice Submitted" needs a record for both practice labs (portal/app.js moduleCardState).',
+  'ST A3.73 stays-open': 'Once the request is open, the card "Open a request from this incident" is replaced by the request card, so its line "The incident stays open ..." is gone (ui/helpdesk.js hdConvertCard).',
+  'ST A3.83 ticket-id': 'The Prove It queue row shows the ticket number INC0010402 only, not HD-2133.',
+  'IN A3.06 guidance': 'The Lab 3.1 sheet sections have no "Instructor guidance" box (same as the Lab 1.1 sheet).',
+  'IN A3.10 loaners': 'The evidence list names the card "Service Desk loaner pool", not "Loaners".',
+  'IN A3.16 empty-note': 'Return with the notes box empty is saved (the pre-filled justifications count as notes); the message "Not saved: Write at least one note ..." does not exist in the portal code.',
+  'ST A3.117 action': 'After Module 3 passes, the Module 4 card shows "Continue Module", not "Start Module" (the same as Module 2 after Module 1).'
+};
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
   const found = {};
   for (const m of mismatches) {
-    const named = m.match(/^((?:ST|IN) A3\.\d+(?: [a-z-]+)?) ::/);
-    const id = named ? named[1] : (m.match(/^(?:ST|IN) A3\.\d+/) || [m.slice(0, 40)])[0];
+    // A check with its own name ("ST A3.12 parent-label :: ...") has that name as its ID. A check
+    // with no name is keyed by its whole description, so one bare step ID never covers several
+    // checks: to accept a difference, give that check a name first.
+    const named = m.match(/^((?:ST|IN) A3\.\d+ [a-z-]+) ::/);
+    const id = named ? named[1] : m.split(' -> ')[0];
     (found[id] = found[id] || []).push(m);
   }
   const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
