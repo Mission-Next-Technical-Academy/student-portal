@@ -132,12 +132,14 @@ node tests/hdesk-m01-guided-lab.test.js
 node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
 node tests/hdesk-m01-orientation.test.js
+node tests/welcome-first-name.test.js
 node tests/hdesk-m01-checks.test.js
 node tests/hdesk-m01-practice-lab.test.js
 node tests/case-state-save-result.test.js
 
 echo '== Help Desk Prove It mode: no coach, no answers, machine state =='
 node tests/hdesk-prove-mode.test.js
+node tests/hdesk-student-name-display.test.js
 
 echo '== Help Desk Prove It Submit: honest save, faculty review, no score =='
 node tests/hdesk-prove-submit.test.js

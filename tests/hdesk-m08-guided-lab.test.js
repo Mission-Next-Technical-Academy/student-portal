@@ -55,7 +55,8 @@ function element(id) {
 }
 function fakeOpener() {
   const sent = [];
-  return { sent, closed: false, focus() {}, postMessage: (data, origin) => sent.push({ data: JSON.parse(JSON.stringify(data)), origin }) };
+  // The simulator's display-name request (mnt-hd-name) is not a lab message; these tests count lab messages.
+  return { sent, closed: false, focus() {}, postMessage: (data, origin) => { if (!data || data.type !== 'mnt-hd-name') sent.push({ data: JSON.parse(JSON.stringify(data)), origin }); } };
 }
 
 function sim(url, { local = store(), session = store(), opener = null } = {}) {

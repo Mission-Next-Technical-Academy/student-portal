@@ -13921,3 +13921,92 @@ function hdCommsTimerTick() {
   return true;
 }
 if (!HD_PROVE && typeof setInterval === 'function') setInterval(hdCommsTimerTick, 1000);
+
+/* ------------------------------------------------------------------ student's name on screen
+ * The simulator's technician is stored as 'Riley Morgan' (assignedTechnician, note and
+ * comment authors, the Prove It assignedTo). That value never changes. This block only
+ * changes how the text looks: the text nodes on screen swap "Riley Morgan" for the
+ * student's "First Last" and "Riley" for "First". Nothing is written to state, drafts,
+ * payloads, the address bar or storage. Attributes, input values and textareas are never
+ * touched, so a value read back from a control is still the stored one.
+ * The portal tab (window.opener) supplies the name by message; with no name, no opener,
+ * or no reply in time, the screen keeps "Riley Morgan" / "Riley". */
+const HD_NAME_DEFAULT = { first:'Riley', full:'Riley Morgan' };
+const HD_NAME_REPLY_MS = 5000;
+const hdNameShown = { ...HD_NAME_DEFAULT };
+const hdNameWritten = new WeakMap();
+function hdNameClean(value) {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+}
+// Both names: "First Last" and "First". First only: "First" for both. Otherwise the defaults.
+function hdNameParts(firstName, lastName) {
+  const first = hdNameClean(firstName);
+  const last = hdNameClean(lastName);
+  if (!first) return { ...HD_NAME_DEFAULT };
+  return { first, full:last ? `${first} ${last}` : first };
+}
+// One pass, so a name that contains "Riley" is never swapped twice.
+function hdNameSwap(text, names) {
+  const n = names || hdNameShown;
+  return String(text).replace(/\bRiley Morgan\b|\bRiley\b/g, match => (match === 'Riley' ? n.first : n.full));
+}
+function hdNameSkip(node) {
+  for (let el = node && node.parentNode; el; el = el.parentNode) {
+    const tag = el.nodeName;
+    if (tag === 'TEXTAREA' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'INPUT' || tag === 'NOSCRIPT') return true;
+    // An option with no value attribute uses its text as its value: swapping it would change what the select returns.
+    if (tag === 'OPTION' && !(typeof el.hasAttribute === 'function' && el.hasAttribute('value'))) return true;
+    if (el.isContentEditable === true) return true;
+  }
+  return false;
+}
+function hdNameApplyText(node) {
+  if (hdNameWritten.get(node) === node.data || hdNameSkip(node)) return;
+  const next = hdNameSwap(node.data);
+  if (next !== node.data) { node.data = next; hdNameWritten.set(node, next); }
+}
+function hdNameApplyTree(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { hdNameApplyText(root); return; }
+  if (root.nodeType !== 1 || typeof document.createTreeWalker !== 'function') return;
+  const walker = document.createTreeWalker(root, 4);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) hdNameApplyText(node);
+}
+function hdNameChanged() { return hdNameShown.full !== HD_NAME_DEFAULT.full || hdNameShown.first !== HD_NAME_DEFAULT.first; }
+function hdNameObserve() {
+  if (typeof MutationObserver !== 'function' || !document.body) return;
+  new MutationObserver(records => {
+    if (!hdNameChanged()) return;
+    records.forEach(record => {
+      if (record.type === 'characterData') hdNameApplyText(record.target);
+      else record.addedNodes.forEach(hdNameApplyTree);
+    });
+  }).observe(document.body, { childList:true, subtree:true, characterData:true });
+}
+function hdNameAsk() {
+  const opener = window.opener && !window.opener.closed ? window.opener : null;
+  if (!opener) return;
+  const origin = hdPortalOrigin();
+  const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const student = (HD_PROVE && HD_PROVE.student) || (HD_PRACTICE_SET && HD_PRACTICE_SET.student) || '';
+  let timer = 0;
+  const finish = () => { clearTimeout(timer); window.removeEventListener('message', onReply); };
+  function onReply(event) {
+    const data = event.data;
+    if (event.source !== opener || event.origin !== origin) return;
+    if (!data || data.type !== 'mnt-hd-name-reply' || data.nonce !== nonce) return;
+    finish();
+    const names = hdNameParts(data.firstName, data.lastName);
+    hdNameShown.first = names.first;
+    hdNameShown.full = names.full;
+    if (hdNameChanged()) hdNameApplyTree(document.body);
+  }
+  window.addEventListener('message', onReply);
+  timer = setTimeout(finish, HD_NAME_REPLY_MS);
+  opener.postMessage({ type:'mnt-hd-name', nonce, ...(student ? { student } : {}) }, origin);
+}
+function hdNameStart() { hdNameObserve(); hdNameAsk(); }
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  if (document.readyState === 'loading' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', hdNameStart);
+  else hdNameStart();
+}
