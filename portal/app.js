@@ -9261,6 +9261,14 @@ function wireHeaderMenus() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeHeaderMenus(true);
   });
+  // Crossing a menu breakpoint (1,024 px; 1,280 px on the program page) hides the panel with CSS but would
+  // leave aria-expanded="true", and portalLiveBusy() reads that as "the learner is viewing something" and
+  // holds back automatic updates. Close the menu and reset the toggle when the width crosses either line.
+  if (typeof window.matchMedia === 'function') {
+    ['(min-width: 1024px)', '(min-width: 1280px)'].forEach((query) => {
+      window.matchMedia(query).addEventListener('change', () => closeHeaderMenus(false));
+    });
+  }
 }
 
 function wireCommon() {

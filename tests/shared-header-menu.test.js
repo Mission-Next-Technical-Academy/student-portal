@@ -150,7 +150,9 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
     },
     querySelector: (sel) => (sel === '[data-menu-toggle][aria-controls="p1"]' ? toggle : null),
   };
-  const wctx = vm.createContext({ document: doc, location: { hash: '#/portal' } });
+  const mediaListeners = [];
+  const win = { matchMedia: (q) => ({ media: q, addEventListener: (type, fn) => { if (type === 'change') mediaListeners.push({ q, fn }); } }) };
+  const wctx = vm.createContext({ document: doc, location: { hash: '#/portal' }, window: win });
   vm.runInContext([
     'let headerMenuDocumentWired = false;', grab('function closeHeaderMenus'), grab('function wireHeaderMenus'),
   ].join('\n'), wctx);
@@ -214,10 +216,22 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
   fire(outside, 'keydown', { key: 'Enter' });
   assert.ok(!isOpen());
 
+  // Widening the screen past a menu breakpoint closes an open menu and resets aria-expanded, so the live-refresh
+  // "viewing" check (any aria-expanded="true" in the page) does not stay on.
+  assert.deepEqual(mediaListeners.map((m) => m.q), ['(min-width: 1024px)', '(min-width: 1280px)']);
+  for (const m of mediaListeners) {
+    fire(toggle, 'click');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    m.fn({ matches: true });
+    assert.ok(!isOpen(), `crossing ${m.q} closes the menu`);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false', `crossing ${m.q} resets aria-expanded`);
+  }
+
   // wireCommon runs again on every render (on a fresh header): the document listeners must not pile up.
   wire();
   assert.equal(doc.listeners.click.length, 1);
   assert.equal(doc.listeners.keydown.length, 1);
+  assert.equal(mediaListeners.length, 2, 'breakpoint listeners are added once');
 }
 
 console.log('ok   shared header and module top bar menu');
