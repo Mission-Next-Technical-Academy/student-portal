@@ -5457,11 +5457,59 @@ function curriculumItemRow(item) {
   </div>`;
 }
 
+/* Phone menu (below 1,024 px; below 1,280 px on the program page, where the wide row also holds
+ * Downloads and the Your Progress widget). The header and the module top bar show the
+ * logo (or Back) plus one Menu button; the controls that already exist in the
+ * wide row move into the panel and nothing new is added. The wide row and the
+ * panel are two copies of the same controls, so wireCommon() wires every
+ * Sign Out and Message Instructor button, not only the first. */
+const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1e3a5f]/8 text-left cursor-pointer';
+const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
+
+function headerMenuToggleHtml(panelId, bp = 'lg') {
+  return `<button type="button" data-menu-toggle aria-controls="${panelId}" aria-expanded="false" class="inline-flex ${bp}:hidden items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 cursor-pointer">
+      <i class="ri-menu-line text-lg" aria-hidden="true"></i> Menu
+    </button>`;
+}
+
+function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
+  return `<div id="${panelId}" data-menu-panel role="region" aria-label="${label}" class="hidden ${bp}:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">${innerHtml}</div>
+    </div>`;
+}
+
+function headerMenuUserHtml(user, label) {
+  return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-500">
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1e3a5f]/8 text-[#1e3a5f] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
+        ${accountChipHtml(label, user)}
+      </div>`;
+}
+
+function headerMenuItemsHtml(user, program) {
+  const mi = HEADER_MENU_ITEM;
+  const studentLinks = (user.isAdmin || user.isInstructor) ? '' : `
+      <a href="#/portal" class="${mi}">My Programs</a>
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>`;
+  const adminLink = user.isAdmin ? `<a href="#/admin" class="${mi}">Admin</a>` : '';
+  const courseLink = (user.isInstructor && !user.isAdmin)
+    ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="${mi}">Course Dashboard</a>` : '';
+  const downloads = program ? `
+      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Downloads</p>
+      <button type="button" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)</button>
+      <button type="button" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)</button>
+      <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)</button>` : '';
+  return `${studentLinks}${adminLink}${courseLink}${downloads}
+      ${headerMenuUserHtml(user, user.name)}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
+}
+
 function header(user, options = {}) {
   const program = options.program;
+  // The program page's wide row also carries Downloads, so it needs 1,280 px; every other page 1,024 px.
+  const wide = program ? 'xl' : 'lg';
   const progress = program ? programProgress(user, program) : null;
   const programTools = program && progress ? `
-    <div class="hidden lg:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
+    <div class="hidden xl:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
       <div class="min-w-[9.5rem]">
         <div class="flex items-baseline justify-between gap-3 mb-1">
           <span class="text-[10px] font-semibold uppercase tracking-widest text-[#f97316]">Your Progress</span>
@@ -5499,11 +5547,12 @@ function header(user, options = {}) {
           <a href="#/portal" class="flex items-center cursor-pointer shrink-0">
             <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-9 sm:h-11 w-auto" />
           </a>
-          ${programTools}
+          ${programTools ? `<div class="hidden ${wide}:flex items-center">${programTools}</div>` : ''}
         </div>
         ${
           user
             ? `<div class="flex items-center gap-2">
+                 <div class="hidden ${wide}:flex items-center gap-2">
                  ${
                    (user.isAdmin || user.isInstructor)
                      ? ''
@@ -5541,10 +5590,13 @@ function header(user, options = {}) {
                  <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
                    Sign Out
                  </button>
+                 </div>
+                 ${headerMenuToggleHtml('mnt-header-menu', wide)}
                </div>`
             : ''
         }
       </div>
+      ${user ? headerMenuPanelHtml('mnt-header-menu', 'Account menu', headerMenuItemsHtml(user, programTools ? program : null), wide) : ''}
     </nav>
   </header>`;
 }
@@ -5805,38 +5857,47 @@ function moduleTopbar(user, program, options = {}) {
   const backHref = options.backHref || `#/program/${program.slug}`;
   const backLabel = options.backLabel || 'Back to Modules';
   const contextTitle = moduleTopbarTitle(program, options);
+  const who = user.username || user.name || 'student';
+  const mi = HEADER_MENU_ITEM;
+  // The bar's label reads the same done / total and percent the program page shows.
+  const progressHtml = `<div class="flex flex-col gap-1 w-40 shrink-0" role="group" aria-label="Program progress: ${progress.done} of ${progress.total} modules, ${progress.percent}% complete">
+          <div class="flex items-baseline justify-between gap-2 text-xs font-semibold text-gray-600 whitespace-nowrap"><span>Program ${progress.done} / ${progress.total}</span><span>${progress.percent}%</span></div>
+          <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div></div>
+        </div>`;
+  const menuInner = `
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
+      <div class="px-4 py-2">${progressHtml}</div>
+      ${headerMenuUserHtml(user, user.username || user.name || 'Student')}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
   return `
   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 lg:py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
         <a href="${esc(backHref)}" class="flex items-center gap-1.5 text-gray-600 hover:text-[#1e3a5f] text-sm font-semibold transition-colors cursor-pointer shrink-0">
           <i class="ri-arrow-left-line" aria-hidden="true"></i> ${esc(backLabel)}
         </a>
-        <span class="hidden sm:block w-px h-5 bg-gray-200"></span>
+        <span class="hidden sm:block w-px h-5 bg-gray-200 shrink-0"></span>
         <div class="hidden sm:flex items-center gap-2 min-w-0">
           <img src="assets/logo.png" alt="" class="h-6 w-auto shrink-0" />
           <span class="text-sm text-gray-500 truncate" aria-label="Current module: ${esc(contextTitle)}" title="${esc(contextTitle)}">${esc(contextTitle)}</span>
         </div>
       </div>
-      <div class="flex items-center gap-4 shrink-0">
-        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+      <div class="hidden lg:flex items-center gap-4 shrink-0">
+        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
           <i class="ri-message-3-line text-sm" aria-hidden="true"></i> Message Instructor
         </button>
-        <div class="hidden md:flex items-center gap-2 w-36" aria-label="Program progress: ${progress.percent}% complete">
-          <div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
-            <div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div>
-          </div>
-          <span class="text-xs font-semibold text-gray-500 whitespace-nowrap">${progress.percent}%</span>
-        </div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(user.username || user.name || 'student')}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
+        ${progressHtml}
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(who)}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
           <i class="ri-user-line text-sm" aria-hidden="true"></i>
           ${accountChipHtml(user.username || user.name || 'Student', user)}
         </span>
-        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
           Sign Out
         </button>
       </div>
+      ${headerMenuToggleHtml('mnt-topbar-menu')}
     </div>
+    ${headerMenuPanelHtml('mnt-topbar-menu', 'Account menu', menuInner)}
   </header>`;
 }
 
@@ -7205,7 +7266,7 @@ function viewProgram(user, slug) {
         ${program.weekGroups.map((w) => `
           <div class="mb-12">
             <div class="flex items-center gap-4 mb-6">
-              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest whitespace-nowrap">${esc(w.label)}</p>
+              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest min-w-0">${esc(w.label)}</p>
               <div class="h-px bg-gray-100 flex-1"></div>
             </div>
             <div class="flex flex-col gap-4">
@@ -9151,6 +9212,65 @@ function revealCourseCardTarget(target) {
   if (target.tagName === 'DETAILS') target.open = true;
 }
 
+let headerMenuDocumentWired = false;
+// Closes every open header menu. Returns focus to the Menu button when asked.
+function closeHeaderMenus(returnFocus) {
+  document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+    const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+    panel.classList.add('hidden');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (returnFocus) toggle.focus();
+  });
+}
+
+function wireHeaderMenus() {
+  document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!panel) return;
+    toggle.addEventListener('click', () => {
+      const open = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Choosing a control closes the menu. A link leaves the page; a button
+    // (Downloads, Sign Out) hands focus back to the Menu button so a keyboard
+    // user keeps their place. Message Instructor passes its own trigger.
+    panel.addEventListener('click', (event) => {
+      const item = event.target.closest('a, button');
+      if (!item) return;
+      // A link to the page you are already on changes no hash, so nothing re-renders and the
+      // focused link would vanish: hand focus back to the Menu button for that case too.
+      const sameRoute = item.tagName === 'A' && item.getAttribute('href') === location.hash;
+      // Message Instructor opens its own pane and passes the Menu button as its trigger.
+      closeHeaderMenus(sameRoute || (item.tagName === 'BUTTON' && !item.hasAttribute('data-message-instructor')));
+    });
+  });
+  // One document listener for the whole page life. A click outside closes an
+  // open menu. Escape closes it even when focus is not inside it (Safari and
+  // Firefox on Mac do not focus a button when it is clicked).
+  if (headerMenuDocumentWired) return;
+  headerMenuDocumentWired = true;
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+      const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+      if (panel.contains(event.target) || (toggle && toggle.contains(event.target))) return;
+      closeHeaderMenus(false);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeHeaderMenus(true);
+  });
+  // Crossing a menu breakpoint (1,024 px; 1,280 px on the program page) hides the panel with CSS but would
+  // leave aria-expanded="true", and portalLiveBusy() reads that as "the learner is viewing something" and
+  // holds back automatic updates. Close the menu and reset the toggle when the width crosses either line.
+  if (typeof window.matchMedia === 'function') {
+    ['(min-width: 1024px)', '(min-width: 1280px)'].forEach((query) => {
+      window.matchMedia(query).addEventListener('change', () => closeHeaderMenus(false));
+    });
+  }
+}
+
 function wireCommon() {
   collapseCourseCardsByDefault();
   wireLessonCardAccordion();
@@ -9160,14 +9280,21 @@ function wireCommon() {
   // DB then rejects the site_sessions close (ended_reason check constraint
   // wants one of a fixed set of strings), leaving the old row open to trip
   // the next sign-in's concurrency cap.
-  const signout = document.querySelector('[data-action="signout"]');
-  if (signout) signout.addEventListener('click', () => signOut());
+  // The wide row and the phone menu each have a Sign Out button; wire both.
+  document.querySelectorAll('[data-action="signout"]').forEach((signout) => {
+    signout.addEventListener('click', () => signOut());
+  });
+  wireHeaderMenus();
 
   // Keep students in their current lesson: messaging is a focused compose
   // action, not a navigation action back to the program dashboard.
   document.querySelectorAll('[data-message-instructor]').forEach((messageInstructor) => {
     messageInstructor.addEventListener('click', () => {
-      openInstructorMessagePane(messageInstructor);
+      // Opened from the phone menu, focus returns to the Menu button on close
+      // (the menu's own button is hidden again by then).
+      const panel = messageInstructor.closest('[data-menu-panel]');
+      const menuToggle = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : null;
+      openInstructorMessagePane(menuToggle || messageInstructor);
     });
   });
 
