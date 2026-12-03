@@ -797,16 +797,18 @@ test('the steps that differ from the QA docs are exactly the known portal differ
     (found[id] = found[id] || []).push(m);
   }
   const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
-  const added = Object.keys(found).filter((id) => !known.includes(id));
-  // 'ST A2.01 action' holds in both run modes (added 2026-12-02). After the full chain, Module 2
-  // already shows "Continue Module" (a known difference). When the admin unlocks Module 1 by
-  // override instead, Module 2 shows "Start Module", which matches the QA doc, so that id may be
-  // absent. Every other id must still appear. This is not an override effect added to the list.
-  const MAY_MATCH_AFTER_UNLOCK = ['ST A2.01 action'];
-  const gone = known.filter((id) => !found[id] && !MAY_MATCH_AFTER_UNLOCK.includes(id));
+  const added = Object.keys(found).filter((id) => !known.includes(id));  // 'ST A2.01 action' depends on the run mode (updated 2026-12-03). After the full chain
+  // (hdesk-chain-m02) Module 2 already shows "Continue Module": the difference must be found.
+  // In the standalone run (hdesk-m02) the admin unlocks Module 1 by override, Module 2 shows
+  // "Start Module" (matches the QA doc), so the id must NOT be found. Any other mismatch fails.
+  const standalone = test.info().project.name === 'hdesk-m02';
+  const expected = standalone ? known.filter((id) => id !== 'ST A2.01 action') : known;
+  const gone = expected.filter((id) => !found[id]);
+  const wrongMode = standalone && found['ST A2.01 action'] ? ['ST A2.01 action'] : [];
   const detail = [
     ...added.map((id) => `NEW difference ${id}:\n  ${found[id].join('\n  ')}`),
-    ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so remove it from KNOWN_PORTAL_DIFFERENCES (${KNOWN_PORTAL_DIFFERENCES[id]})`)
+    ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so remove it from KNOWN_PORTAL_DIFFERENCES (${KNOWN_PORTAL_DIFFERENCES[id]})`),
+    ...wrongMode.map((id) => `UNEXPECTED in the standalone run ${id}: Module 2 should show "Start Module" here, but the portal differs from the QA doc`)
   ].join('\n');
-  expect(added.length + gone.length, detail).toBe(0);
+  expect(added.length + gone.length + wrongMode.length, detail).toBe(0);
 });
