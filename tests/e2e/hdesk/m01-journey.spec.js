@@ -55,6 +55,10 @@ const TECH_NAME = process.env.E2E_STUDENT_NAME || 'Riley Morgan';
 const txt = (p, s) => p.getByText(s).filter({ visible: true }).first();
 const shown = (p, s) => p.getByText(s).filter({ visible: true });
 const btn = (p, name) => p.getByRole('button', { name });
+// The grading sheet can exist twice in the page, once open and once not on screen. Instructor
+// steps use only the copy that is on screen, so a hidden copy can never be filled or clicked.
+const vis = (loc) => loc.filter({ visible: true });
+const points = (p, name) => vis(p.getByLabel(`${name} points`, { exact: true }));
 // A tab or a pill may be built as a button or as a tab; accept either.
 const control = (p, name) => p.getByRole('tab', { name }).or(p.getByRole('button', { name })).first();
 // A check ID is the step plus an optional short name, for example 'A1.141 status'. The text after
@@ -532,28 +536,29 @@ test('instructor: review the first Prove It attempt and Return it (IN A1.02-A1.2
   await seeAll(IN, 'A1.16', page, [
     'Each competency can earn partial credit', 'Efficiency feedback (earns no points)', 'Notes to the student (a return needs at least one note)', 'Full raw result'
   ]);
-  for (const name of Object.keys(ins.competencyMax)) await IN('A1.16', page.getByLabel(`${name} points`, { exact: true }));
-  const approve = btn(page, 'Approve');
-  const ret = btn(page, 'Return').first();
+  for (const name of Object.keys(ins.competencyMax)) await IN('A1.16', points(page, name));
+  const approve = vis(btn(page, 'Approve'));
+  const ret = vis(btn(page, 'Return')).first();
   await soft(approve, 'IN A1.16 Approve is disabled at first').toBeDisabled();
 
-  const critical = page.getByRole('checkbox', { name: 'Critical error' });
+  const critical = vis(page.getByRole('checkbox', { name: 'Critical error' }));
   await critical.check();
   await seeAll(IN, 'A1.17', page, ['A critical error is an automatic zero', 'Reason (required)', 'Critical error: automatic zero']);
   await soft(approve, 'IN A1.17 Approve stays disabled with a critical error').toBeDisabled();
   await critical.uncheck();
   await soft(shown(page, 'Reason (required)'), 'IN A1.17 reason-hides :: reason box hides when unticked').toHaveCount(0);
 
-  for (const [name, val] of Object.entries(ins.returnPoints)) await soft(page.getByLabel(`${name} points`, { exact: true }), `IN A1.18 ${name} is pre-filled`).toHaveValue(val);
-  for (const [name, val] of Object.entries(ins.returnWriting)) await page.getByLabel(`${name} points`, { exact: true }).fill(val);
-  await page.getByRole('checkbox', { name: /I have read the student's work note and reply to the user/ }).check();
+  for (const [name, val] of Object.entries(ins.returnPoints)) await soft(points(page, name), `IN A1.18 ${name} is pre-filled`).toHaveValue(val);
+  for (const [name, val] of Object.entries(ins.returnWriting)) await points(page, name).fill(val);
+  await vis(page.getByRole('checkbox', { name: /I have read the student's work note and reply to the user/ })).check();
   await IN('A1.18', txt(page, ins.returnTotalLine));
   await IN('A1.18', txt(page, ins.returnBelowText));
   await soft(approve, 'IN A1.18 Approve stays disabled below 70%').toBeDisabled();
   await soft(ret, 'IN A1.18 Return is enabled').toBeEnabled();
 
-  await page.getByRole('textbox', { name: /Notes to the student/ }).fill(ins.returnNote);
-  await soft(page.getByRole('textbox', { name: /Notes to the student/ }), 'IN A1.19 note stays').toHaveValue(ins.returnNote);
+  const notes = vis(page.getByRole('textbox', { name: /Notes to the student/ }));
+  await notes.fill(ins.returnNote);
+  await soft(notes, 'IN A1.19 note stays').toHaveValue(ins.returnNote);
   await ret.click();
   await IN('A1.20', txt(page, /Returned/), { timeout: 30000 });
 
@@ -644,18 +649,19 @@ test('instructor: review the second Prove It attempt and Approve it (IN A1.24-A1
   await txt(page, 'Earlier attempts (1)').click();
   await IN('A1.25', txt(page, 'Sent back for redo'));
   await IN('A1.26', txt(page, ins.approveAutoLine));
-  await soft(btn(page, 'Approve'), 'IN A1.27 Approve is disabled before writing scores').toBeDisabled();
+  const approve = vis(btn(page, 'Approve'));
+  await soft(approve, 'IN A1.27 Approve is disabled before writing scores').toBeDisabled();
   await IN('A1.27', txt(page, 'Enter the work note and reply to the user scores by hand.'));
 
-  for (const [name, val] of Object.entries(ins.approvePoints)) await soft(page.getByLabel(`${name} points`, { exact: true }), `IN A1.28 ${name} is pre-filled`).toHaveValue(val);
-  for (const [name, val] of Object.entries(ins.approveWriting)) await page.getByLabel(`${name} points`, { exact: true }).fill(val);
-  await page.getByRole('textbox', { name: /^Justification \(required below full points\)$/ }).fill(ins.approveWritingWhy);
-  await page.getByRole('checkbox', { name: /I have read the student's work note and reply to the user/ }).check();
+  for (const [name, val] of Object.entries(ins.approvePoints)) await soft(points(page, name), `IN A1.28 ${name} is pre-filled`).toHaveValue(val);
+  for (const [name, val] of Object.entries(ins.approveWriting)) await points(page, name).fill(val);
+  await vis(page.getByRole('textbox', { name: /^Justification \(required below full points\)$/ })).fill(ins.approveWritingWhy);
+  await vis(page.getByRole('checkbox', { name: /I have read the student's work note and reply to the user/ })).check();
   await IN('A1.28', txt(page, ins.approveTotalLine));
-  await soft(btn(page, 'Approve'), 'IN A1.28 Approve is enabled').toBeEnabled();
+  await soft(approve, 'IN A1.28 Approve is enabled').toBeEnabled();
 
-  await page.getByRole('textbox', { name: /Notes to the student/ }).fill(ins.approveNote);
-  await btn(page, 'Approve').click();
+  await vis(page.getByRole('textbox', { name: /Notes to the student/ })).fill(ins.approveNote);
+  await approve.click();
   await IN('A1.29', txt(page, `Current decision: Approved ${ins.approvedScore}`), { timeout: 30000 });
   await seeAll(IN, 'A1.29', page, [`Official grade: ${ins.approvedScore} · Approved`, ins.approvedDocLine, 'Passed']);
 
