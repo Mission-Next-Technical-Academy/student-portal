@@ -9847,7 +9847,9 @@ function wireModuleNavCurrentRow() {
     // A click just chose a row and the page is still scrolling to it.
     if (Date.now() < moduleNavClickUntil) return;
     // A section counts as reached once its top passes just below the sticky header.
-    const line = 140;
+    // 160 is below the largest section scroll-margin (SOC uses 148), so a
+    // section the student just jumped to counts as reached on every program.
+    const line = 160;
     let current = null;
     rail.querySelectorAll('[data-mnav-chip-scroll], [data-mquick-nav-scroll]').forEach((link) => {
       if (link.getAttribute('aria-disabled') === 'true') return;
