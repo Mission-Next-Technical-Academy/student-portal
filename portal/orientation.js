@@ -195,6 +195,8 @@ const AcademyOrientation = (() => {
         id: 'program-discovery', route: /^#\/portal$/, hash: '#/portal', advance: 'click',
         nextRoute: new RegExp(`^${escapeRe(ctx.programRoute)}(/module/\\d+)?$`),
         selectors: [`[data-open="${cssEscape(ctx.program.slug)}"]`],
+        // The orange button does what clicking the highlighted control does: it opens the route.
+        go: ctx.programRoute, goLabel: () => 'Open program',
         title: 'This is your program',
         body: `Select it to view your coursework, progress, and modules.`,
       },
@@ -215,6 +217,8 @@ const AcademyOrientation = (() => {
         nextRoute: moduleRoute,
         // The module's real button (Start, Continue or Review Module); the card if it is not there.
         selectors: ['#sec-curriculum [data-module-card] [data-module-primary-action]', '#sec-curriculum [data-module-card]'],
+        go: ctx.firstModuleRoute,
+        goLabel: (target) => (target && target.hasAttribute('data-module-primary-action') ? String(target.textContent || '').replace(/\s+/g, ' ').trim() : '') || 'Open module',
         title: 'Your training begins here',
         body: (target) => {
           const label = target && target.hasAttribute('data-module-primary-action') ? String(target.textContent || '').replace(/\s+/g, ' ').trim() : '';
@@ -337,10 +341,11 @@ const AcademyOrientation = (() => {
       ${step.eyebrow ? `<p class="mnt-orient-eyebrow">${step.eyebrow}</p>` : ''}
       <h2 class="mnt-orient-title" id="mnt-orient-title">${step.title}</h2>
       <p class="mnt-orient-body">${bodyHtml}</p>
+      ${step.advance === 'click' ? `<p class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> You can also click the highlighted control.</p>` : ''}
       <div class="mnt-orient-actions">
         <div class="mnt-orient-actions-main">
           ${step.advance === 'click'
-            ? `<span class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</span>`
+            ? `<button type="button" class="mnt-orient-next" data-mnt-orient-go>${escapeHtml(step.goLabel(target))}</button>`
             : `<button type="button" class="mnt-orient-next" data-mnt-orient-next>${step.cta || 'Next'}</button>`}
           ${index > 0 ? `<button type="button" class="mnt-orient-back" data-mnt-orient-back>Back</button>` : ''}
         </div>
@@ -348,10 +353,13 @@ const AcademyOrientation = (() => {
       </div>`;
     root.appendChild(card);
 
-    const nextButton = card.querySelector('[data-mnt-orient-next]');
-    nextButton?.addEventListener('click', () => {
+    const nextButton = card.querySelector('[data-mnt-orient-next], [data-mnt-orient-go]');
+    card.querySelector('[data-mnt-orient-next]')?.addEventListener('click', () => {
       goToStep(ctx, steps, index + 1, location.hash || '#/portal');
     });
+    // A click step's button opens the same route the highlighted control opens; onRouteRendered
+    // then moves past the step exactly as it does after a real click.
+    card.querySelector('[data-mnt-orient-go]')?.addEventListener('click', () => { location.hash = step.go; });
     card.querySelector('[data-mnt-orient-back]')?.addEventListener('click', () => goBack(ctx, steps, index));
     card.querySelector('[data-mnt-orient-skip]')?.addEventListener('click', () => skipTour(ctx));
 
@@ -412,7 +420,7 @@ const AcademyOrientation = (() => {
   function positionCard(card, r) {
     if (!r) { card.style.cssText = ''; return; }
     const vw = window.innerWidth, vh = window.innerHeight;
-    const cardW = 360, cardH = 270, margin = 16;
+    const cardW = 416, cardH = 290, margin = 16;
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     let top, left;
     if (vh - r.bottom >= cardH + margin) {
@@ -481,7 +489,7 @@ const AcademyOrientation = (() => {
   function stepTargets(user) {
     const ctx = programContext(user);
     if (!ctx) return [];
-    return buildSteps(ctx).map((s) => ({ id: s.id, hash: s.hash, selectors: s.selectors || [], advance: s.advance, dim: s.dim !== false }));
+    return buildSteps(ctx).map((s) => ({ id: s.id, hash: s.hash, selectors: s.selectors || [], advance: s.advance, dim: s.dim !== false, go: s.go || null }));
   }
 
   return { onRouteRendered, isOpen, close, stepTargets };
