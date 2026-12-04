@@ -9792,8 +9792,9 @@ function wireModuleNavCurrentRow() {
   const update = () => {
     // The student left the module page: drop the listener with the rail.
     if (!rail.isConnected) {
-      window.removeEventListener('scroll', moduleNavScrollHandler);
-      moduleNavScrollHandler = null;
+      // Remove only this wiring's own handler; a newer render may have set another.
+      window.removeEventListener('scroll', ownHandler);
+      if (moduleNavScrollHandler === ownHandler) moduleNavScrollHandler = null;
       return;
     }
     // A click just chose a row and the page is still scrolling to it.
@@ -9811,12 +9812,13 @@ function wireModuleNavCurrentRow() {
     if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
   };
   let queued = false;
-  moduleNavScrollHandler = () => {
+  const ownHandler = () => {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; update(); });
   };
-  window.addEventListener('scroll', moduleNavScrollHandler, { passive: true });
+  moduleNavScrollHandler = ownHandler;
+  window.addEventListener('scroll', ownHandler, { passive: true });
   update();
 }
 
