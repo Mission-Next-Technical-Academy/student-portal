@@ -23,7 +23,7 @@
 .its01-progress dt { color: rgba(255, 255, 255, .56); font: 10px/1.3 Inter, sans-serif; }
 .its01-progress dd { margin: 5px 0 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 
-.its01-section { scroll-margin-top: 20px; margin-top: 24px; padding: clamp(23px, 4vw, 38px); background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 8px 24px rgba(30, 58, 95, .05); }
+.its01-section { scroll-margin-top: var(--its-anchor-offset, 88px); margin-top: 24px; padding: clamp(23px, 4vw, 38px); background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 8px 24px rgba(30, 58, 95, .05); }
 .its01-section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .its01-section-heading > span { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; background: var(--its-navy); border-radius: 11px; font-weight: 800; }
 .its01-section-heading > div { min-width: 0; }
@@ -64,9 +64,10 @@
 .its01-aup-text { max-height: 180px; padding: 12px 14px; overflow-y: auto; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font: 12.5px/1.7 Inter, sans-serif; }
 .its01-aup-text p { margin: 0 0 10px; }
 .its01-aup-text p:last-child { margin-bottom: 0; }
-.its01-aup-ack { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 11px 12px; background: #f8fafc; border-radius: 9px; }
-.its01-aup-ack input { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--its-accent); }
-.its01-aup-ack label { color: #334155; font: 12.5px/1.55 Inter, sans-serif; }
+/* One row, one label: the whole row is the click target and is at least 44 px tall. */
+.its01-aup-ack { display: flex; align-items: center; gap: 0; margin-top: 12px; padding: 0 0 0 12px; min-height: 44px; background: #f8fafc; border-radius: 9px; }
+.its01-aup-ack input { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; accent-color: var(--its-accent); }
+.its01-aup-ack label { flex: 1 1 auto; display: flex; align-items: center; min-height: 44px; padding: 8px 12px 8px 10px; color: #334155; font: 12.5px/1.55 Inter, sans-serif; cursor: pointer; }
 .its01-aup-hint { margin-top: 6px; color: #94a3b8; font: 11px Inter, sans-serif; }
 
 .its01-lab-status { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 13px 15px; border-radius: 11px; font: 12.5px/1.5 Inter, sans-serif; }
@@ -100,7 +101,10 @@ p.its01-placeholder-inline { display: inline-block; margin: 6px 0 0; font: 600 1
 .its01-tasks > h3, .its01-check h3 { margin: 0 0 8px; color: var(--its-navy); font-size: 17px; }
 .its01-tasks > ul { margin: 0 0 4px; padding-left: 18px; color: #475569; font: 13.5px/1.7 Inter, sans-serif; }
 .its01-aup-changed { margin: 12px 0 0; padding: 10px 12px; color: #7c4a03; background: #fffbeb; border: 1px solid #f59e0b; border-radius: 9px; font: 12.5px/1.55 Inter, sans-serif; }
-.its01-aup-ack input:disabled + label { color: #334155; }
+.its01-aup-ack input:disabled + label { color: #334155; cursor: default; }
+/* Tap targets: quiz options and the reading undo button (44 px on a phone). */
+.its01-choice { min-height: 44px; align-items: center; }
+@media (min-width: 768px) { .its01-choice { min-height: 36px; } }
 
 /* Checks */
 .its01-check { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
