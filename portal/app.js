@@ -601,6 +601,9 @@ function recordLoginGeo(loginEventId) {
 async function signOut(reason = 'user_signed_out') {
   // A tour card left open would keep #app inert (and Tab trapped) on the login page.
   if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+  // The same for the admin dialogs: a diploma preview or reset modal would keep the login page inert.
+  closeDiplomaCertificate();
+  document.getElementById('test-reset-modal')?.remove();
   // Close this JWT session's open site_sessions row before sign-out invalidates
   // the identity the database policy uses. Best-effort,
   // non-blocking: wrapped so a failed/erroring close can never stop the real
@@ -4436,8 +4439,10 @@ async function openTestResetModal(row, trigger, onDone) {
   const modulesBox = pane.querySelector('[data-test-reset-modules]');
   const submit = form.querySelector('button[type="submit"]');
   let busy = false;
+  let layer = null;
   const close = () => {
     if (busy) return;
+    if (layer) layer.close(false);
     pane.remove();
     trigger?.focus();
   };
@@ -4461,7 +4466,6 @@ async function openTestResetModal(row, trigger, onDone) {
 
   pane.querySelector('[data-test-reset-close]').addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   form.addEventListener('input', refresh);
   form.addEventListener('change', refresh);
   pane.querySelector('[data-test-reset-select-started]').addEventListener('click', () => {
@@ -4488,6 +4492,7 @@ async function openTestResetModal(row, trigger, onDone) {
       }
       if (evidence.error) console.error('test reset: evidence file removal failed', evidence.error);
       busy = false;
+      if (layer) layer.close(false);
       pane.remove();
       if (typeof onDone === 'function') await onDone(`${label}: ${testResetSummaryText({ ...(data || {}), evidence })}`);
     } catch (err) {
@@ -4500,7 +4505,13 @@ async function openTestResetModal(row, trigger, onDone) {
 
   document.body.appendChild(pane);
   refresh();
-  requestAnimationFrame(() => form.querySelector('input[name="scope"]').focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  const firstField = form.querySelector('input[name="scope"]');
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: firstField, restoreFocus: null });
+  else {
+    pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    requestAnimationFrame(() => firstField.focus());
+  }
 }
 
 /* Student side: Module 1 and several labs keep progress in the student's own
@@ -8753,6 +8764,8 @@ async function render(options = {}) {
     if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
     document.getElementById('instructor-message-pane')?.remove();
     document.getElementById('marked-lab-dialog')?.remove();
+    closeDiplomaCertificate();
+    document.getElementById('test-reset-modal')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen
     // alone left a protected route (for example #/admin) in the URL, which
     // made reloads and copied links misleading.
@@ -9922,8 +9935,11 @@ function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, stud
   </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div><div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
 }
 
+let diplomaLayer = null;
+
 function closeDiplomaCertificate() {
   const existing = document.getElementById('diploma-overlay');
+  if (diplomaLayer) { diplomaLayer.close(true); diplomaLayer = null; }
   if (existing) existing.remove();
   document.body.style.overflow = '';
   document.removeEventListener('keydown', diplomaEscHandler);
@@ -9938,6 +9954,9 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   const awardedLine = diplomaAwardedLine(new Date());
   const overlay = document.createElement('div');
   overlay.id = 'diploma-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Diploma preview');
   overlay.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(15,23,42,0.7);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:2rem 1rem;';
   overlay.innerHTML = `
     <div class="diploma-no-print w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -9963,7 +9982,17 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   overlay.querySelector('[data-action="diploma-close"]').addEventListener('click', closeDiplomaCertificate);
   overlay.querySelector('[data-action="diploma-print"]').addEventListener('click', () => window.print());
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDiplomaCertificate(); });
-  document.addEventListener('keydown', diplomaEscHandler);
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only,
+  // focus back on the Generate Diploma button when it closes.
+  if (typeof MntModal !== 'undefined') {
+    diplomaLayer = MntModal.open(overlay, {
+      onEscape: closeDiplomaCertificate,
+      initialFocus: overlay.querySelector('[data-action="diploma-close"]'),
+      restoreFocus: document.querySelector('[data-action="admin-generate-diploma-submit"]'),
+    });
+  } else {
+    document.addEventListener('keydown', diplomaEscHandler);
+  }
 }
 
 async function loadAdminLazyTab(tab, options = {}) {

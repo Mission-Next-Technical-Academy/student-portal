@@ -273,7 +273,7 @@ function testDisplaysAndProjector() {
   // A pick shows at once and waits; Revert puts it back with nothing logged.
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', '1920 × 1080')");
   screen = tab.view('helpdesk/dock');
-  assert.match(screen, /data-hd-resolution-keep><p><strong>Keep these display settings\?<\/strong>/);
+  assert.match(screen, /data-hd-resolution-keep><p><strong id=\"hd-keep-title-proj\">Keep these display settings\?<\/strong>/);
   assert.match(screen, /<strong>TEST Projector<\/strong><span class="muted">Sharp<\/span>/);
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', '1280 × 720')");
   assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '1920 × 1080', 'one change at a time');

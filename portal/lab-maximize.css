@@ -55,3 +55,5 @@ html.lab-max-open, html.lab-max-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .lab-max-btn { transition: none; }
 }
+
+.lab-max-active:focus { outline: none; }
