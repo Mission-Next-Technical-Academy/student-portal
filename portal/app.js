@@ -1303,8 +1303,8 @@ function adminAttemptReviewCard(item, olderAttempt) {
     </details>
     <div data-feedback-items class="space-y-2 mb-2">
       <div class="feedback-item grid sm:grid-cols-2 gap-2">
-        <input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
+        <input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
       </div>
     </div>
     <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[#1e3a5f] hover:underline mb-3">+ Add another item</button>
@@ -1622,7 +1622,7 @@ function adminMessageInboxPanel(messageRows) {
   return `<div class="mb-6"><h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div><p class="text-gray-500 text-sm">Messages stay inside the portal. Replying also clears the student's unread message cue for this conversation.</p></div><div class="space-y-4">${list.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-faculty-message-thread="${esc(threadId)}">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(thread.studentId)}${accountNameHtml({ student_id: thread.studentId, user_id: thread.userId })}</p><h3 class="text-sm text-gray-700 mt-1">${esc(thread.subject)}</h3></div></div>
     <div class="space-y-2 mb-4">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'student' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}"><div class="flex justify-between gap-3 text-xs mb-1"><strong class="text-[#1e3a5f]">${esc(messageSenderLabel(message, thread.studentId))}${message.sender_role === 'student' ? accountNameHtml({ student_id: thread.studentId, user_id: thread.userId }, true) : ''}</strong><span class="text-gray-500">${esc(message.created_at ? new Date(message.created_at).toLocaleString() : '—')}</span></div><p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p></div>`).join('')}</div>
-    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-500" aria-live="polite"></span></div></form>
+    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-600" role="status"></span><span data-faculty-message-error class="text-xs text-[#b91c1c]" role="alert"></span></div></form>
   </article>`).join('')}</div>`;
 }
 
@@ -6624,29 +6624,31 @@ function viewLogin() {
       <div class="w-full max-w-md">
         <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-12 w-auto mb-10 lg:hidden" />
 
-        <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
+        <p class="hidden lg:block text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
         <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Sign in</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-8"></div>
 
+        <style>#login-error-text:not(:empty) { margin-top: 0.5rem; }</style>
         <form id="login-form" class="flex flex-col gap-5" novalidate>
           <div>
             <label for="email" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Username</label>
             <input id="email" name="email" type="text" autocomplete="username" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="Enter your username" />
+                   placeholder="Enter your username" aria-describedby="login-error" />
           </div>
           <div>
             <label for="password" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Password</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="••••••••" />
+                   placeholder="Enter your password" aria-describedby="login-error" />
+            <!-- Always in the page and empty until a sign-in fails, so a screen reader is already
+                 watching it when the text arrives. It has no height while empty. setFormMessage()
+                 fills only #login-error-text. -->
+            <p id="login-error" role="alert" class="text-sm text-[#dc2626]"><span id="login-error-text" class="block"></span></p>
           </div>
 
-          <p id="login-error" class="hidden text-sm text-[#dc2626]">
-            <i class="ri-error-warning-line"></i> <span id="login-error-text">That username and password combination was not recognized.</span>
-          </p>
 
           <button type="submit"
                   class="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5 rounded-xl
@@ -6654,6 +6656,12 @@ function viewLogin() {
             Sign In
           </button>
         </form>
+
+        <!-- Plain help text: not part of the error box, never announced. -->
+        <p class="mt-5 text-sm text-gray-600">Need help signing in? Email
+          <a href="mailto:techsupport@mntacademy.com?subject=Help%20signing%20in"
+             class="flex items-center min-h-[44px] w-fit font-medium text-[#1e3a5f] underline rounded
+                    focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40">techsupport@mntacademy.com</a></p>
 
       </div>
     </div>
@@ -6762,7 +6770,8 @@ function studentMessagesPanel(messages = []) {
           <label class="block text-sm font-semibold text-[#1e3a5f]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
           <label class="block text-sm font-semibold text-[#1e3a5f]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
           <button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
-          <p data-student-message-status class="text-sm" aria-live="polite"></p>
+          <p data-student-message-status class="text-sm" role="status"></p>
+          <p data-student-message-error class="text-sm text-[#b91c1c]" role="alert"></p>
         </form>
       </div>
       <div class="lg:col-span-3">
@@ -8238,7 +8247,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
           <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label class="relative block w-full sm:max-w-md">
               <span class="sr-only">Search activity logs</span>
-              <input id="admin-activity-search" type="search" autocomplete="off" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
+              <input id="admin-activity-search" type="search" autocomplete="off" aria-label="Search activity logs" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
             </label>
             <div class="flex items-center gap-3">
               <label class="text-xs font-semibold text-gray-600 whitespace-nowrap">Rows per page
@@ -8373,7 +8382,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
               ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No archived students yet.</p></div>`
               : `<div>
                    <label for="archived-student-search" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Search archived records</label>
-                   <input id="archived-student-search" type="search" autocomplete="off" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
+                   <input id="archived-student-search" type="search" autocomplete="off" aria-label="Search archived students" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
                    <p id="archived-student-search-status" class="text-xs text-gray-500 mb-3">${archivedStudents.length} archived record${archivedStudents.length === 1 ? '' : 's'}</p>
                    <div class="overflow-x-auto">
                    <table class="w-full border-collapse">
@@ -9081,8 +9090,36 @@ async function render(options = {}) {
   if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.onRouteRendered(user, hash);
 }
 
+// Puts a message into an error or status box that is already in the page with its role set
+// (role="alert" or role="status"). An empty text clears the box. After a full re-render the box
+// is brand new, so pass { defer: true }: the text goes in a moment later, which lets
+// Safari with VoiceOver register the live region first and then announce the text.
+function setFormMessage(el, text, opts) {
+  if (!el) return;
+  const value = text || '';
+  clearTimeout(el._formMessageTimer);
+  if (opts && opts.defer && value) el._formMessageTimer = setTimeout(() => { el.textContent = value; }, 120);
+  else el.textContent = value;
+}
+
+function setLoginFieldsInvalid(form, invalid) {
+  for (const field of [form.email, form.password]) {
+    if (!field) continue;
+    if (invalid) field.setAttribute('aria-invalid', 'true');
+    else field.removeAttribute('aria-invalid');
+  }
+}
+
 function wireLogin() {
   const form = document.getElementById('login-form');
+  // Typing in either field means the student is fixing it: drop the error and the invalid mark.
+  // (An input event while the error text is still on its way, such as autofill, is ignored.)
+  form.addEventListener('input', () => {
+    const errorText = document.getElementById('login-error-text');
+    if (!errorText || !errorText.textContent) return;
+    setLoginFieldsInvalid(form, false);
+    setFormMessage(errorText, '');
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.email.value;
@@ -9150,9 +9187,10 @@ function wireLogin() {
       restoredForm.email.value = email;
       restoredForm.password.value = password;
       wireLogin();
-      document.getElementById('login-error-text').textContent =
-        messages[result] || 'That username and password combination was not recognized.';
-      document.getElementById('login-error').classList.remove('hidden');
+      setLoginFieldsInvalid(restoredForm, true);
+      setFormMessage(document.getElementById('login-error-text'),
+        messages[result] || 'That username and password combination was not recognized.', { defer: true });
+      restoredForm.email.focus();
     }
   });
 
@@ -9619,7 +9657,8 @@ function openInstructorMessagePane(trigger) {
         </label>
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Do not post personally identifiable information(PII) into these input fields for reasons of security, and privacy. Doing so would be a violation of Academy Policy.</p>
         <div class="flex items-center justify-between gap-3">
-          <p data-instructor-message-pane-status class="text-sm" aria-live="polite"></p>
+          <p data-instructor-message-pane-status class="text-sm" role="status"></p>
+          <p data-instructor-message-pane-error class="text-sm text-[#b91c1c]" role="alert"></p>
           <button type="submit" class="shrink-0 bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
         </div>
       </form>
@@ -9633,6 +9672,7 @@ function openInstructorMessagePane(trigger) {
   };
   const form = pane.querySelector('[data-instructor-message-pane-form]');
   const statusEl = pane.querySelector('[data-instructor-message-pane-status]');
+  const errorEl = pane.querySelector('[data-instructor-message-pane-error]');
   const closeButton = pane.querySelector('[data-close-instructor-message]');
   closeButton.addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
@@ -9644,7 +9684,8 @@ function openInstructorMessagePane(trigger) {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9663,7 +9704,8 @@ function openInstructorMessagePane(trigger) {
       close();
     } catch (err) {
       submit.disabled = false;
-      statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 
@@ -9677,6 +9719,7 @@ function wireStudentMessages() {
   const form = document.querySelector('[data-student-message-form]');
   if (!form) return;
   const statusEl = form.querySelector('[data-student-message-status]');
+  const errorEl = form.querySelector('[data-student-message-error]');
 
   // Opening the inbox acknowledges faculty replies. This is intentionally the
   // only student-side update: message rows themselves remain immutable.
@@ -9699,7 +9742,8 @@ function wireStudentMessages() {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    if (statusEl) statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9713,13 +9757,14 @@ function wireStudentMessages() {
         context: { portal_route: 'portal' },
       });
       if (error) throw error;
-      if (statusEl) statusEl.textContent = 'Message sent. Refreshing your inbox…';
+      setFormMessage(statusEl, 'Message sent. Refreshing your inbox…');
       _cachedUser = null;
       _cachedUserPromise = null;
       await render();
     } catch (err) {
       submit.disabled = false;
-      if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 }
@@ -10110,7 +10155,8 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       const body = form.elements.body.value.trim();
       if (!body) return;
       submit.disabled = true;
-      if (statusEl) statusEl.textContent = 'Sending…';
+      setFormMessage(form.querySelector('[data-faculty-message-error]'), '');
+      setFormMessage(statusEl, 'Sending…');
       try {
         const sender = await currentUser();
         const { error: replyError } = await mntSupabase.from('student_messages').insert({
@@ -10130,11 +10176,12 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
           const { error: readError } = await mntSupabase.from('student_messages').update({ read_at: new Date().toISOString() }).in('id', unreadStudentIds);
           if (readError) throw readError;
         }
-        if (statusEl) statusEl.textContent = 'Reply sent. Refreshing…';
+        setFormMessage(statusEl, 'Reply sent. Refreshing…');
         await render({ reuseAdminRoster: true });
       } catch (err) {
         submit.disabled = false;
-        if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+        setFormMessage(statusEl, '');
+        setFormMessage(form.querySelector('[data-faculty-message-error]'), `Could not send: ${err && err.message ? err.message : String(err)}`);
       }
     });
   });
@@ -10472,8 +10519,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const container = btn.closest('article').querySelector('[data-feedback-items]');
       const item = document.createElement('div');
       item.className = 'feedback-item grid sm:grid-cols-2 gap-2';
-      item.innerHTML = `<input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
+      item.innerHTML = `<input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
       container.appendChild(item);
     });
   });
