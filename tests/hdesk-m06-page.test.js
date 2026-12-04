@@ -128,6 +128,8 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its07-shell"/);
   assert.match(html, /Module 06 · 2 Hours · Week 3/, 'the hero shows Module 06, 120 minutes, week 3');
+  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // No old number, old title, old ticket, lab VM or CompTIA in anything a student sees.
   assert.doesNotMatch(shown, /Module 0?7\b|lab VM|CompTIA|Purchasing App|HD-2119/i);
@@ -159,7 +161,12 @@ function testPageContent() {
     'Office apps have a safe mode of their own. If Outlook, Word or Excel crashes or freezes as it opens, start it in safe mode: hold Ctrl while you open it, or run',
     'Go to File › Options › Add-ins › COM Add-ins › Go, untick one add-in at a time, and restart the app after each.',
     'Defender labels toolbars, search add-ons and bundled “helper” apps as potentially unwanted apps (PUA).',
-    'undo any “Allowed” choice in Windows Security so Defender removes the app, run a quick scan, and tell the user how it got there (KB-0080). If Defender names malware instead, stop and escalate.',
+    // The removal steps are a list, one step per bullet (readings pass, 2026-12-04).
+    'Remove the extension from the browser’s Extensions page.',
+    'Undo any “Allowed” choice in Windows Security so Defender removes the app.',
+    'Run a quick scan.',
+    'Tell the user how it got there (KB-0080).',
+    'If Defender names malware instead, stop and escalate.',
     'and why you never use an admin account to install something that isn’t approved “to be nice.”',
   ].forEach((text) => assert.ok(html.includes(esc(text)), `the page shows: ${text}`));
   // Commands render as code, not as backticks; the OneDrive characters show

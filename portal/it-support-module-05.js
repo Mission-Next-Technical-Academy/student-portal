@@ -37,7 +37,14 @@ const ITS05_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 1 · What servers do, and where your job stops' },
-          { p: 'A server does jobs for everyone. Each job is called a **role**. **AD DS** (Active Directory Domain Services) stores every user, computer and group and checks sign-ins; a server running it is a **domain controller**. **DNS** turns names into IP addresses, and Active Directory cannot work without it. **DHCP** hands out IP addresses automatically. **File and Storage Services** shares folders, and **Print Services** shares printers and holds their queues.' },
+          { p: 'A server does jobs for everyone. Each job is called a **role**.' },
+          { ul: [
+            '**AD DS** (Active Directory Domain Services) stores every user, computer and group and checks sign-ins; a server running it is a **domain controller**.',
+            '**DNS** turns names into IP addresses, and Active Directory cannot work without it.',
+            '**DHCP** hands out IP addresses automatically.',
+            '**File and Storage Services** shares folders.',
+            '**Print Services** shares printers and holds their queues.',
+          ] },
           { table: {
             caption: 'Server roles at Northstar, and what each one does',
             head: ['Role', 'What it does', 'You see it break as'],
@@ -55,9 +62,26 @@ const ITS05_LESSONS = [
               ['NTP (Network Time Protocol)', 'Keeps every machine’s clock in step', 'Sign-ins fail with clock errors (taught in Module 10)'],
             ],
           } },
-          { p: 'Four more roles you will meet by name rather than by hand. A **mail server** sends and receives the company’s email. A **web server** serves the intranet and web applications. A **database server** stores the data an application works with, which is why an app can open perfectly and still show you nothing. An **NTP server** (Network Time Protocol) keeps every machine’s clock in step, which matters more than it sounds: sign-ins fail when a clock drifts too far.' },
-          { p: 'Two more that sit at the edge of the network. A **syslog server** collects logs from many devices in one place, so the evidence outlives the device. An **AAA** or authentication server answers three questions — authentication (who are you), authorization (what may you do) and accounting (what did you do) — and it is usually what Wi-Fi and VPN sign-ins check against.' },
-          { p: 'Then the appliances. A **spam gateway** filters junk and malicious email before it reaches the mail server. A **UTM** (unified threat management) box does firewall, antivirus, filtering and intrusion prevention in one. A **load balancer** spreads traffic across several servers, so one slow server doesn’t take a whole service down. A **proxy server** goes to the web on a user’s behalf, which is what lets it filter and cache. And every company has some **legacy or embedded systems** — old machines, industrial controllers (**SCADA**) and smart devices (**IoT**) — that often can’t be patched at all. You report those; you don’t experiment on them.' },
+          { p: 'Four more roles you will meet by name rather than by hand.' },
+          { ul: [
+            'A **mail server** sends and receives the company’s email.',
+            'A **web server** serves the intranet and web applications.',
+            'A **database server** stores the data an application works with, which is why an app can open perfectly and still show you nothing.',
+            'An **NTP server** (Network Time Protocol) keeps every machine’s clock in step, which matters more than it sounds: sign-ins fail when a clock drifts too far.',
+          ] },
+          { p: 'Two more that sit at the edge of the network.' },
+          { ul: [
+            'A **syslog server** collects logs from many devices in one place, so the evidence outlives the device.',
+            'An **AAA** or authentication server answers three questions — authentication (who are you), authorization (what may you do) and accounting (what did you do) — and it is usually what Wi-Fi and VPN sign-ins check against.',
+          ] },
+          { p: 'Then the appliances.' },
+          { ul: [
+            'A **spam gateway** filters junk and malicious email before it reaches the mail server.',
+            'A **UTM** (unified threat management) box does firewall, antivirus, filtering and intrusion prevention in one.',
+            'A **load balancer** spreads traffic across several servers, so one slow server doesn’t take a whole service down.',
+            'A **proxy server** goes to the web on a user’s behalf, which is what lets it filter and cache.',
+            'Every company has some **legacy or embedded systems** — old machines, industrial controllers (**SCADA**) and smart devices (**IoT**) — that often can’t be patched at all. You report those; you don’t experiment on them.',
+          ] },
           { table: {
             caption: 'Internet appliances and the odd ones out',
             head: ['Appliance', 'What it does'],
@@ -69,7 +93,8 @@ const ITS05_LESSONS = [
               ['Legacy and embedded systems, SCADA, IoT', 'Old machines, industrial controllers and smart devices that often can’t be patched. You report them, you don’t experiment on them'],
             ],
           } },
-          { p: '**Server Manager** shows which roles are installed and flags a service that isn’t running. As a Tier 1 technician you observe, check and document. You do not reconfigure servers, and you do not add or remove roles. Restarting a service on a shared server affects everyone using it, so you start a stopped one only when a runbook (a KB article) allows it, after reading the logs, and with a note saying what you did. Otherwise you escalate, with evidence.' },
+          { p: '**Server Manager** shows which roles are installed and flags a service that isn’t running. As a Tier 1 technician you observe, check and document. You do not reconfigure servers, and you do not add or remove roles.' },
+          { p: 'Restarting a service on a shared server affects everyone using it, so you start a stopped one only when a runbook (a KB article) allows it, after reading the logs, and with a note saying what you did. Otherwise you escalate, with evidence.' },
           { diagram: 'servers' },
         ],
         comingUp: 'Read the five servers in Server Manager in the guided lab (Lab 7.1).',
@@ -89,8 +114,14 @@ const ITS05_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · File shares, and the shape of an “access denied”' },
-          { p: 'A shared folder is reached by its **UNC path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**. If you can’t tell whether a share is broken or a server is unreachable, that port is the answer: `Test-NetConnection NS-FILE01 -Port 445`.' },
-          { p: 'Two layers of permission apply to every share, and they are set in two different places. **Share permissions** apply to anyone reaching the folder over the network. **NTFS permissions** apply to the folder itself, whether you reach it over the network or sit at the machine. **The user gets the more restrictive of the two.** A share that says Change and a folder that says Read gives the user Read, and nothing about that is broken — it is how a read-only share is built.' },
+          { p: 'A shared folder is reached by its **UNC path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**.' },
+          { p: 'If you can’t tell whether a share is broken or a server is unreachable, that port is the answer: `Test-NetConnection NS-FILE01 -Port 445`.' },
+          { p: 'Two layers of permission apply to every share, and they are set in two different places.' },
+          { ul: [
+            '**Share permissions** apply to anyone reaching the folder over the network.',
+            '**NTFS permissions** apply to the folder itself, whether you reach it over the network or sit at the machine.',
+            '**The user gets the more restrictive of the two.** A share that says Change and a folder that says Read gives the user Read, and nothing about that is broken — it is how a read-only share is built.',
+          ] },
           { table: {
             caption: 'The two permission layers on a share',
             head: ['', 'Share permissions', 'NTFS permissions'],
@@ -103,8 +134,15 @@ const ITS05_LESSONS = [
             ],
           } },
           { diagram: 'permissions' },
-          { p: 'Permissions are given to **security groups**, never to one person. A security group is a named list of accounts that exists to be given access to something; you’ll see Northstar’s as `GG-Finance-Contributors`, `GG-HR-Readers`, `GG-Operations-Drive`. (There is a second kind, a **distribution group**, which is only an email list and grants no access at all.) When you want to answer “who can edit this?”, you open the group’s members, not the folder.' },
-          { p: 'Now the triage question, which is the same one every time. **One person** can reach the server but gets “access denied” on one folder: that is a permission or group problem, and Module 8 is where you fix it. **Everyone** has lost the share: that is the server, the service or the network, and it is an escalation. The same question answers a missing drive, a name that won’t resolve, and a device with no address.' },
+          { p: 'Permissions are given to **security groups**, never to one person. A security group is a named list of accounts that exists to be given access to something; you’ll see Northstar’s as `GG-Finance-Contributors`, `GG-HR-Readers`, `GG-Operations-Drive`.' },
+          { p: 'There is a second kind, a **distribution group**, which is only an email list and grants no access at all.' },
+          { p: 'When you want to answer “who can edit this?”, you open the group’s members, not the folder.' },
+          { p: 'Now the triage question, which is the same one every time.' },
+          { ul: [
+            '**One person** can reach the server but gets “access denied” on one folder: that is a permission or group problem, and Module 8 is where you fix it.',
+            '**Everyone** has lost the share: that is the server, the service or the network, and it is an escalation.',
+          ] },
+          { p: 'The same question answers a missing drive, a name that won’t resolve, and a device with no address.' },
         ],
         comingUp: 'Read a file share’s two permission layers in the guided lab (Lab 7.1), then work the Finance drive ticket in Lab 7.2.',
       },
@@ -117,7 +155,14 @@ const ITS05_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 3 · DNS and DHCP, as roles' },
-          { p: '**DNS** turns names into addresses, and the zone is the list it reads from. You will read five record types. An **A** record maps a name to an IPv4 address (`files` → 10.20.0.30). An **AAAA** record does the same for IPv6. A **CNAME** points one name at another name, so `purchasing` can follow `ns-app01` wherever it moves. An **MX** record (mail exchanger) tells other companies’ mail systems where to deliver email for the domain. A **TXT** record holds free text, and email checks live there: **SPF** says which servers may send as the domain, **DKIM** adds a signature, and **DMARC** says what a receiving system should do when those checks fail.' },
+          { p: '**DNS** turns names into addresses, and the zone is the list it reads from. You will read five record types.' },
+          { ul: [
+            'An **A** record maps a name to an IPv4 address (`files` → 10.20.0.30).',
+            'An **AAAA** record does the same for IPv6.',
+            'A **CNAME** points one name at another name, so `purchasing` can follow `ns-app01` wherever it moves.',
+            'An **MX** record (mail exchanger) tells other companies’ mail systems where to deliver email for the domain.',
+            'A **TXT** record holds free text, and email checks live there: **SPF** says which servers may send as the domain, **DKIM** adds a signature, and **DMARC** says what a receiving system should do when those checks fail.',
+          ] },
           { table: {
             caption: 'DNS record types a Tier 1 technician meets',
             head: ['Record', 'What it maps', 'Example at Northstar'],
@@ -129,8 +174,14 @@ const ITS05_LESSONS = [
               ['TXT', 'Free text, used for email checks: SPF (who may send), DKIM (a signature), DMARC (what to do when a check fails)', '`v=spf1 include:...`'],
             ],
           } },
-          { p: '**DHCP** hands out addresses from a **scope**: the range of addresses it may give out on one network. Each address it hands out is a **lease**, held for a set time and then renewed. A **reservation** keeps one address for one device, matched by that device’s hardware address — printers, scanners and time clocks need one, because other systems connect to them by address. An **exclusion** is the opposite: addresses inside the scope that the server must never hand out, usually because servers or switches already use them.' },
-          { p: 'One scope serves one **VLAN**. A VLAN is a separate network running over the same physical wiring, which is how the warehouse, the guest Wi-Fi and the office can share a building without sharing a network. A device plugged into a port on a different VLAN gets its address from that VLAN’s scope, not this one — so “it gets no address here” can mean the device is somewhere else entirely.' },
+          { p: '**DHCP** hands out addresses from a **scope**: the range of addresses it may give out on one network.' },
+          { ul: [
+            'Each address it hands out is a **lease**, held for a set time and then renewed.',
+            'A **reservation** keeps one address for one device, matched by that device’s hardware address — printers, scanners and time clocks need one, because other systems connect to them by address.',
+            'An **exclusion** is the opposite: addresses inside the scope that the server must never hand out, usually because servers or switches already use them.',
+          ] },
+          { p: 'One scope serves one **VLAN**. A VLAN is a separate network running over the same physical wiring, which is how the warehouse, the guest Wi-Fi and the office can share a building without sharing a network.' },
+          { p: 'A device plugged into a port on a different VLAN gets its address from that VLAN’s scope, not this one — so “it gets no address here” can mean the device is somewhere else entirely.' },
           { table: {
             caption: 'DHCP words, and what each one means on the screen',
             head: ['Word', 'What it means', 'Why it matters'],
@@ -143,7 +194,13 @@ const ITS05_LESSONS = [
               ['Scope at 100%', 'No free addresses left', 'New devices get nothing, which looks to a user like “no internet”'],
             ],
           } },
-          { p: 'What goes wrong, and what it looks like from the desk: one device with a `169.254.x.x` address has no lease at all; a whole area with no addresses means the scope is full or the service is down; and a device that keeps changing address has no reservation. The first is a client problem, the second is an escalation, and the third is a request.' },
+          { p: 'What goes wrong, and what it looks like from the desk:' },
+          { ul: [
+            'One device with a `169.254.x.x` address has no lease at all.',
+            'A whole area with no addresses means the scope is full or the service is down.',
+            'A device that keeps changing address has no reservation.',
+          ] },
+          { p: 'The first is a client problem, the second is an escalation, and the third is a request.' },
           { diagram: 'scope' },
         ],
         comingUp: 'Read the DNS and DHCP screens in the guided lab (Lab 7.1), and work the time clock ticket in Lab 7.2.',
@@ -164,13 +221,25 @@ const ITS05_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 4 · Logs, services and change discipline' },
-          { p: 'Every role runs as one or more **services**: background programs that start with the server and keep running with nobody signed in. On the Services screen you read a service’s name, whether it is Running, whether it starts automatically, and the column that matters most on a server — **Log On As**.' },
-          { p: 'Most services sign in as the machine itself. Some sign in as a **service account**: an account created for a program rather than a person, with a password nobody types. When that account’s password expires, or it gets locked out, the service simply won’t start, and nothing about the application will tell you that. It is one of the few server faults you can recognise from the desk in seconds, once you know where to look.' },
-          { p: 'Where to look is the server’s **System log**. Three event IDs are worth knowing by sight. **7031** and **7034** both mean a service stopped unexpectedly — 7031 when Windows tried to recover it, 7034 when it didn’t. **7038** means the account a service signs in as could not log on, which points at the service account, not the service. Read the event, note its ID and its time, and put both in the ticket. “The spooler stopped” is a symptom; “System 7034 at 08:12, first in 30 days” is evidence.' },
-          { p: 'Then read the **change log** before you build a theory. It lists what the company changed and when: a number, a time, what was done, who did it, and whether it finished. A change that lines up with the start of a symptom is the fastest evidence you will ever find — and it is evidence, not proof, so you name it in the ticket and let the change’s owner confirm it. A change window with nothing in it is worth saying too: “no change in the six hours before it started” saves the next tier the same search.' },
+          { p: 'Every role runs as one or more **services**: background programs that start with the server and keep running with nobody signed in.' },
+          { p: 'On the Services screen you read a service’s name, whether it is Running, whether it starts automatically, and the column that matters most on a server — **Log On As**.' },
+          { p: 'Most services sign in as the machine itself. Some sign in as a **service account**: an account created for a program rather than a person, with a password nobody types.' },
+          { p: 'When that account’s password expires, or it gets locked out, the service simply won’t start, and nothing about the application will tell you that. It is one of the few server faults you can recognise from the desk in seconds, once you know where to look.' },
+          { p: 'Where to look is the server’s **System log**. Three event IDs are worth knowing by sight.' },
+          { ul: [
+            '**7031** and **7034** both mean a service stopped unexpectedly — 7031 when Windows tried to recover it, 7034 when it didn’t.',
+            '**7038** means the account a service signs in as could not log on, which points at the service account, not the service.',
+          ] },
+          { p: 'Read the event, note its ID and its time, and put both in the ticket. “The spooler stopped” is a symptom; “System 7034 at 08:12, first in 30 days” is evidence.' },
+          { p: 'Then read the **change log** before you build a theory. It lists what the company changed and when: a number, a time, what was done, who did it, and whether it finished.' },
+          { p: 'A change that lines up with the start of a symptom is the fastest evidence you will ever find — and it is evidence, not proof, so you name it in the ticket and let the change’s owner confirm it.' },
+          { p: 'A change window with nothing in it is worth saying too: “no change in the six hours before it started” saves the next tier the same search.' },
           { diagram: 'timeline' },
-          { p: 'Finally, the boundary. The Service Desk may **start** one named service, once, when a runbook allows it (KB-0100). It may never stop a service, restart one in place, or reboot a server — those affect everyone using that server, and they destroy the evidence of why it happened. If the same service stops twice, that is not a second restart; that is an escalation with both events attached.' },
-          { p: 'A server volume filling up is the same kind of boundary. Read the volume’s size and free space on the server’s volume list, work out how fast it is growing, and put the numbers and the rate in the ticket. **Delete nothing and move nothing**: the files are not yours, and they may be someone’s only copy. Escalate to Server & Identity with the numbers (KB-0101).' },
+          { p: 'Finally, the boundary. The Service Desk may **start** one named service, once, when a runbook allows it (KB-0100).' },
+          { p: 'It may never stop a service, restart one in place, or reboot a server — those affect everyone using that server, and they destroy the evidence of why it happened.' },
+          { p: 'If the same service stops twice, that is not a second restart; that is an escalation with both events attached.' },
+          { p: 'A server volume filling up is the same kind of boundary. Read the volume’s size and free space on the server’s volume list, work out how fast it is growing, and put the numbers and the rate in the ticket.' },
+          { p: '**Delete nothing and move nothing**: the files are not yours, and they may be someone’s only copy. Escalate to Server & Identity with the numbers (KB-0101).' },
           { table: {
             caption: 'What a Tier 1 technician may do on a server, and what to escalate',
             head: ['You may', 'You never'],
@@ -202,10 +271,22 @@ const ITS05_LESSONS = [
           { h: 'Reading 5 · How Active Directory is organised' },
           { p: '`northstar.example` is the **domain**: the whole managed environment of users, computers and groups. Inside it, objects are organised into **organizational units** (OUs), which look like folders and do one job folders don’t: an OU is where **Group Policy Objects** are linked.' },
           { diagram: 'tree' },
-          { p: 'A **Group Policy Object** (GPO) is a set of central settings — a drive mapping, a password rule, a security baseline — applied to everything in the OU it is linked to. Northstar’s `Operations Drive Mapping` GPO is what puts the O: drive on an Operations user’s desktop, and its `Workstation Security Baseline` is what sets the firewall, Defender and the lock screen on every workstation.' },
+          { p: 'A **Group Policy Object** (GPO) is a set of central settings — a drive mapping, a password rule, a security baseline — applied to everything in the OU it is linked to. Northstar has two you will meet:' },
+          { ul: [
+            'Northstar’s `Operations Drive Mapping` GPO is what puts the O: drive on an Operations user’s desktop.',
+            'Its `Workstation Security Baseline` is what sets the firewall, Defender and the lock screen on every workstation.',
+          ] },
           { p: 'An OU does **not** grant access to anything. Security groups do that (Reading 2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
-          { p: 'A **computer object** is created in the directory when a PC joins the domain. Where it lands decides which policies reach it. If it ends up in the default `CN=Computers` container instead of its department’s OU — which is exactly what happens when a laptop is rebuilt or replaced — the policies linked to that OU don’t apply to it. Policies linked to the whole domain, such as the Default Domain Policy, still do. The user can still sign in, everything looks normal, and one specific thing silently doesn’t happen.' },
-          { p: 'Two commands answer this, and you will type both. `gpresult /r` lists which policies applied to a machine and which were denied, with the reason. `gpupdate /force` re-applies them and is how you check a fix worked. Reading a `gpresult` result and saying “the drive-mapping policy never reached this machine, and here’s why” is, on its own, a good Tier 1 escalation.' },
+          { p: 'A **computer object** is created in the directory when a PC joins the domain. Where it lands decides which policies reach it.' },
+          { p: 'If it ends up in the default `CN=Computers` container instead of its department’s OU — which is exactly what happens when a laptop is rebuilt or replaced — the policies linked to that OU don’t apply to it.' },
+          { p: 'Policies linked to the whole domain, such as the Default Domain Policy, still do.' },
+          { p: 'The user can still sign in, everything looks normal, and one specific thing silently doesn’t happen.' },
+          { p: 'Two commands answer this, and you will type both.' },
+          { ul: [
+            '`gpresult /r` lists which policies applied to a machine and which were denied, with the reason.',
+            '`gpupdate /force` re-applies them and is how you check a fix worked.',
+          ] },
+          { p: 'Reading a `gpresult` result and saying “the drive-mapping policy never reached this machine, and here’s why” is, on its own, a good Tier 1 escalation.' },
         ],
         comingUp: 'Read Active Directory and Group Policy, and run gpresult /r and gpupdate /force, in the guided lab (Lab 7.1).',
       },
@@ -288,7 +369,7 @@ function its05DiagramWords(key) {
     return `Five boxes in a row, one for each server. ${boxes}. Under them, in a red outline: ${d.strip}`;
   }
   if (key === 'permissions') {
-    return `From left to right. A person icon: the user. An arrow labelled ${d.arrow} into a box: ${d.share}. An arrow into a second box: ${d.ntfs}. An arrow into a result box with a red outline: ${d.result}. Under the diagram: ${d.caption}`;
+    return `From left to right. A person icon: the user. An arrow labelled ${d.arrow} into a box: ${d.share}. An arrow into a second box: ${d.ntfs}. An arrow into a result box with a red outline: ${d.result}.`;
   }
   if (key === 'scope') {
     return `At the top, a question: ${d.decision}. Two branches. ${d.left.label}: ${d.left.text} ${d.right.label}: ${d.right.text} Under both: ${d.strip}`;
@@ -297,7 +378,7 @@ function its05DiagramWords(key) {
     return `A timeline running from left to right, with three marks. ${d.marks.join('. ')}. Under the timeline, two boxes. ${d.notes.join(' ')}`;
   }
   const nodes = d.nodes.map((n) => `${n.title}${n.sub ? `, labelled ${n.sub}` : ''}${n.lines ? `, with ${n.lines.join('; ')}` : ''}${n.parent !== undefined ? `, inside ${d.nodes[n.parent].title}` : ''}`).join('. ');
-  return `A tree drawn as boxes joined by lines. ${nodes}. The CN=Computers box has a red outline. Under the diagram: ${d.caption}`;
+  return `A tree drawn as boxes joined by lines. ${nodes}. The CN=Computers box has a red outline.`;
 }
 
 // Splits text into lines of at most max characters, at word breaks.
@@ -1027,7 +1108,7 @@ function viewItsModuleSevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its05Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${ITS05_LESSONS.length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its05-status">${itsLabCounterText(user, ITS05_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p><p class="its05-hero-status" id="its05-status">Your progress: ${itsLabCounterText(user, ITS05_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS05_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its05Learn()}
       ${its05Lab1()}

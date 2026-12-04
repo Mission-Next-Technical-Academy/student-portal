@@ -82,8 +82,14 @@ const ITS03_LESSONS = [
       { p: 'One slow app points at that app; everything slow points at the system.' },
       { p: 'To measure a slow start, read Event ID 100 in Event Viewer’s Diagnostics-Performance log: it records how long the last boot took. KB-0084 has the full checklist, including what to do with a startup app that isn’t approved.' },
       { p: 'When a program crashes, Windows logs an Application Error, Event ID 1000, in Event Viewer › Windows Logs › Application. The event names the program that failed and when.' },
-      { p: 'Check every startup app against the Software Catalog, the list of apps the company has approved. An app that isn’t in the catalog isn’t approved: disable its startup entry, then remove it in Settings › Apps › Installed apps › Uninstall, never by deleting its files, and offer the user the approved app that does the same job.' },
-      { p: 'Check Settings › Apps › Installed apps against the catalog too: it lists every app with the date it was installed, so you can see what changed when the problem started. Uninstall asks you to confirm, then removes the app and its startup entry.' },
+      { p: 'Check every startup app against the Software Catalog, the list of apps the company has approved. An app that isn’t in the catalog isn’t approved:' },
+      { ul: [
+        'Disable its startup entry.',
+        'Remove it in Settings › Apps › Installed apps › Uninstall, never by deleting its files.',
+        'Offer the user the approved app that does the same job.',
+      ] },
+      { p: 'Check Settings › Apps › Installed apps against the catalog too. It lists every app with the date it was installed, so you can see what changed when the problem started.' },
+      { p: 'Uninstall asks you to confirm, then removes the app and its startup entry.' },
       { h5: 'The repair ladder, lightest first' },
       { ol: [
         'Restart.',
@@ -99,15 +105,26 @@ const ITS03_LESSONS = [
       { p: 'A blue screen (BSOD) shows a stop code, such as `DRIVER_IRQL_NOT_LESS_OR_EQUAL`, that names a `.sys` file (a driver). Search the code and ask what changed.' },
       { p: '“No boot device found” means the drive isn’t detected or the boot order is wrong. After a PC has been moved, check that the drive’s cables are seated and that the BIOS/UEFI boot order lists the drive first.' },
       { p: 'A drive that clicks, or S.M.A.R.T. warnings (the drive’s own health checks), mean the drive is failing. Back up the user’s data first; the drive can be replaced, the data can’t.' },
-      { p: 'Random shutdowns under load suggest overheating (check vents and Event ID 41). Ask where the laptop sits: a soft surface, or anything against the vents, traps heat. Tier 1 moves it to a hard, flat surface and tests again. Tier 1 never asks a user to open the case.' },
+      { p: 'Random shutdowns under load suggest overheating (check vents and Event ID 41). Ask where the laptop sits: a soft surface, or anything against the vents, traps heat.' },
+      { p: 'Tier 1 moves it to a hard, flat surface and tests again. Tier 1 never asks a user to open the case.' },
       { h: 'Reading 3 · Storage, updates and BitLocker recovery' },
       { h5: 'Free up space safely' },
-      { p: 'Settings › System › Storage shows what’s using space. Storage Sense and Disk Cleanup remove temporary files. Large personal files can move to OneDrive (Files On-Demand keeps them in the cloud). Never delete a user’s files without their consent.' },
+      { p: 'Settings › System › Storage shows what’s using space.' },
+      { ul: [
+        'Storage Sense and Disk Cleanup remove temporary files.',
+        'Large personal files can move to OneDrive (Files On-Demand keeps them in the cloud).',
+        'Never delete a user’s files without their consent.',
+      ] },
       { h5: 'Updates and restarts' },
       { p: 'Settings › Windows Update shows pending updates and “Restart required”. A machine that hasn’t restarted in weeks is often slow and unprotected.' },
       { h5: 'BitLocker recovery' },
       { p: 'BitLocker encrypts the drive. After some firmware, hardware or boot changes it asks for a 48-digit recovery key.' },
-      { p: 'Tier 1 may give the key only after verifying the caller (KB-0024), and only after matching the Key ID shown on the user’s screen to the key stored in AD or Entra (KB-0083). To find a stored key, open Active Directory › Computers, find the computer by its name and open its BitLocker Recovery tab. You’ll do this once in the lab before you need it on a ticket.' },
+      { p: 'Tier 1 may give the key only after both of these checks:' },
+      { ul: [
+        'Verify the caller (KB-0024).',
+        'Match the Key ID shown on the user’s screen to the key stored in AD or Entra (KB-0083).',
+      ] },
+      { p: 'To find a stored key, open Active Directory › Computers, find the computer by its name and open its BitLocker Recovery tab. You’ll do this once in the lab before you need it on a ticket.' },
       { p: 'Read the key aloud in groups. Never send it by email or chat. Note in the ticket that it was released so it can be rotated.' },
       { diagram: 'bitlocker' },
     ],
@@ -743,7 +760,7 @@ function viewItsModuleFivePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its03Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its03-status">${itsLabCounterText(user, ITS03_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p><p class="its03-hero-status" id="its03-status">Your progress: ${itsLabCounterText(user, ITS03_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its03Learn()}
       ${its03Checks()}
