@@ -9384,6 +9384,8 @@ function wireCommon() {
       const target = document.getElementById(chip.dataset.mnavChipScroll);
       revealCourseCardTarget(target);
       markModuleNavCurrent(chip, true);
+      // Close the phone drawer after a row tap, as the section links do.
+      if (document.getElementById('mquick-nav-drawer') && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
       target?.scrollIntoView({ behavior: 'smooth' });
     });
   });

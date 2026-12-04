@@ -153,7 +153,7 @@
 .its-reading-button:disabled { opacity: 0.7; cursor: default; }
 .its-reading-done-label { display: inline-flex; align-items: center; gap: 6px; color: #166534; font-size: 13px; font-weight: 700; }
 .its-reading-undo { min-height: 24px; padding: 0 4px; color: var(--its-navy); background: none; border: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
-@media (max-width: 767px) { .its-reading-undo { min-height: 44px; min-width: 44px; padding: 0 10px; } }
+@media (max-width: 767px) { .its-reading-undo { min-height: 44px; min-width: 44px; padding: 0 10px; } .its-reading-button { min-height: 44px; } }
 .its-reading-button:focus-visible, .its-reading-undo:focus-visible, .its-reading-status:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .its-reading-status { flex-basis: 100%; margin: 0; color: #9a3412; font-size: 12px; }
 .its-reading-status:empty { display: none; }

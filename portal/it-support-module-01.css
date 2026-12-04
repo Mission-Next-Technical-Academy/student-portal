@@ -107,6 +107,7 @@ p.its01-placeholder-inline { display: inline-block; margin: 6px 0 0; font: 600 1
 @media (min-width: 768px) { .its01-choice { min-height: 36px; } }
 
 /* Checks */
+.its01-check, .its01-check[id], .its01-check [id] { scroll-margin-top: var(--its-anchor-offset, 88px); }
 .its01-check { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
 .its01-tasks .its01-check { margin-top: 18px; }
 .its01-check .its01-instruction { margin: 0 0 14px; }
