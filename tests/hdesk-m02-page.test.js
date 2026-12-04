@@ -199,7 +199,7 @@ function testKnowledgeCheck() {
   check.questions.forEach((q, i) => answer(i, q.answer));
   saved = LabRuntime.load('its10-page-v1', other, {});
   assert.notEqual(saved.checkCompleted, true);
-  assert.match(page().view(other, HD), /Retake: you need 70%/);
+  assert.match(page().view(other, HD), /\d of \d+ first answers right; you need \d+\./);
 }
 
 /* ---------------------------------------------------------- Lab 2.1 save */

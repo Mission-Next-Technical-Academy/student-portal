@@ -338,7 +338,7 @@ function testAplusCheck() {
   check.questions.forEach((q, i) => answer('aplus', i, q.answer));
   saved = LabRuntime.load(STATE_ID, other, {});
   assert.notEqual(saved.aplusCheckCompleted, true);
-  assert.match(page().view(other, HD), /Retake: you need 5 of 7/);
+  assert.match(page().view(other, HD), /\d of 7 first answers right; you need 5\./);
 }
 
 // Same browser, no sign-out: a second student sees none of the first
@@ -435,7 +435,7 @@ function testHardwareCheck() {
   check.questions.forEach((q, i) => { if (i < 3) answer('hardware', i, wrong(q)); });
   check.questions.forEach((q, i) => answer('hardware', i, q.answer));
   assert.notEqual(saved().hardwareCheckCompleted, true, '5 of 8 does not pass');
-  assert.match(page().view(user, HD), /Retake: you need 6 of 8/);
+  assert.match(page().view(user, HD), /\d of 8 first answers right; you need 6\./);
   // The shuffle moves on "Start again".
   const shown = () => check.questions.map((_, q) => shownOrder(page().view(user, HD), 'hardware', q).join(''));
   const first = shown();

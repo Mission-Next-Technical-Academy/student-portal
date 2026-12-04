@@ -850,20 +850,24 @@ function its05CheckQuestion(checkId, question, index) {
   const picks = its05CheckPicks[checkId][index] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
   const settled = picks.includes(question.answer);
+  // A right pick after a wrong first pick is right but doesn't count.
+  const late = settled && picks[0] !== question.answer;
   // Only the student's own picks are marked: a wrong pick never marks or
   // names the right answer. data-choice stays the data index; the letter
   // comes from the place the choice is shown in.
   const choices = its05ChoiceOrder(checkId, index).map((c, place) => {
     const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ' is-answer' : ' is-wrong') : '';
+    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
     return `<button type="button" class="its01-choice${cls}" data-its05-answer data-check="${checkId}" data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS05_LETTERS[place]}</span> ${its05Text(question.choices[c])}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${its05Text(question.why)}</p>` : '';
-  const wrongLine = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? `<p class="its01-check-why">${its05Text(question.ifWrong[last])}</p>` : '';
+  const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${its05Text(question.ifWrong[last])}` : '';
   const feedback = last === undefined ? ''
     : settled
-      ? `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong> Try another answer.</p>${wrongLine}`;
+      ? (late
+        ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
+        : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
   return `<li class="its01-check-q">
     <p class="its01-check-prompt" id="its05-${checkId}-q${index}">${its05Text(question.q)}</p>
     <div class="its01-choices" role="group" aria-labelledby="its05-${checkId}-q${index}">${choices}</div>
@@ -883,7 +887,7 @@ function its05CheckFooter(checkId) {
   if (saveFailed) {
     status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
   } else if (its05CheckDone(checkId) && !its05CheckPassed(checkId)) {
-    status = `Retake: you need ${its05CheckNeeded(checkId)} of ${ITS05_CHECKS[checkId].questions.length}. Press Start again to retake the check.`;
+    status = `${its05CheckRightCount(checkId)} of ${ITS05_CHECKS[checkId].questions.length} first answers right; you need ${its05CheckNeeded(checkId)}. Press Start again to retake the check.`;
   } else if (its05CheckCompleted(checkId)) {
     const day = its05Day(its05State[ITS05_CHECK_SAVED[checkId][1]]);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS05_CHECKS[checkId].title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;

@@ -280,10 +280,10 @@ function testCompleteAtNineteenOfTwentySeven() {
   state = saved(user);
   assert.notEqual(state.readinessCheckCompleted, true, '18 of 27 is not a pass');
   const html = page().view(user, HD);
-  assert.match(html, /Retake: you need 19 of 27/);
+  assert.match(html, /\d+ of 27 first answers right; you need 19\./);
   // Start again clears the picks; a clean pass then completes it.
   run('its12ResetCheck()');
-  assert.doesNotMatch(page().view(user, HD), /Retake:|Not quite\./);
+  assert.doesNotMatch(page().view(user, HD), /first answers right|Not quite\./);
   questions.forEach((q, i) => answer(i, q.answer));
   assert.equal(saved(user).readinessCheckCompleted, true, 'a clean retake completes it');
 }
@@ -301,7 +301,7 @@ async function testFailedRetakeKeepsEarlierCompletion() {
   run('its12ResetCheck()');
   questions.forEach((q, i) => answer(i, i < 9 ? (q.answer + 1) % 4 : q.answer));
   const html = page().view(user, HD);
-  assert.match(html, /Retake: you need 19 of 27[^<]*Your earlier completion still counts\./);
+  assert.match(html, /\d+ of 27 first answers right; you need 19\.[^<]*Your earlier completion still counts\./);
   assert.equal(LabRuntime.load(STATE_ID, user, {}).readinessCheckCompleted, true, 'the saved completion stays');
 }
 

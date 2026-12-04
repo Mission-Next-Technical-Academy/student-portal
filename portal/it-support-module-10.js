@@ -669,19 +669,23 @@ function its10CheckQuestion(question, index) {
   const picks = its10CheckPicks[index] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
   const settled = picks.includes(question.answer);
+  // A right pick after a wrong first pick is right but doesn't count.
+  const late = settled && picks[0] !== question.answer;
   // Only the student's own picks are marked: a wrong pick never marks or
   // names the right answer.
   const choices = question.choices.map((choice, c) => {
     const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ' is-answer' : ' is-wrong') : '';
+    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
     return `<button type="button" class="its01-choice${cls}" data-its10-answer data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS10_LETTERS[c]}</span> ${esc(choice)}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
-  const wrongLine = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? `<p class="its01-check-why">${esc(question.ifWrong[last])}</p>` : '';
+  const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
   const feedback = last === undefined ? ''
     : settled
-      ? `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong> Try another answer.</p>${wrongLine}`;
+      ? (late
+        ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
+        : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
   return `<li class="its01-check-q">
     <p class="its01-check-prompt" id="its10-check-q${index}">${esc(question.q)}</p>
     <div class="its01-choices" role="group" aria-labelledby="its10-check-q${index}">${choices}</div>
@@ -696,7 +700,9 @@ function its10CheckFooter() {
   const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its10-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
   let status = '';
   if (its10CheckDone() && !its10CheckPassed()) {
-    status = 'Retake: you need 70%. Press Start again to retake the check.';
+    const total = ITS10_CHECK.questions.length;
+    const right = ITS10_CHECK.questions.filter((question, i) => its10CheckAnswers[i] === question.answer).length;
+    status = `${right} of ${total} first answers right; you need ${Math.ceil((total * ITS10_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
   } else if (its10CheckCompleted()) {
     const day = its10Day(its10State.checkCompletedAt);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS10_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;

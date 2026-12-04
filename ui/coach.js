@@ -123,6 +123,13 @@
     const dock = document.createElement('div');
     dock.id = 'mnt-corner-dock';
     dock.className = 'mnt-corner-dock';
+    // Coursework lives in the top bar, where a student looks to leave. The
+    // dock keeps only the tour and submit buttons. (No top bar: it stays in the dock.)
+    const topbarRight = document.querySelector('#topbar .topbar-right');
+    const exitHtml = `
+      <a href="#" class="mnt-corner-btn mnt-exit-btn" id="mnt-exit-btn" title="Return to your coursework">
+        <span aria-hidden="true">←</span> Coursework
+      </a>`;
     dock.innerHTML = `
       <div class="mnt-corner-progress" id="mnt-corner-progress" hidden role="status" aria-live="polite"></div>
       <button type="button" class="mnt-corner-btn mnt-tour-btn" id="mnt-tour-btn" hidden>
@@ -130,12 +137,21 @@
       </button>
       <button type="button" class="mnt-corner-btn mnt-submit-btn" id="mnt-submit-btn" hidden>
         <span aria-hidden="true">📤</span> Submit Module Lab
-      </button>
-      <a href="#" class="mnt-corner-btn mnt-exit-btn" id="mnt-exit-btn" title="Return to your coursework">
-        <span aria-hidden="true">←</span> Coursework
-      </a>`;
+      </button>${topbarRight ? '' : exitHtml}`;
     document.body.appendChild(dock);
-    dock.querySelector('#mnt-exit-btn').addEventListener('click', (event) => {
+    let exit;
+    if (topbarRight) {
+      exit = document.createElement('a');
+      exit.href = '#';
+      exit.className = 'mnt-corner-btn mnt-exit-btn mnt-exit-topbar';
+      exit.id = 'mnt-exit-btn';
+      exit.title = 'Return to your coursework';
+      exit.innerHTML = '<span aria-hidden="true">←</span> Coursework';
+      topbarRight.insertBefore(exit, topbarRight.firstChild);
+    } else {
+      exit = dock.querySelector('#mnt-exit-btn');
+    }
+    exit.addEventListener('click', (event) => {
       event.preventDefault();
       returnToOpenerOrNavigate(courseworkHref());
     });
@@ -267,12 +283,22 @@
     const step = requiredStep();
     if (!step) return;
     const node = event.target.nodeType === 1 ? event.target : event.target.parentElement;
-    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock')) return;
+    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock, #mnt-exit-btn')) return;
     event.preventDefault();
     event.stopPropagation();
     if (typeof toast === 'function') {
       toast(step.nudge || 'This step is yours — use the highlighted control.');
     }
+  }
+
+  // Enter or Space on a focused control acts like a click, so the same lock
+  // applies. Only the left navigation needs it: buttons and links already turn
+  // those keys into clicks, which guardClick catches.
+  function guardNavKey(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const node = event.target && event.target.nodeType === 1 ? event.target : null;
+    if (!node || !node.closest('.pane-list li[role="link"]')) return;
+    guardClick(event);
   }
 
   // Side panels open against the right edge, which is where the dock lives. When
@@ -617,6 +643,7 @@
     scrim.hidden = true;
     document.body.appendChild(scrim);
     document.addEventListener('click', guardClick, true);
+    document.addEventListener('keydown', guardNavKey, true);
 
     const panel = document.createElement('aside');
     panel.id = 'coach-panel';
