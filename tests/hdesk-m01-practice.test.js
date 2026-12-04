@@ -384,6 +384,15 @@ function testResolveNeedsEveryOutcome() {
   assert.equal(tab.run("hdNotePrompt && hdNotePrompt.missing.join(', ')"), 'Reported, Tried, Result');
   assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 0);
   assert.match(tab.run("hdNotePromptHtml(hdTicketById('HD-2101'))"), /Add Reported, Tried and Result, or post anyway\?/);
+  // The real button path: a click on Add work note asks, a direct call does not.
+  tab.run("hdNotePrompt = null");
+  tab.run("event = { type: 'click' }");
+  tab.run("hdAddNote('HD-2101')");
+  assert.equal(tab.run("hdNotePrompt && hdNotePrompt.id"), 'HD-2101', 'a click asks');
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 0);
+  tab.run("hdPostNoteAnyway('HD-2101')");
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 1, 'Post anyway posts');
+  tab.run("event = undefined; hdTicketById('HD-2101').notes.length = 0");
   // "Post anyway" posts it and gives the same feedback as before.
   tab.run("hdAddNote('HD-2101')");
   assert.match(tab.toasts.at(-1), /Still missing: Reported, Tried, Result/);

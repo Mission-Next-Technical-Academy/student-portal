@@ -907,6 +907,9 @@ function hdNoteAsks(id) {
   const missingNow = noteParts && !hdPasswordInText(text) ? hdNoteMissingParts(text, noteParts) : [];
   if (!missingNow.length) return false;
   hdNotePrompt = { id, missing:missingNow }; hdRerender();
+  // The redraw drops keyboard focus; put it on the prompt's first button.
+  const first = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-hd-note-prompt] button') : null;
+  if (first && first.focus) first.focus();
   return true;
 }
 function hdPostNote(id) { return hdNoteAsks(id) ? false : hdAddNote(id); }
@@ -1414,7 +1417,11 @@ function hdKeepDraft(id, kind, value) {
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
   if (!Object.keys(ticket.drafts).length) delete ticket.drafts;
-  if (kind === 'note') { hdNotePrompt = null; hdUpdateNoteNeeds(ticket, text); }
+  if (kind === 'note') {
+    // Typing answers the "post anyway?" question: take it off the page.
+    if (hdNotePrompt) { hdNotePrompt = null; const stale = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-hd-note-prompt]') : null; if (stale && stale.remove) stale.remove(); }
+    hdUpdateNoteNeeds(ticket, text);
+  }
   hdSave();
 }
 function hdClearDraft(ticket, kind) {
