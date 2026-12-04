@@ -46,7 +46,7 @@ const HD_STATUS_NEXT = {
 };
 /* ServiceNow-style tickets (Module 2 on), switched on per ticket by
  * `console.matrix` (see "Queue and matrix features" below). Older tickets
- * keep HD_STATUSES, HD_STATUS_NEXT and hdSlaMinutes exactly as they were.
+ * keep HD_STATUSES and HD_STATUS_NEXT exactly as they were.
  * Defined up here because hdLoadState runs while the file loads. */
 const HD_SN_STATUSES = ['New', 'In Progress', 'On Hold', 'Escalated', 'Resolved', 'Closed', 'Canceled'];
 const HD_SN_STATUS_NEXT = {
@@ -799,27 +799,39 @@ function hdComputerByName(name) {
   return base ? { ...base, ...(hdState.computerOverrides[name] || {}), ...hdMachineComputerOverride(name) } : null;
 }
 function hdOpenTickets() { return hdState.tickets.filter(t => !['Resolved','Closed','Canceled'].includes(t.status)); }
-// Older tickets' SLA clock, unchanged: a matrix ticket uses hdMatrixSla.
-const HD_SLA_BY_PRIORITY = { P1:15, P2:120, P3:480, P4:1440 };
+// Older tickets (not matrix) use the Northstar resolve times, the same table
+// as HD_SN_SLA and the Module 10 page. P3 and P4 count business minutes, as
+// they do on matrix tickets. A ticket with no priority keeps the 480 fallback.
+// A matrix ticket uses hdMatrixSla.
+const HD_SLA_BY_PRIORITY = { P1:240, P2:480, P3:1080, P4:2700 };
 function hdSlaMinutes(ticket) { return HD_SLA_BY_PRIORITY[ticket.priority] || 480; }
+function hdSlaBusiness(ticket) { return !!(HD_SLA_BY_PRIORITY[ticket.priority] && HD_SN_SLA[ticket.priority].business); }
+// SLA minutes used on an older ticket. Reads the clock only; saves nothing.
+function hdOldSlaUsed(ticket) {
+  return Math.round(hdSlaUnits(Date.parse(ticket.createdTimestamp), hdShiftNow(ticket).getTime(), hdSlaBusiness(ticket)));
+}
+// Target wording, shared with the matrix cards: "8 hours", "2 business days".
+function hdSlaWords(minutes, business) {
+  if (!minutes) return 'by agreement';
+  if (business) return minutes % 540 === 0 ? `${minutes / 540} business day${minutes === 540 ? '' : 's'}` : `${minutes / 60} business hours`;
+  return minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hours`;
+}
 // The SLA target a student reads on an older ticket is the same number the
 // countdown uses (hdSlaMinutes), so "8 hours" never sits next to "1h 58m left".
 // Display only: ticket.sla itself still goes to the saved record unchanged.
 function hdSlaTargetText(ticket) {
   if (!HD_SLA_BY_PRIORITY[ticket.priority]) return ticket.sla || 'Not set';
-  const minutes = hdSlaMinutes(ticket);
-  if (minutes < 60) return `${minutes} minutes`;
-  const hours = minutes / 60;
-  return `${hours} hour${hours === 1 ? '' : 's'}`;
+  return hdSlaWords(hdSlaMinutes(ticket), hdSlaBusiness(ticket));
 }
 function hdAgeMinutes(ticket) { return Math.max(0, Math.round((hdShiftNow(ticket) -new Date(ticket.createdTimestamp)) / 60000)); }
 function hdSlaState(ticket) {
   if (hdIsMatrix(ticket)) return hdMatrixSla(ticket);
   if (['Resolved','Closed'].includes(ticket.status)) return { label:'Met / stopped', cls:'ok' };
-  const ratio = hdAgeMinutes(ticket) / hdSlaMinutes(ticket);
+  const used = hdOldSlaUsed(ticket);
+  const ratio = used / hdSlaMinutes(ticket);
   if (ratio >= 1) return { label:'Breached', cls:'bad' };
   if (ratio >= .7) return { label:'At risk', cls:'warn' };
-  return { label:`${Math.max(1, hdSlaMinutes(ticket) - hdAgeMinutes(ticket))}m left`, cls:'ok' };
+  return { label:`${hdDurationText(Math.max(1, hdSlaMinutes(ticket) - used))} left`, cls:'ok' };
 }
 function hdBadge(value, kind) { return `<span class="hd-badge ${kind || String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-')}">${hdEsc(value)}</span>`; }
 // While a ticket is open, every screen but the ticket itself shows a "← <ticket>"
@@ -1077,7 +1089,7 @@ function hdTicketLabel(ticket) { return ticket.number || ticket.id; }
 function hdQueueUrgentFirst(tickets) {
   const left = ticket => {
     if (hdIsMatrix(ticket)) { const sla = hdSlaState(ticket); return sla.dueMs == null ? Infinity : sla.dueMs; }
-    return ['Resolved', 'Closed', 'Canceled'].includes(ticket.status) ? Infinity : hdSlaMinutes(ticket) - hdAgeMinutes(ticket);
+    return ['Resolved', 'Closed', 'Canceled'].includes(ticket.status) ? Infinity : hdSlaMinutes(ticket) - hdOldSlaUsed(ticket);
   };
   return tickets.slice().sort((a, b) => ((HD_PRIORITY_RANK[a.priority] || 9) - (HD_PRIORITY_RANK[b.priority] || 9)) || (left(a) - left(b) || 0));
 }
@@ -2523,7 +2535,7 @@ function hdSlaBadge(ticket) {
 }
 function hdMatrixTargetText(ticket) {
   const targets = HD_SN_SLA[ticket.priority]; if (!targets) return 'Not set (set Impact and Urgency)';
-  const text = minutes => (!minutes ? 'by agreement' : targets.business ? (minutes % 540 === 0 ? `${minutes / 540} business day${minutes === 540 ? '' : 's'}` : `${minutes / 60} business hours`) : minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hours`);
+  const text = minutes => hdSlaWords(minutes, targets.business);
   return `Respond ${text(targets.respond)} · resolve ${text(targets.resolve)}`;
 }
 function hdStatusText(ticket) {

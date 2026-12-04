@@ -110,6 +110,8 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
+  // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned by the sim part (2026-11-26), tickets only: SR-2107 and HD-2118
   // left the shared queue (ownSet), and Module 8's seven new templates move
   // HD-2152's created time in Module 1's practice set by one minute (a set's
@@ -121,8 +123,8 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '6f0b33b0c96c36a73b63f488e8130e1e866565ad3da066238ad841c02fcbdeaf', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '4441e516ec1d65d548f1aca0180fe57b31e618f6849e46948c0f3e0787ef133c', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  shared: { tickets: '58703b7d24bcaa6d76043cf2010dba6bb80f29d95af8a1269554457f2c2d716b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-01': { tickets: '75e0c03c168befcd74b7c0b876e966ef5b7f29ad3d76533e7a5ee0037a535455', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-10': { tickets: '85df12522a596a50b3efc51069a918300fac216ae7f534e79e4474147bc26d65', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-11': { tickets: 'f33e0703ac95c7f26e0abd5486bf1c4453dec8479b0610181bb5f05ed9e24dbe', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-02': { tickets: '7fa0a90730505ec8e7ea7e6a5f6d0d7b60d4884141a7cce57af33b1537fe4471', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },

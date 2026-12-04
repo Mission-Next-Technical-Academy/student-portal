@@ -137,12 +137,14 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
+  // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned 2026-11-27 by Module 10's sim part (shared, practice:its-01 and
   // coached:its-06-extension only): HD-2110 and HD-2111 left the shared shift
   // (ownSet), and five new templates move the other tickets' seeded created
   // times. Every screen hash and every other shift is unchanged.
-  shared: { remote: '9c4a2d10749c9fa56b651291d8af2b7591a1ae5a080237f2fdc0bae6affb6030', tickets: 'a271a86481b021272a024f95b03ebd9053f60bfcf147f3ccb60e0a1d27a1e92b', screens: '1b0fb5102ea36b8523ab67948ba3f303b7c174b95c9d91b42b9197b91b6321b4', commands: '16c1898412392dfab7a4e1a1ff2897a03d3d3a0cd391b79ed35a3b9510891a68' },
-  'practice:its-01': { remote: '3ba6e5a0f1f961bf995a0a5eee495899ba52bb594eb8b2069b6aa64a3b3ca370', tickets: 'ec733d0b227963d51f192812b4621f4c3144628083b1d417089a1971e86b02f1', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
+  shared: { remote: '9c4a2d10749c9fa56b651291d8af2b7591a1ae5a080237f2fdc0bae6affb6030', tickets: 'b401f2273c42c904eae042f5bb6c92c15740d2dfb8764b352b68c721e39e00b4', screens: '1b0fb5102ea36b8523ab67948ba3f303b7c174b95c9d91b42b9197b91b6321b4', commands: '16c1898412392dfab7a4e1a1ff2897a03d3d3a0cd391b79ed35a3b9510891a68' },
+  'practice:its-01': { remote: '3ba6e5a0f1f961bf995a0a5eee495899ba52bb594eb8b2069b6aa64a3b3ca370', tickets: 'afa59bae27c5c27f58813b15970ff606fe076418bb6bd374f7802d1f31e238f0', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
   'practice:its-10': { remote: 'a4028f640a13f313c75168d6349a119094423eb0273d09e8f1ca700de8f3adb7', tickets: '30ae0985b90409109dd0329199c3d870c5d4bc9fe159770645cd818b4348c047', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: 'a1fef66135b92e1246f17f2d8b9dc77e793b7db9e4d38a9e9607bc2a4071a286' },
   'practice:its-11': { remote: '706a76be1101655997f3d9b7ed0370edcdfbc8f2bd2bc54977713682c833ade0', tickets: 'f33e0703ac95c7f26e0abd5486bf1c4453dec8479b0610181bb5f05ed9e24dbe', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: 'e1a6a7b46bbe684a558d7e93654a05f626546c89baf86aba729327d3ce699f5c' },
   'practice:its-02': { remote: '3ba6e5a0f1f961bf995a0a5eee495899ba52bb594eb8b2069b6aa64a3b3ca370', tickets: '8989698a87e7e3c390a5eda7692aad55c087077e5346b79f1e764ce223a52b05', screens: '696c4f29f0dbfccca65ab82cfc39213c01eae208c044a2911e98a1378c518a75', commands: '5bce44d96746108fdcbf8a69f45fe981fc8f6ad1123d2091ee1544c3cf4d319e' },

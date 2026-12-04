@@ -136,21 +136,23 @@ function testSlaTargetAgreesWithCountdown() {
     assert.equal(s.run(`hdSlaTargetText(hdTicketById('${id}'))`), text, `${id} target text`);
     assert.equal(s.run(`hdSlaMinutes(hdTicketById('${id}'))`), minutes, `${id} countdown uses the same number`);
   };
-  check('SEC-2153', 'P2', '2 hours', 120);
-  check('HD-2152', 'P3', '8 hours', 480);
-  check('HD-2151', 'P4', '24 hours', 1440);
+  check('SEC-2153', 'P2', '8 hours', 480);
+  check('HD-2152', 'P3', '2 business days', 1080);
+  check('HD-2151', 'P4', '5 business days', 2700);
   // The saved record keeps the ticket's own text.
   assert.equal(s.run("hdTicketById('SEC-2153').sla"), '8 hours');
   // No priority yet: the old text, never an invented target.
   assert.equal(s.run("hdSlaTargetText({ priority:'', sla:'' })"), 'Not set');
-  assert.equal(s.run("hdSlaTargetText({ priority:'P1', sla:'' })"), '15 minutes');
+  assert.equal(s.run("hdSlaTargetText({ priority:'P1', sla:'' })"), '4 hours');
 }
 
 function testTicketScreenShowsShiftTimeAndSla() {
   const s = practice();
   s.run("hdSelectTicket('SEC-2153')");
   const html = s.view('helpdesk/ticket');
-  assert.match(html, /<span>SLA target<\/span><strong>2 hours<\/strong>/);
+  assert.match(html, /<span>SLA target<\/span><strong>8 hours<\/strong>/);
+  // The countdown counts down from the same 8 hours (created 4 minutes before the shift start).
+  assert.match(html, /hd-badge ok">7h \d+m left</, 'countdown starts from 8 hours');
   assert.match(html, /<span>Created<\/span><strong>(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/strong>/, 'shift time, not the browser locale');
 }
 

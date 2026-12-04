@@ -145,12 +145,15 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-04 (shared and practice:its-01): older tickets now
+  // show the Northstar SLA target and countdown. Only the rendered SLA text moved;
+  // every screen and command hash is unchanged.
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared, practice:its-01
   // and coached:its-06-extension): HD-2110 and HD-2111 left the shared shift
   // (ownSet), and five new templates move the seeded created times. Every
   // screen and command hash is unchanged.
-  shared: { tickets: 'a271a86481b021272a024f95b03ebd9053f60bfcf147f3ccb60e0a1d27a1e92b', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
-  'practice:its-01': { tickets: 'ec733d0b227963d51f192812b4621f4c3144628083b1d417089a1971e86b02f1', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  shared: { tickets: 'b401f2273c42c904eae042f5bb6c92c15740d2dfb8764b352b68c721e39e00b4', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  'practice:its-01': { tickets: 'afa59bae27c5c27f58813b15970ff606fe076418bb6bd374f7802d1f31e238f0', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-10': { tickets: '30ae0985b90409109dd0329199c3d870c5d4bc9fe159770645cd818b4348c047', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-11': { tickets: 'f33e0703ac95c7f26e0abd5486bf1c4453dec8479b0610181bb5f05ed9e24dbe', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-02': { tickets: '8989698a87e7e3c390a5eda7692aad55c087077e5346b79f1e764ce223a52b05', screens: '119644067e939c8719109cb81dbabd863253ff97978a48bdca56446ef280e475', commands: '61fa527e27e79571da3909aaebbd57fbad5a273980c44ee59537cb28b561b7b9' },
