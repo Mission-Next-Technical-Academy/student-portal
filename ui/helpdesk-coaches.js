@@ -2671,7 +2671,7 @@
     if (!line) {
       line = document.createElement('span');
       line.setAttribute('data-hd-missing', '');
-      line.style.cssText = 'display:block;font-weight:600;margin-top:4px';
+      line.style.cssText = 'white-space:normal;max-width:44ch;font-weight:600';
       bar.appendChild(line);
     }
     if (line.textContent !== (text || '')) line.textContent = text || '';
@@ -2738,7 +2738,7 @@
             known += 1;
             if (miss.length) lines.push(`${hd10Label(hd10Ticket(id))} needs ${miss.join(', ')}`);
           });
-          hd10Hint(lines.length ? `Still missing: ${lines.join('; ')}.` : '');
+          hd10Hint(lines.length ? `Still missing: ${lines[0]}${lines.length > 1 ? ` (and ${lines.length - 1} more ticket${lines.length > 2 ? 's' : ''})` : ''}.` : '');
           return known === Object.values(HD10_ID).length && lines.length === 0;
         },
       },

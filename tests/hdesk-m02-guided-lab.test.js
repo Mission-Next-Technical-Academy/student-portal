@@ -519,11 +519,11 @@ function testStepTwoSaysWhatIsMissing() {
   assert.match(step.instruction, /Assign to me/);
   assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
   assert.equal(stepCheck(tab, 1), false);
-  assert.match(hint(), /^Still missing: INC0010158 needs Category, Configuration item, Impact and Urgency;/);
+  assert.equal(hint(), 'Still missing: INC0010158 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');
   tab.triage('HD-2158', 'Network', 'Wi-Fi', 'NS-LT-0188', '1', '1');
   stepCheck(tab, 1);
   assert.doesNotMatch(hint(), /INC0010158/);
-  assert.match(hint(), /INC0010161 needs Category/);
+  assert.match(hint(), /^Still missing: INC0010159 needs Category, Configuration item, Impact and Urgency \(and 4 more tickets\)\.$/);
   [['HD-2159', 'Floor 3 Wi-Fi'], ['HD-2160', 'NS-LT-0154'], ['HD-2162', 'NS-LT-0094'], ['SEC-2163', 'NS-LT-0042']].forEach(([id, ci]) => tab.triage(id, 'Network', 'Wi-Fi', ci, '3', '3'));
   assert.equal(stepCheck(tab, 1), false, 'the request is the one still missing');
   assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency\.$/);
