@@ -109,6 +109,7 @@ const sandbox = { document: fakeDoc, MutationObserver: class { constructor(fn) {
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(PORTAL, 'modal-a11y.js'), 'utf8') + '\n;this.MntModal = MntModal;', sandbox);
 const { MntModal } = sandbox;
+assert.match(fs.readFileSync(path.join(PORTAL, 'modal-a11y.js'), 'utf8'), /FOCUSABLE = '[^']*summary'/, 'a <summary> (a collapsed fold in a dialog) is reachable by Tab');
 const key = (k, extra = {}) => { let prevented = false; handlers.keydown({ key: k, target: fakeDoc.activeElement, defaultPrevented: false, preventDefault() { prevented = true; }, ...extra }); return prevented; };
 
 const tourCard = fakeEl('tour'); const paneCard = fakeEl('pane');
@@ -138,7 +139,9 @@ assert.equal(marked, true, 'MntModal marks the Escape it handled');
 // A base layer (the tour) stays under a pane opened earlier.
 const under = fakeEl('under'); const over = fakeEl('over'); const logB = [];
 const paneFirst = MntModal.open(over, { onEscape: () => logB.push('pane'), restoreFocus: null });
+const paneFocus = fakeDoc.activeElement;
 const tourBase = MntModal.open(under, { modal: false, base: true, onEscape: () => logB.push('tour'), restoreFocus: null });
+assert.equal(fakeDoc.activeElement, paneFocus, 'a base layer opened under a pane does not take focus');
 key('Escape');
 assert.deepEqual(logB, ['pane'], 'a base layer is not above an open pane');
 paneFirst.close(); tourBase.close();

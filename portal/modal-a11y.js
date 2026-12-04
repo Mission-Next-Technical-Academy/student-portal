@@ -18,7 +18,7 @@
  *
  * Loads before orientation.js and app.js; both call it when they open a layer. */
 const MntModal = (() => {
-  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), summary';
   const stack = [];
   let observer = null;
   let wired = false;
@@ -104,8 +104,11 @@ const MntModal = (() => {
       observer.observe(document.body, { childList: true, subtree: true });
     }
     if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
-    const target = options.initialFocus || focusables(dialog)[0] || dialog;
-    if (typeof target.focus === 'function') target.focus({ preventScroll: true });
+    // Focus moves in only when this layer is on top: a base layer opened under a pane leaves focus in the pane.
+    if (stack[stack.length - 1] === layer) {
+      const target = options.initialFocus || focusables(dialog)[0] || dialog;
+      if (typeof target.focus === 'function') target.focus({ preventScroll: true });
+    }
     return layer;
   }
 
