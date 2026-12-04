@@ -2732,7 +2732,9 @@
         check: () => {
           const lines = [];
           let known = 0;
-          Object.values(HD10_ID).forEach((id) => {
+          // Oldest Created first, the order the step tells the student to work in.
+          const made = (id) => { const t = hd10Ticket(id); return t ? Date.parse(t.createdTimestamp || t.createdAt || '') || 0 : 0; };
+          Object.values(HD10_ID).sort((x, y) => made(x) - made(y)).forEach((id) => {
             const miss = hd10TriageMissing(id);
             if (miss === null) return;
             known += 1;
