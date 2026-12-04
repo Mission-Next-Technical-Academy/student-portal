@@ -2703,7 +2703,7 @@
     try { if (stale(sessionStorage.getItem('mnt.coach.state'))) sessionStorage.removeItem('mnt.coach.state'); } catch { /* storage blocked */ }
   }());
   MODULE_COACHES.push({
-    id: 'hd-m10', module: 2, name: 'Guided Lab: queue shift', role: 'Tier 1 Help Desk Technician',
+    id: 'hd-m10', module: 2, name: 'Guided Lab: Queue Shift', role: 'Tier 1 Help Desk Technician',
     summary: 'Work a six-ticket morning queue: add the columns, set impact and urgency on every ticket, convert a request, link two tickets about one outage, put the queue in order, send a security ticket to the SOC, pause a ticket while you wait on the caller, attach a knowledge article, write for two audiences, and resolve a ticket with a knowledge draft.',
     completionToken: 'hd-m10', home: '#/helpdesk/tickets',
     resetState: () => { if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-10-guided'); },

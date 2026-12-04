@@ -846,7 +846,7 @@ const HD_PRACTICE_SETS = {
 // the coach (not from a course page link). The work order groups are a
 // practice answer for the guided lab, not a Prove It key.
 const HD_COACHED_SETS = {
-  'its-10-guided': { title:'Lab 2.1 · Guided Lab: queue shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
+  'its-10-guided': { title:'Lab 2.1 · Guided Lab: Queue Shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
     workOrder:{ tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], groups:[['HD-2158'], ['HD-2159', 'HD-2160', 'SEC-2163'], ['HD-2162'], ['SR-2161']] } },
   // Module 3 Lab 3.1: one live call on a fixed clock (Wednesday 10:10).
   'its-11-guided': { title:'Lab 3.1 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },
@@ -4574,7 +4574,7 @@ const HD_PROVE_SHIFTS = {
    * the attempt started; it is created at the shift clock. Only what the
    * student sees lives here: no expected values. */
   'its-10': {
-    title: 'Prove It: queue shift',
+    title: 'Prove It: Queue Shift',
     labKey: 'lab-its-10-prove-it',
     rubricVersion: 'hdesk-its-10-prove-v1',
     queue: true,
