@@ -195,7 +195,7 @@ const ITS05_LESSONS = [
             ],
           } },
           { p: 'What goes wrong, and what it looks like from the desk:' },
-          { ul: [
+          { ol: [
             'One device with a `169.254.x.x` address has no lease at all.',
             'A whole area with no addresses means the scope is full or the service is down.',
             'A device that keeps changing address has no reservation.',
@@ -274,7 +274,7 @@ const ITS05_LESSONS = [
           { p: 'A **Group Policy Object** (GPO) is a set of central settings — a drive mapping, a password rule, a security baseline — applied to everything in the OU it is linked to. Northstar has two you will meet:' },
           { ul: [
             'Northstar’s `Operations Drive Mapping` GPO is what puts the O: drive on an Operations user’s desktop.',
-            'Its `Workstation Security Baseline` is what sets the firewall, Defender and the lock screen on every workstation.',
+            'Northstar’s `Workstation Security Baseline` GPO is what sets the firewall, Defender and the lock screen on every workstation.',
           ] },
           { p: 'An OU does **not** grant access to anything. Security groups do that (Reading 2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
           { p: 'A **computer object** is created in the directory when a PC joins the domain. Where it lands decides which policies reach it.' },

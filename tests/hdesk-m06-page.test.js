@@ -169,6 +169,9 @@ function testPageContent() {
     'If Defender names malware instead, stop and escalate.',
     'and why you never use an admin account to install something that isn’t approved “to be nice.”',
   ].forEach((text) => assert.ok(html.includes(esc(text)), `the page shows: ${text}`));
+  // The four removal steps keep their order.
+  const stepAt = ['Remove the extension from the browser', 'Undo any “Allowed” choice', 'Run a quick scan.', 'Tell the user how it got there'].map((text) => html.indexOf(esc(text)));
+  assert.ok(stepAt.every((at, i) => at > (i ? stepAt[i - 1] : -1)), 'the PUA removal steps are in order');
   // Commands render as code, not as backticks; the OneDrive characters show
   // with one backslash.
   assert.match(html, /<code class="its07-code">winget install --id &lt;ID&gt; -e<\/code>/);

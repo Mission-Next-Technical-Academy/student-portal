@@ -229,7 +229,7 @@ const ITS06_LESSONS = [
           { p: 'Companies manage phones in two ways (Table 5).' },
           { ul: [
             'A **company phone** is enrolled in **mobile device management (MDM)**, which at Northstar is **Intune**.',
-            'It enforces a PIN, encryption and a minimum OS version, installs the corporate apps and Wi-Fi settings, and can wipe the phone.',
+            'MDM enforces a PIN, encryption and a minimum OS version on a company phone, installs the corporate apps and Wi-Fi settings, and can wipe the phone.',
             'A **personal phone** (bring your own device, **BYOD**) isn’t enrolled.',
             '**App protection** (MAM) manages only the work apps, such as a PIN on Outlook and no copying work data into personal apps, and can wipe only their data.',
           ] },
