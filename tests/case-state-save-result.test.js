@@ -231,7 +231,7 @@ async function testStartAgainDuringAFailedSave() {
   const qs = questions('learn');
   qs.forEach((question, i) => run('its01Answer')('learn', i, i < 3 ? question.answer : (question.answer + 1) % question.choices.length));
   html = page().view(u, HD);
-  assert.match(text(footer(html, 'learn')), /Retake: you need 70%/);
+  assert.match(text(footer(html, 'learn')), /\d of 8 first answers right; you need 6\./);
   assert.doesNotMatch(footer(html, 'learn'), /didn’t save/);
 }
 

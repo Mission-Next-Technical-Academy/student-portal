@@ -589,8 +589,8 @@ function testChecksCompleteAtSeventyPercent() {
   assert.notEqual(state.aplusCheckCompleted, true, '6 of 10 is not a pass');
   assert.notEqual(state.learnCheckCompleted, true, '4 of 6 is not a pass');
   html = page().view(user, HD);
-  assert.match(checkBlock(html, 'aplus'), /Retake: you need 7 of 10/);
-  assert.match(checkBlock(html, 'learn'), /Retake: you need 5 of 6/);
+  assert.match(checkBlock(html, 'aplus'), /\d of 10 first answers right; you need 7\./);
+  assert.match(checkBlock(html, 'learn'), /\d of 6 first answers right; you need 5\./);
   assert.equal(railRow(html, 'its04-check-aplus').ticked, false);
 }
 
