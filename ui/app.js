@@ -154,7 +154,7 @@ function renderAzurePane(wl) {
     const route = CLOUD_APP_ROUTE[item.label];
     const cls = (item.label === target) ? ' class="current-app"' : '';
     // An app with a page is a link for the keyboard too (Tab, then Enter or Space).
-    const onclick = route ? ` onclick="navigate('${route}')" role="link" tabindex="0" onkeydown="navItemKey(event, '${route}')" data-route="${escHtml(route)}"` : '';
+    const onclick = route ? ` onclick="navigate('${route}')" role="link" tabindex="0" aria-label="${escHtml(item.label)}" onkeydown="navItemKey(event, '${route}')" data-route="${escHtml(route)}"` : '';
     // data-tip feeds the hover tooltip that stands in for the label once the pane
     // is collapsed to an icon rail.
     return `<li${cls}${onclick} data-tip="${escHtml(item.label)}">
@@ -245,7 +245,7 @@ function renderSidenav(wl, activeHash) {
     // Hidden when either its own section or its enclosing subsection is collapsed.
     if ((currentSection && !sectionExpanded) || (currentSub && !subExpanded)) classes.push('section-hidden');
     return `<li class="${classes.join(' ')}" onclick="navigate('${item.route}')"
-                role="link" tabindex="0" onkeydown="navItemKey(event, '${item.route}')"${item.route === activeHash ? ' aria-current="page"' : ''}
+                role="link" tabindex="0" aria-label="${escHtml(item.label)}" onkeydown="navItemKey(event, '${item.route}')"${item.route === activeHash ? ' aria-current="page"' : ''}
                 data-route="${escHtml(item.route)}" data-tip="${escHtml(item.label)}">
               <span class="navicon">${item.icon || ''}</span><span class="navlabel">${item.label}</span>
             </li>`;
@@ -378,6 +378,7 @@ function mountView(route) {
   }
   // Help Desk: the "back to ticket" chip (ui/helpdesk.js). Harmless elsewhere.
   if (typeof hdAfterMount === 'function') hdAfterMount(main);
+  toastRegion();
 }
 
 // ---------- panel helpers ----------
@@ -1722,7 +1723,9 @@ function renderSwitcher() {
 
 // ---------- toast ----------
 let toastTimer;
-function toast(msg) {
+// The message box. mountView makes it (empty and hidden) when the first page
+// draws, so a screen reader has the status region before the first message.
+function toastRegion() {
   let t = document.getElementById('toast');
   if (!t) {
     t = document.createElement('div');
@@ -1734,10 +1737,14 @@ function toast(msg) {
       position:'fixed', bottom:'20px', left:'50%', transform:'translateX(-50%)',
       background:'#323130', color:'#fff', padding:'10px 16px', fontSize:'13px',
       borderRadius:'2px', zIndex:200, boxShadow:'var(--shadow-2)',
-      transition:'opacity 0.4s',
+      transition:'opacity 0.4s', opacity:'0', pointerEvents:'none',
     });
     document.body.appendChild(t);
   }
+  return t;
+}
+function toast(msg) {
+  const t = toastRegion();
   t.textContent = msg;
   t.style.opacity = '1';
   clearTimeout(toastTimer);

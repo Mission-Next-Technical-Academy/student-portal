@@ -875,8 +875,10 @@ function hdSelectTicket(id) {
   // Module 8: and the open Lockout details, Tier 2 view and account dialog.
   if (hdState.openedTicketId !== id) ['adUserOpened', 'adGroup', 'gpResultsFor', 'dhcpScope', 'lockoutOpen', 'lockoutTier2', 'acctDialog', 'cloudView'].forEach(key => { delete hdState[key]; });
   if (hdState.openedTicketId !== id && hdAcctOtp) hdAcctOtp.shown = true;
+  // A state or hold choice not yet applied stays when the student comes back to
+  // the ticket that is already open (for example from a screen's own back button).
+  if (hdState.openedTicketId !== id) hdPendingState = {};
   hdState.openedTicketId = id;
-  hdPendingState = {};
   // A message can wait for a ticket to be opened (arrivals: when.opened).
   if (hdHasArrivals()) { const ticket = hdTicketById(id); if (ticket) ticket.opened = true; hdCheckArrivals(); }
   hdSave();

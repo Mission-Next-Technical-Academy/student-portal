@@ -92,6 +92,12 @@ function testChip() {
   s.run("hdPendingState = { status:'Resolved' }; hdTicketChipGo('HD-2152')");
   assert.equal(s.run('hdPendingState.status'), 'Resolved');
   assert.equal(s.run('hdState.selectedTicketId'), 'HD-2152');
+  // A screen's own back button (hdSelectTicket) keeps it too, but another ticket starts clean.
+  s.run("hdSelectTicket('HD-2152')");
+  assert.equal(s.run('hdPendingState.status'), 'Resolved', 'same ticket keeps the choice');
+  s.run("hdSelectTicket('HD-2151')");
+  assert.equal(s.run('Object.keys(hdPendingState).length'), 0, 'another ticket clears it');
+  s.run("hdSelectTicket('HD-2152')");
   assert.match(page.added[0][2], /← HD-2152<\/button>/);
   assert.equal(page.added[0][1], 'afterbegin', 'the chip comes first in the actions');
 
@@ -179,7 +185,12 @@ function testFieldsHaveLabels() {
 function testLeftNavIsKeyboardReachable() {
   const app = fs.readFileSync(path.join(UI, 'app.js'), 'utf8');
   // Both nav builders give each item a role, a tab stop and Enter / Space.
-  assert.equal((app.match(/role="link" tabindex="0" onkeydown="navItemKey\(event/g) || []).length, 2, 'cloud pane items and nav items');
+  assert.equal((app.match(/role="link" tabindex="0" aria-label="[^"]*" onkeydown="navItemKey\(event/g) || []).length, 2, 'cloud pane items and nav items');
+  // The name stays when the rail is collapsed and the visible label is hidden.
+  assert.equal((app.match(/role="link" tabindex="0" aria-label="\$\{escHtml\(item\.label\)\}"/g) || []).length, 2, 'both builders name the item');
+  // The message box exists, empty, before the first message.
+  assert.match(app, /function toastRegion\(\)/);
+  assert.match(app, /hdAfterMount\(main\);\s*toastRegion\(\);/);
   assert.match(app, /function navItemKey\(event, route\)[\s\S]*event\.key !== 'Enter' && event\.key !== ' '/);
   // The nav is redrawn on every page change, so focus is given back to the same item.
   assert.match(app, /restoreNavFocus\(pane, focusedRoute\)/);
