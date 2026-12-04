@@ -651,7 +651,7 @@ function testNotesUseTheShiftClock() {
   // The shared shift and a Module 1 ticket: the computer's time, as before.
   const shared = sim();
   for (const id of ['HD-2150', 'HD-2101']) {
-    shared.note(id, 'Reported: a. Tried: b. Result: c.');
+    shared.note(id, 'Reported: user report. Tried: checked things. Result: all fine now.');
     assert.doesNotMatch(lastNote(shared, id).time, DAY_STAMP);
     assert.match(lastNote(shared, id).time, /\d{1,2}:\d{2}/);
   }

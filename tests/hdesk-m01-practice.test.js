@@ -102,6 +102,7 @@ function sim(url, { local = store(), session = store(), clock = { now: Date.UTC(
     },
     filterEvents: (id, text = '') => { input('hd-ev-id', id); input('hd-ev-text', text); run('hdSetEventFilter({ preventDefault() {} })'); return tab.view('helpdesk/event-viewer'); },
     note: (text) => { input('hd-note-input', text); run("hdAddNote('HD-2101')"); },
+    post: (text) => { input('hd-note-input', text); run("hdPostNote('HD-2101')"); },
     // As the page's timer does: a due run, then a save.
     wait: (ms) => { clock.now += ms; return run('(() => { const ran = hdM01Tick(); if (ran) hdSave(); return ran; })()'); },
     reload: () => sim(location.origin + location.pathname + location.search + location.hash, { local, session, clock, opener }),
@@ -378,7 +379,13 @@ function testResolveNeedsEveryOutcome() {
   pathA(tab);
   tab.run("hdSelectTicket('HD-2101')");
   // A note without the three parts: feedback.
-  tab.note('Fixed it.');
+  // The button asks first: nothing is posted yet, and the question names the parts.
+  tab.post('Fixed it.');
+  assert.equal(tab.run("hdNotePrompt && hdNotePrompt.missing.join(', ')"), 'Reported, Tried, Result');
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 0);
+  assert.match(tab.run("hdNotePromptHtml(hdTicketById('HD-2101'))"), /Add Reported, Tried and Result, or post anyway\?/);
+  // "Post anyway" posts it and gives the same feedback as before.
+  tab.run("hdAddNote('HD-2101')");
   assert.match(tab.toasts.at(-1), /Still missing: Reported, Tried, Result/);
   // Resolve refuses and says what is missing.
   tab.run("hdResolveTicket('HD-2101')");

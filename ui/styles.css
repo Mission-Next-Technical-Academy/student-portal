@@ -5514,6 +5514,12 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-note-list > div { background: var(--bg); border-left: 3px solid var(--workload); padding: 9px 11px; }
 .hd-note-list strong { font-size: 11px; }
 .hd-note-list p { font-size: 13px; margin: 4px 0 0; }
+/* Posted work notes keep their line breaks (the list that sits above the note box). */
+.hd-note-list:has(+ textarea.hd-note-input) p, .hd-note-list:has(+ .hd-note-needs) p { white-space: pre-line; }
+/* A wrong choice or tried action: red, with its feedback directly under it. */
+.hd-option-wrong, .hd-option-wrong:disabled { border-color: var(--bad); color: #5c0a0e; background: #fde7e9; opacity: 1; }
+.hd-wrong-mark { color: var(--bad); font-weight: 700; }
+.hd-tried-note { font-weight: 400; }
 textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5; margin-bottom: 10px; min-height: 80px; resize: vertical; }
 .hd-control-stack { display: grid; gap: 12px; }
 .hd-control-stack label { color: var(--fg-muted); display: grid; font-size: 11px; gap: 5px; text-transform: uppercase; }

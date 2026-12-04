@@ -258,7 +258,7 @@
         route: '#/helpdesk/ticket',
         target: '.hd-field-grid',
         title: 'Read the ticket',
-        instruction: 'Read what Sam reported and jot down Sam’s own words (on paper or in a text file; it isn’t graded). Then read the pre-set <strong>Priority: P3</strong> and its reason.',
+        instruction: 'Read what Sam reported, in Sam’s own words. Then read the pre-set <strong>Priority: P3</strong> and its reason.',
         body: 'Why: identify the problem before you form a theory. Success looks like: you can say “Locked out after wrong password tries; on the phones at 9.” Priority is pre-set in Module 1; you’ll set it yourself from impact and urgency in Module 2.',
         continueLabel: 'I’ve read it',
       },
@@ -287,6 +287,7 @@
         instruction: 'In the Knowledge Base search box on the ticket, type <strong>locked out</strong>. Open <strong>KB-0024</strong> and read every step.',
         body: 'Why: your theory and your fix come from approved knowledge first. Success looks like: KB-0024 is open, and you’ve read how Tier 1 unlocks an account and when a ticket goes to someone else.',
         waitLabel: 'Next Step: KB-0024 opened',
+        ack: true,
         check: () => { const p = hd1Progress(); return Boolean(p) && p.kbOpened.includes('KB-0024'); },
       },
       {
@@ -559,6 +560,7 @@
         instruction: 'Search the knowledge base for <code>virtual desktop black screen</code> and open <strong>KB-0072</strong>.',
         body: 'Why: the KB says what Tier 1 may do and what it may not. Success looks like: KB-0072 is open; it names Log off session and says the pool and host restarts are Tier 2.',
         waitLabel: 'Next Step: KB-0072 open',
+        ack: true,
         check: () => hd2Rule(HD2_SERVER_TICKET, { kb: 'KB-0072' }),
       },
       {
@@ -837,6 +839,7 @@
         instruction: 'In Event Viewer open <strong>Applications and Services Logs › Microsoft › Windows › Diagnostics-Performance › Operational</strong>. Read <strong>Event ID 100</strong>. Then, in the knowledge search on Noah’s ticket, search <strong>slow</strong> and open <strong>KB-0084</strong>.',
         body: 'Why: Event ID 100 measures “slow to start” in seconds. Later you can use it to prove the fix worked. Success looks like: the boot took 94 seconds, and KB-0084 is open.',
         waitLabel: 'Next Step: Boot time read and KB-0084 opened',
+        ack: true,
         check: () => hd3Seen('event-log:diagnostics-performance') && hd2Rule(HD3_ID, { kb: 'KB-0084' }),
       },
       {
@@ -920,6 +923,7 @@
         instruction: 'In the knowledge search on Noah’s ticket, search <strong>recovery key</strong> and open <strong>KB-0083</strong>. Then open <strong>Active Directory › Computers</strong>, find <strong>NS-WS-0277</strong> by its name and open its <strong>BitLocker Recovery</strong> tab. Read the Key ID and the date. This is a look-up only. Don’t click <strong>Read key</strong>, and put nothing about the key in the ticket.',
         body: 'Why: this is where a recovery key lives. Find it now, calmly, so you are not finding it for the first time with a locked-out user on the phone. Success looks like: you can say the Key ID (8D41B6E0) and its date. Nothing is read out.',
         waitLabel: 'Next Step: KB-0083 and the BitLocker tab opened',
+        ack: true,
         check: () => hd3Seen('ad-bitlocker') && hd2Rule(HD3_ID, { kb: 'KB-0083' }),
       },
       {
