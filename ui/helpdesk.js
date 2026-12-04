@@ -877,12 +877,61 @@ function hdSetTicketPriority(id, priority) {
   if (hdIsMatrix(ticket)) { toast('Priority is calculated from Impact and Urgency.'); return; }
   ticket.priority = priority; hdHistory(ticket, `Priority set to ${priority} after impact and urgency review.`); hdRerender();
 }
+// A note with a part missing (Reported, Tried, Result) asks before it posts:
+// add the part, or post anyway. Coached labs and practice only; Prove It
+// gives no feedback before Submit.
+let hdNotePrompt = null;
+function hdNotePartsFor(ticket) {
+  if (hdConsole(ticket).notes) return hdConsoleNoteParts(ticket);
+  return ticket.id === HD_M01 && hdM01() ? HD_NOTE_DEFAULT_PARTS : null;
+}
+function hdNotePromptHtml(ticket) {
+  if (!hdNotePrompt || hdNotePrompt.id !== ticket.id) return '';
+  return `<div class="callout warn" role="status" data-hd-note-prompt><p style="margin:0 0 8px">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}, or post anyway?</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdNotePromptAdd()">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}</button><button type="button" class="btn btn-secondary" onclick="hdPostNoteAnyway('${ticket.id}')">Post anyway</button></div></div>`;
+}
+function hdNotePromptAdd() {
+  const kept = hdNotePrompt && hdNotePrompt.text;
+  hdNotePrompt = null;
+  hdRerender();
+  const input = document.getElementById('hd-note-input');
+  if (input && kept && input.value !== kept) input.value = kept;
+  if (input) input.focus();
+}
+// The "Add work note" button (its inline onclick calls hdAddNote, so the
+// ticket page's markup stays the same). A note with a part missing asks
+// first; "Post anyway" and a complete note post. Only a real click asks:
+// code that calls hdAddNote directly posts as before.
+let hdNoteSkipAsk = false;
+function hdNoteAsks(id) {
+  const ticket = hdTicketById(id); const input = document.getElementById('hd-note-input');
+  const text = input && input.value.trim();
+  const noteParts = ticket && text && !HD_PROVE ? hdNotePartsFor(ticket) : null;
+  const missingNow = noteParts && !hdPasswordInText(text) ? hdNoteMissingParts(text, noteParts) : [];
+  if (!missingNow.length) return false;
+  // The saved draft stops at HD_DRAFT_MAX characters. Keep the full text and put
+  // it back in the box after the redraw, so no choice below shortens the note.
+  hdNotePrompt = { id, missing:missingNow, text }; hdRerender();
+  const redrawn = typeof document !== 'undefined' ? document.getElementById('hd-note-input') : null;
+  if (redrawn && redrawn.value !== text) redrawn.value = text;
+  // The redraw drops keyboard focus; put it on the prompt's first button.
+  const first = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-hd-note-prompt] button') : null;
+  if (first && first.focus) first.focus();
+  return true;
+}
+function hdPostNote(id) { return hdNoteAsks(id) ? false : hdAddNote(id); }
+function hdPostNoteAnyway(id) {
+  hdNoteSkipAsk = true;
+  try { return hdAddNote(id); } finally { hdNoteSkipAsk = false; }
+}
 function hdAddNote(id) {
   if (hdProveLocked()) return;
+  const clicked = typeof event !== 'undefined' && event && event.type === 'click';
+  if (clicked && !hdNoteSkipAsk && hdNoteAsks(id)) return false;
   const ticket = hdTicketById(id); const input = document.getElementById('hd-note-input');
   const text = input && input.value.trim(); if (!ticket || !text) { toast('Enter a useful troubleshooting note first.'); return false; }
   // A password is never saved in a note, on any ticket.
   if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'work note')); return false; }
+  hdNotePrompt = null;
   ticket.notes.push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text });
   hdClearDraft(ticket, 'note');
   hdProveEdited();
@@ -1085,7 +1134,7 @@ VIEWS['helpdesk/ticket'] = () => {
         ${factCards}
         ${evidenceCard}
         ${pathAndDiagnosis}
-        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add work note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
+        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}${hdNotePromptHtml(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add work note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
       </div>
       <aside class="hd-ticket-side">
         <div class="card"><div class="card-header"><strong>Ticket controls</strong></div><div class="card-body hd-control-stack">${controls}</div></div>
@@ -1377,7 +1426,11 @@ function hdKeepDraft(id, kind, value) {
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
   if (!Object.keys(ticket.drafts).length) delete ticket.drafts;
-  if (kind === 'note') hdUpdateNoteNeeds(ticket, text);
+  if (kind === 'note') {
+    // Typing answers the "post anyway?" question: take it off the page.
+    if (hdNotePrompt) { hdNotePrompt = null; const stale = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-hd-note-prompt]') : null; if (stale && stale.remove) stale.remove(); }
+    hdUpdateNoteNeeds(ticket, text);
+  }
   hdSave();
 }
 function hdClearDraft(ticket, kind) {
@@ -2101,11 +2154,20 @@ function hdConsoleVerifyCard(ticket) {
   const options = config.options || [];
   const shown = options.find(option => option.id === verification.choice);
   const tone = shown ? (shown.pass || shown.concludes ? 'success' : shown.critical ? 'bad' : 'warn') : '';
-  const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}">${hdEsc(shown.feedback || '')}</div>` : '';
+  const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}">${hdEsc(hdCoachedFeedback(shown.feedback, shown.critical))}</div>` : '';
   const done = verification.passed || verification.unverified;
-  const choices = done ? '' : `<div class="hd-identity-options" style="display:grid;gap:8px">${options.map(option => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdVerify('${ticket.id}','${hdEsc(option.id)}')">${hdEsc(option.text)}</button>`).join('')}</div>`;
+  // A wrong choice shows its feedback directly under that option, in red.
+  const choices = done ? '' : `<div class="hd-identity-options" style="display:grid;gap:8px">${options.map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' && !HD_PROVE && !HD_PRACTICE_SET ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} onclick="hdVerify('${ticket.id}','${hdEsc(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
   const badge = verification.passed ? hdBadge('Verified', 'ok') : verification.unverified ? hdBadge('Caller unverified', 'bad') : hdBadge('Not verified', 'warn');
-  return `<div class="card hd-verify"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Verify caller</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${feedback}</div></div>`;
+  return `<div class="card hd-verify"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Verify caller</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${done ? feedback : ''}</div></div>`;
+}
+// Coached labs say "Not safe:" for a critical choice. Prove It and practice
+// keep the stored "Critical error" wording, and the critical flag is never
+// changed: only the word on screen is.
+function hdCoachedFeedback(text, critical) {
+  const raw = String(text || '');
+  if (!critical || HD_PROVE || HD_PRACTICE_SET) return raw;
+  return `Not safe: ${raw.replace(/^Critical error\.?\s*/i, '')}`;
 }
 // Module 6: the choice card (hdChoose). The verification card's look, with
 // its own heading; hidden until its after action.
@@ -2114,10 +2176,10 @@ function hdConsoleChoiceCard(ticket) {
   const config = hdConsole(ticket).choice; const choice = hdChoiceState(ticket);
   const shown = config.options.find(option => option && option.id === choice.last);
   const tone = shown ? (shown.right ? 'success' : shown.critical ? 'bad' : 'warn') : '';
-  const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}" data-hd-choice-feedback="${hdEsc(shown.id)}">${hdEsc(shown.feedback || '')}</div>` : '';
-  const choices = choice.done ? '' : `<div class="hd-choice-options" style="display:grid;gap:8px">${config.options.filter(option => option && option.id).map(option => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} data-hd-choice="${hdEsc(option.id)}" onclick="hdChoose('${ticket.id}','${hdJsArg(option.id)}')">${hdEsc(option.text)}</button>`).join('')}</div>`;
+  const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}" data-hd-choice-feedback="${hdEsc(shown.id)}">${hdEsc(hdCoachedFeedback(shown.feedback, shown.critical))}</div>` : '';
+  const choices = choice.done ? '' : `<div class="hd-choice-options" style="display:grid;gap:8px">${config.options.filter(option => option && option.id).map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' && !HD_PROVE && !HD_PRACTICE_SET ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} data-hd-choice="${hdEsc(option.id)}" onclick="hdChoose('${ticket.id}','${hdJsArg(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
   const badge = choice.done ? hdBadge('Done', 'ok') : hdBadge('Your call', 'warn');
-  return `<div class="card hd-choice" data-hd-choice-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(config.heading || 'Choose your response')}</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${feedback}</div></div>`;
+  return `<div class="card hd-choice" data-hd-choice-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(config.heading || 'Choose your response')}</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${choice.done ? feedback : ''}</div></div>`;
 }
 function hdConsoleActionsCard(ticket) {
   const actions = hdConsole(ticket).actions; if (!Array.isArray(actions) || !actions.length) return '';
@@ -2129,12 +2191,17 @@ function hdConsoleActionsCard(ticket) {
   const last = state.lastAction.startsWith('early:') ? actions.find(item => `early:${item.id}` === state.lastAction) : before ? actions.find(item => `before:${item.id}` === state.lastAction) : actions.find(item => item.id === state.lastAction);
   const early = state.lastAction.startsWith('early:');
   const earlyBad = early && last && last.earlyCritical !== false;
-  const feedback = !last ? '' : before ? `<div class="callout warn" role="status">${hdEsc(last.beforeText || 'Not yet.')}</div>` : `<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).') : last.feedback || '')}</div>`;
+  const feedback = !last ? '' : before ? `<div class="callout warn" role="status">${hdEsc(last.beforeText || 'Not yet.')}</div>` : `<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? hdCoachedFeedback(last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).'), earlyBad) : hdCoachedFeedback(last.feedback, last.critical))}</div>`;
   // A BitLocker key is read out from the computer's BitLocker Recovery tab in
   // Active Directory (bitlockerKey), never from this card.
   const shown = actions.filter(action => !(action && action.bitlockerKey));
   if (!shown.length && !feedback) return '';
-  return `<div class="card hd-actions"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Take an action</strong><span class="muted">What do you do for the caller?</span></div><div class="card-body"><div style="display:grid;gap:8px">${shown.map(action => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} ${taken(action.id) ? 'disabled' : ''} onclick="hdConsoleAction('${ticket.id}','${hdEsc(action.id)}')">${taken(action.id) ? '✓ ' : ''}${hdEsc(action.text)}</button>`).join('')}</div>${feedback}</div></div>`;
+  // The feedback sits directly under the action it answers. A tried action
+  // that was wrong shows a red × and "You tried this", never a tick.
+  const wrongTried = action => taken(action.id) && action.critical && !HD_PROVE;
+  const feedbackAfter = last && shown.includes(last) ? last.id : '';
+  const rows = shown.map(action => `<button type="button" class="btn btn-secondary${wrongTried(action) ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} ${taken(action.id) ? 'disabled' : ''} onclick="hdConsoleAction('${ticket.id}','${hdEsc(action.id)}')">${wrongTried(action) ? '<span class="hd-wrong-mark" aria-hidden="true">×</span> ' : taken(action.id) ? '✓ ' : ''}${hdEsc(action.text)}${wrongTried(action) ? ' <span class="hd-tried-note">(You tried this)</span>' : ''}</button>${feedbackAfter && action.id === feedbackAfter ? feedback : ''}`).join('');
+  return `<div class="card hd-actions"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Take an action</strong><span class="muted">What do you do for the caller?</span></div><div class="card-body"><div style="display:grid;gap:8px">${rows}</div>${feedbackAfter ? '' : feedback}</div></div>`;
 }
 // The user's laptop, for a ticket whose fix is done on it (settingsPrinters):
 // one button opens it on the Windows Desktop screen.
@@ -13906,7 +13973,7 @@ if (HD_PROVE) {
 
 window.hdSelectTicket=hdSelectTicket; window.hdSetQueueFilter=hdSetQueueFilter; window.hdSetPriorityFilter=hdSetPriorityFilter;
 window.hdAssignTicket=hdAssignTicket; window.hdTransitionTicket=hdTransitionTicket; window.hdSetTicketPriority=hdSetTicketPriority;
-window.hdAddNote=hdAddNote; window.hdContactRequester=hdContactRequester; window.hdSubmitDiagnosis=hdSubmitDiagnosis; window.hdResolveTicket=hdResolveTicket;
+window.hdAddNote=hdAddNote; window.hdPostNote=hdPostNote; window.hdPostNoteAnyway=hdPostNoteAnyway;window.hdNotePromptAdd=hdNotePromptAdd;window.hdContactRequester=hdContactRequester; window.hdSubmitDiagnosis=hdSubmitDiagnosis; window.hdResolveTicket=hdResolveTicket;
 window.hdLinkProblem=hdLinkProblem; window.hdResetShift=hdResetShift; window.hdPracticeReport=hdPracticeReport; window.hdOpenUser=hdOpenUser;
 window.hdSetAdTab=hdSetAdTab; window.hdAdAction=hdAdAction; window.hdSelectComputer=hdSelectComputer;
 window.hdRunPowerShell=hdRunPowerShell; window.hdPrinterAction=hdPrinterAction;

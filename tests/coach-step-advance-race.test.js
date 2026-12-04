@@ -127,7 +127,20 @@ function testRestartDuringTheWaitDoesNotAdvanceTheNewSession() {
   assert.equal(tab.step(), 0, 'the old session\'s advance does not move the new one');
 }
 
-const tests = [testRedrawDuringTheWaitDoesNotSkipAStep, testOneWatcherStillAdvances, testRestartDuringTheWaitDoesNotAdvanceTheNewSession];
+// A read-only step (ack: true, for example opening a KB article) does not
+// advance by itself. Once its check passes the bar offers "I've read it".
+function testReadStepWaitsForTheButton() {
+  const tab = sim();
+  tab.clearPending();
+  tab.run("MODULE_COACHES.find(c => c.id === 'hd-m08').steps[0].ack = true");
+  tab.run(TRIAGE);
+  tab.pollOnce();                 // the check passes; an ack step only redraws
+  tab.flushTimeouts();
+  assert.equal(tab.step(), 0, 'the step waits for the student');
+  assert.match(tab.run("document.getElementById('coach-panel').innerHTML"), /data-coach="next">I’ve read it</);
+}
+
+const tests = [testRedrawDuringTheWaitDoesNotSkipAStep, testOneWatcherStillAdvances, testRestartDuringTheWaitDoesNotAdvanceTheNewSession, testReadStepWaitsForTheButton];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.log(`FAIL ${test.name}\n     ${error.message}`); }

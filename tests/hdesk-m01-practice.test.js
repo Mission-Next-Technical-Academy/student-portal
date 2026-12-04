@@ -102,6 +102,7 @@ function sim(url, { local = store(), session = store(), clock = { now: Date.UTC(
     },
     filterEvents: (id, text = '') => { input('hd-ev-id', id); input('hd-ev-text', text); run('hdSetEventFilter({ preventDefault() {} })'); return tab.view('helpdesk/event-viewer'); },
     note: (text) => { input('hd-note-input', text); run("hdAddNote('HD-2101')"); },
+    post: (text) => { input('hd-note-input', text); run("hdPostNote('HD-2101')"); },
     // As the page's timer does: a due run, then a save.
     wait: (ms) => { clock.now += ms; return run('(() => { const ran = hdM01Tick(); if (ran) hdSave(); return ran; })()'); },
     reload: () => sim(location.origin + location.pathname + location.search + location.hash, { local, session, clock, opener }),
@@ -378,7 +379,34 @@ function testResolveNeedsEveryOutcome() {
   pathA(tab);
   tab.run("hdSelectTicket('HD-2101')");
   // A note without the three parts: feedback.
-  tab.note('Fixed it.');
+  // The button asks first: nothing is posted yet, and the question names the parts.
+  tab.post('Fixed it.');
+  assert.equal(tab.run("hdNotePrompt && hdNotePrompt.missing.join(', ')"), 'Reported, Tried, Result');
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 0);
+  assert.match(tab.run("hdNotePromptHtml(hdTicketById('HD-2101'))"), /Add Reported, Tried and Result, or post anyway\?/);
+  // The real button path: a click on Add work note asks, a direct call does not.
+  tab.run("hdNotePrompt = null");
+  tab.run("event = { type: 'click' }");
+  tab.run("hdAddNote('HD-2101')");
+  assert.equal(tab.run("hdNotePrompt && hdNotePrompt.id"), 'HD-2101', 'a click asks');
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 0);
+  tab.run("hdPostNoteAnyway('HD-2101')");
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 1, 'Post anyway posts');
+  tab.run("event = undefined; hdTicketById('HD-2101').notes.length = 0");
+  // A note longer than the saved draft (4,000 characters) keeps all its text through the prompt.
+  const longNote = 'Fixed it. '.repeat(500);
+  tab.post(longNote.trim());
+  tab.run("hdNotePrompt = null; event = { type: 'click' }");
+  tab.run("hdAddNote('HD-2101')");
+  assert.ok(tab.run("hdDraft(hdTicketById('HD-2101'), 'note').length") <= 4000, 'the saved draft never holds more than 4,000 characters');
+  assert.equal(tab.run("document.getElementById('hd-note-input').value.length"), longNote.trim().length, 'the box keeps the whole note');
+  tab.run("hdNotePromptAdd()");
+  assert.equal(tab.run("document.getElementById('hd-note-input').value.length"), longNote.trim().length, 'Add keeps the whole note');
+  tab.run("event = { type: 'click' }; hdAddNote('HD-2101'); hdPostNoteAnyway('HD-2101')");
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.at(-1).text.length"), longNote.trim().length, 'Post anyway saves the whole note');
+  tab.run("event = undefined; hdTicketById('HD-2101').notes.length = 0");
+  // "Post anyway" posts it and gives the same feedback as before.
+  tab.run("hdAddNote('HD-2101')");
   assert.match(tab.toasts.at(-1), /Still missing: Reported, Tried, Result/);
   // Resolve refuses and says what is missing.
   tab.run("hdResolveTicket('HD-2101')");

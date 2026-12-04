@@ -126,5 +126,5 @@ assert.equal(calls.length, 2, 'only Escape closes');
 assert.match(hd, /hdFocusSoon\(\['\[data-hd-otp-done\]'/, 'a successful reset keeps keyboard focus');
 assert.match(hd, /\[data-hd-acct="reset"\]`, `\$\{pane\} \[data-hd-acct="unlock"\]/, 'a successful enable keeps keyboard focus');
 const uiHtml = read('ui', 'index.html');
-assert.match(uiHtml, /helpdesk\.js\?v=20261204-dialog-focus/, 'helpdesk.js version bumped');
+assert.match(uiHtml, /helpdesk\.js\?v=20261204-coach-notes/, 'helpdesk.js version bumped');
 console.log('modal overlays: ok');

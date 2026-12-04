@@ -311,6 +311,7 @@
     // spotlights the control and waits. The button stays live rather than
     // disabled so it can answer "have I done it yet?" instead of dead-ending.
     const waiting = typeof step.check === 'function' && !step.check() && typeof step.do !== 'function';
+    const ackReady = Boolean(step.ack) && !waiting;
 
     // One line of instruction, the dots, and a way out. The teaching text lives
     // behind "Why this matters" so the bar never competes with the console it is
@@ -338,9 +339,12 @@
                 step.waitLabel || 'Waiting for you'}</span>`
             : `<button class="coach-btn primary" type="button" data-coach="next">${
                 gated || demoOnly ? step.actionLabel || 'Show me'
-                  : (last ? 'Finish' : step.continueLabel || 'Continue')}</button>`}
+                  : (last ? 'Finish' : ackReady ? 'I’ve read it' : step.continueLabel || 'Continue')}</button>`}
       </div>`;
-    watchForStepCompletion();
+    // An ack step that is ready waits for the button: no more polling, so the
+    // bar is not redrawn under the student's cursor.
+    if (ackReady) clearInterval(completionTimer);
+    else watchForStepCompletion();
   }
 
   // A step the student performs advances itself. The console re-renders on most
@@ -356,6 +360,10 @@
       if (!state || !current || typeof current.check !== 'function') { clearInterval(completionTimer); return; }
       if (!current.check()) return;
       clearInterval(completionTimer);
+      // A step with `ack` (a read-only step, such as opening a KB article)
+      // does not move on by itself: it shows an "I've read it" button, and
+      // the article stays on screen until the student presses it.
+      if (current.ack) { renderPanel(); return; }
       const dots = panelEl().querySelectorAll('.coach-bar-dots span');
       if (dots[state.step]) dots[state.step].className = 'done';
       const waitingLabel = panelEl().querySelector('.coach-bar-waiting');

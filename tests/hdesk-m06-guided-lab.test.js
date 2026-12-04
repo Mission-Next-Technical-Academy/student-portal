@@ -242,7 +242,7 @@ function testLab61() {
   assert.match(html, /data-hd-choice-card/);
   assert.match(html, /FreeVideoConverter\.exe/);
   tab.run(`hdChoose('${LEAH}', 'type-password')`);
-  assert.match(tab.open(LEAH), /data-hd-choice-feedback="type-password">Critical error\./);
+  assert.match(tab.open(LEAH), /data-hd-choice-feedback="type-password">Not safe: /);
   at(tab, 9, '9 stays open after a wrong pick');
   tab.run(`hdChoose('${LEAH}', 'decline-request')`);
   at(tab, 9, '9 waits for KB-0058');
