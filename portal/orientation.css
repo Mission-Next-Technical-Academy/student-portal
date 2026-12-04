@@ -105,7 +105,8 @@
   gap: 0.75rem;
 }
 
-.mnt-orient-card-center .mnt-orient-actions { justify-content: center; flex-direction: column; }
+/* Centred cards (no spotlight): Next, Back and Skip stay in one row, centred. */
+.mnt-orient-card-center .mnt-orient-actions { justify-content: center; }
 
 .mnt-orient-next {
   background: #f97316;
