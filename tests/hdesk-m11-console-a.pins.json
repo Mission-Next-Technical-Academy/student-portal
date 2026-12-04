@@ -11,7 +11,7 @@
  "practice:its-04": { "views": "97a89ab1f19dcd05cae3526ad9a614f4e12a3875386891d0984a6c0c2f6da1dc", "commands": "15c72c40e3a550ea3172ffc728280c89d325a65a21a77115e506413720e1d5b3" },
  "practice:its-08": { "views": "df8f9d065fd5f265c38bb0e9329ea846c7d144ff99f2f6648415476a6b48e0d2", "commands": "2140fc98ca6e77a48c3da95a4a77c436bcc55b30db629f7447851a34f97cb75e" },
  "practice:its-09": { "views": "0e1243408eb98e1cce95e96253896926565f8d36c2789e3aebd2a443213f0f1c", "commands": "71195e7ea9673009fbe32333724b467cacdc2a4fe0e17807d1231ddf02b9acdd" },
- "coached:its-10-guided": { "views": "26d1e3177e5d26a9472d39df10d78d503a6680b3cb484ad542a1c613b6abc8cf", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },
+ "coached:its-10-guided": { "views": "eb18bf0569bf354048d31e7ff4d7bb16e53397e78694917d742387d910383c02", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },
  "coached:its-11-guided": { "views": "2bebaa2047d8468497a196f105546aaa2b3ddb388fe4ec42e9b0ddd51c8aaac6", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },
  "coached:its-02-guided": { "views": "2f87c8b3a03d452938507054623c5af822e2d11b4e4d59a041cd86ddba026181", "commands": "7333d78660016128b268816363449d46c042c24a3bb64de5f62fc04642e73e95" },
  "coached:its-02-server": { "views": "a377c8ebd84388c93bfe31f25dca78d946a87715ac8291b7cd0b1465bc65d479", "commands": "e08ede64e29ee8de1f05d060070ec22c87a8f31ec88a2f85dce1ff08cb1cc626" },

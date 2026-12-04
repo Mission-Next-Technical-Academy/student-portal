@@ -1388,12 +1388,18 @@ const HD_TICKET_TEMPLATES = [
         { id:'others', text:'Is anyone else affected? Do you have a deadline?', reply:'Everyone in Sales on this floor, I think. People at desks with a cable are fine. We have client calls at 10.' },
         { id:'laptop', text:'Which laptop are you using?', reply:'My own laptop, NS-LT-0154.' },
       ] },
+      // The full checklist, eight parts. Each part name is plain words and
+      // under 30 characters: the coach names the ones still missing, and the
+      // course page keeps at most eight of them.
       rewrite:{ checks:[
         { part:'who', pattern:'Luis|Ortega' },
-        { part:'what', pattern:'no internet|wi-?fi|wireless|internet' },
         { part:'where', pattern:'floor\\s*3|3rd floor|third floor' },
-        { part:'when', pattern:'since[^.\\n]{0,25}\\d{1,2}(:\\d{2})?|\\d{1,2}:\\d{2}' },
-        { part:'impact', pattern:'all of|whole|everyone|everybody|entire|INC0010159|parent|several|team|department' },
+        { part:'what', pattern:'no internet|wi-?fi|wireless|internet' },
+        { part:'since when', pattern:'since[^.\\n]{0,25}\\d{1,2}(:\\d{2})?|\\d{1,2}:\\d{2}' },
+        { part:'who else is affected', pattern:'all of Sales|everyone|everybody|whole (floor|department|team)|entire|other (people|users|laptops|desks)|others|Sales (team|floor|department)|several|(people|colleagues|coworkers) (on|in)' },
+        { part:'the business impact', pattern:'client|calls?\\b|deadline|can.?t work|cannot work|unable to work|work (is )?(stopped|blocked)|meeting' },
+        { part:'what was tried', pattern:'tried|turned (it |wi-?fi )?off|off and on|off then on|restart|reboot|reconnect|toggle' },
+        { part:'the parent ticket number', pattern:'INC0010159' },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'Network Operations'] },
     } }),

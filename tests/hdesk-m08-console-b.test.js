@@ -131,7 +131,7 @@ const PINNED = {
   'practice:its-03': { tickets: '21c1125823be726d5d56e97e991db64baf62c38b2151e33b64ee9a6f2c6d5c2f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
   'practice:its-07': { tickets: 'f516aa0d3bb17159eb437c974f5faa218b3657f87743077125964788c415157b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-05': { tickets: '4cded8f5c9d82aef4d69284755d0c9d52e567599068c87f7815fe27d4afd93d2', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
-  'coached:its-10-guided': { tickets: '4b6556f3bfbe3a6eacf121d30f3ddd085a39180e93f0bd360fc66bd8f0d9b516', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-10-guided': { tickets: '4909f5e18adac7f47eca843f0890a3aff442af19477c88c974c31350efa518ec', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-11-guided': { tickets: '87fff11bc0ae7cc7776ea52c5e01a6412e2cb72ebc2dbe45c6e7b57c550f5a78', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: '5a523d4c2b43958bc4fe9013a491152f76afe2ea318b214058ec9a1a612849c9', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
   'coached:its-02-server': { tickets: '6c20ef25ebb719fac011b39e4466f8262cc10c4c3684aab5878ac712e80c993c', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
