@@ -13861,7 +13861,10 @@ function hdProveBarPad() {
   if (!scroller) return;
   if (hdProvePadEl && hdProvePadEl !== scroller) hdProvePadEl.style.scrollPaddingBottom = '';
   hdProvePadEl = scroller;
-  scroller.style.scrollPaddingBottom = `${Math.ceil(bar.getBoundingClientRect().height)}px`;
+  // From the bar's top edge to the bottom edge of the scrolling page: the bar's
+  // height plus any gap under it (a horizontal scrollbar, the page's own padding).
+  scroller.style.scrollPaddingBottom = `${Math.max(0, Math.ceil(scroller.getBoundingClientRect().bottom - bar.getBoundingClientRect().top))}px`;
+  if (!scroller.dataset.hdProvePad) { scroller.dataset.hdProvePad = '1'; scroller.addEventListener('scroll', hdProveBarPad, { passive:true }); }
   // The bar changes height as its note changes or the window is resized.
   if (typeof ResizeObserver === 'function' && hdProvePadBar !== bar) {
     if (!hdProvePadWatch) hdProvePadWatch = new ResizeObserver(hdProveBarPad);
