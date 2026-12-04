@@ -9856,6 +9856,15 @@ function wireModuleNavCurrentRow() {
       const box = target.getBoundingClientRect();
       if (box.height > 0 && box.top <= line) current = link;
     });
+    // At the very bottom the last sections can't reach the line: keep the row
+    // the student chose while its section is on screen.
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const chosen = rail.querySelector('[aria-current="true"]');
+    if (atBottom && chosen && chosen.getAttribute('aria-disabled') !== 'true') {
+      const chosenTarget = document.getElementById(chosen.dataset.mnavChipScroll || chosen.dataset.mquickNavScroll);
+      const chosenBox = chosenTarget?.getBoundingClientRect();
+      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0) return;
+    }
     if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
   };
   let queued = false;
