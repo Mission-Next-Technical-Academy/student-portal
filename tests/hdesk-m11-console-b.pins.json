@@ -1,104 +1,110 @@
 {
  "shared": {
-  "views": "96e64a8e9ae10a6e07c6d5fdb54a061ca06c8260b4794c36d5d0f8bde1788b29"
+  "views": "959b32d1cd89c9141f930e1902ef42644702f76d88f456fe8121e0a6f4a10835"
  },
  "practice:its-01": {
-  "views": "585901c5685d48da7e18e80276ff6048c3b2aa2ae638732d602d03c7165526c7"
+  "views": "d4f82f57a3359abcee651a830ad9f8e4ec629901741df4e0a41812498a8b0728"
  },
  "practice:its-10": {
-  "views": "d775fcb52bfde5db5acf167cfe06148e71308bbbf4303f338261f7454525bf16"
+  "views": "7e0cf4af9a8626454e648842d7c62b1f1a64a74d09a276912209163190af33f1"
  },
  "practice:its-11": {
-  "views": "5bd74798c5b33c4c6a1c05f4b1f899fa159b7ca5c58cf32d7b2e289e92b572e5"
+  "views": "a7a00a2ff8d209489c31a26b225706802b659b66432dac22eed4323e92d76937"
  },
  "practice:its-02": {
-  "views": "aacf43b4cb1eeb7610013d506e8b1c7f8e261a03d0a131a487c5066fb895434a"
+  "views": "8ff461743f85f9cccf3831dc1e47d989807eff15a49ce6fa236e88d9346824a0"
  },
  "practice:its-03": {
-  "views": "2a1eb74a0f3da986c2295c62555fc5458de5e6e20ed2e8efa6d3ea6fce31eb0c"
+  "views": "1aa0dc704ef3d6238be7ac76e375e0197aa6d242d154984bc8a04233c247ae83"
  },
  "practice:its-07": {
-  "views": "f251259f7cba6047736198a5dd123323e143440175f5ee0ba5a5f93df8b1157a"
+  "views": "43946ba0dfb2bf9bbed20779b0540cb807e58feef6558a27cc1088fb645f4f48"
  },
  "practice:its-05": {
-  "views": "9b4cb86b66f76a6c454e02c6a6fead088b4b5f98805110acb4ed9788c4a3f042"
+  "views": "6cbaab7074fdedf50642ab16353b1a009394aaae6920217c48812ef73e0dd5d1"
  },
  "practice:its-06": {
-  "views": "17b24ec16e411e28d7990671bf5792054086d4cfa1b78f1702ac27ae0ee54a19"
+  "views": "986387d84540a3c1dc954dc52bb8172e1381daa167cdd76861221ac82158dea1"
  },
  "practice:its-04": {
-  "views": "2ebf88d46575bcf84b75bcd425c3e058a34ab5219333fd89db1abc6800f165b1"
+  "views": "c8a35e235d479b25aef51715318b6ea30e6fec9055a2913eb966b8f223cdafc9"
  },
  "practice:its-08": {
-  "views": "e855ae322c5ec46df6b7bb8390fadabd53d0d0be0fc3767ba26287f4afe418a7"
+  "views": "968a2bbdef5e1bde92767e32ca3e6fb8d96fb5b69f841169cc662f975ab56dd5"
  },
  "practice:its-09": {
-  "views": "5f4e33616a220328552de088388de463bbbf61a4fcb4dec92ee022d63adf892a"
+  "views": "4e5d93635c994aaef4c3687db33bed90476b570ccddfb30fc5b1002b6977be46"
  },
  "coached:its-10-guided": {
-  "views": "eb4051bba8156765fe21d06886c6fc220cafc04c1ef835415dea2e3d18881674"
+  "views": "21ebeec879c4991657e6806cfcb375eed984b0883dc3bbca2b372969bea961ac"
  },
  "coached:its-11-guided": {
-  "views": "cf85a8da280b8025fca48b2d7d490b0500fdad87b7daab7dff1eef8ca9ccdba4"
+  "views": "0dec66f2db66f22d243d63c9f68d400c2f0ac75d432cdfe0b4e1f019dd1cd6ac"
  },
  "coached:its-02-guided": {
-  "views": "f394d8e932c6f56c2e4cd53d1a6cbea5f110651b8007749989a28dffe8132c4a"
+  "views": "30bc82170d37fb5d8f06aad969ef47bf4cc333cb493be37a7012459b9937132a"
  },
  "coached:its-02-server": {
-  "views": "381d352dac5c0041466f04dd11e8d683d66c669ec9b9f25ed60ae55643845b9a"
+  "views": "87781f3a4983bfadf097194faef7cf84b947a1493ab6ab9c6bcdecfa204dfdf2"
  },
  "coached:its-03-guided": {
-  "views": "196976bcb83fe7d272635823b01f029a4a2735d5ec767f18c57e24b61b435891"
+  "views": "ab778add659861aa529f9bececf44e2c7e60243f523c9b59bcbd112ad7c4307a"
  },
  "coached:its-07-guided": {
-  "views": "f2b8cdeb2c763090bc07d8ed2374967eee3318f3475f5f04307bc79675172fdf"
+  "views": "6ab3a2e3583b078bac2f543eb6b916c8437c647a84c5abbb2bd7d32cde36ea84"
  },
  "coached:its-05-guided": {
-  "views": "db26ef2624caac9fbfd022bd5a21d41d6eae45cc5b87dfb319a68f6286dda27f"
+  "views": "32dcc1e31007ad89a85e9113298e0525120097361cae772b703f1b257141fa8f"
  },
  "coached:its-06-guided": {
-  "views": "dbaf420e45ff227b07a7ecb3b91acb435079be6fd21429ad1cc0b3414a817a41"
+  "views": "62eb881a6c0f4141d51907769c885031360fd3b5ed8be90da49b1a2d5726a3f0"
  },
  "coached:its-06-extension": {
-  "views": "fc6c302b45c0bb7260fa5de2ec7716e4c2e5a245a870ee52da7fedeed5e13cd1"
+  "views": "5c873db47531443a72e5192d27bb9017047b089ae6744fdb627cb0b86beb1fe2"
  },
  "coached:its-04-guided": {
-  "views": "a9b48e8b441430b47ec0aa1efe7c71dd30fcbc7105e7377e471c10e4ed75a6d6"
+  "views": "10ada4953d99c49ff2a68d54e34683e46c88856ce7519e92617edc630e379efe"
  },
  "coached:its-08-guided": {
-  "views": "33978983417f13225caf65b8d92760d4b2cba9f3e53e542d36d045f7481fe9ab"
+  "views": "0ba90dcbb9945a70d2eebf882dc32f6d63e6fd238b520a891905ddf15661193e"
  },
  "coached:its-09-guided": {
-  "views": "f2b12d2e0d7eca54b2f47187005af6a7cdb24866f009ff9116f3a0592d8fe96d"
+  "views": "e03f1044dbc867d7468a49ee4d6a89d86c6d1915e0bd4eaf9024c5f42bec0ff1"
  },
  "prove:its-01": {
-  "views": "16bee9dce4c35c45dbb7bccc3f9708f7efd04cd49248c0bf926be2469da5cdea"
+  "views": "57f4a042ec0f49415813f80b91313e399f8f1c4c264368a1d811b046d194609e"
  },
  "prove:its-10": {
   "views": "bc973a70562691a94a072a0d41d3058334e55612d424169c64352dc07badccdb"
  },
  "prove:its-11": {
-  "views": "6440553afa7b1009e80dee672f138206b0c8a8db969d362f8688b205cf4428d4"
+  "views": "a68a99ce2ff73f9bc05fee04abfaead89d978cb119fc0ce861915ff5cbb0b958"
  },
  "prove:its-02": {
-  "views": "5d9aed427eafd73667f214d5c6011c0797aed16ed206191737827a1a2a6cba94"
+  "views": "632c7efcedf623fd49d186ae4eb18e57c97a3f82f36eae9c23ab8b45d223e0e0"
  },
  "prove:its-03": {
-  "views": "5f43ab8863942ea3f4c016346a3ead5d58bb56ab22ad402f57cd6b35715ab0f7"
+  "views": "abe090a3e9ce765b569c0628b9f7b659f41f4d04eb5de4455594c22ca8b9c585"
  },
  "prove:its-07": {
-  "views": "4b08a83993f5a5059f9c4902bf8f5bac10bd5aab7bb53a33249e20a72dabd888"
+  "views": "4e02e66bf2f7262dbce5a0d279998943afda9b70d5d85ec619891b766deba94c"
  },
  "prove:its-05": {
-  "views": "6bf4fd8d25275ae5fde19e9865db199d5a230eb6134613e4b5332c028da3e199"
+  "views": "a0eae13a0cc592daba6eaae2c2c2fdc94311d8cbbad141aa390331f7559210b3"
  },
  "prove:its-06": {
-  "views": "836686f6c9de671aa2075c9a9d3f2225209de55a5b57515cdfa7632163abc216"
+  "views": "7d0ad4edfe0a5484ada42a0a71d921ce2df8378ea4ad378e2a384d5b2987b83f"
  },
  "prove:its-04": {
-  "views": "378584376425d3122d90215cbeeb089b2a8afea862136eb26a0fde2073d89e2c"
+  "views": "ab5e8b211d9e062cc59ce9901e578fd952b580fa7573bced7f09a48738fc6851"
  },
  "prove:its-08": {
-  "views": "833aad401bac33c1991e5975bc5a5fdbc87c240e59bf61d2e01d2536d7b55a70"
+  "views": "e81a358ae8dd5ebb892498219f91539fbb7dd3846c47285e17646b433f941322"
+ },
+ "prove:its-09": {
+  "views": "4ea564c1d70838f3096e6fc3976dd8210a5ba3b397d4d9c59eaceca115b3c391"
+ },
+ "prove:its-12": {
+  "views": "42f07e8d64c648fda1d0d419d8a8b9dc786bf27469841cd559c03deef3a08bb3"
  }
 }

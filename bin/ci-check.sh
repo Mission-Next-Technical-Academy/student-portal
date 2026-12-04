@@ -134,6 +134,7 @@ node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js
 node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
+node tests/hdesk-sim-nav.test.js
 node tests/hdesk-m01-orientation.test.js
 node tests/welcome-first-name.test.js
 node tests/orientation-tour.test.js

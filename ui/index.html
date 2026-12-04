@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Mission Next Technical Academy Labs</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=20260918" />
-<link rel="stylesheet" href="styles.css?v=20261204-coach-notes" />
+<link rel="stylesheet" href="styles.css?v=20261204-sim-nav" />
 </head>
 <body>
 
@@ -25,7 +25,7 @@
   </div>
   <div class="topbar-search">
     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10 2a8 8 0 105.3 14L20 20.7 21.7 19l-4.7-4.7A8 8 0 0010 2zm0 2a6 6 0 110 12 6 6 0 010-12z"/></svg>
-    <input id="global-search" type="text" placeholder="Search across incidents, alerts, devices, users, files..." autocomplete="off" spellcheck="false" />
+    <input id="global-search" type="text" aria-label="Search the simulator" placeholder="Search across incidents, alerts, devices, users, files..." autocomplete="off" spellcheck="false" />
     <div id="global-search-dropdown" class="search-dropdown" role="listbox" hidden></div>
   </div>
   <div class="topbar-right">
@@ -428,12 +428,12 @@
 <script src="kql-editor.js?v=20260817"></script>
 <script src="guided-hunting.js?v=20260817"></script>
 <script src="views.js?v=20260918-siem-performance"></script>
-<script src="app.js?v=20260918-siem-performance"></script>
+<script src="app.js?v=20261204-sim-nav2"></script>
 <!-- Loaded last: overrides the static VIEWS['defender-cloud/workflow'] registration. -->
 <script src="workflow-automation.js?v=20260817"></script>
-<script src="helpdesk.js?v=20261204-coach-notes-2"></script>
+<script src="helpdesk.js?v=20261204-sim-nav2"></script>
 <!-- Loaded after every view registration so its badge sits above the app. -->
-<script src="coach.js?v=20261204-coach-notes"></script>
+<script src="coach.js?v=20261204-sim-nav"></script>
 <script src="helpdesk-coaches.js?v=20261204-coach-notes"></script>
 <script src="neutral-terminology.js?v=20261124-coach-panel"></script>
 </body>
