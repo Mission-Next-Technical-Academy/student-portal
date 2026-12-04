@@ -5,7 +5,7 @@
 //     The student picks again. A right pick shows the Why.
 //   - Only the first pick on each question counts. The Learn It check (8)
 //     and the A+ check (4) are complete at 70% of first picks (6 of 8, 3 of 4);
-//     below that the page says "Retake: you need 70%" and shows no score.
+//     below that the page says "<n> of <total> first answers right; you need <m>" and shows no answers.
 //   - Completion is saved to the case state as complete and its time only (no
 //     answers, no score, no lab attempt); it ticks the rail and survives a
 //     sign-in in another browser. A failed retake never unticks it.
