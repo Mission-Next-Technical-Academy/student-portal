@@ -156,4 +156,4 @@
 @media (max-width: 767px) { .its-reading-undo { min-height: 44px; min-width: 44px; padding: 0 10px; } .its-reading-button { min-height: 44px; } }
 .its-reading-button:focus-visible, .its-reading-undo:focus-visible, .its-reading-status:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .its-reading-status { flex-basis: 100%; margin: 0; color: #9a3412; font-size: 12px; }
-.its-reading-status:empty { display: none; }
+.its-reading-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
