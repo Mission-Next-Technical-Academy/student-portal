@@ -95,7 +95,7 @@
 .itss-lede { max-width: 760px; margin: 0; color: rgba(255, 255, 255, .76); font: 16px/1.75 Inter, sans-serif; }
 .itss-kicker { margin: 0; color: var(--its-accent); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 
-.itss-section { scroll-margin-top: 20px; margin-top: 24px; padding: clamp(23px, 4vw, 38px); background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 8px 24px rgba(30, 58, 95, .05); }
+.itss-section { scroll-margin-top: var(--its-anchor-offset, 88px); margin-top: 24px; padding: clamp(23px, 4vw, 38px); background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 8px 24px rgba(30, 58, 95, .05); }
 .itss-section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .itss-section-heading > span { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; background: var(--its-navy); border-radius: 11px; font-weight: 800; }
 .itss-section-heading > div { min-width: 0; }
@@ -152,7 +152,8 @@
 .its-reading-button { padding: 9px 16px; color: #fff; background: var(--its-navy); border: 0; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .its-reading-button:disabled { opacity: 0.7; cursor: default; }
 .its-reading-done-label { display: inline-flex; align-items: center; gap: 6px; color: #166534; font-size: 13px; font-weight: 700; }
-.its-reading-undo { padding: 0; color: var(--its-navy); background: none; border: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.its-reading-undo { min-height: 24px; padding: 0 4px; color: var(--its-navy); background: none; border: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
+@media (max-width: 767px) { .its-reading-undo { min-height: 44px; min-width: 44px; padding: 0 10px; } .its-reading-button { min-height: 44px; } }
 .its-reading-button:focus-visible, .its-reading-undo:focus-visible, .its-reading-status:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .its-reading-status { flex-basis: 100%; margin: 0; color: #9a3412; font-size: 12px; }
 .its-reading-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }

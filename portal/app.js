@@ -9421,6 +9421,9 @@ function wireCommon() {
       if (chip.getAttribute('aria-disabled') === 'true') { showModuleNavLock(chip); return; }
       const target = document.getElementById(chip.dataset.mnavChipScroll);
       revealCourseCardTarget(target);
+      markModuleNavCurrent(chip, true);
+      // Close the phone drawer after a row tap, as the section links do.
+      if (document.getElementById('mquick-nav-drawer') && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
       target?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -9802,24 +9805,97 @@ function showModuleNavLock(el) {
   }
 }
 
+// Opens or closes the phone drawer. The button's aria-expanded, the drawer's
+// hidden attribute and the detached Reference panel always change together.
+function setModuleNavDrawerOpen(open) {
+  const toggle = document.querySelector('[data-mquick-nav-toggle]');
+  if (toggle) toggle.setAttribute('aria-expanded', String(open));
+  const drawer = document.getElementById('mquick-nav-drawer');
+  if (drawer) drawer.hidden = !open;
+  // The Reference panel sits outside the drawer so it never borders the
+  // graded-phase menu, but on a phone it collapses with the same button.
+  const supplemental = document.getElementById('munified-supplemental-panel');
+  if (supplemental) supplemental.hidden = !open;
+}
+
+// The rail row for the section the student is reading carries
+// aria-current="true" (and the highlight in module-labs.css).
+let moduleNavClickUntil = 0;
+function markModuleNavCurrent(link, fromClick = false) {
+  const rail = link?.closest('[data-mquick-nav-rail]');
+  if (!rail) return;
+  // After a click the highlight stays on that row while the smooth scroll runs.
+  if (fromClick) moduleNavClickUntil = Date.now() + 900;
+  rail.querySelectorAll('[aria-current="true"]').forEach((row) => { if (row !== link) row.removeAttribute('aria-current'); });
+  link.setAttribute('aria-current', 'true');
+}
+
+let moduleNavScrollHandler = null;
+function wireModuleNavCurrentRow() {
+  if (moduleNavScrollHandler) window.removeEventListener('scroll', moduleNavScrollHandler);
+  moduleNavScrollHandler = null;
+  const rail = document.querySelector('[data-mquick-nav-rail]');
+  if (!rail) return;
+  const update = () => {
+    // The student left the module page: drop the listener with the rail.
+    if (!rail.isConnected) {
+      // Remove only this wiring's own handler; a newer render may have set another.
+      window.removeEventListener('scroll', ownHandler);
+      if (moduleNavScrollHandler === ownHandler) moduleNavScrollHandler = null;
+      return;
+    }
+    // A click just chose a row and the page is still scrolling to it.
+    if (Date.now() < moduleNavClickUntil) return;
+    // A section counts as reached once its top passes just below the sticky header.
+    // 160 is below the largest section scroll-margin (SOC uses 148), so a
+    // section the student just jumped to counts as reached on every program.
+    const line = 160;
+    let current = null;
+    rail.querySelectorAll('[data-mnav-chip-scroll], [data-mquick-nav-scroll]').forEach((link) => {
+      if (link.getAttribute('aria-disabled') === 'true') return;
+      const target = document.getElementById(link.dataset.mnavChipScroll || link.dataset.mquickNavScroll);
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      if (box.height > 0 && box.top <= line) current = link;
+    });
+    // At the very bottom the last sections can't reach the line: keep the row
+    // the student chose while its section is on screen.
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const chosen = rail.querySelector('[aria-current="true"]');
+    if (atBottom && chosen && chosen.getAttribute('aria-disabled') !== 'true') {
+      const chosenTarget = document.getElementById(chosen.dataset.mnavChipScroll || chosen.dataset.mquickNavScroll);
+      const chosenBox = chosenTarget?.getBoundingClientRect();
+      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0) return;
+    }
+    if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
+  };
+  let queued = false;
+  const ownHandler = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  };
+  moduleNavScrollHandler = ownHandler;
+  window.addEventListener('scroll', ownHandler, { passive: true });
+  update();
+}
+
 function wireModuleQuickNavRail() {
   wireModuleAccordionCards();
   // Toggle the drawer on mobile and handle lesson opening
   const railToggle = document.querySelector('[data-mquick-nav-toggle]');
   if (railToggle) {
     railToggle.addEventListener('click', () => {
-      const isExpanded = railToggle.getAttribute('aria-expanded') === 'true';
-      railToggle.setAttribute('aria-expanded', !isExpanded);
-      const drawer = document.getElementById('mquick-nav-drawer');
-      if (drawer) drawer.hidden = isExpanded;
-      // Detached "Reference" panel (Sources & Further Reading) sits outside
-      // the drawer so it never borders the graded-phase menu, but on mobile
-      // it must still collapse with the same toggle rather than floating
-      // permanently on screen.
-      const supplemental = document.getElementById('munified-supplemental-panel');
-      if (supplemental) supplemental.hidden = isExpanded;
+      setModuleNavDrawerOpen(railToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    // Escape closes an open drawer and returns focus to its button.
+    railToggle.closest('[data-mquick-nav-rail]')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || railToggle.getAttribute('aria-expanded') !== 'true') return;
+      setModuleNavDrawerOpen(false);
+      railToggle.focus();
     });
   }
+  wireModuleNavCurrentRow();
 
   // Handle lesson/lab opening on link click
   document.querySelectorAll('[data-mquick-nav-scroll]').forEach((link) => {
@@ -9835,10 +9911,8 @@ function wireModuleQuickNavRail() {
       // Close the drawer on mobile after clicking a link
       const drawer = document.getElementById('mquick-nav-drawer');
       const toggle = document.querySelector('[data-mquick-nav-toggle]');
-      if (drawer && toggle && window.innerWidth <= 920) {
-        drawer.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (drawer && toggle && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
+      markModuleNavCurrent(link, true);
       // Scroll to the element
       target?.scrollIntoView({ behavior: 'smooth' });
     });

@@ -148,7 +148,10 @@
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
+  min-height: 24px;
+  padding: 0 4px;
 }
+@media (max-width: 767px) { .mnt-orient-skip { min-height: 44px; min-width: 44px; padding: 0 12px; } }
 .mnt-orient-skip:hover { color: #64748b; }
 
 .mnt-orient-hint {

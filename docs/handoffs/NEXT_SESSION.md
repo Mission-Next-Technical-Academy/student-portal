@@ -5,6 +5,15 @@ The coach engine has one new opt-in step flag. No SOC or M360 coach sets it, so 
 - **`ui/helpdesk-coaches.js`:** hd-m01 step 2 no longer asks students to jot anything down on paper.
 - **Tests:** `tests/coach-step-advance-race.test.js` covers the "I've read it" step; the Help Desk unit tests cover the other changes.
 
+**2026-12-04 (Megan; PR #226 "Module pages: anchors clear the header, marked rail row, fixed rail width, wrapping drawer labels, bigger tap targets"; shared `portal/app.js` (module rail wiring), `portal/module-labs.css`, `portal/it-support-shared.css`, `portal/orientation.css`, `portal/index.html` (`?v=` bumps) — please review those):**
+SOC and M360 module pages use the same rail and drawer code, so they change too. No SOC-only file changed.
+- **Rail highlight (`app.js`):** the row for the section being read carries `aria-current="true"` (set by `markModuleNavCurrent`, updated on scroll by `wireModuleNavCurrentRow`, and on a row click). A section counts as reached when its top is above 160 px, which is below SOC's 148 px section margin. Styled in `module-labs.css` for `.munified-row` and `.munified-child-link`.
+- **Drawer (`app.js`):** `setModuleNavDrawerOpen()` is now the one place that sets the button's `aria-expanded`, the drawer's `hidden` and the Reference panel's `hidden`. Escape closes an open drawer and returns focus to the button. Tapping a chip row also closes the phone drawer.
+- **CSS (`module-labs.css`):** rail and drawer labels wrap instead of showing an ellipsis, so SOC rows can be two lines tall; at 920 px and below, rows, the group toggle and the menu button are at least 44 px tall. The fixed 260 px rail width is limited to Help Desk shells; SOC and M360 rails keep their sizes.
+- **Help Desk only:** `.itss-section` and `.its01-section` (used by Modules 2 to 12 too) get `scroll-margin-top: var(--its-anchor-offset, 88px)`; AUP row, quiz options and reading buttons get larger hit areas. SOC section margins are unchanged.
+- **Verified:** hosted staging v1.765-staging.f3e714f, SOC Module 1 at 390, 1,280 and 1,512 px, no layout break.
+- **Untouched:** `supabase/`, grading, completion.
+
 **2026-12-03 (Megan; PR #225 "Login: screen readers hear a failed sign-in, plus a sign-in help line and form labels"; shared `portal/app.js` (`viewLogin`, `wireLogin`, the Message Instructor pane, the Messages form, the faculty reply form), `portal/it-support-shared.js` and `.css`, `portal/index.html` (`?v=` bumps), `bin/ci-check.sh` — please review those):**
 Every program's students see the login page, so SOC and M360 students now see these changes too. No SOC-only or M360-only file changed.
 - **Login:** `#login-error` is now always in the page and empty, with `role="alert"`; the text goes into `#login-error-text` only after a failed sign-in (set a moment later by `setFormMessage()` so Safari with VoiceOver announces it). Both fields get `aria-invalid="true"` and `aria-describedby="login-error"`; the mark and the text go away when the student types. Focus returns to the Username field. Both ids stay, because the E2E sign-in helper reads them; the empty box has no height, so it does not count as visible.
