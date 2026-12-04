@@ -169,6 +169,9 @@ function testFieldsHaveLabels() {
     assert.ok(html.includes(`id="${id}"`), `${id} is on the screen`);
     assert.ok(new RegExp(`<label class="hd-sr-label" for="${id}">[^<]+</label>`).test(html), `${id} has a label`);
   }
+  // The simulator's search box in the top bar has a name too.
+  const indexHtml = fs.readFileSync(path.join(UI, 'index.html'), 'utf8');
+  assert.match(indexHtml, /<input id="global-search"[^>]*aria-label="[^"]+"/);
   // Every label that points at a field points at one that exists.
   for (const m of html.matchAll(/<label class="hd-sr-label" for="([^"]+)"/g)) assert.ok(html.includes(`id="${m[1]}"`), `${m[1]} exists`);
 }
