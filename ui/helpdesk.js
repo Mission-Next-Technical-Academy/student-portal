@@ -2526,12 +2526,29 @@ function hdMatrixSla(ticket) {
   if (used >= target * 0.7) return { ...base, label:'At risk', cls:'warn' };
   return { ...base, label:`${hdDurationText(left)} left`, cls:'ok' };
 }
+// Display only: the time left in words, "17 min", "4 h" or "1 h 30 min".
+function hdSlaLeftText(minutes) {
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60); const rest = total % 60;
+  return hours ? `${hours} h${rest ? ` ${rest} min` : ''}` : `${rest} min`;
+}
+// Display only: a running badge names the target it measures, in the same
+// size as the time: "Respond in 17 min" or "Resolve in 4 h". The saved SLA
+// numbers and sla.label are not changed.
+function hdSlaBadgeText(sla) {
+  if (!sla.phase || sla.paused || sla.stopped || sla.notSet || typeof sla.left !== 'number') return sla.label;
+  if (/ left$/.test(sla.label)) return `${sla.phase} in ${hdSlaLeftText(sla.left)}`;
+  if (sla.label === 'At risk' || sla.label === 'Breached') return `${sla.phase}: ${sla.label}`;
+  return sla.label;
+}
 function hdSlaBadge(ticket) {
   const sla = hdSlaState(ticket);
   if (!hdIsMatrix(ticket)) return hdBadge(sla.label, sla.cls);
   if (sla.notSet) return '<span class="muted" data-sla="not-set">Not set</span>';
   // Paused: a plain grey badge (the base .hd-badge style).
-  return `<span data-sla="${sla.paused ? 'paused' : sla.stopped ? 'stopped' : hdEsc(sla.cls)}">${sla.phase ? `<small class="muted">${sla.phase} </small>` : ''}${sla.paused ? hdBadge('Paused', 'paused') : hdBadge(sla.label, sla.cls)}</span>`;
+  const text = hdSlaBadgeText(sla);
+  const named = text !== sla.label;
+  return `<span data-sla="${sla.paused ? 'paused' : sla.stopped ? 'stopped' : hdEsc(sla.cls)}">${sla.phase && !named ? `<small class="muted">${sla.phase} </small>` : ''}${sla.paused ? hdBadge('Paused', 'paused') : hdBadge(text, sla.cls)}</span>`;
 }
 function hdMatrixTargetText(ticket) {
   const targets = HD_SN_SLA[ticket.priority]; if (!targets) return 'Not set (set Impact and Urgency)';
@@ -3328,6 +3345,12 @@ function hdQueueCell(ticket, key) {
   if (key === 'created') return hdEsc(hdShiftTimeText(ticket.createdTimestamp));
   return '';
 }
+// A set may carry intro:{ title, text }: a short box above its queue that
+// says what the practice is. The text is fixed lab copy, not student data.
+function hdSetIntroHtml(set) {
+  const intro = set && set.intro; if (!intro || !intro.text) return '';
+  return `<div class="callout info" role="note" data-hd-set-intro><p style="margin:0 0 4px"><strong>${hdEsc(intro.title || 'About this practice')}</strong></p><p style="margin:0">${hdEsc(intro.text)}</p></div>`;
+}
 function hdSetQueueHtml(set) {
   const view = hdQueueView();
   const tickets = hdQueueSorted(hdQueueListTickets(view.list));
@@ -3337,7 +3360,7 @@ function hdSetQueueHtml(set) {
   const rows = tickets.map(ticket => `<tr class="hd-ticket-row" data-hd-row="${hdEsc(ticket.id)}" tabindex="0" onclick="hdSelectTicket('${ticket.id}')" onkeydown="if(event.key==='Enter')hdSelectTicket('${ticket.id}')"><td><strong>${hdEsc(hdTicketLabel(ticket))}</strong>${hdVipBadge(ticket)}${ticket.parentId &&hdTicketById(ticket.parentId) ? `<small>Child of ${hdEsc(hdTicketLabel(hdTicketById(ticket.parentId)))}</small>` : ''}</td><td>${hdEsc(hdShortDescription(ticket) || ticket.description)}</td>${view.columns.map(key => `<td data-hd-cell="${key}">${hdQueueCell(ticket, key)}</td>`).join('')}<td>${hdStatusBadge(ticket)}</td><td>${hdEsc(ticket.assignedTechnician)}</td></tr>`).join('')
     || `<tr><td colspan="${4 + view.columns.length}" class="muted">No tickets in this list.</td></tr>`;
   return `<div class="filterbar" style="flex-wrap:wrap;gap:10px"><label>Incidents › <select class="select" aria-label="List" onchange="hdQueueSetList(this.value)">${Object.keys(HD_QUEUE_LISTS).map(key => `<option value="${key}" ${view.list === key ? 'selected' : ''}>${HD_QUEUE_LISTS[key]}</option>`).join('')}</select></label><label>Sort by ${sortSelect(0)}</label><label>then by ${sortSelect(1)}</label><span class="muted">${tickets.length} shown</span></div>
-    <div class="filterbar">${columns}</div>
+    <div class="filterbar">${columns}</div>${hdSetIntroHtml(set)}
     <div class="card"><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>${set.workOrder ? hdWorkOrderCard() : ''}`;
 }
 function hdWorkOrderCard() {
