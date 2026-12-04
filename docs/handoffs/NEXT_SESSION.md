@@ -1,3 +1,9 @@
+**2026-12-04 (Megan; PR #235 "Help Desk coach bar moves to the top of the simulator and is easier to read"; shared `ui/coach.js`, `ui/styles.css`, `ui/index.html` (`?v=` bumps) — please review `ui/coach.js`):**
+Only coaches whose id starts with `hd-` change. SOC coaches (`m01`, `m01-setup`, `m01-orientation`) render the same markup and CSS as before, still docked at the bottom.
+- **`ui/coach.js` (`renderSteps`, `mountTopDock`, `unmountTopDock`):** for an `hd-` coach the panel gets class `coach-bar-hd`, is moved in the page just above `#shell`, and shows the step title (`<h2 class="coach-bar-title">`) above the instruction. `body.coach-bar-open` is not set for it, so the bottom padding and the corner-dock lift do not apply. A `ResizeObserver` writes the panel height to `--coach-top-h` on `<html>`; `stop()` clears it. The class sits on the panel because `ui/app.js` rewrites `body.className` on every render.
+- **`ui/styles.css`:** new `.coach-bar-hd` block after the `.coach-bar` rules. Kicker 13 px, title 18 px bold, instruction 16 px, buttons and small text 14 px. From 821 px wide, `.shell` loses `--coach-top-h` of height so nothing runs off the bottom. Below 821 px the shell keeps `height: auto`.
+- **Unchanged:** the `#coach-panel` id, the spotlight (`applySpotlight`), the scope lock and the SOC bar.
+
 **2026-12-04 (Megan; PR #229 "Simulator: ticket chip, Coursework in the top bar, keyboard nav, SLA and created times, field labels, phone notice"; shared `ui/app.js` and `ui/coach.js`, plus `ui/helpdesk.js`, `ui/styles.css`, `ui/index.html` (`?v=` bumps) — please review `ui/app.js` and `ui/coach.js`):**
 The SOC simulator shares these two files, so three changes reach SOC pages too. No SOC-only file changed.
 - **Coursework button (`ui/coach.js`, `mountCornerDock`):** the "← Coursework" link now sits at the start of the top bar (`#topbar .topbar-right`, class `mnt-exit-topbar`) instead of the bottom-left dock. The tour and submit buttons stay in the dock. The coach click guard lets `#mnt-exit-btn` through. With no top bar the link stays in the dock as before.
@@ -1570,7 +1576,7 @@ sheet uses the same rule (`its12FirstStepOk()`), so the two still agree.
   instructor review catches it.
 - No migration, grading, completion or shared-code change.
 
-**2026-10-21 (Megan; PR #<added by /pr-ready> "Help Desk: curriculum minutes check in CI, technical theory hours, Windows Server with no year"; Help Desk files plus shared `bin/ci-check.sh` one step, and `portal/index.html` / `ui/index.html` version lines — please review those):**
+**2026-10-21 (Megan; PR #235 "Help Desk: curriculum minutes check in CI, technical theory hours, Windows Server with no year"; Help Desk files plus shared `bin/ci-check.sh` one step, and `portal/index.html` / `ui/index.html` version lines — please review those):**
 CI now runs a Help Desk curriculum check, `bin/its-curriculum-check.js`. It
 reads only the `it-support` program and its labs from `portal/data.js`, plus
 the Help Desk module pages, and fails when the technical minutes aren't
