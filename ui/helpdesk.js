@@ -913,7 +913,10 @@ function hdNoteAsks(id) {
   return true;
 }
 function hdPostNote(id) { return hdNoteAsks(id) ? false : hdAddNote(id); }
-function hdPostNoteAnyway(id) { hdNoteSkipAsk = true; try { return hdAddNote(id); } finally { hdNoteSkipAsk = false; } }
+function hdPostNoteAnyway(id) {
+  hdNoteSkipAsk = true;
+  try { return hdAddNote(id); } finally { hdNoteSkipAsk = false; }
+}
 function hdAddNote(id) {
   if (hdProveLocked()) return;
   const clicked = typeof event !== 'undefined' && event && event.type === 'click';
@@ -2148,7 +2151,7 @@ function hdConsoleVerifyCard(ticket) {
   const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}">${hdEsc(hdCoachedFeedback(shown.feedback, shown.critical))}</div>` : '';
   const done = verification.passed || verification.unverified;
   // A wrong choice shows its feedback directly under that option, in red.
-  const choices = done ? '' : `<div class="hd-identity-options" style="display:grid;gap:8px">${options.map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} onclick="hdVerify('${ticket.id}','${hdEsc(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
+  const choices = done ? '' : `<div class="hd-identity-options" style="display:grid;gap:8px">${options.map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' && !HD_PROVE && !HD_PRACTICE_SET ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} onclick="hdVerify('${ticket.id}','${hdEsc(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
   const badge = verification.passed ? hdBadge('Verified', 'ok') : verification.unverified ? hdBadge('Caller unverified', 'bad') : hdBadge('Not verified', 'warn');
   return `<div class="card hd-verify"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Verify caller</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${done ? feedback : ''}</div></div>`;
 }
@@ -2168,7 +2171,7 @@ function hdConsoleChoiceCard(ticket) {
   const shown = config.options.find(option => option && option.id === choice.last);
   const tone = shown ? (shown.right ? 'success' : shown.critical ? 'bad' : 'warn') : '';
   const feedback = shown ? `<div class="callout ${tone}" role="${shown.critical ? 'alert' : 'status'}" data-hd-choice-feedback="${hdEsc(shown.id)}">${hdEsc(hdCoachedFeedback(shown.feedback, shown.critical))}</div>` : '';
-  const choices = choice.done ? '' : `<div class="hd-choice-options" style="display:grid;gap:8px">${config.options.filter(option => option && option.id).map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} data-hd-choice="${hdEsc(option.id)}" onclick="hdChoose('${ticket.id}','${hdJsArg(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
+  const choices = choice.done ? '' : `<div class="hd-choice-options" style="display:grid;gap:8px">${config.options.filter(option => option && option.id).map(option => `<button type="button" class="btn btn-secondary${shown && shown.id === option.id && tone !== 'success' && !HD_PROVE && !HD_PRACTICE_SET ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} data-hd-choice="${hdEsc(option.id)}" onclick="hdChoose('${ticket.id}','${hdJsArg(option.id)}')">${hdEsc(option.text)}</button>${shown && shown.id === option.id ? feedback : ''}`).join('')}</div>`;
   const badge = choice.done ? hdBadge('Done', 'ok') : hdBadge('Your call', 'warn');
   return `<div class="card hd-choice" data-hd-choice-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(config.heading || 'Choose your response')}</strong>${badge}</div><div class="card-body">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${choices}${choice.done ? feedback : ''}</div></div>`;
 }

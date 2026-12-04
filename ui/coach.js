@@ -339,7 +339,7 @@
                 step.waitLabel || 'Waiting for you'}</span>`
             : `<button class="coach-btn primary" type="button" data-coach="next">${
                 gated || demoOnly ? step.actionLabel || 'Show me'
-                  : (ackReady ? 'I’ve read it' : last ? 'Finish' : step.continueLabel || 'Continue')}</button>`}
+                  : (last ? 'Finish' : ackReady ? 'I’ve read it' : step.continueLabel || 'Continue')}</button>`}
       </div>`;
     // An ack step that is ready waits for the button: no more polling, so the
     // bar is not redrawn under the student's cursor.
