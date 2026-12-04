@@ -337,10 +337,11 @@ const AcademyOrientation = (() => {
       ${step.eyebrow ? `<p class="mnt-orient-eyebrow">${step.eyebrow}</p>` : ''}
       <h2 class="mnt-orient-title" id="mnt-orient-title">${step.title}</h2>
       <p class="mnt-orient-body">${bodyHtml}</p>
+      ${step.advance === 'click' ? `<p class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</p>` : ''}
       <div class="mnt-orient-actions">
         <div class="mnt-orient-actions-main">
           ${step.advance === 'click'
-            ? `<span class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</span>`
+            ? ''
             : `<button type="button" class="mnt-orient-next" data-mnt-orient-next>${step.cta || 'Next'}</button>`}
           ${index > 0 ? `<button type="button" class="mnt-orient-back" data-mnt-orient-back>Back</button>` : ''}
         </div>
