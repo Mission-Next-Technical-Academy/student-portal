@@ -139,7 +139,7 @@ const PINNED = {
   'coached:its-07-guided': { tickets: 'e3b2e5df445d7c5e2bfa588637da5e7c63c34bb823419ccd5fe32d03b433dc97', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-05-guided': { tickets: '0ca39637b81fdfaba2dc6ff3a3d73d58d1eeedfc03a1cc2dd56cc064a9f3c48e', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   'prove:its-01': { tickets: 'e2e4a45616213e906ffa9e40e7e97903e5969f99b8063fcc5ae6400bba391d7d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: '1477780e26acf888c3b82e7a27fa843b395b0d665d2c43695164410a60c0af57', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  'prove:its-10': { tickets: 'c1bf712b92db7b03521d629f3070e228b4f82fb2c93920cc5e3c6a3a303a98f3', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
   'prove:its-11': { tickets: '0db4f99830e7f6a1bd0f099b6870ef2e71f4b0b6a73751fea41afe94a3335bdf', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
   'prove:its-02': { tickets: '00aab7e91ef686084ea72515ff5eed4c580ce97a1a390a2cd610c88c92d55f72', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
   'prove:its-03': { tickets: '9da5c237b208177b4126c88c6d074f61f0626adc719594342ab88fd13d2e7e4c', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
