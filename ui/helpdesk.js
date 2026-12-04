@@ -10224,20 +10224,31 @@ function hdAcctCardKey(event) {
   hdAcctCloseDialog();
 }
 // Move focus once the screen has been painted again (render() replaces the whole page).
+// selector can be a list: the first one that exists gets focus.
 function hdFocusSoon(selector) {
   if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function' || !document.querySelector) return;
-  requestAnimationFrame(() => { const el = document.querySelector(selector); if (el && typeof el.focus === 'function') el.focus(); });
+  const list = Array.isArray(selector) ? selector : [selector];
+  requestAnimationFrame(() => {
+    for (const css of list) { const el = document.querySelector(css); if (el && typeof el.focus === 'function') { el.focus(); return; } }
+  });
 }
 function hdAcctResetConfirm(userId) {
   const box = typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-reset-must-change') : null;
   const result = hdAcctReset(userId, box ? box.checked === true : true);
   if (result.ok) hdAcctToast('Password reset. Read the one-time password to the user now.');
   hdRerender();
+  // The Reset button is gone after a reset: focus lands on the one-time password's button, else the opener.
+  if (result.ok) hdFocusSoon(['[data-hd-otp-done]', `[data-hd-acct-controls="${String(userId).replace(/"/g, '')}"] [data-hd-acct="reset"]`]);
 }
 function hdAcctDo(kind, userId) {
   if (kind === 'unlock') hdAcctUnlock(userId);
   if (kind === 'enable') hdAcctEnable(userId);
   hdRerender();
+  // The Enable button is gone once the account is enabled: focus a control that stays in the same pane.
+  if (kind === 'enable') {
+    const pane = `[data-hd-acct-controls="${String(userId).replace(/"/g, '')}"]`;
+    hdFocusSoon([`${pane} [data-hd-acct="enable"]`, `${pane} [data-hd-acct="reset"]`, `${pane} [data-hd-acct="unlock"]`]);
+  }
 }
 function hdAcctGroupFrom(userId, kind) {
   const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById(`hd-group-${kind}`) : null;

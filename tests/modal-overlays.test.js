@@ -123,6 +123,8 @@ press({ tagName: 'INPUT', type: 'text' }); press({ tagName: 'TEXTAREA' }); press
 assert.equal(calls.length, 2, 'Escape in a typing field does nothing');
 ctx.hdAcctCardKey({ key: 'Enter', target: { tagName: 'BUTTON' }, preventDefault() {}, stopPropagation() {} });
 assert.equal(calls.length, 2, 'only Escape closes');
+assert.match(hd, /hdFocusSoon\(\['\[data-hd-otp-done\]'/, 'a successful reset keeps keyboard focus');
+assert.match(hd, /\[data-hd-acct="reset"\]`, `\$\{pane\} \[data-hd-acct="unlock"\]/, 'a successful enable keeps keyboard focus');
 const uiHtml = read('ui', 'index.html');
-assert.match(uiHtml, /helpdesk\.js\?v=20261204-dialog-names/, 'helpdesk.js version bumped');
+assert.match(uiHtml, /helpdesk\.js\?v=20261204-dialog-focus/, 'helpdesk.js version bumped');
 console.log('modal overlays: ok');
