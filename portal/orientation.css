@@ -58,7 +58,7 @@
 }
 
 .mnt-orient-card-anchored {
-  max-width: 26rem;
+  max-width: 22.5rem;
 }
 
 .mnt-orient-count {
@@ -109,7 +109,7 @@
 .mnt-orient-actions-main {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -152,7 +152,6 @@
 .mnt-orient-skip:hover { color: #64748b; }
 
 .mnt-orient-hint {
-  margin: -0.5rem 0 1rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;

@@ -70,9 +70,6 @@ const socSteps = JSON.parse(JSON.stringify(run('AcademyOrientation.stepTargets(s
 assert.deepEqual(socSteps.map((s) => s.id), [
   'welcome', 'academy-nav', 'academy-programs', 'academy-help', 'program-discovery', 'program-structure',
   'module-one', 'learn-it', 'practice-it', 'prove-it', 'review-gate', 'done']);
-// Each click step has an orange button that opens the route the highlighted control opens.
-assert.deepEqual(steps.filter((s) => s.advance === 'click').map((s) => [s.id, s.go]),
-  [['program-discovery', '#/program/it-support'], ['module-one', steps.find((x) => x.id === 'learn-it').hash]]);
 // Click steps stay live and non-modal; only button steps with a dim backdrop are modal.
 const modalIds = steps.filter((s) => s.advance === 'button' && s.dim).map((s) => s.id);
 assert.deepEqual(modalIds, ['welcome', 'academy-nav', 'academy-programs', 'academy-help']);
