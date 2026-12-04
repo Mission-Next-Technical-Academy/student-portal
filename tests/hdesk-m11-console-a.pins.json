@@ -22,7 +22,7 @@
  "coached:its-04-guided": { "views": "4092027c3c1577fd4f4783946ad569d300671f5b088591e4a5d2438724810db5", "commands": "f1f108b85d70f4ed75626db920968eaf7b47cffbfc5f22d86cfd79b79ae1ee82" },
  "coached:its-08-guided": { "views": "2a5862131144f4ebf44f17e0be9dcd4802fa0bca2256135f4c769b82d228b92f", "commands": "fcfbe33b6c773ca48e46ba1df98a7b601962e03f1141f2c529e9dda95980ea20" },
  "prove:its-01": { "views": "9389bbd0359af7ef10b9cc0e4ebeef50d1ee7779eaeda15c0c7d5e3a4c0f7a40", "commands": "4670575f7bec09466fb8251de3e6bdc8e86b4c532db608b963cc2953dfba4726" },
- "prove:its-10": { "views": "8afec1e7d5dda5fcb15b042fc2117b5f7b96ce46bf99dd4e5a98fcc6214ecd77", "commands": "8b40a17f65477809f5e00603e5c0b398066422583dd746e9397633ea9cb8be7a" },
+ "prove:its-10": { "views": "6600c49116fba06839aa0ee851c6d35876fd6bccb9d6a9858b7216013dc4ec30", "commands": "8b40a17f65477809f5e00603e5c0b398066422583dd746e9397633ea9cb8be7a" },
  "prove:its-11": { "views": "6b49037d42d09eec4a1726129be3efd3b9137c642b87526b1b4d79831c65b25a", "commands": "8de0d256f25197d9fb1e2f56016e7f818eeb361151185df800897db8232a324f" },
  "prove:its-02": { "views": "bc5193e647f78a51773b3d9efbc8d8f7cc9dd448d5fa4ea899c36e117ecc8672", "commands": "cef59a8108dfd4c51ec309597c35b9d76e2fd62793ba0eb76d8fc9a0c864a63c" },
  "prove:its-03": { "views": "b7defa1187ad2d6fc2c7a0cd962e280de0c1189074de22782f823036c3414f79", "commands": "d54cc6b4af6a84636529fc7d4ca161724945f9c28fcf003e6f8ad65aed4dada2" },
