@@ -4872,6 +4872,8 @@ function hdDisplayResolution(computerName, monitorId, value) {
     res.current = String(value);
     return false;
   });
+  // The "Keep these display settings?" box is a dialog: focus lands on it, not on a button, so no key press acts by accident.
+  hdFocusSoon('[data-hd-resolution-keep]');
 }
 function hdDisplayKeep(computerName, monitorId, keep) {
   hdMachineChange(computerName, machine => {
@@ -4882,6 +4884,7 @@ function hdDisplayKeep(computerName, monitorId, keep) {
     hdMachineAction(computerName, 'display-resolution', `changed ${monitor.name || monitor.id}'s resolution from ${from} to ${to}`, { monitor:monitor.id, from, to, picture:hdDisplayPicture(machine, monitor) });
     return undefined;
   });
+  hdFocusSoon(`[data-hd-resolution="${String(monitorId).replace(/"/g, '')}"] select`);
 }
 function hdDisplayExtra(machine, monitor, name, locked) {
   const res = hdDisplayRes(monitor); const projector = hdDisplayProjector(monitor);
@@ -4891,7 +4894,7 @@ function hdDisplayExtra(machine, monitor, name, locked) {
   if (!res) return info;
   const current = hdDisplayCurrent(res);
   const options = res.choices.map(choice => `<option value="${hdEsc(choice)}" ${String(choice) === current ? 'selected' : ''}>${hdEsc(choice)}${String(choice) === String(res.native) ? ' (Recommended)' : ''}</option>`).join('');
-  const keep = res.pending ? `<div class="callout info" role="alertdialog" data-hd-resolution-keep><p><strong>Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
+  const keep = res.pending ? `<div class="callout info" role="alertdialog" tabindex="-1" aria-labelledby="hd-keep-title-${hdEsc(monitor.id)}" data-hd-resolution-keep><p><strong id="hd-keep-title-${hdEsc(monitor.id)}">Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
   return `${info}<label data-hd-resolution="${hdEsc(monitor.id)}">Display resolution <select class="select" ${locked || (res.pending ? 'disabled' : '')} onchange="hdDisplayResolution(${name},${id},this.value)">${options}</select></label>${keep}`;
 }
 VIEWS['helpdesk/dock'] = () => {
@@ -10203,8 +10206,28 @@ function hdAcctOpenDialog(userId, kind) {
   const block = hdAcctBlock(user, kind); if (block) { hdAcctRefuse(user, kind, block); hdRerender(); return; }
   hdState.acctDialog = { userId, kind };
   hdSave(); render();
+  hdFocusSoon(`[data-hd-acct-dialog="${kind}"]`);
 }
-function hdAcctCloseDialog() { hdState.acctDialog = null; hdSave(); render(); }
+function hdAcctCloseDialog() {
+  const prior = hdState.acctDialog;
+  hdState.acctDialog = null; hdSave(); render();
+  // Focus goes back to the button that opened the card.
+  if (prior) hdFocusSoon(`[data-hd-acct-controls="${String(prior.userId).replace(/"/g, '')}"] [data-hd-acct="${prior.kind}"]`);
+}
+// Escape on an account card = Cancel. Never Enable or Reset, and not while a typing field has focus.
+function hdAcctCardKey(event) {
+  if (!event || event.key !== 'Escape' || event.defaultPrevented) return;
+  const el = event.target;
+  const typing = el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test(el.type || 'text')));
+  if (typing) return;
+  event.preventDefault(); event.stopPropagation();
+  hdAcctCloseDialog();
+}
+// Move focus once the screen has been painted again (render() replaces the whole page).
+function hdFocusSoon(selector) {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function' || !document.querySelector) return;
+  requestAnimationFrame(() => { const el = document.querySelector(selector); if (el && typeof el.focus === 'function') el.focus(); });
+}
 function hdAcctResetConfirm(userId) {
   const box = typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-reset-must-change') : null;
   const result = hdAcctReset(userId, box ? box.checked === true : true);
@@ -10257,10 +10280,10 @@ function hdAcctControls(user, allowed) {
   let panel = '';
   if (dialog === 'enable') {
     const record = String((allowed.enable || {}).record || '');
-    panel = `<div class="card" data-hd-acct-dialog="enable"><div class="card-body"><p><strong>Enable ${hdEsc(user.name)}?</strong>${record ? ` Approval: ${hdEsc(record)}.` : ''}</p><div style="display:flex;gap:8px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdAcctDo('enable',${id})">Enable</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdAcctCloseDialog()">Cancel</button></div></div></div>`;
+    panel = `<div class="card" role="dialog" aria-modal="false" aria-labelledby="hd-acct-dialog-title" tabindex="-1" data-hd-acct-dialog="enable" onkeydown="hdAcctCardKey(event)"><div class="card-body"><p><strong id="hd-acct-dialog-title">Enable ${hdEsc(user.name)}?</strong>${record ? ` Approval: ${hdEsc(record)}.` : ''}</p><div style="display:flex;gap:8px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdAcctDo('enable',${id})">Enable</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdAcctCloseDialog()">Cancel</button></div></div></div>`;
   }
   if (dialog === 'reset') {
-    panel = `<div class="card" data-hd-acct-dialog="reset"><div class="card-body"><p><strong>Reset password for ${hdEsc(user.name)}</strong></p>${HD_PROVE ? '' : '<p class="muted">A one-time password is made for you and shown once.</p>'}<label><input type="checkbox" id="hd-reset-must-change" checked data-hd-must-change> User must change password at next logon</label><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-reset-confirm onclick="hdAcctResetConfirm(${id})">Reset</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdAcctCloseDialog()">Cancel</button></div></div></div>`;
+    panel = `<div class="card" role="dialog" aria-modal="false" aria-labelledby="hd-acct-dialog-title" tabindex="-1" data-hd-acct-dialog="reset" onkeydown="hdAcctCardKey(event)"><div class="card-body"><p><strong id="hd-acct-dialog-title">Reset password for ${hdEsc(user.name)}</strong></p>${HD_PROVE ? '' : '<p class="muted">A one-time password is made for you and shown once.</p>'}<label><input type="checkbox" id="hd-reset-must-change" checked data-hd-must-change> User must change password at next logon</label><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-reset-confirm onclick="hdAcctResetConfirm(${id})">Reset</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdAcctCloseDialog()">Cancel</button></div></div></div>`;
   }
   let groups = '';
   if (allowed.groups) {
@@ -10463,7 +10486,7 @@ function hdWinSignInAgain(computerName) {
   });
 }
 window.hdAcctUnlock=hdAcctUnlock; window.hdAcctEnable=hdAcctEnable; window.hdAcctReset=hdAcctReset; window.hdAcctGroup=hdAcctGroup; window.hdAcctExpiry=hdAcctExpiry;
-window.hdAcctWait=hdAcctWait; window.hdAcctLockoutOpen=hdAcctLockoutOpen; window.hdAcctTier2=hdAcctTier2; window.hdAcctOpenDialog=hdAcctOpenDialog; window.hdAcctCloseDialog=hdAcctCloseDialog;
+window.hdAcctWait=hdAcctWait; window.hdAcctLockoutOpen=hdAcctLockoutOpen; window.hdAcctTier2=hdAcctTier2; window.hdAcctOpenDialog=hdAcctOpenDialog; window.hdAcctCloseDialog=hdAcctCloseDialog; window.hdAcctCardKey=hdAcctCardKey;
 window.hdAcctResetConfirm=hdAcctResetConfirm; window.hdAcctDo=hdAcctDo; window.hdAcctGroupFrom=hdAcctGroupFrom; window.hdAcctExpiryFrom=hdAcctExpiryFrom;
 window.hdAcctOtpDone=hdAcctOtpDone; window.hdCredRemove=hdCredRemove; window.hdCredAsk=hdCredAsk; window.hdCredCancel=hdCredCancel; window.hdWinSignInAgain=hdWinSignInAgain;
 

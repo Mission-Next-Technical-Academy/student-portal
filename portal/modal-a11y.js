@@ -9,6 +9,12 @@
  * - modal: true (the default) traps Tab inside the dialog and makes #app (header and page)
  *   inert, so the page behind cannot be clicked, tabbed to or read. modal: false keeps the
  *   page live, for a tour step that asks the student to click the real control.
+ * - scope: an element INSIDE #app that stays live while the rest of the page goes inert (a
+ *   maximized lab card). Every sibling along the element's ancestor chain gets inert, so
+ *   the card is the only thing that can be clicked or tabbed to. Call MntModal.refresh()
+ *   after the page re-renders so new siblings are covered too.
+ * - moveFocus: false opens the layer without moving focus (a layer re-attached after a re-render).
+ * - escapeIgnoresFields: true leaves Escape alone while a text field has focus.
  * - Escape goes to the TOP layer only. onEscape decides what it does (default: close).
  *   Escape is left alone while a header Menu is open (that handler closes the Menu first)
  *   and while a text field has focus in a non-modal layer.
@@ -33,13 +39,45 @@ const MntModal = (() => {
     return Array.from(dialog.querySelectorAll(FOCUSABLE)).filter(visible);
   }
 
-  // inert on #app while any open layer is modal.
+  // Elements this file set inert for a scoped layer (so only those are cleared again).
+  const scopeInert = new Set();
+
+  // Every sibling along the chain from el up to <body>, except those that hold a layer above `index`.
+  function chainSiblings(el, index) {
+    const above = stack.slice(index + 1).map((layer) => layer.dialog);
+    const out = [];
+    let node = el;
+    while (node && node !== document.body && node.parentElement) {
+      Array.from(node.parentElement.children).forEach((sibling) => {
+        if (sibling === node || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(sibling.tagName)) return;
+        if (above.some((dialog) => sibling.contains(dialog))) return;
+        out.push(sibling);
+      });
+      node = node.parentElement;
+    }
+    return out;
+  }
+
+  // inert on #app while any open layer is modal and unscoped. A scoped modal layer makes
+  // everything except its own ancestor chain inert instead.
   function syncInert() {
     const app = appRoot();
-    if (!app) return;
-    const anyModal = stack.some((layer) => layer.modal);
-    if (anyModal) app.setAttribute('inert', '');
-    else app.removeAttribute('inert');
+    const anyPlain = stack.some((layer) => layer.modal && !layer.scope);
+    if (app) {
+      if (anyPlain) app.setAttribute('inert', '');
+      else app.removeAttribute('inert');
+    }
+    if (typeof document === 'undefined') return;
+    const wanted = new Set();
+    stack.forEach((layer, index) => {
+      if (layer.modal && layer.scope && layer.scope.isConnected) chainSiblings(layer.scope, index).forEach((el) => wanted.add(el));
+    });
+    scopeInert.forEach((el) => {
+      if (!wanted.has(el)) { el.removeAttribute('inert'); scopeInert.delete(el); }
+    });
+    wanted.forEach((el) => {
+      if (!scopeInert.has(el) && !el.hasAttribute('inert')) { el.setAttribute('inert', ''); scopeInert.add(el); }
+    });
   }
 
   function release(layer, restore) {
@@ -69,7 +107,7 @@ const MntModal = (() => {
     if (event.key === 'Escape') {
       if (event.defaultPrevented) return;
       if (document.querySelector('[data-menu-panel]:not(.hidden)')) return;
-      if (!top.modal && editable(event.target)) return;
+      if ((!top.modal || top.escapeIgnoresFields) && editable(event.target)) return;
       event.preventDefault(); // handled: nothing else should also act on this Escape
       if (typeof top.onEscape === 'function') top.onEscape(event);
       else top.close(true);
@@ -93,6 +131,8 @@ const MntModal = (() => {
       dialog,
       modal: options.modal !== false,
       onEscape: options.onEscape,
+      scope: options.scope || null,
+      escapeIgnoresFields: options.escapeIgnoresFields === true,
       restoreFocus: Object.prototype.hasOwnProperty.call(options, 'restoreFocus') ? options.restoreFocus : document.activeElement,
       close(restore = true) { release(layer, restore); },
     };
@@ -105,7 +145,7 @@ const MntModal = (() => {
     }
     if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
     // Focus moves in only when this layer is on top: a base layer opened under a pane leaves focus in the pane.
-    if (stack[stack.length - 1] === layer) {
+    if (options.moveFocus !== false && stack[stack.length - 1] === layer) {
       const target = options.initialFocus || focusables(dialog)[0] || dialog;
       if (typeof target.focus === 'function') target.focus({ preventScroll: true });
     }
@@ -116,5 +156,8 @@ const MntModal = (() => {
   function isOpen() { return stack.length > 0; }
   function isTop(dialog) { return stack.length > 0 && stack[stack.length - 1].dialog === dialog; }
 
-  return { open, isOpen, isTop };
+  // Re-apply inert for scoped layers after the page re-rendered.
+  function refresh() { sweep(); syncInert(); }
+
+  return { open, isOpen, isTop, refresh };
 })();
