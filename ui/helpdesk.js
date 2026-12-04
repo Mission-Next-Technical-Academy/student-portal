@@ -12650,8 +12650,10 @@ function hdProveQueueSla(ticket) {
 }
 function hdProveQueuePriority(ticket) { return ticket.priority ? hdBadge(ticket.priority, ticket.priority.toLowerCase()) : '<span class="muted">Not set</span>'; }
 const HD_PROVE_QUEUE_INTRO = '<div class="callout info"><strong>Prove It.</strong> Work this queue on your own: there is no coach and no feedback before you submit. On every ticket set Impact, Urgency and Class, and link a ticket to a parent ticket where that applies. Put the queue in the order you would work it, and give a reason on your top two tickets and on any P1 or P2. One ticket has a Rewrite box: rewrite that ticket. Your instructor reviews your work.</div>';
+// One Submit bar for the queue page and every ticket page. It sticks to the
+// bottom of the window, so Submit and what is still needed stay in view.
 function hdProveQueueSubmitBlock() {
-  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack"><p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>${hdProveSubmitCard()}</div></div>`;
+  return `<div class="card hd-prove-submit-bar" data-hd-prove-submit-bar style="position:sticky;bottom:0;z-index:5;margin-bottom:0;box-shadow:0 -2px 8px rgba(16,24,40,.12)"><div class="card-body hd-control-stack"><strong>Submit</strong><p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>${hdProveSubmitCard()}</div></div>`;
 }
 function hdProveQueueView() {
   const prove = hdState.prove;
@@ -12710,9 +12712,9 @@ function hdProveQueueTicketView(ticket) {
           ${hdProveQueueSelect(ticket, 'parent', 'Parent ticket (same outage)', parents.map(item => [item.number, `${item.number} · ${item.title}`]), parent ? parent.number : '', locked)}
           ${children.length ? `<p class="muted">Parent of ${children.map(item => hdEsc(item.number)).join(', ')}</p>` : ''}
         </div></div>
-        ${hdProveQueueSubmitBlock()}
       </aside>
-    </div>`;
+    </div>
+    ${hdProveQueueSubmitBlock()}`;
 }
 window.hdProveQueueSet=hdProveQueueSet; window.hdProveQueueText=hdProveQueueText; window.hdProveQueueMove=hdProveQueueMove; window.hdProveQueueOpen=hdProveQueueOpen;
 
@@ -13841,6 +13843,41 @@ function hdProveSubmitState() {
   ];
   return { enabled:!missing.length && !refused.length, label, note:parts.filter(Boolean).join(' ') };
 }
+// Module 2 Prove It: while the Submit bar is shown, the scrolling page keeps
+// bottom scroll padding equal to the bar's height, so a focused box scrolls
+// into view above the bar. The padding is removed when the bar is not shown.
+let hdProvePadEl = null, hdProvePadWatch = null, hdProvePadBar = null;
+function hdProveBarPad() {
+  if (typeof document === 'undefined' || !document.querySelector || typeof getComputedStyle !== 'function') return;
+  const bar = document.querySelector('[data-hd-prove-submit-bar]');
+  if (!bar) {
+    if (hdProvePadEl) hdProvePadEl.style.scrollPaddingBottom = '';
+    if (hdProvePadWatch) hdProvePadWatch.disconnect();
+    hdProvePadEl = hdProvePadBar = null;
+    return;
+  }
+  let scroller = bar.parentElement;
+  while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+  if (!scroller) return;
+  if (hdProvePadEl && hdProvePadEl !== scroller) hdProvePadEl.style.scrollPaddingBottom = '';
+  hdProvePadEl = scroller;
+  // From the bar's top edge to the bottom edge of the scrolling page: the bar's
+  // height plus any gap under it (a horizontal scrollbar, the page's own padding).
+  scroller.style.scrollPaddingBottom = `${Math.max(0, Math.ceil(scroller.getBoundingClientRect().bottom - bar.getBoundingClientRect().top))}px`;
+  if (!scroller.dataset.hdProvePad) { scroller.dataset.hdProvePad = '1'; scroller.addEventListener('scroll', hdProveBarPad, { passive:true }); }
+  // The bar changes height as its note changes or the window is resized.
+  if (typeof ResizeObserver === 'function' && hdProvePadBar !== bar) {
+    if (!hdProvePadWatch) hdProvePadWatch = new ResizeObserver(hdProveBarPad);
+    hdProvePadWatch.disconnect();
+    hdProvePadWatch.observe(bar);
+    hdProvePadBar = bar;
+  }
+}
+// Runs after every page change in the simulator.
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function' && document.getElementById) {
+  const content = document.getElementById('content');
+  if (content) new MutationObserver(hdProveBarPad).observe(content, { childList:true });
+}
 function hdProveSyncSubmit() {
   const button = document.getElementById('hd-prove-submit');
   const note = document.getElementById('hd-prove-submit-note');
@@ -13848,15 +13885,16 @@ function hdProveSyncSubmit() {
   const state = hdProveSubmitState();
   button.disabled = !state.enabled;
   button.setAttribute('aria-disabled', String(!state.enabled));
-  button.setAttribute('style', state.enabled ? '' : HD_PROVE_SUBMIT_OFF);
+  button.setAttribute('style', state.enabled ? '' : hdProveSubmitOffStyle());
   button.textContent = state.label;
   note.textContent = state.note;
+  hdProveBarPad();
 }
 function hdProveSubmitCard() {
   if (hdProveServer.status === 'passed') return '<p role="status"><strong>Reviewed by your instructor</strong> Your course page has the result.</p>';
   if (hdProveLocked()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser\'s copy.</p>';
   const state = hdProveSubmitState();
-  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmit()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${HD_PROVE_SUBMIT_OFF}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status">${hdEsc(state.note)}</p>`;
+  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmit()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
 }
 
 // Inline styles keep these Prove-only: the card header's note gets its
@@ -13875,6 +13913,9 @@ function hdProveMark(input) {
   group.forEach(item => { const label = item.closest('label'); if (label) label.setAttribute('style', hdProveChoiceStyle(item.checked)); });
 }
 const HD_PROVE_SUBMIT_OFF = 'background:#d0d5dd;border-color:#d0d5dd;color:#475467;cursor:not-allowed';
+// Module 2 queue only (Module 1's rendered output is hash-locked): a clear outline, so a disabled Submit reads as present.
+const HD_PROVE_QUEUE_SUBMIT_OFF = 'background:#fff;border:2px dashed #667085;color:#344054;cursor:not-allowed';
+function hdProveSubmitOffStyle() { return hdProveQueue() ? HD_PROVE_QUEUE_SUBMIT_OFF : HD_PROVE_SUBMIT_OFF; }
 // Module 3: Class, Category, group and decision are shuffled per attempt
 // (seeded, so a reload keeps the order), so no right answer has a fixed
 // place. Saved work is restored by value, never by position. Module 1 keeps
