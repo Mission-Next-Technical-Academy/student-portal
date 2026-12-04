@@ -5923,3 +5923,51 @@ body.coach-locked .topbar-search { pointer-events: none; opacity: 0.45; }
 .signin-detail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 body.coach-locked #pane-azure { pointer-events: none; opacity: 0.4; }
 body.coach-shift-left .coach-panel { right: auto; left: 22px; }
+
+/* Simulator navigation, ticket chip and notices */
+/* Left nav items are reachable by keyboard: a visible ring, in the collapsed icon rail too. */
+.pane-list li[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+/* Coursework sits in the top bar; the dock keeps only the tour and submit buttons. */
+.topbar-right .mnt-exit-topbar {
+  margin-right: 8px;
+  padding: 5px 12px;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.topbar-right .mnt-exit-topbar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* A Work notes style card header: a gap between the title and its hint. */
+.hd-ticket-main .card-header > strong + .muted,
+.hd-ticket-side .card-header > strong + .muted { margin-left: 8px; }
+.hd-ticket-chip { white-space: nowrap; }
+/* A label that screen readers read and sighted users do not need (the box's own heading says it). */
+.hd-sr-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Below 768 px the Help Desk simulator shows a notice instead of the squeezed lab. */
+.hd-phone-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg, #fff);
+  color: var(--fg, #201f1e);
+  text-align: center;
+}
+.hd-phone-notice-card { max-width: 360px; display: grid; gap: 14px; justify-items: center; }
+.hd-phone-notice-card h2 { margin: 0; font-size: 20px; }
+.hd-phone-notice-card p { margin: 0; }
+.hd-phone-notice-card h2:focus { outline: none; }
