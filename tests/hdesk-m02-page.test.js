@@ -85,9 +85,9 @@ function testCatalogue() {
   assert.deepEqual([m.number, m.week, m.durationMinutes, m.lessons, m.labs], [2, 1, 210, 2, 3]);
   const labs = copy(run('LABS').filter((l) => l.module === 'its-10'));
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
-    [GUIDED, 'Lab 2.1 · Guided Lab: queue shift', 35, 'practice'],
-    [PRACTICE, 'Lab 2.2 · Practice tickets', 20, 'practice'],
-    [PROVE, 'Prove It: queue shift', 20, null],
+    [GUIDED, 'Lab 2.1 · Guided Lab: Queue Shift', 35, 'practice'],
+    [PRACTICE, 'Lab 2.2 · Practice Tickets', 20, 'practice'],
+    [PROVE, 'Prove It: Queue Shift', 20, null],
   ]);
   labs.forEach((l) => assert.deepEqual(l.parentAllocations.map((a) => [a.code, a.minutes]), [['ITHD-101.2', l.instructionalMinutes]], `${l.key} allocates to ITHD-101.2`));
   const lessons = m.curriculumItems.reduce((sum, item) => sum + item.durationMinutes, 0);
@@ -182,12 +182,29 @@ function testKnowledgeCheck() {
   assert.equal(saved.checkCompleted, true);
   assert.ok(saved.checkCompletedAt);
   // The runtime's own defaults (score 0, bestScore 0) stay at zero: the page
-  // adds only checkCompleted(At) and the walkthrough flags, never answers.
-  assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k)), [], 'no answers saved');
+  // adds checkCompleted(At), the student's own picks and the walkthrough
+  // flags, never a score.
+  assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k)), ['checkPicks'], 'only the picks are saved');
+  assert.deepEqual(copy(saved.checkPicks[0]), [wrong(check.questions[0]), check.questions[0].answer], 'question 1 keeps both picks, in order');
   assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
   html = view();
   assert.match(html, /Knowledge check complete/);
   assert.equal(railRow(html, 'its10-check').ticked, true);
+  assert.match(html, /Hide my answers/, 'right after finishing, the answers stay open');
+
+  // A reload (another student on the page, then this one again): the check
+  // comes back closed with its answers kept, and Show my answers opens it.
+  const reloader = hdUser();
+  reloader.userId = 'user-m02page-reload';
+  page().view(reloader, HD);
+  html = view();
+  assert.match(html, /<div id="its10-check-answers" hidden>/, 'the answers are closed after a reload');
+  assert.match(html, /Show my answers/);
+  assert.match(html, /Right, but not counted/, 'question 1 still shows that its first pick was wrong');
+  assert.match(html, /is-wrong/);
+  assert.equal(railRow(html, 'its10-check').ticked, true);
+  run('its10AnswersOpen = true');
+  assert.doesNotMatch(view(), /<div id="its10-check-answers" hidden>/);
 
   // 2 wrong first picks = 60%: a retake, nothing saved.
   const other = hdUser();
@@ -200,6 +217,52 @@ function testKnowledgeCheck() {
   saved = LabRuntime.load('its10-page-v1', other, {});
   assert.notEqual(saved.checkCompleted, true);
   assert.match(page().view(other, HD), /\d of \d+ first answers right; you need \d+\./);
+}
+
+/* --------------------------------------- knowledge check: saves and reload */
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+async function testKnowledgeCheckSaveEdges() {
+  const check = run('ITS10_CHECK');
+  const wrong = (q) => (q.answer + 1) % q.choices.length;
+  const answer = run('its10Answer');
+  const view = (u) => page().view(u, HD);
+
+  // 4 right first picks and a wrong pick left on question 5 is a pass (80%).
+  // After a reload the check comes back closed, not as a fresh check.
+  const user = hdUser();
+  user.userId = 'user-m02page-edge1';
+  fresh(user);
+  view(user);
+  check.questions.slice(0, 4).forEach((q, i) => answer(i, q.answer));
+  answer(4, wrong(check.questions[4]));
+  assert.equal(LabRuntime.load('its10-page-v1', user, {}).checkCompleted, true, 'four of five first picks right is a pass');
+  const other = hdUser();
+  other.userId = 'user-m02page-edge1-other';
+  view(other);
+  const html = view(user);
+  assert.match(html, /<div id="its10-check-answers" hidden>/, 'a pass that ends on a wrong pick still comes back closed');
+  assert.match(html, /Show my answers/);
+  await settle();
+
+  // A save the account refuses: the tick comes off, nothing claims it saved,
+  // and Try again shows. A save that was confirmed earlier is not undone by a
+  // later failed retake.
+  const failing = hdUser();
+  failing.userId = 'user-m02page-edge2';
+  fresh(failing);
+  const realPersist = ctx.persistModuleCaseState;
+  ctx.persistModuleCaseState = async () => false;
+  view(failing);
+  check.questions.forEach((q, i) => answer(i, q.answer));
+  LabRuntime.flushAllCaseStateWrites();
+  await settle();
+  const failedHtml = view(failing);
+  assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
+  assert.match(failedHtml, /Your result didn’t save/);
+  assert.equal(railRow(failedHtml, 'its10-check').ticked, false);
+  ctx.persistModuleCaseState = realPersist;
 }
 
 /* ---------------------------------------------------------- Lab 2.1 save */
@@ -313,20 +376,20 @@ function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 2.2 has a sheet');
   const html = sheet.render({ id: 'm02p-1', lab_key: PRACTICE, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-19T15:00:00Z', result: { source: 'mnt-practice-complete', practiceSet: 'its-10', tickets: TICKETS } });
-  assert.match(html, /Module 02 · Lab 2\.2 · Practice tickets/);
+  assert.match(html, /Module 02 · Lab 2\.2 · Practice Tickets/);
   assert.match(html, /HD-2155, HD-2156, HD-2157/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.doesNotMatch(html, /Module 1 Prove It/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 2.2 is never in the review queue');
   const guided = sheet.render({ id: 'm02g-1', lab_key: GUIDED, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-19T15:00:00Z', result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 02 · Lab 2\.1 · Guided Lab: queue shift/);
+  assert.match(guided, /Module 02 · Lab 2\.1 · Guided Lab: Queue Shift/);
 }
 
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testGuidedLabSave, testPracticeSave, testInstructorSheets];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
