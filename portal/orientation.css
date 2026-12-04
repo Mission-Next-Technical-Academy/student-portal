@@ -1,7 +1,6 @@
 /* Universal Academy first-login orientation tour (orientation.js).
- * Four independently-positioned mask panels dim everything except a
- * spotlighted control, so the real element underneath stays natively
- * clickable — no clip-path/mix-blend hacks that break on older browsers. */
+ * One ring element dims everything except the spotlighted control (box-shadow cutout), so the real
+ * element underneath stays natively clickable. */
 
 .mnt-orient {
   position: fixed;
@@ -15,14 +14,16 @@
   pointer-events: none;
 }
 
-.mnt-orient-mask {
+/* One overlay. The ring's own box-shadow is the dim backdrop (a cutout over the spotlighted
+   control, no seams); with no target a plain full-screen backdrop is used. Neither takes clicks:
+   on a modal step the page behind is inert, on a click step the student must reach the control. */
+.mnt-orient-backdrop {
   position: fixed;
+  inset: 0;
   background: rgba(10, 22, 40, 0.72);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  pointer-events: auto;
-  transition: all 0.18s ease;
+  pointer-events: none;
 }
+.mnt-orient-backdrop[hidden] { display: none; }
 
 .mnt-orient-ring {
   position: fixed;
@@ -31,6 +32,10 @@
   pointer-events: none;
   transition: all 0.18s ease;
   z-index: 2001;
+}
+.mnt-orient-ring[hidden] { display: none; }
+.mnt-orient-ring-dim {
+  box-shadow: 0 0 0 3px #f97316, 0 0 24px rgba(249, 115, 22, 0.5), 0 0 0 100vmax rgba(10, 22, 40, 0.72);
 }
 
 .mnt-orient-card {
@@ -54,6 +59,14 @@
 
 .mnt-orient-card-anchored {
   max-width: 22.5rem;
+}
+
+.mnt-orient-count {
+  color: #64748b;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
 }
 
 .mnt-orient-eyebrow {
@@ -86,12 +99,19 @@
 
 .mnt-orient-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.mnt-orient-card-center .mnt-orient-actions { justify-content: center; flex-direction: column; }
+
+.mnt-orient-actions-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 
 .mnt-orient-next {
   background: #f97316;
@@ -106,6 +126,20 @@
 }
 .mnt-orient-next:hover { background: #ea580c; transform: translateY(-1px); }
 
+.mnt-orient-back {
+  background: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  color: #1e3a5f;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+.mnt-orient-back:hover { background: #f1f5f9; }
+.mnt-orient-card :focus-visible { outline: 3px solid #1e3a5f; outline-offset: 2px; }
+.mnt-orient-card:focus { outline: none; }
+
 .mnt-orient-skip {
   background: none;
   border: none;
@@ -118,6 +152,7 @@
 .mnt-orient-skip:hover { color: #64748b; }
 
 .mnt-orient-hint {
+  margin: -0.5rem 0 1rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;

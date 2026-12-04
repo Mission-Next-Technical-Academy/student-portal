@@ -599,6 +599,8 @@ function recordLoginGeo(loginEventId) {
 }
 
 async function signOut(reason = 'user_signed_out') {
+  // A tour card left open would keep #app inert (and Tab trapped) on the login page.
+  if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
   // Close this JWT session's open site_sessions row before sign-out invalidates
   // the identity the database policy uses. Best-effort,
   // non-blocking: wrapped so a failed/erroring close can never stop the real
@@ -5473,7 +5475,7 @@ function headerMenuToggleHtml(panelId, bp = 'lg') {
 }
 
 function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
-  return `<div id="${panelId}" data-menu-panel role="region" aria-label="${label}" class="hidden ${bp}:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto">
+  return `<div id="${panelId}" data-menu-panel data-menu-min="${bp === 'xl' ? 1280 : 1024}" role="region" aria-label="${label}" class="hidden ${bp}:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">${innerHtml}</div>
     </div>`;
 }
@@ -8547,6 +8549,8 @@ async function probeFacultyLiveState(user, trackCode) {
 function portalLiveBusy() {
   const busy = LiveRefresh.busyState(document);
   if (busy) return busy;
+  // The orientation tour is open: never redraw the page under it, on any step (click steps are not modal).
+  if (typeof AcademyOrientation !== 'undefined' && AcademyOrientation.isOpen()) return 'viewing';
   return document.querySelector('#app [aria-expanded="true"]') ? 'viewing' : null;
 }
 
@@ -8745,6 +8749,10 @@ async function render(options = {}) {
   }
 
   if (!user) {
+    // The session ended (expiry, another tab). A tour card or pop-up left open would keep #app inert over the login form.
+    if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+    document.getElementById('instructor-message-pane')?.remove();
+    document.getElementById('marked-lab-dialog')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen
     // alone left a protected route (for example #/admin) in the URL, which
     // made reloads and copied links misleading.
@@ -9213,6 +9221,7 @@ function revealCourseCardTarget(target) {
 }
 
 let headerMenuDocumentWired = false;
+let headerMenuFocusPanelId = null; // id of the Menu panel that last held focus
 // Closes every open header menu. Returns focus to the Menu button when asked.
 function closeHeaderMenus(returnFocus) {
   document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
@@ -9259,14 +9268,44 @@ function wireHeaderMenus() {
     });
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeHeaderMenus(true);
+    if (event.key !== 'Escape') return;
+    // Mark the key as handled when a Menu was open, so the tour or a pop-up does not also act on it.
+    if (document.querySelector('[data-menu-panel]:not(.hidden)')) event.preventDefault();
+    closeHeaderMenus(true);
   });
-  // Crossing a menu breakpoint (1,024 px; 1,280 px on the program page) hides the panel with CSS but would
-  // leave aria-expanded="true", and portalLiveBusy() reads that as "the learner is viewing something" and
-  // holds back automatic updates. Close the menu and reset the toggle when the width crosses either line.
+  // Crossing a menu breakpoint hides that menu's panel with CSS but would leave aria-expanded="true",
+  // and portalLiveBusy() reads that as "the learner is viewing something" and holds back automatic
+  // updates. Each panel carries its own breakpoint (data-menu-min: 1,280 px on the program page, 1,024 px
+  // on the other headers and the module top bar), so only the menu whose line was crossed closes.
+  // If focus was inside it, focus moves to a visible header control instead of being lost.
+  document.addEventListener('focusin', (event) => {
+    const panel = event.target.closest && event.target.closest('[data-menu-panel]');
+    headerMenuFocusPanelId = panel ? panel.id : null;
+  });
   if (typeof window.matchMedia === 'function') {
-    ['(min-width: 1024px)', '(min-width: 1280px)'].forEach((query) => {
-      window.matchMedia(query).addEventListener('change', () => closeHeaderMenus(false));
+    [1024, 1280].forEach((min) => {
+      window.matchMedia(`(min-width: ${min}px)`).addEventListener('change', () => {
+        const wasInside = new Set();
+        document.querySelectorAll(`[data-menu-panel][data-menu-min="${min}"]:not(.hidden)`).forEach((panel) => {
+          // Track focus ourselves: the panel may already be hidden when this runs.
+          if (headerMenuFocusPanelId === panel.id) wasInside.add(panel);
+          const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+          panel.classList.add('hidden');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasInside.size) return;
+        // The wide row appears with the same change; wait one frame for it to lay out.
+        requestAnimationFrame(() => {
+          wasInside.forEach((panel) => {
+            const stillLost = !document.activeElement || document.activeElement === document.body || panel.contains(document.activeElement);
+            if (!stillLost) return;
+            const next = Array.from(document.querySelectorAll('header a[href="#/portal"], [data-action="signout"]'))
+              .find((el) => !panel.contains(el) && el.offsetParent !== null);
+            if (next) next.focus();
+            headerMenuFocusPanelId = null;
+          });
+        });
+      });
     });
   }
 }
@@ -9484,18 +9523,19 @@ async function openMarkedLab(labKey, trigger) {
       <button type="button" class="mnt-marked-lab-close" data-close-marked-lab>Close</button>
       <div data-marked-lab-body><p class="mnt-marked-lab-status">Loading your marked lab…</p></div>
     </div>`;
+  let layer = null;
   const close = () => {
     backdrop.remove();
-    document.removeEventListener('keydown', onKey);
+    if (layer) layer.close(false);
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   };
-  const onKey = (event) => { if (event.key === 'Escape') close(); };
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop || event.target.closest('[data-close-marked-lab]')) close();
   });
-  document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
-  backdrop.querySelector('[data-close-marked-lab]').focus();
+  // MntModal: Escape goes to the top layer only (so it never also reaches an open tour), Tab stays inside.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-close-marked-lab]'), restoreFocus: null });
+  else backdrop.querySelector('[data-close-marked-lab]').focus();
   const body = backdrop.querySelector('[data-marked-lab-body]');
   const fail = (message) => { body.innerHTML = `<p class="mnt-marked-lab-status">${esc(message)}</p>`; };
   try {
@@ -9550,6 +9590,7 @@ function openInstructorMessagePane(trigger) {
   const pane = document.createElement('div');
   pane.id = 'instructor-message-pane';
   pane.className = 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/50';
+  pane.style.zIndex = '2100'; // above the orientation tour (2000-2002), which can be open on a click step
   pane.innerHTML = `
     <section role="dialog" aria-modal="true" aria-labelledby="instructor-message-pane-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
@@ -9571,8 +9612,10 @@ function openInstructorMessagePane(trigger) {
       </form>
     </section>`;
 
+  let layer = null;
   const close = () => {
     pane.remove();
+    if (layer) layer.close(false);
     trigger?.focus();
   };
   const form = pane.querySelector('[data-instructor-message-pane-form]');
@@ -9580,7 +9623,6 @@ function openInstructorMessagePane(trigger) {
   const closeButton = pane.querySelector('[data-close-instructor-message]');
   closeButton.addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -9613,7 +9655,9 @@ function openInstructorMessagePane(trigger) {
   });
 
   document.body.appendChild(pane);
-  requestAnimationFrame(() => form.elements.subject.focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: form.elements.subject, restoreFocus: null });
+  else form.elements.subject.focus();
 }
 
 function wireStudentMessages() {
