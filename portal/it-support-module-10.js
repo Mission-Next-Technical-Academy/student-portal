@@ -633,9 +633,11 @@ function its10Load(user) {
     its10AnswersOpen = false;
     its10CheckSaving = false;
     its10CheckSaveFailed = false;
+    its10CheckSaveSeq += 1;
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
+  if (userChanged) its10CheckConfirmed = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt || null, picks: its10State.checkPicks || null };
   if (userChanged && its10State.checkCompleted === true) {
     const saved = its10ReadSavedPicks(its10State);
     if (saved) { its10CheckAnswers = saved.answers; its10CheckPicks = saved.picks; }
@@ -680,10 +682,16 @@ let its10CheckAnswersUser = null;
 let its10CheckSaving = false;
 let its10CheckSaveFailed = false;
 let its10AnswersOpen = false;
+// The last check state the account confirmed (or loaded), and a counter so only
+// the newest save may undo itself. A failed save goes back to the confirmed
+// state, never to an earlier unconfirmed one.
+let its10CheckConfirmed = { done: false, at: null, picks: null };
+let its10CheckSaveSeq = 0;
 
 // The saved picks, back into page memory, only when they are a whole passing
-// check: every question has a list of different, in-range choices that ends on
-// the right answer. Anything else (an older save with no picks, or a damaged
+// check: every question has a list of different, in-range choices, and the
+// first picks pass. (A question may end on a wrong pick: a pass needs only 4 of
+// 5 first picks right, so the student may leave the fifth.) Anything else (an older save with no picks, or a damaged
 // one) returns null and the student sees a fresh check, as before.
 function its10ReadSavedPicks(state) {
   const saved = state && state.checkPicks;
@@ -699,7 +707,6 @@ function its10ReadSavedPicks(state) {
       if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length || clean.includes(choice)) return null;
       clean.push(choice);
     }
-    if (clean[clean.length - 1] !== question.answer) return null;
     picks[i] = clean;
     answers[i] = clean[0];
   }
@@ -982,33 +989,39 @@ function its10PicksDiffer() {
 }
 
 // Ticks the check and saves it, with the picks. The tick shows at once; if the
-// account reports the save failed, everything goes back to what was saved
-// before (a first pass loses its tick, a passing retake keeps the old pass)
-// and the page offers Try again. An unknown result leaves the tick. It only
-// undoes if the same student still has the same completion (a render reloads
-// its10State, so it is matched by its time, not by object).
+// account reports the save failed, everything goes back to the last state the
+// account confirmed (a first pass loses its tick, a passing retake keeps the
+// old pass) and the page offers Try again. An unknown result leaves the tick.
+// Only the newest save may undo itself, and a result for another student who
+// has since signed in is ignored.
 function its10SaveCheck() {
   const userId = its10User && its10User.userId;
-  const before = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt, picks: its10State.checkPicks };
   its10State.checkCompleted = true;
-  if (!before.done || !its10State.checkCompletedAt) its10State.checkCompletedAt = new Date().toISOString();
+  if (!its10State.checkCompletedAt) its10State.checkCompletedAt = new Date().toISOString();
   its10State.checkPicks = JSON.parse(JSON.stringify(its10CheckPicks));
   const at = its10State.checkCompletedAt;
+  const written = { done: true, at, picks: JSON.parse(JSON.stringify(its10CheckPicks)) };
+  const seq = ++its10CheckSaveSeq;
   its10CheckSaveFailed = false;
   its10CheckSaving = true;
   its10Save((ok) => {
+    // Another student is on the page now: this result is not theirs.
+    if (its10User && its10User.userId !== userId) return;
+    if (ok === true) its10CheckConfirmed = written;
+    // A newer save owns the page state and the lock now.
+    if (seq !== its10CheckSaveSeq) return;
     its10CheckSaving = false;
     const state = its10State;
-    if (ok !== false || !state || !its10User || its10User.userId !== userId || state.checkCompletedAt !== at) {
+    if (ok !== false || !state || !its10User) {
       const resetButton = document.querySelector('.its10-shell [data-its10-check-reset]');
       if (resetButton) resetButton.disabled = false;
       return;
     }
-    state.checkCompleted = before.done;
-    state.checkCompletedAt = before.at;
-    state.checkPicks = before.picks;
+    state.checkCompleted = its10CheckConfirmed.done;
+    state.checkCompletedAt = its10CheckConfirmed.at;
+    state.checkPicks = its10CheckConfirmed.picks;
     // A failed retake shows the pass that is saved, not the unsaved picks.
-    const kept = before.done ? its10ReadSavedPicks(state) : null;
+    const kept = its10CheckConfirmed.done ? its10ReadSavedPicks(state) : null;
     if (kept) { its10CheckAnswers = kept.answers; its10CheckPicks = kept.picks; }
     its10CheckSaveFailed = !kept;
     its10Save();

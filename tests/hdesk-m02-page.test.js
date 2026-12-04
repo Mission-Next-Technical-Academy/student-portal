@@ -219,6 +219,52 @@ function testKnowledgeCheck() {
   assert.match(page().view(other, HD), /\d of \d+ first answers right; you need \d+\./);
 }
 
+/* --------------------------------------- knowledge check: saves and reload */
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+async function testKnowledgeCheckSaveEdges() {
+  const check = run('ITS10_CHECK');
+  const wrong = (q) => (q.answer + 1) % q.choices.length;
+  const answer = run('its10Answer');
+  const view = (u) => page().view(u, HD);
+
+  // 4 right first picks and a wrong pick left on question 5 is a pass (80%).
+  // After a reload the check comes back closed, not as a fresh check.
+  const user = hdUser();
+  user.userId = 'user-m02page-edge1';
+  fresh(user);
+  view(user);
+  check.questions.slice(0, 4).forEach((q, i) => answer(i, q.answer));
+  answer(4, wrong(check.questions[4]));
+  assert.equal(LabRuntime.load('its10-page-v1', user, {}).checkCompleted, true, 'four of five first picks right is a pass');
+  const other = hdUser();
+  other.userId = 'user-m02page-edge1-other';
+  view(other);
+  const html = view(user);
+  assert.match(html, /<div id="its10-check-answers" hidden>/, 'a pass that ends on a wrong pick still comes back closed');
+  assert.match(html, /Show my answers/);
+  await settle();
+
+  // A save the account refuses: the tick comes off, nothing claims it saved,
+  // and Try again shows. A save that was confirmed earlier is not undone by a
+  // later failed retake.
+  const failing = hdUser();
+  failing.userId = 'user-m02page-edge2';
+  fresh(failing);
+  const realPersist = ctx.persistModuleCaseState;
+  ctx.persistModuleCaseState = async () => false;
+  view(failing);
+  check.questions.forEach((q, i) => answer(i, q.answer));
+  LabRuntime.flushAllCaseStateWrites();
+  await settle();
+  const failedHtml = view(failing);
+  assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
+  assert.match(failedHtml, /Your result didn’t save/);
+  assert.equal(railRow(failedHtml, 'its10-check').ticked, false);
+  ctx.persistModuleCaseState = realPersist;
+}
+
 /* ---------------------------------------------------------- Lab 2.1 save */
 
 const finishedWork = (status = 'Resolved', kbDraft = 'Review') => ({ version: 1, tickets: [
@@ -343,7 +389,7 @@ function testInstructorSheets() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testGuidedLabSave, testPracticeSave, testInstructorSheets];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
