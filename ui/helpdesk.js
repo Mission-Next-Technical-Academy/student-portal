@@ -890,9 +890,11 @@ function hdNotePromptHtml(ticket) {
   return `<div class="callout warn" role="status" data-hd-note-prompt><p style="margin:0 0 8px">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}, or post anyway?</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdNotePromptAdd()">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}</button><button type="button" class="btn btn-secondary" onclick="hdPostNoteAnyway('${ticket.id}')">Post anyway</button></div></div>`;
 }
 function hdNotePromptAdd() {
+  const kept = hdNotePrompt && hdNotePrompt.text;
   hdNotePrompt = null;
   hdRerender();
   const input = document.getElementById('hd-note-input');
+  if (input && kept && input.value !== kept) input.value = kept;
   if (input) input.focus();
 }
 // The "Add work note" button (its inline onclick calls hdAddNote, so the
@@ -906,7 +908,11 @@ function hdNoteAsks(id) {
   const noteParts = ticket && text && !HD_PROVE ? hdNotePartsFor(ticket) : null;
   const missingNow = noteParts && !hdPasswordInText(text) ? hdNoteMissingParts(text, noteParts) : [];
   if (!missingNow.length) return false;
-  hdNotePrompt = { id, missing:missingNow }; hdRerender();
+  // The saved draft stops at HD_DRAFT_MAX characters. Keep the full text and put
+  // it back in the box after the redraw, so no choice below shortens the note.
+  hdNotePrompt = { id, missing:missingNow, text }; hdRerender();
+  const redrawn = typeof document !== 'undefined' ? document.getElementById('hd-note-input') : null;
+  if (redrawn && redrawn.value !== text) redrawn.value = text;
   // The redraw drops keyboard focus; put it on the prompt's first button.
   const first = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-hd-note-prompt] button') : null;
   if (first && first.focus) first.focus();

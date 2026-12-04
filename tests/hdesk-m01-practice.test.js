@@ -393,6 +393,18 @@ function testResolveNeedsEveryOutcome() {
   tab.run("hdPostNoteAnyway('HD-2101')");
   assert.equal(tab.run("hdTicketById('HD-2101').notes.length"), 1, 'Post anyway posts');
   tab.run("event = undefined; hdTicketById('HD-2101').notes.length = 0");
+  // A note longer than the saved draft (4,000 characters) keeps all its text through the prompt.
+  const longNote = 'Fixed it. '.repeat(500);
+  tab.post(longNote.trim());
+  tab.run("hdNotePrompt = null; event = { type: 'click' }");
+  tab.run("hdAddNote('HD-2101')");
+  assert.ok(tab.run("hdDraft(hdTicketById('HD-2101'), 'note').length") <= 4000, 'the saved draft never holds more than 4,000 characters');
+  assert.equal(tab.run("document.getElementById('hd-note-input').value.length"), longNote.trim().length, 'the box keeps the whole note');
+  tab.run("hdNotePromptAdd()");
+  assert.equal(tab.run("document.getElementById('hd-note-input').value.length"), longNote.trim().length, 'Add keeps the whole note');
+  tab.run("event = { type: 'click' }; hdAddNote('HD-2101'); hdPostNoteAnyway('HD-2101')");
+  assert.equal(tab.run("hdTicketById('HD-2101').notes.at(-1).text.length"), longNote.trim().length, 'Post anyway saves the whole note');
+  tab.run("event = undefined; hdTicketById('HD-2101').notes.length = 0");
   // "Post anyway" posts it and gives the same feedback as before.
   tab.run("hdAddNote('HD-2101')");
   assert.match(tab.toasts.at(-1), /Still missing: Reported, Tried, Result/);
