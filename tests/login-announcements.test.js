@@ -22,12 +22,13 @@ assert.doesNotMatch(html, /placeholder="•+"/);
 assert.match(html, /<p class="hidden lg:block[^"]*">Mission Next<\/p>/);
 
 // Help line: plain text with one mailto link, outside the alert box and any status box.
-const help = html.match(/Need help signing in\? Email\s*<a href="mailto:techsupport@mntacademy\.com[^"]*"[^>]*>techsupport@mntacademy\.com<\/a>/);
+const help = html.match(/Need Help Signing In\?\s*<a href="mailto:techsupport@mntacademy\.com[^"]*"[^>]*>techsupport@mntacademy\.com<\/a>/);
 assert.ok(help, 'help line with mailto link');
 assert.ok(html.indexOf(help[0]) > html.indexOf('</form>'), 'help line sits under the form');
 assert.doesNotMatch(errorBox[0], /techsupport/);
 assert.doesNotMatch(html, /role="status"/);
-assert.match(html, /min-h-\[44px\]/);
+assert.match(html, /text-center/, 'help line is centered');
+assert.match(html, /py-3 -my-3/, 'link has a 44 px tap area');
 
 // setFormMessage fills only the text and clears it on an empty value.
 const el = { textContent: 'old' };

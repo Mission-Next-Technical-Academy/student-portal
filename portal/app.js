@@ -6658,9 +6658,9 @@ function viewLogin() {
         </form>
 
         <!-- Plain help text: not part of the error box, never announced. -->
-        <p class="mt-5 text-sm text-gray-600">Need help signing in? Email
+        <p class="mt-5 text-sm text-gray-600 text-center">Need Help Signing In?
           <a href="mailto:techsupport@mntacademy.com?subject=Help%20signing%20in"
-             class="flex items-center min-h-[44px] w-fit font-medium text-[#1e3a5f] underline rounded
+             class="inline-block py-3 -my-3 font-medium text-[#1e3a5f] underline rounded
                     focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40">techsupport@mntacademy.com</a></p>
 
       </div>
