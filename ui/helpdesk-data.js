@@ -767,6 +767,7 @@ const HD_PRACTICE_SETS = {
   'its-01': { title:'Module 1 practice tickets', tickets:['HD-2151', 'HD-2152', 'SEC-2153', 'HD-2154'] },
   // Module 2 Lab 2.2: Wednesday 13:00 on a fixed clock that "Next day" moves.
   'its-10': { title:'Module 2 practice tickets', tickets:['HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'], complete:['HD-2155', 'HD-2156', 'HD-2157'], now:'2026-08-19T13:00:00Z', queue:true, queueList:'mine',
+    intro:{ title:'Lab 2.2 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
     nextDay:{ unlock:[{ ticket:'HD-2155', done:['converted', 'resolved', 'escalated'] }, { ticket:'HD-2156', done:['resolved', 'escalated'] }, { ticket:'HD-2157', attempts:2 }] } },
   // Module 3 Lab 3.2: each ticket runs on its own clock (console.now), so the
   // set has none. HD-2165 counts as done when it is Resolved; the other two
@@ -1354,7 +1355,7 @@ const HD_TICKET_TEMPLATES = [
     description:'Hey, no rush, I know you\'re busy: none of us in Customer Service can take calls. The phone app says \'Not connected\' for the whole team since 8:30. Customers are getting voicemail.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Customer Service phone app', 'Teams', 'NS-LT-0188', 'Floor 3 Wi-Fi'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Customer Service phone app', 'Teams', 'NS-LT-0188', 'Floor 3 Wi-Fi'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'1', urgency:'1', line:'"No rush" is how Sam said it. It is not what it is. A whole department can\'t take customer calls. So Impact is 1 and Urgency is 1.' },
       caller:{ name:'Sam Rivera', questions:[
         { id:'who', text:'Is every agent affected, or only you?', reply:'Everyone on the team. Nobody can take a call.' },
@@ -1367,7 +1368,7 @@ const HD_TICKET_TEMPLATES = [
     description:'The Wi-Fi on the 3rd floor dropped for all of Sales about 20 minutes ago. Laptops say \'No internet\'. Desks with a network cable are fine. Client calls start at 10.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Floor 3 Wi-Fi', 'Floor 2 Wi-Fi', 'NS-LT-0081', 'Sales CRM'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Floor 3 Wi-Fi', 'Floor 2 Wi-Fi', 'NS-LT-0081', 'Sales CRM'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'1', urgency:'2', line:'All of Sales is a department, so Impact is 1. Desks with a network cable still work until the 10:00 calls, so Urgency is 2.' },
       kb:{ attach:true }, comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'KB-0063', 'Network Operations'] },
@@ -1376,7 +1377,7 @@ const HD_TICKET_TEMPLATES = [
     description:'internet not working',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0154', 'NS-LT-0081', 'NS-LT-0215', 'Floor 3 Wi-Fi'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0154', 'NS-LT-0081', 'NS-LT-0215', 'Floor 3 Wi-Fi'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'1', urgency:'2', line:'Rated alone, this looks like one person. It is the same outage as INC0010159. Step 4 links the two tickets, and then the ticket is a Priority 2.' },
       link:true, comments:true,
       caller:{ name:'Luis Ortega', questions:[
@@ -1400,7 +1401,7 @@ const HD_TICKET_TEMPLATES = [
     description:'I opened an email attachment called Invoice_8841 and it asked me to \'enable content\'. I clicked it and nothing happened. I don\'t recognize the supplier.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0042', 'NS-LT-0145', 'NS-LT-0131', 'Outlook'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0042', 'NS-LT-0145', 'NS-LT-0131', 'Outlook'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'One person clicked. But a possible compromise can spread, and it can\'t wait. So Impact is 2 and Urgency is 1.' },
       comments:true,
       caller:{ name:'Maya Chen', questions:[
@@ -1421,7 +1422,7 @@ const HD_TICKET_TEMPLATES = [
     description:'HIGH PRIORITY!!! My mouse pointer keeps freezing every few minutes. I can\'t work like this!!',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0094', 'NS-LT-0068', 'NS-LT-0117', 'NS-LT-0215'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0094', 'NS-LT-0068', 'NS-LT-0117', 'NS-LT-0215'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'Capital letters are not urgency. One person is affected, and the laptop\'s touchpad still works. So Impact is 3 and Urgency is 2.' },
       comments:true, resolutionCode:{ required:true }, kb:{ draft:true },
       caller:{ name:'Priya Shah', questions:[
@@ -1437,7 +1438,7 @@ const HD_TICKET_TEMPLATES = [
     description:'Can I get a wireless headset for Teams calls? My manager approved it by email.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0145', 'Teams', 'NS-LT-0042', 'NS-LT-0131'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0145', 'Teams', 'NS-LT-0042', 'NS-LT-0131'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'3', line:'Nothing is broken, and nothing is waiting on this. So Impact is 3 and Urgency is 3.' },
       caller:{ name:'Amir Patel', questions:[
         { id:'laptop', text:'Which laptop will you use the headset with?', reply:'My own laptop, NS-LT-0145.' },
@@ -1481,10 +1482,10 @@ const HD_TICKET_TEMPLATES = [
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0062', 'RITM', 'catalog item', 'Tier 1', 'Tier 2', 'SLA', 'Impact', 'Urgency', 'Editor (delegate)'] },
       feedback:[
-        { area:'Triage', checks:[{ converted:true, missing:'Convert the incident to a request. Nina never had access, so nothing is broken.' }, { requestFor:'Nina Patel', missing:'Set Requested for to Nina Patel, the person who needs the access.' }], good:'You saw that this is a request, not a fault, and you made it for the right person.', fix:'Nina never had access, so nothing is broken. Convert the incident to a request for Nina Patel.' },
+        { area:'Triage', checks:[{ converted:true, missing:'Use the Convert to Request card on this ticket. Nina never had access, so nothing is broken.' }, { requestFor:'Nina Patel', missing:'In Convert to Request, set Requested for to Nina Patel, the person who needs the access.' }], good:'You saw that this is a request, not a fault, and you made it for the right person.', fix:'Nina never had access, so nothing is broken. In Convert to Request, choose Calendar delegate access and set Requested for to Nina Patel.' },
         { area:'Investigation', checks:[{ kb:'KB-0062', missing:'Search the KB for "calendar delegate" and open KB-0062.' }, { chat:['invites'], missing:'Ask Omar whether Nina should also get copies of his meeting invitations (KB-0062, step 5).' }], good:'You used KB-0062 and asked Omar about meeting invitations.', fix:'Search the KB for "calendar delegate", open KB-0062, and ask Omar whether Nina should get his meeting invitations.' },
         { area:'Diagnosis', checks:[{ chat:['access'], missing:'Ask Omar whether Nina ever had access.' }], good:'You confirmed Nina never had access. That makes it a request.', fix:'Ask Omar whether Nina ever had access to his calendar. If she never did, nothing is broken.' },
-        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'Set Permission to Editor (delegate). It lets Nina see the calendar and book meetings.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'Set Permission to Editor (delegate), wait for Omar to approve, then grant the access. Never grant more than the request asks for.' },
+        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'In Convert to Request, choose the catalog item Calendar delegate access. Then set Permission to Editor (delegate), which lets Nina see the calendar and book meetings. Do this before you click Convert, because the request can\'t be changed after.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'In Convert to Request, choose Calendar delegate access and set Permission to Editor (delegate). Then wait for Omar to approve and grant the access. Never grant more than the request asks for.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal names.' }], good:'A complete work note, and a plain-words comment for Omar.', fix:'Write a Reported / Tried / Result note, and a comment for Omar that says what happened, what he needs to do and what happens next.' },
       ],
     } }),

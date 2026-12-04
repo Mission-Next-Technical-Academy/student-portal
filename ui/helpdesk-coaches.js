@@ -2659,6 +2659,37 @@
   const hd10Mine = (list) => (Array.isArray(list) ? list : []).filter((item) => item && item.author === 'Riley Morgan');
   const hd10Arrived = (t) => { const s = hd10State(t); return Boolean(s) && Array.isArray(s.arrived) && s.arrived.some((a) => a && a.id === 'priya-reply'); };
   const hd10Empty = (v) => !v || (Array.isArray(v) && v.length === 0);
+  // Whatever a step is still missing goes under the "your move" label. The
+  // coach polls each step's check() while it waits and redraws the bar only
+  // when the check passes, so the check writes the hint itself. Display only.
+  const hd10Hint = (text) => {
+    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+    const bar = document.querySelector('.coach-bar-waiting');
+    if (!bar || typeof bar.querySelector !== 'function') return;
+    let line = bar.querySelector('[data-hd-missing]');
+    if (!line && !text) return;
+    if (!line) {
+      line = document.createElement('span');
+      line.setAttribute('data-hd-missing', '');
+      line.style.cssText = 'display:block;font-weight:600;margin-top:4px';
+      bar.appendChild(line);
+    }
+    if (line.textContent !== (text || '')) line.textContent = text || '';
+  };
+  const hd10Label = (t) => (typeof hdTicketLabel === 'function' ? hdTicketLabel(t) : t.id);
+  // What a ticket still needs before the triage step counts it. A request
+  // that is already converted counts as triaged: converting needed all four.
+  const hd10TriageMissing = (id) => {
+    const t = hd10Ticket(id);
+    if (!t) return null;
+    if (t.cancelReason === 'Converted' && t.request) return [];
+    const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
+    const out = [];
+    if (!c || !c.category) out.push('Category');
+    if (!c || !c.ci) out.push('Configuration item');
+    if (!t.priority) out.push('Impact and Urgency');
+    return out;
+  };
   // A saved run of the old four-step hd-m10 coach (before 2026-11-19) points
   // at steps for a queue this shift doesn't hold, and ui/coach.js would
   // resume it at the same step number. When the shift isn't the guided queue,
@@ -2693,17 +2724,23 @@
       },
       {
         route: '#/helpdesk/tickets',
-        target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"], tr[data-hd-row]',
+        target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"], select[data-hd-field="ci"], tr[data-hd-row]',
         title: 'Triage every ticket',
-        instruction: 'Open each ticket in the order it arrived. Set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
-        body: 'Why: priority is calculated from impact and urgency. You never type it. Success looks like: every ticket shows a priority, and the coach note on each ticket says whether your impact and urgency match the facts, and why. This is feedback only, with no points.',
+        instruction: 'Work the tickets in the order they arrived: sort by <strong>Created</strong>, oldest first. The first is <strong>INC0010161</strong>, from Amir Patel. Open it, click <strong>Assign to me</strong>, then set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. Each ticket shows its <strong>Contact type</strong>, which is how the caller reached the desk. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
+        body: 'Why: priority is calculated from impact and urgency. You never type it. Success looks like: every ticket shows a priority, and the coach note on each ticket says whether your impact and urgency match the facts, and why. This is feedback only, with no points. The request you convert in the next step counts once it is converted, so you do not need to reopen it.',
         waitLabel: 'Next Step: Every ticket has a priority',
-        check: () => Object.values(HD10_ID).every((id) => {
-          const t = hd10Ticket(id);
-          if (!t) return false;
-          const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
-          return Boolean(t.priority) && Boolean(c) && Boolean(c.category) && Boolean(c.ci);
-        }),
+        check: () => {
+          const lines = [];
+          let known = 0;
+          Object.values(HD10_ID).forEach((id) => {
+            const miss = hd10TriageMissing(id);
+            if (miss === null) return;
+            known += 1;
+            if (miss.length) lines.push(`${hd10Label(hd10Ticket(id))} needs ${miss.join(', ')}`);
+          });
+          hd10Hint(lines.length ? `Still missing: ${lines.join('; ')}.` : '');
+          return known === Object.values(HD10_ID).length && lines.length === 0;
+        },
       },
       {
         route: '#/helpdesk/tickets',
@@ -2740,14 +2777,19 @@
       {
         target: 'select[data-hd-field="category"], #hd-assignment-group, #hd-note-input',
         title: 'Send the security ticket to the SOC',
-        instruction: 'On the security ticket, set <strong>Category</strong> to <strong>Security</strong> and set <strong>Assignment group</strong> to <strong>Security Operations (SOC)</strong>. Add a work note with the indicators.',
-        body: 'Why: security goes to the SOC. It never waits for “later”. Success looks like: the group is Security Operations (SOC) and your note names the sender’s address, the attachment name, what the user clicked and when, and which laptop. (The ticket is INC0010163 from Maya Chen. The attachment is Invoice_8841, and she clicked Enable content.) The ticket leaves your queue once it is assigned.',
+        instruction: 'On the security ticket, <strong>INC0010163</strong>, set <strong>Category</strong> to <strong>Security</strong> and add a work note with the indicators. Do the note <strong>before</strong> you change <strong>Assignment group</strong>. Then set the group to <strong>Security Operations (SOC)</strong> and click <strong>Assign to group</strong>.',
+        body: 'Why: security goes to the SOC. It never waits for “later”. Success looks like: the group is Security Operations (SOC) and your note names the sender’s address, the attachment name, what the user clicked and when, and which laptop. (The ticket is INC0010163 from Maya Chen. The attachment is Invoice_8841, and she clicked Enable content.) Once it is assigned, the ticket leaves your Unassigned list. To open it again, change the queue list to <strong>All incidents</strong>.',
         waitLabel: 'Next Step: Assigned to the SOC with a note',
         check: () => {
           const t = hd10Ticket(HD10_ID.maya);
-          if (!t || t.assignmentGroup !== 'Security Operations (SOC)') return false;
+          if (!t) return false;
           const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
-          return Boolean(c) && /security/i.test(c.category || '') && hd10Mine(t.notes).length > 0;
+          const missing = [];
+          if (!c || !/security/i.test(c.category || '')) missing.push('set Category to Security');
+          if (!hd10Mine(t.notes).length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
+          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to group');
+          hd10Hint(missing.length ? `Still missing: ${missing.join('; ')}.` : '');
+          return missing.length === 0;
         },
       },
       {
