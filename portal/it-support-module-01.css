@@ -121,9 +121,11 @@ p.its01-placeholder-inline { display: inline-block; margin: 6px 0 0; font: 600 1
 .its01-choice:disabled { cursor: default; }
 .its01-choice.is-answer { color: #14532d; background: #f0fdf4; border-color: #16a34a; }
 .its01-choice.is-wrong { color: #7f1d1d; background: #fef2f2; border-color: #dc2626; }
+.its01-choice.is-answer.is-late { color: #78350f; background: #fffbeb; border-color: #d97706; }
 .its01-check-feedback:focus { outline: none; }
 .its01-check-result { margin: 8px 0 0; font: 13px/1.55 Inter, sans-serif; }
 .its01-check-result.is-right { color: #166534; }
+.its01-check-result.is-late { color: #92400e; }
 .its01-check-result.is-wrong { color: #991b1b; }
 .its01-check-why { margin: 4px 0 0; color: #475569; font: 13px/1.6 Inter, sans-serif; }
 .its01-check-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
