@@ -603,7 +603,7 @@ function its03CheckFooter() {
     status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
   } else if (its03CheckDone() && !its03CheckPassed()) {
     const right = ITS03_CHECK.questions.filter((question, i) => its03CheckAnswers[i] === question.answer).length;
-    status = `${right} of ${ITS03_CHECK.questions.length} first answers right; you need 3. Press Start again to retake the check.`;
+    status = `${right} of ${ITS03_CHECK.questions.length} first answers right; you need ${Math.ceil((ITS03_CHECK.questions.length * ITS03_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
   } else if (its03CheckCompleted()) {
     const day = its03Day(its03State.checkCompletedAt);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS03_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;

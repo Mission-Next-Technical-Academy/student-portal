@@ -953,17 +953,20 @@ function its02CheckQuestion(key, question, index) {
   // names the right answer.
   const choices = its02ChoiceOrder(key, index).map((c, place) => {
     const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
+    const cls = picked ? (c === question.answer ? ` is-answer${late && ITS02_CHECK_RULES[key].needsPass ? ' is-late' : ''}` : ' is-wrong') : '';
     return `<button type="button" class="its01-choice${cls}" data-its02-answer="${key}" data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS02_LETTERS[place]}</span> ${esc(question.choices[c])}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
   const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
+  // An ungraded check (needsPass false) always completes, so nothing in it
+  // "doesn't count": it keeps the old "try another answer" wording.
+  const counts = ITS02_CHECK_RULES[key].needsPass;
   const feedback = last === undefined ? ''
     : settled
-      ? (late
+      ? (late && counts
         ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
         : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason}${counts ? ' This one won’t count; you can retake the check.' : ' Try another answer.'}</p>`;
   return `<li class="its01-check-q">
     <p class="its01-check-prompt" id="${qid}">${esc(question.q)}</p>
     <div class="its01-choices" role="group" aria-labelledby="${qid}">${choices}</div>

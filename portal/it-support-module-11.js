@@ -669,7 +669,7 @@ function its11CheckFooter() {
     status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
   } else if (its11CheckDone() && !its11CheckPassed()) {
     const right = ITS11_CHECK.questions.filter((question, i) => its11CheckAnswers[i] === question.answer).length;
-    status = `${right} of ${ITS11_CHECK.questions.length} first answers right; you need 3. Press Start again to retake the check.`;
+    status = `${right} of ${ITS11_CHECK.questions.length} first answers right; you need ${Math.ceil((ITS11_CHECK.questions.length * ITS11_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
   } else if (its11CheckCompleted()) {
     const day = its11Day(its11State.checkCompletedAt);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS11_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
