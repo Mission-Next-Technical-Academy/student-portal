@@ -155,4 +155,4 @@
 .its-reading-undo { padding: 0; color: var(--its-navy); background: none; border: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .its-reading-button:focus-visible, .its-reading-undo:focus-visible, .its-reading-status:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .its-reading-status { flex-basis: 100%; margin: 0; color: #9a3412; font-size: 12px; }
-.its-reading-status:empty { display: none; }
+.its-reading-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
