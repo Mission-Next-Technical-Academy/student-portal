@@ -146,7 +146,7 @@ function testWorkedCorrectly() {
   assert.match(tab.view('helpdesk/windows'), /navigate\('#\/helpdesk\/settings-printers'\)/);
   tab.run('hdSettingsScan()');
   const settings = tab.view('helpdesk/settings-printers');
-  assert.match(settings, /data-hd-settings-found><div><strong>NS-CS-PRN02<\/strong><small class="muted"> Customer Service · 1st floor · \\\\NS-PRINT01\\NS-CS-PRN02<\/small> <div style="margin-top:8px"><button[^>]*>Add device<\/button><\/div>/, 'a gap above Add device');
+  assert.match(settings, /data-hd-settings-found><div><strong>NS-CS-PRN02<\/strong><small class="muted"> Customer Service · 1st floor · \\\\NS-PRINT01\\NS-CS-PRN02<\/small> <div style="margin-top:8px"><button[^>]*>Add NS-CS-PRN02<\/button><\/div>/, 'a gap above the Add NS-CS-PRN02 button');
   assert.match(settings, /onclick="hdSelectTicket\('HD-2154'\)">← HD-2154<\/button>/, 'back to the ticket');
   tab.run(`hdSettingsAddPrinter('NS-LT-0188', ${JSON.stringify(PRINTER)})`);
   assert.deepEqual([...tab.hd().machines['NS-LT-0188'].printers], ['Microsoft Print to PDF', PRINTER]);
