@@ -1,0 +1,153 @@
+// Orientation tour and the shared modal stack. Synthetic data only.
+//  1. Every tour step's target selector matches the page its route renders (dashboard, program page).
+//  2. The step ids stay the same (a student mid-tour resumes by id) and "Step N of M" has a fixed M.
+//  3. The SOC phase rows exist as a row holding the toggle, so the tour rings the whole row.
+//  4. The live refresh counts the open tour as busy.
+//  5. MntModal: inert follows modal layers, release is safe twice and when a node is removed
+//     another way, Escape goes to the top layer only, Tab stays inside the top modal.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { loadPortal } = require('./portal-vm');
+
+const PORTAL = path.join(__dirname, '..', 'portal');
+const ctx = loadPortal();
+const run = (code) => vm.runInContext(code, ctx);
+vm.runInContext('var MutationObserver = class { observe() {} disconnect() {} }; var requestAnimationFrame = () => 0;', ctx);
+vm.runInContext(fs.readFileSync(path.join(PORTAL, 'm360-entry.js'), 'utf8'), ctx, { filename: 'm360-entry.js' });
+
+const user = (slug, extra = {}) => ({
+  userId: 'u1', email: 'a@test.invalid', firstName: 'Ana', name: 'Ana Test',
+  trackCode: slug === 'soc-analyst' ? 'SOCAN' : 'HDESK',
+  enrollments: [{ programSlug: slug, status: 'active', accessMode: 'full' }],
+  remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
+  latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+  remoteCaseState: {}, studentMessages: [], ...extra,
+});
+
+// A compound selector is present in the html: #id, [attr], [attr="value"], or a tag name.
+function compoundPresent(html, compound) {
+  const id = compound.match(/^#([\w-]+)$/);
+  if (id) return html.includes(`id="${id[1]}"`);
+  const attr = compound.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
+  if (attr) return attr[2] === undefined ? new RegExp(`[\\s<]${attr[1]}(=|\\s|>)`).test(html) : html.includes(`${attr[1]}="${attr[2]}"`);
+  if (/^[a-z]+$/.test(compound)) return html.includes(`<${compound}`);
+  throw new Error(`test cannot check selector part: ${compound}`);
+}
+const selectorPresent = (html, selector) => selector.split(/\s+/).every((part) => compoundPresent(html, part));
+
+// 1. targets exist on their route
+const hd = user('it-support');
+ctx.hd = hd;
+const steps = JSON.parse(JSON.stringify(run('AcademyOrientation.stepTargets(hd)')));
+const pages = {
+  '#/portal': run('viewPortal(hd)'),
+  '#/program/it-support': run("viewProgram(hd, 'it-support')"),
+};
+let checked = 0;
+for (const step of steps) {
+  if (!step.selectors.length) continue;
+  const html = pages[step.hash];
+  assert.ok(html, `no rendered page for ${step.id} (${step.hash})`);
+  assert.ok(step.selectors.some((sel) => selectorPresent(html, sel)),
+    `tour step "${step.id}": none of ${JSON.stringify(step.selectors)} found on ${step.hash}`);
+  checked += 1;
+}
+assert.ok(checked === 6, `expected 6 anchored steps, checked ${checked}`);
+// The Message Instructor step points at the header button, the Menu button as the phone fallback.
+const help = steps.find((s) => s.id === 'academy-help');
+assert.deepEqual(help.selectors, ['header [data-message-instructor]', 'header [data-menu-toggle]']);
+// The module step rings the module's own button.
+assert.equal(steps.find((s) => s.id === 'module-one').selectors[0], '#sec-curriculum [data-module-card] [data-module-primary-action]');
+
+// 2. ids and the fixed step count per program
+assert.deepEqual(steps.map((s) => s.id), [
+  'welcome', 'academy-nav', 'academy-programs', 'academy-help', 'program-discovery', 'program-structure',
+  'module-one', 'learn-it', 'review-gate', 'done']);
+ctx.soc = user('soc-analyst');
+const socSteps = JSON.parse(JSON.stringify(run('AcademyOrientation.stepTargets(soc)')));
+assert.deepEqual(socSteps.map((s) => s.id), [
+  'welcome', 'academy-nav', 'academy-programs', 'academy-help', 'program-discovery', 'program-structure',
+  'module-one', 'learn-it', 'practice-it', 'prove-it', 'review-gate', 'done']);
+// Click steps stay live and non-modal; only button steps with a dim backdrop are modal.
+const modalIds = steps.filter((s) => s.advance === 'button' && s.dim).map((s) => s.id);
+assert.deepEqual(modalIds, ['welcome', 'academy-nav', 'academy-programs', 'academy-help']);
+
+// 3. the toggle sits inside .munified-phase-row, so closest('.munified-phase-row') finds the row
+const appSource = fs.readFileSync(path.join(PORTAL, 'app.js'), 'utf8');
+assert.match(appSource, /<div class="munified-phase-row">[\s\S]{0,400}data-munified-group-toggle data-munified-group-key="\$\{phase\.id\}"/);
+assert.ok(socSteps.find((s) => s.id === 'prove-it').selectors[0].includes('data-munified-group-key="prove"'));
+
+// 4. the open tour keeps the live refresh paused (the harness's page stub reports "draft" on its own,
+// so silence LiveRefresh first to see the tour's own answer)
+run('LiveRefresh.busyState = () => null');
+assert.equal(run('(AcademyOrientation.isOpen = () => true, portalLiveBusy())'), 'viewing');
+
+// 5. MntModal on a small fake page
+function fakeEl(name) {
+  const attrs = {};
+  return {
+    name, isConnected: true, hidden: false, offsetParent: {}, _focusables: [],
+    setAttribute(k, v) { attrs[k] = String(v); }, removeAttribute(k) { delete attrs[k]; },
+    hasAttribute: (k) => k in attrs, getAttribute: (k) => attrs[k], attrs,
+    querySelectorAll() { return this._focusables; }, contains(el) { return el === this || this._focusables.includes(el); },
+    focus() { fakeDoc.activeElement = this; }, getClientRects: () => [{}],
+  };
+}
+const app = fakeEl('app');
+const body = fakeEl('body');
+const handlers = {};
+const fakeDoc = {
+  activeElement: body, body,
+  getElementById: (id) => (id === 'app' ? app : null),
+  querySelector: () => null,
+  addEventListener: (type, fn) => { handlers[type] = fn; },
+};
+let sweepFn = null;
+const sandbox = { document: fakeDoc, MutationObserver: class { constructor(fn) { sweepFn = fn; } observe() {} disconnect() {} } };
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(PORTAL, 'modal-a11y.js'), 'utf8') + '\n;this.MntModal = MntModal;', sandbox);
+const { MntModal } = sandbox;
+const key = (k, extra = {}) => { let prevented = false; handlers.keydown({ key: k, target: fakeDoc.activeElement, defaultPrevented: false, preventDefault() { prevented = true; }, ...extra }); return prevented; };
+
+const tourCard = fakeEl('tour'); const paneCard = fakeEl('pane');
+const log = [];
+const tour = MntModal.open(tourCard, { modal: false, onEscape: () => log.push('tour-escape'), restoreFocus: null });
+assert.equal(app.hasAttribute('inert'), false, 'a non-modal layer leaves the page live');
+const first = fakeEl('first'); const last = fakeEl('last');
+paneCard._focusables = [first, last];
+const pane = MntModal.open(paneCard, { onEscape: () => log.push('pane-escape'), restoreFocus: null });
+assert.equal(app.hasAttribute('inert'), true, 'a modal layer makes #app inert');
+assert.equal(fakeDoc.activeElement, first, 'focus moves to the first control');
+key('Escape');
+assert.deepEqual(log, ['pane-escape'], 'Escape goes to the top layer only');
+// Tab at the last control wraps to the first; Shift+Tab at the first wraps to the last.
+last.focus(); assert.equal(key('Tab'), true); assert.equal(fakeDoc.activeElement, first);
+assert.equal(key('Tab', { shiftKey: true }), true); assert.equal(fakeDoc.activeElement, last);
+pane.close(); pane.close(); // twice is safe
+assert.equal(app.hasAttribute('inert'), false, 'closing the modal releases inert');
+key('Escape');
+assert.deepEqual(log, ['pane-escape', 'tour-escape'], 'the tour is the top layer again');
+// Escape already handled elsewhere (the header Menu closed) is not acted on again; handled Escape is marked.
+const before = log.length;
+key('Escape', { defaultPrevented: true });
+assert.equal(log.length, before, 'a handled Escape is ignored');
+let marked = false; key('Escape', { preventDefault() { marked = true; } });
+assert.equal(marked, true, 'MntModal marks the Escape it handled');
+// A base layer (the tour) stays under a pane opened earlier.
+const under = fakeEl('under'); const over = fakeEl('over'); const logB = [];
+const paneFirst = MntModal.open(over, { onEscape: () => logB.push('pane'), restoreFocus: null });
+const tourBase = MntModal.open(under, { modal: false, base: true, onEscape: () => logB.push('tour'), restoreFocus: null });
+key('Escape');
+assert.deepEqual(logB, ['pane'], 'a base layer is not above an open pane');
+paneFirst.close(); tourBase.close();
+// A modal whose node is removed some other way is released by the sweep.
+const stray = fakeEl('stray');
+MntModal.open(stray, { restoreFocus: null });
+assert.equal(app.hasAttribute('inert'), true);
+stray.isConnected = false; sweepFn();
+assert.equal(app.hasAttribute('inert'), false, 'a removed dialog cannot leave #app inert');
+tour.close();
+assert.equal(MntModal.isOpen(), false);
+console.log('orientation-tour: ok');

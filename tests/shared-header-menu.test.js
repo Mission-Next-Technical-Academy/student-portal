@@ -132,8 +132,11 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
     return el;
   };
   const toggle = makeEl({ tagName: 'BUTTON', attrs: { 'aria-controls': 'p1', 'aria-expanded': 'false', 'data-menu-toggle': '' } });
-  const panel = makeEl({ id: 'p1', classes: ['hidden', 'lg:hidden'], attrs: { 'data-menu-panel': '' } });
+  const panel = makeEl({ id: 'p1', classes: ['hidden', 'lg:hidden'], attrs: { 'data-menu-panel': '', 'data-menu-min': '1024' } });
   const download = makeEl({ tagName: 'BUTTON' });
+  download.closest = (sel) => (/data-menu-panel/.test(sel) ? panel : download); // focus inside the panel
+  const wideSignOut = makeEl({ tagName: 'BUTTON', attrs: { 'data-action': 'signout' } });
+  wideSignOut.offsetParent = {};
   const message = makeEl({ tagName: 'BUTTON', attrs: { 'data-message-instructor': '' } });
   const link = makeEl({ tagName: 'A', attrs: { href: '#/program/it-support' } });
   const sameLink = makeEl({ tagName: 'A', attrs: { href: '#/portal' } });
@@ -146,15 +149,19 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
     querySelectorAll: (sel) => {
       if (sel === '[data-menu-toggle]') return [toggle];
       if (sel === '[data-menu-panel]:not(.hidden)') return panel.classList.contains('hidden') ? [] : [panel];
+      // Each panel carries its own breakpoint (data-menu-min).
+      const byMin = sel.match(/^\[data-menu-panel\]\[data-menu-min="(\d+)"\]:not\(\.hidden\)$/);
+      if (byMin) return panel.classList.contains('hidden') || panel.getAttribute('data-menu-min') !== byMin[1] ? [] : [panel];
+      if (sel === 'header a[href="#/portal"], [data-action="signout"]') return [wideSignOut];
       throw new Error(`unexpected selector ${sel}`);
     },
     querySelector: (sel) => (sel === '[data-menu-toggle][aria-controls="p1"]' ? toggle : null),
   };
   const mediaListeners = [];
-  const win = { matchMedia: (q) => ({ media: q, addEventListener: (type, fn) => { if (type === 'change') mediaListeners.push({ q, fn }); } }) };
-  const wctx = vm.createContext({ document: doc, location: { hash: '#/portal' }, window: win });
+  const win = { requestAnimationFrame: (fn) => fn(), matchMedia: (q) => ({ media: q, addEventListener: (type, fn) => { if (type === 'change') mediaListeners.push({ q, fn }); } }) };
+  const wctx = vm.createContext({ document: doc, location: { hash: '#/portal' }, window: win, requestAnimationFrame: (fn) => fn() });
   vm.runInContext([
-    'let headerMenuDocumentWired = false;', grab('function closeHeaderMenus'), grab('function wireHeaderMenus'),
+    'let headerMenuDocumentWired = false;', 'let headerMenuFocusPanelId = null;', grab('function closeHeaderMenus'), grab('function wireHeaderMenus'),
   ].join('\n'), wctx);
   const wire = vm.runInContext('wireHeaderMenus', wctx);
   wire();
@@ -216,16 +223,36 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
   fire(outside, 'keydown', { key: 'Enter' });
   assert.ok(!isOpen());
 
-  // Widening the screen past a menu breakpoint closes an open menu and resets aria-expanded, so the live-refresh
-  // "viewing" check (any aria-expanded="true" in the page) does not stay on.
+  // Widening the screen past a menu breakpoint closes only the menu whose own breakpoint (data-menu-min) was
+  // crossed and resets aria-expanded, so the live-refresh "viewing" check does not stay on. This panel's
+  // line is 1,024 px (the program-page header uses 1,280 px).
   assert.deepEqual(mediaListeners.map((m) => m.q), ['(min-width: 1024px)', '(min-width: 1280px)']);
   for (const m of mediaListeners) {
     fire(toggle, 'click');
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
     m.fn({ matches: true });
-    assert.ok(!isOpen(), `crossing ${m.q} closes the menu`);
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false', `crossing ${m.q} resets aria-expanded`);
+    if (m.q.includes('1024')) {
+      assert.ok(!isOpen(), `crossing ${m.q} closes the menu`);
+      assert.equal(toggle.getAttribute('aria-expanded'), 'false', `crossing ${m.q} resets aria-expanded`);
+    } else {
+      assert.ok(isOpen(), `crossing ${m.q} leaves a 1,024 px menu open`);
+      fire(toggle, 'click');
+    }
   }
+
+  // Focus inside the panel when the window widens moves to a visible header control, not lost.
+  fire(toggle, 'click');
+  (doc.listeners.focusin || []).forEach((fn) => fn({ target: download }));
+  doc.activeElement = download;
+  doc.focused = null;
+  mediaListeners[0].fn({ matches: true });
+  assert.equal(doc.focused, wideSignOut, 'focus moves to a visible header control');
+  // Focus elsewhere: nothing moves.
+  fire(toggle, 'click');
+  (doc.listeners.focusin || []).forEach((fn) => fn({ target: outside }));
+  doc.focused = null;
+  mediaListeners[0].fn({ matches: true });
+  assert.equal(doc.focused, null, 'focus outside the panel is left alone');
 
   // wireCommon runs again on every render (on a fresh header): the document listeners must not pile up.
   wire();
