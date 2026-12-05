@@ -105,6 +105,15 @@ function testPageContent() {
   assert.doesNotMatch(words(html), /Module 10|Module 0?10\b|shift pilot|Overview tab/i, 'no old number or plan label a student sees');
   assert.doesNotMatch(words(html), /payroll|flickering/i, 'Reading 2 uses its own examples');
   assert.deepEqual([...html.matchAll(/<strong>Lesson (2\.\d) · /g)].map((m) => m[1]), ['2.1', '2.2'], 'two lessons, 2.1 and 2.2');
+  // Reading 2 teaches linking, then the 8-part rewrite checklist, in that order.
+  const linkAt = html.indexOf('Linking Related Tickets (Parent and Child)');
+  const rewriteAt = html.indexOf('Rewriting a Weak Ticket');
+  assert.ok(linkAt > 0 && rewriteAt > linkAt, 'the linking section comes just before the rewrite section');
+  const reading2 = html.slice(linkAt, html.indexOf('Reading 3', rewriteAt));
+  ['choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846'].forEach((text) => assert.ok(reading2.includes(esc(text)) || reading2.includes(text), `Reading 2 shows ${text}`));
+  const checklist = html.slice(rewriteAt, html.indexOf('Reading 3', rewriteAt)).match(/<ol[\s\S]*?<\/ol>/);
+  assert.ok(checklist && (checklist[0].match(/<li/g) || []).length === 8, 'the rewrite checklist has 8 parts');
+  assert.doesNotMatch(words(reading2), /warehouse|scanner|printer|shipping/i, 'Reading 2 examples stay in Finance');
   assert.equal((html.match(/<figure /g) || []).length, 3, 'three diagrams');
   assert.ok((html.match(/<table class="its10-table"/g) || []).length >= 4, 'the reference tables');
   ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller'].forEach((text) => assert.ok(html.includes(esc(text)), `the page shows ${text}`));
