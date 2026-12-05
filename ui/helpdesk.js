@@ -851,12 +851,18 @@ function hdTicketChip(actions) {
 function hdTicketChipGo(id) {
   if (!hdTicketById(id)) return;
   hdState.selectedTicketId = id;
+  hdTicketOpenAtTop = true;
   navigate('#/helpdesk/ticket');
 }
+// Set when the student opens a ticket, so the ticket page starts at its top (its
+// title and header) instead of keeping the scroll position of the queue they came
+// from. It is used once, on the first mount, so later re-renders keep their place.
+let hdTicketOpenAtTop = false;
 // Called by mountView (ui/app.js) once a screen is on the page, so the chip
 // belongs to the live screen and never to the screen's own HTML.
 function hdAfterMount(main) {
   if (!main || typeof main.querySelector !== 'function') return;
+  if (hdTicketOpenAtTop && typeof currentRoute === 'function' && currentRoute() === 'helpdesk/ticket') { main.scrollTop = 0; hdTicketOpenAtTop = false; }
   const header = main.querySelector('.page-header'); if (!header) return;
   const actionsEl = header.querySelector('.page-actions');
   const chip = hdTicketChip(actionsEl ? actionsEl.innerHTML : '');
@@ -894,6 +900,7 @@ function hdSelectTicket(id) {
   // A message can wait for a ticket to be opened (arrivals: when.opened).
   if (hdHasArrivals()) { const ticket = hdTicketById(id); if (ticket) ticket.opened = true; hdCheckArrivals(); }
   hdSave();
+  hdTicketOpenAtTop = true;
   navigate('#/helpdesk/ticket');
 }
 function hdSetQueueFilter(value) { hdState.queueFilter = value; hdRerender(); }
