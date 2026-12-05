@@ -403,6 +403,10 @@ function testStepFourKeepsPageInPlace() {
   assert.match(step, /scroll: false/, 'step 4 sets scroll: false');
   const coach = fs.readFileSync(path.join(ROOT, 'ui/coach.js'), 'utf8');
   assert.match(coach, /step\.scroll !== false && targets\[0\]/, 'the coach skips the scroll when a step sets scroll: false');
+  // The Help Desk coach bar must not clip its heading when its text is taller than the bar.
+  const css = fs.readFileSync(path.join(ROOT, 'ui/styles.css'), 'utf8');
+  const hdBar = css.slice(css.indexOf('.coach-panel.coach-bar.coach-bar-hd {'));
+  assert.match(hdBar.slice(0, hdBar.indexOf('}')), /align-items: safe center;/, 'the Help Desk coach bar uses safe centering');
 }
 
 /* -------------------------------------------------------------------- run */
