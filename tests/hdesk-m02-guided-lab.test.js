@@ -629,6 +629,15 @@ function testStepFourNeedsAllEightParts() {
     const miss = plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
     assert.ok(miss.includes(part), `${part} is named when left out (got ${miss.join(', ')})`);
   });
+  // 2026-12-05 wording edges (CodeRabbit on PR #234): a part is not met by text
+  // that only looks like it, and an equal way of saying it still counts.
+  const TITLE = 'Wi-Fi no internet – Luis Ortega – Sales floor 3';
+  const missingFor = (short, desc) => plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
+  assert.ok(missingFor(TITLE, full.replace('since 08:15', 'today')).includes('since when'), 'the client-call time is not the time the fault started');
+  assert.deepEqual(missingFor(TITLE, full.replace('since 08:15', 'since about 08:15')), [], 'since about 08:15 still counts');
+  assert.ok(missingFor(TITLE, full.replace('Everyone in Sales on the floor is affected', 'Please fix it')).includes('who else is affected'), 'the Sales floor 3 title alone does not name who else is affected');
+  assert.deepEqual(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'He switched Wi-Fi off and back on; the result was unchanged.')), [], 'switched off and back on counts as what was tried');
+  assert.ok(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'The result was the same.')).includes('what was tried'), 'no action tried is still named');
   tab.input('hd-rewrite-short', 'Wi-Fi no internet – Luis Ortega – Sales floor 3'); tab.input('hd-rewrite-desc', full);
   tab.run("hdRewriteSave('HD-2160')");
   assert.equal(stepCheck(tab, 3), true);
