@@ -2755,6 +2755,7 @@
       },
       {
         target: '.hd-link,.hd-rewrite, select[data-hd-field="impact"], select[data-hd-field="urgency"]',
+        scroll: false, // keep the ticket title and the coach heading in view when the ticket opens
         title: 'Link two tickets, rewrite the weak one',
         instruction: 'Find the two tickets that describe one problem. On the weaker one, in <strong>Related tickets</strong>, choose the stronger one and click <strong>Link</strong>. Then rewrite its short description and description so a stranger could act on it, and click <strong>Save and check</strong>. It must say 8 things: <strong>who</strong> is affected, <strong>where</strong> they are, <strong>what</strong> they see, <strong>since when</strong>, <strong>who else is affected</strong>, the <strong>business impact</strong>, <strong>what was tried</strong>, and the <strong>parent ticket’s number</strong>. Linking does not change its priority, so set it to match its parent: <strong>Impact 1</strong> and <strong>Urgency 2</strong>, which gives <strong>P2</strong>.',
         body: 'Why: two tickets, one cause. Fixing the cause fixes both, and a clear ticket saves the next technician a call. Success looks like: the weaker ticket is linked to its parent, the rewrite has all 8 parts, and the priority is P2. If a part is missing, the coach and the Save and check message name it. Ask Luis in the chat for what you do not know. (The pair is INC0010159 from Noah Williams, written well, and INC0010160 from Luis Ortega, “internet not working”.)',

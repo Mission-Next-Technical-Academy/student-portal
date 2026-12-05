@@ -395,10 +395,20 @@ function testInstructorSheets() {
   assert.match(guided, /Module 02 · Lab 2\.1 · Guided Lab: Queue Shift/);
 }
 
+// 2026-12-04: Lab 2.1 step 4 must not scroll the page when the Luis ticket opens,
+// or the ticket title and the coach heading leave the screen.
+function testStepFourKeepsPageInPlace() {
+  const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
+  const step = coaches.slice(coaches.indexOf("title: 'Link two tickets, rewrite the weak one'") - 400, coaches.indexOf("title: 'Link two tickets, rewrite the weak one'"));
+  assert.match(step, /scroll: false/, 'step 4 sets scroll: false');
+  const coach = fs.readFileSync(path.join(ROOT, 'ui/coach.js'), 'utf8');
+  assert.match(coach, /step\.scroll !== false && targets\[0\]/, 'the coach skips the scroll when a step sets scroll: false');
+}
+
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
