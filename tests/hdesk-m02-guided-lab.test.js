@@ -498,9 +498,112 @@ function testNothingFromTheGradedQueue() {
   pairs(rest).forEach((h) => assert.ok(!GRADED_NAMES.has(h), 'no graded requester in Module 2 content'));
 }
 
+/* ------------------------------------------- coach hints and wording fixes */
+
+// A stand-in for the coach bar's "your move" label, to read the missing line.
+function fakeBar(tab) {
+  const bar = { children: [], appendChild(el) { this.children.push(el); }, querySelector(sel) { return sel === '[data-hd-missing]' ? this.children[0] || null : null; } };
+  tab.ctx.document.querySelector = (sel) => (sel === '.coach-bar-waiting' ? bar : null);
+  tab.ctx.document.createElement = () => ({ style: {}, textContent: '', setAttribute() {} });
+  return () => (bar.children[0] ? bar.children[0].textContent : '');
+}
+const coachStep = (tab, n) => tab.run(`MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[${n}]`);
+const stepCheck = (tab, n) => tab.run(`MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[${n}].check()`);
+
+function testStepTwoSaysWhatIsMissing() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 1);
+  assert.match(step.instruction, /oldest/);
+  assert.match(step.instruction, /INC0010161/);
+  assert.match(step.instruction, /Assign to me/);
+  assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
+  assert.equal(stepCheck(tab, 1), false);
+  assert.equal(hint(), 'Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');
+  tab.triage('HD-2158', 'Network', 'Wi-Fi', 'NS-LT-0188', '1', '1');
+  stepCheck(tab, 1);
+  assert.doesNotMatch(hint(), /INC0010158/);
+  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency \(and 4 more tickets\)\.$/);
+  [['HD-2159', 'Floor 3 Wi-Fi'], ['HD-2160', 'NS-LT-0154'], ['HD-2162', 'NS-LT-0094'], ['SEC-2163', 'NS-LT-0042']].forEach(([id, ci]) => tab.triage(id, 'Network', 'Wi-Fi', ci, '3', '3'));
+  assert.equal(stepCheck(tab, 1), false, 'the request is the one still missing');
+  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency\.$/);
+  // A request that is already converted counts, even if it were missing a part.
+  tab.run("const t = hdTicketById('SR-2161'); t.cancelReason = 'Converted'; t.request = { number: 'RITM0010161' };");
+  assert.equal(stepCheck(tab, 1), true);
+  assert.equal(hint(), '');
+}
+
+function testConvertedRequestKeepsItsTriageAndNote() {
+  const tab = sim(launchUrl());
+  tab.triage('SR-2161', 'Request', 'Hardware', 'NS-LT-0145', '3', '3');
+  tab.run("hdConvertSet('SR-2161', 'item', 'Wireless headset'); hdConvertToRequest('SR-2161')");
+  assert.equal(tab.run("hdTicketById('SR-2161').cancelReason"), 'Converted');
+  assert.equal(tab.run("hdTicketById('SR-2161').priority"), 'P5');
+  assert.equal(tab.run("hdClassification(hdTicketById('SR-2161')).ci"), 'NS-LT-0145');
+  assert.match(tab.open('SR-2161'), /data-hd-priority-coach="match"/, 'the coach note stays on the converted request');
+}
+
+function testEveryTicketShowsItsContactType() {
+  const tab = sim(launchUrl());
+  QUEUE.forEach((id) => {
+    const type = tab.run(`hdClassification(hdTicketById('${id}')).contactType`);
+    assert.ok(['Phone', 'Email', 'Self-service', 'Walk-in', 'Chat'].includes(type), `${id} shows a contact type`);
+    assert.match(tab.open(id), new RegExp(`data-hd-field="contactType"[^>]*>\\s*<option value="">Choose…</option>[\\s\\S]*?<option selected>${type}</option>`));
+  });
+}
+
+function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 5);
+  assert.ok(step.instruction.indexOf('work note') < step.instruction.indexOf('Assignment group'), 'the note comes before the group');
+  assert.match(step.body, /All incidents/, 'it says how to find the ticket again');
+  assert.equal(stepCheck(tab, 5), false);
+  assert.equal(hint(), 'Still missing: set Category to Security; add a work note; set Assignment group to Security Operations (SOC) and click Assign to group.');
+  tab.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
+  tab.note('SEC-2163', SEC_NOTE);
+  stepCheck(tab, 5);
+  assert.equal(hint(), 'Still missing: set Assignment group to Security Operations (SOC) and click Assign to group.');
+  tab.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
+  assert.equal(stepCheck(tab, 5), true);
+  assert.equal(hint(), '');
+  // The other way round still passes, and the ticket stays reachable.
+  const other = sim(launchUrl());
+  other.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
+  other.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
+  assert.equal(stepCheck(other, 5), false, 'no note yet');
+  assert.match(other.run("hdQueueListTickets('all').map((t) => t.id).join()"), /SEC-2163/, 'All incidents still lists it');
+  other.note('SEC-2163', SEC_NOTE);
+  assert.equal(stepCheck(other, 5), true);
+}
+
+function testSlaBadgeNamesTheTarget() {
+  const tab = sim(launchUrl());
+  tab.impact('HD-2158', '1', '1');
+  const before = tab.run("hdSlaBadge(hdTicketById('HD-2158'))");
+  assert.match(before, /Respond in \d+ (min|h)/);
+  assert.doesNotMatch(before, /<small/, 'the word is not tiny grey text');
+  tab.run("hdMatrixRespond(hdTicketById('HD-2158'))");
+  assert.match(tab.run("hdSlaBadge(hdTicketById('HD-2158'))"), /Resolve in \d+ (min|h)/);
+  assert.equal(tab.run("hdSlaLeftText(17)"), '17 min');
+  assert.equal(tab.run("hdSlaLeftText(240)"), '4 h');
+  assert.equal(tab.run("hdSlaLeftText(90)"), '1 h 30 min');
+  // Display only: the saved numbers are untouched.
+  assert.match(tab.run("hdSlaState(hdTicketById('HD-2158')).label"), /left$/);
+}
+
+function testLab22HasAnIntro() {
+  const tab = sim(launchUrl());
+  const html = tab.run("hdSetIntroHtml(HD_PRACTICE_SETS['its-10'])");
+  ['INC0010155', 'INC0010412', 'INC0010377', 'Check my work'].forEach((text) => assert.ok(html.includes(text), `intro says ${text}`));
+  assert.equal(tab.run("hdSetIntroHtml(HD_PRACTICE_SETS['its-11'])"), '', 'other sets show no intro');
+}
+
 const tests = [
   testTheLabOpensOnItsOwnSet, testKnowledgeArticlesAreFound, testPriorityNoteOnEachTicket,
   testStepsPassOutOfOrder, testOldWalkthroughStartsFresh, testNothingFromTheGradedQueue,
+  testStepTwoSaysWhatIsMissing, testConvertedRequestKeepsItsTriageAndNote, testEveryTicketShowsItsContactType, testStepSixSaysWhatIsMissingAndNoteComesFirst,
+  testSlaBadgeNamesTheTarget, testLab22HasAnIntro,
 ];
 let failed = 0;
 for (const test of tests) {
