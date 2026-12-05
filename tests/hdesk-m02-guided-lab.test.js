@@ -599,11 +599,65 @@ function testLab22HasAnIntro() {
   assert.equal(tab.run("hdSetIntroHtml(HD_PRACTICE_SETS['its-11'])"), '', 'other sets show no intro');
 }
 
+function testStepFourNeedsAllEightParts() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 3);
+  ['who', 'where', 'what', 'since when', 'who else is affected', 'business impact', 'what was tried', 'parent ticket'].forEach((part) => assert.ok(step.instruction.includes(part), `step text lists ${part}`));
+  assert.match(step.instruction, /8 things/);
+  assert.deepEqual(plain(tab.run("hdConsole(hdTicketById('HD-2160')).rewrite.checks.map((c) => c.part)")),
+    ['who', 'where', 'what', 'since when', 'who else is affected', 'the business impact', 'what was tried', 'the parent ticket number']);
+  // The old five-part rewrite is not enough.
+  const FIVE = 'Luis Ortega, Sales, floor 3. Wi-Fi says "No internet" since 08:15. Sales is affected: INC0010159.';
+  tab.run("hdLinkParent('HD-2160', 'HD-2159')");
+  tab.impact('HD-2160', '1', '2');
+  tab.input('hd-rewrite-short', 'Wi-Fi no internet – Luis Ortega – Sales floor 3'); tab.input('hd-rewrite-desc', FIVE);
+  tab.run("hdRewriteSave('HD-2160')");
+  assert.equal(stepCheck(tab, 3), false);
+  assert.equal(hint(), 'Still missing: the rewrite needs the business impact and what was tried.');
+  // Each part, left out alone, is named and blocks the step.
+  const cases = {
+    'who': ['Wi-Fi no internet – floor 3', FIVE.replace('Luis Ortega, ', '')],
+    'where': ['Wi-Fi no internet – Luis Ortega', FIVE.replace('floor 3', 'the office')],
+    'since when': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace('since 08:15', 'today')],
+    'who else is affected': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace('Sales is affected', 'It is bad')],
+    'the parent ticket number': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace(': INC0010159', '')],
+  };
+  const full = 'Luis Ortega, Sales, floor 3. Wi-Fi says "No internet" since 08:15. Everyone in Sales on the floor is affected, parent INC0010159. Client calls start at 10:00. He turned Wi-Fi off and on.';
+  assert.deepEqual(plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, 'Wi-Fi no internet – Luis Ortega – floor 3', ${JSON.stringify(full)})`)), []);
+  Object.entries(cases).forEach(([part, [short, desc]]) => {
+    const miss = plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
+    assert.ok(miss.includes(part), `${part} is named when left out (got ${miss.join(', ')})`);
+  });
+  // 2026-12-05 wording edges (CodeRabbit on PR #234): a part is not met by text
+  // that only looks like it, and an equal way of saying it still counts.
+  const TITLE = 'Wi-Fi no internet – Luis Ortega – Sales floor 3';
+  const missingFor = (short, desc) => plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
+  assert.ok(missingFor(TITLE, full.replace('since 08:15', 'today')).includes('since when'), 'the client-call time is not the time the fault started');
+  assert.deepEqual(missingFor(TITLE, full.replace('since 08:15', 'since about 08:15')), [], 'since about 08:15 still counts');
+  assert.ok(missingFor(TITLE, full.replace('Everyone in Sales on the floor is affected', 'Please fix it')).includes('who else is affected'), 'the Sales floor 3 title alone does not name who else is affected');
+  assert.deepEqual(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'He switched Wi-Fi off and back on; the result was unchanged.')), [], 'switched off and back on counts as what was tried');
+  assert.ok(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'The result was the same.')).includes('what was tried'), 'no action tried is still named');
+  tab.input('hd-rewrite-short', 'Wi-Fi no internet – Luis Ortega – Sales floor 3'); tab.input('hd-rewrite-desc', full);
+  tab.run("hdRewriteSave('HD-2160')");
+  assert.equal(stepCheck(tab, 3), true);
+  assert.equal(hint(), '');
+}
+
+function testOlderFiveCheckRewriteDoesNotPass() {
+  // A run saved with a rewrite that had every old part but not the new ones.
+  const tab = sim(launchUrl());
+  tab.run("hdLinkParent('HD-2160', 'HD-2159')");
+  tab.impact('HD-2160', '1', '2');
+  tab.run("hdConsoleState(hdTicketById('HD-2160')).rewrite = { short: 'Wi-Fi no internet – Luis Ortega – Sales floor 3', description: 'Luis Ortega, floor 3, Wi-Fi no internet since 08:15, all of Sales affected.', missing: [], saves: 1 }");
+  assert.equal(stepCheck(tab, 3), false, 'the saved empty missing list is not trusted');
+}
+
 const tests = [
   testTheLabOpensOnItsOwnSet, testKnowledgeArticlesAreFound, testPriorityNoteOnEachTicket,
   testStepsPassOutOfOrder, testOldWalkthroughStartsFresh, testNothingFromTheGradedQueue,
   testStepTwoSaysWhatIsMissing, testConvertedRequestKeepsItsTriageAndNote, testEveryTicketShowsItsContactType, testStepSixSaysWhatIsMissingAndNoteComesFirst,
-  testSlaBadgeNamesTheTarget, testLab22HasAnIntro,
+  testSlaBadgeNamesTheTarget, testLab22HasAnIntro, testStepFourNeedsAllEightParts, testOlderFiveCheckRewriteDoesNotPass,
 ];
 let failed = 0;
 for (const test of tests) {

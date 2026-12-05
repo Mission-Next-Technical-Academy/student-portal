@@ -5779,6 +5779,10 @@ body.coach-bar-open { padding-bottom: 104px; }
   bottom: auto;
   max-height: 38vh;
   overflow-y: auto;
+  /* When the text is taller than the bar, plain center pushes the top (the step
+     heading) out of reach. "safe center" keeps the top and lets the bar scroll. */
+  align-items: flex-start;
+  align-items: safe center;
   padding: 10px 20px 12px;
   border-top: none;
   border-bottom: 3px solid #1e3a5f;

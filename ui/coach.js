@@ -317,7 +317,9 @@
     const targets = document.querySelectorAll(step.target);
     targets.forEach(el => el.classList.add('coach-spotlight'));
     applyRequiredLock();
-    if (targets[0] && typeof targets[0].scrollIntoView === 'function') {
+    // A step may set scroll:false when its controls sit on a page the student
+    // must see from the top (for example the ticket title), so the page stays put.
+    if (step.scroll !== false && targets[0] && typeof targets[0].scrollIntoView === 'function') {
       targets[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
