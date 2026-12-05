@@ -126,6 +126,8 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its03-shell"/);
   assert.match(html, /Module 05 · 3 Hours · Week 3/, 'the hero shows Module 05, 180 minutes, week 3');
+  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts lessons, practice labs and the Prove It');
+  assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // No old number, old title, old ticket or lab VM in anything a student sees.
   assert.doesNotMatch(shown, /Module 0?3\b|lab VM|The Blank Desktop|HD-2109/i);

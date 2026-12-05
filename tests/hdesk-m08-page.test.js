@@ -160,6 +160,8 @@ function testPageContent() {
   assert.match(html, /class="its06-shell"/);
   assert.match(html, /Module 08 · 6 Hours · Week 4/, 'the hero shows Module 08, 360 minutes, week 4');
   assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd>/, 'the hero counts the three filed lessons');
+  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // Nothing a student sees names the old number, a VM or CompTIA.
   const banned = /.{0,60}(Module 0?6\b|server VM|CompTIA|220-1201|SR-2107|HD-2118|Restoring Access the Right Way).{0,60}/i.exec(shown);

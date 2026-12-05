@@ -51,11 +51,39 @@ const ITS06_LESSONS = [
             ],
           } },
           { p: 'A **domain account** lives in Active Directory and works on every Northstar PC. A **local account** exists on one machine only.' },
-          { p: '**Locked out.** Northstar locks an account after 5 wrong passwords in 15 minutes. One lockout is usually a mistyped password: verify the person and unlock once (KB-0024). If it comes back, something is still trying an old password, such as a phone’s mail app, a saved drive password on another PC, or a scheduled task. Active Directory’s **Lockout details** shows which computer sent the wrong passwords (the domain controller records it as event 4740). If it’s a PC the user signs in to and a saved password, you fix it with them (KB-0103). If it’s a server, a service or a scheduled task, it’s Tier 2’s: escalate with what you found. Unlock only after the source is fixed, or it locks again within minutes.' },
+          { p: '**Locked out.** Northstar locks an account after 5 wrong passwords in 15 minutes.' },
+          { ul: [
+            'One lockout is usually a mistyped password: verify the person and unlock once (KB-0024).',
+            'If it comes back, something is still trying an old password, such as a phone’s mail app, a saved drive password on another PC, or a scheduled task.',
+            'Active Directory’s **Lockout details** shows which computer sent the wrong passwords (the domain controller records it as event 4740).',
+            'If it’s a PC the user signs in to and a saved password, you fix it with them (KB-0103).',
+            'If it’s a server, a service or a scheduled task, it’s Tier 2’s: escalate with what you found.',
+            'Unlock only after the source is fixed, or it locks again within minutes.',
+          ] },
           { p: '**Disabled.** Someone turned it off on purpose. Read the account’s history first. “Leave of absence” with HR’s return-to-work record means you can enable it. “Leaver” means you never do: send the caller to their manager or HR.' },
-          { p: '**Account expired.** Contractors and temporary staff have an end date on their account. When it passes, the account stops working even though it is still enabled and not locked. The account names a **sponsor**, the employee responsible for the contractor. Only the sponsor can approve more time. You never extend it on the user’s word, or on anyone else’s.' },
-          { p: '**Password expired.** Northstar passwords last 90 days. The user changes it at the sign-in prompt, which asks for the old one first. If they don’t know it, they use **self-service password reset (SSPR)**, the link on the sign-in screen (KB-0024). If they never set SSPR up, KB-0104 lets you reset it: verify them, reset it in Active Directory with **User must change password at next logon** ticked, and read the one-time password to them on the call. Never type it anywhere. Then help them register for SSPR.' },
-          { p: 'Read all the fields at once on the account’s pane, or with `Get-ADUser <name> -Properties LockedOut, Enabled, AccountExpirationDate, PasswordExpired, PasswordLastSet`. And the same habit every time: **verify** the person, as strongly as the action needs (Table 2); confirm the request is **approved**; do only what was asked; check it worked; write it down.' },
+          { p: '**Account expired.** Contractors and temporary staff have an end date on their account.' },
+          { ul: [
+            'When it passes, the account stops working even though it is still enabled and not locked.',
+            'The account names a **sponsor**, the employee responsible for the contractor.',
+            'Only the sponsor can approve more time.',
+            'You never extend it on the user’s word, or on anyone else’s.',
+          ] },
+          { p: '**Password expired.** Northstar passwords last 90 days.' },
+          { ul: [
+            'The user changes it at the sign-in prompt, which asks for the old one first.',
+            'If they don’t know it, they use **self-service password reset (SSPR)**, the link on the sign-in screen (KB-0024).',
+            'If they never set SSPR up, KB-0104 lets you reset it: verify them, reset it in Active Directory with **User must change password at next logon** ticked, and read the one-time password to them on the call. Never type it anywhere.',
+            'Then help them register for SSPR.',
+          ] },
+          { p: 'Read all the fields at once on the account’s pane, or with `Get-ADUser <name> -Properties LockedOut, Enabled, AccountExpirationDate, PasswordExpired, PasswordLastSet`.' },
+          { p: 'And the same habit every time:' },
+          { ol: [
+            '**Verify** the person, as strongly as the action needs (Table 2).',
+            'Confirm the request is **approved**.',
+            'Do only what was asked.',
+            'Check it worked.',
+            'Write it down.',
+          ] },
           { table: {
             caption: 'Table 2 · How strong the check must be',
             head: ['Action', 'Check (KB-0024, KB-0065)'],
@@ -86,9 +114,21 @@ const ITS06_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · Groups grant access; least privilege keeps it tight' },
-          { p: 'People get folders, apps, mailboxes and their Microsoft 365 licence through **groups**, not through settings on their own account. “I can’t open X” usually means they aren’t in X’s group. Check the account’s **Member Of** list (or `Get-ADPrincipalGroupMembership`). A group change needs the **resource owner’s** approval, not just the user’s word.' },
+          { p: 'People get folders, apps, mailboxes and their Microsoft 365 licence through **groups**, not through settings on their own account.' },
+          { ul: [
+            '“I can’t open X” usually means they aren’t in X’s group.',
+            'Check the account’s **Member Of** list (or `Get-ADPrincipalGroupMembership`).',
+            'A group change needs the **resource owner’s** approval, not just the user’s word.',
+          ] },
           { p: 'Windows reads a user’s groups when they sign in. After a group change, the user must **sign out and back in**. `whoami /groups` on their PC shows the groups their sign-in has right now.' },
-          { p: '**Least privilege** means only the access the job needs. A **joiner** gets the role’s groups. A **mover** gets the new role’s groups **and loses the old role’s**. A **leaver** loses everything (Table 3). Old access left behind is exactly what attackers look for. Never grant local admin to fix an access problem (KB-0058).' },
+          { p: '**Least privilege** means only the access the job needs.' },
+          { ul: [
+            'A **joiner** gets the role’s groups.',
+            'A **mover** gets the new role’s groups **and loses the old role’s**.',
+            'A **leaver** loses everything (Table 3).',
+            'Old access left behind is exactly what attackers look for.',
+            'Never grant local admin to fix an access problem (KB-0058).',
+          ] },
           { table: {
             caption: 'Table 3 · Joiners, movers and leavers',
             head: ['Event', 'What changes', 'Who approves', 'Don’t forget'],
@@ -99,7 +139,11 @@ const ITS06_LESSONS = [
             ],
           } },
           { diagram: 'jml' },
-          { p: '**Group-based licensing.** Northstar gives every employee Microsoft 365 E3 through the group **GG-M365-E3-License**. Take someone out of it and their Outlook and Teams stop within about 15 minutes. It isn’t a department group, so a mover keeps it (KB-0106).' },
+          { p: '**Group-based licensing.** Northstar gives every employee Microsoft 365 E3 through the group **GG-M365-E3-License**.' },
+          { ul: [
+            'Take someone out of it and their Outlook and Teams stop within about 15 minutes.',
+            'It isn’t a department group, so a mover keeps it (KB-0106).',
+          ] },
           { p: '**Distribution lists** (such as DL-Finance-Team) copy email to their members. They grant no access to files. A mover changes lists too.' },
         ],
         comingUp: 'Work a mover who can’t open a folder or Teams in practice ticket 8-C (Lab 8.2).',
@@ -119,13 +163,40 @@ const ITS06_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 3 · Microsoft 365 and Entra ID for Tier 1' },
-          { p: 'Northstar is **hybrid**: it uses on-site systems and a public cloud service together. Users are created in on-site Active Directory and copied to **Microsoft Entra ID**, Microsoft’s cloud identity service (formerly Azure AD), by **Entra Connect**, about every 30 minutes. A password change reaches the cloud in about 2 minutes. **Microsoft 365** is software as a service (SaaS): Microsoft hosts and updates it, and Northstar pays per user per month.' },
+          { p: 'Northstar is **hybrid**: it uses on-site systems and a public cloud service together.' },
+          { ul: [
+            'Users are created in on-site Active Directory and copied to **Microsoft Entra ID**, Microsoft’s cloud identity service (formerly Azure AD), by **Entra Connect**, about every 30 minutes.',
+            'A password change reaches the cloud in about 2 minutes.',
+          ] },
+          { p: '**Microsoft 365** is software as a service (SaaS): Microsoft hosts and updates it, and Northstar pays per user per month.' },
           { diagram: 'hybrid' },
-          { p: 'You’ll use two consoles. The **Microsoft 365 admin center** has users and their licences, shared mailboxes, distribution lists, and **Service health**. The **Entra admin center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.' },
-          { p: 'A **licence** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No licence means “you don’t have a license” or Teams won’t load. Before fixing anything locally, check **Service health**: if Microsoft has an advisory for that service, tell the user and leave their account alone.' },
-          { p: '**MFA** (multifactor authentication) adds a second check to a sign-in, usually an approval in the Microsoft Authenticator app. When a user’s phone has been replaced, after strong verification (KB-0065, Table 2) you **require re-registration**: Entra admin center › Users › the user › Authentication methods › Require re-register multifactor authentication. They set up Authenticator on the new phone at their next sign-in. An MFA reset is how attackers take over accounts, so you never act on a request from a personal email address or a number that isn’t in the directory. And you don’t reset what still works: a sign-in log that says “user did not respond to notification” means the prompts are reaching the app but not being seen.' },
+          { p: 'You’ll use two consoles.' },
+          { ul: [
+            'The **Microsoft 365 admin center** has users and their licences, shared mailboxes, distribution lists, and **Service health**.',
+            'The **Entra admin center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
+          ] },
+          { p: 'A **licence** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No licence means “you don’t have a license” or Teams won’t load.' },
+          { p: 'Before fixing anything locally, check **Service health**: if Microsoft has an advisory for that service, tell the user and leave their account alone.' },
+          { p: '**MFA** (multifactor authentication) adds a second check to a sign-in, usually an approval in the Microsoft Authenticator app.' },
+          { p: 'When a user’s phone has been replaced, after strong verification (KB-0065, Table 2) you **require re-registration**:' },
+          { ol: [
+            'Entra admin center › Users › the user › Authentication methods › Require re-register multifactor authentication.',
+            'They set up Authenticator on the new phone at their next sign-in.',
+          ] },
+          { p: 'Two cautions:' },
+          { ul: [
+            'An MFA reset is how attackers take over accounts, so you never act on a request from a personal email address or a number that isn’t in the directory.',
+            'You don’t reset what still works: a sign-in log that says “user did not respond to notification” means the prompts are reaching the app but not being seen.',
+          ] },
           { p: 'A **sign-in log** row shows when, which app, where from, and whether it worked or why it didn’t.' },
-          { p: 'Four Microsoft 365 objects sound alike (Table 4). A **shared mailbox** such as support@ is one inbox several people use; it needs no licence of its own. **Read and manage (Full Access)** lets someone open it; **Send as** lets their replies come from it. A **distribution list** is one address that copies to many inboxes. A **Microsoft 365 group** is a shared inbox, calendar, files and team together. Mailbox and list changes need the owner’s approval and can take up to an hour to show in Outlook (KB-0107).' },
+          { p: 'Four Microsoft 365 objects sound alike (Table 4).' },
+          { ul: [
+            'A **shared mailbox** such as support@ is one inbox several people use; it needs no licence of its own.',
+            '**Read and manage (Full Access)** lets someone open it; **Send as** lets their replies come from it.',
+            'A **distribution list** is one address that copies to many inboxes.',
+            'A **Microsoft 365 group** is a shared inbox, calendar, files and team together.',
+          ] },
+          { p: 'Mailbox and list changes need the owner’s approval and can take up to an hour to show in Outlook (KB-0107).' },
           { table: {
             caption: 'Table 4 · Four Microsoft 365 objects that sound alike',
             head: ['Object', 'What it is', 'Example', 'Needs a licence?', 'How people get it'],
@@ -148,9 +219,27 @@ const ITS06_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 4 · Phones at work' },
-          { p: 'Phones connect in several ways, and each can be switched on or off: **cellular data** (4G or 5G), **Wi-Fi**, and **airplane mode**, which turns them all off. A **hotspot** shares the phone’s cellular data with a laptop. The **SIM** (a small card) or **eSIM** (built in) ties the phone to its carrier plan; on a new phone, the carrier moves the eSIM. **Bluetooth** pairs headsets and car kits: turn it on, put the device in pairing mode, find it on the phone, enter or confirm the PIN, then test. **Location services** use **GPS** (satellites: precise outdoors) and **cellular location** (nearby towers: rougher, but works indoors); apps ask permission first (Table 6).' },
-          { p: 'Companies manage phones in two ways (Table 5). A **company phone** is enrolled in **mobile device management (MDM)**, which at Northstar is **Intune**: it enforces a PIN, encryption and a minimum OS version, installs the corporate apps and Wi-Fi settings, and can wipe the phone. A **personal phone** (bring your own device, **BYOD**) isn’t enrolled; **app protection** (MAM) manages only the work apps, such as a PIN on Outlook and no copying work data into personal apps, and can wipe only their data.' },
-          { p: 'Intune checks every company phone against Northstar’s rules. The **Intune admin center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails. A phone that falls behind gets a short grace period, then becomes **not compliant**, and **Conditional Access** blocks work mail and Teams on it until it’s fixed. The fix is on the phone: install what’s missing, then open **Company Portal › Check status** (KB-0105). Never take a user out of the policy to get them working.' },
+          { p: 'Phones connect in several ways, and each can be switched on or off: **cellular data** (4G or 5G), **Wi-Fi**, and **airplane mode**, which turns them all off.' },
+          { ul: [
+            'A **hotspot** shares the phone’s cellular data with a laptop.',
+            'The **SIM** (a small card) or **eSIM** (built in) ties the phone to its carrier plan; on a new phone, the carrier moves the eSIM.',
+            '**Bluetooth** pairs headsets and car kits: turn it on, put the device in pairing mode, find it on the phone, enter or confirm the PIN, then test.',
+            '**Location services** use **GPS** (satellites: precise outdoors) and **cellular location** (nearby towers: rougher, but works indoors); apps ask permission first (Table 6).',
+          ] },
+          { p: 'Companies manage phones in two ways (Table 5).' },
+          { ul: [
+            'A **company phone** is enrolled in **mobile device management (MDM)**, which at Northstar is **Intune**.',
+            'MDM enforces a PIN, encryption and a minimum OS version on a company phone, installs the corporate apps and Wi-Fi settings, and can wipe the phone.',
+            'A **personal phone** (bring your own device, **BYOD**) isn’t enrolled.',
+            '**App protection** (MAM) manages only the work apps, such as a PIN on Outlook and no copying work data into personal apps, and can wipe only their data.',
+          ] },
+          { p: 'Intune checks every company phone against Northstar’s rules.' },
+          { ul: [
+            'The **Intune admin center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
+            'A phone that falls behind gets a short grace period, then becomes **not compliant**, and **Conditional Access** blocks work mail and Teams on it until it’s fixed.',
+            'The fix is on the phone: install what’s missing, then open **Company Portal › Check status** (KB-0105).',
+            'Never take a user out of the policy to get them working.',
+          ] },
           { p: '**Sync** keeps business apps the same everywhere: Outlook syncs mail, calendar and contacts; OneDrive syncs files. A **data cap** limits how much cellular data a plan allows each month, so big uploads are set to Wi-Fi only.' },
           { table: {
             caption: 'Table 5 · Company phone or personal phone',
@@ -1174,7 +1263,7 @@ function viewItsModuleEightPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its06Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${ITS06_LESSONS.length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its06-status">${itsLabCounterText(user, ITS06_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p><p class="its06-hero-status" id="its06-status">Your progress: ${itsLabCounterText(user, ITS06_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS06_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its06Learn()}
       ${its06Lab1()}
