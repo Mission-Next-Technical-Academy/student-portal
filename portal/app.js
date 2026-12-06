@@ -9997,7 +9997,7 @@ function setModuleOneCardOpen(card, open) {
  * close, a refresh, or a storage inspection. */
 const DIPLOMA_TITLES_BY_TRACK = {
   SOCAN: 'Security Operation Center (SOC) Analyst',
-  HDESK: 'Professional Diploma in Help Desk & IT Support',
+  HDESK: 'Mission Next: IT Help Desk & Career Accelerator',
   AIENG: 'Professional Diploma in Artificial Intelligence & Machine Learning Engineering',
   ELECT: 'Professional Diploma in Electrical Engineering Technology',
 };
