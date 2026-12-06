@@ -767,6 +767,7 @@ const HD_PRACTICE_SETS = {
   'its-01': { title:'Module 1 practice tickets', tickets:['HD-2151', 'HD-2152', 'SEC-2153', 'HD-2154'] },
   // Module 2 Lab 2.2: Wednesday 13:00 on a fixed clock that "Next day" moves.
   'its-10': { title:'Module 2 practice tickets', tickets:['HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'], complete:['HD-2155', 'HD-2156', 'HD-2157'], now:'2026-08-19T13:00:00Z', queue:true, queueList:'mine',
+    intro:{ title:'Lab 2.2 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
     nextDay:{ unlock:[{ ticket:'HD-2155', done:['converted', 'resolved', 'escalated'] }, { ticket:'HD-2156', done:['resolved', 'escalated'] }, { ticket:'HD-2157', attempts:2 }] } },
   // Module 3 Lab 3.2: each ticket runs on its own clock (console.now), so the
   // set has none. HD-2165 counts as done when it is Resolved; the other two
@@ -845,7 +846,7 @@ const HD_PRACTICE_SETS = {
 // the coach (not from a course page link). The work order groups are a
 // practice answer for the guided lab, not a Prove It key.
 const HD_COACHED_SETS = {
-  'its-10-guided': { title:'Lab 2.1 · Guided Lab: queue shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
+  'its-10-guided': { title:'Lab 2.1 · Guided Lab: Queue Shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
     workOrder:{ tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], groups:[['HD-2158'], ['HD-2159', 'HD-2160', 'SEC-2163'], ['HD-2162'], ['SR-2161']] } },
   // Module 3 Lab 3.1: one live call on a fixed clock (Wednesday 10:10).
   'its-11-guided': { title:'Lab 3.1 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },
@@ -1354,7 +1355,7 @@ const HD_TICKET_TEMPLATES = [
     description:'Hey, no rush, I know you\'re busy: none of us in Customer Service can take calls. The phone app says \'Not connected\' for the whole team since 8:30. Customers are getting voicemail.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Customer Service phone app', 'Teams', 'NS-LT-0188', 'Floor 3 Wi-Fi'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Customer Service phone app', 'Teams', 'NS-LT-0188', 'Floor 3 Wi-Fi'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'1', urgency:'1', line:'"No rush" is how Sam said it. It is not what it is. A whole department can\'t take customer calls. So Impact is 1 and Urgency is 1.' },
       caller:{ name:'Sam Rivera', questions:[
         { id:'who', text:'Is every agent affected, or only you?', reply:'Everyone on the team. Nobody can take a call.' },
@@ -1367,7 +1368,7 @@ const HD_TICKET_TEMPLATES = [
     description:'The Wi-Fi on the 3rd floor dropped for all of Sales about 20 minutes ago. Laptops say \'No internet\'. Desks with a network cable are fine. Client calls start at 10.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Floor 3 Wi-Fi', 'Floor 2 Wi-Fi', 'NS-LT-0081', 'Sales CRM'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Floor 3 Wi-Fi', 'Floor 2 Wi-Fi', 'NS-LT-0081', 'Sales CRM'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'1', urgency:'2', line:'All of Sales is a department, so Impact is 1. Desks with a network cable still work until the 10:00 calls, so Urgency is 2.' },
       kb:{ attach:true }, comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'KB-0063', 'Network Operations'] },
@@ -1376,7 +1377,7 @@ const HD_TICKET_TEMPLATES = [
     description:'internet not working',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0154', 'NS-LT-0081', 'NS-LT-0215', 'Floor 3 Wi-Fi'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0154', 'NS-LT-0081', 'NS-LT-0215', 'Floor 3 Wi-Fi'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'1', urgency:'2', line:'Rated alone, this looks like one person. It is the same outage as INC0010159. Step 4 links the two tickets, and then the ticket is a Priority 2.' },
       link:true, comments:true,
       caller:{ name:'Luis Ortega', questions:[
@@ -1387,12 +1388,18 @@ const HD_TICKET_TEMPLATES = [
         { id:'others', text:'Is anyone else affected? Do you have a deadline?', reply:'Everyone in Sales on this floor, I think. People at desks with a cable are fine. We have client calls at 10.' },
         { id:'laptop', text:'Which laptop are you using?', reply:'My own laptop, NS-LT-0154.' },
       ] },
+      // The full checklist, eight parts. Each part name is plain words and
+      // under 30 characters: the coach names the ones still missing, and the
+      // course page keeps at most eight of them.
       rewrite:{ checks:[
         { part:'who', pattern:'Luis|Ortega' },
-        { part:'what', pattern:'no internet|wi-?fi|wireless|internet' },
         { part:'where', pattern:'floor\\s*3|3rd floor|third floor' },
-        { part:'when', pattern:'since[^.\\n]{0,25}\\d{1,2}(:\\d{2})?|\\d{1,2}:\\d{2}' },
-        { part:'impact', pattern:'all of|whole|everyone|everybody|entire|INC0010159|parent|several|team|department' },
+        { part:'what', pattern:'no internet|wi-?fi|wireless|internet' },
+        { part:'since when', pattern:'(since|started|began|beginning|from)[^.\\n]{0,25}\\d{1,2}(:\\d{2})?' },
+        { part:'who else is affected', pattern:'all of Sales|everyone|everybody|whole (floor|department|team)|entire|other (people|users|laptops|desks)|others|(whole|entire|all)( of)?( the)? Sales|Sales[^.\\n]{0,20}(affected|also|too)|several|(people|colleagues|coworkers) (on|in)' },
+        { part:'the business impact', pattern:'client|calls?\\b|deadline|can.?t work|cannot work|unable to work|work (is )?(stopped|blocked)|meeting' },
+        { part:'what was tried', pattern:'tried|(turned|switched|toggled|flipped)[^.\\n]{0,20}\\boff\\b|off (and|then) (back )?on|restart|reboot|reconnect|toggle' },
+        { part:'the parent ticket number', pattern:'INC0010159' },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'Network Operations'] },
     } }),
@@ -1400,7 +1407,7 @@ const HD_TICKET_TEMPLATES = [
     description:'I opened an email attachment called Invoice_8841 and it asked me to \'enable content\'. I clicked it and nothing happened. I don\'t recognize the supplier.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0042', 'NS-LT-0145', 'NS-LT-0131', 'Outlook'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0042', 'NS-LT-0145', 'NS-LT-0131', 'Outlook'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'One person clicked. But a possible compromise can spread, and it can\'t wait. So Impact is 2 and Urgency is 1.' },
       comments:true,
       caller:{ name:'Maya Chen', questions:[
@@ -1421,7 +1428,7 @@ const HD_TICKET_TEMPLATES = [
     description:'HIGH PRIORITY!!! My mouse pointer keeps freezing every few minutes. I can\'t work like this!!',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0094', 'NS-LT-0068', 'NS-LT-0117', 'NS-LT-0215'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0094', 'NS-LT-0068', 'NS-LT-0117', 'NS-LT-0215'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'Capital letters are not urgency. One person is affected, and the laptop\'s touchpad still works. So Impact is 3 and Urgency is 2.' },
       comments:true, resolutionCode:{ required:true }, kb:{ draft:true },
       caller:{ name:'Priya Shah', questions:[
@@ -1437,7 +1444,7 @@ const HD_TICKET_TEMPLATES = [
     description:'Can I get a wireless headset for Teams calls? My manager approved it by email.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0145', 'Teams', 'NS-LT-0042', 'NS-LT-0131'] },
+      matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0145', 'Teams', 'NS-LT-0042', 'NS-LT-0131'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'3', line:'Nothing is broken, and nothing is waiting on this. So Impact is 3 and Urgency is 3.' },
       caller:{ name:'Amir Patel', questions:[
         { id:'laptop', text:'Which laptop will you use the headset with?', reply:'My own laptop, NS-LT-0145.' },
@@ -1481,10 +1488,10 @@ const HD_TICKET_TEMPLATES = [
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0062', 'RITM', 'catalog item', 'Tier 1', 'Tier 2', 'SLA', 'Impact', 'Urgency', 'Editor (delegate)'] },
       feedback:[
-        { area:'Triage', checks:[{ converted:true, missing:'Convert the incident to a request. Nina never had access, so nothing is broken.' }, { requestFor:'Nina Patel', missing:'Set Requested for to Nina Patel, the person who needs the access.' }], good:'You saw that this is a request, not a fault, and you made it for the right person.', fix:'Nina never had access, so nothing is broken. Convert the incident to a request for Nina Patel.' },
-        { area:'Investigation', checks:[{ kb:'KB-0062', missing:'Search the KB for "calendar delegate" and open KB-0062.' }, { chat:['invites'], missing:'Ask Omar whether Nina should also get copies of his meeting invitations (KB-0062, step 5).' }], good:'You used KB-0062 and asked Omar about meeting invitations.', fix:'Search the KB for "calendar delegate", open KB-0062, and ask Omar whether Nina should get his meeting invitations.' },
+        { area:'Triage', checks:[{ converted:true, missing:'Use the Convert to Request card on this ticket. Nina never had access, so nothing is broken.' }, { requestFor:'Nina Patel', missing:'In Convert to Request, set Requested for to Nina Patel, the person who needs the access.' }], good:'You saw that this is a request, not a fault, and you made it for the right person.', fix:'Nina never had access, so nothing is broken. In Convert to Request, choose Calendar delegate access and set Requested for to Nina Patel.' },
+        { area:'Investigation', checks:[{ kb:'KB-0062', missing:'Search the Knowledge Base for "calendar delegate" and open KB-0062.' }, { chat:['invites'], missing:'Ask Omar whether Nina should also get copies of his meeting invitations (KB-0062, step 5).' }], good:'You used KB-0062 and asked Omar about meeting invitations.', fix:'Search the Knowledge Base for "calendar delegate", open KB-0062, and ask Omar whether Nina should get his meeting invitations.' },
         { area:'Diagnosis', checks:[{ chat:['access'], missing:'Ask Omar whether Nina ever had access.' }], good:'You confirmed Nina never had access. That makes it a request.', fix:'Ask Omar whether Nina ever had access to his calendar. If she never did, nothing is broken.' },
-        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'Set Permission to Editor (delegate). It lets Nina see the calendar and book meetings.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'Set Permission to Editor (delegate), wait for Omar to approve, then grant the access. Never grant more than the request asks for.' },
+        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'In Convert to Request, choose the catalog item Calendar delegate access. Then, in the Permission box that appears, set Editor (delegate), which lets Nina see the calendar and book meetings. Do this before you click Convert, because the request can\'t be changed after.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'In Convert to Request, choose Calendar delegate access and set Permission to Editor (delegate). Then wait for Omar to approve and grant the access. Never grant more than the request asks for.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal names.' }], good:'A complete work note, and a plain-words comment for Omar.', fix:'Write a Reported / Tried / Result note, and a comment for Omar that says what happened, what he needs to do and what happens next.' },
       ],
     } }),
@@ -1507,7 +1514,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Triage', checks:[{ status:['In Progress', 'Escalated'], missing:'Reopen INC0010412 with Ines\'s reply. Do not open a new incident.' }, { rewrite:true, missing:'Add "(reopened)" to the short description.' }], good:'You reopened the same ticket and marked it "(reopened)".', fix:'The reply reopens INC0010412: do not open a new incident. Add "(reopened)" to the short description.' },
         { area:'Investigation', checks:[{ notePattern:'yesterday|earlier|prior|previous|offline|stuck', missing:'Read the ticket history first, and write down what was done yesterday.' }, { notePattern:'INC0010431|INC0010433|other (front|reception)|same (symptom|problem|fault)|more tickets|two (more|other)', missing:'Look at the queue. Other front-desk PCs have the same fault.' }], good:'You read yesterday\'s work and saw the same fault on other front-desk PCs.', fix:'Read yesterday\'s work note, then look at the queue: two more badge printer tickets came from other front-desk PCs.' },
         { area:'Diagnosis', checks:[{ notePattern:'printer|print server|not the (pc|computer|client)|not (a )?(pc|client)', missing:'Say in your note where the cause is likely to be.' }], good:'The same fault on several PCs points at the printer side, not at one PC.', fix:'The same fault on several PCs means the cause is not the PC. It is on the printer or print server side.' },
-        { area:'Action', checks:[{ child:'HD-2184', missing:'Link INC0010431 to this ticket as related.' }, { child:'HD-2185', missing:'Link INC0010433 to this ticket as related.' }, { group:'Desktop Support (Tier 2)', missing:'Escalate to Desktop Support (Tier 2) with yesterday\'s and today\'s evidence.' }], good:'You linked both related tickets and escalated with the evidence.', fix:'Link INC0010431 and INC0010433 to this ticket as related, then escalate to Desktop Support (Tier 2) with yesterday\'s and today\'s evidence.' },
+        { area:'Action', checks:[{ child:'HD-2184', missing:'Open INC0010431. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { child:'HD-2185', missing:'Open INC0010433. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { group:'Desktop Support (Tier 2)', missing:'On INC0010412, set Assignment group to Desktop Support (Tier 2) and click Assign to group. Put yesterday\'s and today\'s evidence in your note.' }], good:'You linked both related tickets and escalated with the evidence.', fix:'Open INC0010431 and INC0010433. On each one, in Related tickets, choose INC0010412 under "Link as related: child of" and click Link. Then go back to INC0010412, set Assignment group to Desktop Support (Tier 2), click Assign to group, and put yesterday\'s and today\'s evidence in your note.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { commentPattern:'sorry|apolog', missing:'Say sorry for the trouble in your comment, without blaming anyone.' }, { commentPattern:'by \\d|\\d{1,2}:\\d{2}|\\d\\s*(am|pm)|this afternoon|end of (the )?day|tomorrow|within \\d', missing:'Give Ines a time for your next update.' }], good:'A complete note, a comment that says sorry without blame, and a time for the next update.', fix:'Write a Reported / Tried / Result note with a Next action. In your comment say sorry without blame and give Ines a time for the next update.' },
       ],
     } }),
@@ -1538,7 +1545,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Triage', checks:[{ status:['On Hold – Awaiting Caller', 'Resolved'], missing:'Keep the ticket On Hold – Awaiting Caller while you wait. Any other open state restarts the clock.' }], good:'The ticket stayed On Hold – Awaiting Caller while you waited, so the clock stayed paused.', fix:'Keep the ticket On Hold – Awaiting Caller while you wait for the caller. The clock pauses only in that state.' },
         { area:'Investigation', checks:[{ notePattern:'screenshot|attempt|contact|monday|requested|asked', missing:'Read the ticket history and write down what was asked and when.' }], good:'You read the history: one attempt on Monday, no reply.', fix:'Read the history first. Riley asked for a screenshot on Monday and the caller did not reply. That is attempt 1.' },
         { area:'Diagnosis', checks:[{ notePattern:'no (response|reply)|not (responded|replied|answered)|unreachable|voicemail|has not', missing:'Say in your note that the caller has not responded.' }], good:'You wrote that the caller has not responded.', fix:'The caller has not responded. Say so in your note.' },
-        { area:'Action', checks:[{ attempts:3, missing:'Log three contact attempts before you close: use "Next day" to log attempt 3.' }, { code:'No response from caller', missing:'Resolve with the code "No response from caller".' }, { status:'Resolved', missing:'Resolve the ticket after attempt 3.' }], good:'You logged three attempts, then resolved with "No response from caller".', fix:'Log attempt 2 by phone today, attempt 3 on the next day, and only then resolve with "No response from caller".' },
+        { area:'Action', checks:[{ attempts:3, missing:'Log three contact attempts before you close. On this ticket, use Log contact attempt (How did you try?). For attempt 3, click Next day on the Ticket Queue page first. Next day stays off until you have worked the other tickets today, and the queue page names which one is left.' }, { code:'No response from caller', missing:'Resolve with the code "No response from caller".' }, { status:'Resolved', missing:'Resolve the ticket after attempt 3.' }], good:'You logged three attempts, then resolved with "No response from caller".', fix:'Log attempt 2 by phone today with Log contact attempt. Click Next day on the Ticket Queue page, log attempt 3, and only then resolve with "No response from caller".' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note that lists all three attempts.' }, { commentPattern:'reopen|reply', missing:'Tell Marcus in a comment how to reopen the ticket by replying.' }], good:'A complete note, and a comment that tells Marcus how to reopen the ticket.', fix:'Write a Reported / Tried / Result note with all three attempts. Tell Marcus in a comment how to reopen the ticket by replying.' },
       ],
     } }),
@@ -4573,7 +4580,7 @@ const HD_PROVE_SHIFTS = {
    * the attempt started; it is created at the shift clock. Only what the
    * student sees lives here: no expected values. */
   'its-10': {
-    title: 'Prove It: queue shift',
+    title: 'Prove It: Queue Shift',
     labKey: 'lab-its-10-prove-it',
     rubricVersion: 'hdesk-its-10-prove-v1',
     queue: true,

@@ -72,73 +72,87 @@ const AcademyOrientation = (() => {
     };
   }
 
+
   /* --------------------------------------------------------------- steps */
   // route: RegExp the current hash must match for this step to be shown.
-  // target(ctx): returns the element to spotlight, or null/undefined for a
-  //   centered modal step (also the graceful fallback when a program has no
-  //   equivalent control, e.g. no quick-nav rail).
+  // hash: the concrete route the step lives on (Back goes there).
+  // selectors: CSS selectors for the control to spotlight, first visible match wins. They are
+  //   data (not a closure) so a test can check each one against the page the route renders.
+  //   pick(): optional, returns the element when a selector alone is not enough.
+  //   No selector (or none found) = a centred card with no spotlight.
   // advance: 'button' (a Next/Begin/Start control moves to the next step) or
   //   'click' (the spotlighted control itself is the real navigation — the
   //   tour waits for the resulting route change instead of drawing its own
   //   button over a control the student must actually use).
   // nextRoute: only for advance:'click' steps — the route pattern that means
   //   the click happened and it is safe to move on.
+  // Steps with advance:'button' and a dim backdrop are modal (the page behind is inert and Tab
+  //   stays on the card). Click steps and dim:false steps leave the page live, because the
+  //   student has to be able to click the real control.
+
+  // Programs whose module pages have the phase rail (moduleUnifiedNav). Fixed per program, not read
+  // from the page, so "Step N of M" does not change between the dashboard and the module page.
+  const PHASE_RAIL_PROGRAMS = ['soc-analyst'];
+  const PHASE_ROW_SELECTOR = (phase) => `[data-mquick-nav-rail] [data-munified-group-key="${phase}"]`;
+
+  function isVisible(el) {
+    return !!el && !el.hidden && (el.offsetParent !== null || (el.getClientRects && el.getClientRects().length > 0));
+  }
+  function firstVisible(selectors) {
+    for (const selector of selectors || []) {
+      const found = Array.from(document.querySelectorAll(selector)).find(isVisible);
+      if (found) return found;
+    }
+    return null;
+  }
+  function resolveTarget(step) {
+    if (typeof step.pick === 'function') return step.pick();
+    return firstVisible(step.selectors);
+  }
+
+  // On a phone the module rail's drawer is closed behind its toggle; open it so the phase rows are
+  // on screen. On a wide screen the toggle is not shown and the drawer is always open.
+  function openNavRailIfClosed() {
+    const toggle = document.querySelector('[data-mquick-nav-rail] [data-mquick-nav-toggle]');
+    if (isVisible(toggle) && toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+  }
+  // The whole phase header row (icon, label and toggle), not the 44 x 33 toggle inside it.
+  const phasePick = (phase) => () => {
+    openNavRailIfClosed();
+    const toggle = firstVisible([PHASE_ROW_SELECTOR(phase)]);
+    return toggle ? (toggle.closest('.munified-phase-row') || toggle) : null;
+  };
 
   function buildSteps(ctx) {
-    const railSelector = '[data-mquick-nav-rail]';
-    const phaseTarget = (phase) => () => {
-      const rail = document.querySelector(railSelector);
-      if (!rail) return null;
-      openNavRailIfClosed(rail);
-      return rail.querySelector(`[data-munified-group-key="${phase}"] .munified-phase-row`)
-        || rail.querySelector(`[data-munified-group-key="${phase}"]`);
-    };
-    // Only SOC Analyst has the quick-nav rail (moduleUnifiedNav) today — IT
-    // Help Desk and the others don't render one. Re-evaluated fresh on every
-    // buildSteps() call (see onRouteRendered), so this reads real DOM state
-    // once the student is actually on the module route, not a guess made
-    // back on the dashboard. Three separate spotlighted call-outs read as
-    // redundant without a rail to anchor them, so those programs get one
-    // combined, un-anchored explanation instead — same copy, same ids where
-    // it matters for resume, no separate program-specific file.
-    const hasPhaseRail = !!document.querySelector(railSelector);
+    const hasPhaseRail = PHASE_RAIL_PROGRAMS.includes(ctx.program.slug);
+    const moduleRoute = new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`);
+    const programRoute = new RegExp(`^${escapeRe(ctx.programRoute)}$`);
 
     const learnPracticeProveSteps = hasPhaseRail
       ? [
         {
-          id: 'learn-it',
-          route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-          advance: 'button',
-          dim: false,
-          target: phaseTarget('learn'),
+          id: 'learn-it', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
+          selectors: [PHASE_ROW_SELECTOR('learn')], pick: phasePick('learn'),
           title: 'Learn It',
           body: `Build the knowledge behind the skill through focused instruction, demonstrations, and examples.`,
         },
         {
-          id: 'practice-it',
-          route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-          advance: 'button',
-          dim: false,
-          target: phaseTarget('practice'),
+          id: 'practice-it', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
+          selectors: [PHASE_ROW_SELECTOR('practice')], pick: phasePick('practice'),
           title: 'Practice It',
           body: `Apply the skill with guidance, feedback, and opportunities to try again.`,
         },
         {
-          id: 'prove-it',
-          route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-          advance: 'button',
-          dim: false,
-          target: phaseTarget('prove'),
+          id: 'prove-it', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
+          selectors: [PHASE_ROW_SELECTOR('prove')], pick: phasePick('prove'),
           title: 'Prove It',
           body: `Demonstrate that you can perform the skill with less guidance through graded, hands-on work.`,
         },
       ]
       : [
+        // No rail to anchor three call-outs, so one combined, un-anchored card.
         {
-          id: 'learn-it',
-          route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-          advance: 'button',
-          dim: false,
+          id: 'learn-it', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
           title: 'Learn It, Practice It, Prove It',
           body: `Every module follows the same pattern. Learn It builds the knowledge through focused instruction and examples. Practice It lets you apply the skill with guidance and room to try again. Prove It has you demonstrate the skill with less guidance, through graded, hands-on work.`,
         },
@@ -146,113 +160,86 @@ const AcademyOrientation = (() => {
 
     return [
       {
-        id: 'welcome',
-        route: /^#\/portal$/,
-        advance: 'button',
+        id: 'welcome', route: /^#\/portal$/, hash: '#/portal', advance: 'button',
         cta: 'Begin Orientation',
         eyebrow: ctx.user && ctx.user.firstName ? `Welcome, ${escapeHtml(ctx.user.firstName)}, to the` : 'Welcome to the',
         title: 'Mission Next Technical Academy',
         body: `Your training starts here. We'll give you a quick tour of the Academy, show you how your program is organized, and take you to your first module so you know exactly where to begin.`,
       },
       {
-        id: 'academy-nav',
-        route: /^#\/portal$/,
-        advance: 'button',
-        target: () => document.querySelector('header nav'),
+        id: 'academy-nav', route: /^#\/portal$/, hash: '#/portal', advance: 'button',
+        selectors: ['header nav'],
         title: 'Getting around the Academy',
-        body: `This bar is always here. Your logo takes you home, and "My Programs" always brings you back to this dashboard from anywhere in the site.`,
+        // Under 1,024 px My Programs sits inside the header Menu.
+        body: () => (isVisible(document.querySelector('header [data-menu-toggle]'))
+          ? `This bar is always here. Your logo takes you home, and "My Programs" in the Menu always brings you back to this dashboard from anywhere in the site.`
+          : `This bar is always here. Your logo takes you home, and "My Programs" always brings you back to this dashboard from anywhere in the site.`),
       },
       {
-        id: 'academy-programs',
-        route: /^#\/portal$/,
-        advance: 'button',
-        target: () => document.getElementById('mnt-my-programs'),
+        id: 'academy-programs', route: /^#\/portal$/, hash: '#/portal', advance: 'button',
+        selectors: ['#mnt-my-programs'],
         title: 'Where your coursework lives',
         body: `Every program you're enrolled in shows up here as a card, with your overall progress. This is always your starting point.`,
       },
       {
-        id: 'academy-help',
-        route: /^#\/portal$/,
-        advance: 'button',
-        target: () => document.querySelector('[aria-labelledby="student-messages-title"]'),
+        id: 'academy-help', route: /^#\/portal$/, hash: '#/portal', advance: 'button',
+        // The wide header row and the Menu each hold a Message Instructor button; the first visible
+        // one is the target. On a phone neither is visible until the Menu opens, so the Menu button is.
+        selectors: ['header [data-message-instructor]', 'header [data-menu-toggle]'],
         title: 'Getting help',
-        body: `If you get stuck, you can message your instructor directly from here at any time. Replies show up in this same panel.`,
+        body: (target) => (target && target.hasAttribute('data-menu-toggle')
+          ? `Open the Menu at the top of any page, then choose Message Instructor. Replies come back to you here.`
+          : `Use Message Instructor at the top of any page. Replies come back to you here.`),
       },
       {
-        id: 'program-discovery',
-        route: /^#\/portal$/,
-        advance: 'click',
+        id: 'program-discovery', route: /^#\/portal$/, hash: '#/portal', advance: 'click',
         nextRoute: new RegExp(`^${escapeRe(ctx.programRoute)}(/module/\\d+)?$`),
-        target: () => document.querySelector(`[data-open="${cssEscape(ctx.program.slug)}"]`),
+        selectors: [`[data-open="${cssEscape(ctx.program.slug)}"]`],
         title: 'This is your program',
         body: `Select it to view your coursework, progress, and modules.`,
       },
-      // From here on the student has actually navigated into their program —
-      // a dimmed/blurred backdrop over real coursework they're now trying to
-      // read stops being a helpful frame and starts being an obstruction, so
-      // every step below opts out of it (dim: false). The spotlight ring and
-      // card still call out the right control; the page just stays legible.
+      // From here on the student has actually navigated into their program: the page stays legible
+      // and interactive (dim: false); the ring and card still call out the right control.
       {
-        id: 'program-structure',
-        route: new RegExp(`^${escapeRe(ctx.programRoute)}$`),
-        advance: 'button',
-        dim: false,
-        // The curriculum LIST itself can be thousands of pixels tall (12
-        // modules) — spotlighting the whole section produces a ring far
-        // bigger than the viewport. The compact summary line right above it
-        // ("6 Weeks · 12 Modules") says the same thing at a size that
-        // actually fits on screen.
-        target: () => document.getElementById('sec-curriculum-summary') || document.getElementById('sec-curriculum'),
+        id: 'program-structure', route: programRoute, hash: ctx.programRoute, advance: 'button', dim: false,
+        // The curriculum list is thousands of pixels tall; the compact summary line right above it
+        // ("6 Weeks · 12 Modules") says the same thing at a size that fits on screen.
+        selectors: ['#sec-curriculum-summary', '#sec-curriculum'],
         title: ctx.programName,
         body: ctx.weeks && ctx.moduleCount
           ? `Your ${ctx.programName} program contains ${ctx.moduleCount} modules completed over ${ctx.weeks} week${ctx.weeks === 1 ? '' : 's'}${ctx.modulesPerWeek ? `, generally ${ctx.modulesPerWeek} each week` : ''}. Coursework is completed in sequence — complete the required work in each module before progressing to the next.`
           : `Coursework is completed in sequence — complete the required work in each module before progressing to the next.`,
       },
       {
-        id: 'module-one',
-        route: new RegExp(`^${escapeRe(ctx.programRoute)}$`),
-        advance: 'click',
-        dim: false,
-        nextRoute: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-        target: () => document.querySelector('#sec-curriculum [data-module-card]'),
+        id: 'module-one', route: programRoute, hash: ctx.programRoute, advance: 'click', dim: false,
+        nextRoute: moduleRoute,
+        // The module's real button (Start, Continue or Review Module); the card if it is not there.
+        selectors: ['#sec-curriculum [data-module-card] [data-module-primary-action]', '#sec-curriculum [data-module-card]'],
         title: 'Your training begins here',
-        body: `Select ${ctx.firstModule.title} to get started.`,
+        body: (target) => {
+          const label = target && target.hasAttribute('data-module-primary-action') ? String(target.textContent || '').replace(/\s+/g, ' ').trim() : '';
+          return label ? `Press ${escapeHtml(label)} to open ${escapeHtml(ctx.firstModule.title)}.` : `Select ${escapeHtml(ctx.firstModule.title)} to get started.`;
+        },
       },
       ...learnPracticeProveSteps,
       {
-        // Grading/review is Academy-wide infrastructure (lab_attempts +
-        // faculty review + the "Redo Requested" pill moduleCard() already
-        // shows — see docs/workstreams/lab-grading-notification-system/STATE.md), not
-        // something a module's own content explains. Reuses Prove It's own
-        // spot (or the combined no-rail card) as a second, distinct call-out
-        // rather than a new selector to keep fragile across programs. One
-        // sentence covers the capstone too — it's graded the same way, just
-        // larger — so it needs no step of its own.
-        id: 'review-gate',
-        route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-        advance: 'button',
-        dim: false,
-        target: hasPhaseRail ? phaseTarget('prove') : undefined,
+        // Grading/review is Academy-wide infrastructure (lab_attempts + faculty review + the "Redo
+        // Requested" pill), not something a module's own content explains. Reuses Prove It's own
+        // spot (or the combined no-rail card) as a second call-out. One sentence covers the capstone.
+        id: 'review-gate', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
+        selectors: hasPhaseRail ? [PHASE_ROW_SELECTOR('prove')] : undefined,
+        pick: hasPhaseRail ? phasePick('prove') : undefined,
         title: 'Graded work gets reviewed',
         body: `Submitting a lab isn't the finish line — a module isn't marked complete until your instructor has reviewed the work. If something needs another pass, you'll see a "Redo Requested" note on the module telling you what to fix, and you resubmit. Your program's capstone works the same way, just at a larger scale.`,
       },
       {
-        id: 'done',
-        route: new RegExp(`^${escapeRe(ctx.firstModuleRoute)}$`),
-        advance: 'button',
-        dim: false,
+        id: 'done', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
         cta: 'Start Module 1',
         title: "You're ready.",
         body: `You know how to navigate your program, how your coursework is structured, and how it's graded.\nLearn It &rarr; Practice It &rarr; Prove It`,
         final: true,
       },
     ];
-  }
-
-  function openNavRailIfClosed(rail) {
-    if (rail.offsetParent !== null) return;
-    const toggle = rail.querySelector('[data-mquick-nav-toggle]');
-    if (toggle) toggle.click();
   }
 
   function escapeHtml(s) {
@@ -265,9 +252,15 @@ const AcademyOrientation = (() => {
 
   let els = null; // live overlay DOM, torn down/rebuilt across route renders
   let reposition = null;
+  let resizeObserver = null;
 
   function teardown() {
-    if (els) { els.root.remove(); els = null; }
+    if (els) {
+      if (els.layer) els.layer.close(false);
+      els.root.remove();
+      els = null;
+    }
+    if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
     if (reposition) {
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
@@ -285,10 +278,27 @@ const AcademyOrientation = (() => {
     }
   }
 
+  function skipTour(ctx) {
+    teardown();
+    markComplete(ctx.user);
+  }
+
   function goToStep(ctx, steps, index, hash) {
     if (index >= steps.length) { teardown(); markComplete(ctx.user); return; }
     saveProgress({ programSlug: ctx.program.slug, stepId: steps[index].id });
     mount(ctx, steps, index, hash);
+  }
+
+  // Back: the previous step may live on another route (module page -> program page). Save the step,
+  // then change the route; onRouteRendered mounts it once that page has rendered.
+  function goBack(ctx, steps, index) {
+    const prev = steps[index - 1];
+    if (!prev) return;
+    saveProgress({ programSlug: ctx.program.slug, stepId: prev.id });
+    const here = location.hash || '#/portal';
+    if (prev.route.test(here)) { mount(ctx, steps, index - 1, here); return; }
+    teardown();
+    location.hash = prev.hash;
   }
 
   function mount(ctx, steps, index, hash) {
@@ -296,74 +306,82 @@ const AcademyOrientation = (() => {
     if (!step.route.test(hash)) { teardown(); return; } // paused: wrong route, wait for return
     teardown();
 
-    const target = typeof step.target === 'function' ? step.target() : null;
+    const target = resolveTarget(step);
     const dim = step.dim !== false;
+    const modal = step.advance === 'button' && dim;
+    const bodyHtml = typeof step.body === 'function' ? step.body(target) : step.body;
 
     const root = document.createElement('div');
     root.className = 'mnt-orient';
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
     document.body.appendChild(root);
-    els = { root };
+    els = { root, layer: null };
 
-    // Once the student is inside their program (dim: false steps), there is
-    // no backdrop to paint at all — no mask elements, nothing dimmed, the
-    // real page stays fully legible and fully interactive. Only the ring and
-    // card exist to call out a control.
-    const panels = dim
-      ? ['top', 'bottom', 'left', 'right'].map((side) => {
-        const el = document.createElement('div');
-        el.className = `mnt-orient-mask mnt-orient-mask-${side}`;
-        root.appendChild(el);
-        return el;
-      })
-      : null;
+    // One overlay. With a target, the ring's own box-shadow is the dim backdrop (a cutout over the
+    // target, no seams). With no target, a plain full-screen backdrop. dim:false = no shade at all.
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mnt-orient-backdrop';
+    backdrop.hidden = true;
+    root.appendChild(backdrop);
     const ring = document.createElement('div');
-    ring.className = 'mnt-orient-ring';
+    ring.className = 'mnt-orient-ring' + (dim ? ' mnt-orient-ring-dim' : '');
     ring.hidden = true;
     root.appendChild(ring);
 
     const card = document.createElement('div');
     card.className = 'mnt-orient-card' + (target ? ' mnt-orient-card-anchored' : ' mnt-orient-card-center');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', modal ? 'true' : 'false');
+    card.setAttribute('aria-labelledby', 'mnt-orient-title');
     card.innerHTML = `
+      <p class="mnt-orient-count">Step ${index + 1} of ${steps.length}</p>
       ${step.eyebrow ? `<p class="mnt-orient-eyebrow">${step.eyebrow}</p>` : ''}
-      <h2 class="mnt-orient-title">${step.title}</h2>
-      <p class="mnt-orient-body">${step.body}</p>
+      <h2 class="mnt-orient-title" id="mnt-orient-title">${step.title}</h2>
+      <p class="mnt-orient-body">${bodyHtml}</p>
+      ${step.advance === 'click' ? `<p class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</p>` : ''}
       <div class="mnt-orient-actions">
-        ${step.advance === 'click'
-          ? `<span class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</span>`
-          : `<button type="button" class="mnt-orient-next" data-mnt-orient-next>${step.cta || 'Next'}</button>`}
+        <div class="mnt-orient-actions-main">
+          ${step.advance === 'click'
+            ? ''
+            : `<button type="button" class="mnt-orient-next" data-mnt-orient-next>${step.cta || 'Next'}</button>`}
+          ${index > 0 ? `<button type="button" class="mnt-orient-back" data-mnt-orient-back>Back</button>` : ''}
+        </div>
         ${!step.final ? `<button type="button" class="mnt-orient-skip" data-mnt-orient-skip>Skip orientation</button>` : ''}
       </div>`;
     root.appendChild(card);
 
-    card.querySelector('[data-mnt-orient-next]')?.addEventListener('click', () => {
+    const nextButton = card.querySelector('[data-mnt-orient-next]');
+    nextButton?.addEventListener('click', () => {
       goToStep(ctx, steps, index + 1, location.hash || '#/portal');
     });
-    card.querySelector('[data-mnt-orient-skip]')?.addEventListener('click', () => {
-      teardown();
-      markComplete(ctx.user);
-    });
+    card.querySelector('[data-mnt-orient-back]')?.addEventListener('click', () => goBack(ctx, steps, index));
+    card.querySelector('[data-mnt-orient-skip]')?.addEventListener('click', () => skipTour(ctx));
+
+    // Escape asks first: there is no way to restart the tour, so a reflex Escape must not end it.
+    // MntModal sends Escape to the top layer only, so a pane opened over the tour gets it instead.
+    const onEscape = () => {
+      if (step.final) return;
+      // On a live page Escape may be meant for something else (focus is in the page): leave it.
+      const active = document.activeElement;
+      if (!modal && active && active !== document.body && !card.contains(active)) return;
+      if (window.confirm("Skip the orientation tour? You won't be able to restart it.")) skipTour(ctx);
+      else (nextButton || card).focus({ preventScroll: true });
+    };
+    if (typeof MntModal !== 'undefined') {
+      els.layer = MntModal.open(card, { modal, onEscape, initialFocus: nextButton || card, restoreFocus: null, base: true });
+    }
 
     const place = () => {
+      if (!els || els.root !== root) return;
       if (!target || !target.isConnected) {
-        if (panels) {
-          panels[0].style.cssText = 'top:0;left:0;right:0;bottom:0';
-          panels[1].style.cssText = panels[2].style.cssText = panels[3].style.cssText = 'top:0;left:0;width:0;height:0';
-        }
+        backdrop.hidden = !dim;
         ring.hidden = true;
         positionCard(card, null);
         return;
       }
+      backdrop.hidden = true;
       const rect = target.getBoundingClientRect();
       const pad = 8;
       const r = { top: rect.top - pad, left: rect.left - pad, right: rect.right + pad, bottom: rect.bottom + pad };
-      if (panels) {
-        panels[0].style.cssText = `top:0;left:0;right:0;height:${Math.max(0, r.top)}px`;
-        panels[1].style.cssText = `top:${r.bottom}px;left:0;right:0;bottom:0`;
-        panels[2].style.cssText = `top:${r.top}px;left:0;width:${Math.max(0, r.left)}px;height:${r.bottom - r.top}px`;
-        panels[3].style.cssText = `top:${r.top}px;left:${r.right}px;right:0;height:${r.bottom - r.top}px`;
-      }
       ring.hidden = false;
       ring.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.right - r.left}px;height:${r.bottom - r.top}px`;
       positionCard(card, r);
@@ -371,17 +389,20 @@ const AcademyOrientation = (() => {
 
     if (target) {
       target.scrollIntoView({ block: 'center', behavior: 'instant' in window ? 'instant' : 'auto' });
-    } else if (panels) {
-      // No spotlight target for this step (a plain welcome/completion modal,
-      // or a program with no equivalent control): one full-screen backdrop
-      // panel, the other three collapsed to nothing.
-      panels[0].style.cssText = 'top:0;left:0;right:0;bottom:0';
-      panels[1].style.cssText = panels[2].style.cssText = panels[3].style.cssText = 'top:0;left:0;width:0;height:0';
+    } else if (dim) {
+      backdrop.hidden = false;
     }
     requestAnimationFrame(place);
     reposition = place;
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
+    // Web fonts and late layout move the target after the first measure.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    if (target && typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(place);
+      resizeObserver.observe(target);
+      resizeObserver.observe(document.documentElement);
+    }
   }
 
   // Prefers below/above the target (the common case), but a target taller
@@ -392,7 +413,7 @@ const AcademyOrientation = (() => {
   function positionCard(card, r) {
     if (!r) { card.style.cssText = ''; return; }
     const vw = window.innerWidth, vh = window.innerHeight;
-    const cardW = 360, cardH = 240, margin = 16;
+    const cardW = 360, cardH = 270, margin = 16;
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     let top, left;
     if (vh - r.bottom >= cardH + margin) {
@@ -442,7 +463,7 @@ const AcademyOrientation = (() => {
 
   function onRouteRendered(user, hash) {
     if (!user || user.isAdmin) return;
-    if (user.academyOrientationCompletedAt) { saveProgress(null); return; }
+    if (user.academyOrientationCompletedAt) { saveProgress(null); teardown(); return; }
     const progress = loadProgress();
     if (!progress) {
       if (hash === '#/portal') startTour(user);
@@ -451,5 +472,18 @@ const AcademyOrientation = (() => {
     resumeTour(user, progress, hash);
   }
 
-  return { onRouteRendered };
+  // The tour card is on screen. The live refresh stays paused for the whole tour so the page
+  // is never redrawn under it (portalLiveBusy in app.js reads this).
+  function isOpen() { return !!els; }
+  // Sign-out: drop the card and release the page (inert, Tab trap) before the login page renders.
+  function close() { teardown(); }
+
+  // For tests: each step's id, route and target selectors for a user.
+  function stepTargets(user) {
+    const ctx = programContext(user);
+    if (!ctx) return [];
+    return buildSteps(ctx).map((s) => ({ id: s.id, hash: s.hash, selectors: s.selectors || [], advance: s.advance, dim: s.dim !== false }));
+  }
+
+  return { onRouteRendered, isOpen, close, stepTargets };
 })();

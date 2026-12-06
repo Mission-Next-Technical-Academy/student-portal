@@ -2567,7 +2567,7 @@ function itsReadingControlHtml(user, moduleKey, number) {
     : failed === 'done' ? 'That didn’t save, so this reading is not marked done. Try again.' : '';
   return `<div class="its-reading-done" data-its-reading="${esc(key)}" data-its-reading-module="${esc(moduleKey)}" data-its-reading-number="${number}">
     ${body}
-    <p class="its-reading-status" role="status" tabindex="-1">${esc(message)}</p>
+    <p class="its-reading-status" role="alert" tabindex="-1">${esc(message)}</p>
   </div>`;
 }
 
@@ -2638,6 +2638,13 @@ function itsReadingClick(button) {
     const live = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
     if (live) live.outerHTML = itsReadingControlHtml(user, moduleKey, number);
     const fresh = document.querySelector(`[data-its-reading="${itsReadingKey(moduleKey, number)}"]`);
+    // A live region inserted with its text already in it is often not announced: empty it, then refill it a moment later.
+    const statusLine = fresh && fresh.querySelector('.its-reading-status');
+    if (statusLine && statusLine.textContent) {
+      const failureText = statusLine.textContent;
+      statusLine.textContent = '';
+      setTimeout(() => { statusLine.textContent = failureText; }, 120);
+    }
     if (focusStatus && fresh) {
       const target = fresh.querySelector('[data-its-reading-action]') || fresh.querySelector('.its-reading-status');
       if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });

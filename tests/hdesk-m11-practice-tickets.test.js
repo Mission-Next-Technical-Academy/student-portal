@@ -661,7 +661,7 @@ function testCriticalLines() {
   // to an attacker" is refused (the filter stays as it is).
   const ok = sim();
   ok.open(B);
-  ok.note(B, 'Result: Her credentials are known to an attacker, and MFA stopped the sign-in. The account is at risk until the SOC changes them.');
+  ok.note(B, 'Reported: she reported a sign-in alert. Tried: I read the sign-in log. Result: Her credentials are known to an attacker, and MFA stopped the sign-in. The account is at risk until the SOC changes them.');
   assert.ok(!ok.toasts.some((t) => /includes a password|Stopped/.test(t)), `the new wording is not refused: ${ok.toasts.join(' | ')}`);
   assert.equal(ok.ticket(B).notes.length, 1, 'the new wording is saved as a work note');
   const refused = sim();

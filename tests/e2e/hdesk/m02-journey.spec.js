@@ -178,7 +178,7 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await seeNamed(ST, 'A2.01', page, [['title', 'Ticketing, Service Management & SLAs'], ['hours', '3.5 Hours hands-on'], ['module-count', '1 of 12 modules']]);
   const toggle = page.getByRole('button', { name: /View curriculum blocks and labs for Ticketing, Service Management & SLAs/ });
   await toggle.click();
-  await seeAll(ST, 'A2.02', page, ['Skills Developed', 'Ticket Management', 'Anatomy of a Ticket: Fields, Categories & Status', 'Impact, Urgency, Priority & SLAs', 'Lab 2.1 · Guided Lab: queue shift', 'Lab 2.2 · Practice tickets', 'Prove It: queue shift']);
+  await seeAll(ST, 'A2.02', page, ['Skills Developed', 'Ticket Management', 'Anatomy of a Ticket: Fields, Categories & Status', 'Impact, Urgency, Priority & SLAs', 'Lab 2.1 · Guided Lab: Queue Shift', 'Lab 2.2 · Practice Tickets', 'Prove It: Queue Shift']);
   await toggle.click();
   const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
   const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
@@ -193,12 +193,12 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await ST('A2.04', page.getByLabel(/^Signed in as /).first());
   await seeAll(ST, 'A2.05', page, ['Module 02 · 3 Hours 30 Minutes · Week 1', 'Ticketing, Service Management & SLAs', '3 labs · 0 practice complete · 0 passed']);
   if (!(await txt(page, 'Module progress').isVisible())) await btn(page, 'Toggle navigation').click();
-  await seeAll(ST, 'A2.06', page, ['Module progress', 'Review', 'Readings', 'Knowledge check', 'Lab 2.1 · Guided Lab', 'Lab 2.2 · Practice tickets', 'Assessment Lab', 'Sources & Further Reading']);
+  await seeAll(ST, 'A2.06', page, ['Module progress', 'Review', 'Readings', 'Knowledge check', 'Lab 2.1 · Guided Lab', 'Lab 2.2 · Practice Tickets', 'Assessment Lab', 'Sources & Further Reading']);
   for (const group of ['Practice It', 'Prove It']) {
     const open = btn(page, `Expand ${group}`);
     if (await open.count()) await open.click();
   }
-  for (const name of [/Lab 2\.2 · Practice tickets/, /Assessment Lab/, /Knowledge check/]) {
+  for (const name of [/Lab 2\.2 · Practice Tickets/, /Assessment Lab/, /Knowledge check/]) {
     await page.getByRole('link', { name }).first().click();
   }
 
@@ -208,10 +208,10 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await seeAll(ST, 'A2.10', page, ['Finish all three tickets: resolve or escalate each one.']);
 
   // A2.11-A2.31: three readings.
-  await ST('A2.11', txt(page, 'Three readings'));
+  await ST('A2.11', txt(page, 'Three Readings'));
   const lessons = [
-    { id: 'A2.12', title: 'Lesson 2.1 · Anatomy of a Ticket: Fields, Categories & Status', see: ['What You\'ll Learn', 'Reading 1 · A ticket’s life in ServiceNow', 'The fields you fill in', 'States: whose move is it?', 'Coming up in your lab:'] },
-    { id: 'A2.19', title: 'Lesson 2.2 · Impact, Urgency, Priority & SLAs', see: ['Reading 2 · Impact, urgency, priority and SLAs', 'Priority matrix (ServiceNow’s default Impact × Urgency lookup)', 'Northstar SLA targets', 'SLA rules for the simulator', 'Reading 3 · Writing for two audiences, and using the knowledge base', 'Assignment groups at Northstar', 'Incident or request?', 'Using the knowledge base'] }
+    { id: 'A2.12', title: 'Lesson 2.1 · Anatomy of a Ticket: Fields, Categories & Status', see: ['What You\'ll Learn', 'Reading 1 · A Ticket’s Life in ServiceNow', 'The Fields You Fill In', 'States: Whose Move Is It?', 'Coming up in your lab:'] },
+    { id: 'A2.19', title: 'Lesson 2.2 · Impact, Urgency, Priority & SLAs', see: ['Reading 2 · Impact, Urgency, Priority and SLAs', 'Priority Matrix (ServiceNow’s Default Impact × Urgency Lookup)', 'Northstar SLA Targets', 'SLA Rules for the Simulator', 'Writing a Reason for a Priority', 'Rewriting a Weak Ticket', 'Reading 3 · Writing for Two Audiences, and Using the Knowledge Base', 'Assignment Groups at Northstar', 'Incident or Request?', 'Using the Knowledge Base'] }
   ];
   const done = btn(page, 'Mark as done');
   // A lesson card may close when the next one opens, so mark each lesson's readings while it is open.
@@ -479,7 +479,7 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   // A2.90-A2.101: Prove It, first (weak) attempt.
   const p = A.prove;
   await page.goto(MODULE_URL);
-  await seeAll(ST, 'A2.90', page, ['Prove It: queue shift', 'Press Submit in the simulator when you finish the queue.']);
+  await seeAll(ST, 'A2.90', page, ['Prove It: Queue Shift', 'Press Submit in the simulator when you finish the queue.']);
   await soft(txt(page, 'See your score and feedback'), 'ST A2.90 no score link yet').toHaveCount(0);
   const [prove] = await Promise.all([
     page.waitForEvent('popup'),
@@ -530,7 +530,7 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await soft(page.getByRole('link', { name: 'Start the Prove It' }), 'ST A2.102 start link is gone').toHaveCount(0);
   await ST('A2.102', txt(page, '3 labs · 2 practice complete · 1 waiting for review · 0 passed'));
   await backLink(page).click();
-  await seeAll(ST, 'A2.103', page, ['Submitted for Faculty Review', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: queue shift: waiting on your instructor.', 'The next module unlocks as soon as your instructor approves the remaining lab.', 'Locked']);
+  await seeAll(ST, 'A2.103', page, ['Submitted for Faculty Review', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: Queue Shift: waiting on your instructor.', 'The next module unlocks as soon as your instructor approves the remaining lab.', 'Locked']);
 });
 
 // ---- 2. instructor: open the attempt and Return it -------------------------------------------
@@ -559,7 +559,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A2.02-A2.2
   };
   await openPill(/^Module 2 · PRACTICE IT/);
   await seeAll(IN, 'A2.05', page, ['Module 02 · Ticketing, Service Management & SLAs · PRACTICE IT', 'Earlier attempts (1)', 'Autograded', 'No score']);
-  await txt(page, 'Module 02 · Lab 2.2 · Practice tickets').or(txt(page, 'Lab 2.2 · Practice tickets')).first().click();
+  await txt(page, 'Module 02 · Lab 2.2 · Practice Tickets').or(txt(page, 'Lab 2.2 · Practice Tickets')).first().click();
   await seeAll(IN, 'A2.06', page, ['Submission sheet', 'How to read this sheet', 'Practice completion', 'Tickets finished', 'HD-2155', 'HD-2156', 'HD-2157']);
   await soft(btn(page, 'Approve'), 'IN A2.06 no Approve button on a practice sheet').toHaveCount(0);
   await txt(page, 'Earlier attempts (1)').click();
@@ -569,7 +569,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A2.02-A2.2
 
   // Prove It review card.
   await openPill(/^Module 2 · PROVE IT/);
-  await seeAll(IN, 'A2.08', page, ['Module 02 · Ticketing, Service Management & SLAs · PROVE IT', 'Attempt 1 of 1', 'Prove It: queue shift']);
+  await seeAll(IN, 'A2.08', page, ['Module 02 · Ticketing, Service Management & SLAs · PROVE IT', 'Attempt 1 of 1', 'Prove It: Queue Shift']);
   await seeAll(IN, 'A2.09', page, ["Student's written work · rewrite of INC0010465 (HD-2138)", 'Rewritten short description', 'Rewritten description', "Student's reasons", 'Reason on INC0010464 (HD-2139) (place 1)', 'Reason on INC0010462 (HD-2137) (place 2)']);
   await seeAll(IN, 'A2.10', page, ["Student's queue, in their work order", 'INC0010464 (HD-2139)', 'INC0010462 (HD-2137)', 'INC0010465 (HD-2138)', 'INC0010461 (SEC-2142)', 'INC0010463 (HD-2141)', 'INC0010460 (SR-2140)']);
   await seeAll(IN, 'A2.11', page, ['What the student did in the simulator', 'Time used', 'Work order moves', 'New ticket']);
@@ -644,15 +644,15 @@ test('student: read the return, redo the Prove It and resubmit (ST A2.105-A2.112
   const s = A.student;
   await page.goto(MODULE_URL);
   await ST('A2.105', txt(page, /Prove It returned for revision/), { timeout: 30000 });
-  await seeAll(ST, 'A2.105', page, ['Returned for revision: Prove It: queue shift', 'Reopen the Prove It', 'You can resubmit once for each return.', '3 labs · 2 practice complete · 0 passed · 1 returned']);
+  await seeAll(ST, 'A2.105', page, ['Returned for revision: Prove It: Queue Shift', 'Reopen the Prove It', 'You can resubmit once for each return.', '3 labs · 2 practice complete · 0 passed · 1 returned']);
   await page.getByRole('button', { name: 'See your marked lab' }).or(page.getByRole('link', { name: 'See your marked lab' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A2.106', dialog, { timeout: 30000 });
-  await seeAll(ST, 'A2.106', dialog, ['Prove It: queue shift: Returned for revision', s.returnedScoreLine, s.returnedTriage, "Your instructor's feedback"]);
+  await seeAll(ST, 'A2.106', dialog, ['Prove It: Queue Shift: Returned for revision', s.returnedScoreLine, s.returnedTriage, "Your instructor's feedback"]);
   if (!state.returnedWithoutNote) await ST('A2.106', txt(dialog, A.instructor.returnNote));
   await btn(dialog, 'Close').click();
   await backLink(page).click();
-  await seeAll(ST, 'A2.107', page, ['Returned for Revision', 'Continue Module', 'Prove It: queue shift returned for revision.', 'Locked']);
+  await seeAll(ST, 'A2.107', page, ['Returned for Revision', 'Continue Module', 'Prove It: Queue Shift returned for revision.', 'Locked']);
 
   await page.goto(MODULE_URL);
   const [prove] = await Promise.all([
@@ -696,7 +696,7 @@ test('student: read the return, redo the Prove It and resubmit (ST A2.105-A2.112
   await page.goto(MODULE_URL);
   await ST('A2.112', txt(page, /Prove It submitted .*, waiting for instructor review/), { timeout: 30000 });
   await soft(page.getByRole('link', { name: 'Reopen the Prove It' }), 'ST A2.112 reopen link is gone').toHaveCount(0);
-  await soft(txt(page, 'Returned for revision: Prove It: queue shift'), 'ST A2.112 return notice is gone').toHaveCount(0);
+  await soft(txt(page, 'Returned for revision: Prove It: Queue Shift'), 'ST A2.112 return notice is gone').toHaveCount(0);
 });
 
 // ---- 4. instructor: open the second attempt and Approve it -----------------------------------
@@ -754,10 +754,10 @@ test('student: read the pass and open Module 3 (ST A2.114-A2.118)', async ({ stu
   await page.getByRole('button', { name: 'See your score and feedback' }).or(page.getByRole('link', { name: 'See your score and feedback' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A2.115', dialog, { timeout: 30000 });
-  await seeAll(ST, 'A2.115', dialog, ['Prove It: queue shift: Passed', s.passedScoreLine, ...s.passedLines, "Your instructor's feedback", A.instructor.approveNote]);
+  await seeAll(ST, 'A2.115', dialog, ['Prove It: Queue Shift: Passed', s.passedScoreLine, ...s.passedLines, "Your instructor's feedback", A.instructor.approveNote]);
   await btn(dialog, 'Close').click();
   await backLink(page).click();
-  await seeAll(ST, 'A2.116', page, ['Passed', 'Prove It: queue shift passed.', 'You passed this module. Open it to review your work.', 'Review Module', s.moduleProgress]);
+  await seeAll(ST, 'A2.116', page, ['Passed', 'Prove It: Queue Shift passed.', 'You passed this module. Open it to review your work.', 'Review Module', s.moduleProgress]);
   await ST('A2.116', page.getByRole('status', { name: /Module Passed: all required labs passed and reviewed by your instructor/ }).first());
 
   await ST('A2.117', txt(page, 'Customer Service, Documentation & Escalation'));

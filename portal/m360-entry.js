@@ -73,7 +73,7 @@
           </div>
         </section>
 
-        <section class="py-16 px-8">
+        <section id="mnt-my-programs" class="py-16 px-8">
           <div class="max-w-7xl mx-auto">
             <div class="text-center mb-10">
               <div class="inline-flex items-center gap-2 bg-[#f97316]/10 text-[#f97316] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">

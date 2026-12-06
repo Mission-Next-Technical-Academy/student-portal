@@ -1,6 +1,6 @@
 // Help Desk Module 4 journey (added 2026-12-03). Source: QA docs "Help Desk Student" and
-// "Help Desk Instructor", section A4 (key its-02). Runs on hosted staging after hdesk-reset and the
-// admin unlock of Modules 1 to 3 (project hdesk-m04).
+// "Help Desk Instructor", section A4 (key its-02). On hosted staging, hdesk-m04 runs after admin
+// overrides for Modules 1 to 3, and hdesk-chain-m04 runs after their real approvals.
 //
 // This file holds no answers. Every choice, typed text and expected score is read at run time
 // from .e2e-private/answers/hdesk-m04.json (git-ignored: the repo is public).
@@ -15,7 +15,8 @@
 // Skipped on purpose: sign-in and sign-out steps (the fixtures handle them).
 // Failed soft checks are named "ST A4.xx" (student doc) or "IN A4.xx" (instructor doc). The last
 // test compares them with KNOWN_PORTAL_DIFFERENCES.
-// The whole chain takes about 15 minutes. If one command is too long, run it in pieces, in order:
+// The standalone journey takes about 15 minutes. If one command is too long, run hdesk-m04
+// in pieces, in order:
 //   1. --grep "Learn It and Labs|erase all|unlocks the modules"   (with the setup tests)
 //   2. --no-deps --grep "Lab 4.4 practice tickets"
 //   3. --no-deps --grep "instructor: review the first|student: read the return"
@@ -53,16 +54,21 @@ function soft(actual, message) {
 // --grep). Each test therefore saves its own soft mismatches to a git-ignored file, and the last
 // test reads them all. The first test starts the file fresh. Each entry has the time and result of
 // its test, so the last test can refuse results that are missing, failed or from an older run.
-const STORE = path.join(__dirname, '..', '..', '..', 'playwright-report', 'm04-mismatches.json');
-const readStore = () => { try { return JSON.parse(fs.readFileSync(STORE, 'utf8')); } catch (e) { return {}; } };
+const REPORT_DIR = path.join(__dirname, '..', '..', '..', 'playwright-report');
+const mismatchFile = (project) => path.join(REPORT_DIR, `${project}-mismatches.json`);
+const readStore = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return {}; } };
 const CHAIN = ['student: Learn It', 'student: Lab 4.4', 'instructor: review the first', 'student: read the return', 'instructor: review the second', 'student: read the pass'];
+const OPEN_MODULE_4_ACTION = 'ST A4.02 action :: check 1';
+const OPEN_MODULE_5_ACTION = 'ST A4.149 action :: check 1';
+const chained = () => test.info().project.name === 'hdesk-chain-m04';
 let startedAt = 0;
 test.beforeEach(() => { startedAt = mismatches.length; Object.keys(seen).forEach((k) => delete seen[k]); });
 test.afterEach(async ({}, info) => {
-  const store = info.title.startsWith(CHAIN[0]) ? {} : readStore();
+  const file = mismatchFile(info.project.name);
+  const store = info.title.startsWith(CHAIN[0]) ? {} : readStore(file);
   store[info.title] = { at: Date.now(), status: info.status, items: mismatches.slice(startedAt) };
-  fs.mkdirSync(path.dirname(STORE), { recursive: true });
-  fs.writeFileSync(STORE, JSON.stringify(store));
+  fs.mkdirSync(REPORT_DIR, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(store));
 });
 // ---- helpers ---------------------------------------------------------------------------------
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -138,7 +144,7 @@ function setStudentName(first) {
 // The graded ticket's number, printer, PC and dock come from the answers file: the repo tests forbid them in committed files.
 const GRADED = { ticket: A.prove.ticketNo, printer: A.prove.printer, pc: A.prove.pc, dock: A.prove.dockLine };
 // The name is kept in a git-ignored file, so a run split into several commands still finds it.
-const NAME_FILE = path.join(path.dirname(STORE), 'm04-student-name.txt');
+const NAME_FILE = path.join(REPORT_DIR, 'm04-student-name.txt');
 async function useStudentFirstName(page) {
   const label = await page.getByLabel(/^Signed in as /).first().getAttribute('aria-label').catch(() => null);
   const m = (label || '').match(/Signed in as (\S+)/);
@@ -287,16 +293,21 @@ test('student: Learn It and Labs 4.1 to 4.3 (ST A4.01-A4.91)', async ({ studentP
   await seeAll(ST, 'A4.01', page, ['Week 2 — Communication, Virtualization & Hardware', 'Customer Service, Documentation & Escalation', 'Review Module']);
   await seeAll(ST, 'A4.02', page, ['Building Your Lab Environment & Supporting Hardware, Devices & Peripherals', 'Learn what virtual machines and the cloud are and build two VMs in the simulator, then support docks, monitors, cameras, batteries and printers the way a Tier 1 technician does.', '11 Hours hands-on', '4 Curriculum Blocks', '5 Performance Labs']);
   await ST('A4.02 dot', page.getByLabel(/^Module not passed yet: complete the module and submit every required lab for review by your instructor/).first());
+  const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
+  const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const at = hrefs.findIndex((h) => /\/module\/4$/.test(h));
+  expect(at, 'ST A4.02 Module 4 has an unlocked module link').toBeGreaterThanOrEqual(0);
+  const moduleLink = moduleLinks.nth(at);
+  // The Module 3 journey expands the Module 4 card and later visits the module.
+  // The override setup leaves Module 4 unstarted.
+  await expect(moduleLink, 'ST A4.02 Module 4 action for this project').toHaveText(chained() ? 'Continue Module' : 'Start Module');
+  await soft(moduleLink, OPEN_MODULE_4_ACTION).toHaveText('Start Module');
+
   const toggle = page.getByRole('button', { name: /View curriculum blocks and labs for Building Your Lab Environment/ });
   await toggle.click();
   await seeAll(ST, 'A4.03', page, ['Skills Developed', 'Virtualization', 'Cloud Models', 'VM Snapshots', 'Device Manager', 'Driver Troubleshooting', 'Print Spooler', 'Technical Parent Mapping', 'Hands-On Labs']);
   await toggle.click();
-  const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
-  const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-  const at = hrefs.findIndex((h) => /\/module\/4$/.test(h));
-  await soft(at, 'ST A4.02 card :: Module 4 card has a module link').toBeGreaterThanOrEqual(0);
-  await ST('A4.02 action', moduleLinks.nth(at).filter({ hasText: /^Start Module$/ }));
-  await moduleLinks.nth(at).click();
+  await moduleLink.click();
   await expect(page).toHaveURL(/#\/program\/it-support\/module\/4$/);
 
   // A4.05-A4.07: top bar, hero, rail.
@@ -1196,11 +1207,10 @@ test('student: read the pass, see Module 5 open and download the records (ST A4.
   const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
   const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
   const at5 = hrefs.findIndex((h) => /\/module\/5$/.test(h));
-  await soft(at5, 'ST A4.149 card :: Module 5 card has a module link').toBeGreaterThanOrEqual(0);
-  if (at5 >= 0) {
-    await soft(moduleLinks.nth(at5), 'ST A4.149 action-text :: the Module 5 link reads "Continue Module"').toHaveText('Continue Module');
-    await ST('A4.149 action', moduleLinks.nth(at5).filter({ hasText: /^Start Module$/ }));
-  }
+  expect(at5, 'ST A4.149 Module 5 has an unlocked module link').toBeGreaterThanOrEqual(0);
+  const nextModuleLink = moduleLinks.nth(at5);
+  await expect(nextModuleLink, 'ST A4.149 Module 5 action for this project').toHaveText(chained() ? 'Continue Module' : 'Start Module');
+  await soft(nextModuleLink, OPEN_MODULE_5_ACTION).toHaveText('Start Module');
 
   await page.getByLabel('Open program downloads').click();
   await seeAll(ST, 'A4.150', page, ['Transcript (PDF)', 'Evidence Report (PDF)', 'Progress Data (JSON)']);
@@ -1263,24 +1273,28 @@ const KNOWN_PORTAL_DIFFERENCES = {
   'ST A4.146 :: check 1': FOLLOWS_SCORE,
   'ST A4.146 :: check 5': 'After the pass the module progress is lower than the QA doc says.',
   'ST A4.147 :: check 3': FOLLOWS_SCORE,
-  'ST A4.147 :: check 7': FOLLOWS_SCORE,
-  'ST A4.149 action-text :: the Module 5 link reads "Continue Module"': 'After Module 4 passes the Module 5 card shows "Start Module", not "Continue Module".'
+  'ST A4.147 :: check 7': FOLLOWS_SCORE
+};
+const CHAIN_PORTAL_DIFFERENCES = {
+  [OPEN_MODULE_4_ACTION]: 'The Module 4 card shows "Continue Module" after the Module 3 journey opens it.',
+  [OPEN_MODULE_5_ACTION]: 'After Module 4 passes in the full chain, the Module 5 card shows "Continue Module".'
 };
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
   // Every test of the chain must have run and passed, in order, in one run of the chain.
-  const saved = readStore();
+  const saved = readStore(mismatchFile(test.info().project.name));
   const entries = CHAIN.map((prefix) => saved[Object.keys(saved).find((t) => t.startsWith(prefix))]);
   const problems = CHAIN.filter((prefix, i) => !entries[i] || entries[i].status !== 'passed' || (i > 0 && entries[i - 1] && entries[i].at < entries[i - 1].at));
   expect(problems, 'These tests have no passed result in this run of the chain, in order: run them first').toEqual([]);
   const found = {};
   for (const e of entries) for (const id of e.items) found[id] = true;
-  const known = Object.keys(KNOWN_PORTAL_DIFFERENCES);
+  const expected = chained() ? { ...KNOWN_PORTAL_DIFFERENCES, ...CHAIN_PORTAL_DIFFERENCES } : KNOWN_PORTAL_DIFFERENCES;
+  const known = Object.keys(expected);
   const added = Object.keys(found).filter((id) => !known.includes(id));
   const gone = known.filter((id) => !found[id]);
   const detail = [
     ...added.map((id) => `NEW difference ${id}`),
-    ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so remove it from KNOWN_PORTAL_DIFFERENCES (${KNOWN_PORTAL_DIFFERENCES[id]})`)
+    ...gone.map((id) => `GONE ${id}: it now matches the QA doc, so update the known differences (${expected[id]})`)
   ].join('\n');
   expect(added.length + gone.length, detail).toBe(0);
 });

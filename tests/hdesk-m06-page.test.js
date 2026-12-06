@@ -344,7 +344,7 @@ function testKnowledgeCheck() {
   check.questions.forEach((q, i) => answer(i, q.answer));
   saved = LabRuntime.load(STATE_ID, other, {});
   assert.notEqual(saved.checkCompleted, true);
-  assert.match(page().view(other, HD), /Retake: you need 4 of 5/);
+  assert.match(page().view(other, HD), /\d of 5 first answers right; you need 4\./);
 }
 
 async function testCheckSaveThatFails() {

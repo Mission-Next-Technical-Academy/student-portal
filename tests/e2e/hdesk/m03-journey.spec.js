@@ -57,6 +57,15 @@ const PROGRAM_URL = './#/program/it-support';
 const TRACK_URL = './#/admin/track/HDESK';
 const backLink = (p) => btn(p, 'Back to Modules').or(p.getByRole('link', { name: 'Back to Modules' })).first();
 
+// While the Module 3 Prove It is pending or returned, the Module 4 card must read Locked and must
+// have no module link. Every locked module shows a "Locked" chip, so the chip is found by the
+// block that holds both the chip and the Module 4 title; the link by its Module 4 address.
+async function expectModule4Locked(p, id) {
+  await ST(`${id} module4-locked`, p.getByText(/Locked\s*Building Your Lab Environment/));
+  const hrefs = await p.getByRole('link', { name: /^(Start|Continue|Review) Module$/ }).evaluateAll((els) => els.map((el) => el.getAttribute('href') || ''));
+  await soft(hrefs.filter((h) => /\/module\/4$/.test(h)).length, `ST ${id} module4-link :: Module 4 card has no module link`).toBe(0);
+}
+
 async function seeAll(check, id, page, items) {
   for (const s of list(items)) await check(id, txt(page, s));
 }
@@ -519,7 +528,8 @@ test('student: Learn It, Lab 3.1, Lab 3.2 and first Prove It submit (ST A3.01-A3
   await soft(page.getByRole('link', { name: 'Start the Prove It' }), 'ST A3.101 start link is gone').toHaveCount(0);
   await ST('A3.101', txt(page, '3 labs · 2 practice complete · 1 waiting for review · 0 passed'));
   await backLink(page).click();
-  await seeAll(ST, 'A3.102', page, ['Submitted for Faculty Review', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: Independent Ticket: waiting on your instructor.', 'The next module unlocks as soon as your instructor approves the remaining lab.', 'Locked']);
+  await seeAll(ST, 'A3.102', page, ['Submitted for Faculty Review', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: Independent Ticket: waiting on your instructor.', 'The next module unlocks as soon as your instructor approves the remaining lab.']);
+  await expectModule4Locked(page, 'A3.102');
 });
 
 // ---- 2. instructor: open the attempt and Return it -------------------------------------------
@@ -537,7 +547,7 @@ test('instructor: review the first Prove It attempt and Return it (IN A3.01-A3.1
   await filter.fill(studentId);
   await IN('A3.02', txt(page, studentId));
   await filter.fill('zzz-no-such-student');
-  await soft(shown(page, studentId), 'IN A3.02 wrong id hides every card').toHaveCount(0);
+  await soft(vis(page.getByRole('article')), 'IN A3.02 wrong id hides every card').toHaveCount(0);
   await filter.fill(studentId);
   await IN('A3.03', btn(page, /^Module 3 · PRACTICE IT/));
   await IN('A3.03', btn(page, /^Module 3 · PROVE IT.*Under review/));
@@ -656,7 +666,8 @@ test('student: read the return, redo the Prove It and resubmit (ST A3.104-A3.112
   await ST('A3.105 note', txt(dialog, A.instructor.returnNote));
   await btn(dialog, 'Close').click();
   await backLink(page).click();
-  await seeAll(ST, 'A3.106', page, ['Returned for Revision', 'Continue Module', 'Prove It: Independent Ticket returned for revision.', 'Locked']);
+  await seeAll(ST, 'A3.106', page, ['Returned for Revision', 'Continue Module', 'Prove It: Independent Ticket returned for revision.']);
+  await expectModule4Locked(page, 'A3.106');
 
   await page.goto(MODULE_URL);
   const [prove] = await Promise.all([
@@ -707,6 +718,8 @@ test('instructor: review the second Prove It attempt and Approve it (IN A3.20-A3
   const pill = btn(page, /^Module 3 · PROVE IT/);
   if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click();
   await seeAll(IN, 'A3.21', page, ['Attempt 2 of 2', 'Earlier attempts (1)']);
+  // Attempt 2 is the open sheet: it must show the writing the student sent on the redo.
+  await seeAll(IN, 'A3.22 attempt2', page, [p.keyFinding, p.note, p.update, p.kb]);
   await txt(page, 'Earlier attempts (1)').click();
   // The earlier attempt is a closed row until it is clicked.
   await shown(page, /Module 3 · PROVE IT · Attempt 1 of 2/).first().click();
@@ -765,6 +778,10 @@ test('student: read the pass and see Module 4 open (ST A3.114-A3.117)', async ({
   // Guard for the known difference below: the card must read exactly what it reads today.
   await soft(moduleLinks.nth(at4), 'ST A3.117 action-text :: the Module 4 link reads "Continue Module"').toHaveText('Continue Module');
   await ST('A3.117 action', moduleLinks.nth(at4).filter({ hasText: /^Start Module$/ }));
+  // The link must open Module 4.
+  await moduleLinks.nth(at4).click();
+  await expect(page, 'ST A3.117 the Module 4 link opens the Module 4 route').toHaveURL(/\/module\/4$/);
+  await expect(page.getByRole('heading', { name: /Building Your Lab Environment/ }).first(), 'ST A3.117 Module 4 heading').toBeVisible({ timeout: 30000 });
 });
 
 // ---- result: the steps that differ from the QA docs --------------------------------------------
