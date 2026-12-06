@@ -4255,6 +4255,37 @@ async function setTestAccountRemote(studentId, isTest) {
   return error || null;
 }
 
+// Generate Diploma reads one student's test flag fresh (select only) right
+// before it builds a certificate, so a roster loaded before the flag changed,
+// or a flag read that failed, can never print a test account without the
+// TEST PREVIEW watermark. Returns true or false, or null when unknown.
+async function readTestAccountFlag(studentId) {
+  try {
+    const { data, error } = await mntSupabase.from('students').select('student_id, is_test_account').eq('student_id', studentId).maybeSingle();
+    if (error) {
+      // No test-account column at all: no account can be a test account.
+      if (isMissingTestAccountSchema(error)) return false;
+      console.error('Could not read the test-account flag', studentId, error);
+      return null;
+    }
+    if (!data) return null;
+    return data.is_test_account === true;
+  } catch (err) {
+    console.error('Could not read the test-account flag', studentId, err);
+    return null;
+  }
+}
+
+// The Generate Diploma list: eligible enrolled students, plus every account
+// flagged as a test account (complete or not; those get a TEST PREVIEW).
+function diplomaStudentOptionsHtml(rows) {
+  const candidates = (rows || []).filter((r) => r.is_test_account === true || (r.enrolled !== false && r.program_requirements_complete));
+  return `<option value="">Select a student…</option>${candidates.map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}${r.is_test_account === true ? ' — test preview' : ''}</option>`).join('')}`;
+}
+
+// A test preview with no stored name still opens, with this placeholder.
+const DIPLOMA_TEST_PREVIEW_NAME = 'Test Student';
+
 // The modules of a roster row's program, in course order.
 function testResetModulesForRow(row) {
   const slug = row.program_slug || TRACK_CODE_TO_PROGRAM_SLUG[row.track_code];
@@ -8063,8 +8094,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                      <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end mb-3">
                        <label class="text-xs font-semibold text-gray-600 xl:col-span-2">Student
                          <select id="diploma-student-select" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900">
-                           <option value="">Select a student…</option>
-                           ${rows.filter((r) => r.is_test_account === true || (r.enrolled !== false && r.program_requirements_complete)).map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}${r.is_test_account === true ? ' — test preview' : ''}</option>`).join('')}
+                           ${diplomaStudentOptionsHtml(rows)}
                          </select>
                          ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).length === 0 ? '<span class="block mt-1 text-xs text-gray-400">No enrolled student has completed every technical module and M360 requirement yet.</span>' : ''}
                        </label>
@@ -10357,7 +10387,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
    * browser storage. */
   const generateDiplomaSubmitBtn = document.querySelector('[data-action="admin-generate-diploma-submit"]');
   if (generateDiplomaSubmitBtn) {
-    generateDiplomaSubmitBtn.addEventListener('click', () => {
+    generateDiplomaSubmitBtn.addEventListener('click', async () => {
       const studentSelect = document.getElementById('diploma-student-select');
       const statusEl = document.getElementById('admin-generate-diploma-status');
       if (!studentSelect) return;
@@ -10368,8 +10398,19 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       const row = dashboardRows.find((r) => r.student_id === studentId);
       // An admin-flagged test account always gets a watermarked TEST PREVIEW,
       // complete or not, so staff can check the layout without a finished
-      // student. It is never a valid diploma: the watermark prints too.
-      const testPreview = !!(row && row.is_test_account === true);
+      // student. It is never a valid diploma: the watermark prints too. The
+      // flag is read fresh; while it is unknown, nothing is generated.
+      generateDiplomaSubmitBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Checking the account…';
+      const freshTestFlag = await readTestAccountFlag(studentId);
+      generateDiplomaSubmitBtn.disabled = false;
+      if (statusEl) statusEl.textContent = '';
+      if (freshTestFlag === null) {
+        if (statusEl) statusEl.textContent = 'Could not confirm whether this is a test account, so no diploma was generated. Try again.';
+        return;
+      }
+      if (row) row.is_test_account = freshTestFlag;
+      const testPreview = freshTestFlag;
       // Re-check eligibility against the live dashboard rows, not just the
       // <select>'s already-filtered options — a stale/tampered DOM should
       // never be able to generate a diploma for an incomplete student.
@@ -10386,7 +10427,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
         return;
       }
       const diplomaTitle = (row && DIPLOMA_TITLES_BY_TRACK[row.track_code]) || 'Diploma of Completion';
-      const fullName = accountNameText(studentId);
+      const fullName = accountNameText(studentId) || (testPreview ? DIPLOMA_TEST_PREVIEW_NAME : '');
       if (!fullName) {
         if (statusEl) statusEl.textContent = ACCOUNT_NAMES.available === false
           ? 'Student names are not available yet (the account-name database update has not been applied), so a diploma cannot be generated.'
@@ -11026,6 +11067,13 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         return;
       }
       row.is_test_account = desired;
+      // The Generate Diploma list depends on the flag: rebuild it now.
+      const diplomaSelect = document.getElementById('diploma-student-select');
+      if (diplomaSelect) {
+        const kept = diplomaSelect.value;
+        diplomaSelect.innerHTML = diplomaStudentOptionsHtml(dashboardRows);
+        if (Array.from(diplomaSelect.options).some((option) => option.value === kept)) diplomaSelect.value = kept;
+      }
       const resetBtn = tableBody.querySelector(`[data-admin-reset-progress="${CSS.escape(studentId)}"]`);
       if (resetBtn) resetBtn.hidden = !desired;
       const idCell = testToggle.closest('tr')?.querySelector('td');

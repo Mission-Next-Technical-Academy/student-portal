@@ -29,6 +29,51 @@ function testHelpDeskTitle() {
   assert.equal(run('DIPLOMA_TITLES_BY_TRACK.HDESK'), 'Mission Next: IT Help Desk & Career Accelerator');
 }
 
-const tests = [testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle];
-for (const t of tests) { t(); console.log(`ok   ${t.name}`); }
-console.log(`diploma-test-preview: all ${tests.length} passed`);
+// The list: eligible students plus every flagged test account, complete or not.
+function testOptionsListTestAccounts() {
+  const options = run('diplomaStudentOptionsHtml');
+  const rows = [
+    { student_id: '9900100001-HDESK', track_code: 'HDESK', program_slug: 'it-support', enrolled: true, program_requirements_complete: true, is_test_account: false },
+    { student_id: '9900100002-HDESK', track_code: 'HDESK', program_slug: 'it-support', enrolled: true, program_requirements_complete: false, is_test_account: true },
+    { student_id: '9900100003-HDESK', track_code: 'HDESK', program_slug: 'it-support', enrolled: true, program_requirements_complete: false, is_test_account: false },
+  ];
+  const html = options(rows);
+  assert.ok(html.includes('value="9900100001-HDESK"'), 'an eligible student is listed');
+  assert.ok(html.includes('value="9900100002-HDESK"'), 'an incomplete test account is listed');
+  assert.ok(!html.includes('value="9900100003-HDESK"'), 'an incomplete real student is not');
+  assert.match(html, /9900100002-HDESK[^<]*test preview/, 'the test account is labeled');
+  assert.ok(!/9900100001-HDESK[^<]*test preview/.test(html), 'the real student is not');
+}
+
+// The fresh flag read: true/false when read, null (generate nothing) otherwise.
+async function testFreshFlagRead() {
+  const read = run('readTestAccountFlag');
+  const answer = (response) => { ctx.supabaseResponder = (call) => { lastCall = call; return typeof response === 'function' ? response() : response; }; };
+  let lastCall = null;
+  answer({ data: { student_id: 'x', is_test_account: true }, error: null });
+  assert.equal(await read('9900100002-HDESK'), true);
+  assert.equal(lastCall.table, 'students');
+  assert.equal(lastCall.op, 'select', 'a read, never a write');
+  assert.equal(lastCall.filters.student_id, '9900100002-HDESK');
+  answer({ data: { student_id: 'x', is_test_account: false }, error: null });
+  assert.equal(await read('9900100001-HDESK'), false);
+  answer({ data: null, error: { message: 'permission denied' } });
+  assert.equal(await read('9900100001-HDESK'), null, 'a failed read is unknown');
+  answer({ data: null, error: null });
+  assert.equal(await read('9900100001-HDESK'), null, 'no row is unknown');
+  answer(() => { throw new Error('network'); });
+  assert.equal(await read('9900100001-HDESK'), null, 'a thrown read is unknown');
+  answer({ data: null, error: { message: 'column students.is_test_account does not exist' } });
+  assert.equal(await read('9900100001-HDESK'), false, 'no test-account column means no test accounts');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+}
+
+function testPlaceholderName() {
+  assert.equal(run('DIPLOMA_TEST_PREVIEW_NAME'), 'Test Student');
+}
+
+(async () => {
+  const tests = [testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle, testOptionsListTestAccounts, testFreshFlagRead, testPlaceholderName];
+  for (const t of tests) { await t(); console.log(`ok   ${t.name}`); }
+  console.log(`diploma-test-preview: all ${tests.length} passed`);
+})().catch((err) => { console.error(err); process.exit(1); });
