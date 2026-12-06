@@ -283,7 +283,7 @@
     const step = requiredStep();
     if (!step) return;
     const node = event.target.nodeType === 1 ? event.target : event.target.parentElement;
-    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock, #mnt-exit-btn')) return;
+    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock, #mnt-exit-btn, .hd-phone-notice')) return;
     event.preventDefault();
     event.stopPropagation();
     if (typeof toast === 'function') {

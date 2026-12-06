@@ -15,7 +15,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const UI = path.join(__dirname, '..', 'ui');
-const SCRIPTS = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js'];
+const SCRIPTS = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js', 'helpdesk-coaches.js'];
 const SOURCES = SCRIPTS.map((name) => [name, fs.readFileSync(path.join(UI, name), 'utf8')]);
 const SIM_URL = 'https://academy.test/sim/';
 
@@ -210,7 +210,35 @@ function testCourseworkIsInTheTopBar() {
   assert.match(coach, /function guardNavKey[\s\S]*li\[role="link"\][\s\S]*guardClick\(event\)/);
 }
 
-const tests = { testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar };
+function testPhoneNoticeReturnsToCourseModule() {
+  for (const [coach, module] of [['hd-m10', 2], ['hd-m11', 3], ['hd-m02-server', 4]]) {
+    const s = sim(`${SIM_URL}?coach=${coach}#/helpdesk/tickets`);
+    assert.equal(s.run('hdPhoneNoticeBackHref()'), `https://academy.test/#/program/it-support/module/${module}`, coach);
+  }
+  assert.equal(practice().run('hdPhoneNoticeBackHref()'), 'https://academy.test/#/program/it-support/module/1');
+  const unknown = sim(`${SIM_URL}?coach=hd-m99#/helpdesk/tickets`);
+  assert.equal(unknown.run('hdPhoneNoticeBackHref()'), 'https://academy.test/#/program/it-support');
+}
+
+function testPhoneNoticeEscapesRequiredCoachLock() {
+  const coach = fs.readFileSync(path.join(UI, 'coach.js'), 'utf8');
+  const start = coach.indexOf('  function guardClick(event) {');
+  const end = coach.indexOf('  // Enter or Space', start);
+  assert.ok(start !== -1 && end > start, 'coach click guard found');
+  const context = { requiredStep: () => ({ require: true, target: '#required' }) };
+  vm.createContext(context);
+  vm.runInContext(`${coach.slice(start, end)}\nthis.guardClick = guardClick;`, context);
+  function click(isNotice) {
+    let prevented = false;
+    const target = { nodeType: 1, closest: (selector) => isNotice && selector.includes('.hd-phone-notice') ? {} : null };
+    context.guardClick({ target, preventDefault() { prevented = true; }, stopPropagation() {} });
+    return prevented;
+  }
+  assert.equal(click(true), false, 'the phone notice Back link remains usable');
+  assert.equal(click(false), true, 'other controls remain locked during a required step');
+}
+
+const tests = { testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { fn(); console.log(`ok - ${name}`); } catch (error) { failed += 1; console.log(`not ok - ${name}`); console.log(error && error.stack ? error.stack : error); }
