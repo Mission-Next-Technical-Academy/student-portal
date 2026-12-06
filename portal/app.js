@@ -4255,6 +4255,37 @@ async function setTestAccountRemote(studentId, isTest) {
   return error || null;
 }
 
+// Generate Diploma reads one student's test flag fresh (select only) right
+// before it builds a certificate, so a roster loaded before the flag changed,
+// or a flag read that failed, can never print a test account without the
+// TEST PREVIEW watermark. Returns true or false, or null when unknown.
+async function readTestAccountFlag(studentId) {
+  try {
+    const { data, error } = await mntSupabase.from('students').select('student_id, is_test_account').eq('student_id', studentId).maybeSingle();
+    if (error) {
+      // No test-account column at all: no account can be a test account.
+      if (isMissingTestAccountSchema(error)) return false;
+      console.error('Could not read the test-account flag', studentId, error);
+      return null;
+    }
+    if (!data) return null;
+    return data.is_test_account === true;
+  } catch (err) {
+    console.error('Could not read the test-account flag', studentId, err);
+    return null;
+  }
+}
+
+// The Generate Diploma list: eligible enrolled students, plus every account
+// flagged as a test account (complete or not; those get a TEST PREVIEW).
+function diplomaStudentOptionsHtml(rows) {
+  const candidates = (rows || []).filter((r) => r.is_test_account === true || (r.enrolled !== false && r.program_requirements_complete));
+  return `<option value="">Select a student…</option>${candidates.map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}${r.is_test_account === true ? ' — test preview' : ''}</option>`).join('')}`;
+}
+
+// A test preview with no stored name still opens, with this placeholder.
+const DIPLOMA_TEST_PREVIEW_NAME = 'Test Student';
+
 // The modules of a roster row's program, in course order.
 function testResetModulesForRow(row) {
   const slug = row.program_slug || TRACK_CODE_TO_PROGRAM_SLUG[row.track_code];
@@ -8059,12 +8090,11 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                    <div id="admin-generate-diploma-panel" class="acc-body">
                     <div><div class="bg-white border border-gray-200 rounded-xl p-4 mb-3">
                      <h3 class="text-sm font-bold text-[#1e3a5f] mb-1">Generate Diploma</h3>
-                     <p class="text-xs text-gray-500 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
+                     <p class="text-xs text-gray-500 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. Accounts flagged as test accounts are always listed and always get a watermarked TEST PREVIEW, which is not a valid diploma. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
                      <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end mb-3">
                        <label class="text-xs font-semibold text-gray-600 xl:col-span-2">Student
                          <select id="diploma-student-select" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900">
-                           <option value="">Select a student…</option>
-                           ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}</option>`).join('')}
+                           ${diplomaStudentOptionsHtml(rows)}
                          </select>
                          ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).length === 0 ? '<span class="block mt-1 text-xs text-gray-400">No enrolled student has completed every technical module and M360 requirement yet.</span>' : ''}
                        </label>
@@ -10048,10 +10078,14 @@ function diplomaArtworkSvg() {
   return `<svg viewBox="0 0 2794 2159" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="diplomaSwoopGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a1628"/><stop offset=".45" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f2440"/></linearGradient><clipPath id="diplomaSwoopClip"><path d="${DIPLOMA_SWOOP}"/></clipPath>${pattern('diplomaStarsLight', true)}${pattern('diplomaStarsDark', false)}</defs><g transform="translate(626 255) scale(1.542)" fill="#e9edf3">${ghost}</g><rect width="2794" height="2159" fill="url(#diplomaStarsLight)"/><path d="${DIPLOMA_SWOOP}" fill="url(#diplomaSwoopGradient)"/><g clip-path="url(#diplomaSwoopClip)"><g transform="translate(626 255) scale(1.542)" fill="#274b76">${ghost}</g><rect width="2794" height="2159" fill="url(#diplomaStarsDark)"/></g><path d="M0 1839C699 1836 1397 1793 1746 1763C2096 1735 2445 1647 2794 1539" fill="none" stroke="#f97316" stroke-width="12"/><rect x="90" y="90" width="2614" height="1979" fill="none" stroke="#1e3a5f" stroke-width="11"/><rect x="124" y="124" width="2546" height="1911" fill="none" stroke="#1e3a5f" stroke-width="3"/></svg>`;
 }
 
-function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId }) {
+function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId, testPreview = false }) {
+  const testMark = testPreview
+    ? '<div class="dip-test-mark" data-diploma-test-preview><span>TEST PREVIEW · NOT A VALID DIPLOMA</span></div>'
+    : '';
   return `<style id="diploma-runtime-style">
+    #diploma-certificate .dip-test-mark{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none}#diploma-certificate .dip-test-mark span{transform:rotate(-24deg);white-space:nowrap;font-size:8.5mm;font-weight:800;letter-spacing:.06em;color:rgba(185,28,28,.32);border:1.2mm solid rgba(185,28,28,.32);padding:3mm 8mm}
     #diploma-certificate{position:relative;width:min(100%,279.4mm);height:215.9mm;background:#fff;color:#1e3a5f;overflow:hidden;font-family:Inter,Segoe UI,sans-serif;box-shadow:0 18px 48px rgba(30,58,95,.25)}#diploma-certificate *{box-sizing:border-box}.dip-art{position:absolute;inset:0}.dip-art svg{display:block;width:100%;height:100%}.dip-content{position:absolute;inset:20mm 26mm 60mm;display:grid;grid-template-rows:17mm 10mm 26mm 8mm 14mm 18mm 1fr 27mm;text-align:center}.dip-row{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.dip-logo{height:15mm;max-width:100%;object-fit:contain}.dip-copy{margin:0;color:#4b5563;font-size:11pt;line-height:1.5;max-width:170mm}.dip-name{max-width:100%;font-family:'Space Grotesk',Segoe UI,sans-serif;font-size:44pt;font-weight:700;line-height:1.05;letter-spacing:-.015em;white-space:nowrap;transform-origin:center}.dip-rule{width:12mm;height:1mm;margin-top:5mm;background:#f97316;border-radius:999px}.dip-connective,.dip-recognition{margin:0;color:#6b7280;font-size:10pt;line-height:1.6}.dip-program{margin:0;max-width:210mm;font-family:'Space Grotesk',Segoe UI,sans-serif;font-size:17pt;font-weight:700;line-height:1.25;letter-spacing:.03em;text-transform:uppercase}.dip-date{margin:3mm 0 0;font-size:10pt;font-weight:600}.dip-signatures{display:grid;grid-template-columns:1fr 34mm 1fr;align-items:end;width:100%}.dip-sig{display:flex;flex-direction:column;align-items:center}.dip-sig-mark{height:8mm;display:flex;align-items:flex-end;font-family:'Space Grotesk',sans-serif;font-size:15pt;font-style:italic}.dip-sig-mark img{height:11mm;max-width:55mm;object-fit:contain}.dip-sig-rule{width:66mm;height:.3mm;margin-top:2mm;background:#1e3a5f}.dip-sig-title{margin-top:2.4mm;font-size:7.5pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase}.dip-seal{width:30mm;height:30mm}.dip-seal svg{width:100%;height:100%}.dip-record{position:absolute;left:26mm;right:26mm;bottom:18mm;display:flex;align-items:flex-end;gap:12mm;padding-top:3mm;border-top:.3mm solid rgba(255,255,255,.15)}.dip-field-k{margin-bottom:1mm;color:rgba(255,255,255,.55);font-size:6pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase}.dip-field-v{color:#fff;font-size:8.5pt;font-weight:500;white-space:nowrap}.dip-qr{margin-left:auto;width:17mm;height:17mm;border-radius:2mm;background:#fff;padding:1.4mm}@media print{#diploma-certificate{box-shadow:none}}
-  </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div><div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
+  </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div>${testMark}<div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
 }
 
 let diplomaLayer = null;
@@ -10068,7 +10102,7 @@ function diplomaEscHandler(e) {
   if (e.key === 'Escape') closeDiplomaCertificate();
 }
 
-function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
+function openDiplomaCertificate({ fullName, diplomaTitle, studentId, testPreview = false }) {
   closeDiplomaCertificate();
   const awardedLine = diplomaAwardedLine(new Date());
   const overlay = document.createElement('div');
@@ -10079,13 +10113,13 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   overlay.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(15,23,42,0.7);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:2rem 1rem;';
   overlay.innerHTML = `
     <div class="diploma-no-print w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
-      <p class="text-white text-xs sm:text-sm">Preview only — this name is never saved. Use Print to save it as a PDF.</p>
+      <p class="text-white text-xs sm:text-sm">${testPreview ? 'Test account: TEST PREVIEW, not a valid diploma. The watermark prints too.' : 'Preview only — this name is never saved. Use Print to save it as a PDF.'}</p>
       <div class="flex gap-2">
         <button type="button" data-action="diploma-print" class="bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Print / Save as PDF</button>
         <button type="button" data-action="diploma-close" class="bg-white text-gray-700 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Close</button>
       </div>
     </div>
-    ${buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId })}
+    ${buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId, testPreview })}
   `;
   document.body.appendChild(overlay);
   const fitName = () => {
@@ -10353,7 +10387,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
    * browser storage. */
   const generateDiplomaSubmitBtn = document.querySelector('[data-action="admin-generate-diploma-submit"]');
   if (generateDiplomaSubmitBtn) {
-    generateDiplomaSubmitBtn.addEventListener('click', () => {
+    generateDiplomaSubmitBtn.addEventListener('click', async () => {
       const studentSelect = document.getElementById('diploma-student-select');
       const statusEl = document.getElementById('admin-generate-diploma-status');
       if (!studentSelect) return;
@@ -10362,6 +10396,27 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       if (!studentId) { if (statusEl) statusEl.textContent = 'Select a student first.'; return; }
 
       const row = dashboardRows.find((r) => r.student_id === studentId);
+      const rosterTestFlag = row && row.is_test_account;
+      // An admin-flagged test account always gets a watermarked TEST PREVIEW,
+      // complete or not, so staff can check the layout without a finished
+      // student. It is never a valid diploma: the watermark prints too. The
+      // flag is read fresh; while it is unknown, nothing is generated.
+      generateDiplomaSubmitBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Checking the account…';
+      const freshTestFlag = await readTestAccountFlag(studentId);
+      // The admin view may have been replaced while the lookup was pending.
+      if (!generateDiplomaSubmitBtn.isConnected) return;
+      generateDiplomaSubmitBtn.disabled = false;
+      if (statusEl) statusEl.textContent = '';
+      if (studentSelect.value !== studentId || (row && row.is_test_account !== rosterTestFlag)) {
+        if (statusEl) statusEl.textContent = 'The selection or account status changed while checking. Try again.';
+        return;
+      }
+      if (freshTestFlag === null) {
+        if (statusEl) statusEl.textContent = 'Could not confirm whether this is a test account, so no diploma was generated. Try again.';
+        return;
+      }
+      const testPreview = freshTestFlag;
       // Re-check eligibility against the live dashboard rows, not just the
       // <select>'s already-filtered options — a stale/tampered DOM should
       // never be able to generate a diploma for an incomplete student.
@@ -10369,16 +10424,16 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       // admin_student_program_progress view: technical modules AND (on
       // M360-required tracks) M360 course completion. percent_complete is
       // technical-only and must never gate diploma eligibility by itself.
-      if (row && row.provisionalCompletion) {
+      if (!testPreview && row && row.provisionalCompletion) {
         if (statusEl) statusEl.textContent = 'This student is at Provisional Completion. Record the capstone review first; the diploma is available after that.';
         return;
       }
-      if (!row || row.enrolled === false || !row.program_requirements_complete) {
+      if (!testPreview && (!row || row.enrolled === false || !row.program_requirements_complete)) {
         if (statusEl) statusEl.textContent = 'This student has not completed every technical module and M360 requirement yet — diploma not available.';
         return;
       }
       const diplomaTitle = (row && DIPLOMA_TITLES_BY_TRACK[row.track_code]) || 'Diploma of Completion';
-      const fullName = accountNameText(studentId);
+      const fullName = accountNameText(studentId) || (testPreview ? DIPLOMA_TEST_PREVIEW_NAME : '');
       if (!fullName) {
         if (statusEl) statusEl.textContent = ACCOUNT_NAMES.available === false
           ? 'Student names are not available yet (the account-name database update has not been applied), so a diploma cannot be generated.'
@@ -10386,7 +10441,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
         return;
       }
 
-      openDiplomaCertificate({ fullName, diplomaTitle, studentId });
+      openDiplomaCertificate({ fullName, diplomaTitle, studentId, testPreview });
       if (statusEl) statusEl.textContent = '';
     });
   }
@@ -11018,6 +11073,13 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         return;
       }
       row.is_test_account = desired;
+      // The Generate Diploma list depends on the flag: rebuild it now.
+      const diplomaSelect = document.getElementById('diploma-student-select');
+      if (diplomaSelect) {
+        const kept = diplomaSelect.value;
+        diplomaSelect.innerHTML = diplomaStudentOptionsHtml(dashboardRows);
+        if (Array.from(diplomaSelect.options).some((option) => option.value === kept)) diplomaSelect.value = kept;
+      }
       const resetBtn = tableBody.querySelector(`[data-admin-reset-progress="${CSS.escape(studentId)}"]`);
       if (resetBtn) resetBtn.hidden = !desired;
       const idCell = testToggle.closest('tr')?.querySelector('td');

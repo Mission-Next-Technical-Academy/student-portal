@@ -55,6 +55,9 @@ node tests/hdesk-readings-done.test.js
 echo '== Help Desk capstone gate (Module 12 card, list, seed against the pages) =='
 node tests/hdesk-capstone-gate.test.js
 
+echo '== Generate Diploma: test accounts get a watermarked TEST PREVIEW =='
+node tests/diploma-test-preview.test.js
+
 echo '== Generic Assessment Lab box saves honestly and locks while waiting =='
 node tests/module-assessment-submit.test.js
 
