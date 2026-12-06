@@ -10396,6 +10396,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       if (!studentId) { if (statusEl) statusEl.textContent = 'Select a student first.'; return; }
 
       const row = dashboardRows.find((r) => r.student_id === studentId);
+      const rosterTestFlag = row && row.is_test_account;
       // An admin-flagged test account always gets a watermarked TEST PREVIEW,
       // complete or not, so staff can check the layout without a finished
       // student. It is never a valid diploma: the watermark prints too. The
@@ -10403,13 +10404,18 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       generateDiplomaSubmitBtn.disabled = true;
       if (statusEl) statusEl.textContent = 'Checking the account…';
       const freshTestFlag = await readTestAccountFlag(studentId);
+      // The admin view may have been replaced while the lookup was pending.
+      if (!generateDiplomaSubmitBtn.isConnected) return;
       generateDiplomaSubmitBtn.disabled = false;
       if (statusEl) statusEl.textContent = '';
+      if (studentSelect.value !== studentId || (row && row.is_test_account !== rosterTestFlag)) {
+        if (statusEl) statusEl.textContent = 'The selection or account status changed while checking. Try again.';
+        return;
+      }
       if (freshTestFlag === null) {
         if (statusEl) statusEl.textContent = 'Could not confirm whether this is a test account, so no diploma was generated. Try again.';
         return;
       }
-      if (row) row.is_test_account = freshTestFlag;
       const testPreview = freshTestFlag;
       // Re-check eligibility against the live dashboard rows, not just the
       // <select>'s already-filtered options — a stale/tampered DOM should

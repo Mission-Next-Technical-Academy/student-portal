@@ -2,6 +2,8 @@
 // PREVIEW, and a real diploma never carries the watermark. The portal runs in
 // tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -72,8 +74,51 @@ function testPlaceholderName() {
   assert.equal(run('DIPLOMA_TEST_PREVIEW_NAME'), 'Test Student');
 }
 
+// Exercise the real event handler with a delayed lookup, so changes during
+// the request are observable without any real accounts or database writes.
+async function testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster() {
+  const source = fs.readFileSync(path.join(__dirname, '../portal/app.js'), 'utf8');
+  const start = source.indexOf('  const generateDiplomaSubmitBtn =');
+  const end = source.indexOf('  /* "Generate New User"', start);
+  assert.ok(start !== -1 && end > start, 'diploma handler found');
+
+  async function scenario({ disconnected, updateRoster }) {
+    const local = loadPortal();
+    const row = { student_id: 'test-id', track_code: 'HDESK', enrolled: true, program_requirements_complete: true, is_test_account: false };
+    let resolveRead, click, opened;
+    const button = { isConnected: true, disabled: false, addEventListener(_type, fn) { click = fn; } };
+    const select = { value: row.student_id };
+    const status = { textContent: '' };
+    local.document = {
+      querySelector: () => button,
+      getElementById: (id) => id === 'diploma-student-select' ? select : status,
+    };
+    local.dashboardRows = [row];
+    local.readTestAccountFlag = () => new Promise((resolve) => { resolveRead = resolve; });
+    local.accountNameText = () => 'Test Account';
+    local.openDiplomaCertificate = (args) => { opened = args; };
+    vm.runInContext(source.slice(start, end), local);
+    const pending = click();
+    assert.equal(button.disabled, true);
+    if (updateRoster) row.is_test_account = true;
+    if (disconnected) button.isConnected = false;
+    resolveRead(false);
+    await pending;
+    return { row, opened, button };
+  }
+
+  const closed = await scenario({ disconnected: true });
+  assert.equal(closed.opened, undefined, 'a closed admin view cannot open a diploma');
+  const concurrentEdit = await scenario({ updateRoster: true });
+  assert.equal(concurrentEdit.row.is_test_account, true, 'a newer roster edit survives the old read');
+  assert.equal(concurrentEdit.opened, undefined, 'an account changed during the read must be checked again');
+  assert.equal(concurrentEdit.button.disabled, false, 'the active view can submit again');
+  const normal = await scenario({});
+  assert.equal(normal.opened.testPreview, false, 'an unchanged view still generates the diploma');
+}
+
 (async () => {
-  const tests = [testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle, testOptionsListTestAccounts, testFreshFlagRead, testPlaceholderName];
+  const tests = [testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle, testOptionsListTestAccounts, testFreshFlagRead, testPlaceholderName, testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster];
   for (const t of tests) { await t(); console.log(`ok   ${t.name}`); }
   console.log(`diploma-test-preview: all ${tests.length} passed`);
 })().catch((err) => { console.error(err); process.exit(1); });
