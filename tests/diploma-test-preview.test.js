@@ -2,8 +2,6 @@
 // PREVIEW, and a real diploma never carries the watermark. The portal runs in
 // tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -74,51 +72,145 @@ function testPlaceholderName() {
   assert.equal(run('DIPLOMA_TEST_PREVIEW_NAME'), 'Test Student');
 }
 
-// Exercise the real event handler with a delayed lookup, so changes during
-// the request are observable without any real accounts or database writes.
-async function testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster() {
-  const source = fs.readFileSync(path.join(__dirname, '../portal/app.js'), 'utf8');
-  const start = source.indexOf('  const generateDiplomaSubmitBtn =');
-  const end = source.indexOf('  /* "Generate New User"', start);
-  assert.ok(start !== -1 && end > start, 'diploma handler found');
+// Exercise the real diploma and roster event handlers with controlled RPCs.
+function diplomaView() {
+  const local = loadPortal();
+  const row = { student_id: base.studentId, track_code: 'HDESK', enrolled: true, program_requirements_complete: true, is_test_account: false };
+  const other = { ...row, student_id: '9900100002-HDESK' };
+  const opened = [];
+  local.accountNameText = () => 'Test Account';
+  local.openDiplomaCertificate = (args) => opened.push(args);
+  local.CSS = { escape: (value) => value };
 
-  async function scenario({ disconnected, updateRoster }) {
-    const local = loadPortal();
-    const row = { student_id: 'test-id', track_code: 'HDESK', enrolled: true, program_requirements_complete: true, is_test_account: false };
-    let resolveRead, click, opened;
+  function mount() {
+    let click;
     const button = { isConnected: true, disabled: false, addEventListener(_type, fn) { click = fn; } };
-    const select = { value: row.student_id };
+    const select = { value: row.student_id, options: [row, other].map((r) => ({ value: r.student_id })) };
     const status = { textContent: '' };
-    local.document = {
-      querySelector: () => button,
-      getElementById: (id) => id === 'diploma-student-select' ? select : status,
+    const changeHandlers = [];
+    const table = {
+      addEventListener(type, fn) { if (type === 'change') changeHandlers.push(fn); },
+      querySelector() { return null; },
     };
-    local.dashboardRows = [row];
-    local.readTestAccountFlag = () => new Promise((resolve) => { resolveRead = resolve; });
-    local.accountNameText = () => 'Test Account';
-    local.openDiplomaCertificate = (args) => { opened = args; };
-    vm.runInContext(source.slice(start, end), local);
-    const pending = click();
-    assert.equal(button.disabled, true);
+    const elements = { 'diploma-student-select': select, 'admin-generate-diploma-status': status, 'admin-table-body': table };
+    local.document = {
+      querySelector: (selector) => selector === '[data-action="admin-generate-diploma-submit"]' ? button : null,
+      querySelectorAll: () => [],
+      getElementById: (id) => elements[id] || null,
+    };
+    local.wireAdmin([row, other]);
+
+    function edit(studentId, checked) {
+      const target = {
+        checked,
+        getAttribute: () => studentId,
+        closest(selector) { return selector === '[data-admin-test-account]' ? this : null; },
+      };
+      return Promise.all(changeHandlers.map((fn) => fn({ target })));
+    }
+    return { click, button, status, edit };
+  }
+  return { local, row, other, opened, mount };
+}
+
+function flagReadResult(isTestAccount) {
+  return { data: { is_test_account: isTestAccount }, error: null };
+}
+
+async function testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster() {
+  async function scenario({ disconnected, updateRoster }) {
+    const { local, row, opened, mount } = diplomaView();
+    const view = mount();
+    const read = Promise.withResolvers();
+    local.supabaseResponder = () => read.promise;
+    const pending = view.click();
+    assert.equal(view.button.disabled, true);
     if (updateRoster) row.is_test_account = true;
-    if (disconnected) button.isConnected = false;
-    resolveRead(false);
+    if (disconnected) view.button.isConnected = false;
+    read.resolve(flagReadResult(false));
     await pending;
-    return { row, opened, button };
+    return { row, certificate: opened[0], button: view.button };
   }
 
   const closed = await scenario({ disconnected: true });
-  assert.equal(closed.opened, undefined, 'a closed admin view cannot open a diploma');
+  assert.equal(closed.certificate, undefined, 'a closed admin view cannot open a diploma');
   const concurrentEdit = await scenario({ updateRoster: true });
   assert.equal(concurrentEdit.row.is_test_account, true, 'a newer roster edit survives the old read');
-  assert.equal(concurrentEdit.opened, undefined, 'an account changed during the read must be checked again');
+  assert.equal(concurrentEdit.certificate, undefined, 'an account changed during the read must be checked again');
   assert.equal(concurrentEdit.button.disabled, false, 'the active view can submit again');
   const normal = await scenario({});
-  assert.equal(normal.opened.testPreview, false, 'an unchanged view still generates the diploma');
+  assert.equal(normal.certificate.testPreview, false, 'an unchanged view still generates the diploma');
+}
+
+async function testPendingEditPreventsLookupAfterRerender() {
+  const { local, row, opened, mount } = diplomaView();
+  const write = Promise.withResolvers();
+  const editView = mount();
+  local.supabaseRpcResponder = () => write.promise;
+  local.supabaseResponder = () => flagReadResult(row.is_test_account);
+  const edit = editView.edit(row.student_id, true);
+  editView.button.isConnected = false;
+  const diploma = mount();
+  await diploma.click();
+  assert.equal(local.supabaseCalls.filter((call) => call.table === 'students').length, 0, 'wait for the pending edit before reading the flag');
+  assert.match(diploma.status.textContent, /wait/i);
+  assert.equal(opened.length, 0);
+
+  write.resolve({ error: null });
+  await edit;
+  await diploma.click();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].testPreview, true, 'retry opens a watermarked preview');
+}
+
+async function testEditDuringLookupInvalidatesRead() {
+  for (const editFinishesFirst of [false, true]) {
+    const { local, row, opened, mount } = diplomaView();
+    const diploma = mount();
+    const read = Promise.withResolvers();
+    const write = Promise.withResolvers();
+    local.supabaseResponder = () => read.promise;
+    local.supabaseRpcResponder = () => write.promise;
+    const lookup = diploma.click();
+    const edit = diploma.edit(row.student_id, true);
+    if (editFinishesFirst) {
+      write.resolve({ error: { message: 'Save failed' } });
+      await edit;
+    }
+    assert.equal(row.is_test_account, false, 'the roster has not changed');
+    read.resolve(flagReadResult(false));
+    await lookup;
+    assert.equal(opened.length, 0, 'discard a read that overlapped the edit');
+    assert.equal(diploma.button.disabled, false, 'the active view can submit again');
+
+    write.resolve({ error: null });
+    await edit;
+    local.supabaseResponder = () => flagReadResult(row.is_test_account);
+    await diploma.click();
+    assert.equal(opened[0].testPreview, !editFinishesFirst, 'retry uses the latest flag after the edit settles');
+  }
+}
+
+async function testUnrelatedEditDoesNotBlockDiploma() {
+  const { local, other, opened, mount } = diplomaView();
+  const diploma = mount();
+  const write = Promise.withResolvers();
+  local.supabaseRpcResponder = () => write.promise;
+  local.supabaseResponder = () => flagReadResult(false);
+  const edit = diploma.edit(other.student_id, true);
+  await diploma.click();
+  assert.equal(opened[0].testPreview, false);
+  write.resolve({ error: null });
+  await edit;
 }
 
 (async () => {
-  const tests = [testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle, testOptionsListTestAccounts, testFreshFlagRead, testPlaceholderName, testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster];
+  const tests = [
+    testRealDiplomaHasNoWatermark, testTestPreviewIsWatermarked, testHelpDeskTitle,
+    testOptionsListTestAccounts, testFreshFlagRead, testPlaceholderName,
+    testDelayedLookupDoesNotUseClosedViewOrOverwriteRoster, testPendingEditPreventsLookupAfterRerender,
+    testEditDuringLookupInvalidatesRead, testUnrelatedEditDoesNotBlockDiploma,
+  ];
   for (const t of tests) { await t(); console.log(`ok   ${t.name}`); }
   console.log(`diploma-test-preview: all ${tests.length} passed`);
 })().catch((err) => { console.error(err); process.exit(1); });
