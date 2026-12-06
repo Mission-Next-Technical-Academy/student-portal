@@ -164,6 +164,17 @@ function testAdminPanel() {
   assert.match(text(render({ loaded: true, items: [] })), /Ready: every part of Modules 1 to 11 is complete/);
   assert.match(text(render({ loaded: false, items: [] })), /Could not load the list/);
   assert.ok(!render(null).includes('data-admin-capstone-gate'), 'a SOC student has no panel');
+
+  // Every module gets an override line, including ones the student never
+  // opened (no module_progress row yet), so an admin can override all 12.
+  const oneRow = [{ module_key: 'its-01', state: 'complete', percent: 100, admin_override: true }];
+  const overrideHtml = run('renderStudentDetail')(row, oneRow, [], [], null, [], [], [], false, true, null);
+  const buttons = [...overrideHtml.matchAll(/data-admin-module-override[\s\S]*?data-module-key="([^"]+)"[\s\S]*?data-override-value="(true|false)"/g)];
+  assert.equal(buttons.length, Object.keys(HD.modules).length, 'one override button per Help Desk module');
+  assert.deepEqual(buttons.filter((b) => b[1] === 'its-01').map((b) => b[2]), ['false'], 'a recorded override offers Remove');
+  assert.deepEqual(buttons.filter((b) => b[1] === 'its-12').map((b) => b[2]), ['true'], 'an unopened module offers Mark complete');
+  // Instructors still see no override buttons.
+  assert.ok(!run('renderStudentDetail')(row, oneRow, [], [], null, [], [], [], false, false, null).includes('data-admin-module-override'), 'no buttons without admin');
 }
 
 // ---- the seed against the pages

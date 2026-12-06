@@ -2659,6 +2659,37 @@
   const hd10Mine = (list) => (Array.isArray(list) ? list : []).filter((item) => item && item.author === 'Riley Morgan');
   const hd10Arrived = (t) => { const s = hd10State(t); return Boolean(s) && Array.isArray(s.arrived) && s.arrived.some((a) => a && a.id === 'priya-reply'); };
   const hd10Empty = (v) => !v || (Array.isArray(v) && v.length === 0);
+  // Whatever a step is still missing goes under the "your move" label. The
+  // coach polls each step's check() while it waits and redraws the bar only
+  // when the check passes, so the check writes the hint itself. Display only.
+  const hd10Hint = (text) => {
+    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+    const bar = document.querySelector('.coach-bar-waiting');
+    if (!bar || typeof bar.querySelector !== 'function') return;
+    let line = bar.querySelector('[data-hd-missing]');
+    if (!line && !text) return;
+    if (!line) {
+      line = document.createElement('span');
+      line.setAttribute('data-hd-missing', '');
+      line.style.cssText = 'white-space:normal;max-width:44ch;font-weight:600';
+      bar.appendChild(line);
+    }
+    if (line.textContent !== (text || '')) line.textContent = text || '';
+  };
+  const hd10Label = (t) => (typeof hdTicketLabel === 'function' ? hdTicketLabel(t) : t.id);
+  // What a ticket still needs before the triage step counts it. A request
+  // that is already converted counts as triaged: converting needed all four.
+  const hd10TriageMissing = (id) => {
+    const t = hd10Ticket(id);
+    if (!t) return null;
+    if (t.cancelReason === 'Converted' && t.request) return [];
+    const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
+    const out = [];
+    if (!c || !c.category) out.push('Category');
+    if (!c || !c.ci) out.push('Configuration item');
+    if (!t.priority) out.push('Impact and Urgency');
+    return out;
+  };
   // A saved run of the old four-step hd-m10 coach (before 2026-11-19) points
   // at steps for a queue this shift doesn't hold, and ui/coach.js would
   // resume it at the same step number. When the shift isn't the guided queue,
@@ -2672,7 +2703,7 @@
     try { if (stale(sessionStorage.getItem('mnt.coach.state'))) sessionStorage.removeItem('mnt.coach.state'); } catch { /* storage blocked */ }
   }());
   MODULE_COACHES.push({
-    id: 'hd-m10', module: 2, name: 'Guided Lab: queue shift', role: 'Tier 1 Help Desk Technician',
+    id: 'hd-m10', module: 2, name: 'Guided Lab: Queue Shift', role: 'Tier 1 Help Desk Technician',
     summary: 'Work a six-ticket morning queue: add the columns, set impact and urgency on every ticket, convert a request, link two tickets about one outage, put the queue in order, send a security ticket to the SOC, pause a ticket while you wait on the caller, attach a knowledge article, write for two audiences, and resolve a ticket with a knowledge draft.',
     completionToken: 'hd-m10', home: '#/helpdesk/tickets',
     resetState: () => { if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-10-guided'); },
@@ -2693,17 +2724,25 @@
       },
       {
         route: '#/helpdesk/tickets',
-        target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"], tr[data-hd-row]',
+        target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"], select[data-hd-field="ci"], tr[data-hd-row]',
         title: 'Triage every ticket',
-        instruction: 'Open each ticket in the order it arrived. Set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
-        body: 'Why: priority is calculated from impact and urgency. You never type it. Success looks like: every ticket shows a priority, and the coach note on each ticket says whether your impact and urgency match the facts, and why. This is feedback only, with no points.',
+        instruction: 'Work the tickets in the order they arrived: sort by <strong>Created</strong>, oldest first. The first is <strong>INC0010161</strong>, from Amir Patel. Open it, click <strong>Assign to me</strong>, then set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. Each ticket shows its <strong>Contact type</strong>, which is how the caller reached the desk. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
+        body: 'Why: priority is calculated from impact and urgency. You never type it. Success looks like: every ticket shows a priority, and the coach note on each ticket says whether your impact and urgency match the facts, and why. This is feedback only, with no points. The request you convert in the next step counts once it is converted, so you do not need to reopen it.',
         waitLabel: 'Next Step: Every ticket has a priority',
-        check: () => Object.values(HD10_ID).every((id) => {
-          const t = hd10Ticket(id);
-          if (!t) return false;
-          const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
-          return Boolean(t.priority) && Boolean(c) && Boolean(c.category) && Boolean(c.ci);
-        }),
+        check: () => {
+          const lines = [];
+          let known = 0;
+          // Oldest Created first, the order the step tells the student to work in.
+          const made = (id) => { const t = hd10Ticket(id); return t ? Date.parse(t.createdTimestamp || t.createdAt || '') || 0 : 0; };
+          Object.values(HD10_ID).sort((x, y) => made(x) - made(y)).forEach((id) => {
+            const miss = hd10TriageMissing(id);
+            if (miss === null) return;
+            known += 1;
+            if (miss.length) lines.push(`${hd10Label(hd10Ticket(id))} needs ${miss.join(', ')}`);
+          });
+          hd10Hint(lines.length ? `Still missing: ${lines[0]}${lines.length > 1 ? ` (and ${lines.length - 1} more ticket${lines.length > 2 ? 's' : ''})` : ''}.` : '');
+          return known === Object.values(HD10_ID).length && lines.length === 0;
+        },
       },
       {
         route: '#/helpdesk/tickets',
@@ -2716,16 +2755,27 @@
       },
       {
         target: '.hd-link,.hd-rewrite, select[data-hd-field="impact"], select[data-hd-field="urgency"]',
+        scroll: false, // keep the ticket title and the coach heading in view when the ticket opens
         title: 'Link two tickets, rewrite the weak one',
-        instruction: 'Find the two tickets that describe one problem. On the weaker one, in <strong>Related tickets</strong>, choose the stronger one and click <strong>Link</strong>. Then rewrite its short description and description, and click <strong>Save and check</strong>. Linking does not change its priority, so set it to match its parent: <strong>Impact 1</strong> and <strong>Urgency 2</strong>, which gives <strong>P2</strong>.',
-        body: 'Why: two tickets, one cause. Fixing the cause fixes both, and a clear ticket saves the next technician a call. Success looks like: the weaker ticket is linked to its parent, the rewrite names who, what, where, when and the impact, and the priority is P2. (The pair is INC0010159 from Noah Williams, written well, and INC0010160 from Luis Ortega, “internet not working”. Luis is on floor 3, and his laptop says “No internet” since about 08:15.)',
+        instruction: 'Find the two tickets that describe one problem. On the weaker one, in <strong>Related tickets</strong>, choose the stronger one and click <strong>Link</strong>. Then rewrite its short description and description so a stranger could act on it, and click <strong>Save and check</strong>. It must say 8 things: <strong>who</strong> is affected, <strong>where</strong> they are, <strong>what</strong> they see, <strong>since when</strong>, <strong>who else is affected</strong>, the <strong>business impact</strong>, <strong>what was tried</strong>, and the <strong>parent ticket’s number</strong>. Linking does not change its priority, so set it to match its parent: <strong>Impact 1</strong> and <strong>Urgency 2</strong>, which gives <strong>P2</strong>.',
+        body: 'Why: two tickets, one cause. Fixing the cause fixes both, and a clear ticket saves the next technician a call. Success looks like: the weaker ticket is linked to its parent, the rewrite has all 8 parts, and the priority is P2. If a part is missing, the coach and the Save and check message name it. Ask Luis in the chat for what you do not know. (The pair is INC0010159 from Noah Williams, written well, and INC0010160 from Luis Ortega, “internet not working”.)',
         waitLabel: 'Next Step: Linked, rewritten and rated P2',
         check: () => {
           const t = hd10Ticket(HD10_ID.luis);
-          if (!t || t.parentId !== HD10_ID.noah) return false;
+          if (!t) return false;
           const s = hd10State(t);
-          const rewritten = Boolean(s) && Boolean(s.rewrite) && Array.isArray(s.rewrite.missing) && s.rewrite.missing.length === 0;
-          return rewritten && String(t.impact) === '1' && String(t.urgency) === '2' && t.priority === 'P2';
+          const saved = s && s.rewrite;
+          // Read the saved text against the checklist as it is now, so an older
+          // saved run with a shorter checklist does not pass.
+          const cfg = typeof hdConsole === 'function' ? hdConsole(t).rewrite : null;
+          const missing = saved && cfg && typeof hdRewriteMissing === 'function' ? hdRewriteMissing(cfg.checks, saved.short, saved.description) : null;
+          const lines = [];
+          if (t.parentId !== HD10_ID.noah) lines.push('link it to INC0010159');
+          if (!saved) lines.push('rewrite it and click Save and check');
+          else if (missing && missing.length) lines.push(`the rewrite needs ${typeof hdJoinWords === 'function' ? hdJoinWords(missing) : missing.join(', ')}`);
+          if (!(String(t.impact) === '1' && String(t.urgency) === '2' && t.priority === 'P2')) lines.push('set Impact 1 and Urgency 2');
+          hd10Hint(lines.length ? `Still missing: ${lines.join('; ')}.` : '');
+          return lines.length === 0;
         },
       },
       {
@@ -2740,14 +2790,19 @@
       {
         target: 'select[data-hd-field="category"], #hd-assignment-group, #hd-note-input',
         title: 'Send the security ticket to the SOC',
-        instruction: 'On the security ticket, set <strong>Category</strong> to <strong>Security</strong> and set <strong>Assignment group</strong> to <strong>Security Operations (SOC)</strong>. Add a work note with the indicators.',
-        body: 'Why: security goes to the SOC. It never waits for “later”. Success looks like: the group is Security Operations (SOC) and your note names the sender’s address, the attachment name, what the user clicked and when, and which laptop. (The ticket is INC0010163 from Maya Chen. The attachment is Invoice_8841, and she clicked Enable content.) The ticket leaves your queue once it is assigned.',
+        instruction: 'On the security ticket, <strong>INC0010163</strong>, set <strong>Category</strong> to <strong>Security</strong> and add a work note with the indicators. Do the note <strong>before</strong> you change <strong>Assignment group</strong>. Then set the group to <strong>Security Operations (SOC)</strong> and click <strong>Assign to group</strong>.',
+        body: 'Why: security goes to the SOC. It never waits for “later”. Success looks like: the group is Security Operations (SOC) and your note names the sender’s address, the attachment name, what the user clicked and when, and which laptop. (The ticket is INC0010163 from Maya Chen. The attachment is Invoice_8841, and she clicked Enable content.) Once it is assigned, the ticket leaves your Unassigned list. To open it again, change the queue list to <strong>All incidents</strong>.',
         waitLabel: 'Next Step: Assigned to the SOC with a note',
         check: () => {
           const t = hd10Ticket(HD10_ID.maya);
-          if (!t || t.assignmentGroup !== 'Security Operations (SOC)') return false;
+          if (!t) return false;
           const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
-          return Boolean(c) && /security/i.test(c.category || '') && hd10Mine(t.notes).length > 0;
+          const missing = [];
+          if (!c || !/security/i.test(c.category || '')) missing.push('set Category to Security');
+          if (!hd10Mine(t.notes).length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
+          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to group');
+          hd10Hint(missing.length ? `Still missing: ${missing.join('; ')}.` : '');
+          return missing.length === 0;
         },
       },
       {

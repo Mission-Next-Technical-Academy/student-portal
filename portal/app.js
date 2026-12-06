@@ -9997,7 +9997,7 @@ function setModuleOneCardOpen(card, open) {
  * close, a refresh, or a storage inspection. */
 const DIPLOMA_TITLES_BY_TRACK = {
   SOCAN: 'Security Operation Center (SOC) Analyst',
-  HDESK: 'Professional Diploma in Help Desk & IT Support',
+  HDESK: 'Mission Next: IT Help Desk & Career Accelerator',
   AIENG: 'Professional Diploma in Artificial Intelligence & Machine Learning Engineering',
   ELECT: 'Professional Diploma in Electrical Engineering Technology',
 };
@@ -11712,7 +11712,17 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   // reads complete everywhere — nav rail, module cards, sequential gating,
   // this roster — because student_verified_module_progress ORs it in ahead
   // of every other condition.
-  const moduleSection = moduleRows.length === 0
+  // List every module in the student's program, not only those with a
+  // module_progress row: a module the student has never opened (or cannot
+  // open yet, because the one before it is locked) has no row, and without a
+  // line here an admin could not override it. admin_set_module_override()
+  // upserts, so it creates the row. Placeholders read "Not Started".
+  const detailProgram = PROGRAMS.find((p) => p.slug === TRACK_CODE_TO_PROGRAM_SLUG[row.track_code]);
+  const recordedModuleKeys = new Set(moduleRows.map((m) => m.module_key));
+  const allModuleRows = moduleRows.concat(Object.keys((detailProgram && detailProgram.modules) || {})
+    .filter((key) => !recordedModuleKeys.has(key))
+    .map((key) => ({ module_key: key, state: 'not_started', percent: null, admin_override: false })));
+  const moduleSection = allModuleRows.length === 0
     ? `<p class="text-sm text-gray-400">No module progress recorded.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
@@ -11725,7 +11735,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              </tr>
            </thead>
            <tbody>
-             ${moduleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
+             ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
                  <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}</td>
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>

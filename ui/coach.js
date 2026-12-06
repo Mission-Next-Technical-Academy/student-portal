@@ -317,19 +317,62 @@
     const targets = document.querySelectorAll(step.target);
     targets.forEach(el => el.classList.add('coach-spotlight'));
     applyRequiredLock();
-    if (targets[0] && typeof targets[0].scrollIntoView === 'function') {
+    // A step may set scroll:false when its controls sit on a page the student
+    // must see from the top (for example the ticket title), so the page stays put.
+    if (step.scroll !== false && targets[0] && typeof targets[0].scrollIntoView === 'function') {
       targets[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
 
   function panelEl() { return document.getElementById('coach-panel'); }
 
+  // ---------- top dock (Help Desk) ----------
+
+  const isTopDock = coach => Boolean(coach && /^hd-/.test(coach.id));
+  let dockObserver = null;
+
+  function setDockHeight(value) {
+    const root = document.documentElement;
+    if (!root || !root.style) return;
+    if (value === null) root.style.removeProperty('--coach-top-h');
+    else root.style.setProperty('--coach-top-h', value);
+  }
+
+  // Put the panel in the page flow just above the work area, and keep
+  // --coach-top-h equal to its height so the work area shrinks by that much
+  // instead of running off the bottom of the window.
+  function mountTopDock(panel) {
+    const shell = document.getElementById('shell');
+    if (shell && shell.parentNode && panel.nextElementSibling !== shell) {
+      shell.parentNode.insertBefore(panel, shell);
+    }
+    const publish = () => setDockHeight(`${panel.offsetHeight || 0}px`);
+    publish();
+    if (!dockObserver && typeof ResizeObserver === 'function') {
+      dockObserver = new ResizeObserver(publish);
+      dockObserver.observe(panel);
+    }
+  }
+
+  function unmountTopDock() {
+    if (dockObserver) { dockObserver.disconnect(); dockObserver = null; }
+    setDockHeight(null);
+    const panel = panelEl();
+    if (panel) panel.classList.remove('coach-bar-hd');
+  }
+
   function renderSteps() {
     const coach = activeCoach();
     const step = activeStep();
     if (!step) { stop(); return; }
+    // Help Desk coaches ('hd-' ids) sit at the top of the work area, in the
+    // page flow under the top bar. SOC coaches keep the bottom dock. The class
+    // lives on the panel because ui/app.js rewrites body.className each render.
+    const topDock = isTopDock(coach);
     panelEl().classList.add('coach-bar');
-    document.body.classList.add('coach-bar-open');
+    panelEl().classList.toggle('coach-bar-hd', topDock);
+    document.body.classList.toggle('coach-bar-open', !topDock);
+    if (topDock) mountTopDock(panelEl()); else unmountTopDock();
     const last = state.step === coach.steps.length - 1;
     const gated = typeof step.check === 'function' && !step.check() && typeof step.do === 'function';
     const demoOnly = !step.check && typeof step.do === 'function' && !step._done;
@@ -351,7 +394,7 @@
       </div>
       <div class="coach-bar-main">
         <p class="coach-bar-kicker">Module ${String(coach.module).padStart(2, '0')} · step ${state.step + 1} of ${coach.steps.length}${
-          waiting ? ' · your move' : ''}</p>
+          waiting ? ' · your move' : ''}</p>${topDock && step.title ? `<h2 class="coach-bar-title">${step.title}</h2>` : ''}
         <p class="coach-bar-instruction">${step.instruction || step.title}</p>
         ${step.body ? `<details class="coach-bar-why"><summary>Why this matters</summary><p>${step.body}</p></details>` : ''}
         ${last && finishNotice ? `<p class="coach-bar-alert" role="alert">${finishNotice}</p>` : ''}
@@ -367,6 +410,7 @@
                 gated || demoOnly ? step.actionLabel || 'Show me'
                   : (last ? 'Finish' : ackReady ? 'I’ve read it' : step.continueLabel || 'Continue')}</button>`}
       </div>`;
+    if (topDock) mountTopDock(panelEl());   // the new content changed the height
     // An ack step that is ready waits for the button: no more polling, so the
     // bar is not redrawn under the student's cursor.
     if (ackReady) clearInterval(completionTimer);
@@ -469,6 +513,7 @@
   }
 
   function renderStale(coach, missing) {
+    unmountTopDock();
     panelEl().hidden = false;
     panelEl().innerHTML = `
       <div class="coach-head">
@@ -515,6 +560,7 @@
     saveState();
     clearInterval(completionTimer);
     panelEl().classList.remove('coach-bar');
+    unmountTopDock();
     document.body.classList.remove('coach-bar-open');
     clearSpotlight();
     applyScopeLock();
