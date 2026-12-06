@@ -34,7 +34,8 @@ const ITS07_LESSONS = [
     ],
     blocks: [
       { h: 'Reading 1 · Installing, updating and removing software, the approved way' },
-      { p: 'Northstar users install approved software themselves from Company Portal (some companies use Software Center). Company Portal lists the apps in the **Software Catalog**: every app Northstar has approved. Technicians can also use `winget`, Windows’ package manager.' },
+      { p: 'Northstar users install approved software themselves from Company Portal (some companies use Software Center).' },
+      { p: 'Company Portal lists the apps in the **Software Catalog**: every app Northstar has approved. Technicians can also use `winget`, Windows’ package manager.' },
       { diagram: 'routes' },
       { table: {
         caption: 'How software gets onto a Northstar PC',
@@ -45,7 +46,8 @@ const ITS07_LESSONS = [
           ['Software request (a Request item, RITM)', 'The user asks; the software is reviewed', 'No', 'Anything that isn’t in the Software Catalog'],
         ],
       } },
-      { p: 'The Software Catalog is the list of approved apps. The **Service Catalog** in ServiceNow is something else: the list of request forms, such as “Software request”. A user asks for an app that isn’t in the Software Catalog with the Software request item in the Service Catalog.' },
+      { p: 'The Software Catalog is the list of approved apps. The **Service Catalog** in ServiceNow is something else: the list of request forms, such as “Software request”.' },
+      { p: 'A user asks for an app that isn’t in the Software Catalog with the Software request item in the Service Catalog.' },
       { table: {
         caption: 'winget quick reference',
         head: ['Command', 'What it does'],
@@ -57,11 +59,15 @@ const ITS07_LESSONS = [
           ['`winget uninstall --id <ID> -e`', 'Removes the app cleanly'],
         ],
       } },
-      { p: 'Remove software through Settings › Apps › Installed apps (or `winget`), never by deleting its folder, because the uninstaller also cleans up its settings. Before removing anything, ask whether another process or team depends on it.' },
+      { p: 'Remove software through Settings › Apps › Installed apps (or `winget`), never by deleting its folder, because the uninstaller also cleans up its settings.' },
+      { p: 'Before removing anything, ask whether another process or team depends on it.' },
       { h5: 'When one app misbehaves' },
-      { p: 'When one app crashes, won’t open or freezes while everything else works, suspect the app first, but check its update state and whether the problem follows the user. Many apps offer Modify › Repair or Reset in Installed apps, which fixes the app without losing data. Windows Update keeps Windows current; apps update separately (their own updater, the Store, `winget` or company tools), so a fully updated Windows can still run an outdated app.' },
+      { p: 'When one app crashes, won’t open or freezes while everything else works, suspect the app first, but check its update state and whether the problem follows the user.' },
+      { p: 'Many apps offer Modify › Repair or Reset in Installed apps, which fixes the app without losing data.' },
+      { p: 'Windows Update keeps Windows current; apps update separately (their own updater, the Store, `winget` or company tools), so a fully updated Windows can still run an outdated app.' },
       { p: 'If a type of file opens in the wrong app, for example PDFs open in the browser, set its app again in Settings › Apps › Default apps.' },
-      { p: 'Office apps have a safe mode of their own. If Outlook, Word or Excel crashes or freezes as it opens, start it in safe mode: hold Ctrl while you open it, or run `outlook.exe /safe`. If it works there, an add-in is the likely cause. Go to File › Options › Add-ins › COM Add-ins › Go, untick one add-in at a time, and restart the app after each.' },
+      { p: 'Office apps have a safe mode of their own. If Outlook, Word or Excel crashes or freezes as it opens, start it in safe mode: hold Ctrl while you open it, or run `outlook.exe /safe`.' },
+      { p: 'If it works there, an add-in is the likely cause. Go to File › Options › Add-ins › COM Add-ins › Go, untick one add-in at a time, and restart the app after each.' },
       // This table is about the repair paragraphs above, so it sits here in
       // Reading 1, not with Reading 2's diagram.
       { table: {
@@ -90,10 +96,12 @@ const ITS07_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · Admin rights, UAC and least privilege' },
-          { p: 'UAC (User Account Control) asks for admin approval before a system change. Northstar users are standard users, and local admin rights are never given to users (KB-0058), not even “just for today.” A user with admin rights can be tricked into installing malware that then controls the whole machine.' },
+          { p: 'UAC (User Account Control) asks for admin approval before a system change. Northstar users are standard users, and local admin rights are never given to users (KB-0058), not even “just for today.”' },
+          { p: 'A user with admin rights can be tricked into installing malware that then controls the whole machine.' },
           { p: 'Instead, the technician installs the app if it is in the Software Catalog, or the user installs it from Company Portal. Software that isn’t in the Software Catalog goes through a software request (RITM) for review.' },
           { diagram: 'uac' },
-          { p: 'Least privilege means people get only what their job needs. That’s why requests for admin rights, new software and access always go through approval, and why you never use an admin account to install something that isn’t approved “to be nice.”' },
+          { p: 'Least privilege means people get only what their job needs.' },
+          { p: 'That’s why requests for admin rights, new software and access always go through approval, and why you never use an admin account to install something that isn’t approved “to be nice.”' },
         ],
         comingUp: 'In the guided lab (Lab 6.1) a user asks you for the admin password. Choose your response.',
       },
@@ -107,8 +115,21 @@ const ITS07_LESSONS = [
         blocks: [
           { h: 'Reading 3 · Endpoint hygiene and cloud file sync' },
           { h5: 'Endpoint hygiene' },
-          { p: 'Endpoint hygiene is part of Tier 1: check that Microsoft Defender is on and current, flag machines that have fallen behind on updates, and look for unwanted browser extensions or toolbars (a common cause of “my browser is slow and full of ads”). Never turn security tools off to “fix” an app. Malware signs (unexpected pop-ups, redirects, ransom notes, disabled security tools) mean you stop and escalate to the SOC.' },
-          { p: 'Unwanted app or malware? Defender labels toolbars, search add-ons and bundled “helper” apps as potentially unwanted apps (PUA). They slow a PC and change the browser, but they aren’t an attack, so Tier 1 handles them: remove the extension from the browser’s Extensions page, undo any “Allowed” choice in Windows Security so Defender removes the app, run a quick scan, and tell the user how it got there (KB-0080). If Defender names malware instead, stop and escalate.' },
+          { p: 'Endpoint hygiene is part of Tier 1. Check these:' },
+          { ul: [
+            'Microsoft Defender is on and current.',
+            'Machines that have fallen behind on updates (flag them).',
+            'Unwanted browser extensions or toolbars (a common cause of “my browser is slow and full of ads”).',
+          ] },
+          { p: 'Never turn security tools off to “fix” an app. Malware signs (unexpected pop-ups, redirects, ransom notes, disabled security tools) mean you stop and escalate to the SOC.' },
+          { p: 'Unwanted app or malware? Defender labels toolbars, search add-ons and bundled “helper” apps as potentially unwanted apps (PUA). They slow a PC and change the browser, but they aren’t an attack, so Tier 1 handles them:' },
+          { ul: [
+            'Remove the extension from the browser’s Extensions page.',
+            'Undo any “Allowed” choice in Windows Security so Defender removes the app.',
+            'Run a quick scan.',
+            'Tell the user how it got there (KB-0080).',
+          ] },
+          { p: 'If Defender names malware instead, stop and escalate.' },
           { table: {
             caption: 'Unwanted app or malware?',
             head: ['', 'Potentially unwanted app (PUA)', 'Malware'],
@@ -131,7 +152,12 @@ const ITS07_LESSONS = [
               ['Red X', 'A file can’t sync', 'Click the OneDrive icon › View sync problems, and fix the cause it names'],
             ],
           } },
-          { p: 'OneDrive won’t sync a file whose name contains any of `" * : < > ? / \\ |`, or whose full path is longer than 400 characters. It also stops when the storage quota is reached or the user is signed out. A name with a character it doesn’t allow: rename the file. A path that is too long: shorten a folder name or move the file up a level. Fix the cause; don’t unlink or reset OneDrive first, which can create duplicate files.' },
+          { p: 'OneDrive won’t sync a file whose name contains any of `" * : < > ? / \\ |`, or whose full path is longer than 400 characters. It also stops when the storage quota is reached or the user is signed out.' },
+          { ul: [
+            'A name with a character it doesn’t allow: rename the file.',
+            'A path that is too long: shorten a folder name or move the file up a level.',
+          ] },
+          { p: 'Fix the cause; don’t unlink or reset OneDrive first, which can create duplicate files.' },
         ],
         comingUp: 'Check protection, remove an extension that isn’t approved and fix a red X in the guided lab (Lab 6.1), then work the three practice tickets (Lab 6.2).',
       },
@@ -828,7 +854,7 @@ function viewItsModuleSixPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its07Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its07-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its07-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS07_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${its07Cards().length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its07-status">${itsLabCounterText(user, ITS07_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its07-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its07-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS07_OBJECTIVE)}</p><p class="its07-hero-status" id="its07-status">Your progress: ${itsLabCounterText(user, ITS07_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its07Cards().length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its07Learn()}
       ${its07Checks()}

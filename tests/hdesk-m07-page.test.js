@@ -144,6 +144,13 @@ function testPageContent() {
   assert.match(html, /class="its05-shell"/);
   assert.match(html, /Module 07 · 12 Hours · Week 4/, 'the hero shows Module 07, 720 minutes, week 4');
   assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd>/, 'the hero counts the four filed lessons');
+  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.doesNotMatch(html, /Guided labs/);
+  // A diagram's caption shows once: in its figcaption, not again in the screen-reader text.
+  const OU_CAPTION = 'An OU is where policy is linked. A security group is what grants access. They are not the same thing.';
+  assert.equal(html.split(esc(OU_CAPTION)).length - 1, 1, 'the tree diagram caption shows once');
+  const PERMISSIONS_CAPTION = 'The user gets the more restrictive of the two. Permissions are given to groups, never to one person.';
+  assert.equal(html.split(esc(PERMISSIONS_CAPTION)).length - 1, 1, 'the permissions diagram caption shows once');
   const shown = words(html);
   // Nothing a student sees names the old number, a VM, building or CompTIA.
   const banned = /.{0,60}(Module 0?5\b|server VM|build a domain|CompTIA|220-1201|HD-2108|HD-2117).{0,60}/i.exec(shown);
