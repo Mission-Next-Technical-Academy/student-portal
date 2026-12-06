@@ -87,6 +87,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
     view: (route) => run(`VIEWS[${JSON.stringify(route)}]()`),
     user: (id) => run(`hdUserById(${JSON.stringify(id)})`),
     note: (id, text) => { input('hd-note-input', text); return run(`hdAddNote(${JSON.stringify(id)})`); },
+    post: (id, text) => { input('hd-note-input', text); return run(`hdPostNote(${JSON.stringify(id)})`); },
     comment: (id, text) => { input('hd-comment-input', text); return run(`hdAddComment(${JSON.stringify(id)})`); },
     saved: () => local.getItem('defender-lab.helpdesk.state.v1') || '',
   };
@@ -247,7 +248,8 @@ function testVerificationGatesUnlock() {
   // A critical choice: recorded and flagged.
   tab.run("hdVerify('HD-9150', 'name')");
   html = tab.open();
-  assert.match(html, /callout bad" role="alert">A name and department are not verification\./);
+  assert.match(html, /callout bad" role="alert">Not safe: A name and department are not verification\./);
+  assert.match(html, /hd-option-wrong[^>]*>[^<]*<\/button><div class="callout bad"/, 'the feedback sits directly under the chosen option');
   tab.run("hdVerify('HD-9150', 'number')");
   assert.match(tab.open(), /callout warn" role="status">Not enough/);
   tab.run("hdConsoleUnlock('HD-9150')");
@@ -370,7 +372,9 @@ function testNoteChecking() {
   assert.equal(tab.lastToast(), 'Note added: Reported, Checked, Done and Result are all there.');
   tab.run("hdTicketById('HD-9150').status = 'Escalated'");
   assert.match(tab.open(), /Result: …&#10;Next action: …"/);
-  tab.note('HD-9150', note);
+  tab.post('HD-9150', note);
+  assert.equal(tab.run('hdNotePrompt.missing.join(",")'), 'Next action', 'it asks before posting a note with a part missing');
+  tab.run("hdAddNote('HD-9150')");
   assert.equal(tab.lastToast(), 'Note added. A complete note for this ticket has 5 parts: Reported, Checked, Done, Result and Next action. Still missing: Next action.');
   assert.deepEqual([...tab.run("hdConsoleProgress('HD-9150').noteMissing")], ['Next action']);
 }

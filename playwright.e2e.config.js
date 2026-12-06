@@ -10,17 +10,17 @@ const { STAGING_URL } = require('./tests/e2e/helpers/staging');
 // and each module unlocks only after the one before it is approved.
 // Each module's spec is tests/e2e/hdesk/mNN-<anything>.spec.js and runs its steps in order
 // (test.describe.configure({ mode: 'serial' })). If a project fails, every later one is skipped.
-// Each module runs alone (changed 2026-12-02):
-//   --project=hdesk-m01       reset, then Module 1.
-//   --project=hdesk-mNN       reset, then the admin marks Modules 1 to NN-1 complete through the
-//                             admin_set_module_override() RPC (hdesk-unlock-mNN), then Module NN only.
-//   --project=hdesk-chain-mNN the full chain: reset, then every real journey 1 to NN in order.
-//                             This is the final check; it takes as long as the journeys do.
-// Each module's spec is tests/e2e/hdesk/mNN-<anything>.spec.js and runs its steps in order
-// (test.describe.configure({ mode: 'serial' })). If a project fails, the ones after it are skipped.
+// Help Desk project entry points (updated 2026-12-06):
+//   hdesk-m01                         reset, then Module 1.
+//   hdesk-m02 through hdesk-m04       reset, then admin overrides for the earlier modules, then the target.
+//   hdesk-m05 through hdesk-m12       reset, then real approvals for the earlier modules, then the target.
+//   hdesk-chain-mNN                   reset, then every real journey 1 to NN in order.
+// From Module 5 onward the completion integrity guard can reject approval after an override-only
+// setup: the overrides add completed modules without adding passing lab attempts.
 // No retries here: a retry would resubmit work and break the journey's expected state.
 // Run one project at a time: they share one test student, so two at once would collide.
 const HDESK_MODULES = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+const OVERRIDE_SETUP_MODULES = ['02', '03', '04'];
 const specFor = (nn) => new RegExp(`hdesk[\\\\/]m${nn}-[^\\\\/]*\\.spec\\.js$`);
 const hdeskProjects = [
   {
@@ -28,8 +28,7 @@ const hdeskProjects = [
     testMatch: /hdesk[\\/]reset\.setup\.js$/,
     retries: 0
   },
-  // Admin override of the modules before NN (module 1 needs none).
-  ...HDESK_MODULES.slice(1).map((nn) => ({
+  ...OVERRIDE_SETUP_MODULES.map((nn) => ({
     name: `hdesk-unlock-m${nn}`,
     testMatch: /hdesk[\\/]unlock\.setup\.js$/,
     metadata: { unlockBefore: Number(nn) },
@@ -39,7 +38,9 @@ const hdeskProjects = [
   ...HDESK_MODULES.map((nn, i) => ({
     name: `hdesk-m${nn}`,
     testMatch: specFor(nn),
-    dependencies: [i === 0 ? 'hdesk-reset' : `hdesk-unlock-m${nn}`],
+    dependencies: [i === 0 ? 'hdesk-reset'
+      : OVERRIDE_SETUP_MODULES.includes(nn) ? `hdesk-unlock-m${nn}`
+      : `hdesk-chain-m${HDESK_MODULES[i - 1]}`],
     retries: 0
   })),
   ...HDESK_MODULES.map((nn, i) => ({

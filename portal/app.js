@@ -599,6 +599,11 @@ function recordLoginGeo(loginEventId) {
 }
 
 async function signOut(reason = 'user_signed_out') {
+  // A tour card left open would keep #app inert (and Tab trapped) on the login page.
+  if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+  // The same for the admin dialogs: a diploma preview or reset modal would keep the login page inert.
+  closeDiplomaCertificate();
+  document.getElementById('test-reset-modal')?.remove();
   // Close this JWT session's open site_sessions row before sign-out invalidates
   // the identity the database policy uses. Best-effort,
   // non-blocking: wrapped so a failed/erroring close can never stop the real
@@ -1298,8 +1303,8 @@ function adminAttemptReviewCard(item, olderAttempt) {
     </details>
     <div data-feedback-items class="space-y-2 mb-2">
       <div class="feedback-item grid sm:grid-cols-2 gap-2">
-        <input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
+        <input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
       </div>
     </div>
     <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[#1e3a5f] hover:underline mb-3">+ Add another item</button>
@@ -1617,7 +1622,7 @@ function adminMessageInboxPanel(messageRows) {
   return `<div class="mb-6"><h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div><p class="text-gray-500 text-sm">Messages stay inside the portal. Replying also clears the student's unread message cue for this conversation.</p></div><div class="space-y-4">${list.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-faculty-message-thread="${esc(threadId)}">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(thread.studentId)}${accountNameHtml({ student_id: thread.studentId, user_id: thread.userId })}</p><h3 class="text-sm text-gray-700 mt-1">${esc(thread.subject)}</h3></div></div>
     <div class="space-y-2 mb-4">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'student' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}"><div class="flex justify-between gap-3 text-xs mb-1"><strong class="text-[#1e3a5f]">${esc(messageSenderLabel(message, thread.studentId))}${message.sender_role === 'student' ? accountNameHtml({ student_id: thread.studentId, user_id: thread.userId }, true) : ''}</strong><span class="text-gray-500">${esc(message.created_at ? new Date(message.created_at).toLocaleString() : '—')}</span></div><p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p></div>`).join('')}</div>
-    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-500" aria-live="polite"></span></div></form>
+    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-600" role="status"></span><span data-faculty-message-error class="text-xs text-[#b91c1c]" role="alert"></span></div></form>
   </article>`).join('')}</div>`;
 }
 
@@ -4434,8 +4439,10 @@ async function openTestResetModal(row, trigger, onDone) {
   const modulesBox = pane.querySelector('[data-test-reset-modules]');
   const submit = form.querySelector('button[type="submit"]');
   let busy = false;
+  let layer = null;
   const close = () => {
     if (busy) return;
+    if (layer) layer.close(false);
     pane.remove();
     trigger?.focus();
   };
@@ -4459,7 +4466,6 @@ async function openTestResetModal(row, trigger, onDone) {
 
   pane.querySelector('[data-test-reset-close]').addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   form.addEventListener('input', refresh);
   form.addEventListener('change', refresh);
   pane.querySelector('[data-test-reset-select-started]').addEventListener('click', () => {
@@ -4486,6 +4492,7 @@ async function openTestResetModal(row, trigger, onDone) {
       }
       if (evidence.error) console.error('test reset: evidence file removal failed', evidence.error);
       busy = false;
+      if (layer) layer.close(false);
       pane.remove();
       if (typeof onDone === 'function') await onDone(`${label}: ${testResetSummaryText({ ...(data || {}), evidence })}`);
     } catch (err) {
@@ -4498,7 +4505,13 @@ async function openTestResetModal(row, trigger, onDone) {
 
   document.body.appendChild(pane);
   refresh();
-  requestAnimationFrame(() => form.querySelector('input[name="scope"]').focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  const firstField = form.querySelector('input[name="scope"]');
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: firstField, restoreFocus: null });
+  else {
+    pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    requestAnimationFrame(() => firstField.focus());
+  }
 }
 
 /* Student side: Module 1 and several labs keep progress in the student's own
@@ -5457,11 +5470,59 @@ function curriculumItemRow(item) {
   </div>`;
 }
 
+/* Phone menu (below 1,024 px; below 1,280 px on the program page, where the wide row also holds
+ * Downloads and the Your Progress widget). The header and the module top bar show the
+ * logo (or Back) plus one Menu button; the controls that already exist in the
+ * wide row move into the panel and nothing new is added. The wide row and the
+ * panel are two copies of the same controls, so wireCommon() wires every
+ * Sign Out and Message Instructor button, not only the first. */
+const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1e3a5f]/8 text-left cursor-pointer';
+const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
+
+function headerMenuToggleHtml(panelId, bp = 'lg') {
+  return `<button type="button" data-menu-toggle aria-controls="${panelId}" aria-expanded="false" class="inline-flex ${bp}:hidden items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 cursor-pointer">
+      <i class="ri-menu-line text-lg" aria-hidden="true"></i> Menu
+    </button>`;
+}
+
+function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
+  return `<div id="${panelId}" data-menu-panel data-menu-min="${bp === 'xl' ? 1280 : 1024}" role="region" aria-label="${label}" class="hidden ${bp}:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">${innerHtml}</div>
+    </div>`;
+}
+
+function headerMenuUserHtml(user, label) {
+  return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-500">
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1e3a5f]/8 text-[#1e3a5f] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
+        ${accountChipHtml(label, user)}
+      </div>`;
+}
+
+function headerMenuItemsHtml(user, program) {
+  const mi = HEADER_MENU_ITEM;
+  const studentLinks = (user.isAdmin || user.isInstructor) ? '' : `
+      <a href="#/portal" class="${mi}">My Programs</a>
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>`;
+  const adminLink = user.isAdmin ? `<a href="#/admin" class="${mi}">Admin</a>` : '';
+  const courseLink = (user.isInstructor && !user.isAdmin)
+    ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="${mi}">Course Dashboard</a>` : '';
+  const downloads = program ? `
+      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Downloads</p>
+      <button type="button" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)</button>
+      <button type="button" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)</button>
+      <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)</button>` : '';
+  return `${studentLinks}${adminLink}${courseLink}${downloads}
+      ${headerMenuUserHtml(user, user.name)}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
+}
+
 function header(user, options = {}) {
   const program = options.program;
+  // The program page's wide row also carries Downloads, so it needs 1,280 px; every other page 1,024 px.
+  const wide = program ? 'xl' : 'lg';
   const progress = program ? programProgress(user, program) : null;
   const programTools = program && progress ? `
-    <div class="hidden lg:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
+    <div class="hidden xl:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
       <div class="min-w-[9.5rem]">
         <div class="flex items-baseline justify-between gap-3 mb-1">
           <span class="text-[10px] font-semibold uppercase tracking-widest text-[#f97316]">Your Progress</span>
@@ -5499,11 +5560,12 @@ function header(user, options = {}) {
           <a href="#/portal" class="flex items-center cursor-pointer shrink-0">
             <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-9 sm:h-11 w-auto" />
           </a>
-          ${programTools}
+          ${programTools ? `<div class="hidden ${wide}:flex items-center">${programTools}</div>` : ''}
         </div>
         ${
           user
             ? `<div class="flex items-center gap-2">
+                 <div class="hidden ${wide}:flex items-center gap-2">
                  ${
                    (user.isAdmin || user.isInstructor)
                      ? ''
@@ -5541,10 +5603,13 @@ function header(user, options = {}) {
                  <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
                    Sign Out
                  </button>
+                 </div>
+                 ${headerMenuToggleHtml('mnt-header-menu', wide)}
                </div>`
             : ''
         }
       </div>
+      ${user ? headerMenuPanelHtml('mnt-header-menu', 'Account menu', headerMenuItemsHtml(user, programTools ? program : null), wide) : ''}
     </nav>
   </header>`;
 }
@@ -5805,38 +5870,47 @@ function moduleTopbar(user, program, options = {}) {
   const backHref = options.backHref || `#/program/${program.slug}`;
   const backLabel = options.backLabel || 'Back to Modules';
   const contextTitle = moduleTopbarTitle(program, options);
+  const who = user.username || user.name || 'student';
+  const mi = HEADER_MENU_ITEM;
+  // The bar's label reads the same done / total and percent the program page shows.
+  const progressHtml = `<div class="flex flex-col gap-1 w-40 shrink-0" role="group" aria-label="Program progress: ${progress.done} of ${progress.total} modules, ${progress.percent}% complete">
+          <div class="flex items-baseline justify-between gap-2 text-xs font-semibold text-gray-600 whitespace-nowrap"><span>Program ${progress.done} / ${progress.total}</span><span>${progress.percent}%</span></div>
+          <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div></div>
+        </div>`;
+  const menuInner = `
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
+      <div class="px-4 py-2">${progressHtml}</div>
+      ${headerMenuUserHtml(user, user.username || user.name || 'Student')}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
   return `
   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 lg:py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
         <a href="${esc(backHref)}" class="flex items-center gap-1.5 text-gray-600 hover:text-[#1e3a5f] text-sm font-semibold transition-colors cursor-pointer shrink-0">
           <i class="ri-arrow-left-line" aria-hidden="true"></i> ${esc(backLabel)}
         </a>
-        <span class="hidden sm:block w-px h-5 bg-gray-200"></span>
+        <span class="hidden sm:block w-px h-5 bg-gray-200 shrink-0"></span>
         <div class="hidden sm:flex items-center gap-2 min-w-0">
           <img src="assets/logo.png" alt="" class="h-6 w-auto shrink-0" />
           <span class="text-sm text-gray-500 truncate" aria-label="Current module: ${esc(contextTitle)}" title="${esc(contextTitle)}">${esc(contextTitle)}</span>
         </div>
       </div>
-      <div class="flex items-center gap-4 shrink-0">
-        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+      <div class="hidden lg:flex items-center gap-4 shrink-0">
+        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
           <i class="ri-message-3-line text-sm" aria-hidden="true"></i> Message Instructor
         </button>
-        <div class="hidden md:flex items-center gap-2 w-36" aria-label="Program progress: ${progress.percent}% complete">
-          <div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
-            <div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div>
-          </div>
-          <span class="text-xs font-semibold text-gray-500 whitespace-nowrap">${progress.percent}%</span>
-        </div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(user.username || user.name || 'student')}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
+        ${progressHtml}
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(who)}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
           <i class="ri-user-line text-sm" aria-hidden="true"></i>
           ${accountChipHtml(user.username || user.name || 'Student', user)}
         </span>
-        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
           Sign Out
         </button>
       </div>
+      ${headerMenuToggleHtml('mnt-topbar-menu')}
     </div>
+    ${headerMenuPanelHtml('mnt-topbar-menu', 'Account menu', menuInner)}
   </header>`;
 }
 
@@ -6550,29 +6624,31 @@ function viewLogin() {
       <div class="w-full max-w-md">
         <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-12 w-auto mb-10 lg:hidden" />
 
-        <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
+        <p class="hidden lg:block text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
         <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Sign in</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-8"></div>
 
+        <style>#login-error-text:not(:empty) { margin-top: 0.5rem; }</style>
         <form id="login-form" class="flex flex-col gap-5" novalidate>
           <div>
             <label for="email" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Username</label>
             <input id="email" name="email" type="text" autocomplete="username" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="Enter your username" />
+                   placeholder="Enter your username" aria-describedby="login-error" />
           </div>
           <div>
             <label for="password" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Password</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="••••••••" />
+                   placeholder="Enter your password" aria-describedby="login-error" />
+            <!-- Always in the page and empty until a sign-in fails, so a screen reader is already
+                 watching it when the text arrives. It has no height while empty. setFormMessage()
+                 fills only #login-error-text. -->
+            <p id="login-error" role="alert" class="text-sm text-[#dc2626]"><span id="login-error-text" class="block"></span></p>
           </div>
 
-          <p id="login-error" class="hidden text-sm text-[#dc2626]">
-            <i class="ri-error-warning-line"></i> <span id="login-error-text">That username and password combination was not recognized.</span>
-          </p>
 
           <button type="submit"
                   class="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5 rounded-xl
@@ -6580,6 +6656,12 @@ function viewLogin() {
             Sign In
           </button>
         </form>
+
+        <!-- Plain help text: not part of the error box, never announced. -->
+        <p class="mt-5 text-sm text-gray-600 text-center">Need Help Signing In?
+          <a href="mailto:techsupport@mntacademy.com?subject=Help%20signing%20in"
+             class="inline-block py-3 -my-3 font-medium text-[#1e3a5f] underline rounded
+                    focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40">techsupport@mntacademy.com</a></p>
 
       </div>
     </div>
@@ -6688,7 +6770,8 @@ function studentMessagesPanel(messages = []) {
           <label class="block text-sm font-semibold text-[#1e3a5f]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
           <label class="block text-sm font-semibold text-[#1e3a5f]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
           <button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
-          <p data-student-message-status class="text-sm" aria-live="polite"></p>
+          <p data-student-message-status class="text-sm" role="status"></p>
+          <p data-student-message-error class="text-sm text-[#b91c1c]" role="alert"></p>
         </form>
       </div>
       <div class="lg:col-span-3">
@@ -7205,7 +7288,7 @@ function viewProgram(user, slug) {
         ${program.weekGroups.map((w) => `
           <div class="mb-12">
             <div class="flex items-center gap-4 mb-6">
-              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest whitespace-nowrap">${esc(w.label)}</p>
+              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest min-w-0">${esc(w.label)}</p>
               <div class="h-px bg-gray-100 flex-1"></div>
             </div>
             <div class="flex flex-col gap-4">
@@ -8164,7 +8247,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
           <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label class="relative block w-full sm:max-w-md">
               <span class="sr-only">Search activity logs</span>
-              <input id="admin-activity-search" type="search" autocomplete="off" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
+              <input id="admin-activity-search" type="search" autocomplete="off" aria-label="Search activity logs" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
             </label>
             <div class="flex items-center gap-3">
               <label class="text-xs font-semibold text-gray-600 whitespace-nowrap">Rows per page
@@ -8299,7 +8382,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
               ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No archived students yet.</p></div>`
               : `<div>
                    <label for="archived-student-search" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Search archived records</label>
-                   <input id="archived-student-search" type="search" autocomplete="off" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
+                   <input id="archived-student-search" type="search" autocomplete="off" aria-label="Search archived students" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
                    <p id="archived-student-search-status" class="text-xs text-gray-500 mb-3">${archivedStudents.length} archived record${archivedStudents.length === 1 ? '' : 's'}</p>
                    <div class="overflow-x-auto">
                    <table class="w-full border-collapse">
@@ -8486,6 +8569,8 @@ async function probeFacultyLiveState(user, trackCode) {
 function portalLiveBusy() {
   const busy = LiveRefresh.busyState(document);
   if (busy) return busy;
+  // The orientation tour is open: never redraw the page under it, on any step (click steps are not modal).
+  if (typeof AcademyOrientation !== 'undefined' && AcademyOrientation.isOpen()) return 'viewing';
   return document.querySelector('#app [aria-expanded="true"]') ? 'viewing' : null;
 }
 
@@ -8684,6 +8769,12 @@ async function render(options = {}) {
   }
 
   if (!user) {
+    // The session ended (expiry, another tab). A tour card or pop-up left open would keep #app inert over the login form.
+    if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+    document.getElementById('instructor-message-pane')?.remove();
+    document.getElementById('marked-lab-dialog')?.remove();
+    closeDiplomaCertificate();
+    document.getElementById('test-reset-modal')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen
     // alone left a protected route (for example #/admin) in the URL, which
     // made reloads and copied links misleading.
@@ -8999,8 +9090,36 @@ async function render(options = {}) {
   if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.onRouteRendered(user, hash);
 }
 
+// Puts a message into an error or status box that is already in the page with its role set
+// (role="alert" or role="status"). An empty text clears the box. After a full re-render the box
+// is brand new, so pass { defer: true }: the text goes in a moment later, which lets
+// Safari with VoiceOver register the live region first and then announce the text.
+function setFormMessage(el, text, opts) {
+  if (!el) return;
+  const value = text || '';
+  clearTimeout(el._formMessageTimer);
+  if (opts && opts.defer && value) el._formMessageTimer = setTimeout(() => { el.textContent = value; }, 120);
+  else el.textContent = value;
+}
+
+function setLoginFieldsInvalid(form, invalid) {
+  for (const field of [form.email, form.password]) {
+    if (!field) continue;
+    if (invalid) field.setAttribute('aria-invalid', 'true');
+    else field.removeAttribute('aria-invalid');
+  }
+}
+
 function wireLogin() {
   const form = document.getElementById('login-form');
+  // Typing in either field means the student is fixing it: drop the error and the invalid mark.
+  // (An input event while the error text is still on its way, such as autofill, is ignored.)
+  form.addEventListener('input', () => {
+    const errorText = document.getElementById('login-error-text');
+    if (!errorText || !errorText.textContent) return;
+    setLoginFieldsInvalid(form, false);
+    setFormMessage(errorText, '');
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.email.value;
@@ -9068,9 +9187,10 @@ function wireLogin() {
       restoredForm.email.value = email;
       restoredForm.password.value = password;
       wireLogin();
-      document.getElementById('login-error-text').textContent =
-        messages[result] || 'That username and password combination was not recognized.';
-      document.getElementById('login-error').classList.remove('hidden');
+      setLoginFieldsInvalid(restoredForm, true);
+      setFormMessage(document.getElementById('login-error-text'),
+        messages[result] || 'That username and password combination was not recognized.', { defer: true });
+      restoredForm.email.focus();
     }
   });
 
@@ -9151,6 +9271,96 @@ function revealCourseCardTarget(target) {
   if (target.tagName === 'DETAILS') target.open = true;
 }
 
+let headerMenuDocumentWired = false;
+let headerMenuFocusPanelId = null; // id of the Menu panel that last held focus
+// Closes every open header menu. Returns focus to the Menu button when asked.
+function closeHeaderMenus(returnFocus) {
+  document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+    const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+    panel.classList.add('hidden');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (returnFocus) toggle.focus();
+  });
+}
+
+function wireHeaderMenus() {
+  document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!panel) return;
+    toggle.addEventListener('click', () => {
+      const open = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Choosing a control closes the menu. A link leaves the page; a button
+    // (Downloads, Sign Out) hands focus back to the Menu button so a keyboard
+    // user keeps their place. Message Instructor passes its own trigger.
+    panel.addEventListener('click', (event) => {
+      const item = event.target.closest('a, button');
+      if (!item) return;
+      // A link to the page you are already on changes no hash, so nothing re-renders and the
+      // focused link would vanish: hand focus back to the Menu button for that case too.
+      const sameRoute = item.tagName === 'A' && item.getAttribute('href') === location.hash;
+      // Message Instructor opens its own pane and passes the Menu button as its trigger.
+      closeHeaderMenus(sameRoute || (item.tagName === 'BUTTON' && !item.hasAttribute('data-message-instructor')));
+    });
+  });
+  // One document listener for the whole page life. A click outside closes an
+  // open menu. Escape closes it even when focus is not inside it (Safari and
+  // Firefox on Mac do not focus a button when it is clicked).
+  if (headerMenuDocumentWired) return;
+  headerMenuDocumentWired = true;
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+      const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+      if (panel.contains(event.target) || (toggle && toggle.contains(event.target))) return;
+      closeHeaderMenus(false);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    // Mark the key as handled when a Menu was open, so the tour or a pop-up does not also act on it.
+    if (document.querySelector('[data-menu-panel]:not(.hidden)')) event.preventDefault();
+    closeHeaderMenus(true);
+  });
+  // Crossing a menu breakpoint hides that menu's panel with CSS but would leave aria-expanded="true",
+  // and portalLiveBusy() reads that as "the learner is viewing something" and holds back automatic
+  // updates. Each panel carries its own breakpoint (data-menu-min: 1,280 px on the program page, 1,024 px
+  // on the other headers and the module top bar), so only the menu whose line was crossed closes.
+  // If focus was inside it, focus moves to a visible header control instead of being lost.
+  document.addEventListener('focusin', (event) => {
+    const panel = event.target.closest && event.target.closest('[data-menu-panel]');
+    headerMenuFocusPanelId = panel ? panel.id : null;
+  });
+  if (typeof window.matchMedia === 'function') {
+    [1024, 1280].forEach((min) => {
+      window.matchMedia(`(min-width: ${min}px)`).addEventListener('change', () => {
+        const wasInside = new Set();
+        document.querySelectorAll(`[data-menu-panel][data-menu-min="${min}"]:not(.hidden)`).forEach((panel) => {
+          // Track focus ourselves: the panel may already be hidden when this runs.
+          if (headerMenuFocusPanelId === panel.id) wasInside.add(panel);
+          const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+          panel.classList.add('hidden');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasInside.size) return;
+        // The wide row appears with the same change; wait one frame for it to lay out.
+        requestAnimationFrame(() => {
+          wasInside.forEach((panel) => {
+            const stillLost = !document.activeElement || document.activeElement === document.body || panel.contains(document.activeElement);
+            if (!stillLost) return;
+            const next = Array.from(document.querySelectorAll('header a[href="#/portal"], [data-action="signout"]'))
+              .find((el) => !panel.contains(el) && el.offsetParent !== null);
+            if (next) next.focus();
+            headerMenuFocusPanelId = null;
+          });
+        });
+      });
+    });
+  }
+}
+
 function wireCommon() {
   collapseCourseCardsByDefault();
   wireLessonCardAccordion();
@@ -9160,14 +9370,21 @@ function wireCommon() {
   // DB then rejects the site_sessions close (ended_reason check constraint
   // wants one of a fixed set of strings), leaving the old row open to trip
   // the next sign-in's concurrency cap.
-  const signout = document.querySelector('[data-action="signout"]');
-  if (signout) signout.addEventListener('click', () => signOut());
+  // The wide row and the phone menu each have a Sign Out button; wire both.
+  document.querySelectorAll('[data-action="signout"]').forEach((signout) => {
+    signout.addEventListener('click', () => signOut());
+  });
+  wireHeaderMenus();
 
   // Keep students in their current lesson: messaging is a focused compose
   // action, not a navigation action back to the program dashboard.
   document.querySelectorAll('[data-message-instructor]').forEach((messageInstructor) => {
     messageInstructor.addEventListener('click', () => {
-      openInstructorMessagePane(messageInstructor);
+      // Opened from the phone menu, focus returns to the Menu button on close
+      // (the menu's own button is hidden again by then).
+      const panel = messageInstructor.closest('[data-menu-panel]');
+      const menuToggle = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : null;
+      openInstructorMessagePane(menuToggle || messageInstructor);
     });
   });
 
@@ -9204,6 +9421,9 @@ function wireCommon() {
       if (chip.getAttribute('aria-disabled') === 'true') { showModuleNavLock(chip); return; }
       const target = document.getElementById(chip.dataset.mnavChipScroll);
       revealCourseCardTarget(target);
+      markModuleNavCurrent(chip, true);
+      // Close the phone drawer after a row tap, as the section links do.
+      if (document.getElementById('mquick-nav-drawer') && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
       target?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -9357,18 +9577,19 @@ async function openMarkedLab(labKey, trigger) {
       <button type="button" class="mnt-marked-lab-close" data-close-marked-lab>Close</button>
       <div data-marked-lab-body><p class="mnt-marked-lab-status">Loading your marked lab…</p></div>
     </div>`;
+  let layer = null;
   const close = () => {
     backdrop.remove();
-    document.removeEventListener('keydown', onKey);
+    if (layer) layer.close(false);
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   };
-  const onKey = (event) => { if (event.key === 'Escape') close(); };
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop || event.target.closest('[data-close-marked-lab]')) close();
   });
-  document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
-  backdrop.querySelector('[data-close-marked-lab]').focus();
+  // MntModal: Escape goes to the top layer only (so it never also reaches an open tour), Tab stays inside.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-close-marked-lab]'), restoreFocus: null });
+  else backdrop.querySelector('[data-close-marked-lab]').focus();
   const body = backdrop.querySelector('[data-marked-lab-body]');
   const fail = (message) => { body.innerHTML = `<p class="mnt-marked-lab-status">${esc(message)}</p>`; };
   try {
@@ -9423,6 +9644,7 @@ function openInstructorMessagePane(trigger) {
   const pane = document.createElement('div');
   pane.id = 'instructor-message-pane';
   pane.className = 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/50';
+  pane.style.zIndex = '2100'; // above the orientation tour (2000-2002), which can be open on a click step
   pane.innerHTML = `
     <section role="dialog" aria-modal="true" aria-labelledby="instructor-message-pane-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
@@ -9438,22 +9660,25 @@ function openInstructorMessagePane(trigger) {
         </label>
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Do not post personally identifiable information(PII) into these input fields for reasons of security, and privacy. Doing so would be a violation of Academy Policy.</p>
         <div class="flex items-center justify-between gap-3">
-          <p data-instructor-message-pane-status class="text-sm" aria-live="polite"></p>
+          <p data-instructor-message-pane-status class="text-sm" role="status"></p>
+          <p data-instructor-message-pane-error class="text-sm text-[#b91c1c]" role="alert"></p>
           <button type="submit" class="shrink-0 bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
         </div>
       </form>
     </section>`;
 
+  let layer = null;
   const close = () => {
     pane.remove();
+    if (layer) layer.close(false);
     trigger?.focus();
   };
   const form = pane.querySelector('[data-instructor-message-pane-form]');
   const statusEl = pane.querySelector('[data-instructor-message-pane-status]');
+  const errorEl = pane.querySelector('[data-instructor-message-pane-error]');
   const closeButton = pane.querySelector('[data-close-instructor-message]');
   closeButton.addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -9462,7 +9687,8 @@ function openInstructorMessagePane(trigger) {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9481,18 +9707,22 @@ function openInstructorMessagePane(trigger) {
       close();
     } catch (err) {
       submit.disabled = false;
-      statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 
   document.body.appendChild(pane);
-  requestAnimationFrame(() => form.elements.subject.focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: form.elements.subject, restoreFocus: null });
+  else form.elements.subject.focus();
 }
 
 function wireStudentMessages() {
   const form = document.querySelector('[data-student-message-form]');
   if (!form) return;
   const statusEl = form.querySelector('[data-student-message-status]');
+  const errorEl = form.querySelector('[data-student-message-error]');
 
   // Opening the inbox acknowledges faculty replies. This is intentionally the
   // only student-side update: message rows themselves remain immutable.
@@ -9515,7 +9745,8 @@ function wireStudentMessages() {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    if (statusEl) statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9529,13 +9760,14 @@ function wireStudentMessages() {
         context: { portal_route: 'portal' },
       });
       if (error) throw error;
-      if (statusEl) statusEl.textContent = 'Message sent. Refreshing your inbox…';
+      setFormMessage(statusEl, 'Message sent. Refreshing your inbox…');
       _cachedUser = null;
       _cachedUserPromise = null;
       await render();
     } catch (err) {
       submit.disabled = false;
-      if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 }
@@ -9573,24 +9805,97 @@ function showModuleNavLock(el) {
   }
 }
 
+// Opens or closes the phone drawer. The button's aria-expanded, the drawer's
+// hidden attribute and the detached Reference panel always change together.
+function setModuleNavDrawerOpen(open) {
+  const toggle = document.querySelector('[data-mquick-nav-toggle]');
+  if (toggle) toggle.setAttribute('aria-expanded', String(open));
+  const drawer = document.getElementById('mquick-nav-drawer');
+  if (drawer) drawer.hidden = !open;
+  // The Reference panel sits outside the drawer so it never borders the
+  // graded-phase menu, but on a phone it collapses with the same button.
+  const supplemental = document.getElementById('munified-supplemental-panel');
+  if (supplemental) supplemental.hidden = !open;
+}
+
+// The rail row for the section the student is reading carries
+// aria-current="true" (and the highlight in module-labs.css).
+let moduleNavClickUntil = 0;
+function markModuleNavCurrent(link, fromClick = false) {
+  const rail = link?.closest('[data-mquick-nav-rail]');
+  if (!rail) return;
+  // After a click the highlight stays on that row while the smooth scroll runs.
+  if (fromClick) moduleNavClickUntil = Date.now() + 900;
+  rail.querySelectorAll('[aria-current="true"]').forEach((row) => { if (row !== link) row.removeAttribute('aria-current'); });
+  link.setAttribute('aria-current', 'true');
+}
+
+let moduleNavScrollHandler = null;
+function wireModuleNavCurrentRow() {
+  if (moduleNavScrollHandler) window.removeEventListener('scroll', moduleNavScrollHandler);
+  moduleNavScrollHandler = null;
+  const rail = document.querySelector('[data-mquick-nav-rail]');
+  if (!rail) return;
+  const update = () => {
+    // The student left the module page: drop the listener with the rail.
+    if (!rail.isConnected) {
+      // Remove only this wiring's own handler; a newer render may have set another.
+      window.removeEventListener('scroll', ownHandler);
+      if (moduleNavScrollHandler === ownHandler) moduleNavScrollHandler = null;
+      return;
+    }
+    // A click just chose a row and the page is still scrolling to it.
+    if (Date.now() < moduleNavClickUntil) return;
+    // A section counts as reached once its top passes just below the sticky header.
+    // 160 is below the largest section scroll-margin (SOC uses 148), so a
+    // section the student just jumped to counts as reached on every program.
+    const line = 160;
+    let current = null;
+    rail.querySelectorAll('[data-mnav-chip-scroll], [data-mquick-nav-scroll]').forEach((link) => {
+      if (link.getAttribute('aria-disabled') === 'true') return;
+      const target = document.getElementById(link.dataset.mnavChipScroll || link.dataset.mquickNavScroll);
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      if (box.height > 0 && box.top <= line) current = link;
+    });
+    // At the very bottom the last sections can't reach the line: keep the row
+    // the student chose while its section is on screen.
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const chosen = rail.querySelector('[aria-current="true"]');
+    if (atBottom && chosen && chosen.getAttribute('aria-disabled') !== 'true') {
+      const chosenTarget = document.getElementById(chosen.dataset.mnavChipScroll || chosen.dataset.mquickNavScroll);
+      const chosenBox = chosenTarget?.getBoundingClientRect();
+      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0) return;
+    }
+    if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
+  };
+  let queued = false;
+  const ownHandler = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  };
+  moduleNavScrollHandler = ownHandler;
+  window.addEventListener('scroll', ownHandler, { passive: true });
+  update();
+}
+
 function wireModuleQuickNavRail() {
   wireModuleAccordionCards();
   // Toggle the drawer on mobile and handle lesson opening
   const railToggle = document.querySelector('[data-mquick-nav-toggle]');
   if (railToggle) {
     railToggle.addEventListener('click', () => {
-      const isExpanded = railToggle.getAttribute('aria-expanded') === 'true';
-      railToggle.setAttribute('aria-expanded', !isExpanded);
-      const drawer = document.getElementById('mquick-nav-drawer');
-      if (drawer) drawer.hidden = isExpanded;
-      // Detached "Reference" panel (Sources & Further Reading) sits outside
-      // the drawer so it never borders the graded-phase menu, but on mobile
-      // it must still collapse with the same toggle rather than floating
-      // permanently on screen.
-      const supplemental = document.getElementById('munified-supplemental-panel');
-      if (supplemental) supplemental.hidden = isExpanded;
+      setModuleNavDrawerOpen(railToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    // Escape closes an open drawer and returns focus to its button.
+    railToggle.closest('[data-mquick-nav-rail]')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || railToggle.getAttribute('aria-expanded') !== 'true') return;
+      setModuleNavDrawerOpen(false);
+      railToggle.focus();
     });
   }
+  wireModuleNavCurrentRow();
 
   // Handle lesson/lab opening on link click
   document.querySelectorAll('[data-mquick-nav-scroll]').forEach((link) => {
@@ -9606,10 +9911,8 @@ function wireModuleQuickNavRail() {
       // Close the drawer on mobile after clicking a link
       const drawer = document.getElementById('mquick-nav-drawer');
       const toggle = document.querySelector('[data-mquick-nav-toggle]');
-      if (drawer && toggle && window.innerWidth <= 920) {
-        drawer.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (drawer && toggle && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
+      markModuleNavCurrent(link, true);
       // Scroll to the element
       target?.scrollIntoView({ behavior: 'smooth' });
     });
@@ -9694,7 +9997,7 @@ function setModuleOneCardOpen(card, open) {
  * close, a refresh, or a storage inspection. */
 const DIPLOMA_TITLES_BY_TRACK = {
   SOCAN: 'Security Operation Center (SOC) Analyst',
-  HDESK: 'Professional Diploma in Help Desk & IT Support',
+  HDESK: 'Mission Next: IT Help Desk & Career Accelerator',
   AIENG: 'Professional Diploma in Artificial Intelligence & Machine Learning Engineering',
   ELECT: 'Professional Diploma in Electrical Engineering Technology',
 };
@@ -9751,8 +10054,11 @@ function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, stud
   </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div><div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
 }
 
+let diplomaLayer = null;
+
 function closeDiplomaCertificate() {
   const existing = document.getElementById('diploma-overlay');
+  if (diplomaLayer) { diplomaLayer.close(true); diplomaLayer = null; }
   if (existing) existing.remove();
   document.body.style.overflow = '';
   document.removeEventListener('keydown', diplomaEscHandler);
@@ -9767,6 +10073,9 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   const awardedLine = diplomaAwardedLine(new Date());
   const overlay = document.createElement('div');
   overlay.id = 'diploma-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Diploma preview');
   overlay.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(15,23,42,0.7);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:2rem 1rem;';
   overlay.innerHTML = `
     <div class="diploma-no-print w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -9792,7 +10101,17 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   overlay.querySelector('[data-action="diploma-close"]').addEventListener('click', closeDiplomaCertificate);
   overlay.querySelector('[data-action="diploma-print"]').addEventListener('click', () => window.print());
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDiplomaCertificate(); });
-  document.addEventListener('keydown', diplomaEscHandler);
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only,
+  // focus back on the Generate Diploma button when it closes.
+  if (typeof MntModal !== 'undefined') {
+    diplomaLayer = MntModal.open(overlay, {
+      onEscape: closeDiplomaCertificate,
+      initialFocus: overlay.querySelector('[data-action="diploma-close"]'),
+      restoreFocus: document.querySelector('[data-action="admin-generate-diploma-submit"]'),
+    });
+  } else {
+    document.addEventListener('keydown', diplomaEscHandler);
+  }
 }
 
 async function loadAdminLazyTab(tab, options = {}) {
@@ -9910,7 +10229,8 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       const body = form.elements.body.value.trim();
       if (!body) return;
       submit.disabled = true;
-      if (statusEl) statusEl.textContent = 'Sending…';
+      setFormMessage(form.querySelector('[data-faculty-message-error]'), '');
+      setFormMessage(statusEl, 'Sending…');
       try {
         const sender = await currentUser();
         const { error: replyError } = await mntSupabase.from('student_messages').insert({
@@ -9930,11 +10250,12 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
           const { error: readError } = await mntSupabase.from('student_messages').update({ read_at: new Date().toISOString() }).in('id', unreadStudentIds);
           if (readError) throw readError;
         }
-        if (statusEl) statusEl.textContent = 'Reply sent. Refreshing…';
+        setFormMessage(statusEl, 'Reply sent. Refreshing…');
         await render({ reuseAdminRoster: true });
       } catch (err) {
         submit.disabled = false;
-        if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+        setFormMessage(statusEl, '');
+        setFormMessage(form.querySelector('[data-faculty-message-error]'), `Could not send: ${err && err.message ? err.message : String(err)}`);
       }
     });
   });
@@ -10272,8 +10593,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const container = btn.closest('article').querySelector('[data-feedback-items]');
       const item = document.createElement('div');
       item.className = 'feedback-item grid sm:grid-cols-2 gap-2';
-      item.innerHTML = `<input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
+      item.innerHTML = `<input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
       container.appendChild(item);
     });
   });
@@ -11391,7 +11712,17 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   // reads complete everywhere — nav rail, module cards, sequential gating,
   // this roster — because student_verified_module_progress ORs it in ahead
   // of every other condition.
-  const moduleSection = moduleRows.length === 0
+  // List every module in the student's program, not only those with a
+  // module_progress row: a module the student has never opened (or cannot
+  // open yet, because the one before it is locked) has no row, and without a
+  // line here an admin could not override it. admin_set_module_override()
+  // upserts, so it creates the row. Placeholders read "Not Started".
+  const detailProgram = PROGRAMS.find((p) => p.slug === TRACK_CODE_TO_PROGRAM_SLUG[row.track_code]);
+  const recordedModuleKeys = new Set(moduleRows.map((m) => m.module_key));
+  const allModuleRows = moduleRows.concat(Object.keys((detailProgram && detailProgram.modules) || {})
+    .filter((key) => !recordedModuleKeys.has(key))
+    .map((key) => ({ module_key: key, state: 'not_started', percent: null, admin_override: false })));
+  const moduleSection = allModuleRows.length === 0
     ? `<p class="text-sm text-gray-400">No module progress recorded.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
@@ -11404,7 +11735,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              </tr>
            </thead>
            <tbody>
-             ${moduleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
+             ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
                  <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}</td>
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>

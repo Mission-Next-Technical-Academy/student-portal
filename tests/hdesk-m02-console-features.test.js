@@ -132,7 +132,7 @@ function testOldTicketsKeepTheOldClockAndStates() {
   const tab = sim();
   // The old SLA clock, value for value, including the fallback.
   const minutes = (priority) => tab.run(`hdSlaMinutes({ priority:${JSON.stringify(priority)} })`);
-  assert.deepEqual(['P1', 'P2', 'P3', 'P4', '', 'P5'].map(minutes), [15, 120, 480, 1440, 480, 480]);
+  assert.deepEqual(['P1', 'P2', 'P3', 'P4', '', 'P5'].map(minutes), [240, 480, 1080, 2700, 480, 480]);
   // The shared shift keeps HD_SHIFT_NOW and never gets a set's own tickets.
   assert.equal(tab.run('hdShiftNow() === HD_SHIFT_NOW'), true);
   const ids = tab.run('hdState.tickets.map((t) => t.id)');
@@ -154,9 +154,9 @@ function testOldTicketsKeepTheOldClockAndStates() {
   // HD-2104, which left the shared shift with Module 9: ownSet.)
   tab.run("hdTicketById('HD-2106').status = 'On Hold'; hdTransitionTicket('HD-2106', 'Resolved')");
   assert.match(tab.lastToast(), /not valid/);
-  // Old badges: an old P2 ticket still uses 120 minutes.
+  // Old badges: an old P2 ticket uses the Northstar 480 minutes.
   tab.run("Object.assign(hdTicketById('HD-2106'), { status:'New', priority:'P2', createdTimestamp:new Date(HD_SHIFT_NOW - 60 * 60000).toISOString() })");
-  assert.equal(tab.sla('HD-2106').label, '60m left');
+  assert.equal(tab.sla('HD-2106').label, '7h left');
   // The Enterprise Map shows the Module 2 table (P1 to P5).
   const map = tab.view('helpdesk/environment');
   assert.match(map, /<th>Respond within<\/th><th>Resolve within<\/th><th>Who must be told<\/th>/);
@@ -651,7 +651,7 @@ function testNotesUseTheShiftClock() {
   // The shared shift and a Module 1 ticket: the computer's time, as before.
   const shared = sim();
   for (const id of ['HD-2150', 'HD-2101']) {
-    shared.note(id, 'Reported: a. Tried: b. Result: c.');
+    shared.note(id, 'Reported: user report. Tried: checked things. Result: all fine now.');
     assert.doesNotMatch(lastNote(shared, id).time, DAY_STAMP);
     assert.match(lastNote(shared, id).time, /\d{1,2}:\d{2}/);
   }

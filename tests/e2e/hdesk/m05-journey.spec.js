@@ -1,6 +1,6 @@
 // Help Desk Module 5 journey (added 2026-12-03). Source: QA docs "Help Desk Student" and
-// "Help Desk Instructor", section A5 (key its-03). Runs on hosted staging after hdesk-reset and the
-// admin unlock of Modules 1 to 4 (project hdesk-m05).
+// "Help Desk Instructor", section A5 (key its-03). Both hdesk-m05 and hdesk-chain-m05 run
+// on hosted staging after reset and real instructor approvals for Modules 1 to 4.
 //
 // This file holds no answers. Every choice, typed text and expected score is read at run time
 // from .e2e-private/answers/hdesk-m05.json (git-ignored: the repo is public).
@@ -16,8 +16,8 @@
 // Skipped on purpose: sign-in and sign-out steps (the fixtures handle them).
 // Failed soft checks are named "ST A5.xx" (student doc) or "IN A5.xx" (instructor doc). The last
 // test compares them with KNOWN_PORTAL_DIFFERENCES.
-// If one command is too long, run it in pieces, in order:
-//   1. --grep "Learn It and Lab 5.1|erase all|unlocks the modules"   (with the setup tests)
+// If one command is too long, select the same project in each command and run in order:
+//   1. --grep "Learn It and Lab 5.1"   (runs the prerequisite journeys in full)
 //   2. --no-deps --grep "Lab 5.2 practice tickets"
 //   3. --no-deps --grep "first Prove It submit"
 //   4. --no-deps --grep "instructor: review the first|student: read the return"
@@ -54,16 +54,18 @@ function soft(actual, message) {
 // Each test saves its own soft mismatches to a git-ignored file, and the last test reads them all.
 // The first test starts the file fresh. Each entry has the time and result of its test, so the last
 // test can refuse results that are missing, failed or from an older run.
-const STORE = path.join(__dirname, '..', '..', '..', 'playwright-report', 'm05-mismatches.json');
-const readStore = () => { try { return JSON.parse(fs.readFileSync(STORE, 'utf8')); } catch (e) { return {}; } };
+const REPORT_DIR = path.join(__dirname, '..', '..', '..', 'playwright-report');
+const mismatchFile = (project) => path.join(REPORT_DIR, `${project}-mismatches.json`);
+const readStore = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return {}; } };
 const CHAIN = ['student: Learn It', 'student: Lab 5.2', 'student: first Prove It', 'instructor: review the first', 'student: read the return', 'instructor: review the second', 'student: read the pass'];
 let startedAt = 0;
 test.beforeEach(() => { startedAt = mismatches.length; Object.keys(seen).forEach((k) => delete seen[k]); });
 test.afterEach(async ({}, info) => {
-  const store = info.title.startsWith(CHAIN[0]) ? {} : readStore();
+  const file = mismatchFile(info.project.name);
+  const store = info.title.startsWith(CHAIN[0]) ? {} : readStore(file);
   store[info.title] = { at: Date.now(), status: info.status, items: mismatches.slice(startedAt) };
-  fs.mkdirSync(path.dirname(STORE), { recursive: true });
-  fs.writeFileSync(STORE, JSON.stringify(store));
+  fs.mkdirSync(REPORT_DIR, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(store));
 });
 
 // ---- helpers ---------------------------------------------------------------------------------
@@ -135,7 +137,7 @@ function setStudentName(first) {
   Object.assign(A, fresh);
 }
 // The name is kept in a git-ignored file, so a run split into several commands still finds it.
-const NAME_FILE = path.join(path.dirname(STORE), 'm05-student-name.txt');
+const NAME_FILE = path.join(REPORT_DIR, 'm05-student-name.txt');
 async function useStudentFirstName(page) {
   const label = await page.getByLabel(/^Signed in as /).first().getAttribute('aria-label').catch(() => null);
   const m = (label || '').match(/Signed in as (\S+)/);
@@ -299,6 +301,14 @@ test('student: Learn It and Lab 5.1 (ST A5.01-A5.64)', async ({ studentPage: pag
   await seeAll(ST, 'A5.04', page, ['Week 3 — Windows Client & Software']);
   await seeAll(ST, 'A5.05', page, ['Windows Operating System Support', 'Work a slow computer in the right order with Windows’ own tools, repair system files, and handle a temporary profile, a driver blue screen, a BitLocker recovery screen and an overheating laptop safely.', '3 Hours hands-on', '2 Curriculum Blocks', '3 Performance Labs']);
   await ST('A5.05 dot', page.getByLabel(/^Module not passed yet: complete the module and submit every required lab for review by your instructor/).first());
+  const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
+  const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const at = hrefs.findIndex((h) => /\/module\/5$/.test(h));
+  expect(at, 'ST A5.05 Module 5 has an unlocked module link').toBeGreaterThanOrEqual(0);
+  const moduleLink = moduleLinks.nth(at);
+  await expect(moduleLink, 'ST A5.05 Module 5 action after the Module 4 journey').toHaveText('Continue Module');
+  await soft(moduleLink, 'ST A5.05 action :: check 1').toHaveText('Start Module');
+
   const toggle = page.getByRole('button', { name: /View curriculum blocks and labs for Windows Operating System Support/ });
   await toggle.click();
   await seeAll(ST, 'A5.06', page, ['Skills Developed', 'Windows Support', 'Task Manager', 'Event Viewer', 'System Repair', 'BitLocker Recovery', 'Technical Parent Mapping', 'Hands-On Labs', 'Lab 5.1 · Guided Lab: the slow-computer sequence and system repair', 'Lab 5.2 · Practice tickets (not graded)']);
@@ -307,13 +317,7 @@ test('student: Learn It and Lab 5.1 (ST A5.01-A5.64)', async ({ studentPage: pag
   await toggle6.click();
   await seeAll(ST, 'A5.07', page, ['Locked', 'Complete the previous module to unlock this one.']);
   await toggle6.click();
-  const moduleLinks = page.getByRole('link', { name: /^(Start|Continue|Review) Module$/ });
-  const hrefs = await moduleLinks.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-  const at = hrefs.findIndex((h) => /\/module\/5$/.test(h));
-  await soft(at, 'ST A5.05 card :: Module 5 card has a module link').toBeGreaterThanOrEqual(0);
-  expect(at, 'the Module 5 card must have a module link to go on').toBeGreaterThanOrEqual(0);
-  await ST('A5.05 action', moduleLinks.nth(at).filter({ hasText: /^Start Module$/ }));
-  await moduleLinks.nth(at).click();
+  await moduleLink.click();
   await expect(page).toHaveURL(/#\/program\/it-support\/module\/5$/);
 
   // A5.09-A5.13: top bar, hero, rail, the Prove It before Lab 5.1.
@@ -1012,6 +1016,7 @@ test('instructor: review the second Prove It attempt and Approve it (IN A5.27-A5
   await soft(vis(btn(page, 'Approve')), 'IN A5.32 Approve is enabled').toBeEnabled();
   await vis(page.getByRole('textbox', { name: /Notes to the student/ })).fill(ins.approveNote);
   await vis(btn(page, 'Approve')).click();
+  await expect(txt(page, /^Current decision: Approved\b/), 'IN A5.33 the instructor approval is saved').toBeVisible({ timeout: 30000 });
   await IN('A5.33', txt(page, `Current decision: Approved ${ins.approvedScore}`), { timeout: 30000 });
   await seeAll(IN, 'A5.33', page, [`Official grade: ${ins.approvedScore} · Approved`, ...ins.approvedCompetency, 'Notes sent to the student', ins.approveNote, 'Decided']);
 
@@ -1069,6 +1074,7 @@ test('student: read the pass and see Module 6 open (ST A5.140-A5.144)', async ({
 const DONE_LINES = 'Fewer "Done ·" lines show for the readings than the QA doc says (the readings of the other lesson are in a closed card, or the check is too strict). Not investigated.';
 const TECHNICIAN = 'The ticket\'s Assigned technician shows only "Test Account" (the synthetic account\'s last name), not first and last name.';
 const KNOWN_PORTAL_DIFFERENCES = {
+  'ST A5.05 action :: check 1': 'Module 5 shows "Continue Module" after the Module 4 journey (see ST A4.149).',
   'ST A5.24 Reading 2 shows Done': DONE_LINES,
   'ST A5.26 all three readings show Done': DONE_LINES,
   'ST A5.34 start-again-stays :: check 1': 'After the A+ check is complete and the page is reloaded, no "Start again" button shows (the QA doc says it stays).',
@@ -1090,7 +1096,7 @@ const KNOWN_PORTAL_DIFFERENCES = {
 
 test('the steps that differ from the QA docs are exactly the known portal differences', async () => {
   // Every test of the chain must have run and passed, in order, in one run of the chain.
-  const saved = readStore();
+  const saved = readStore(mismatchFile(test.info().project.name));
   const entries = CHAIN.map((prefix) => saved[Object.keys(saved).find((t) => t.startsWith(prefix))]);
   const problems = CHAIN.filter((prefix, i) => !entries[i] || entries[i].status !== 'passed' || (i > 0 && entries[i - 1] && entries[i].at < entries[i - 1].at));
   expect(problems, 'These tests have no passed result in this run of the chain, in order: run them first').toEqual([]);

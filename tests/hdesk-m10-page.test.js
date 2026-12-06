@@ -545,12 +545,12 @@ function testChecksCompleteAtSeventyPercent() {
   assert.notEqual(state.aplusCheckCompleted, true, '5 of 8 is not a pass');
   assert.notEqual(state.learnCheckCompleted, true, '4 of 6 is not a pass');
   html = page().view(user, HD);
-  assert.match(checkBlock(html, 'aplus'), /Retake: you need 6 of 8/);
-  assert.match(checkBlock(html, 'learn'), /Retake: you need 5 of 6/);
+  assert.match(checkBlock(html, 'aplus'), /\d of 8 first answers right; you need 6\./);
+  assert.match(checkBlock(html, 'learn'), /\d of 6 first answers right; you need 5\./);
   assert.equal(railRow(html, 'its08-check-aplus').ticked, false);
   // Start again clears the picks and a clean pass then completes it.
   run('its08ResetCheck')('aplus');
-  assert.doesNotMatch(checkBlock(page().view(user, HD), 'aplus'), /Retake:|Not quite\./);
+  assert.doesNotMatch(checkBlock(page().view(user, HD), 'aplus'), /first answers right|Not quite\./);
   all.aplus.questions.forEach((q, i) => answer('aplus', i, q.answer));
   assert.equal(saved(user).aplusCheckCompleted, true, 'a clean retake completes it');
 }

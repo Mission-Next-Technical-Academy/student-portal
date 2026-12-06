@@ -34,6 +34,9 @@ node tests/e2e-private-dir.test.js
 echo '== Module card states =='
 node tests/module-card-state.test.js
 
+echo '== Shared header and module top bar menu =='
+node tests/shared-header-menu.test.js
+
 echo '== SOC Instructor Guide tab (no guide content shipped; SOC staff only) =='
 node tests/soc-instructor-guide.test.js
 
@@ -131,8 +134,11 @@ node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js
 node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
+node tests/hdesk-sim-nav.test.js
 node tests/hdesk-m01-orientation.test.js
 node tests/welcome-first-name.test.js
+node tests/orientation-tour.test.js
+node tests/modal-overlays.test.js
 node tests/hdesk-m01-checks.test.js
 node tests/hdesk-m01-practice-lab.test.js
 node tests/case-state-save-result.test.js
@@ -195,6 +201,7 @@ node tests/grading-badge.test.js
 
 echo '== Approved below pass =='
 node tests/approved-below-pass.test.js
+node tests/login-announcements.test.js
 
 echo '== Admin Submission Sheet =='
 node tests/admin-submission-sheet.test.js
