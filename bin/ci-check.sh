@@ -226,6 +226,9 @@ bash bin/ci/check-migration-order.sh
 echo '== Staging automation scripts and workflow boundaries (offline, throwaway git repos) =='
 node tests/staging-sync-scripts.test.js
 
+echo '== M360 Wave 6 navigation actions workflow =='
+node tests/m360-wave6-navigation-actions-check.test.js
+
 echo '== Diff whitespace =='
 git diff --check
 
