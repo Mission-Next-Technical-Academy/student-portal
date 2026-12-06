@@ -14184,9 +14184,11 @@ if (!HD_PROVE && typeof setInterval === 'function') setInterval(hdCommsTimerTick
  * inert so a keyboard or screen reader stays on the notice. No responsive
  * layout is built (that would be a new feature). */
 function hdModuleNumberForNotice() {
-  const params = new URLSearchParams(location.search);
-  const coach = /^hd-m(\d+)/.exec(params.get('coach') || '');
-  if (coach) return Number(coach[1]);
+  const coachId = new URLSearchParams(location.search).get('coach') || '';
+  if (coachId.startsWith('hd-') && typeof MODULE_COACHES !== 'undefined') {
+    const coach = MODULE_COACHES.find(entry => entry.id === coachId);
+    if (coach) return coach.module;
+  }
   const title = HD_PRACTICE_SET && HD_PRACTICE_SET.set && /^Module (\d+)\b/.exec(String(HD_PRACTICE_SET.set.title || ''));
   return title ? Number(title[1]) : 0;
 }
