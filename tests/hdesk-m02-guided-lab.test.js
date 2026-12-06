@@ -427,23 +427,68 @@ function testNothingFromTheGradedQueue() {
   assert.equal(proveIds.length, 6, 'the queue Prove shift has six tickets');
   proveIds.forEach((id) => assert.ok(GRADED_NUMBERS.includes(id), 'each queue Prove ticket is a graded ticket'));
   assert.ok(!JSON.stringify(tab.run('JSON.stringify(HD_TICKET_TEMPLATES.map((t) => t.id))')).match(/-21(3[7-9]|4[0-2])\b/), 'no graded ticket is a Practice ticket');
+  // Module 5's ticket 5-D (HD-2186) keeps its approved text, "the payroll
+  // export" (Module 5 spec, decision 4). That one word is allowed on that one
+  // ticket; every other graded word stays refused there too.
+  const fiveD = tab.run("JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2186'))").toLowerCase();
+  fiveD.split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => word !== 'payroll')
+    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), 'no other graded story word in ticket 5-D'));
+  // Module 7's (key its-05) HD-2189 and ticket 7-E (HD-2195) keep their
+  // approved text: the Warehouse DHCP scope (a merged fixture name) and the
+  // warehouse time clock that payroll reads (Module 7 spec, decision 5). Those
+  // two words are allowed on those two tickets; every other graded word stays
+  // refused there too.
+  const MODULE_7 = ['HD-2189', 'HD-2195'];
+  MODULE_7.forEach((id) => tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${id}'))`).toLowerCase()
+    .split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => !['warehouse', 'payroll'].includes(word))
+    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), `no other graded story word in ${id}`)));
+  // Module 8's (key its-06) HD-2197 names the Entra control "Require re-register
+  // multifactor authentication" (Module 8 spec, section 8.2, Part B step 4). That one
+  // word is allowed on that one ticket; every other graded word stays refused.
+  // SR-2107 and HD-2118 left the queue then (ownSet) with their older text
+  // unchanged: they are no later module's content, so they are not read here.
+  // Module 9's (key its-04) ticket 9-B (HD-2215) keeps its approved text: "the
+  // warehouse system ... fine" (Module 9 spec, section 8.4). That one word is
+  // allowed on that one ticket, the same way. Module 10's (key its-08) Lab
+  // Part B (HD-2110, "Sofia on the warehouse floor") and ticket 10-C (HD-2225,
+  // "Victor in the warehouse office") keep their approved text (Module 10
+  // spec, sections 8.2 and 8.4), the same way.
+  // Module 11's (key its-09) tickets 11-B and its two related reports (SEC-2228
+  // to SEC-2230) keep their approved text: a "payroll update required" phish and
+  // a Payroll Accountant (Module 11 spec, section 8.4). That one word is allowed
+  // on those three tickets, the same way.
+  const MODULE_8 = { 'HD-2197': ['re-register'], 'HD-2215': ['warehouse'], 'HD-2110': ['warehouse'], 'HD-2225': ['warehouse'], 'SEC-2228': ['payroll'], 'SEC-2229': ['payroll'], 'SEC-2230': ['payroll'] };
+  Object.entries(MODULE_8).forEach(([id, allowed]) => tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${id}'))`).toLowerCase()
+    .split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => !allowed.includes(word))
+    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), `no other graded story word in ${id}`)));
+  // Module 9 (key its-04) hid HD-2104, HD-2105 and HD-2113 the same way, and
+  // Module 10 (key its-08) HD-2111.
+  const HIDDEN_OLDER = ['SR-2107', 'HD-2118', 'HD-2104', 'HD-2105', 'HD-2113', 'HD-2111', 'SEC-2114', 'SEC-2115'];
   const content = tab.run(`JSON.stringify({
-    tickets: HD_TICKET_TEMPLATES.filter((t) => t.ownSet),
+    tickets: HD_TICKET_TEMPLATES.filter((t) => t.ownSet && t.id !== 'HD-2186' && !${JSON.stringify([...MODULE_7, ...Object.keys(MODULE_8), ...HIDDEN_OLDER])}.includes(t.id)),
     kb: HD_KB_ARTICLES.filter((a) => ['KB-0062', 'KB-0063'].includes(a.id)),
     coach: MODULE_COACHES.find((c) => c.id === 'hd-m10').steps.map((s) => [s.title, s.instruction, s.body]),
   })`).toLowerCase();
   const words = content.split(/[^a-z0-9-]+/).filter(Boolean);
   words.forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), 'no graded story word in Module 2 content'));
   // Module 2's own tickets name no graded requester at all. A later module's
-  // own-set ticket may name one directory user the Module 4 spec chose as a
-  // requester (call 5, ticket 4-A); every other graded name stays refused.
+  // own-set ticket may name a directory user its spec chose as a requester:
+  // Module 4's call 5 (ticket 4-A), and Module 5's call 15 and decision 15
+  // (tickets 5-C and 5-D), and Module 7's spec section 8.2 step 10 (HD-2189
+  // reads Jordan Bell's account) and section 8.4 (ticket 7-E's caller, Monica
+  // Hall). Every other graded name stays refused.
   const module2 = new Set([...JSON.parse(tab.run("JSON.stringify(HD_COACHED_SETS['its-10-guided'].tickets)")), ...JSON.parse(tab.run("JSON.stringify(HD_PRACTICE_SETS['its-10'].tickets)"))]);
-  const REUSED_BY_LATER_MODULES = new Set([...GRADED_NAMES].filter((h) => h === hash('grace kim')));
-  assert.equal(REUSED_BY_LATER_MODULES.size, 1, 'the one reused name is a graded name');
+  const REUSED_BY_LATER_MODULES = new Set([...GRADED_NAMES].filter((h) => [hash('grace kim'), hash('dina foster'), hash('evan parker')].includes(h)));
+  assert.equal(REUSED_BY_LATER_MODULES.size, 3, 'each reused name is a graded name');
+  // Module 7's two names are allowed on their own ticket only.
+  // Module 9's spec section 8.2 Part C names Monica Hall as the requester and
+  // approver of RITM0010164 (SR-2222), on that record only.
+  const REUSED_ON_ONE_TICKET = { 'HD-2189': hash('jordan bell'), 'HD-2195': hash('monica hall'), 'SR-2222': hash('monica hall') };
+  Object.values(REUSED_ON_ONE_TICKET).forEach((h) => assert.ok(GRADED_NAMES.has(h), 'each reused name is a graded name'));
   const pairs = (text) => { const list = text.split(/[^a-z0-9-]+/).filter(Boolean); return list.slice(1).map((w, i) => hash(`${list[i]} ${w}`)); };
-  const own = JSON.parse(tab.run('JSON.stringify(HD_TICKET_TEMPLATES.filter((t) => t.ownSet))'));
+  const own = JSON.parse(tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.filter((t) => t.ownSet && !${JSON.stringify(HIDDEN_OLDER)}.includes(t.id)))`));
   own.forEach((ticket) => pairs(JSON.stringify(ticket).toLowerCase()).forEach((h) => {
-    const allowed = !module2.has(ticket.id) && REUSED_BY_LATER_MODULES.has(h);
+    const allowed = !module2.has(ticket.id) && (REUSED_BY_LATER_MODULES.has(h) || REUSED_ON_ONE_TICKET[ticket.id] === h);
     assert.ok(allowed || !GRADED_NAMES.has(h), `no graded requester in ${ticket.id}`);
   }));
   const rest = tab.run(`JSON.stringify({
@@ -453,9 +498,166 @@ function testNothingFromTheGradedQueue() {
   pairs(rest).forEach((h) => assert.ok(!GRADED_NAMES.has(h), 'no graded requester in Module 2 content'));
 }
 
+/* ------------------------------------------- coach hints and wording fixes */
+
+// A stand-in for the coach bar's "your move" label, to read the missing line.
+function fakeBar(tab) {
+  const bar = { children: [], appendChild(el) { this.children.push(el); }, querySelector(sel) { return sel === '[data-hd-missing]' ? this.children[0] || null : null; } };
+  tab.ctx.document.querySelector = (sel) => (sel === '.coach-bar-waiting' ? bar : null);
+  tab.ctx.document.createElement = () => ({ style: {}, textContent: '', setAttribute() {} });
+  return () => (bar.children[0] ? bar.children[0].textContent : '');
+}
+const coachStep = (tab, n) => tab.run(`MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[${n}]`);
+const stepCheck = (tab, n) => tab.run(`MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[${n}].check()`);
+
+function testStepTwoSaysWhatIsMissing() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 1);
+  assert.match(step.instruction, /oldest/);
+  assert.match(step.instruction, /INC0010161/);
+  assert.match(step.instruction, /Assign to me/);
+  assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
+  assert.equal(stepCheck(tab, 1), false);
+  assert.equal(hint(), 'Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');
+  tab.triage('HD-2158', 'Network', 'Wi-Fi', 'NS-LT-0188', '1', '1');
+  stepCheck(tab, 1);
+  assert.doesNotMatch(hint(), /INC0010158/);
+  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency \(and 4 more tickets\)\.$/);
+  [['HD-2159', 'Floor 3 Wi-Fi'], ['HD-2160', 'NS-LT-0154'], ['HD-2162', 'NS-LT-0094'], ['SEC-2163', 'NS-LT-0042']].forEach(([id, ci]) => tab.triage(id, 'Network', 'Wi-Fi', ci, '3', '3'));
+  assert.equal(stepCheck(tab, 1), false, 'the request is the one still missing');
+  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency\.$/);
+  // A request that is already converted counts, even if it were missing a part.
+  tab.run("const t = hdTicketById('SR-2161'); t.cancelReason = 'Converted'; t.request = { number: 'RITM0010161' };");
+  assert.equal(stepCheck(tab, 1), true);
+  assert.equal(hint(), '');
+}
+
+function testConvertedRequestKeepsItsTriageAndNote() {
+  const tab = sim(launchUrl());
+  tab.triage('SR-2161', 'Request', 'Hardware', 'NS-LT-0145', '3', '3');
+  tab.run("hdConvertSet('SR-2161', 'item', 'Wireless headset'); hdConvertToRequest('SR-2161')");
+  assert.equal(tab.run("hdTicketById('SR-2161').cancelReason"), 'Converted');
+  assert.equal(tab.run("hdTicketById('SR-2161').priority"), 'P5');
+  assert.equal(tab.run("hdClassification(hdTicketById('SR-2161')).ci"), 'NS-LT-0145');
+  assert.match(tab.open('SR-2161'), /data-hd-priority-coach="match"/, 'the coach note stays on the converted request');
+}
+
+function testEveryTicketShowsItsContactType() {
+  const tab = sim(launchUrl());
+  QUEUE.forEach((id) => {
+    const type = tab.run(`hdClassification(hdTicketById('${id}')).contactType`);
+    assert.ok(['Phone', 'Email', 'Self-service', 'Walk-in', 'Chat'].includes(type), `${id} shows a contact type`);
+    assert.match(tab.open(id), new RegExp(`data-hd-field="contactType"[^>]*>\\s*<option value="">Choose…</option>[\\s\\S]*?<option selected>${type}</option>`));
+  });
+}
+
+function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 5);
+  assert.ok(step.instruction.indexOf('work note') < step.instruction.indexOf('Assignment group'), 'the note comes before the group');
+  assert.match(step.body, /All incidents/, 'it says how to find the ticket again');
+  assert.equal(stepCheck(tab, 5), false);
+  assert.equal(hint(), 'Still missing: set Category to Security; add a work note; set Assignment group to Security Operations (SOC) and click Assign to group.');
+  tab.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
+  tab.note('SEC-2163', SEC_NOTE);
+  stepCheck(tab, 5);
+  assert.equal(hint(), 'Still missing: set Assignment group to Security Operations (SOC) and click Assign to group.');
+  tab.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
+  assert.equal(stepCheck(tab, 5), true);
+  assert.equal(hint(), '');
+  // The other way round still passes, and the ticket stays reachable.
+  const other = sim(launchUrl());
+  other.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
+  other.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
+  assert.equal(stepCheck(other, 5), false, 'no note yet');
+  assert.match(other.run("hdQueueListTickets('all').map((t) => t.id).join()"), /SEC-2163/, 'All incidents still lists it');
+  other.note('SEC-2163', SEC_NOTE);
+  assert.equal(stepCheck(other, 5), true);
+}
+
+function testSlaBadgeNamesTheTarget() {
+  const tab = sim(launchUrl());
+  tab.impact('HD-2158', '1', '1');
+  const before = tab.run("hdSlaBadge(hdTicketById('HD-2158'))");
+  assert.match(before, /Respond in \d+ (min|h)/);
+  assert.doesNotMatch(before, /<small/, 'the word is not tiny grey text');
+  tab.run("hdMatrixRespond(hdTicketById('HD-2158'))");
+  assert.match(tab.run("hdSlaBadge(hdTicketById('HD-2158'))"), /Resolve in \d+ (min|h)/);
+  assert.equal(tab.run("hdSlaLeftText(17)"), '17 min');
+  assert.equal(tab.run("hdSlaLeftText(240)"), '4 h');
+  assert.equal(tab.run("hdSlaLeftText(90)"), '1 h 30 min');
+  // Display only: the saved numbers are untouched.
+  assert.match(tab.run("hdSlaState(hdTicketById('HD-2158')).label"), /left$/);
+}
+
+function testLab22HasAnIntro() {
+  const tab = sim(launchUrl());
+  const html = tab.run("hdSetIntroHtml(HD_PRACTICE_SETS['its-10'])");
+  ['INC0010155', 'INC0010412', 'INC0010377', 'Check my work'].forEach((text) => assert.ok(html.includes(text), `intro says ${text}`));
+  assert.equal(tab.run("hdSetIntroHtml(HD_PRACTICE_SETS['its-11'])"), '', 'other sets show no intro');
+}
+
+function testStepFourNeedsAllEightParts() {
+  const tab = sim(launchUrl());
+  const hint = fakeBar(tab);
+  const step = coachStep(tab, 3);
+  ['who', 'where', 'what', 'since when', 'who else is affected', 'business impact', 'what was tried', 'parent ticket'].forEach((part) => assert.ok(step.instruction.includes(part), `step text lists ${part}`));
+  assert.match(step.instruction, /8 things/);
+  assert.deepEqual(plain(tab.run("hdConsole(hdTicketById('HD-2160')).rewrite.checks.map((c) => c.part)")),
+    ['who', 'where', 'what', 'since when', 'who else is affected', 'the business impact', 'what was tried', 'the parent ticket number']);
+  // The old five-part rewrite is not enough.
+  const FIVE = 'Luis Ortega, Sales, floor 3. Wi-Fi says "No internet" since 08:15. Sales is affected: INC0010159.';
+  tab.run("hdLinkParent('HD-2160', 'HD-2159')");
+  tab.impact('HD-2160', '1', '2');
+  tab.input('hd-rewrite-short', 'Wi-Fi no internet – Luis Ortega – Sales floor 3'); tab.input('hd-rewrite-desc', FIVE);
+  tab.run("hdRewriteSave('HD-2160')");
+  assert.equal(stepCheck(tab, 3), false);
+  assert.equal(hint(), 'Still missing: the rewrite needs the business impact and what was tried.');
+  // Each part, left out alone, is named and blocks the step.
+  const cases = {
+    'who': ['Wi-Fi no internet – floor 3', FIVE.replace('Luis Ortega, ', '')],
+    'where': ['Wi-Fi no internet – Luis Ortega', FIVE.replace('floor 3', 'the office')],
+    'since when': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace('since 08:15', 'today')],
+    'who else is affected': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace('Sales is affected', 'It is bad')],
+    'the parent ticket number': ['Wi-Fi no internet – Luis Ortega – floor 3', FIVE.replace(': INC0010159', '')],
+  };
+  const full = 'Luis Ortega, Sales, floor 3. Wi-Fi says "No internet" since 08:15. Everyone in Sales on the floor is affected, parent INC0010159. Client calls start at 10:00. He turned Wi-Fi off and on.';
+  assert.deepEqual(plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, 'Wi-Fi no internet – Luis Ortega – floor 3', ${JSON.stringify(full)})`)), []);
+  Object.entries(cases).forEach(([part, [short, desc]]) => {
+    const miss = plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
+    assert.ok(miss.includes(part), `${part} is named when left out (got ${miss.join(', ')})`);
+  });
+  // 2026-12-05 wording edges (CodeRabbit on PR #234): a part is not met by text
+  // that only looks like it, and an equal way of saying it still counts.
+  const TITLE = 'Wi-Fi no internet – Luis Ortega – Sales floor 3';
+  const missingFor = (short, desc) => plain(tab.run(`hdRewriteMissing(hdConsole(hdTicketById('HD-2160')).rewrite.checks, ${JSON.stringify(short)}, ${JSON.stringify(desc)})`));
+  assert.ok(missingFor(TITLE, full.replace('since 08:15', 'today')).includes('since when'), 'the client-call time is not the time the fault started');
+  assert.deepEqual(missingFor(TITLE, full.replace('since 08:15', 'since about 08:15')), [], 'since about 08:15 still counts');
+  assert.ok(missingFor(TITLE, full.replace('Everyone in Sales on the floor is affected', 'Please fix it')).includes('who else is affected'), 'the Sales floor 3 title alone does not name who else is affected');
+  assert.deepEqual(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'He switched Wi-Fi off and back on; the result was unchanged.')), [], 'switched off and back on counts as what was tried');
+  assert.ok(missingFor(TITLE, full.replace('He turned Wi-Fi off and on.', 'The result was the same.')).includes('what was tried'), 'no action tried is still named');
+  tab.input('hd-rewrite-short', 'Wi-Fi no internet – Luis Ortega – Sales floor 3'); tab.input('hd-rewrite-desc', full);
+  tab.run("hdRewriteSave('HD-2160')");
+  assert.equal(stepCheck(tab, 3), true);
+  assert.equal(hint(), '');
+}
+
+function testOlderFiveCheckRewriteDoesNotPass() {
+  // A run saved with a rewrite that had every old part but not the new ones.
+  const tab = sim(launchUrl());
+  tab.run("hdLinkParent('HD-2160', 'HD-2159')");
+  tab.impact('HD-2160', '1', '2');
+  tab.run("hdConsoleState(hdTicketById('HD-2160')).rewrite = { short: 'Wi-Fi no internet – Luis Ortega – Sales floor 3', description: 'Luis Ortega, floor 3, Wi-Fi no internet since 08:15, all of Sales affected.', missing: [], saves: 1 }");
+  assert.equal(stepCheck(tab, 3), false, 'the saved empty missing list is not trusted');
+}
+
 const tests = [
   testTheLabOpensOnItsOwnSet, testKnowledgeArticlesAreFound, testPriorityNoteOnEachTicket,
   testStepsPassOutOfOrder, testOldWalkthroughStartsFresh, testNothingFromTheGradedQueue,
+  testStepTwoSaysWhatIsMissing, testConvertedRequestKeepsItsTriageAndNote, testEveryTicketShowsItsContactType, testStepSixSaysWhatIsMissingAndNoteComesFirst,
+  testSlaBadgeNamesTheTarget, testLab22HasAnIntro, testStepFourNeedsAllEightParts, testOlderFiveCheckRewriteDoesNotPass,
 ];
 let failed = 0;
 for (const test of tests) {

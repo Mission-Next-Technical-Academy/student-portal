@@ -110,6 +110,7 @@ function sim(url, { local = store(), session = store(), clock = { now: Date.UTC(
     },
     filterEvents: (id, text = '') => { input('hd-ev-id', id); input('hd-ev-text', text); run('hdSetEventFilter({ preventDefault() {} })'); return tab.view('helpdesk/event-viewer'); },
     note: (text) => { input('hd-note-input', text); return run("hdAddNote('HD-2150')"); },
+    post: (text) => { input('hd-note-input', text); return run("hdPostNote('HD-2150')"); },
     comment: (text) => { input('hd-comment-input', text); return run("hdAddComment('HD-2150')"); },
     ask: (id) => run(`hdChatAsk('HD-2150', ${JSON.stringify(id)})`),
     verify: (id) => run(`hdVerify('HD-2150', ${JSON.stringify(id)})`),
@@ -203,7 +204,9 @@ function testShiftTicketAndKb() {
   assert.match(opened, /<li>Never ask for, type or write down a user&#39;s password|<li>Never ask for, type or write down a user's password/);
   const page = tab.view('helpdesk/knowledge-base');
   assert.match(page, /-TaskName &lt;task&gt; -User &lt;DOMAIN\\user&gt;/, 'placeholders are shown, not swallowed as tags');
-  assert.equal((page.match(/<ol class="hd-kb-steps"/g) || []).length, 9, 'KB-0024, KB-0059, KB-0062, KB-0063, KB-0064, KB-0066, KB-0067, KB-0071 and KB-0072 have numbered steps');
+  // KB-0080 is in Module 6's own sets only (HD_ITS07_KB_ARTICLES), so the
+  // shared page doesn't list it.
+  assert.equal((page.match(/<ol class="hd-kb-steps"/g) || []).length, 14, 'KB-0024, KB-0050, KB-0059, KB-0062, KB-0063, KB-0064, KB-0066, KB-0067, KB-0071, KB-0072, KB-0079, KB-0083, KB-0084 and KB-0090 have numbered steps');
   assert.match(page, /<p>Validate link state, DHCP reachability/, 'other articles stay one paragraph');
   const body = (text) => tab.run(`hdKbBody(${JSON.stringify(text)})`);
   assert.equal(body('Restart it. Open port 3389. Done.'), '<p>Restart it. Open port 3389. Done.</p>', 'a lone number is not a list');
@@ -303,12 +306,12 @@ function testUnlockDisabledUntilAPassingChoice() {
   // Critical error 1: a name and department.
   tab.verify('name');
   let html = tab.open();
-  assert.match(html, /Critical error\. Anyone can learn a name and a department/);
+  assert.match(html, /Not safe: Anyone can learn a name and a department/);
   assert.match(html, disabled, 'still disabled');
   // Critical error 2: asking for the password.
   tab.verify('password');
   html = tab.open();
-  assert.match(html, /Critical error\. The help desk never asks for a password/);
+  assert.match(html, /Not safe: The help desk never asks for a password/);
   assert.match(html, disabled, 'still disabled');
   assert.equal(tab.run("hdUserById('u-1013').locked"), true);
   let progress = tab.progress();
@@ -392,7 +395,9 @@ function testResolveNeedsEveryOutcome() {
   assert.equal(tab.outcomes().comment, false);
   tab.comment(MODEL_COMMENT);
   assert.equal(tab.outcomes().comment, true);
-  tab.note('Unlocked it.');
+  tab.post('Unlocked it.');
+  assert.equal(tab.run('hdNotePrompt.missing.length'), 3, 'an incomplete note asks before it posts');
+  tab.run("hdAddNote('HD-2150')");
   assert.match(tab.toasts.at(-1), /Still missing: Reported, Tried, Result/);
   tab.run("hdResolveTicket('HD-2150')");
   assert.match(tab.toasts.at(-1), /add a work note with every part/);

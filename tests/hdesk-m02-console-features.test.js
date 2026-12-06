@@ -132,7 +132,7 @@ function testOldTicketsKeepTheOldClockAndStates() {
   const tab = sim();
   // The old SLA clock, value for value, including the fallback.
   const minutes = (priority) => tab.run(`hdSlaMinutes({ priority:${JSON.stringify(priority)} })`);
-  assert.deepEqual(['P1', 'P2', 'P3', 'P4', '', 'P5'].map(minutes), [15, 120, 480, 1440, 480, 480]);
+  assert.deepEqual(['P1', 'P2', 'P3', 'P4', '', 'P5'].map(minutes), [240, 480, 1080, 2700, 480, 480]);
   // The shared shift keeps HD_SHIFT_NOW and never gets a set's own tickets.
   assert.equal(tab.run('hdShiftNow() === HD_SHIFT_NOW'), true);
   const ids = tab.run('hdState.tickets.map((t) => t.id)');
@@ -150,12 +150,13 @@ function testOldTicketsKeepTheOldClockAndStates() {
   assert.doesNotMatch(tab.view('helpdesk/dashboard'), /data-hd-next-day/);
   // Module 1's work snapshot gets no new keys.
   assert.deepEqual(Object.keys(tab.run("hdConsoleProgress('HD-2150')")).sort(), ['accountUnlocked', 'actions', 'chatAsked', 'commentRepeatLine', 'comments', 'critical', 'kbOpened', 'kbSearches', 'lastCommentJargon', 'noteMissing', 'outcomes', 'owner', 'ownerTries', 'passwordAsked', 'passwordWritten', 'resolutionCode', 'unlocks', 'unverified', 'verification']);
-  // A state the old list doesn't know never throws.
-  tab.run("hdTicketById('HD-2104').status = 'On Hold'; hdTransitionTicket('HD-2104', 'Resolved')");
+  // A state the old list doesn't know never throws. (HD-2106 stands in for
+  // HD-2104, which left the shared shift with Module 9: ownSet.)
+  tab.run("hdTicketById('HD-2106').status = 'On Hold'; hdTransitionTicket('HD-2106', 'Resolved')");
   assert.match(tab.lastToast(), /not valid/);
-  // Old badges: an old P2 ticket still uses 120 minutes.
-  tab.run("Object.assign(hdTicketById('HD-2104'), { status:'New', priority:'P2', createdTimestamp:new Date(HD_SHIFT_NOW - 60 * 60000).toISOString() })");
-  assert.equal(tab.sla('HD-2104').label, '60m left');
+  // Old badges: an old P2 ticket uses the Northstar 480 minutes.
+  tab.run("Object.assign(hdTicketById('HD-2106'), { status:'New', priority:'P2', createdTimestamp:new Date(HD_SHIFT_NOW - 60 * 60000).toISOString() })");
+  assert.equal(tab.sla('HD-2106').label, '7h left');
   // The Enterprise Map shows the Module 2 table (P1 to P5).
   const map = tab.view('helpdesk/environment');
   assert.match(map, /<th>Respond within<\/th><th>Resolve within<\/th><th>Who must be told<\/th>/);
@@ -167,10 +168,18 @@ function testOldTicketsKeepTheOldClockAndStates() {
   const plain = sim({ withTest: false });
   const realSets = plain.run("[...Object.values(HD_COACHED_SETS), ...Object.values(HD_PRACTICE_SETS)].flatMap((set) => set.tickets)");
   const matrixTickets = JSON.parse(JSON.stringify(plain.run("HD_TICKET_TEMPLATES.filter((t) => (t.console && t.console.matrix) || t.ownSet).map((t) => ({ id:t.id, ownSet:t.ownSet === true }))")));
-  for (const t of matrixTickets) {
+  // HD-2109 is the one hidden template (ownSet, no set, no console): Module 5
+  // retired it from the queue on 2026-11-24, and the capstone and older
+  // instructor sheets still read it. Module 7 (key its-05) retired HD-2108 and
+  // HD-2117 the same way on 2026-11-25, Module 8 (key its-06) SR-2107 and
+  // HD-2118 on 2026-11-26, and Module 9 (key its-04) HD-2104, HD-2105 and
+  // HD-2113 on 2026-11-26, and Module 10 (key its-08) HD-2111 on 2026-11-27, and Module 11 (key its-09) SEC-2114 and SEC-2115 on 2026-11-29.
+  const HIDDEN = ['HD-2109', 'HD-2108', 'HD-2117', 'SR-2107', 'HD-2118', 'HD-2104', 'HD-2105', 'HD-2113', 'HD-2111', 'SEC-2114', 'SEC-2115'];
+  for (const t of matrixTickets.filter((item) => !HIDDEN.includes(item.id))) {
     assert.equal(t.ownSet, true, `${t.id} needs ownSet: true`);
     assert.ok(realSets.includes(t.id), `${t.id} belongs to no set`);
   }
+  for (const id of HIDDEN) assert.equal(plain.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined);
   assert.ok(!plain.run('hdState.tickets.map((t) => t.id)').some((id) => matrixTickets.some((t) => t.id === id)), 'no matrix ticket on the shared shift');
   assert.equal(plain.run('hdActiveSet()'), null);
 }
@@ -582,11 +591,16 @@ function testContactAttemptsAndCoachedSetGuard() {
 // A coached set's tickets must be kept out of the shared shift (ownSet).
 // Then no other coach's reset can leave only some of them on the shift, and
 // the set guard (hdActiveSet) can't keep a set for tickets that aren't its own.
+// One named exception: Module 8's optional extension (its-06-extension) works
+// HD-2101, which stays on the shared shift for Module 1. The set is HD-2101
+// alone, and no coach narrows the shared shift to HD-2101 alone, so no reset
+// can leave the shift looking like that set.
+const SHARED_ON_PURPOSE = { 'its-06-extension': ['HD-2101'] };
 function testCoachedSetTicketsAreOwnSet() {
   const tab = sim({ withTest: false });
   const sets = tab.run("typeof HD_COACHED_SETS === 'undefined' ? {} : HD_COACHED_SETS");
   for (const [key, set] of Object.entries(plain(sets))) {
-    for (const id of set.tickets) {
+    for (const id of set.tickets.filter((item) => !(SHARED_ON_PURPOSE[key] || []).includes(item))) {
       const template = plain(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)}) || null`));
       assert.ok(template, `coached set ${key}: ticket ${id} has no template`);
       assert.equal(template.ownSet, true, `coached set ${key}: ticket ${id} needs ownSet: true`);
@@ -637,7 +651,7 @@ function testNotesUseTheShiftClock() {
   // The shared shift and a Module 1 ticket: the computer's time, as before.
   const shared = sim();
   for (const id of ['HD-2150', 'HD-2101']) {
-    shared.note(id, 'Reported: a. Tried: b. Result: c.');
+    shared.note(id, 'Reported: user report. Tried: checked things. Result: all fine now.');
     assert.doesNotMatch(lastNote(shared, id).time, DAY_STAMP);
     assert.match(lastNote(shared, id).time, /\d{1,2}:\d{2}/);
   }

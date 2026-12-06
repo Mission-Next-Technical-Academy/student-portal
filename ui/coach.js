@@ -123,6 +123,13 @@
     const dock = document.createElement('div');
     dock.id = 'mnt-corner-dock';
     dock.className = 'mnt-corner-dock';
+    // Coursework lives in the top bar, where a student looks to leave. The
+    // dock keeps only the tour and submit buttons. (No top bar: it stays in the dock.)
+    const topbarRight = document.querySelector('#topbar .topbar-right');
+    const exitHtml = `
+      <a href="#" class="mnt-corner-btn mnt-exit-btn" id="mnt-exit-btn" title="Return to your coursework">
+        <span aria-hidden="true">←</span> Coursework
+      </a>`;
     dock.innerHTML = `
       <div class="mnt-corner-progress" id="mnt-corner-progress" hidden role="status" aria-live="polite"></div>
       <button type="button" class="mnt-corner-btn mnt-tour-btn" id="mnt-tour-btn" hidden>
@@ -130,12 +137,21 @@
       </button>
       <button type="button" class="mnt-corner-btn mnt-submit-btn" id="mnt-submit-btn" hidden>
         <span aria-hidden="true">📤</span> Submit Module Lab
-      </button>
-      <a href="#" class="mnt-corner-btn mnt-exit-btn" id="mnt-exit-btn" title="Return to your coursework">
-        <span aria-hidden="true">←</span> Coursework
-      </a>`;
+      </button>${topbarRight ? '' : exitHtml}`;
     document.body.appendChild(dock);
-    dock.querySelector('#mnt-exit-btn').addEventListener('click', (event) => {
+    let exit;
+    if (topbarRight) {
+      exit = document.createElement('a');
+      exit.href = '#';
+      exit.className = 'mnt-corner-btn mnt-exit-btn mnt-exit-topbar';
+      exit.id = 'mnt-exit-btn';
+      exit.title = 'Return to your coursework';
+      exit.innerHTML = '<span aria-hidden="true">←</span> Coursework';
+      topbarRight.insertBefore(exit, topbarRight.firstChild);
+    } else {
+      exit = dock.querySelector('#mnt-exit-btn');
+    }
+    exit.addEventListener('click', (event) => {
       event.preventDefault();
       returnToOpenerOrNavigate(courseworkHref());
     });
@@ -267,12 +283,22 @@
     const step = requiredStep();
     if (!step) return;
     const node = event.target.nodeType === 1 ? event.target : event.target.parentElement;
-    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock')) return;
+    if (node && node.closest('.coach-required, #coach-panel, #toast, #mnt-corner-dock, #mnt-exit-btn, .hd-phone-notice')) return;
     event.preventDefault();
     event.stopPropagation();
     if (typeof toast === 'function') {
       toast(step.nudge || 'This step is yours — use the highlighted control.');
     }
+  }
+
+  // Enter or Space on a focused control acts like a click, so the same lock
+  // applies. Only the left navigation needs it: buttons and links already turn
+  // those keys into clicks, which guardClick catches.
+  function guardNavKey(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const node = event.target && event.target.nodeType === 1 ? event.target : null;
+    if (!node || !node.closest('.pane-list li[role="link"]')) return;
+    guardClick(event);
   }
 
   // Side panels open against the right edge, which is where the dock lives. When
@@ -291,19 +317,62 @@
     const targets = document.querySelectorAll(step.target);
     targets.forEach(el => el.classList.add('coach-spotlight'));
     applyRequiredLock();
-    if (targets[0] && typeof targets[0].scrollIntoView === 'function') {
+    // A step may set scroll:false when its controls sit on a page the student
+    // must see from the top (for example the ticket title), so the page stays put.
+    if (step.scroll !== false && targets[0] && typeof targets[0].scrollIntoView === 'function') {
       targets[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
   }
 
   function panelEl() { return document.getElementById('coach-panel'); }
 
+  // ---------- top dock (Help Desk) ----------
+
+  const isTopDock = coach => Boolean(coach && /^hd-/.test(coach.id));
+  let dockObserver = null;
+
+  function setDockHeight(value) {
+    const root = document.documentElement;
+    if (!root || !root.style) return;
+    if (value === null) root.style.removeProperty('--coach-top-h');
+    else root.style.setProperty('--coach-top-h', value);
+  }
+
+  // Put the panel in the page flow just above the work area, and keep
+  // --coach-top-h equal to its height so the work area shrinks by that much
+  // instead of running off the bottom of the window.
+  function mountTopDock(panel) {
+    const shell = document.getElementById('shell');
+    if (shell && shell.parentNode && panel.nextElementSibling !== shell) {
+      shell.parentNode.insertBefore(panel, shell);
+    }
+    const publish = () => setDockHeight(`${panel.offsetHeight || 0}px`);
+    publish();
+    if (!dockObserver && typeof ResizeObserver === 'function') {
+      dockObserver = new ResizeObserver(publish);
+      dockObserver.observe(panel);
+    }
+  }
+
+  function unmountTopDock() {
+    if (dockObserver) { dockObserver.disconnect(); dockObserver = null; }
+    setDockHeight(null);
+    const panel = panelEl();
+    if (panel) panel.classList.remove('coach-bar-hd');
+  }
+
   function renderSteps() {
     const coach = activeCoach();
     const step = activeStep();
     if (!step) { stop(); return; }
+    // Help Desk coaches ('hd-' ids) sit at the top of the work area, in the
+    // page flow under the top bar. SOC coaches keep the bottom dock. The class
+    // lives on the panel because ui/app.js rewrites body.className each render.
+    const topDock = isTopDock(coach);
     panelEl().classList.add('coach-bar');
-    document.body.classList.add('coach-bar-open');
+    panelEl().classList.toggle('coach-bar-hd', topDock);
+    document.body.classList.toggle('coach-bar-open', !topDock);
+    if (topDock) mountTopDock(panelEl()); else unmountTopDock();
     const last = state.step === coach.steps.length - 1;
     const gated = typeof step.check === 'function' && !step.check() && typeof step.do === 'function';
     const demoOnly = !step.check && typeof step.do === 'function' && !step._done;
@@ -311,6 +380,7 @@
     // spotlights the control and waits. The button stays live rather than
     // disabled so it can answer "have I done it yet?" instead of dead-ending.
     const waiting = typeof step.check === 'function' && !step.check() && typeof step.do !== 'function';
+    const ackReady = Boolean(step.ack) && !waiting;
 
     // One line of instruction, the dots, and a way out. The teaching text lives
     // behind "Why this matters" so the bar never competes with the console it is
@@ -324,7 +394,7 @@
       </div>
       <div class="coach-bar-main">
         <p class="coach-bar-kicker">Module ${String(coach.module).padStart(2, '0')} · step ${state.step + 1} of ${coach.steps.length}${
-          waiting ? ' · your move' : ''}</p>
+          waiting ? ' · your move' : ''}</p>${topDock && step.title ? `<h2 class="coach-bar-title">${step.title}</h2>` : ''}
         <p class="coach-bar-instruction">${step.instruction || step.title}</p>
         ${step.body ? `<details class="coach-bar-why"><summary>Why this matters</summary><p>${step.body}</p></details>` : ''}
         ${last && finishNotice ? `<p class="coach-bar-alert" role="alert">${finishNotice}</p>` : ''}
@@ -338,9 +408,13 @@
                 step.waitLabel || 'Waiting for you'}</span>`
             : `<button class="coach-btn primary" type="button" data-coach="next">${
                 gated || demoOnly ? step.actionLabel || 'Show me'
-                  : (last ? 'Finish' : step.continueLabel || 'Continue')}</button>`}
+                  : (last ? 'Finish' : ackReady ? 'I’ve read it' : step.continueLabel || 'Continue')}</button>`}
       </div>`;
-    watchForStepCompletion();
+    if (topDock) mountTopDock(panelEl());   // the new content changed the height
+    // An ack step that is ready waits for the button: no more polling, so the
+    // bar is not redrawn under the student's cursor.
+    if (ackReady) clearInterval(completionTimer);
+    else watchForStepCompletion();
   }
 
   // A step the student performs advances itself. The console re-renders on most
@@ -356,6 +430,10 @@
       if (!state || !current || typeof current.check !== 'function') { clearInterval(completionTimer); return; }
       if (!current.check()) return;
       clearInterval(completionTimer);
+      // A step with `ack` (a read-only step, such as opening a KB article)
+      // does not move on by itself: it shows an "I've read it" button, and
+      // the article stays on screen until the student presses it.
+      if (current.ack) { renderPanel(); return; }
       const dots = panelEl().querySelectorAll('.coach-bar-dots span');
       if (dots[state.step]) dots[state.step].className = 'done';
       const waitingLabel = panelEl().querySelector('.coach-bar-waiting');
@@ -435,6 +513,7 @@
   }
 
   function renderStale(coach, missing) {
+    unmountTopDock();
     panelEl().hidden = false;
     panelEl().innerHTML = `
       <div class="coach-head">
@@ -481,6 +560,7 @@
     saveState();
     clearInterval(completionTimer);
     panelEl().classList.remove('coach-bar');
+    unmountTopDock();
     document.body.classList.remove('coach-bar-open');
     clearSpotlight();
     applyScopeLock();
@@ -609,6 +689,7 @@
     scrim.hidden = true;
     document.body.appendChild(scrim);
     document.addEventListener('click', guardClick, true);
+    document.addEventListener('keydown', guardNavKey, true);
 
     const panel = document.createElement('aside');
     panel.id = 'coach-panel';

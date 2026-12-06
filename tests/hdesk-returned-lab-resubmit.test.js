@@ -16,6 +16,14 @@ const { loadPortal } = require('./portal-vm');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
 
+// Module 11 (key its-09) has its own page now (it-support-module-09.js, covered
+// by tests/hdesk-m11-page.test.js). No module uses the shared walkthrough page
+// any more. It is still shared code (itsRegisterCoachModule), so this test
+// builds one stand-in page from it, in Module 11's place.
+run(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
+  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
+  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
+
 // The page re-render and the signed-in user are app.js concerns; stub both.
 ctx.render = () => {};
 let signedIn = null;
@@ -193,22 +201,23 @@ async function testWalkthroughResubmitsOnlyReturnedLab() {
 
 /* ------------------------------------------ Modules 3-11 (shared walkthrough) */
 
+// Module 11 (key its-09) is the example of the shared walkthrough page.
 async function testSharedWalkthroughModule() {
-  const LAB = 'lab-its-03-blank-desktop';
-  const user = hdUser({ attempts: { [LAB]: returned() }, feedback: { [LAB]: note('Check Event Viewer before rebuilding the profile.') } });
+  const LAB = 'lab-its-09-security-incidents';
+  const user = hdUser({ attempts: { [LAB]: returned() }, feedback: { [LAB]: note('Check the sender address before you escalate the message.') } });
   fresh(user);
-  seed('its-coach-its-03-v1', user, { consoleStarted: true, consoleCompleted: true });
-  let html = moduleLab(3).view(user, HD);
-  assert.match(html, /Check Event Viewer before rebuilding the profile\./, 'Module 3 shows the return note');
+  seed('its-coach-its-09-v1', user, { consoleStarted: true, consoleCompleted: true });
+  let html = moduleLab(9).view(user, HD);
+  assert.match(html, /Check the sender address before you escalate the message\./, 'Module 11 shows the return note');
   assert.match(html, /Redo the walkthrough/);
 
-  await moduleLab(3).onMessage(coachDone('hd-m03'));
+  await moduleLab(9).onMessage(coachDone('hd-m09'));
   assert.equal(inserts(LAB).length, 1, 'finishing again resubmits once');
-  await moduleLab(3).onMessage(coachDone('hd-m03'));
+  await moduleLab(9).onMessage(coachDone('hd-m09'));
   assert.equal(inserts(LAB).length, 1, 'finishing while waiting on faculty sends nothing');
 
-  html = moduleLab(3).view(user, HD);
-  assert.doesNotMatch(html, /Check Event Viewer before rebuilding the profile\./, 'note clears after resubmitting');
+  html = moduleLab(9).view(user, HD);
+  assert.doesNotMatch(html, /Check the sender address before you escalate the message\./, 'note clears after resubmitting');
   assert.doesNotMatch(html, /Redo the walkthrough/);
 
   // Every Modules 3-11 page gets the same handling from the shared factory.

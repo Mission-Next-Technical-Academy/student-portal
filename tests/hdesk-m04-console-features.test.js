@@ -167,19 +167,36 @@ function testOldTicketsTurnNothingOn() {
   // Older modules' sets: every ticket as before. Module 4's own sets
   // (its-02, its-02-guided, its-02-server) turn these features on by design
   // (tests/hdesk-m04-guided-labs.test.js, tests/hdesk-m04-practice-tickets.test.js).
+  // Module 5's sets (its-03, its-03-guided) reuse the dock and Device Manager
+  // (tests/hdesk-m05-guided-lab.test.js, tests/hdesk-m05-practice-tickets.test.js).
   const module4 = (k) => /^its-02(-|$)/.test(k);
-  for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !module4(k))) {
+  const module5 = (k) => /^its-03(-|$)/.test(k);
+  // Module 6's sets (its-07, its-07-guided) reuse the Windows client tools
+  // (tests/hdesk-m06-guided-lab.test.js, tests/hdesk-m06-practice-tickets.test.js).
+  // Module 7's sets (its-05, its-05-guided) reuse the ticket's laptop and the
+  // print tools (tests/hdesk-m07-guided-lab.test.js, tests/hdesk-m07-practice-tickets.test.js).
+  // Module 8's sets (its-06, its-06-guided, its-06-extension) reuse Noah's PC
+  // and the laptops (tests/hdesk-m08-guided-lab.test.js, tests/hdesk-m08-practice-tickets.test.js).
+  // Module 9's sets (its-04, its-04-guided) reuse the desktop and Device Manager
+  // (tests/hdesk-m09-guided-lab.test.js, tests/hdesk-m09-practice-tickets.test.js).
+  // Module 10's sets (its-08, its-08-guided) reuse Dock and displays
+  // (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
+  // Module 12's Prove shift (its-12) is a machineTools shift too (tests/hdesk-m12-console.test.js).
+  const module6 = (k) => /^its-(0[456789]|12)(-|$)/.test(k);
+  for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !module4(k) && !module5(k) && !module6(k))) {
     const set = sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets` });
     for (const id of set.run('hdState.tickets.map((t) => t.id)')) assert.doesNotMatch(set.open(id), NEW_MARKERS, `${key} ${id}`);
     assert.deepEqual(set.run('Object.keys(hdState.machines).sort()'), set.run('Object.keys(HD_PRACTICE_MACHINES).sort()'), `${key} machines are the fixtures`);
   }
-  for (const key of Object.keys(tab.run('HD_COACHED_SETS')).filter((k) => !module4(k))) {
+  for (const key of Object.keys(tab.run('HD_COACHED_SETS')).filter((k) => !module4(k) && !module5(k) && !module6(k))) {
     const set = sim(); assert.equal(set.run(`hdUseTicketSet(${JSON.stringify(key)})`), true);
     for (const id of set.run('hdState.tickets.map((t) => t.id)')) assert.doesNotMatch(set.open(id), NEW_MARKERS, `${key} ${id}`);
   }
   // Each older Prove shift: the same answers and screens as with no test data.
-  // Module 4's own Prove shift turns the features on (tests/hdesk-m04-prove.test.js).
-  for (const key of Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !module4(k))) {
+  // Module 4's own Prove shift turns the features on (tests/hdesk-m04-prove.test.js),
+  // and so do Module 5's and Module 6's machineTools shifts
+  // (tests/hdesk-m05-prove.test.js, tests/hdesk-m06-prove.test.js).
+  for (const key of Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !module4(k) && !module5(k) && !module6(k))) {
     const url = `https://academy.test/sim/?prove=${key}&student=student-m04#/helpdesk/tickets`;
     const prove = sim({ url }); const before = sim({ url, withTest: false });
     for (const command of OLD_COMMANDS) assert.equal(prove.out(command), before.out(command), `prove ${key}: ${command}`);

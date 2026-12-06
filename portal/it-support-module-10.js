@@ -28,13 +28,13 @@ const ITS10_LESSONS = [
       'Name each ticket state, say whose move it is, and say when the SLA clock pauses',
     ],
     blocks: [
-      { h: 'Reading 1 · A ticket’s life in ServiceNow' },
+      { h: 'Reading 1 · A Ticket’s Life in ServiceNow' },
       { p: 'A ticket is the official record of one problem or request. If it isn’t in the ticket, it didn’t happen.' },
-      { p: 'A broken thing is an **Incident** (an INC number). A request for something new is a **Requested Item** (RITM) from the Service Catalog, and it often needs an approval. Logging a request as an incident skips the approval and skews reports, so convert it.' },
-      { h5: 'The fields you fill in' },
+      { p: 'A broken thing is an **incident** (an INC number). A request for something new is a **requested item** (RITM) from the Service Catalog, and it often needs an approval. Logging a request as an incident skips the approval and skews reports. If a request was logged as an incident, use **Convert to Request** to fix it.' },
+      { h5: 'The Fields You Fill In' },
       { p: 'Every ticket you work has these fields. Fill in each one.' },
       { table: {
-        caption: 'Incident form fields you fill in on every ticket',
+        caption: 'Incident Form Fields You Fill in on Every Ticket',
         head: ['Field', 'What it means', 'Rule in this course'],
         rows: [
           ['Number', 'Auto-generated ID, e.g. INC0010231', 'Quote it in every customer message'],
@@ -43,16 +43,16 @@ const ITS10_LESSONS = [
           ['Configuration item (CI)', 'The device or service affected (NS-LT-0122, Outlook)', 'Always set it; it links the ticket to the asset'],
           ['Contact type', 'Phone, Email, Self-service, Walk-in, Chat', 'Match how the user reached you'],
           ['Impact', 'How much of the business is affected: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
-          ['Urgency', 'How fast it hurts: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
+          ['Urgency', 'How soon the business needs it fixed: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
           ['Priority', 'Calculated from Impact × Urgency (you don’t type it)', 'Re-check it whenever the facts change'],
           ['Assignment group / Assigned to', 'The team and person who own it now', 'Never leave an open ticket unowned'],
           ['Short description', 'One line a stranger can scan', 'Symptom + who/what + where: “Outlook can’t send – 1 user – Sales”'],
           ['Work notes', 'Internal only. Seen by IT staff, never by the caller', 'Technical detail, evidence, commands run, handoff notes'],
-          ['Additional comments', 'Customer-visible. Emailed to the caller', 'Plain language, no jargon, no internal names or passwords'],
+          ['Additional comments', 'External. Sent to the caller', 'Plain language, no jargon, no internal names or passwords'],
           ['Resolution code / Resolution notes', 'Why and how it was closed', 'Required before the state can be set to Resolved'],
         ],
       } },
-      { h5: 'States: whose move is it?' },
+      { h5: 'States: Whose Move Is It?' },
       { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2 explains.' },
       { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed. Canceled is for duplicates or tickets opened by mistake. In this course, Resolved means the fix is done and confirmed. The ticket auto-closes after 3 business days unless the caller reopens it.' },
       { ul: [
@@ -61,7 +61,7 @@ const ITS10_LESSONS = [
         'An open ticket always has an owner (Assigned to).',
         'If the caller replies “still broken” to a Resolved ticket, it goes back to In Progress (reopened). You don’t open a new ticket.',
       ] },
-      { note: { title: 'Escalated in the simulator', text: 'The simulator shows Escalated for a ticket you hand to another group. In real ServiceNow the ticket stays In Progress under the new assignment group.' } },
+      { note: { title: 'Escalated in the Simulator', text: 'The simulator shows Escalated for a ticket you hand to another group. In real ServiceNow the ticket stays In Progress under the new assignment group.' } },
       { diagram: 'states' },
     ],
     comingUp: 'Set the category, the configuration item and the contact type, and move tickets through their states in the guided queue shift (Lab 2.1).',
@@ -75,16 +75,16 @@ const ITS10_LESSONS = [
       'Choose the right assignment group, tell an incident from a request, and attach or draft a KB article',
     ],
     blocks: [
-      { h: 'Reading 2 · Impact, urgency, priority and SLAs' },
-      { p: '**Impact** is how much of the business is hurt: one person, a team, a site. **Urgency** is how fast the hurt grows: a deadline in an hour, or next week. ServiceNow works out **Priority** from the two, using the matrix below. Priority never comes from how loud the caller is.' },
+      { h: 'Reading 2 · Impact, Urgency, Priority and SLAs' },
+      { p: 'The **impact** of a ticket is how much of the business is affected: one person, a team, a site. The **urgency** is how soon the business needs it fixed: a deadline in an hour, or next week. ServiceNow works out the **priority** from the two, using the matrix below. Priority never comes from how loud the caller is.' },
       { p: 'Watch for two traps:' },
       { ul: [
-        '**Understated urgency.** “Whenever you get a minute: none of the tills in the store can take card payments.” The words are calm. The business is still hurt.',
+        '**Understated urgency.** “Whenever you get a minute: none of the tills in the store can take card payments.” The words are calm. The business is still affected.',
         '**Overstated urgency.** “EMERGENCY!!! My desktop wallpaper changed by itself.” The words are loud. Loud words don’t raise the impact.',
       ] },
-      { p: 'In both cases, ask how many people are hurt and how soon, then use the matrix.' },
+      { p: 'In both cases, ask how many people are affected and how soon, then use the matrix.' },
       { table: {
-        caption: 'Priority matrix (ServiceNow’s default Impact × Urgency lookup)',
+        caption: 'Priority Matrix (ServiceNow’s Default Impact × Urgency Lookup)',
         head: ['Impact ↓ / Urgency →', '1 – High', '2 – Medium', '3 – Low'],
         rows: [
           ['1 – High (a site, a department, or a critical service)', 'P1 Critical', 'P2 High', 'P3 Moderate'],
@@ -94,7 +94,7 @@ const ITS10_LESSONS = [
       } },
       { p: 'An **SLA** (Service Level Agreement) sets how fast the desk must respond and resolve each priority. These are Northstar’s targets, used in every simulation.' },
       { table: {
-        caption: 'Northstar SLA targets',
+        caption: 'Northstar SLA Targets',
         head: ['Priority', 'Respond within', 'Resolve within', 'Who must be told'],
         rows: [
           ['P1 Critical', '15 minutes', '4 hours', 'Service Desk lead immediately; Major Incident process'],
@@ -107,32 +107,68 @@ const ITS10_LESSONS = [
       { p: 'SLA timers pause while a ticket is On Hold – Awaiting Caller and keep running in every other open state.' },
       { p: 'Work the queue by priority, then by SLA time left, not by arrival order. When an SLA is at risk, tell your lead before it breaches.' },
       { p: 'If a caller doesn’t answer while the ticket is On Hold, Northstar policy is three contact attempts over three business days. Then resolve the ticket with the code **No response from caller** and tell them they can reopen it.' },
-      { h5: 'SLA rules for the simulator' },
+      { h5: 'SLA Rules for the Simulator' },
       { ul: [
-        'Before you triage, Priority and SLA due show “Not set”. Once you set Impact and Urgency, the SLA is timed from the ticket’s Created time.',
-        'The respond target is met when the desk takes the next move on the ticket: Assign to me, assignment to another group, Convert to Request, or linking it to a parent ticket. After that the bar counts to the resolve target. A linked ticket keeps a resolve clock of its own.',
+        'Before triage, SLA due shows “Not set”. Once you set Impact and Urgency, the SLA is timed from the ticket’s Created time.',
+        'The respond target is met when the desk takes the next move on the ticket: Assign to me, assignment to another group, Convert to Request, or linking it to a parent ticket. After that, the SLA bar counts down to the Resolve target. A linked ticket keeps a resolve clock of its own.',
         'Time spent in Resolved doesn’t count. A reopened ticket carries on from where its resolve clock stopped.',
         'A request (RITM) shows no SLA bar in this module. The Northstar table covers incidents.',
         'The clock in the guided lab and in the practice tickets is fixed. It moves only with “Next day”.',
         'In the practice tickets, “Next day” unlocks once the second contact attempt is logged on the caller who never answers, and the other two tickets are converted, resolved or escalated. Until then the control says what is still open today.',
       ] },
-      { note: { title: 'Real ServiceNow', text: 'The matrix, SLA targets, pause rules and resolution codes are all set by each company, and the labels you see on the job may differ. Some of the simulator rules above are course simplifications.' } },
+      { note: { title: 'Side Note', text: 'The matrix, SLA targets, pause rules and resolution codes are all set by each company, and the labels you see on the job may differ. Some of the simulator rules above are course simplifications.' } },
       { diagram: 'matrix' },
-      { h: 'Reading 3 · Writing for two audiences, and using the knowledge base' },
-      { p: '**Work notes** are internal: evidence, commands, findings and handoff detail for the next technician. **Additional comments** are emailed to the user: plain words, what happened, what they need to do, and when you’ll update next. Never put internal server names, other users’ details or anything security-sensitive in a comment.' },
-      { h5: 'The Northstar ticket note standard' },
-      { p: 'Every work note has three parts: **Reported** (what the user said, in their words), **Tried** (what you checked and did, with evidence) and **Result** (what happened and how you confirmed it). When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
-      { p: 'Every customer comment does four things:' },
+      { h5: 'Writing a Reason for a Priority' },
+      { p: 'When you set Impact and Urgency, write one sentence that gives the reason for each. The next technician and your lead can then check your choice.' },
+      { ul: [
+        '**Example.** The booking screen for the training room shows a blank calendar, and a class of twelve starts in 20 minutes.',
+        '**Reason.** “Impact 2: one team (the trainers) is affected, and nobody else is. Urgency 1: the class starts in 20 minutes. Priority P2.”',
+      ] },
+      { h5: 'Linking Related Tickets (Parent and Child)' },
+      { ul: [
+        'When two or more tickets describe one outage, link them so one team works the cause once.',
+        'The **parent** is the ticket that best describes the whole outage: usually the clearest or widest report. Every other ticket about it becomes a **child**.',
+        'To link: open the child, go to Related tickets, choose the parent and click Link.',
+        'Linking doesn’t change a ticket’s priority. Set the child’s Impact and Urgency from the facts, the same way you set the parent’s.',
+        'After you link it, rewrite the weak child ticket so anyone can act on it without calling the user back.',
+      ] },
+      { h5: 'Rewriting a Weak Ticket' },
+      { p: 'A weak ticket leaves out who, what, where and since when. Ask the caller, then rewrite it so a stranger can act on it. A good rewrite answers 8 things:' },
       { ol: [
-        'It acknowledges the person.',
+        '**Who:** the user’s name and department.',
+        '**Where:** the location.',
+        '**What:** the device or service, and the exact symptom or error.',
+        '**Since when:** the time it started.',
+        '**Who else is affected.**',
+        '**Business impact:** what can’t get done, and any deadline.',
+        '**What was already tried,** and the result.',
+        '**The parent ticket’s number,** if it is linked.',
+      ] },
+      { ul: [
+        '**Weak.** Short description: “email broken”. Description: “it won’t work”.',
+        '**Rewritten.** Short description: “Outlook can’t send – 1 user – Sales”. Description: “Noor Aziz (Sales) can’t send email in Outlook since 09:10. Receiving works. Restarting Outlook didn’t help. Noor has a customer quote to send by noon.”',
+      ] },
+      { p: '**Worked example: a linked child ticket.** Two Finance tickets describe one shared-drive outage. Dana Whitlock’s report is the clearest, so INC0021846 is the parent: “Finance shared drive (F:) unavailable – whole Finance team – since 08:30”. Hana Voss’s ticket is the weak child.' },
+      { ul: [
+        '**Weak child.** Short description: “can’t open files”. Description: “files won’t open, please help”.',
+        '**Rewritten child.** Short description: “Finance shared drive (F:) won’t open – Finance team – linked to INC0021846”. Description: “Hana Voss (Finance, 2nd floor) gets ‘The network path was not found’ when she opens the Finance shared drive (F:) on her laptop. It started at 08:30. Dana Whitlock and at least two other Finance colleagues see the same error. Finance can’t reach the month-end files, and the report is due to the controller at 15:00. Hana restarted her laptop and reconnected to the network, with no change. Her local files and email work. This ticket is linked to parent INC0021846.”',
+      ] },
+      { p: 'Check the rewrite against the 8 parts: Hana and Finance (who), the 2nd floor (where), the F: drive and its exact error (what), 08:30 (since when), Dana and at least two colleagues (who else), the 15:00 report (business impact), the restart and reconnect (tried), and INC0021846 (parent). This example is for reading only: it is not a ticket in the simulator. Write all 8 every time.' },
+      { h: 'Reading 3 · Writing for Two Audiences, and Using the Knowledge Base' },
+      { p: '**Work notes** are internal. They contain evidence, commands, findings and handoff details for the next technician. **Additional comments** are external and are sent to the caller. Never put internal server names, other users’ details or anything security-sensitive in a comment.' },
+      { h5: 'The Northstar Ticket Note Standard' },
+      { p: 'Every work note has three parts: **Reported** (what the user said, in their words), **Tried** (what you checked and did, with evidence) and **Result** (what happened and how you confirmed it). When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
+      { p: 'Every customer comment has four parts:' },
+      { ol: [
+        'It greets the customer by name.',
         'It says what happened, in plain words.',
         'It says what they need to do, if anything.',
         'It says what happens next.',
       ] },
-      { h5: 'Who owns what: assignment groups' },
+      { h5: 'Who Owns What: Assignment Groups' },
       { p: 'The Assignment group field sends the ticket to the team that owns that kind of work.' },
       { table: {
-        caption: 'Assignment groups at Northstar',
+        caption: 'Assignment Groups at Northstar',
         head: ['Group', 'Owns'],
         rows: [
           ['Service Desk (Tier 1)', 'Intake, triage, password/unlock, known fixes, user communication'],
@@ -144,9 +180,9 @@ const ITS10_LESSONS = [
           ['Facilities', 'Power, HVAC, building access'],
         ],
       } },
-      { h5: 'Incident or request?' },
-      { p: 'An incident is something that used to work and now doesn’t (Outlook won’t send). A request asks for something new (a new monitor, access to a shared mailbox). In real ServiceNow, requests come through the Service Catalog as REQ → RITM → SCTASK records, not as INC records. In the simulator, a request is opened as a Request item (RITM) with a Requested-for user and an Approval field.' },
-      { h5: 'Using the knowledge base' },
+      { h5: 'Incident or Request?' },
+      { p: 'An incident is something that used to work and now doesn’t (Outlook won’t send). A request asks for something new (a new monitor, access to a shared mailbox). In the simulator, a request is opened as an RITM with a Requested for user and an Approval field.' },
+      { h5: 'Using the Knowledge Base' },
       { ul: [
         'Search the KB before you solve, using symptom words and exact error codes.',
         'When an article helps, use Attach knowledge on the incident.',
@@ -168,7 +204,7 @@ const ITS10_LESSONS = [
  * variables. */
 const ITS10_DIAGRAMS = {
   states: {
-    title: 'A ticket’s states: each one says whose move it is',
+    title: 'A Ticket’s States: Each One Says Whose Move It Is',
     caption: 'Read the state to see whose move it is. The SLA clock pauses only in On Hold – Awaiting Caller.',
     boxes: [
       { title: 'New', text: 'Nobody owns it yet' },
@@ -185,7 +221,7 @@ const ITS10_DIAGRAMS = {
     reopen: 'Caller replies “still broken”: reopen it, don’t open a new ticket',
   },
   matrix: {
-    title: 'Priority comes from Impact × Urgency, never from how loud the caller is',
+    title: 'Priority Comes From Impact × Urgency, Never From How Loud the Caller Is',
     caption: 'Find the row for Impact and the column for Urgency. The cell is the priority.',
     corner: 'Impact ↓ / Urgency →',
     legend: 'Urgency: 1 High · 2 Medium · 3 Low',
@@ -204,11 +240,11 @@ const ITS10_DIAGRAMS = {
     ],
   },
   audiences: {
-    title: 'One ticket, two audiences',
+    title: 'One Ticket, Two Audiences',
     caption: 'The work note is for the next technician. The comment is for the user. Both belong on the same ticket.',
     cards: [
       { title: 'Work notes', sub: 'Internal: IT staff only', lines: ['Reported · Tried · Result (+ Next action)', 'Evidence, exact errors, device names, what you ruled out'] },
-      { title: 'Additional comments', sub: 'Emailed to the user', lines: ['Plain words: what happened, what they need to do, when you’ll update', 'No internal server names, other users’ details or security detail'] },
+      { title: 'Additional comments', sub: 'External: sent to the caller', lines: ['Greet the customer by name. Plain words: what happened, what they need to do, what happens next', 'No internal server names, other users’ details or security detail'] },
     ],
     steps: [
       { title: 'Search the KB first' },
@@ -531,7 +567,7 @@ function its10LessonCard(lesson) {
     <div class="its01-lesson-body">
       <h4>What You'll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${its10Blocks(lesson.blocks)}
+      ${itsBlocksWithReadings(lesson.blocks, its10Blocks, its10User, 'its-10')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -544,7 +580,7 @@ function its10LessonCard(lesson) {
  * shows its ifWrong line (never the right answer). ifWrong has null on the
  * right answer. */
 const ITS10_CHECK = {
-  title: 'Knowledge check',
+  title: 'Knowledge Check',
   intro: 'Five questions on the two lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
   questions: [
     { q: 'A technician closes a ticket with the note “fixed.” What is missing?',
@@ -582,8 +618,10 @@ const ITS10_SOURCES = [
 /* ----------------------------------------------------------- Page state */
 
 // Saved to the student's account (module_progress.case_state): the
-// knowledge check's "complete" and its time, and whether the walkthrough was
-// started. Never answers or a score.
+// knowledge check's "complete" and its time, the student's own picks on that
+// check (so a reload shows them again), and whether the walkthrough was
+// started. Never a score: the check is not graded and gates only the rail tick.
+// The capstone gate reads checkCompleted, so its name and meaning stay as they are.
 const ITS10_STATE_ID = 'its10-page-v1';
 // Students see the guided lab as Lab 2.1; its key is older than that
 // numbering. Module 2 completes on its Prove It; Lab 2.1 is Practice It.
@@ -595,24 +633,39 @@ const ITS10_COACH_ID = 'hd-m10';
 const ITS10_LAB1_START = 'Start Lab 2.1 walkthrough';
 
 const ITS10_DEFAULT_STATE = {
-  checkCompleted: false, checkCompletedAt: null,
+  checkCompleted: false, checkCompletedAt: null, checkPicks: null,
   consoleStarted: false, consoleCompleted: false,
 };
 
 let its10State = null;
+// The readings' "Mark as done" keys are its-10-reading-<n> (itsReadingKey).
+const ITS10_READING_NUMBERS = itsReadingNumbersIn(ITS10_LESSONS.flatMap((lesson) => lesson.blocks));
 let its10User = null;
+itsReadingsRegister('its-10', () => its10User, () => its10RefreshRail());
 
 function its10Load(user) {
-  // Check answers live in page memory: a different student signing in
-  // without a reload starts the check fresh.
+  // Check answers live in page memory while the page is open: a different
+  // student signing in without a reload starts the check fresh. A completed
+  // check's saved picks come back into memory once, here, so a render in the
+  // middle of a retake never overwrites that retake.
   const userId = user && user.userId;
-  if (userId !== its10CheckAnswersUser) {
+  const userChanged = userId !== its10CheckAnswersUser;
+  if (userChanged) {
     its10CheckAnswersUser = userId;
     its10CheckAnswers = {};
     its10CheckPicks = {};
+    its10AnswersOpen = false;
+    its10CheckSaving = false;
+    its10CheckSaveFailed = false;
+    its10CheckSaveSeq += 1;
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
+  if (userChanged) its10CheckConfirmed = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt || null, picks: its10State.checkPicks || null };
+  if (userChanged && its10State.checkCompleted === true) {
+    const saved = its10ReadSavedPicks(its10State);
+    if (saved) { its10CheckAnswers = saved.answers; its10CheckPicks = saved.picks; }
+  }
   // The simulator's popup message is the only way a walkthrough is recorded;
   // a return by link only shows that it wasn't (see itsNoteCoachReturn).
   itsNoteCoachReturn(user, ITS10_COACH_ID, [ITS10_LAB1_KEY]);
@@ -620,10 +673,10 @@ function its10Load(user) {
   return its10State;
 }
 
-// The same debounced case-state write as Module 1's check: it only logs a
-// failure, so the tick can show before the save is confirmed.
-function its10Save() {
-  if (its10User && its10State) LabRuntime.saveCaseState(ITS10_STATE_ID, 'its-10', its10User, its10State);
+// The same debounced case-state write as Module 1's check. With onResult, the
+// caller hears whether the account saved it (see its10SaveCheck).
+function its10Save(onResult) {
+  if (its10User && its10State) LabRuntime.saveCaseState(ITS10_STATE_ID, 'its-10', its10User, its10State, onResult ? { onResult } : {});
 }
 
 function its10Day(iso) {
@@ -648,6 +701,43 @@ const ITS10_CHECK_PASS_TENTHS = 7;
 let its10CheckAnswers = {};
 let its10CheckPicks = {};
 let its10CheckAnswersUser = null;
+// Page memory too: a check save in flight, a check save that failed, and
+// whether the completed check's answers are open (they start closed).
+let its10CheckSaving = false;
+let its10CheckSaveFailed = false;
+let its10AnswersOpen = false;
+// The last check state the account confirmed (or loaded), and a counter so only
+// the newest save may undo itself. A failed save goes back to the confirmed
+// state, never to an earlier unconfirmed one.
+let its10CheckConfirmed = { done: false, at: null, picks: null };
+let its10CheckSaveSeq = 0;
+
+// The saved picks, back into page memory, only when they are a whole passing
+// check: every question has a list of different, in-range choices, and the
+// first picks pass. (A question may end on a wrong pick: a pass needs only 4 of
+// 5 first picks right, so the student may leave the fifth.) Anything else (an older save with no picks, or a damaged
+// one) returns null and the student sees a fresh check, as before.
+function its10ReadSavedPicks(state) {
+  const saved = state && state.checkPicks;
+  if (!saved || typeof saved !== 'object') return null;
+  const answers = {};
+  const picks = {};
+  for (let i = 0; i < ITS10_CHECK.questions.length; i += 1) {
+    const question = ITS10_CHECK.questions[i];
+    const list = saved[i];
+    if (!Array.isArray(list) || !list.length) return null;
+    const clean = [];
+    for (const choice of list) {
+      if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length || clean.includes(choice)) return null;
+      clean.push(choice);
+    }
+    picks[i] = clean;
+    answers[i] = clean[0];
+  }
+  const total = ITS10_CHECK.questions.length;
+  const right = ITS10_CHECK.questions.filter((question, i) => answers[i] === question.answer).length;
+  return right * 10 >= total * ITS10_CHECK_PASS_TENTHS ? { answers, picks } : null;
+}
 
 function its10CheckDone() {
   return ITS10_CHECK.questions.every((_, i) => Object.prototype.hasOwnProperty.call(its10CheckAnswers, i));
@@ -661,24 +751,33 @@ function its10CheckPassed() {
 function its10CheckCompleted() {
   return Boolean(its10State && its10State.checkCompleted === true);
 }
+// A completed check whose answers are all in memory (and passing) closes up
+// to its status line; "Show my answers" opens it.
+function its10CheckHasSavedAnswers() {
+  return its10CheckCompleted() && its10CheckDone() && its10CheckPassed();
+}
 
 function its10CheckQuestion(question, index) {
   const picks = its10CheckPicks[index] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
   const settled = picks.includes(question.answer);
+  // A right pick after a wrong first pick is right but doesn't count.
+  const late = settled && picks[0] !== question.answer;
   // Only the student's own picks are marked: a wrong pick never marks or
   // names the right answer.
   const choices = question.choices.map((choice, c) => {
     const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ' is-answer' : ' is-wrong') : '';
+    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
     return `<button type="button" class="its01-choice${cls}" data-its10-answer data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS10_LETTERS[c]}</span> ${esc(choice)}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
-  const wrongLine = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? `<p class="its01-check-why">${esc(question.ifWrong[last])}</p>` : '';
+  const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
   const feedback = last === undefined ? ''
     : settled
-      ? `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong> Try another answer.</p>${wrongLine}`;
+      ? (late
+        ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
+        : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
   return `<li class="its01-check-q">
     <p class="its01-check-prompt" id="its10-check-q${index}">${esc(question.q)}</p>
     <div class="its01-choices" role="group" aria-labelledby="its10-check-q${index}">${choices}</div>
@@ -690,22 +789,31 @@ function its10CheckQuestion(question, index) {
 // otherwise a saved completion shows with its date.
 function its10CheckFooter() {
   const anyAnswered = Object.keys(its10CheckAnswers).length > 0;
-  const reset = anyAnswered ? '<button type="button" class="its01-check-reset" data-its10-check-reset><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>' : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its10-check-reset${its10CheckSaving ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const toggle = its10CheckHasSavedAnswers()
+    ? `<button type="button" class="its01-check-reset" data-its10-answers-toggle aria-expanded="${its10AnswersOpen}" aria-controls="its10-check-answers"><i class="${its10AnswersOpen ? 'ri-eye-off-line' : 'ri-eye-line'}" aria-hidden="true"></i> ${its10AnswersOpen ? 'Hide my answers' : 'Show my answers'}</button>` : '';
+  // The failed-save message only while the answers still pass.
+  const saveFailed = its10CheckSaveFailed && its10CheckDone() && its10CheckPassed();
+  const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its10-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
   let status = '';
-  if (its10CheckDone() && !its10CheckPassed()) {
-    status = 'Retake: you need 70%. Press Start again to retake the check.';
+  if (saveFailed) {
+    status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
+  } else if (its10CheckDone() && !its10CheckPassed()) {
+    const total = ITS10_CHECK.questions.length;
+    const right = ITS10_CHECK.questions.filter((question, i) => its10CheckAnswers[i] === question.answer).length;
+    status = `${right} of ${total} first answers right; you need ${Math.ceil((total * ITS10_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
   } else if (its10CheckCompleted()) {
     const day = its10Day(its10State.checkCompletedAt);
-    status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS10_CHECK.title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
+    status = `<i class="ri-check-line" aria-hidden="true"></i> Knowledge check complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
   }
-  return `<div class="its01-check-footer"><p class="its01-check-status" role="status">${status}</p>${reset}</div>`;
+  return `<div class="its01-check-footer"><p class="its01-check-status" role="status" tabindex="-1">${status}</p><span class="its01-check-actions">${retry}${toggle}${reset}</span></div>`;
 }
 
 function its10Check() {
   return `<div class="its01-check" data-its10-check id="its10-check">
     <h3>${esc(ITS10_CHECK.title)}</h3>
     ${ITS10_CHECK.intro ? `<p class="its01-instruction">${esc(ITS10_CHECK.intro)}</p>` : ''}
-    <ol class="its01-check-list">${ITS10_CHECK.questions.map((question, i) => its10CheckQuestion(question, i)).join('')}</ol>
+    <div id="its10-check-answers"${its10CheckHasSavedAnswers() && !its10AnswersOpen ? ' hidden' : ''}><ol class="its01-check-list">${ITS10_CHECK.questions.map((question, i) => its10CheckQuestion(question, i)).join('')}</ol></div>
     ${its10CheckFooter()}
   </div>`;
 }
@@ -714,7 +822,7 @@ function its10Check() {
 
 function its10Learn() {
   return `<section class="its01-section" id="its10-lessons" aria-labelledby="its10-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three readings</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three Readings</h2></div></div>
     <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 2.1, Readings 2 and 3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the knowledge check below.</p>
     <div class="its01-lesson-grid">${ITS10_LESSONS.map(its10LessonCard).join('')}</div>
   </section>`;
@@ -722,8 +830,8 @@ function its10Learn() {
 
 function its10Checks() {
   return `<section class="its01-section" id="its10-checks" aria-labelledby="its10-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its10-checks-title">Check your understanding</h2></div></div>
-    <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its10-checks-title">Check Your Understanding</h2></div></div>
+    <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your instructor doesn’t see your answers. When you pass, your answers are saved to your account so you can look at them again.</p>
     ${its10Check()}
   </section>`;
 }
@@ -808,11 +916,11 @@ function its10Sources() {
  * neverLocked keeps it open while Lab 2.1 isn't done. */
 function its10NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its10-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-10', ITS10_READING_NUMBERS), nonBlocking: true, scrollId: 'its10-lessons' },
     { id: 'queue-shift', title: 'Queue shift walkthrough', navTitle: 'Lab 2.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS10_LAB1_KEY]), scrollId: 'its10-lab-2-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
-    { id: 'unguided', title: 'Lab 2.2 · Practice tickets', navTitle: 'Lab 2.2 · Practice tickets', type: 'lab', phase: 'practice', neverLocked: true, ...itsLabRail(user, [ITS10_PRACTICE_KEY]), scrollId: 'its10-practice-tickets' },
+    { id: 'unguided', title: 'Lab 2.2 · Practice Tickets', navTitle: 'Lab 2.2 · Practice Tickets', type: 'lab', phase: 'practice', neverLocked: true, ...itsLabRail(user, [ITS10_PRACTICE_KEY]), scrollId: 'its10-practice-tickets' },
     // Named so the platform's generic Assessment Lab box isn't added
     // (normalizeModuleStages).
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS10_PROVE_KEY]), scrollId: 'its10-prove-it' },
@@ -831,7 +939,7 @@ function viewItsModuleTen(user, program) {
     ${moduleTopbar(user, program)}
     ${its10Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 02 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 02 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Readings</dt><dd>3 readings in 2 lessons</dd></div><div><dt>Labs</dt><dd>3 labs: 2 practice, 1 Prove It</dd></div><div><dt>Lab progress</dt><dd id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</dd></div></dl></section>
 
       ${its10Learn()}
       ${its10Checks()}
@@ -891,17 +999,67 @@ function its10Answer(index, choice) {
   if (picks.includes(question.answer) || picks.includes(choice)) return;
   its10CheckPicks[index] = picks.concat(choice);
   if (its10CheckAnswers[index] === undefined) its10CheckAnswers[index] = choice;
-  if (its10State && its10CheckDone() && its10CheckPassed() && its10State.checkCompleted !== true) {
-    its10State.checkCompleted = true;
-    its10State.checkCompletedAt = new Date().toISOString();
-    its10Save();
+  if (its10State && its10CheckDone() && its10CheckPassed()) {
+    // The last answer's feedback stays on screen; a reload shows it closed.
+    its10AnswersOpen = true;
+    if (its10PicksDiffer()) its10SaveCheck();
   }
   its10RenderCheck(index);
 }
 
+// True when the saved check is not yet this pass: not complete, or other picks.
+function its10PicksDiffer() {
+  return its10State.checkCompleted !== true || JSON.stringify(its10State.checkPicks) !== JSON.stringify(its10CheckPicks);
+}
+
+// Ticks the check and saves it, with the picks. The tick shows at once; if the
+// account reports the save failed, everything goes back to the last state the
+// account confirmed (a first pass loses its tick, a passing retake keeps the
+// old pass) and the page offers Try again. An unknown result leaves the tick.
+// Only the newest save may undo itself, and a result for another student who
+// has since signed in is ignored.
+function its10SaveCheck() {
+  const userId = its10User && its10User.userId;
+  its10State.checkCompleted = true;
+  if (!its10State.checkCompletedAt) its10State.checkCompletedAt = new Date().toISOString();
+  its10State.checkPicks = JSON.parse(JSON.stringify(its10CheckPicks));
+  const at = its10State.checkCompletedAt;
+  const written = { done: true, at, picks: JSON.parse(JSON.stringify(its10CheckPicks)) };
+  const seq = ++its10CheckSaveSeq;
+  its10CheckSaveFailed = false;
+  its10CheckSaving = true;
+  its10Save((ok) => {
+    // Another student is on the page now: this result is not theirs.
+    if (its10User && its10User.userId !== userId) return;
+    if (ok === true) its10CheckConfirmed = written;
+    // A newer save owns the page state and the lock now.
+    if (seq !== its10CheckSaveSeq) return;
+    its10CheckSaving = false;
+    const state = its10State;
+    if (ok !== false || !state || !its10User) {
+      const resetButton = document.querySelector('.its10-shell [data-its10-check-reset]');
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
+    state.checkCompleted = its10CheckConfirmed.done;
+    state.checkCompletedAt = its10CheckConfirmed.at;
+    state.checkPicks = its10CheckConfirmed.picks;
+    // A failed retake shows the pass that is saved, not the unsaved picks.
+    const kept = its10CheckConfirmed.done ? its10ReadSavedPicks(state) : null;
+    if (kept) { its10CheckAnswers = kept.answers; its10CheckPicks = kept.picks; }
+    its10CheckSaveFailed = !kept;
+    its10Save();
+    its10RenderCheck();
+    const status = document.querySelector('.its10-shell [data-its10-check] .its01-check-status');
+    if (status && typeof status.focus === 'function') status.focus({ preventScroll: true });
+  });
+}
+
 function its10ResetCheck() {
+  if (its10CheckSaving) return;
   its10CheckAnswers = {};
   its10CheckPicks = {};
+  its10CheckSaveFailed = false;
   its10RenderCheck();
   const first = document.querySelector('.its10-shell [data-its10-check] [data-its10-answer]');
   if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
@@ -918,6 +1076,20 @@ function wireItsModuleTenLab() {
     }
     if (event.target.closest('[data-its10-check-reset]')) {
       its10ResetCheck();
+      return;
+    }
+    if (event.target.closest('[data-its10-check-retry]')) {
+      if (its10CheckSaveFailed && its10State && its10CheckDone() && its10CheckPassed()) {
+        its10SaveCheck();
+        its10RenderCheck();
+      }
+      return;
+    }
+    if (event.target.closest('[data-its10-answers-toggle]')) {
+      its10AnswersOpen = !its10AnswersOpen;
+      its10RenderCheck();
+      const toggle = document.querySelector('.its10-shell [data-its10-answers-toggle]');
+      if (toggle && typeof toggle.focus === 'function') toggle.focus({ preventScroll: true });
       return;
     }
     const launch = event.target.closest('[data-its10-console-launch]');

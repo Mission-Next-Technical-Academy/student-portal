@@ -24,14 +24,21 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
-          printf '%s\n' "$changed"
-          unexpected="$(printf '%s\n' "$changed" | grep -Ev '^(.github/workflows/m360-wave6-navigation-actions-check.yml|portal/m360-entry.js|portal/m360/home.js|portal/m360/index.html)$' || true)"
-          if [ -n "$unexpected" ]; then
-            echo '::error::Wave 6 is limited to the M360 My Programs entry, Course Home navigation/action runtime, cache refresh, and its guard.'
-            printf '%s\n' "$unexpected"
-            exit 1
-          fi
+          # Include both paths when a file moves.
+          git diff --no-renames --name-only -z "$BASE_SHA"...HEAD |
+            while IFS= read -r -d '' changed; do
+              case "$changed" in
+                portal/m360-entry.js|portal/m360/home.js|portal/m360/index.html) ;;
+                # My Programs can share changes with the portal shell and first-login orientation.
+                portal/index.html|portal/orientation.js) ;;
+                .github/workflows/m360-wave6-navigation-actions-check.yml|.github/workflows/m360-release-gate.yml|.github/workflows/m360-browser-regression.yml|bin/ci-check.sh|docs/handoffs/*|tests/*) ;;
+                *)
+                  echo '::error::Wave 6 allows navigation and review-state changes with their portal entry, tests, and handoffs.'
+                  printf 'Unexpected changed path: %q\n' "$changed"
+                  exit 1
+                  ;;
+              esac
+            done
 
       - name: JavaScript syntax
         run: |
@@ -96,9 +103,43 @@ jobs:
           PY
 
       - name: Require Course Home cache refresh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          grep -q "home.js?v=20260904b" portal/m360/index.html
+          python3 - <<'PY'
+          import os
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from subprocess import check_output
+          from urllib.parse import parse_qs, urlsplit
+
+          class HomeScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.versions = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'script':
+                      src = urlsplit(dict(attrs).get('src') or '')
+                      if (src.scheme, src.netloc, src.path) == ('', '', 'home.js'):
+                          self.versions.extend(parse_qs(src.query, keep_blank_values=True).get('v', ['']))
+
+          def home_version(html):
+              scripts = HomeScripts()
+              scripts.feed(html)
+              return scripts.versions[0] if len(scripts.versions) == 1 else ''
+
+          page = 'portal/m360/index.html'
+          version = home_version(Path(page).read_text())
+          if not version.strip():
+              raise SystemExit('Course Home must load home.js with a nonempty cache version.')
+
+          base = check_output(['git', 'merge-base', os.environ['BASE_SHA'], 'HEAD'], text=True).strip()
+          changed = check_output(['git', 'diff', '--name-only', base, 'HEAD', '--', 'portal/m360/home.js'])
+          if changed and version == home_version(check_output(['git', 'show', f'{base}:{page}'], text=True)):
+              raise SystemExit('Change the Course Home cache version when home.js changes.')
+          PY
 
       - name: Preserve technical-course and data boundaries
         env:

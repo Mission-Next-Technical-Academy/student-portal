@@ -358,9 +358,28 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
     ['Module 1 · PRACTICE IT', 'Module 1 · PRACTICE IT', 'Module 1 · PROVE IT']);
   assert.equal(meta(PROVE).labTitle, PROVE_TITLE);
   // Every other Help Desk lab, and SOC, keep their labels.
-  assert.equal(meta('lab-its-03-blank-desktop').kind, 'PROVE IT');
-  // Module 4's older labs are Practice It since its Prove It moved the gate.
+  // Module 10's Lab 10.1 too, since its Prove It moved the gate.
+  assert.equal(meta('lab-its-08-unfamiliar-problems').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-08-prove-it').kind, 'PROVE IT');
+  // Module 11's Lab 11.1 is Practice It since its Prove It moved the gate.
+  assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
+  // Module 4's older labs, Module 5's Lab 5.1 and Module 6's Lab 6.1 are
+  // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-03-prove-it').kind, 'PROVE IT');
+  assert.equal(meta('lab-its-07-app-cert').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-07-prove-it').kind, 'PROVE IT');
+  // Module 7's Lab 7.1 too, since its Prove It moved the gate.
+  assert.equal(meta('lab-its-05-server-ad').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-05-prove-it').kind, 'PROVE IT');
+  // Module 8's Lab 8.1 too, since its Prove It moved the gate.
+  assert.equal(meta('lab-its-06-identity-access').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-06-prove-it').kind, 'PROVE IT');
+  // Module 9's Lab 9.1 too, since its Prove It moved the gate.
+  assert.equal(meta('lab-its-04-connectivity').kind, 'PRACTICE IT');
+  assert.equal(meta('lab-its-04-prove-it').kind, 'PROVE IT');
   assert.equal(meta('lab-its-12-capstone').kind, 'PROVE IT');
   assert.equal(meta('lab-soc-environment', 'SOCAN').kind, 'PRACTICE IT');
   assert.equal(meta('lab-soc-escalation', 'SOCAN').kind, 'PROVE IT');

@@ -277,17 +277,20 @@ async function testOrientationCheckRetake() {
   // One wrong answer: its own reason, never the right answer.
   run('its01Answer')('orientation', 0, 0);
   let html = page().view(user, HD);
-  assert.match(text(checkHtml(html, 'orientation')), /Not quite\. Try another answer\. Your instructor helps with course content/);
+  assert.match(text(checkHtml(html, 'orientation')), /Not quite\. Here’s why: Your instructor helps with course content.* This one won’t count; you can retake the check\./);
   assert.doesNotMatch(checkHtml(html, 'orientation'), /is-answer|The answer is/);
   // Picking again is allowed; the first pick still counts.
   run('its01Answer')('orientation', 0, 1);
   assert.equal(run('its01CheckAnswers.orientation[0]'), 0);
-  assert.match(text(checkHtml(page().view(user, HD), 'orientation')), /Correct\./);
+  const retried = checkHtml(page().view(user, HD), 'orientation');
+  assert.match(text(retried), /Right, but not counted\./);
+  assert.doesNotMatch(text(retried), /Correct\./, 'a retry after a wrong first pick is not plain green');
+  assert.match(retried, /is-answer is-late/);
   ORIENTATION_KEY.slice(1).forEach((answer, i) => run('its01Answer')('orientation', i + 1, answer));
   await flush();
   html = page().view(user, HD);
-  assert.match(text(checkHtml(html, 'orientation')), /Some answers weren’t right\. Press Start again to retake the check\./);
-  assert.doesNotMatch(text(checkHtml(html, 'orientation')), /\d+ ?(of|\/) ?6|score|%/i, 'no score');
+  assert.match(text(checkHtml(html, 'orientation')), /5 of 6 first answers right; you need 6\. Press Start again to retake the check\./);
+  assert.doesNotMatch(text(checkHtml(html, 'orientation')), /score|%/i, 'no percentage or score word');
   assert.notEqual(run('its01State.orientationCheckCompleted'), true);
   assert.match(html, /data-its01-check-reset="orientation"/);
 
@@ -356,9 +359,11 @@ function testRail() {
   assert.doesNotMatch(railRow(html, 'its01-practice-tickets').cls, /mnav-chip-locked/);
   // Counted: orientation, its check, the readings, Lab 1.1, Lab 1.2, the
   // Prove It and the two checks.
-  assert.equal(percent(html), '13');
+  // The readings count once the student marks each one done (before that
+  // they were counted as done from the start), so a fresh student is at 0.
+  assert.equal(percent(html), '0');
   const done = page().view(hdUser({ remoteCaseState: { 'its-01': { [STATE_ID]: { aupAcknowledged: true, aupVersion: '2026-11-15', aupReadVersion: '2026-11-15', orientationCheckCompleted: true } } } }), HD);
-  assert.equal(percent(done), '38');
+  assert.equal(percent(done), '25');
   assert.doesNotMatch(done, /href="#its01-lab-1-1"/);
   // Orientation done, the checks not: Lab 1.1 is open, not locked behind them.
   assert.doesNotMatch(railRow(done, 'its01-lab-1-2').cls, /mnav-chip-locked/);

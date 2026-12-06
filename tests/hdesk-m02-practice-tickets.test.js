@@ -56,7 +56,7 @@ function sim({ url = 'https://academy.test/sim/?practice=its-10&student=stu-m02p
     sla: (id) => run(`hdSlaState(hdTicketById(${j(id)})).label`),
     impact: (id, i, u) => run(`hdSetImpact(${j(id)}, 'impact', '${i}'); hdSetImpact(${j(id)}, 'urgency', '${u}')`),
     state: (id, status, extra = {}) => { Object.entries(extra).forEach(([k, v]) => input(k, v)); run(`hdTransitionTicket(${j(id)}, ${j(status)})`); },
-    note: (id, text) => { input('hd-note-input', text); return run(`hdAddNote(${j(id)})`); },
+    note: (id, text) => { input('hd-note-input', text); return run(`hdAddNote(${j(id)}, true)`); },
     comment: (id, text) => { input('hd-comment-input', text); return run(`hdAddComment(${j(id)})`); },
     ask: (id, q) => run(`hdChatAsk(${j(id)}, ${j(q)})`),
     attempt: (id, method) => { input('hd-contact-method', method); run(`hdLogContactAttempt(${j(id)})`); },
@@ -94,7 +94,7 @@ function testTicket2ARequestAndApproval() {
   tab.run("hdConsoleAction('HD-2155', 'grant')");
   assert.match(tab.lastToast(), /approve/i);
   assert.ok(tab.feedback('HD-2155').critical.some((text) => /before the mailbox owner approved/.test(text)));
-  assert.equal(tab.area('HD-2155', 'Triage').text, 'Convert the incident to a request. Nina never had access, so nothing is broken. Set Requested for to Nina Patel, the person who needs the access.');
+  assert.equal(tab.area('HD-2155', 'Triage').text, 'Use the Convert to Request card on this ticket. Nina never had access, so nothing is broken. In Convert to Request, set Requested for to Nina Patel, the person who needs the access.');
   // The right path.
   tab.ask('HD-2155', 'access'); tab.ask('HD-2155', 'invites');
   tab.input('hd-kb-input', 'calendar delegate'); tab.run("hdKbSearch({ preventDefault() {} }, 'HD-2155'); hdKbOpen('HD-2155', 'KB-0062')");

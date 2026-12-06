@@ -325,8 +325,10 @@ async function fetchUserDetails(userId, trackCode) {
   // True only when this student's lab_attempts read succeeded, so an empty
   // latestLabAttemptByKey means "no attempt" rather than "not loaded".
   let labAttemptsLoaded = false;
+  // Help Desk only: what is left before Module 12 opens (see hasModuleAccess).
+  let capstoneGate = { loaded: false, items: [] };
   if (!trackCode) {
-    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages };
+    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
   }
 
   const [
@@ -336,6 +338,7 @@ async function fetchUserDetails(userId, trackCode) {
     { data: attemptRows, error: attemptsError },
     { data: messageRows, error: messagesError },
     { data: requiredLabRows, error: requiredLabsError },
+    capstoneGateResult,
   ] = await Promise.all([
     mntSupabase.from('module_progress').select('module_key, state, detail, case_state').eq('user_id', userId).eq('track_code', trackCode),
     // This view is the institutional completion record.  It derives a
@@ -370,7 +373,9 @@ async function fetchUserDetails(userId, trackCode) {
     // Only the labs that gate completion; Practice It rows (gates_completion
     // false) still save and upload evidence but never make a module required.
     mntSupabase.from('course_module_labs').select('module_key, lab_key').eq('track_code', trackCode).eq('gates_completion', true),
+    trackCode === 'HDESK' ? loadCapstoneGate(userId) : Promise.resolve(null),
   ]);
+  if (capstoneGateResult) capstoneGate = capstoneGateResult;
 
   if (progressError) {
     console.error('fetchUserDetails: module_progress fetch failed', progressError);
@@ -467,7 +472,7 @@ async function fetchUserDetails(userId, trackCode) {
     });
   }
 
-  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages };
+  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
 }
 
 async function buildUserFromSession(session) {
@@ -594,6 +599,11 @@ function recordLoginGeo(loginEventId) {
 }
 
 async function signOut(reason = 'user_signed_out') {
+  // A tour card left open would keep #app inert (and Tab trapped) on the login page.
+  if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+  // The same for the admin dialogs: a diploma preview or reset modal would keep the login page inert.
+  closeDiplomaCertificate();
+  document.getElementById('test-reset-modal')?.remove();
   // Close this JWT session's open site_sessions row before sign-out invalidates
   // the identity the database policy uses. Best-effort,
   // non-blocking: wrapped so a failed/erroring close can never stop the real
@@ -746,6 +756,61 @@ function isModuleEntitled(user, slug, moduleKey) {
     || (e.accessMode === 'partial' && (e.modules || []).includes(moduleKey));
 }
 
+/* The Help Desk capstone gate (Module 12). The database lists what a student
+ * has not finished in Modules 1 to 11 (hdesk_capstone_gate_missing, migration
+ * 20261130180000) and refuses a Module 12 attempt while the list is not empty.
+ * The portal reads the same list: the capstone card opens only when the list
+ * loaded and is empty. A failed read keeps the card locked. */
+const CAPSTONE_GATE_RPC = 'hdesk_capstone_gate_missing';
+
+// Never rejects. { loaded: false, items: [] } when the read failed.
+async function loadCapstoneGate(forUserId) {
+  try {
+    const { data, error } = await mntSupabase.rpc(CAPSTONE_GATE_RPC, { p_user: forUserId });
+    if (error || !Array.isArray(data)) {
+      if (error) console.error('capstone gate read failed', error);
+      return { loaded: false, items: [] };
+    }
+    return { loaded: true, items: data };
+  } catch (err) {
+    console.error('capstone gate read threw', err);
+    return { loaded: false, items: [] };
+  }
+}
+
+function isCapstoneGateModule(slug, module) {
+  return slug === 'it-support' && !!module && module.isCapstone === true;
+}
+
+function capstoneGateIsOpen(user) {
+  const gate = user && user.capstoneGate;
+  return !!gate && gate.loaded === true && Array.isArray(gate.items) && gate.items.length === 0;
+}
+
+// One missing item, as the card and the admin panel word it.
+function capstoneGateLine(item) {
+  const action = item.kind === 'prove'
+    ? (item.status === 'waiting' ? 'Waiting for your instructor' : item.status === 'returned' ? 'Not passed yet' : 'Not submitted yet')
+    : (item.action || '');
+  return `Module ${item.module_number} · ${item.label}${action ? ` · ${action}` : ''}`;
+}
+
+// "What's left (n)": one line per item, in module order, each a link when asked.
+function capstoneGateListHtml(items, { links = true } = {}) {
+  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
+  return `<p class="text-[#1e3a5f] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
+    <ul class="text-sm space-y-1" data-capstone-gate-list>
+      ${rows.map((item, index) => {
+        const first = index === 0 || rows[index - 1].module_number !== item.module_number;
+        const line = esc(capstoneGateLine(item));
+        const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
+          ? `<a href="${esc(item.link)}" class="text-[#1e3a5f] underline hover:text-[#f97316]">${line}</a>`
+          : line;
+        return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-gray-600" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
+      }).join('')}
+    </ul>`;
+}
+
 function hasModuleAccess(user, slug, moduleKey) {
   if (!isModuleEntitled(user, slug, moduleKey)) return false;
 
@@ -753,6 +818,9 @@ function hasModuleAccess(user, slug, moduleKey) {
   if (!program || !program.modules) return true;
   const module = program.modules[moduleKey];
   if (!module || module.number <= 1) return true;
+  // Help Desk capstone: the server's list decides (it covers every earlier
+  // module and counts an admin override as met).
+  if (isCapstoneGateModule(slug, module)) return capstoneGateIsOpen(user);
   return Object.values(program.modules)
     .filter((item) => item.number < module.number)
     .every((item) => moduleCompletion(program, item.key, user).complete);
@@ -1235,8 +1303,8 @@ function adminAttemptReviewCard(item, olderAttempt) {
     </details>
     <div data-feedback-items class="space-y-2 mb-2">
       <div class="feedback-item grid sm:grid-cols-2 gap-2">
-        <input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
+        <input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
       </div>
     </div>
     <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[#1e3a5f] hover:underline mb-3">+ Add another item</button>
@@ -1554,7 +1622,7 @@ function adminMessageInboxPanel(messageRows) {
   return `<div class="mb-6"><h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div><p class="text-gray-500 text-sm">Messages stay inside the portal. Replying also clears the student's unread message cue for this conversation.</p></div><div class="space-y-4">${list.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-faculty-message-thread="${esc(threadId)}">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(thread.studentId)}${accountNameHtml({ student_id: thread.studentId, user_id: thread.userId })}</p><h3 class="text-sm text-gray-700 mt-1">${esc(thread.subject)}</h3></div></div>
     <div class="space-y-2 mb-4">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'student' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}"><div class="flex justify-between gap-3 text-xs mb-1"><strong class="text-[#1e3a5f]">${esc(messageSenderLabel(message, thread.studentId))}${message.sender_role === 'student' ? accountNameHtml({ student_id: thread.studentId, user_id: thread.userId }, true) : ''}</strong><span class="text-gray-500">${esc(message.created_at ? new Date(message.created_at).toLocaleString() : '—')}</span></div><p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p></div>`).join('')}</div>
-    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-500" aria-live="polite"></span></div></form>
+    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-600" role="status"></span><span data-faculty-message-error class="text-xs text-[#b91c1c]" role="alert"></span></div></form>
   </article>`).join('')}</div>`;
 }
 
@@ -1639,6 +1707,7 @@ function deriveAcademicStatus(row) {
 function academicStatusLabel(status) {
   switch (status) {
     case 'completed': return 'Completed';
+    case 'provisional_completion': return PROVISIONAL_COMPLETION_LABEL;
     case 'credential_awarded': return 'Credential awarded';
     case 'withdrawn': return 'Withdrawn';
     case 'active': return 'Active';
@@ -1920,6 +1989,7 @@ function buildCohortReportData(rows, options) {
     enrolled: scopedRows.filter((r) => r.enrolled !== false).length,
     completed: statuses.filter((s) => s === 'completed' || s === 'credential_awarded').length,
     credentialAwarded: statuses.filter((s) => s === 'credential_awarded').length,
+    provisionalCompletion: statuses.filter((s) => s === 'provisional_completion').length,
     active: statuses.filter((s) => s === 'active').length,
     withdrawn: statuses.filter((s) => s === 'withdrawn').length,
     withdrawnOrNeverEnrolled: statuses.filter((s) => s === 'withdrawn_or_never_enrolled').length,
@@ -3091,7 +3161,7 @@ async function renderTranscriptPdf(transcriptData, reportId) {
     ['Total Credited Hours', fmtVal(transcriptData.attendedInstructionalHours, 'Not recorded')],
   ];
   const outcomePairs2 = [
-    ['Program Completion (verifiable conditions)', transcriptData.programCompletionAssessment.status === 'all_currently_verifiable_conditions_met' ? 'All currently-verifiable conditions met' : 'Incomplete'],
+    ['Program Completion (verifiable conditions)', transcriptData.programCompletionAssessment.status === 'all_currently_verifiable_conditions_met' ? 'All currently-verifiable conditions met' : (transcriptData.programCompletionAssessment.status === 'provisional_completion' ? PROVISIONAL_COMPLETION_LABEL : 'Incomplete')],
     ['Credential Award Status', fmtVal(transcriptData.credentialAwardStatus)],
   ];
   const oLeftEnd = kvBlock(marginX, cursorY, colW, outcomePairs);
@@ -3538,10 +3608,19 @@ function resolveCapstoneModule(program) {
  * rides inside capstone_submissions.answers.breakdown instead. This label
  * map is the single place that shape gets a human-readable name, shared by
  * computeCapstoneRecord() and the admin review UI below. */
+// Since 20261130190000 the Help Desk capstone is graded on four parts (the
+// instructor's own points, written by the server when a pass is approved):
+// ranking, tickets, kb and afterAction. The older seven-domain keys stay so a
+// row written before then still reads.
 const ITS12_BREAKDOWN_LABELS = {
+  ranking: 'Queue ranking', tickets: 'Tickets', kb: 'KB article', afterAction: 'After-action review',
   triage: 'Triage & Prioritization', technical: 'Technical Accuracy', communication: 'Communication',
-  escalation: 'Escalation Judgment', security: 'Security Judgment', kb: 'KB Article Quality', afterAction: 'After-Action Review',
+  escalation: 'Escalation Judgment', security: 'Security Judgment',
 };
+const ITS12_CURRENT_PARTS = ['ranking', 'tickets', 'kb', 'afterAction'];
+// A pass the instructor later took back stays on the table, marked withdrawn.
+const CAPSTONE_WITHDRAWN_LABEL = 'Withdrawn (returned after approval)';
+const capstonePassRow = (rows) => (rows || []).find((c) => c.stage === 12 && !(c.answers && c.answers.withdrawn === true)) || null;
 
 /* Capstone: Module 12's real data when this track has a capstone module.
  * recordCapstoneSubmission() only ever writes a capstone_submissions row on
@@ -3577,7 +3656,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     .slice()
     .sort((a, b) => new Date(b.started_at || 0) - new Date(a.started_at || 0));
   const latestCapstoneAttempt = capstoneLabAttempts[0] || null;
-  const passingSubmission = capstoneSubmissionRows.find((c) => c.stage === 12) || null;
+  const passingSubmission = capstonePassRow(capstoneSubmissionRows);
   const criticalErrorsOnPassingSubmission = passingSubmission && passingSubmission.answers && Array.isArray(passingSubmission.answers.criticalErrors)
     ? passingSubmission.answers.criticalErrors
     : null;
@@ -3594,9 +3673,12 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     statusLabel: passingSubmission
       ? 'Complete — passed (70%+ and zero critical errors)'
       : (capstoneLabAttempts.length ? 'In progress — attempted, not yet passed' : 'Not started'),
+    // A Help Desk capstone takes an official grade, and a returned one is a
+    // withdrawn grade: with no standing pass the record shows no score. SOC keeps
+    // its latest-attempt fallback.
     score: passingSubmission
       ? Number(passingSubmission.score)
-      : (latestCapstoneAttempt && latestCapstoneAttempt.score !== null && latestCapstoneAttempt.score !== undefined ? Number(latestCapstoneAttempt.score) : null),
+      : (labTakesOfficialGrade(capstoneLabKey) ? null : latestCapstoneAttempt &&latestCapstoneAttempt.score !== null && latestCapstoneAttempt.score !== undefined ? Number(latestCapstoneAttempt.score) : null),
     submittedAt: passingSubmission ? passingSubmission.submitted_at : null,
     scorecard: (isSocCapstone && scorecardRow) ? {
       overallScore: scorecardRow.overall_score,
@@ -3615,11 +3697,13 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
       stage: c.stage,
       score: c.score === null || c.score === undefined ? null : Number(c.score),
       submittedAt: c.submitted_at,
+      // A pass the instructor took back stays on the record, and says so.
+      ...(c.answers && c.answers.withdrawn === true ? { withdrawn: true, label: CAPSTONE_WITHDRAWN_LABEL } : {}),
     })),
     criticalErrorGate: {
       note: isSocCapstone
         ? 'Module 12 requires 70% (7/10 domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.'
-        : 'Module 12 requires 70/100 points (across 7 scored domains) AND zero critical errors to pass. capstone_submissions has no boolean critical-error column; the criticalErrors array from the rubric engine is instead carried inside jsonb — see the two fields below.',
+        : 'Module 12 requires 70/100 points (queue ranking, tickets, KB article and after-action review, as the instructor graded them) AND zero critical errors to pass. The server writes the capstone_submissions row only when an instructor approves a pass; its critical-error columns are 0 and true, and any critical errors on the attempt are in the instructor\'s grade.',
       criticalErrorsOnPassingSubmission,
       criticalErrorsOnLatestAttempt,
       latestAttemptState: latestCapstoneAttempt ? latestCapstoneAttempt.state : null,
@@ -3628,7 +3712,7 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     },
     rubricsApplied: isSocCapstone
       ? ['Triage', 'Query', 'Timeline', 'Scope', 'Enrichment', 'ATT&CK', 'Detection', 'Response', 'Reporting', 'Closure']
-      : Object.values(ITS12_BREAKDOWN_LABELS),
+      : ITS12_CURRENT_PARTS.map((key) => ITS12_BREAKDOWN_LABELS[key]),
     labKey: capstoneLabKey,
     artifacts: capstoneArtifacts.map((a) => ({ id: a.id, title: a.title, submittedAt: a.submitted_at, contentSha256: a.content_sha256 })),
     review: latestReview ? { status: latestReview.review_status, outcome: latestReview.official_outcome, reviewedBy: latestReview.reviewed_by, reviewedAt: latestReview.reviewed_at, notes: latestReview.reviewer_notes, supervisionMethod: latestReview.supervision_method } : { status: latestArtifact ? 'not_requested' : 'not_available', outcome: null, reviewedBy: null, reviewedAt: null, notes: null, supervisionMethod: 'optional faculty review' },
@@ -3692,7 +3776,21 @@ function deriveStudentEnrollmentStatus(studentRow, moduleScores) {
  *     (docs/compliance/COMPLIANCE_DECISIONS_NEEDED.md Decisions 1 & 2 — Agents 6/7). This
  *     status is therefore never a claim of official CIE program completion,
  *     only of what this system can currently verify. */
-function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, hourRecord) {
+const PROVISIONAL_COMPLETION_LABEL = 'Provisional Completion';
+const PROVISIONAL_COMPLETION_NOTE = 'Provisional Completion: the instructor approved a passing capstone. The admin reviews the complete record and records the review. Completion is final only after that review.';
+// Help Desk only (a capstone that takes an official grade): a passing capstone
+// whose evaluator review is not recorded yet. A review that asked for changes is
+// not provisional. SOC's completion path is unchanged.
+function capstoneAwaitsEvaluatorReview(capstoneRecord) {
+  return !!capstoneRecord && capstoneRecord.status === 'passed' && labTakesOfficialGrade(capstoneRecord.labKey)
+    && !(capstoneRecord.review && ['approved', 'changes_requested'].includes(capstoneRecord.review.status));
+}
+// A Help Desk capstone with a standing pass whose evaluator review asked for changes.
+function capstoneChangesRequested(capstoneRecord) {
+  return !!capstoneRecord && capstoneRecord.status === 'passed' && labTakesOfficialGrade(capstoneRecord.labKey)
+    && !!(capstoneRecord.review && capstoneRecord.review.status === 'changes_requested');
+}
+function assessProgressGradesCompletion(program,moduleScores, capstoneRecord, hourRecord) {
   const totalModules = moduleScores.length;
   const completedCount = moduleScores.filter((m) => m.completed).length;
   const progressPercentage = totalModules > 0 ? (completedCount / totalModules) * 100 : 0;
@@ -3736,6 +3834,12 @@ function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, h
     : 'not_applicable';
   const verifiableConditionsMet = requiredModulesComplete && requiredLabsComplete && requiredAssessmentsPassed && capstonePassed && zeroCriticalErrors && requiredHoursSatisfied && (evaluatorApprovalObtained === true || evaluatorApprovalObtained === 'not_applicable');
 
+  // Help Desk only: an approved passing capstone with no evaluator review
+  // recorded yet reads "Provisional Completion", not "incomplete". It is never
+  // final: the admin reviews the complete record and records the review first.
+  const provisionalCompletion = !verifiableConditionsMet && capstoneAwaitsEvaluatorReview(capstoneRecord)
+    && requiredModulesComplete && requiredLabsComplete && requiredAssessmentsPassed && capstonePassed && zeroCriticalErrors && requiredHoursSatisfied;
+
   return {
     progressPercentage: Number(progressPercentage.toFixed(1)),
     academicAverage: academicAverage === null ? null : Number(academicAverage.toFixed(1)),
@@ -3743,10 +3847,12 @@ function assessProgressGradesCompletion(program, moduleScores, capstoneRecord, h
     gradeScale: `${passingThreshold}/100 passing threshold per module (docs/specs/ASSESSMENT_REPORTING_SPEC.md §2)`,
     capstoneOutcome: capstoneRecord.status,
     programCompletionAssessment: {
-      status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : 'incomplete',
+      status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : (provisionalCompletion ? 'provisional_completion' : 'incomplete'),
       note: verifiableConditionsMet
         ? 'All currently recorded conditions (required modules, fixed-credit hours, labs, assessments, capstone pass, and zero critical errors) are met. This is NOT an official CIE program-completion or credential determination until the institution records credential award and any required evaluator approval.'
-        : 'One or more currently-verifiable completion conditions are not met.',
+        : (provisionalCompletion
+          ? PROVISIONAL_COMPLETION_NOTE
+          : 'One or more currently-verifiable completion conditions are not met.'),
       conditions: {
         requiredModulesComplete,
         requiredLabsComplete,
@@ -3815,7 +3921,13 @@ async function buildTranscriptData(studentId, identity) {
       credential: (program.compliance && program.compliance.credential) || null,
       curriculumRevision: (program.compliance && program.compliance.revision) || null,
     } : null,
-    enrollment: enrollmentStatus,
+    // While completion is provisional, or the evaluator asked for changes, there
+    // is no final completion date (the roster reads the same way).
+    enrollment: grades.programCompletionAssessment.status === 'provisional_completion'
+      ? { ...enrollmentStatus, status: 'provisional_completion', statusLabel: PROVISIONAL_COMPLETION_LABEL, completionDate: null }
+      : (capstoneChangesRequested(capstoneRecord)
+        ? { ...enrollmentStatus, status: 'active', statusLabel: academicStatusLabel('active'), completionDate: null }
+        : enrollmentStatus),
     requiredProgramHours: program && program.compliance ? {
       total: program.compliance.totalHours || null,
       technical: program.compliance.technicalHours || null,
@@ -4078,10 +4190,101 @@ async function mergeTestAccountFlags(rows) {
   rows.forEach((row) => { row.is_test_account = flags.get(row.student_id) === true; });
 }
 
+/* Help Desk only. A student whose view row reads "completed" but whose capstone
+ * has no evaluator review recorded yet is "Provisional Completion": no final
+ * completion date, no diploma, and the completion report counts them apart.
+ * Admin only (capstone_reviews is staff-readable by admins). A review that
+ * asked for changes is not final either: that student reads "active". A failed
+ * read fails closed: every candidate stays provisional, never final. */
+async function mergeProvisionalCompletion(rows) {
+  const candidates = (rows || []).filter((row) => row.track_code === 'HDESK' && row.status === 'completed' && row.user_id);
+  if (!candidates.length) return;
+  const program = PROGRAMS.find((p) => p.slug === TRACK_CODE_TO_PROGRAM_SLUG.HDESK);
+  const info = program ? resolveCapstoneModule(program) : null;
+  if (!info || !info.labKey || !labTakesOfficialGrade(info.labKey)) return;
+  const ids = candidates.map((row) => row.user_id);
+  // In chunks, so a long roster never makes the request address too long.
+  const artifactRows = []; const reviewRows = []; const passRows = [];
+  let readFailed = false;
+  for (let start = 0; start < ids.length && !readFailed; start += 100) {
+    const chunk = ids.slice(start, start + 100);
+    const [artifacts, reviews, passes] = await Promise.all([
+      mntSupabase.from('portfolio_artifacts').select('id, user_id, submitted_at').eq('track_code', 'HDESK').eq('lab_key', info.labKey).in('user_id', chunk),
+      mntSupabase.from('capstone_reviews').select('artifact_id, user_id, review_status').eq('track_code', 'HDESK').in('user_id', chunk),
+      mntSupabase.from('capstone_submissions').select('user_id, answers').eq('track_code', 'HDESK').eq('stage', 12).in('user_id', chunk),
+    ]);
+    if (artifacts.error || reviews.error || passes.error) { console.error('Could not check capstone reviews', artifacts.error || reviews.error || passes.error); readFailed = true; break; }
+    artifactRows.push(...(artifacts.data || [])); reviewRows.push(...(reviews.data || [])); passRows.push(...(passes.data || []));
+  }
+  // Only a standing approved pass is provisional. A module completed some other
+  // way (an admin override) has no pass and reads as the view says.
+  const passed = new Set(passRows.filter((p) => !(p.answers && p.answers.withdrawn === true)).map((p) => p.user_id));
+  // The review that counts is the one on the student's newest capstone artifact.
+  const newest = new Map();
+  artifactRows.forEach((a) => { const seen = newest.get(a.user_id); if (!seen || String(a.submitted_at || '') > String(seen.submitted_at || '')) newest.set(a.user_id, a); });
+  const outcome = new Map(reviewRows.filter((r) => newest.has(r.user_id) && newest.get(r.user_id).id === r.artifact_id).map((r) => [r.user_id, r.review_status]));
+  candidates.forEach((row) => {
+    const status = readFailed ? null : outcome.get(row.user_id);
+    if (!readFailed && !passed.has(row.user_id)) return;
+    if (status === 'approved') return; // final
+    // Not final: no completion date and no diploma.
+    row.completionDate = null;
+    row.completion_date = null;
+    row.program_requirements_complete = false;
+    if (status === 'changes_requested') { row.status = 'active'; row.capstoneChangesRequested = true; return; }
+    row.status = 'provisional_completion';
+    row.provisionalCompletion = true;
+  });
+}
+
+/* Saves one capstone review (insert, or update when the review already exists).
+ * reviewerId is the signed-in staff member's user id: a decided review is
+ * signed as them. Returns the Supabase error, or null on success. */
+async function saveCapstoneReview({ artifactId, studentRow, reviewStatus, officialOutcome, reviewerNotes, existingId, reviewerId }) {
+  if (!artifactId || !studentRow || !reviewerId) return { message: 'Sign in again to save a review.' };
+  const outcome = reviewStatus === 'approved' ? officialOutcome : (reviewStatus === 'changes_requested' ? 'changes_requested' : null);
+  const payload = { artifact_id: artifactId, user_id: studentRow.user_id, track_code: studentRow.track_code, review_status: reviewStatus, official_outcome: outcome, reviewer_notes: reviewerNotes || null, supervision_method: 'optional faculty review' };
+  if (reviewStatus === 'approved' || reviewStatus === 'changes_requested') { payload.reviewed_by = reviewerId; payload.reviewed_at = new Date().toISOString(); }
+  const query = existingId ? mntSupabase.from('capstone_reviews').update(payload).eq('id', existingId) : mntSupabase.from('capstone_reviews').insert(payload);
+  const { error } = await query;
+  return error || null;
+}
+
 async function setTestAccountRemote(studentId, isTest) {
   const { error } = await mntSupabase.rpc('admin_set_test_account', { p_student_id: studentId, p_is_test: isTest });
   return error || null;
 }
+
+// Generate Diploma reads one student's test flag fresh (select only) right
+// before it builds a certificate, so a roster loaded before the flag changed,
+// or a flag read that failed, can never print a test account without the
+// TEST PREVIEW watermark. Returns true or false, or null when unknown.
+async function readTestAccountFlag(studentId) {
+  try {
+    const { data, error } = await mntSupabase.from('students').select('student_id, is_test_account').eq('student_id', studentId).maybeSingle();
+    if (error) {
+      // No test-account column at all: no account can be a test account.
+      if (isMissingTestAccountSchema(error)) return false;
+      console.error('Could not read the test-account flag', studentId, error);
+      return null;
+    }
+    if (!data) return null;
+    return data.is_test_account === true;
+  } catch (err) {
+    console.error('Could not read the test-account flag', studentId, err);
+    return null;
+  }
+}
+
+// The Generate Diploma list: eligible enrolled students, plus every account
+// flagged as a test account (complete or not; those get a TEST PREVIEW).
+function diplomaStudentOptionsHtml(rows) {
+  const candidates = (rows || []).filter((r) => r.is_test_account === true || (r.enrolled !== false && r.program_requirements_complete));
+  return `<option value="">Select a student…</option>${candidates.map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}${r.is_test_account === true ? ' — test preview' : ''}</option>`).join('')}`;
+}
+
+// A test preview with no stored name still opens, with this placeholder.
+const DIPLOMA_TEST_PREVIEW_NAME = 'Test Student';
 
 // The modules of a roster row's program, in course order.
 function testResetModulesForRow(row) {
@@ -4267,8 +4470,10 @@ async function openTestResetModal(row, trigger, onDone) {
   const modulesBox = pane.querySelector('[data-test-reset-modules]');
   const submit = form.querySelector('button[type="submit"]');
   let busy = false;
+  let layer = null;
   const close = () => {
     if (busy) return;
+    if (layer) layer.close(false);
     pane.remove();
     trigger?.focus();
   };
@@ -4292,7 +4497,6 @@ async function openTestResetModal(row, trigger, onDone) {
 
   pane.querySelector('[data-test-reset-close]').addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   form.addEventListener('input', refresh);
   form.addEventListener('change', refresh);
   pane.querySelector('[data-test-reset-select-started]').addEventListener('click', () => {
@@ -4319,6 +4523,7 @@ async function openTestResetModal(row, trigger, onDone) {
       }
       if (evidence.error) console.error('test reset: evidence file removal failed', evidence.error);
       busy = false;
+      if (layer) layer.close(false);
       pane.remove();
       if (typeof onDone === 'function') await onDone(`${label}: ${testResetSummaryText({ ...(data || {}), evidence })}`);
     } catch (err) {
@@ -4331,7 +4536,13 @@ async function openTestResetModal(row, trigger, onDone) {
 
   document.body.appendChild(pane);
   refresh();
-  requestAnimationFrame(() => form.querySelector('input[name="scope"]').focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  const firstField = form.querySelector('input[name="scope"]');
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: firstField, restoreFocus: null });
+  else {
+    pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    requestAnimationFrame(() => firstField.focus());
+  }
 }
 
 /* Student side: Module 1 and several labs keep progress in the student's own
@@ -5290,11 +5501,59 @@ function curriculumItemRow(item) {
   </div>`;
 }
 
+/* Phone menu (below 1,024 px; below 1,280 px on the program page, where the wide row also holds
+ * Downloads and the Your Progress widget). The header and the module top bar show the
+ * logo (or Back) plus one Menu button; the controls that already exist in the
+ * wide row move into the panel and nothing new is added. The wide row and the
+ * panel are two copies of the same controls, so wireCommon() wires every
+ * Sign Out and Message Instructor button, not only the first. */
+const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1e3a5f]/8 text-left cursor-pointer';
+const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
+
+function headerMenuToggleHtml(panelId, bp = 'lg') {
+  return `<button type="button" data-menu-toggle aria-controls="${panelId}" aria-expanded="false" class="inline-flex ${bp}:hidden items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 cursor-pointer">
+      <i class="ri-menu-line text-lg" aria-hidden="true"></i> Menu
+    </button>`;
+}
+
+function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
+  return `<div id="${panelId}" data-menu-panel data-menu-min="${bp === 'xl' ? 1280 : 1024}" role="region" aria-label="${label}" class="hidden ${bp}:hidden absolute left-0 right-0 top-full bg-white border-b border-gray-200 shadow-lg max-h-[calc(100dvh-5rem)] overflow-y-auto">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1">${innerHtml}</div>
+    </div>`;
+}
+
+function headerMenuUserHtml(user, label) {
+  return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-500">
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1e3a5f]/8 text-[#1e3a5f] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
+        ${accountChipHtml(label, user)}
+      </div>`;
+}
+
+function headerMenuItemsHtml(user, program) {
+  const mi = HEADER_MENU_ITEM;
+  const studentLinks = (user.isAdmin || user.isInstructor) ? '' : `
+      <a href="#/portal" class="${mi}">My Programs</a>
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>`;
+  const adminLink = user.isAdmin ? `<a href="#/admin" class="${mi}">Admin</a>` : '';
+  const courseLink = (user.isInstructor && !user.isAdmin)
+    ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="${mi}">Course Dashboard</a>` : '';
+  const downloads = program ? `
+      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Downloads</p>
+      <button type="button" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)</button>
+      <button type="button" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)</button>
+      <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)</button>` : '';
+  return `${studentLinks}${adminLink}${courseLink}${downloads}
+      ${headerMenuUserHtml(user, user.name)}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
+}
+
 function header(user, options = {}) {
   const program = options.program;
+  // The program page's wide row also carries Downloads, so it needs 1,280 px; every other page 1,024 px.
+  const wide = program ? 'xl' : 'lg';
   const progress = program ? programProgress(user, program) : null;
   const programTools = program && progress ? `
-    <div class="hidden lg:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
+    <div class="hidden xl:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
       <div class="min-w-[9.5rem]">
         <div class="flex items-baseline justify-between gap-3 mb-1">
           <span class="text-[10px] font-semibold uppercase tracking-widest text-[#f97316]">Your Progress</span>
@@ -5332,11 +5591,12 @@ function header(user, options = {}) {
           <a href="#/portal" class="flex items-center cursor-pointer shrink-0">
             <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-9 sm:h-11 w-auto" />
           </a>
-          ${programTools}
+          ${programTools ? `<div class="hidden ${wide}:flex items-center">${programTools}</div>` : ''}
         </div>
         ${
           user
             ? `<div class="flex items-center gap-2">
+                 <div class="hidden ${wide}:flex items-center gap-2">
                  ${
                    (user.isAdmin || user.isInstructor)
                      ? ''
@@ -5374,10 +5634,13 @@ function header(user, options = {}) {
                  <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
                    Sign Out
                  </button>
+                 </div>
+                 ${headerMenuToggleHtml('mnt-header-menu', wide)}
                </div>`
             : ''
         }
       </div>
+      ${user ? headerMenuPanelHtml('mnt-header-menu', 'Account menu', headerMenuItemsHtml(user, programTools ? program : null), wide) : ''}
     </nav>
   </header>`;
 }
@@ -5638,38 +5901,47 @@ function moduleTopbar(user, program, options = {}) {
   const backHref = options.backHref || `#/program/${program.slug}`;
   const backLabel = options.backLabel || 'Back to Modules';
   const contextTitle = moduleTopbarTitle(program, options);
+  const who = user.username || user.name || 'student';
+  const mi = HEADER_MENU_ITEM;
+  // The bar's label reads the same done / total and percent the program page shows.
+  const progressHtml = `<div class="flex flex-col gap-1 w-40 shrink-0" role="group" aria-label="Program progress: ${progress.done} of ${progress.total} modules, ${progress.percent}% complete">
+          <div class="flex items-baseline justify-between gap-2 text-xs font-semibold text-gray-600 whitespace-nowrap"><span>Program ${progress.done} / ${progress.total}</span><span>${progress.percent}%</span></div>
+          <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div></div>
+        </div>`;
+  const menuInner = `
+      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
+      <div class="px-4 py-2">${progressHtml}</div>
+      ${headerMenuUserHtml(user, user.username || user.name || 'Student')}
+      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
   return `
   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 lg:py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
         <a href="${esc(backHref)}" class="flex items-center gap-1.5 text-gray-600 hover:text-[#1e3a5f] text-sm font-semibold transition-colors cursor-pointer shrink-0">
           <i class="ri-arrow-left-line" aria-hidden="true"></i> ${esc(backLabel)}
         </a>
-        <span class="hidden sm:block w-px h-5 bg-gray-200"></span>
+        <span class="hidden sm:block w-px h-5 bg-gray-200 shrink-0"></span>
         <div class="hidden sm:flex items-center gap-2 min-w-0">
           <img src="assets/logo.png" alt="" class="h-6 w-auto shrink-0" />
           <span class="text-sm text-gray-500 truncate" aria-label="Current module: ${esc(contextTitle)}" title="${esc(contextTitle)}">${esc(contextTitle)}</span>
         </div>
       </div>
-      <div class="flex items-center gap-4 shrink-0">
-        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+      <div class="hidden lg:flex items-center gap-4 shrink-0">
+        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
           <i class="ri-message-3-line text-sm" aria-hidden="true"></i> Message Instructor
         </button>
-        <div class="hidden md:flex items-center gap-2 w-36" aria-label="Program progress: ${progress.percent}% complete">
-          <div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
-            <div class="h-full rounded-full bg-[#f97316]" style="width:${progress.percent}%"></div>
-          </div>
-          <span class="text-xs font-semibold text-gray-500 whitespace-nowrap">${progress.percent}%</span>
-        </div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(user.username || user.name || 'student')}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
+        ${progressHtml}
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 whitespace-nowrap" aria-label="Signed in as ${esc(who)}${accountNameText(user) ? ` (${esc(accountNameText(user))})` : ''}">
           <i class="ri-user-line text-sm" aria-hidden="true"></i>
           ${accountChipHtml(user.username || user.name || 'Student', user)}
         </span>
-        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
           Sign Out
         </button>
       </div>
+      ${headerMenuToggleHtml('mnt-topbar-menu')}
     </div>
+    ${headerMenuPanelHtml('mnt-topbar-menu', 'Account menu', menuInner)}
   </header>`;
 }
 
@@ -6093,7 +6365,9 @@ function moduleNavStatuses(rows, titleOf = (row) => row.title) {
   const gated = (row) => row.gated !== false;
   const isAssessment = (row) => row.standardStage === 'assessment' || row.title === 'Assessment Lab';
   const inReview = (row) => row.reviewState === 'review' || row.reviewState === 'returned';
-  const blockerIndex = rows.findIndex((row) => gated(row) && !row.isComplete && !inReview(row) && !isAssessment(row));
+  // A row marked nonBlocking (the Help Desk "Readings" row) shows its own
+  // state but never holds up a later row and is never locked itself.
+  const blockerIndex = rows.findIndex((row) => gated(row) && !row.isComplete && !row.nonBlocking && !inReview(row) && !isAssessment(row));
   const blocker = rows[blockerIndex];
   return rows.map((row, index) => {
     if (!gated(row)) return { statusClass: 'munified-row-ungated', locked: false };
@@ -6102,6 +6376,8 @@ function moduleNavStatuses(rows, titleOf = (row) => row.title) {
     if (row.reviewLabel && row.reviewState === 'returned') return { statusClass: 'mnav-chip-returned', locked: false };
     if (row.reviewLabel && row.reviewState === 'approved-below-pass') return { statusClass: 'mnav-chip-review', locked: false };
     if (row.isComplete) return { statusClass: 'mnav-chip-complete', locked: false };
+    // Not "current" either, so the rail's open group stays on the student's real next row.
+    if (row.nonBlocking) return { statusClass: 'munified-row-ungated', locked: false };
     if (blockerIndex >= 0 && blockerIndex < index) {
       // Help Desk Module 1's Prove It: recommended after Practice It, never
       // locked behind it. It still counts toward the rail's percent.
@@ -6379,29 +6655,31 @@ function viewLogin() {
       <div class="w-full max-w-md">
         <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-12 w-auto mb-10 lg:hidden" />
 
-        <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
+        <p class="hidden lg:block text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
         <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Sign in</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-8"></div>
 
+        <style>#login-error-text:not(:empty) { margin-top: 0.5rem; }</style>
         <form id="login-form" class="flex flex-col gap-5" novalidate>
           <div>
             <label for="email" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Username</label>
             <input id="email" name="email" type="text" autocomplete="username" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="Enter your username" />
+                   placeholder="Enter your username" aria-describedby="login-error" />
           </div>
           <div>
             <label for="password" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Password</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required
                    class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
                           focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
-                   placeholder="••••••••" />
+                   placeholder="Enter your password" aria-describedby="login-error" />
+            <!-- Always in the page and empty until a sign-in fails, so a screen reader is already
+                 watching it when the text arrives. It has no height while empty. setFormMessage()
+                 fills only #login-error-text. -->
+            <p id="login-error" role="alert" class="text-sm text-[#dc2626]"><span id="login-error-text" class="block"></span></p>
           </div>
 
-          <p id="login-error" class="hidden text-sm text-[#dc2626]">
-            <i class="ri-error-warning-line"></i> <span id="login-error-text">That username and password combination was not recognized.</span>
-          </p>
 
           <button type="submit"
                   class="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5 rounded-xl
@@ -6409,6 +6687,12 @@ function viewLogin() {
             Sign In
           </button>
         </form>
+
+        <!-- Plain help text: not part of the error box, never announced. -->
+        <p class="mt-5 text-sm text-gray-600 text-center">Need Help Signing In?
+          <a href="mailto:techsupport@mntacademy.com?subject=Help%20signing%20in"
+             class="inline-block py-3 -my-3 font-medium text-[#1e3a5f] underline rounded
+                    focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40">techsupport@mntacademy.com</a></p>
 
       </div>
     </div>
@@ -6517,7 +6801,8 @@ function studentMessagesPanel(messages = []) {
           <label class="block text-sm font-semibold text-[#1e3a5f]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
           <label class="block text-sm font-semibold text-[#1e3a5f]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
           <button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
-          <p data-student-message-status class="text-sm" aria-live="polite"></p>
+          <p data-student-message-status class="text-sm" role="status"></p>
+          <p data-student-message-error class="text-sm text-[#b91c1c]" role="alert"></p>
         </form>
       </div>
       <div class="lg:col-span-3">
@@ -6668,6 +6953,8 @@ function moduleCard(program, key, user) {
               : completion.contentOpened || completion.fixtureState !== 'not_started' ? 'in_progress'
               : 'not_started';
   const s = { ...STATE_STYLES[state], label: (program.stateLabels || {})[state] || STATE_STYLES[state].label };
+  // Help Desk capstone: nothing left in Modules 1 to 11 reads "Ready".
+  if (state === 'not_started' && isCapstoneGateModule(program.slug, m)) s.label = 'Ready';
   const curriculumItems = Array.isArray(m.curriculumItems) ? m.curriculumItems : [];
   const parentRecords = moduleParentRecords(program, m, labs);
   const completionLabel = moduleCompletionDotLabel(program, completion.complete);
@@ -6800,7 +7087,14 @@ function moduleCard(program, key, user) {
                      <i class="ri-lock-line text-lg text-[#1e3a5f]"></i>
                    </div>
                    <div>
-                     ${isModuleEntitled(user, program.slug, key)
+                     ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
+                       ? `<div data-capstone-gate>
+                            <p class="text-[#1e3a5f] font-medium text-sm mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+                            ${user.capstoneGate && user.capstoneGate.loaded
+                              ? capstoneGateListHtml(user.capstoneGate.items)
+                              : '<p class="text-gray-500 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                          </div>`
+                     : isModuleEntitled(user, program.slug, key)
                        ? `<p class="text-[#1e3a5f] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
                           <p class="text-gray-500 text-sm">
                             Each module opens once the one before it is marked complete. The outline stays visible so
@@ -7025,7 +7319,7 @@ function viewProgram(user, slug) {
         ${program.weekGroups.map((w) => `
           <div class="mb-12">
             <div class="flex items-center gap-4 mb-6">
-              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest whitespace-nowrap">${esc(w.label)}</p>
+              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest min-w-0">${esc(w.label)}</p>
               <div class="h-px bg-gray-100 flex-1"></div>
             </div>
             <div class="flex flex-col gap-4">
@@ -7796,12 +8090,11 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                    <div id="admin-generate-diploma-panel" class="acc-body">
                     <div><div class="bg-white border border-gray-200 rounded-xl p-4 mb-3">
                      <h3 class="text-sm font-bold text-[#1e3a5f] mb-1">Generate Diploma</h3>
-                     <p class="text-xs text-gray-500 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
+                     <p class="text-xs text-gray-500 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. Accounts flagged as test accounts are always listed and always get a watermarked TEST PREVIEW, which is not a valid diploma. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
                      <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end mb-3">
                        <label class="text-xs font-semibold text-gray-600 xl:col-span-2">Student
                          <select id="diploma-student-select" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900">
-                           <option value="">Select a student…</option>
-                           ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).map((r) => `<option value="${esc(r.student_id)}">${esc(r.student_id)} — ${accountNameText(r) ? `${esc(accountNameText(r))} — ` : ''}${esc(r.program_slug || r.track_code)}</option>`).join('')}
+                           ${diplomaStudentOptionsHtml(rows)}
                          </select>
                          ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).length === 0 ? '<span class="block mt-1 text-xs text-gray-400">No enrolled student has completed every technical module and M360 requirement yet.</span>' : ''}
                        </label>
@@ -7984,7 +8277,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
           <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label class="relative block w-full sm:max-w-md">
               <span class="sr-only">Search activity logs</span>
-              <input id="admin-activity-search" type="search" autocomplete="off" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
+              <input id="admin-activity-search" type="search" autocomplete="off" aria-label="Search activity logs" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
             </label>
             <div class="flex items-center gap-3">
               <label class="text-xs font-semibold text-gray-600 whitespace-nowrap">Rows per page
@@ -8119,7 +8412,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
               ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No archived students yet.</p></div>`
               : `<div>
                    <label for="archived-student-search" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Search archived records</label>
-                   <input id="archived-student-search" type="search" autocomplete="off" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
+                   <input id="archived-student-search" type="search" autocomplete="off" aria-label="Search archived students" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
                    <p id="archived-student-search-status" class="text-xs text-gray-500 mb-3">${archivedStudents.length} archived record${archivedStudents.length === 1 ? '' : 's'}</p>
                    <div class="overflow-x-auto">
                    <table class="w-full border-collapse">
@@ -8243,7 +8536,7 @@ function liveModuleLabel(moduleKey) {
 }
 
 // Plain-language lines for the notice, from what changed between snapshots.
-function describeLearnerLiveChange(previous, next) {
+function describeLearnerLiveChange(previous, next, user = null) {
   const lines = [];
   const before = (previous && previous.decisions) || {};
   Object.entries((next && next.decisions) || {}).forEach(([id, decision]) => {
@@ -8261,7 +8554,10 @@ function describeLearnerLiveChange(previous, next) {
     const where = liveModuleLabel(key);
     if (!where) return;
     const following = Object.values(where.program.modules).find((m) => m.number === where.module.number + 1);
-    lines.push(following ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
+    // The Help Desk capstone stays locked until the whole gate is clear (what is
+    // left in Modules 1 to 11), so finishing the module before it does not open it.
+    const stillLocked = following && isCapstoneGateModule(where.program.slug, following) && !capstoneGateIsOpen(user);
+    lines.push(following && !stillLocked ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
   });
   const hadMessages = new Set((previous && previous.facultyMessages) || []);
   if (((next && next.facultyMessages) || []).some((id) => !hadMessages.has(id))) lines.push('You have a new message from your instructor.');
@@ -8303,6 +8599,8 @@ async function probeFacultyLiveState(user, trackCode) {
 function portalLiveBusy() {
   const busy = LiveRefresh.busyState(document);
   if (busy) return busy;
+  // The orientation tour is open: never redraw the page under it, on any step (click steps are not modal).
+  if (typeof AcademyOrientation !== 'undefined' && AcademyOrientation.isOpen()) return 'viewing';
   return document.querySelector('#app [aria-expanded="true"]') ? 'viewing' : null;
 }
 
@@ -8340,14 +8638,14 @@ function startLiveRefreshForRoute(user, hash, { adminTrackCode = null } = {}) {
     autoApply: !onModulePage,
     // On a module page a completion with no staff decision or message is the
     // learner's own work, which that page already shows.
-    isRelevant: (change) => !onModulePage || describeLearnerLiveChange(change.previous, change.next).some((line) => !/ is now open\.$| is complete\.$/.test(line)),
+    isRelevant: (change) => !onModulePage || describeLearnerLiveChange(change.previous, change.next, user).some((line) => !/ is now open\.$| is complete\.$/.test(line)),
     apply: async (change, { forced } = {}) => {
-      const lines = describeLearnerLiveChange(change.previous, change.next);
+      const lines = describeLearnerLiveChange(change.previous, change.next, user);
       await render({ silent: true, preserveView: true });
       if (lines.length) LiveRefresh.showNotice(document, { message: lines.join(' '), autoHideMs: forced ? 8000 : 15000, setTimer: setTimeout });
     },
     onDeferred: (change, info) => {
-      const lines = describeLearnerLiveChange(change.previous, change.next);
+      const lines = describeLearnerLiveChange(change.previous, change.next, user);
       const message = lines.length ? lines.join(' ') : 'Your instructor updated your coursework.';
       if (!onModulePage) { liveRefreshDeferredNotice(message, info); return; }
       // Module and lab pages: the learner chooses when. render() flushes
@@ -8501,6 +8799,12 @@ async function render(options = {}) {
   }
 
   if (!user) {
+    // The session ended (expiry, another tab). A tour card or pop-up left open would keep #app inert over the login form.
+    if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
+    document.getElementById('instructor-message-pane')?.remove();
+    document.getElementById('marked-lab-dialog')?.remove();
+    closeDiplomaCertificate();
+    document.getElementById('test-reset-modal')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen
     // alone left a protected route (for example #/admin) in the URL, which
     // made reloads and copied links misleading.
@@ -8632,6 +8936,7 @@ async function render(options = {}) {
         dashboardRows = normalizeAdminProgramProgressRows(sorted);
         // Admin only: faculty never see or set test-account flags.
         if (user.isAdmin) await mergeTestAccountFlags(dashboardRows);
+        if (user.isAdmin) await mergeProvisionalCompletion(dashboardRows);
         adminRosterSnapshot = { route: hash, dashboardRows };
       }
 
@@ -8815,8 +9120,36 @@ async function render(options = {}) {
   if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.onRouteRendered(user, hash);
 }
 
+// Puts a message into an error or status box that is already in the page with its role set
+// (role="alert" or role="status"). An empty text clears the box. After a full re-render the box
+// is brand new, so pass { defer: true }: the text goes in a moment later, which lets
+// Safari with VoiceOver register the live region first and then announce the text.
+function setFormMessage(el, text, opts) {
+  if (!el) return;
+  const value = text || '';
+  clearTimeout(el._formMessageTimer);
+  if (opts && opts.defer && value) el._formMessageTimer = setTimeout(() => { el.textContent = value; }, 120);
+  else el.textContent = value;
+}
+
+function setLoginFieldsInvalid(form, invalid) {
+  for (const field of [form.email, form.password]) {
+    if (!field) continue;
+    if (invalid) field.setAttribute('aria-invalid', 'true');
+    else field.removeAttribute('aria-invalid');
+  }
+}
+
 function wireLogin() {
   const form = document.getElementById('login-form');
+  // Typing in either field means the student is fixing it: drop the error and the invalid mark.
+  // (An input event while the error text is still on its way, such as autofill, is ignored.)
+  form.addEventListener('input', () => {
+    const errorText = document.getElementById('login-error-text');
+    if (!errorText || !errorText.textContent) return;
+    setLoginFieldsInvalid(form, false);
+    setFormMessage(errorText, '');
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.email.value;
@@ -8884,9 +9217,10 @@ function wireLogin() {
       restoredForm.email.value = email;
       restoredForm.password.value = password;
       wireLogin();
-      document.getElementById('login-error-text').textContent =
-        messages[result] || 'That username and password combination was not recognized.';
-      document.getElementById('login-error').classList.remove('hidden');
+      setLoginFieldsInvalid(restoredForm, true);
+      setFormMessage(document.getElementById('login-error-text'),
+        messages[result] || 'That username and password combination was not recognized.', { defer: true });
+      restoredForm.email.focus();
     }
   });
 
@@ -8967,6 +9301,96 @@ function revealCourseCardTarget(target) {
   if (target.tagName === 'DETAILS') target.open = true;
 }
 
+let headerMenuDocumentWired = false;
+let headerMenuFocusPanelId = null; // id of the Menu panel that last held focus
+// Closes every open header menu. Returns focus to the Menu button when asked.
+function closeHeaderMenus(returnFocus) {
+  document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+    const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+    panel.classList.add('hidden');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (returnFocus) toggle.focus();
+  });
+}
+
+function wireHeaderMenus() {
+  document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!panel) return;
+    toggle.addEventListener('click', () => {
+      const open = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Choosing a control closes the menu. A link leaves the page; a button
+    // (Downloads, Sign Out) hands focus back to the Menu button so a keyboard
+    // user keeps their place. Message Instructor passes its own trigger.
+    panel.addEventListener('click', (event) => {
+      const item = event.target.closest('a, button');
+      if (!item) return;
+      // A link to the page you are already on changes no hash, so nothing re-renders and the
+      // focused link would vanish: hand focus back to the Menu button for that case too.
+      const sameRoute = item.tagName === 'A' && item.getAttribute('href') === location.hash;
+      // Message Instructor opens its own pane and passes the Menu button as its trigger.
+      closeHeaderMenus(sameRoute || (item.tagName === 'BUTTON' && !item.hasAttribute('data-message-instructor')));
+    });
+  });
+  // One document listener for the whole page life. A click outside closes an
+  // open menu. Escape closes it even when focus is not inside it (Safari and
+  // Firefox on Mac do not focus a button when it is clicked).
+  if (headerMenuDocumentWired) return;
+  headerMenuDocumentWired = true;
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('[data-menu-panel]:not(.hidden)').forEach((panel) => {
+      const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+      if (panel.contains(event.target) || (toggle && toggle.contains(event.target))) return;
+      closeHeaderMenus(false);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    // Mark the key as handled when a Menu was open, so the tour or a pop-up does not also act on it.
+    if (document.querySelector('[data-menu-panel]:not(.hidden)')) event.preventDefault();
+    closeHeaderMenus(true);
+  });
+  // Crossing a menu breakpoint hides that menu's panel with CSS but would leave aria-expanded="true",
+  // and portalLiveBusy() reads that as "the learner is viewing something" and holds back automatic
+  // updates. Each panel carries its own breakpoint (data-menu-min: 1,280 px on the program page, 1,024 px
+  // on the other headers and the module top bar), so only the menu whose line was crossed closes.
+  // If focus was inside it, focus moves to a visible header control instead of being lost.
+  document.addEventListener('focusin', (event) => {
+    const panel = event.target.closest && event.target.closest('[data-menu-panel]');
+    headerMenuFocusPanelId = panel ? panel.id : null;
+  });
+  if (typeof window.matchMedia === 'function') {
+    [1024, 1280].forEach((min) => {
+      window.matchMedia(`(min-width: ${min}px)`).addEventListener('change', () => {
+        const wasInside = new Set();
+        document.querySelectorAll(`[data-menu-panel][data-menu-min="${min}"]:not(.hidden)`).forEach((panel) => {
+          // Track focus ourselves: the panel may already be hidden when this runs.
+          if (headerMenuFocusPanelId === panel.id) wasInside.add(panel);
+          const toggle = document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`);
+          panel.classList.add('hidden');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasInside.size) return;
+        // The wide row appears with the same change; wait one frame for it to lay out.
+        requestAnimationFrame(() => {
+          wasInside.forEach((panel) => {
+            const stillLost = !document.activeElement || document.activeElement === document.body || panel.contains(document.activeElement);
+            if (!stillLost) return;
+            const next = Array.from(document.querySelectorAll('header a[href="#/portal"], [data-action="signout"]'))
+              .find((el) => !panel.contains(el) && el.offsetParent !== null);
+            if (next) next.focus();
+            headerMenuFocusPanelId = null;
+          });
+        });
+      });
+    });
+  }
+}
+
 function wireCommon() {
   collapseCourseCardsByDefault();
   wireLessonCardAccordion();
@@ -8976,14 +9400,21 @@ function wireCommon() {
   // DB then rejects the site_sessions close (ended_reason check constraint
   // wants one of a fixed set of strings), leaving the old row open to trip
   // the next sign-in's concurrency cap.
-  const signout = document.querySelector('[data-action="signout"]');
-  if (signout) signout.addEventListener('click', () => signOut());
+  // The wide row and the phone menu each have a Sign Out button; wire both.
+  document.querySelectorAll('[data-action="signout"]').forEach((signout) => {
+    signout.addEventListener('click', () => signOut());
+  });
+  wireHeaderMenus();
 
   // Keep students in their current lesson: messaging is a focused compose
   // action, not a navigation action back to the program dashboard.
   document.querySelectorAll('[data-message-instructor]').forEach((messageInstructor) => {
     messageInstructor.addEventListener('click', () => {
-      openInstructorMessagePane(messageInstructor);
+      // Opened from the phone menu, focus returns to the Menu button on close
+      // (the menu's own button is hidden again by then).
+      const panel = messageInstructor.closest('[data-menu-panel]');
+      const menuToggle = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : null;
+      openInstructorMessagePane(menuToggle || messageInstructor);
     });
   });
 
@@ -9020,6 +9451,9 @@ function wireCommon() {
       if (chip.getAttribute('aria-disabled') === 'true') { showModuleNavLock(chip); return; }
       const target = document.getElementById(chip.dataset.mnavChipScroll);
       revealCourseCardTarget(target);
+      markModuleNavCurrent(chip, true);
+      // Close the phone drawer after a row tap, as the section links do.
+      if (document.getElementById('mquick-nav-drawer') && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
       target?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -9173,18 +9607,19 @@ async function openMarkedLab(labKey, trigger) {
       <button type="button" class="mnt-marked-lab-close" data-close-marked-lab>Close</button>
       <div data-marked-lab-body><p class="mnt-marked-lab-status">Loading your marked lab…</p></div>
     </div>`;
+  let layer = null;
   const close = () => {
     backdrop.remove();
-    document.removeEventListener('keydown', onKey);
+    if (layer) layer.close(false);
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   };
-  const onKey = (event) => { if (event.key === 'Escape') close(); };
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop || event.target.closest('[data-close-marked-lab]')) close();
   });
-  document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
-  backdrop.querySelector('[data-close-marked-lab]').focus();
+  // MntModal: Escape goes to the top layer only (so it never also reaches an open tour), Tab stays inside.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-close-marked-lab]'), restoreFocus: null });
+  else backdrop.querySelector('[data-close-marked-lab]').focus();
   const body = backdrop.querySelector('[data-marked-lab-body]');
   const fail = (message) => { body.innerHTML = `<p class="mnt-marked-lab-status">${esc(message)}</p>`; };
   try {
@@ -9239,6 +9674,7 @@ function openInstructorMessagePane(trigger) {
   const pane = document.createElement('div');
   pane.id = 'instructor-message-pane';
   pane.className = 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/50';
+  pane.style.zIndex = '2100'; // above the orientation tour (2000-2002), which can be open on a click step
   pane.innerHTML = `
     <section role="dialog" aria-modal="true" aria-labelledby="instructor-message-pane-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
@@ -9254,22 +9690,25 @@ function openInstructorMessagePane(trigger) {
         </label>
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Do not post personally identifiable information(PII) into these input fields for reasons of security, and privacy. Doing so would be a violation of Academy Policy.</p>
         <div class="flex items-center justify-between gap-3">
-          <p data-instructor-message-pane-status class="text-sm" aria-live="polite"></p>
+          <p data-instructor-message-pane-status class="text-sm" role="status"></p>
+          <p data-instructor-message-pane-error class="text-sm text-[#b91c1c]" role="alert"></p>
           <button type="submit" class="shrink-0 bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
         </div>
       </form>
     </section>`;
 
+  let layer = null;
   const close = () => {
     pane.remove();
+    if (layer) layer.close(false);
     trigger?.focus();
   };
   const form = pane.querySelector('[data-instructor-message-pane-form]');
   const statusEl = pane.querySelector('[data-instructor-message-pane-status]');
+  const errorEl = pane.querySelector('[data-instructor-message-pane-error]');
   const closeButton = pane.querySelector('[data-close-instructor-message]');
   closeButton.addEventListener('click', close);
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
-  pane.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -9278,7 +9717,8 @@ function openInstructorMessagePane(trigger) {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9297,18 +9737,22 @@ function openInstructorMessagePane(trigger) {
       close();
     } catch (err) {
       submit.disabled = false;
-      statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 
   document.body.appendChild(pane);
-  requestAnimationFrame(() => form.elements.subject.focus());
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: form.elements.subject, restoreFocus: null });
+  else form.elements.subject.focus();
 }
 
 function wireStudentMessages() {
   const form = document.querySelector('[data-student-message-form]');
   if (!form) return;
   const statusEl = form.querySelector('[data-student-message-status]');
+  const errorEl = form.querySelector('[data-student-message-error]');
 
   // Opening the inbox acknowledges faculty replies. This is intentionally the
   // only student-side update: message rows themselves remain immutable.
@@ -9331,7 +9775,8 @@ function wireStudentMessages() {
     const body = form.elements.body.value.trim();
     if (!subject || !body) return;
     submit.disabled = true;
-    if (statusEl) statusEl.textContent = 'Sending…';
+    setFormMessage(errorEl, '');
+    setFormMessage(statusEl, 'Sending…');
     try {
       const user = await currentUser();
       if (!user?.userId || !user?.trackCode) throw new Error('Your session is unavailable. Sign in again and retry.');
@@ -9345,13 +9790,14 @@ function wireStudentMessages() {
         context: { portal_route: 'portal' },
       });
       if (error) throw error;
-      if (statusEl) statusEl.textContent = 'Message sent. Refreshing your inbox…';
+      setFormMessage(statusEl, 'Message sent. Refreshing your inbox…');
       _cachedUser = null;
       _cachedUserPromise = null;
       await render();
     } catch (err) {
       submit.disabled = false;
-      if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+      setFormMessage(statusEl, '');
+      setFormMessage(errorEl, `Could not send: ${err && err.message ? err.message : String(err)}`);
     }
   });
 }
@@ -9389,24 +9835,97 @@ function showModuleNavLock(el) {
   }
 }
 
+// Opens or closes the phone drawer. The button's aria-expanded, the drawer's
+// hidden attribute and the detached Reference panel always change together.
+function setModuleNavDrawerOpen(open) {
+  const toggle = document.querySelector('[data-mquick-nav-toggle]');
+  if (toggle) toggle.setAttribute('aria-expanded', String(open));
+  const drawer = document.getElementById('mquick-nav-drawer');
+  if (drawer) drawer.hidden = !open;
+  // The Reference panel sits outside the drawer so it never borders the
+  // graded-phase menu, but on a phone it collapses with the same button.
+  const supplemental = document.getElementById('munified-supplemental-panel');
+  if (supplemental) supplemental.hidden = !open;
+}
+
+// The rail row for the section the student is reading carries
+// aria-current="true" (and the highlight in module-labs.css).
+let moduleNavClickUntil = 0;
+function markModuleNavCurrent(link, fromClick = false) {
+  const rail = link?.closest('[data-mquick-nav-rail]');
+  if (!rail) return;
+  // After a click the highlight stays on that row while the smooth scroll runs.
+  if (fromClick) moduleNavClickUntil = Date.now() + 900;
+  rail.querySelectorAll('[aria-current="true"]').forEach((row) => { if (row !== link) row.removeAttribute('aria-current'); });
+  link.setAttribute('aria-current', 'true');
+}
+
+let moduleNavScrollHandler = null;
+function wireModuleNavCurrentRow() {
+  if (moduleNavScrollHandler) window.removeEventListener('scroll', moduleNavScrollHandler);
+  moduleNavScrollHandler = null;
+  const rail = document.querySelector('[data-mquick-nav-rail]');
+  if (!rail) return;
+  const update = () => {
+    // The student left the module page: drop the listener with the rail.
+    if (!rail.isConnected) {
+      // Remove only this wiring's own handler; a newer render may have set another.
+      window.removeEventListener('scroll', ownHandler);
+      if (moduleNavScrollHandler === ownHandler) moduleNavScrollHandler = null;
+      return;
+    }
+    // A click just chose a row and the page is still scrolling to it.
+    if (Date.now() < moduleNavClickUntil) return;
+    // A section counts as reached once its top passes just below the sticky header.
+    // 160 is below the largest section scroll-margin (SOC uses 148), so a
+    // section the student just jumped to counts as reached on every program.
+    const line = 160;
+    let current = null;
+    rail.querySelectorAll('[data-mnav-chip-scroll], [data-mquick-nav-scroll]').forEach((link) => {
+      if (link.getAttribute('aria-disabled') === 'true') return;
+      const target = document.getElementById(link.dataset.mnavChipScroll || link.dataset.mquickNavScroll);
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      if (box.height > 0 && box.top <= line) current = link;
+    });
+    // At the very bottom the last sections can't reach the line: keep the row
+    // the student chose while its section is on screen.
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const chosen = rail.querySelector('[aria-current="true"]');
+    if (atBottom && chosen && chosen.getAttribute('aria-disabled') !== 'true') {
+      const chosenTarget = document.getElementById(chosen.dataset.mnavChipScroll || chosen.dataset.mquickNavScroll);
+      const chosenBox = chosenTarget?.getBoundingClientRect();
+      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0) return;
+    }
+    if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
+  };
+  let queued = false;
+  const ownHandler = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  };
+  moduleNavScrollHandler = ownHandler;
+  window.addEventListener('scroll', ownHandler, { passive: true });
+  update();
+}
+
 function wireModuleQuickNavRail() {
   wireModuleAccordionCards();
   // Toggle the drawer on mobile and handle lesson opening
   const railToggle = document.querySelector('[data-mquick-nav-toggle]');
   if (railToggle) {
     railToggle.addEventListener('click', () => {
-      const isExpanded = railToggle.getAttribute('aria-expanded') === 'true';
-      railToggle.setAttribute('aria-expanded', !isExpanded);
-      const drawer = document.getElementById('mquick-nav-drawer');
-      if (drawer) drawer.hidden = isExpanded;
-      // Detached "Reference" panel (Sources & Further Reading) sits outside
-      // the drawer so it never borders the graded-phase menu, but on mobile
-      // it must still collapse with the same toggle rather than floating
-      // permanently on screen.
-      const supplemental = document.getElementById('munified-supplemental-panel');
-      if (supplemental) supplemental.hidden = isExpanded;
+      setModuleNavDrawerOpen(railToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    // Escape closes an open drawer and returns focus to its button.
+    railToggle.closest('[data-mquick-nav-rail]')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || railToggle.getAttribute('aria-expanded') !== 'true') return;
+      setModuleNavDrawerOpen(false);
+      railToggle.focus();
     });
   }
+  wireModuleNavCurrentRow();
 
   // Handle lesson/lab opening on link click
   document.querySelectorAll('[data-mquick-nav-scroll]').forEach((link) => {
@@ -9422,10 +9941,8 @@ function wireModuleQuickNavRail() {
       // Close the drawer on mobile after clicking a link
       const drawer = document.getElementById('mquick-nav-drawer');
       const toggle = document.querySelector('[data-mquick-nav-toggle]');
-      if (drawer && toggle && window.innerWidth <= 920) {
-        drawer.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (drawer && toggle && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
+      markModuleNavCurrent(link, true);
       // Scroll to the element
       target?.scrollIntoView({ behavior: 'smooth' });
     });
@@ -9510,7 +10027,7 @@ function setModuleOneCardOpen(card, open) {
  * close, a refresh, or a storage inspection. */
 const DIPLOMA_TITLES_BY_TRACK = {
   SOCAN: 'Security Operation Center (SOC) Analyst',
-  HDESK: 'Professional Diploma in Help Desk & IT Support',
+  HDESK: 'Mission Next: IT Help Desk & Career Accelerator',
   AIENG: 'Professional Diploma in Artificial Intelligence & Machine Learning Engineering',
   ELECT: 'Professional Diploma in Electrical Engineering Technology',
 };
@@ -9561,14 +10078,21 @@ function diplomaArtworkSvg() {
   return `<svg viewBox="0 0 2794 2159" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="diplomaSwoopGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a1628"/><stop offset=".45" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f2440"/></linearGradient><clipPath id="diplomaSwoopClip"><path d="${DIPLOMA_SWOOP}"/></clipPath>${pattern('diplomaStarsLight', true)}${pattern('diplomaStarsDark', false)}</defs><g transform="translate(626 255) scale(1.542)" fill="#e9edf3">${ghost}</g><rect width="2794" height="2159" fill="url(#diplomaStarsLight)"/><path d="${DIPLOMA_SWOOP}" fill="url(#diplomaSwoopGradient)"/><g clip-path="url(#diplomaSwoopClip)"><g transform="translate(626 255) scale(1.542)" fill="#274b76">${ghost}</g><rect width="2794" height="2159" fill="url(#diplomaStarsDark)"/></g><path d="M0 1839C699 1836 1397 1793 1746 1763C2096 1735 2445 1647 2794 1539" fill="none" stroke="#f97316" stroke-width="12"/><rect x="90" y="90" width="2614" height="1979" fill="none" stroke="#1e3a5f" stroke-width="11"/><rect x="124" y="124" width="2546" height="1911" fill="none" stroke="#1e3a5f" stroke-width="3"/></svg>`;
 }
 
-function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId }) {
+function buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId, testPreview = false }) {
+  const testMark = testPreview
+    ? '<div class="dip-test-mark" data-diploma-test-preview><span>TEST PREVIEW · NOT A VALID DIPLOMA</span></div>'
+    : '';
   return `<style id="diploma-runtime-style">
+    #diploma-certificate .dip-test-mark{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none}#diploma-certificate .dip-test-mark span{transform:rotate(-24deg);white-space:nowrap;font-size:8.5mm;font-weight:800;letter-spacing:.06em;color:rgba(185,28,28,.32);border:1.2mm solid rgba(185,28,28,.32);padding:3mm 8mm}
     #diploma-certificate{position:relative;width:min(100%,279.4mm);height:215.9mm;background:#fff;color:#1e3a5f;overflow:hidden;font-family:Inter,Segoe UI,sans-serif;box-shadow:0 18px 48px rgba(30,58,95,.25)}#diploma-certificate *{box-sizing:border-box}.dip-art{position:absolute;inset:0}.dip-art svg{display:block;width:100%;height:100%}.dip-content{position:absolute;inset:20mm 26mm 60mm;display:grid;grid-template-rows:17mm 10mm 26mm 8mm 14mm 18mm 1fr 27mm;text-align:center}.dip-row{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.dip-logo{height:15mm;max-width:100%;object-fit:contain}.dip-copy{margin:0;color:#4b5563;font-size:11pt;line-height:1.5;max-width:170mm}.dip-name{max-width:100%;font-family:'Space Grotesk',Segoe UI,sans-serif;font-size:44pt;font-weight:700;line-height:1.05;letter-spacing:-.015em;white-space:nowrap;transform-origin:center}.dip-rule{width:12mm;height:1mm;margin-top:5mm;background:#f97316;border-radius:999px}.dip-connective,.dip-recognition{margin:0;color:#6b7280;font-size:10pt;line-height:1.6}.dip-program{margin:0;max-width:210mm;font-family:'Space Grotesk',Segoe UI,sans-serif;font-size:17pt;font-weight:700;line-height:1.25;letter-spacing:.03em;text-transform:uppercase}.dip-date{margin:3mm 0 0;font-size:10pt;font-weight:600}.dip-signatures{display:grid;grid-template-columns:1fr 34mm 1fr;align-items:end;width:100%}.dip-sig{display:flex;flex-direction:column;align-items:center}.dip-sig-mark{height:8mm;display:flex;align-items:flex-end;font-family:'Space Grotesk',sans-serif;font-size:15pt;font-style:italic}.dip-sig-mark img{height:11mm;max-width:55mm;object-fit:contain}.dip-sig-rule{width:66mm;height:.3mm;margin-top:2mm;background:#1e3a5f}.dip-sig-title{margin-top:2.4mm;font-size:7.5pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase}.dip-seal{width:30mm;height:30mm}.dip-seal svg{width:100%;height:100%}.dip-record{position:absolute;left:26mm;right:26mm;bottom:18mm;display:flex;align-items:flex-end;gap:12mm;padding-top:3mm;border-top:.3mm solid rgba(255,255,255,.15)}.dip-field-k{margin-bottom:1mm;color:rgba(255,255,255,.55);font-size:6pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase}.dip-field-v{color:#fff;font-size:8.5pt;font-weight:500;white-space:nowrap}.dip-qr{margin-left:auto;width:17mm;height:17mm;border-radius:2mm;background:#fff;padding:1.4mm}@media print{#diploma-certificate{box-shadow:none}}
-  </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div><div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
+  </style><div id="diploma-certificate"><div class="dip-art">${diplomaArtworkSvg()}</div>${testMark}<div class="dip-content"><div class="dip-row"><img class="dip-logo" src="assets/logo.png" alt="Mission Next Technical Academy"></div><div class="dip-row"><p class="dip-copy">Upon the recommendation of the faculty and by the authority of the Academy, this diploma is conferred upon</p></div><div class="dip-row"><div class="dip-name">${esc(fullName)}</div><div class="dip-rule"></div></div><div class="dip-row"><p class="dip-connective">who has completed the prescribed programme of study in</p></div><div class="dip-row"><h1 class="dip-program">${esc(diplomaTitle)}</h1></div><div class="dip-row"><p class="dip-recognition">Awarded for completion of the coursework, hands-on laboratory exercises, and capstone assessment of Mission Next Technical Academy.</p><p class="dip-date">${esc(awardedLine)}</p></div><div class="dip-row"></div><div class="dip-row"><div class="dip-signatures"><div class="dip-sig"><div class="dip-sig-mark">Randy Gilbert</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Cofounder &amp; CEO</div></div><div class="dip-seal">${diplomaSealSvg()}</div><div class="dip-sig"><div class="dip-sig-mark">Pablo Perez</div><div class="dip-sig-rule"></div><div class="dip-sig-title">Founder</div></div></div></div></div><div class="dip-record"><div><div class="dip-field-k">Student ID</div><div class="dip-field-v">${esc(studentId)}</div></div><div><div class="dip-field-k">Issued</div><div class="dip-field-v">${esc(new Date().toISOString().slice(0, 10))}</div></div><div><div class="dip-field-k">Verify at</div><div class="dip-field-v">mntacademy.com/verify</div></div></div></div>`;
 }
+
+let diplomaLayer = null;
 
 function closeDiplomaCertificate() {
   const existing = document.getElementById('diploma-overlay');
+  if (diplomaLayer) { diplomaLayer.close(true); diplomaLayer = null; }
   if (existing) existing.remove();
   document.body.style.overflow = '';
   document.removeEventListener('keydown', diplomaEscHandler);
@@ -9578,21 +10102,24 @@ function diplomaEscHandler(e) {
   if (e.key === 'Escape') closeDiplomaCertificate();
 }
 
-function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
+function openDiplomaCertificate({ fullName, diplomaTitle, studentId, testPreview = false }) {
   closeDiplomaCertificate();
   const awardedLine = diplomaAwardedLine(new Date());
   const overlay = document.createElement('div');
   overlay.id = 'diploma-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Diploma preview');
   overlay.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(15,23,42,0.7);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:2rem 1rem;';
   overlay.innerHTML = `
     <div class="diploma-no-print w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
-      <p class="text-white text-xs sm:text-sm">Preview only — this name is never saved. Use Print to save it as a PDF.</p>
+      <p class="text-white text-xs sm:text-sm">${testPreview ? 'Test account: TEST PREVIEW, not a valid diploma. The watermark prints too.' : 'Preview only — this name is never saved. Use Print to save it as a PDF.'}</p>
       <div class="flex gap-2">
         <button type="button" data-action="diploma-print" class="bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Print / Save as PDF</button>
         <button type="button" data-action="diploma-close" class="bg-white text-gray-700 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Close</button>
       </div>
     </div>
-    ${buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId })}
+    ${buildDiplomaCertificateHtml({ fullName, diplomaTitle, awardedLine, studentId, testPreview })}
   `;
   document.body.appendChild(overlay);
   const fitName = () => {
@@ -9608,7 +10135,17 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId }) {
   overlay.querySelector('[data-action="diploma-close"]').addEventListener('click', closeDiplomaCertificate);
   overlay.querySelector('[data-action="diploma-print"]').addEventListener('click', () => window.print());
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDiplomaCertificate(); });
-  document.addEventListener('keydown', diplomaEscHandler);
+  // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only,
+  // focus back on the Generate Diploma button when it closes.
+  if (typeof MntModal !== 'undefined') {
+    diplomaLayer = MntModal.open(overlay, {
+      onEscape: closeDiplomaCertificate,
+      initialFocus: overlay.querySelector('[data-action="diploma-close"]'),
+      restoreFocus: document.querySelector('[data-action="admin-generate-diploma-submit"]'),
+    });
+  } else {
+    document.addEventListener('keydown', diplomaEscHandler);
+  }
 }
 
 async function loadAdminLazyTab(tab, options = {}) {
@@ -9726,7 +10263,8 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       const body = form.elements.body.value.trim();
       if (!body) return;
       submit.disabled = true;
-      if (statusEl) statusEl.textContent = 'Sending…';
+      setFormMessage(form.querySelector('[data-faculty-message-error]'), '');
+      setFormMessage(statusEl, 'Sending…');
       try {
         const sender = await currentUser();
         const { error: replyError } = await mntSupabase.from('student_messages').insert({
@@ -9746,11 +10284,12 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
           const { error: readError } = await mntSupabase.from('student_messages').update({ read_at: new Date().toISOString() }).in('id', unreadStudentIds);
           if (readError) throw readError;
         }
-        if (statusEl) statusEl.textContent = 'Reply sent. Refreshing…';
+        setFormMessage(statusEl, 'Reply sent. Refreshing…');
         await render({ reuseAdminRoster: true });
       } catch (err) {
         submit.disabled = false;
-        if (statusEl) statusEl.textContent = `Could not send: ${err && err.message ? err.message : String(err)}`;
+        setFormMessage(statusEl, '');
+        setFormMessage(form.querySelector('[data-faculty-message-error]'), `Could not send: ${err && err.message ? err.message : String(err)}`);
       }
     });
   });
@@ -9848,7 +10387,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
    * browser storage. */
   const generateDiplomaSubmitBtn = document.querySelector('[data-action="admin-generate-diploma-submit"]');
   if (generateDiplomaSubmitBtn) {
-    generateDiplomaSubmitBtn.addEventListener('click', () => {
+    generateDiplomaSubmitBtn.addEventListener('click', async () => {
       const studentSelect = document.getElementById('diploma-student-select');
       const statusEl = document.getElementById('admin-generate-diploma-status');
       if (!studentSelect) return;
@@ -9857,6 +10396,27 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       if (!studentId) { if (statusEl) statusEl.textContent = 'Select a student first.'; return; }
 
       const row = dashboardRows.find((r) => r.student_id === studentId);
+      const rosterTestFlag = row && row.is_test_account;
+      // An admin-flagged test account always gets a watermarked TEST PREVIEW,
+      // complete or not, so staff can check the layout without a finished
+      // student. It is never a valid diploma: the watermark prints too. The
+      // flag is read fresh; while it is unknown, nothing is generated.
+      generateDiplomaSubmitBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Checking the account…';
+      const freshTestFlag = await readTestAccountFlag(studentId);
+      // The admin view may have been replaced while the lookup was pending.
+      if (!generateDiplomaSubmitBtn.isConnected) return;
+      generateDiplomaSubmitBtn.disabled = false;
+      if (statusEl) statusEl.textContent = '';
+      if (studentSelect.value !== studentId || (row && row.is_test_account !== rosterTestFlag)) {
+        if (statusEl) statusEl.textContent = 'The selection or account status changed while checking. Try again.';
+        return;
+      }
+      if (freshTestFlag === null) {
+        if (statusEl) statusEl.textContent = 'Could not confirm whether this is a test account, so no diploma was generated. Try again.';
+        return;
+      }
+      const testPreview = freshTestFlag;
       // Re-check eligibility against the live dashboard rows, not just the
       // <select>'s already-filtered options — a stale/tampered DOM should
       // never be able to generate a diploma for an incomplete student.
@@ -9864,12 +10424,16 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       // admin_student_program_progress view: technical modules AND (on
       // M360-required tracks) M360 course completion. percent_complete is
       // technical-only and must never gate diploma eligibility by itself.
-      if (!row || row.enrolled === false || !row.program_requirements_complete) {
+      if (!testPreview && row && row.provisionalCompletion) {
+        if (statusEl) statusEl.textContent = 'This student is at Provisional Completion. Record the capstone review first; the diploma is available after that.';
+        return;
+      }
+      if (!testPreview && (!row || row.enrolled === false || !row.program_requirements_complete)) {
         if (statusEl) statusEl.textContent = 'This student has not completed every technical module and M360 requirement yet — diploma not available.';
         return;
       }
       const diplomaTitle = (row && DIPLOMA_TITLES_BY_TRACK[row.track_code]) || 'Diploma of Completion';
-      const fullName = accountNameText(studentId);
+      const fullName = accountNameText(studentId) || (testPreview ? DIPLOMA_TEST_PREVIEW_NAME : '');
       if (!fullName) {
         if (statusEl) statusEl.textContent = ACCOUNT_NAMES.available === false
           ? 'Student names are not available yet (the account-name database update has not been applied), so a diploma cannot be generated.'
@@ -9877,7 +10441,7 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
         return;
       }
 
-      openDiplomaCertificate({ fullName, diplomaTitle, studentId });
+      openDiplomaCertificate({ fullName, diplomaTitle, studentId, testPreview });
       if (statusEl) statusEl.textContent = '';
     });
   }
@@ -10084,8 +10648,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const container = btn.closest('article').querySelector('[data-feedback-items]');
       const item = document.createElement('div');
       item.className = 'feedback-item grid sm:grid-cols-2 gap-2';
-      item.innerHTML = `<input type="text" data-feedback-label placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
+      item.innerHTML = `<input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
       container.appendChild(item);
     });
   });
@@ -10509,6 +11073,13 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         return;
       }
       row.is_test_account = desired;
+      // The Generate Diploma list depends on the flag: rebuild it now.
+      const diplomaSelect = document.getElementById('diploma-student-select');
+      if (diplomaSelect) {
+        const kept = diplomaSelect.value;
+        diplomaSelect.innerHTML = diplomaStudentOptionsHtml(dashboardRows);
+        if (Array.from(diplomaSelect.options).some((option) => option.value === kept)) diplomaSelect.value = kept;
+      }
       const resetBtn = tableBody.querySelector(`[data-admin-reset-progress="${CSS.escape(studentId)}"]`);
       if (resetBtn) resetBtn.hidden = !desired;
       const idCell = testToggle.closest('tr')?.querySelector('td');
@@ -10747,13 +11318,15 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     if (!row) { panel.innerHTML = ''; return; }
     panel.dataset.studentId = studentId;
     panel.innerHTML = `<div class="text-sm text-gray-400 py-6">Loading student record…</div>`;
-    const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes] = await Promise.all([
+    const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes, capstoneGate] = await Promise.all([
       mntSupabase.from('module_progress').select('module_key, state, percent, started_at, completed_at, admin_override, admin_override_at').eq('user_id', row.user_id).eq('track_code', row.track_code),
       mntSupabase.from('lab_attempts').select('id, lab_key, state, score, started_at, completed_at, result, reviewed_at, redo_requested, pass_threshold').eq('user_id', row.user_id).eq('track_code', row.track_code),
       mntSupabase.from('capstone_submissions').select('stage, score, submitted_at, answers').eq('user_id', row.user_id).eq('track_code', row.track_code).order('stage', { ascending: true }),
       mntSupabase.from('capstone_scorecard').select('overall_score, investigation_accuracy, detection_score, threat_hunting_score, incident_response_score, vulnerability_score, reporting_score, stages_submitted').eq('user_id', row.user_id).eq('track_code', row.track_code).maybeSingle(),
       mntSupabase.from('portfolio_artifacts').select('id, lab_key, submitted_at, content_sha256').eq('user_id', row.user_id).eq('track_code', row.track_code).order('submitted_at', { ascending: false }),
       mntSupabase.from('capstone_reviews').select('id, artifact_id, review_status, official_outcome, reviewed_by, reviewed_at, reviewer_notes, supervision_method').eq('user_id', row.user_id).eq('track_code', row.track_code).order('created_at', { ascending: false }),
+      // The same list the student's Module 12 card shows (Help Desk only).
+      row.track_code === 'HDESK' ? loadCapstoneGate(row.user_id) : Promise.resolve(null),
     ]);
     await applyOfficialLabGrades(labRes.data || []);
     if (panel.dataset.studentId !== studentId) return;
@@ -10762,7 +11335,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const detailViewer = await currentUser();
     const canEditName = !!(detailViewer && detailViewer.isAdmin) && ACCOUNT_NAMES.available !== false && ACCOUNT_NAMES.rpcAvailable !== false;
     // Module completion override is admin-only too (admin_set_module_override).
-    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, !!(detailViewer && detailViewer.isAdmin));
+    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, !!(detailViewer && detailViewer.isAdmin), capstoneGate);
   }
 
   const archivedSearch = document.getElementById('archived-student-search');
@@ -10936,17 +11509,25 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         const artifactId = form.getAttribute('data-artifact-id');
         const studentId = form.getAttribute('data-student-id');
         const row = activeStudents.find((r) => r.student_id === studentId);
-        if (!artifactId || !row || !user.userId) return;
-        const reviewStatus = form.elements.review_status.value;
-        const outcome = reviewStatus === 'approved' ? form.elements.official_outcome.value : (reviewStatus === 'changes_requested' ? 'changes_requested' : null);
-        const payload = { artifact_id: artifactId, user_id: row.user_id, track_code: row.track_code, review_status: reviewStatus, official_outcome: outcome, reviewer_notes: form.elements.reviewer_notes.value.trim() || null, supervision_method: 'optional faculty review' };
-        if (reviewStatus === 'approved' || reviewStatus === 'changes_requested') { payload.reviewed_by = user.userId; payload.reviewed_at = new Date().toISOString(); }
-        const existingId = form.getAttribute('data-review-id');
-        const query = existingId ? mntSupabase.from('capstone_reviews').update(payload).eq('id', existingId) : mntSupabase.from('capstone_reviews').insert(payload);
-        const { error: reviewError } = await query;
+        if (!artifactId || !row) return;
+        // The signed-in staff member, read the way the rest of this page does.
+        const reviewer = await currentUser();
         const status = form.querySelector('[data-review-status]');
+        const reviewError = await saveCapstoneReview({
+          artifactId,
+          studentRow: row,
+          reviewStatus: form.elements.review_status.value,
+          officialOutcome: form.elements.official_outcome.value,
+          reviewerNotes: form.elements.reviewer_notes.value.trim(),
+          existingId: form.getAttribute('data-review-id'),
+          reviewerId: reviewer && reviewer.userId,
+        });
         if (reviewError) { if (status) status.textContent = `Could not save review: ${reviewError.message}`; return; }
-        if (status) status.textContent = 'Review saved. Re-select the student to refresh the evidence summary.';
+        if (status) status.textContent = 'Review saved. Refreshing the roster…';
+        // The roster's Provisional Completion and the diploma list depend on this
+        // review: reload the roster and redraw, so no stale row stays on screen.
+        adminRosterSnapshot = null;
+        await render({ reuseAdminRoster: false, silent: true, preserveView: true });
       });
     });
   }
@@ -11171,7 +11752,17 @@ function adminDate(value) {
   return value ? new Date(value).toLocaleDateString() : '—';
 }
 
-function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false) {
+function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null) {
+  // Help Desk only: the list the student's locked Module 12 card shows.
+  const capstoneGateSection = !capstoneGate ? ''
+    : `<section class="mt-8" data-admin-capstone-gate>
+         <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Capstone gate</h3>
+         ${!capstoneGate.loaded
+           ? '<p class="text-sm text-gray-500">Could not load the list. Reload the record to try again.</p>'
+           : capstoneGate.items.length === 0
+             ? '<p class="text-sm text-gray-600">Ready: every part of Modules 1 to 11 is complete, so Module 12 is open for this student.</p>'
+             : `<p class="text-sm text-gray-600">Module 12 is locked until every part of Modules 1 to 11 is complete.</p>${capstoneGateListHtml(capstoneGate.items, { links: false })}`}
+       </section>`;
   const m360Detail = row.m360_required
     ? `<section class="mt-8"><h3 class="text-base font-semibold text-[#1e3a5f] mb-3">M360 Career Readiness</h3><div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Accepted weeks</p><p class="text-lg font-semibold text-[#1e3a5f]">${Number(row.m360_accepted_weeks || 0)} / ${Number(row.m360_required_weeks || 6)}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Final grade</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_final_grade == null ? '—' : esc(Number(row.m360_final_grade).toFixed(1))}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Start Here</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_start_here_complete ? 'Complete' : 'Not started'}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Networking confidence</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.networking_comfort == null ? '— / 5' : `${Number(row.networking_comfort)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Interview readiness</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.interview_readiness == null ? '— / 5' : `${Number(row.interview_readiness)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Course status</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_course_complete ? 'Complete' : 'In progress'}</p></div></div><p class="text-xs text-gray-500 mt-3">M360 is a separate career-readiness course record. It appears on the student transcript but is not technical-module credit.</p></section>`
     : '';
@@ -11183,7 +11774,17 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   // reads complete everywhere — nav rail, module cards, sequential gating,
   // this roster — because student_verified_module_progress ORs it in ahead
   // of every other condition.
-  const moduleSection = moduleRows.length === 0
+  // List every module in the student's program, not only those with a
+  // module_progress row: a module the student has never opened (or cannot
+  // open yet, because the one before it is locked) has no row, and without a
+  // line here an admin could not override it. admin_set_module_override()
+  // upserts, so it creates the row. Placeholders read "Not Started".
+  const detailProgram = PROGRAMS.find((p) => p.slug === TRACK_CODE_TO_PROGRAM_SLUG[row.track_code]);
+  const recordedModuleKeys = new Set(moduleRows.map((m) => m.module_key));
+  const allModuleRows = moduleRows.concat(Object.keys((detailProgram && detailProgram.modules) || {})
+    .filter((key) => !recordedModuleKeys.has(key))
+    .map((key) => ({ module_key: key, state: 'not_started', percent: null, admin_override: false })));
+  const moduleSection = allModuleRows.length === 0
     ? `<p class="text-sm text-gray-400">No module progress recorded.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
@@ -11196,7 +11797,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              </tr>
            </thead>
            <tbody>
-             ${moduleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
+             ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
                  <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}</td>
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>
@@ -11268,7 +11869,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
            <tbody>
              ${capstoneRows.map((c) => `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">Stage ${c.stage}</td>
+                 <td class="px-4 py-2 text-gray-900">Stage ${c.stage}${c.answers && c.answers.withdrawn === true ? ` · ${CAPSTONE_WITHDRAWN_LABEL}` : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(c.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${adminDate(c.submitted_at)}</td>
                </tr>`).join('')}
@@ -11288,7 +11889,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     ['Vulnerability', scorecardRow && scorecardRow.vulnerability_score],
     ['Reporting', scorecardRow && scorecardRow.reporting_score],
   ];
-  const passingCapstoneRow = capstoneRows.find((c) => c.stage === 12) || null;
+  const passingCapstoneRow = capstonePassRow(capstoneRows);
   const genericBreakdown = passingCapstoneRow && passingCapstoneRow.answers && passingCapstoneRow.answers.breakdown
     ? Object.entries(passingCapstoneRow.answers.breakdown).map(([key, value]) => [ITS12_BREAKDOWN_LABELS[key] || key, value])
     : [];
@@ -11307,11 +11908,24 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              <p class="text-lg font-semibold text-[#1e3a5f]">${adminScore(value)}</p>
            </div>`).join('')}
        </div>`);
-  const capstoneArtifact = artifactRows[0] || null;
+  // The capstone's own newest artifact (not another lab's).
+  // A Help Desk capstone never falls back to another lab's artifact (SOC keeps its fallback).
+  const capstoneOwnArtifact = artifactRows.find((a) => studentCapstoneInfo && a.lab_key === studentCapstoneInfo.labKey) || null;
+  const capstoneArtifact = capstoneOwnArtifact || (studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) ? null : artifactRows[0] || null);
   const capstoneReview = capstoneArtifact ? reviewRows.find((review) => review.artifact_id === capstoneArtifact.id) : null;
+  // Help Desk: the banner follows the roster. mergeProvisionalCompletion (admin
+  // only) marks a row only when every other completion requirement is met and
+  // the passing capstone has no evaluator review yet, so the two always agree.
+  // Instructors never get that mark, so they never see the banner.
+  const provisionalStudent = !!(canOverrideModules && row.provisionalCompletion === true
+    && studentCapstoneInfo && labTakesOfficialGrade(studentCapstoneInfo.labKey) && passingCapstoneRow
+    && !(capstoneReview && ['approved', 'changes_requested'].includes(capstoneReview.review_status)));
+  const provisionalBanner = provisionalStudent
+    ? `<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-provisional-completion><strong>${esc(PROVISIONAL_COMPLETION_LABEL)}.</strong> The instructor approved a passing capstone. Review the complete record and save the review below; completion is final only after that.</p>`
+    : '';
   const reviewSection = !capstoneArtifact
-    ? `<p class="text-sm text-gray-500 mt-4">No durable capstone artifact is available for review yet.</p>`
-    : `<form data-capstone-review-form data-artifact-id="${esc(capstoneArtifact.id)}" data-review-id="${esc(capstoneReview ? capstoneReview.id : '')}" data-student-id="${esc(row.student_id)}" class="mt-5 border border-[#fed7aa] bg-[#fff7ed] rounded-xl p-4">
+    ? `${provisionalBanner}<p class="text-sm text-gray-500 mt-4">No durable capstone artifact is available for review yet.${provisionalStudent ? ' It is written the next time the student opens Module 12.' : ''}</p>`
+    : provisionalBanner + `<form data-capstone-review-form data-artifact-id="${esc(capstoneArtifact.id)}" data-review-id="${esc(capstoneReview ? capstoneReview.id : '')}" data-student-id="${esc(row.student_id)}" class="mt-5 border border-[#fed7aa] bg-[#fff7ed] rounded-xl p-4">
          <p class="text-sm font-semibold text-[#9a3412]">Optional faculty review · latest submitted capstone artifact</p>
          <p class="text-xs text-gray-600 mt-1">Artifact ${esc(capstoneArtifact.id)} · submitted ${adminDate(capstoneArtifact.submitted_at)} · SHA-256 ${esc(capstoneArtifact.content_sha256 || 'pending')}</p>
          <div class="grid sm:grid-cols-2 gap-3 mt-3"><label class="text-xs font-semibold text-gray-600">Review status<select name="review_status" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="pending" ${capstoneReview && capstoneReview.review_status === 'pending' ? 'selected' : ''}>Pending</option><option value="approved" ${capstoneReview && capstoneReview.review_status === 'approved' ? 'selected' : ''}>Approved</option><option value="changes_requested" ${capstoneReview && capstoneReview.review_status === 'changes_requested' ? 'selected' : ''}>Changes requested</option></select></label><label class="text-xs font-semibold text-gray-600">Official outcome<select name="official_outcome" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="approved" ${capstoneReview && capstoneReview.official_outcome === 'approved' ? 'selected' : ''}>Approved</option><option value="approved_with_notes" ${capstoneReview && capstoneReview.official_outcome === 'approved_with_notes' ? 'selected' : ''}>Approved with notes</option></select></label></div>
@@ -11355,6 +11969,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
       </div>
       <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Modules</h3>
       ${moduleSection}
+      ${capstoneGateSection}
       <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Labs</h3>
       ${labSection}
       <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Capstone</h3>

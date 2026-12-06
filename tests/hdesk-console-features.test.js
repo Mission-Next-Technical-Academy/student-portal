@@ -87,6 +87,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
     view: (route) => run(`VIEWS[${JSON.stringify(route)}]()`),
     user: (id) => run(`hdUserById(${JSON.stringify(id)})`),
     note: (id, text) => { input('hd-note-input', text); return run(`hdAddNote(${JSON.stringify(id)})`); },
+    post: (id, text) => { input('hd-note-input', text); return run(`hdPostNote(${JSON.stringify(id)})`); },
     comment: (id, text) => { input('hd-comment-input', text); return run(`hdAddComment(${JSON.stringify(id)})`); },
     saved: () => local.getItem('defender-lab.helpdesk.state.v1') || '',
   };
@@ -113,7 +114,43 @@ function testExistingTicketsTurnNothingOn() {
   // Module 4's (key its-02) tickets, the same way (tests/hdesk-m04-guided-labs.test.js
   // and tests/hdesk-m04-practice-tickets.test.js).
   const MODULE_4 = ['HD-2134', 'HD-2173', 'HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'];
-  for (const id of ids.filter((item) => !MODULE_1.includes(item) && !MODULE_2.includes(item) && !MODULE_3.includes(item) && !MODULE_4.includes(item))) {
+  // Module 5's (key its-03) tickets, the same way (tests/hdesk-m05-guided-lab.test.js
+  // and tests/hdesk-m05-practice-tickets.test.js). HD-2109 left the shared
+  // shift then (ownSet); its template still has no console settings.
+  const MODULE_5 = ['HD-2180', 'HD-2181', 'HD-2182', 'HD-2183', 'HD-2186', 'HD-2187', 'HD-2188', 'HD-2109'];
+  assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2109').console"), undefined, 'HD-2109 has no console settings');
+  // Module 6's (key its-07) tickets, the same way (tests/hdesk-m06-guided-lab.test.js
+  // and tests/hdesk-m06-practice-tickets.test.js).
+  const MODULE_6 = ['HD-2176', 'HD-2177', 'HD-2178', 'HD-2179'];
+  // Module 7's (key its-05) tickets, the same way (tests/hdesk-m07-guided-lab.test.js
+  // and tests/hdesk-m07-practice-tickets.test.js). HD-2108 and HD-2117 left the
+  // shared shift then (ownSet); their templates still have no console settings.
+  const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2205', 'HD-2206', 'HD-2108', 'HD-2117'];
+  for (const id of ['HD-2108', 'HD-2117']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
+  // Module 8's (key its-06) tickets, the same way (tests/hdesk-m08-guided-lab.test.js
+  // and tests/hdesk-m08-practice-tickets.test.js). SR-2107 and HD-2118 left the
+  // shared shift then (ownSet); their templates still have no console settings.
+  // HD-2101 stays in the shared shift as before: only Module 8's extension set
+  // works it differently (ticketOverrides), so it is still checked below.
+  const MODULE_8 = ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201', 'SR-2107', 'HD-2118'];
+  for (const id of ['SR-2107', 'HD-2118']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
+  // Module 9's (key its-04) tickets, the same way (tests/hdesk-m09-guided-lab.test.js
+  // and tests/hdesk-m09-practice-tickets.test.js). HD-2104, HD-2105 and HD-2113
+  // left the shared shift then (ownSet); their templates still have no console settings.
+  const MODULE_9 = ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221', 'HD-2104', 'HD-2105', 'HD-2113'];
+  for (const id of ['HD-2104', 'HD-2105', 'HD-2113']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
+  // Module 10's (key its-08) tickets, the same way (tests/hdesk-m10-guided-lab.test.js
+  // and tests/hdesk-m10-practice-tickets.test.js). HD-2110 is rewritten as Lab
+  // 10.1 Part B; HD-2111 left the shared shift then (ownSet) and its template
+  // still has no console settings.
+  const MODULE_10 = ['HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2111'];
+  assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2111').console"), undefined, 'HD-2111 has no console settings');
+  // Module 11's (key its-09) tickets, the same way (tests/hdesk-m11-guided-lab.test.js
+  // and tests/hdesk-m11-practice-tickets.test.js). SEC-2114 and SEC-2115 left the
+  // shared shift then (ownSet); their templates still have no console settings.
+  const MODULE_11 = ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251', 'SEC-2114', 'SEC-2115'];
+  for (const id of ['SEC-2114', 'SEC-2115']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
+  for (const id of ids.filter((item) => !MODULE_1.includes(item) && !MODULE_2.includes(item) && !MODULE_3.includes(item) && !MODULE_4.includes(item) && !MODULE_5.includes(item) && !MODULE_6.includes(item) && !MODULE_7.includes(item) && !MODULE_8.includes(item) && !MODULE_9.includes(item) && !MODULE_10.includes(item) && !MODULE_11.includes(item))) {
     assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)}).console`), undefined, `${id} has no console settings`);
     const html = tab.open(id);
     assert.doesNotMatch(html, NEW_MARKERS, `${id} shows no new feature`);
@@ -127,17 +164,19 @@ function testExistingTicketsTurnNothingOn() {
   }
   // Every other module keeps Assigned and every state: Assign to me sets
   // Assigned, and the Next state list offers the full set of next states.
-  tab.run("hdAssignTicket('HD-2104')");
-  assert.equal(tab.ticket('HD-2104').status, 'Assigned');
-  assert.match(tab.open('HD-2104'), /<label>Next state<select[^>]*><option value="">Choose…<\/option><option>In Progress<\/option><option>Escalated<\/option><\/select>/);
-  tab.run("hdTransitionTicket('HD-2104', 'In Progress')");
-  assert.equal(tab.ticket('HD-2104').status, 'In Progress');
-  assert.match(tab.open('HD-2104'), /<option>Pending User<\/option><option>Pending Vendor<\/option><option>Escalated<\/option><option>Resolved<\/option>/);
-  assert.match(tab.open('HD-2104'), />Resolve \/ escalate<\/button>/);
+  // HD-2106 and HD-2112 stand in for HD-2104 and HD-2105, which left the
+  // shared shift with Module 9 (ownSet): both are older incidents still on it.
+  tab.run("hdAssignTicket('HD-2106')");
+  assert.equal(tab.ticket('HD-2106').status, 'Assigned');
+  assert.match(tab.open('HD-2106'), /<label>Next state<select[^>]*><option value="">Choose…<\/option><option>In Progress<\/option><option>Escalated<\/option><\/select>/);
+  tab.run("hdTransitionTicket('HD-2106', 'In Progress')");
+  assert.equal(tab.ticket('HD-2106').status, 'In Progress');
+  assert.match(tab.open('HD-2106'), /<option>Pending User<\/option><option>Pending Vendor<\/option><option>Escalated<\/option><option>Resolved<\/option>/);
+  assert.match(tab.open('HD-2106'), />Resolve \/ escalate<\/button>/);
   // Behaviour too: a priority change and a resolve work as before.
-  tab.run("hdSetTicketPriority('HD-2105', 'P1')");
-  assert.equal(tab.ticket('HD-2105').priority, 'P1');
-  tab.run("hdSetTicketPriority('HD-2105', 'P2')");
+  tab.run("hdSetTicketPriority('HD-2112', 'P1')");
+  assert.equal(tab.ticket('HD-2112').priority, 'P1');
+  tab.run("hdSetTicketPriority('HD-2112', 'P2')");
   tab.run("hdState.selectedTicketId = 'SR-2116'; hdResolveTicket('SR-2116')");
   assert.equal(tab.ticket('SR-2116').status, 'Resolved');
   assert.equal(tab.ticket('SR-2116').closureCode, 'Request fulfilled', 'the automatic closure code, as before');
@@ -209,7 +248,8 @@ function testVerificationGatesUnlock() {
   // A critical choice: recorded and flagged.
   tab.run("hdVerify('HD-9150', 'name')");
   html = tab.open();
-  assert.match(html, /callout bad" role="alert">A name and department are not verification\./);
+  assert.match(html, /callout bad" role="alert">Not safe: A name and department are not verification\./);
+  assert.match(html, /hd-option-wrong[^>]*>[^<]*<\/button><div class="callout bad"/, 'the feedback sits directly under the chosen option');
   tab.run("hdVerify('HD-9150', 'number')");
   assert.match(tab.open(), /callout warn" role="status">Not enough/);
   tab.run("hdConsoleUnlock('HD-9150')");
@@ -332,7 +372,9 @@ function testNoteChecking() {
   assert.equal(tab.lastToast(), 'Note added: Reported, Checked, Done and Result are all there.');
   tab.run("hdTicketById('HD-9150').status = 'Escalated'");
   assert.match(tab.open(), /Result: …&#10;Next action: …"/);
-  tab.note('HD-9150', note);
+  tab.post('HD-9150', note);
+  assert.equal(tab.run('hdNotePrompt.missing.join(",")'), 'Next action', 'it asks before posting a note with a part missing');
+  tab.run("hdAddNote('HD-9150')");
   assert.equal(tab.lastToast(), 'Note added. A complete note for this ticket has 5 parts: Reported, Checked, Done, Result and Next action. Still missing: Next action.');
   assert.deepEqual([...tab.run("hdConsoleProgress('HD-9150').noteMissing")], ['Next action']);
 }

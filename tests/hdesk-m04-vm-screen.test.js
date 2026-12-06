@@ -43,7 +43,8 @@ const store = (initial) => {
 };
 function fakeOpener() {
   const sent = [];
-  return { sent, closed: false, postMessage: (data, origin) => sent.push({ data: plain(data), origin }) };
+  // The simulator's display-name request (mnt-hd-name) is not a lab message; these tests count lab messages.
+  return { sent, closed: false, postMessage: (data, origin) => { if (!data || data.type !== 'mnt-hd-name') sent.push({ data: plain(data), origin }); } };
 }
 
 // One simulator tab. Timers queue until the test runs them; messages reach

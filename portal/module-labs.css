@@ -679,7 +679,8 @@ main[class*="m1"] > details[class*="section-collapsible"][open] > summary::after
 .mquick-nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: inherit; text-decoration: none; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 500; transition: background .2s ease, color .2s ease; }
 .mquick-nav-link:last-child { border-bottom: none; }
 .mquick-nav-link i { flex: 0 0 auto; font-size: 14px; }
-.mquick-nav-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Labels wrap to two lines instead of being cut off with an ellipsis. */
+.mquick-nav-label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 
 .mquick-nav-link.mnav-chip-complete { color: #10b981; background: #f0fdf4; }
 .mquick-nav-link.mnav-chip-complete:hover { background: #e6fcf5; }
@@ -731,7 +732,7 @@ main[class*="m1"] > details[class*="section-collapsible"][open] > summary::after
 .munified-phase-body > .munified-section > .munified-group-row .munified-row { padding-left: 30px; }
 .munified-phase-body > .munified-section > .munified-group-row .munified-group-toggle { margin-right: 10px; }
 .munified-row i:first-child { flex: 0 0 auto; font-size: 13px; }
-.munified-row-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.munified-row-label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .munified-row-sub { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: #94a3b8; }
 
 .munified-row.mnav-chip-complete { color: #10b981; background: #f0fdf4; }
@@ -749,6 +750,8 @@ main[class*="m1"] > details[class*="section-collapsible"][open] > summary::after
 .munified-row.mnav-chip-locked { color: #94a3b8; background: transparent; cursor: not-allowed; opacity: .7; }
 .munified-row.munified-row-ungated { color: #475569; font-weight: 500; background: transparent; }
 .munified-row.munified-row-ungated:hover { background: #f8fafc; }
+/* The row the student is reading now (aria-current="true", set by wireModuleQuickNavRail). */
+.munified-row[aria-current="true"], .munified-child-link[aria-current="true"] { box-shadow: inset 4px 0 0 #1f4e79; background: #e6edf3; font-weight: 700; }
 
 .munified-group-toggle { flex: 0 0 auto; width: 28px; display: grid; place-items: center; padding: 0; margin: 4px 6px 4px 0; color: #94a3b8; background: transparent; border: none; border-radius: 6px; cursor: pointer; transition: transform .2s ease, background .2s ease; }
 .munified-group-toggle:hover { background: #f1f5f9; color: #1e3a5f; }
@@ -810,6 +813,10 @@ main[class*="m1"] > details[class*="section-collapsible"][open] > summary::after
      site header above it, not header + bar — reclaims the vertical space
      the horizontal bar used to cost. */
   .munified-nav.mquick-nav-rail { top: 76px; max-height: calc(100vh - 76px); }
+  /* Fixed width: "Complete" badges and long labels never push the content column sideways. */
+  /* Help Desk pages only (SOC and M360 keep their own rail sizing). */
+  :is(.itss-shell, .its01-shell, .its02-shell, .its03-shell, .its04-shell, .its05-shell, .its06-shell, .its07-shell, .its08-shell, .its09-shell, .its10-shell, .its11-shell, .its12-shell) > .munified-nav { width: 260px; flex: 0 0 260px; box-sizing: border-box; }
+  :is(.itss-shell, .its01-shell, .its02-shell, .its03-shell, .its04-shell, .its05-shell, .its06-shell, .its07-shell, .its08-shell, .its09-shell, .its10-shell, .its11-shell, .its12-shell) > .munified-nav :is(.mquick-nav-drawer, .munified-supplemental) { width: 100%; min-width: 0; box-sizing: border-box; }
   /* [hidden] repeated here on purpose: the <nav> always renders with the
      hidden attribute (it's the mobile drawer's closed state), and an
      attribute selector outranks a plain class selector on specificity
@@ -840,6 +847,10 @@ main[class*="m1"] > details[class*="section-collapsible"][open] > summary::after
      open state animates in rather than popping. */
   .mquick-nav-drawer { position: absolute; top: 64px; left: 12px; width: 260px; max-height: calc(100vh - 200px); z-index: 49; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); border-radius: 12px; display: flex; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
   .mquick-nav-drawer:not([hidden]) { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  /* Phone and tablet: 44 px tap targets in the open drawer. */
+  .munified-row, .munified-child-link, .munified-nav .mnav-review { min-height: 44px; }
+  .munified-group-toggle { min-width: 44px; min-height: 44px; margin: 0; }
+  .mquick-nav-toggle { width: 44px; height: 44px; }
 }
 
 /* ---------- Module 1 case console: Alert Queue | Alert Details/Evidence |

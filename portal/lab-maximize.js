@@ -13,6 +13,12 @@
  * attribute.  Modules re-render their whole surface on many actions, so
  * the maximized card is remembered by route + card position and reapplied
  * (with its scroll offset) after each re-render.
+ *
+ * While a card is maximized it is a dialog: it has a role and a name (its
+ * heading), Tab stays inside it, the rest of the page is inert, and Escape
+ * goes through the shared modal stack (portal/modal-a11y.js), so a pane opened
+ * over the card closes first. The card is never replaced or reloaded by this:
+ * only attributes change, so a lab in progress keeps its state.
  */
 (function () {
   const ACTIVE = 'lab-max-active';
@@ -20,6 +26,10 @@
   let activeCard = null;
   let savedScroll = 0;
   let scheduled = false;
+  let layer = null;
+  let layerCard = null;
+  let focusOnOpen = false;
+  let namedAdded = null;
 
   function labCards() {
     const app = document.getElementById('app');
@@ -78,6 +88,49 @@
     if (collapse) collapse.click();
   }
 
+  // The card is a dialog while it is maximized. Only attributes that were absent are added,
+  // and only those are removed again.
+  function nameCard(card) {
+    const added = [];
+    const heading = card.querySelector('h2');
+    if (heading && !heading.id) { heading.id = `lab-max-title-${Date.now().toString(36)}`; added.push(['id', heading]); }
+    const attrs = [['role', 'dialog'], ['aria-modal', 'true'], ['aria-labelledby', heading ? heading.id : null], ['tabindex', '-1']];
+    attrs.forEach(([name, value]) => {
+      if (value && !card.hasAttribute(name)) { card.setAttribute(name, value); added.push([name, card]); }
+    });
+    namedAdded = added;
+  }
+
+  function unnameCard() {
+    (namedAdded || []).forEach(([name, el]) => { if (el.isConnected) el.removeAttribute(name); });
+    namedAdded = null;
+  }
+
+  // Keep one modal layer on the maximized card: name, focus trap, inert page, Escape.
+  function syncLayer(found) {
+    if (typeof MntModal === 'undefined') return;
+    if (!found) {
+      if (layer) { layer.close(false); layer = null; }
+      unnameCard();
+      layerCard = null;
+      return;
+    }
+    if (layer && layerCard === found && found.isConnected) { MntModal.refresh(); return; }
+    if (layer) { layer.close(false); layer = null; unnameCard(); }
+    layerCard = found;
+    nameCard(found);
+    layer = MntModal.open(found, {
+      scope: found,
+      base: true, // always under a pane opened over the card, even after a re-render re-attaches it
+      onEscape: () => setMaximized(null),
+      escapeIgnoresFields: true,
+      restoreFocus: null,
+      moveFocus: focusOnOpen,
+      initialFocus: found.querySelector('[data-lab-max-toggle]'),
+    });
+    focusOnOpen = false;
+  }
+
   function sync() {
     scheduled = false;
     const cards = labCards();
@@ -107,6 +160,7 @@
       setTimeout(() => { if (card === activeCard && card.scrollTop < offset) card.scrollTop = offset; }, 120);
     }
     activeCard = found;
+    syncLayer(found);
     document.documentElement.classList.toggle('lab-max-open', Boolean(found));
   }
 
@@ -121,6 +175,7 @@
     activeKey = index == null ? null : keyFor(index);
     savedScroll = 0;
     activeCard = null;
+    focusOnOpen = index != null;
     sync();
     if (!activeKey && previous && previous.isConnected) {
       previous.scrollIntoView({ block: 'start' });
@@ -155,7 +210,8 @@
   }, true);
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !activeCard || event.defaultPrevented) return;
+    // With the shared modal stack loaded, a layer on the card handles Escape (top layer first).
+    if (event.key !== 'Escape' || !activeCard || event.defaultPrevented || layer) return;
     const target = event.target;
     if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
     setMaximized(null);

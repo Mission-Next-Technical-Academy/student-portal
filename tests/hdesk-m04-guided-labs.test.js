@@ -499,7 +499,7 @@ function testLab43ServerSpoolerIsCritical() {
   const tab = sim(launchUrl('hd-m02'));
   tab.open(PRIYA);
   tab.run(`hdConsoleAction('${PRIYA}', 'server-spooler')`);
-  assert.match(tab.open(PRIYA), /Critical error\. Only Priya is affected/);
+  assert.match(tab.open(PRIYA), /Not safe: Only Priya is affected/);
 }
 
 /* ------------------------------------------------------------ the portal */

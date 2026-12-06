@@ -20,6 +20,20 @@ const { loadPortal } = require('./portal-vm');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
 
+// Module 11 (key its-09) has its own page now (it-support-module-09.js, covered
+// by tests/hdesk-m11-page.test.js). Every Help Desk module has its own page
+// now, so no module uses the shared walkthrough page any more. It is still
+// shared code (itsRegisterCoachModule), so these tests build one stand-in page
+// from it, in Module 11's place, and keep testing the shared page as before.
+run(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
+  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
+  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
+
+// Module 11's Lab 11.1 is Practice It since its Prove It moved the gate
+// (2026-11-29). These tests are about a gating, instructor-reviewed lab, so the
+// stand-in's lab entry stays a gating one inside this test's own copy of LABS.
+run(`delete LABS.find((l) => l.key === 'lab-its-09-security-incidents').phase`);
+
 ctx.render = () => {};
 let signedIn = null;
 ctx.currentUser = async () => signedIn;
@@ -269,9 +283,13 @@ async function testModuleOneHasNoEvidenceLab() {
 async function testSharedWalkthroughModules() {
   for (let n = 3; n <= 11; n += 1) {
     const key = `its-${String(n).padStart(2, '0')}`;
-    // Modules 2 (its-10) and 3 (its-11) have their own pages now:
-    // tests/hdesk-m02-page.test.js and tests/hdesk-m03-page.test.js.
-    if (key === 'its-10' || key === 'its-11') continue;
+    // Modules 2 (its-10), 3 (its-11), 5 (its-03), 6 (its-07), 7 (its-05),
+    // 8 (its-06), 9 (its-04) and 10 (its-08) have their own pages now:
+    // tests/hdesk-m02-page.test.js, tests/hdesk-m03-page.test.js,
+    // tests/hdesk-m05-page.test.js, tests/hdesk-m06-page.test.js,
+    // tests/hdesk-m07-page.test.js, tests/hdesk-m08-page.test.js,
+    // tests/hdesk-m09-page.test.js and tests/hdesk-m10-page.test.js.
+    if (key === 'its-10' || key === 'its-11' || key === 'its-03' || key === 'its-07' || key === 'its-05' || key === 'its-06' || key === 'its-04' || key === 'its-08') continue;
     // The page anchor follows the module's display number, not its key.
     const rail = `itss-lab-${String(HD.modules[key].number).padStart(2, '0')}`;
     const [lab] = run('LABS').filter((l) => l.module === key).map((l) => l.key);
@@ -303,27 +321,27 @@ async function testSharedWalkthroughModules() {
 async function testWalkthroughCompletionShowsWaiting() {
   const user = hdUser();
   fresh(user);
-  moduleLab(3).view(user, HD);
-  const work = { version: 1, tickets: [{ id: 'HD-2109', diagnosis: 'Temporary profile', checkedSteps: ['Check event logs'] }] };
-  await moduleLab(3).onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m03', student: studentOf(user), work }, origin: SIM });
+  moduleLab(9).view(user, HD);
+  const work = { version: 1, tickets: [{ id: 'HD-2110', diagnosis: 'Broken domain trust', checkedSteps: ['Check event logs'] }] };
+  await moduleLab(9).onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work }, origin: SIM });
   await settle();
-  const html = moduleLab(3).view(user, HD);
-  assert.match(statusLine(html, 'lab-its-03-blank-desktop'), /^Lab submitted .+, waiting for instructor review$/);
+  const html = moduleLab(9).view(user, HD);
+  assert.match(statusLine(html, 'lab-its-09-security-incidents'), /^Lab submitted .+, waiting for instructor review$/);
   assert.doesNotMatch(html, /Lab complete/);
-  const attempt = inserts('lab-its-03-blank-desktop')[0].payload;
+  const attempt = inserts('lab-its-09-security-incidents')[0].payload;
   assert.equal(attempt.rubric_version, 'it-support-practice-v1');
   assert.equal(attempt.scoring_engine_version, 'it-support-practice-capture-v1');
-  assert.equal(attempt.result.work.tickets[0].diagnosis, 'Temporary profile');
+  assert.equal(attempt.result.work.tickets[0].diagnosis, 'Broken domain trust');
 }
 
 async function testDuplicateCoachCompletionMessageCreatesOneAttempt() {
   const user = hdUser();
   fresh(user);
-  moduleLab(3).view(user, HD);
-  const message = { data: { type: 'mnt-coach-complete', id: 'hd-m03', student: studentOf(user), work: { version: 1, tickets: [{ id: 'HD-2109' }] } }, origin: SIM };
-  await Promise.all([moduleLab(3).onMessage(message), moduleLab(3).onMessage(message)]);
+  moduleLab(9).view(user, HD);
+  const message = { data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work: { version: 1, tickets: [{ id: 'HD-2110' }] } }, origin: SIM };
+  await Promise.all([moduleLab(9).onMessage(message), moduleLab(9).onMessage(message)]);
   await settle();
-  assert.equal(inserts('lab-its-03-blank-desktop').length, 1, 'rapid duplicate completion messages are guarded');
+  assert.equal(inserts('lab-its-09-security-incidents').length, 1, 'rapid duplicate completion messages are guarded');
 }
 
 /* ------------------------------------------- walkthrough receipt replies */
@@ -341,7 +359,7 @@ const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Reso
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
 // Module 4's Lab 4.3 counts only finished work: HD-2134 resolved.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
-const finishMessage = (id, source, student = signedIn ? studentOf(signedIn) : '') => ({ data: { type: 'mnt-coach-complete', id, nonce: 'n-1', student, work: id === 'hd-m01' ? M01_FINISHED_WORK : id === 'hd-m02' ? M02_FINISHED_WORK : { version: 1, tickets: [{ id: 'HD-2109' }] } }, origin: SIM, source });
+const finishMessage = (id, source, student = signedIn ? studentOf(signedIn) : '') => ({ data: { type: 'mnt-coach-complete', id, nonce: 'n-1', student, work: id === 'hd-m01' ? M01_FINISHED_WORK : id === 'hd-m02' ? M02_FINISHED_WORK : { version: 1, tickets: [{ id: 'HD-2110' }] } }, origin: SIM, source });
 
 // Module 4 (key its-02): each lab saves its own record, only for finished work.
 async function testModuleFourLabRecords() {
@@ -386,22 +404,22 @@ async function testModuleFourLabRecords() {
 async function testReceiptSavedAfterSubmit() {
   const user = hdUser();
   fresh(user);
-  moduleLab(3).view(user, HD);
+  moduleLab(9).view(user, HD);
   const { replies, source } = replyCatcher();
-  await moduleLab(3).onMessage(finishMessage('hd-m03', source));
+  await moduleLab(9).onMessage(finishMessage('hd-m09', source));
   await settle();
-  assert.equal(inserts('lab-its-03-blank-desktop').length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(replies)), [{ data: { type: 'mnt-coach-received', id: 'hd-m03', nonce: 'n-1', saved: true }, origin: SIM }]);
+  assert.equal(inserts('lab-its-09-security-incidents').length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(replies)), [{ data: { type: 'mnt-coach-received', id: 'hd-m09', nonce: 'n-1', saved: true }, origin: SIM }]);
 }
 
 async function testReceiptNotSavedWhenSignedOut() {
   fresh(null);
   const { replies, source } = replyCatcher();
-  await moduleLab(3).onMessage(finishMessage('hd-m03', source));
+  await moduleLab(9).onMessage(finishMessage('hd-m09', source));
   await moduleLab(1).onMessage(finishMessage('hd-m01', source));
   await settle();
   assert.equal(inserts().length, 0);
-  assert.deepEqual(replies.map((r) => [r.data.id, r.data.saved]), [['hd-m03', false], ['hd-m01', false]]);
+  assert.deepEqual(replies.map((r) => [r.data.id, r.data.saved]), [['hd-m09', false], ['hd-m01', false]]);
 }
 
 async function testReceiptNotSavedWhenSaveFails() {
@@ -416,11 +434,11 @@ async function testReceiptNotSavedWhenSaveFails() {
 }
 
 async function testReceiptSavedWhenLabAlreadyWaiting() {
-  const user = hdUser({ 'lab-its-03-blank-desktop': waiting() });
+  const user = hdUser({ 'lab-its-09-security-incidents': waiting() });
   fresh(user);
-  moduleLab(3).view(user, HD);
+  moduleLab(9).view(user, HD);
   const { replies, source } = replyCatcher();
-  await moduleLab(3).onMessage(finishMessage('hd-m03', source));
+  await moduleLab(9).onMessage(finishMessage('hd-m09', source));
   await settle();
   assert.equal(inserts().length, 0, 'a waiting lab takes no new attempt');
   assert.deepEqual(replies.map((r) => r.data.saved), [true], 'nothing left to save counts as received');
@@ -429,7 +447,8 @@ async function testReceiptSavedWhenLabAlreadyWaiting() {
 // A walkthrough lab counts as complete (local engagement, the module's
 // consoleCompleted flag, and the verified-progress refresh that
 // markModuleLabComplete can trigger) only once the portal has its attempt.
-const LAB03 = 'lab-its-03-blank-desktop';
+// Module 11 (key its-09) is the example of the shared walkthrough page.
+const LAB09 = 'lab-its-09-security-incidents';
 function completion(user, moduleKey, labKey, stateId) {
   const completedLabs = run('loadModuleEngagement')(user).completedLabs;
   return {
@@ -442,7 +461,7 @@ const failInserts = (call) => (call.table === 'lab_attempts' && call.op === 'ins
 
 async function testFailedSaveMarksNothingComplete() {
   for (const [n, coach, moduleKey, labKey, stateId] of [
-    [3, 'hd-m03', 'its-03', LAB03, 'its-coach-its-03-v1'],
+    [9, 'hd-m09', 'its-09', LAB09, 'its-coach-its-09-v1'],
     [1, 'hd-m01', 'its-01', LAB12, 'its01-lms-validation-v1'],
     [2, 'hd-m02', 'its-02', LAB23, 'its02-lab-state-v1'],
   ]) {
@@ -459,22 +478,22 @@ async function testFailedSaveMarksNothingComplete() {
 async function testSuccessfulSaveMarksLabComplete() {
   const user = hdUser();
   fresh(user);
-  moduleLab(3).view(user, HD);
-  await moduleLab(3).onMessage(finishMessage('hd-m03', replyCatcher().source));
+  moduleLab(9).view(user, HD);
+  await moduleLab(9).onMessage(finishMessage('hd-m09', replyCatcher().source));
   await settle();
-  const state = completion(user, 'its-03', LAB03, 'its-coach-its-03-v1');
+  const state = completion(user, 'its-09', LAB09, 'its-coach-its-09-v1');
   assert.equal(state.labMarked, true);
   assert.equal(state.consoleCompleted, true);
 }
 
 async function testAlreadyWaitingLabStillCountsComplete() {
-  const user = hdUser({ [LAB03]: waiting() });
+  const user = hdUser({ [LAB09]: waiting() });
   fresh(user);
-  moduleLab(3).view(user, HD);
-  await moduleLab(3).onMessage(finishMessage('hd-m03', replyCatcher().source));
+  moduleLab(9).view(user, HD);
+  await moduleLab(9).onMessage(finishMessage('hd-m09', replyCatcher().source));
   await settle();
   assert.equal(inserts().length, 0);
-  const state = completion(user, 'its-03', LAB03, 'its-coach-its-03-v1');
+  const state = completion(user, 'its-09', LAB09, 'its-coach-its-09-v1');
   assert.equal(state.labMarked, true);
   assert.equal(state.consoleCompleted, true);
 }
@@ -485,7 +504,7 @@ async function testAlreadyWaitingLabStillCountsComplete() {
 async function testMismatchedStudentSavesNothing() {
   const studentA = hdUser();
   const studentB = { ...hdUser(), userId: 'user-hdesk-b', email: 'hdesk-b@test.invalid' };
-  for (const [n, coach] of [[3, 'hd-m03'], [1, 'hd-m01'], [2, 'hd-m02']]) {
+  for (const [n, coach] of [[9, 'hd-m09'], [1, 'hd-m01'], [2, 'hd-m02']]) {
     fresh(studentB);
     moduleLab(n).view(studentB, HD);
     const { replies, source } = replyCatcher();
@@ -501,11 +520,11 @@ async function testMissingStudentSavesNothing() {
   const user = hdUser();
   for (const student of ['', undefined]) {
     fresh(user);
-    moduleLab(3).view(user, HD);
+    moduleLab(9).view(user, HD);
     const { replies, source } = replyCatcher();
-    const message = finishMessage('hd-m03', source);
+    const message = finishMessage('hd-m09', source);
     if (student === undefined) delete message.data.student; else message.data.student = student;
-    await moduleLab(3).onMessage(message);
+    await moduleLab(9).onMessage(message);
     await settle();
     assert.equal(inserts().length, 0);
     assert.deepEqual(replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'no-student']]);
@@ -515,11 +534,11 @@ async function testMissingStudentSavesNothing() {
 async function testMatchingStudentSaves() {
   const user = hdUser();
   fresh(user);
-  moduleLab(3).view(user, HD);
+  moduleLab(9).view(user, HD);
   const { replies, source } = replyCatcher();
-  await moduleLab(3).onMessage(finishMessage('hd-m03', source, studentOf(user)));
+  await moduleLab(9).onMessage(finishMessage('hd-m09', source, studentOf(user)));
   await settle();
-  assert.equal(inserts('lab-its-03-blank-desktop').length, 1);
+  assert.equal(inserts('lab-its-09-security-incidents').length, 1);
   assert.deepEqual(replies.map((r) => [r.data.saved, r.data.reason]), [[true, undefined]]);
 }
 
@@ -539,7 +558,7 @@ function testLaunchLinksNameTheStudent() {
   fresh(user);
   const student = run('LabRuntime').anonymousStudentId(user);
   assert.match(student, /^student-/);
-  for (const [n, coach] of [[1, 'hd-m01'], [2, 'hd-m02'], [3, 'hd-m03'], [11, 'hd-m11']]) {
+  for (const [n, coach] of [[1, 'hd-m01'], [2, 'hd-m02'], [3, 'hd-m03'], [9, 'hd-m09'], [11, 'hd-m11']]) {
     const html = moduleLab(n).view(user, HD);
     // coach=hd-m02& exactly: Module 4 also links hd-m02-vm and hd-m02-server.
     const href = (new RegExp(`href="([^"]*coach=${coach}&[^"]*)"`).exec(html) || [])[1];
@@ -567,8 +586,9 @@ async function testReturnLinkRecordsNothing() {
   const cases = [
     [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.1 walkthrough'],
     [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.3 walkthrough'],
-    [3, 'hd-m03', null, 'lab-its-03-blank-desktop', 'itss-lab-05', 'Start guided walkthrough'],
-    [7, 'hd-m07', null, run('LABS').find((l) => l.module === 'its-07').key, 'itss-lab-06', 'Start guided walkthrough'],
+    // Modules 6 (its-07) and 10 (its-08) have their own pages now; Module 11
+    // (key its-09) is the example of the shared walkthrough page.
+    [9, 'hd-m09', null, run('LABS').find((l) => l.module === 'its-09').key, 'itss-lab-11', 'Start guided walkthrough'],
   ];
   for (const [n, coachId, sectionId, lab, railId, start] of cases) {
     const user = hdUser();
@@ -591,13 +611,13 @@ async function testReturnLinkRecordsNothing() {
   }
 
   // With the attempt already saved (the popup message got through), no message.
-  const user = hdUser({ 'lab-its-03-blank-desktop': waiting() });
+  const user = hdUser({ 'lab-its-09-security-incidents': waiting() });
   fresh(user);
-  returnLink('hd-m03');
+  returnLink('hd-m09');
   try {
-    const html = moduleLab(3).view(user, HD);
-    assert.equal(notice(html, 'hd-m03'), '');
-    assert.match(statusLine(html, 'lab-its-03-blank-desktop'), /waiting for instructor review/);
+    const html = moduleLab(9).view(user, HD);
+    assert.equal(notice(html, 'hd-m09'), '');
+    assert.match(statusLine(html, 'lab-its-09-security-incidents'), /waiting for instructor review/);
   } finally {
     returnLink(null);
   }
@@ -606,27 +626,27 @@ async function testReturnLinkRecordsNothing() {
 async function testBlockedPopupShowsMessage() {
   const user = hdUser();
   fresh(user);
-  let html = moduleLab(3).view(user, HD);
-  assert.equal(notice(html, 'hd-m03'), '', 'no message before Start is pressed');
+  let html = moduleLab(9).view(user, HD);
+  assert.equal(notice(html, 'hd-m09'), '', 'no message before Start is pressed');
 
   let prevented = false;
   run('window.open = () => null');
-  const opened = run('itsLaunchWalkthrough')({ preventDefault() { prevented = true; } }, { href: 'http://127.0.0.1:8767/?coach=hd-m03' }, user, 'hd-m03');
+  const opened = run('itsLaunchWalkthrough')({ preventDefault() { prevented = true; } }, { href: 'http://127.0.0.1:8767/?coach=hd-m03' }, user, 'hd-m09');
   assert.equal(opened, false);
   assert.equal(prevented, true, 'the link does not also navigate this tab');
-  html = moduleLab(3).view(user, HD);
-  assert.equal(notice(html, 'hd-m03'), BLOCKED);
+  html = moduleLab(9).view(user, HD);
+  assert.equal(notice(html, 'hd-m09'), BLOCKED);
   assert.equal(inserts().length, 0);
 
   // Allowed on the next try: the message goes away.
   const opens = [];
   ctx.__opens = opens;
   run('window.open = (...args) => { __opens.push(args); return {}; }');
-  assert.equal(run('itsLaunchWalkthrough')({ preventDefault() {} }, { href: 'http://127.0.0.1:8767/?coach=hd-m03' }, user, 'hd-m03'), true);
+  assert.equal(run('itsLaunchWalkthrough')({ preventDefault() {} }, { href: 'http://127.0.0.1:8767/?coach=hd-m03' }, user, 'hd-m09'), true);
   assert.equal(opens.length, 1);
   assert.equal(opens[0][0], 'http://127.0.0.1:8767/?coach=hd-m03');
-  html = moduleLab(3).view(user, HD);
-  assert.equal(notice(html, 'hd-m03'), '');
+  html = moduleLab(9).view(user, HD);
+  assert.equal(notice(html, 'hd-m09'), '');
 }
 
 (async () => {

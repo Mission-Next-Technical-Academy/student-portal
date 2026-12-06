@@ -1,0 +1,8 @@
+{
+  "name": "knovaquest-e2e",
+  "private": true,
+  "description": "Dev-only tooling for browser tests. The portal itself has no build step.",
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

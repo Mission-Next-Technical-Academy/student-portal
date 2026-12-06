@@ -81,7 +81,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   },
   ]),
   {
-    name: 'Help Desk capstone perfect saved responses',
+    // An attempt saved by the earlier capstone page: the sheet shows everything
+    // the student wrote and an "older capstone format" line, and checks nothing
+    // (the page no longer holds those tickets).
+    name: 'Help Desk capstone older-format saved responses',
     row: {
       id: 'hdesk-capstone-real-work', lab_key: 'lab-its-12-capstone', track_code: 'HDESK',
       student_id: 'synthetic-hdesk', score: 100, pass_threshold: 70,
@@ -94,8 +97,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     },
     expect: {
       verdict: 'pass',
-      sections: { 'capstone-sec-2114': 'pass', 'capstone-hd-2110': 'pass', 'knowledge-article': 'pass', 'after-action': 'pass' },
-      html: ['SEC-2114', 'Report to security team', 'Symptom: the user cannot print', 'The queue check found the cause quickly'],
+      html: ['Older capstone format', 'SEC-2114', 'Report to security team', 'Symptom: the user cannot print', 'The queue check found the cause quickly'],
     },
   },
   {
@@ -121,7 +123,9 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       html: ['Noah Williams', 'HD-2109', 'Corrupt profile', 'Profile service loaded a temporary profile', 'compare the event log before rebuilding'],
     },
   },
-  // Module 9 (its-04): the coach walks HD-2104 and HD-2105; HD-2113 is free practice.
+  // Module 9 (its-04) until 2026-11-26: the coach walked HD-2104 and HD-2105;
+  // HD-2113 was free practice. An attempt saved then keeps this sheet
+  // (EARLIER_TICKETS_BY_LAB); the new Lab 9.1 cases are further down.
   {
     name: 'Module 9 (its-04) grades only the two coached tickets',
     row: coachRow('hdesk-m04-worked', 'lab-its-04-connectivity', [
@@ -155,9 +159,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       assertContext(sheet, suggested, 'HD-2113');
     },
   },
-  // Module 6 (its-07): the coach walks HD-2119 only; the other four are the same outage.
+  // Module 6 (its-07) until 2026-11-24: the coach walked HD-2119 only; the
+  // other four are the same outage. An attempt saved then keeps this sheet.
   {
-    name: 'Module 6 (its-07) grades only HD-2119',
+    name: 'Module 6 (its-07) older attempt grades only HD-2119',
     row: coachRow('hdesk-m07-worked', 'lab-its-07-app-cert', [
       savedTicket('HD-2119', { worked: true, expectedStatus: 'Escalated' }),
       ...['HD-2120', 'HD-2121', 'HD-2122', 'HD-2123'].map((id) => savedTicket(id, { expectedStatus: 'Escalated' })),
@@ -279,6 +284,156 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     name: 'Lab 4.3 new attempt grades HD-2134',
     row: coachRow('hdesk-m04-lab43', lab23, [savedTicket('HD-2134', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2134"'], notHtml: ['data-sheet-section="scenario-hd-2106"'] },
+  },
+  // Module 5 from 2026-11-24: Lab 5.1 grades HD-2180; older attempts keep
+  // HD-2109 ('Help Desk guided lab renders saved ticket work', above).
+  {
+    name: 'Lab 5.1 new attempt grades HD-2180',
+    row: coachRow('hdesk-m05-lab51', 'lab-its-03-blank-desktop', [savedTicket('HD-2180', { worked: true, priority: 'P4' })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2180"'], notHtml: ['data-sheet-section="scenario-hd-2109"'] },
+  },
+  // Module 6 from 2026-11-24: Lab 6.1 grades HD-2176; older attempts keep
+  // HD-2119 ('Module 6 (its-07) older attempt grades only HD-2119', above).
+  {
+    name: 'Lab 6.1 new attempt grades HD-2176',
+    row: coachRow('hdesk-m07-lab61', 'lab-its-07-app-cert', [savedTicket('HD-2176', { worked: true, priority: 'P4' })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2176"', 'data-sheet-section="lab-work-hd-2176"'], notHtml: ['data-sheet-section="scenario-hd-2119"', 'data-sheet-section="troubleshooting-hd-2176"', 'data-sheet-section="customer-comment-hd-2176"'] },
+  },
+  // Module 7 from 2026-11-25: Lab 7.1 grades HD-2189 and the incident the
+  // student raised, HD-2190, whose writing and triage show in full.
+  {
+    name: 'Lab 7.1 new attempt grades HD-2189 and the raised HD-2190',
+    row: coachRow('hdesk-m05-lab71', 'lab-its-05-server-ad', [
+      savedTicket('HD-2189', { worked: true, priority: 'P5' }),
+      { ...savedTicket('HD-2190', { worked: true, expectedStatus: 'Resolved', status: 'Escalated' }), raisedFrom: 'HD-2189', parentId: 'HD-2189',
+        writing: { shortDescription: 'Guest Wi-Fi DHCP scope at 95%', description: 'Only 12 addresses free; guests may soon get no address.', kbDraftTitle: '', kbDraftText: '' },
+        console: { kbOpened: [], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [], matrix: { impact: '2', urgency: '2', priority: 'P3', assignmentGroup: 'Server & Identity' } } },
+    ]),
+    expect: {
+      html: ['data-sheet-section="scenario-hd-2189"', 'data-sheet-section="lab-work-hd-2189"', 'data-sheet-section="raised-hd-2190"', 'Guest Wi-Fi DHCP scope at 95%', 'Server &amp; Identity'],
+      notHtml: ['data-sheet-section="scenario-hd-2108"', 'data-sheet-section="troubleshooting-hd-2189"', 'data-sheet-section="customer-comment-hd-2189"', 'data-sheet-section="raised-hd-2189"'],
+    },
+  },
+  // An attempt saved before 2026-11-25 holds HD-2108 and HD-2117 and keeps
+  // the sheet it was worked against.
+  {
+    name: 'Lab 7.1 older attempt keeps HD-2108 and HD-2117',
+    row: coachRow('hdesk-m05-worked', 'lab-its-05-server-ad', [savedTicket('HD-2108', { worked: true }), savedTicket('HD-2117', { worked: true, priority: 'P2' })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2108"', 'data-sheet-section="scenario-hd-2117"'], notHtml: ['data-sheet-section="scenario-hd-2189"'] },
+  },
+  // Module 8 from 2026-11-26: Lab 8.1 grades HD-2196, HD-2197 and the request
+  // SR-2207, which ends Closed Complete on its request.
+  {
+    name: 'Lab 8.1 new attempt grades HD-2196, HD-2197 and the closed request SR-2207',
+    row: coachRow('hdesk-m06-lab81', 'lab-its-06-identity-access', [
+      savedTicket('HD-2196', { worked: true, priority: 'P3' }),
+      savedTicket('HD-2197', { worked: true, priority: 'P4' }),
+      { ...savedTicket('SR-2207', { worked: true, status: 'In Progress' }), console: { kbOpened: ['KB-0107'], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [], request: { item: 'Shared mailbox access', requestedFor: 'Sam Rivera', approval: 'Approved', state: 'Closed Complete', fields: [] } } },
+    ]),
+    expect: {
+      html: ['data-sheet-section="scenario-hd-2196"', 'data-sheet-section="lab-work-hd-2196"', 'data-sheet-section="lab-work-hd-2197"', 'data-sheet-section="lab-work-sr-2207"', 'Closed Complete'],
+      notHtml: ['data-sheet-section="scenario-sr-2107"', 'data-sheet-section="scenario-hd-2118"', 'data-sheet-section="customer-comment-sr-2207"', 'data-sheet-section="context-sr-2207"'],
+    },
+  },
+  // An attempt saved before 2026-11-26 holds SR-2107 and HD-2118 and keeps
+  // the sheet it was worked against.
+  {
+    name: 'Lab 8.1 older attempt keeps SR-2107 and HD-2118',
+    row: coachRow('hdesk-m06-worked', 'lab-its-06-identity-access', [savedTicket('SR-2107', { worked: true }), savedTicket('HD-2118', { worked: true, priority: 'P2' })]),
+    expect: { html: ['data-sheet-section="scenario-sr-2107"', 'data-sheet-section="scenario-hd-2118"'], notHtml: ['data-sheet-section="scenario-hd-2196"'] },
+  },
+  // Module 9 from 2026-11-26: Lab 9.1 grades HD-2212, HD-2213 and the request
+  // SR-2222 (RITM0010164), which ends Closed Complete on its request.
+  {
+    name: 'Lab 9.1 new attempt grades HD-2212, HD-2213 and the closed request SR-2222',
+    row: coachRow('hdesk-m04-lab91', 'lab-its-04-connectivity', [
+      savedTicket('HD-2212', { worked: true, priority: 'P3' }),
+      savedTicket('HD-2213', { worked: true, priority: 'P4' }),
+      { ...savedTicket('SR-2222', { worked: true, status: 'In Progress' }), console: { kbOpened: ['KB-0097'], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [], request: { item: 'New starter laptop setup', requestedFor: 'Kenji Watanabe', approval: 'Approved', state: 'Closed Complete', fields: [] } } },
+    ]),
+    expect: {
+      html: ['data-sheet-section="scenario-hd-2212"', 'data-sheet-section="lab-work-hd-2212"', 'data-sheet-section="lab-work-hd-2213"', 'data-sheet-section="lab-work-sr-2222"', 'Closed Complete'],
+      notHtml: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"', 'data-sheet-section="customer-comment-sr-2222"', 'data-sheet-section="context-sr-2222"'],
+    },
+  },
+  // An attempt saved before 2026-11-26 holds HD-2104 and HD-2105 and keeps
+  // the sheet it was worked against.
+  {
+    name: 'Lab 9.1 older attempt keeps HD-2104 and HD-2105',
+    row: coachRow('hdesk-m04-older', 'lab-its-04-connectivity', [savedTicket('HD-2104', { worked: true }), savedTicket('HD-2105', { worked: true })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"'], notHtml: ['data-sheet-section="scenario-hd-2212"'] },
+  },
+  // Module 10 (its-08) from 2026-11-27: Lab 10.1 grades HD-2255 (Part A,
+  // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
+  {
+    name: 'Lab 10.1 new attempt grades HD-2255 and HD-2110',
+    row: coachRow('hdesk-m08-lab101', 'lab-its-08-unfamiliar-problems', [
+      savedTicket('HD-2255', { worked: true, priority: 'P4' }),
+      savedTicket('HD-2110', { worked: true, priority: 'P3', status: 'In Progress' }),
+    ]),
+    expect: {
+      html: ['Module 10 · Two remote sessions', 'data-sheet-section="lab-work-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'],
+      notHtml: ['data-sheet-section="scenario-hd-2111"'],
+    },
+  },
+  // An attempt saved before 2026-11-27 holds HD-2110 and HD-2111 and keeps the
+  // sheet it was worked against.
+  {
+    name: 'Lab 10.1 older attempt keeps HD-2110 and HD-2111',
+    row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
+  },
+  // Module 11 (its-09) from 2026-11-29: Lab 11.1 grades SEC-2135 and SEC-2226
+  // (both with Security Operations) and HD-2232 with its five children.
+  {
+    name: 'Lab 11.1 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
+    row: coachRow('hdesk-m09-lab111', 'lab-its-09-security-incidents', [
+      savedTicket('SEC-2135', { worked: true, priority: 'P2', status: 'Escalated' }),
+      savedTicket('SEC-2226', { worked: true, priority: 'P2', status: 'Escalated' }),
+      savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved' }),
+      savedTicket('HD-2233', { worked: true, priority: 'P1' }), savedTicket('HD-2234', { worked: true, priority: 'P1' }),
+      savedTicket('HD-2235', { worked: true, priority: 'P1' }), savedTicket('HD-2236', { worked: true, priority: 'P1' }),
+      savedTicket('HD-2237', { worked: true, priority: 'P1' }),
+    ]),
+    expect: {
+      html: ['Module 11 · Report it, lock it, run the major incident', 'data-sheet-section="lab-work-sec-2135"', 'data-sheet-section="lab-work-sec-2226"', 'data-sheet-section="lab-work-hd-2232"', 'data-sheet-section="lab-work-hd-2233"', 'data-sheet-section="lab-work-hd-2234"', 'data-sheet-section="lab-work-hd-2235"', 'data-sheet-section="lab-work-hd-2236"', 'data-sheet-section="lab-work-hd-2237"'],
+      notHtml: ['data-sheet-section="scenario-sec-2114"'],
+    },
+  },
+  // The five Part C children take the parent's updates: a child with no note
+  // of its own shows no "missing" work note line, while the parent still does.
+  {
+    name: 'Lab 11.1 Part C child with no note shows no missing work-note line; the parent still does',
+    row: coachRow('hdesk-m09-children', 'lab-its-09-security-incidents', [
+      savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved', notes: [] }),
+      savedTicket('HD-2233', { worked: true, priority: 'P1', notes: [] }),
+    ]),
+    expect: {
+      html: ['data-sheet-section="work-notes-hd-2232"', 'data-sheet-section="work-notes-hd-2233"'],
+      custom: ({ html }) => {
+        const part = (id) => {
+          const start = html.indexOf(`data-sheet-section="${id}"`);
+          const next = html.indexOf('data-sheet-section=', start + 10);
+          return html.slice(start, next < 0 ? html.length : next);
+        };
+        assert.ok(part('work-notes-hd-2232').includes('A work note was recorded'), 'the parent still expects a work note');
+        assert.ok(!part('work-notes-hd-2233').includes('A work note was recorded'), 'a child with no note has no missing work-note line');
+        assert.ok(!part('work-notes-hd-2233').includes('Reported / Tried / Result'), 'a child with no note has no R/T/R line');
+      },
+    },
+  },
+  // A child that does carry a note keeps the work-note check (evidence is not hidden).
+  {
+    name: 'Lab 11.1 Part C child with a note still shows its work-note check',
+    row: coachRow('hdesk-m09-child-note', 'lab-its-09-security-incidents', [savedTicket('HD-2232', { worked: true, priority: 'P1' }), savedTicket('HD-2233', { worked: true, priority: 'P1' })]),
+    expect: { html: ['data-sheet-section="work-notes-hd-2233"', 'Evidence for HD-2233 confirmed the cause'] },
+  },
+  // An attempt saved before 2026-11-29 holds SEC-2114 and SEC-2115 and keeps the
+  // sheet it was worked against.
+  {
+    name: 'Lab 11.1 older attempt keeps SEC-2114 and SEC-2115',
+    row: coachRow('hdesk-m09-older', 'lab-its-09-security-incidents', [savedTicket('SEC-2114', { worked: true }), savedTicket('SEC-2115', { worked: true })]),
+    expect: { html: ['data-sheet-section="scenario-sec-2114"', 'data-sheet-section="scenario-sec-2115"'], notHtml: ['data-sheet-section="scenario-sec-2135"', 'data-sheet-section="lab-work-sec-2114"'] },
   },
   {
     name: 'Lab 4.4 practice completion shows the four tickets, no walkthrough sections',

@@ -462,6 +462,8 @@ const ITS01_AUP_PARAGRAPHS = [
 
 // The case-state id Lab 1.1 used; kept so earlier acknowledgements carry over.
 const ITS01_STATE_ID = 'its01-lms-validation-v1';
+// The readings' "Mark as done" keys are its-01-reading-<n> (itsReadingKey).
+const ITS01_READING_NUMBERS = itsReadingNumbersIn(ITS01_LESSONS[1].blocks);
 // Students see the guided lab as Lab 1.1 and the practice tickets as Lab 1.2;
 // the keys are older than that numbering.
 const ITS01_LAB2_KEY = 'lab-its-01-ticket-triage';
@@ -481,6 +483,7 @@ const ITS01_DEFAULT_STATE = {
 
 let its01State = null;
 let its01User = null;
+itsReadingsRegister('its-01', () => its01User, () => its01RefreshRail());
 
 function its01Load(user) {
   // Check answers live in page memory: a different student signing in
@@ -488,7 +491,7 @@ function its01Load(user) {
   const userId = user && user.userId;
   if (userId !== its01CheckAnswersUser) {
     its01CheckAnswersUser = userId;
-    Object.keys(its01CheckAnswers).forEach((key) => { its01CheckAnswers[key] = {}; its01CheckPicks[key] = {}; its01CheckSaveFailed[key] = false; });
+    Object.keys(its01CheckAnswers).forEach((key) => { its01CheckAnswers[key] = {}; its01CheckPicks[key] = {}; its01CheckSaveFailed[key] = false; its01CheckSaving[key] = false; });
   }
   its01User = user;
   // Saved to the student's account (module_progress.case_state), so the
@@ -651,6 +654,9 @@ const its01CheckAnswers = { orientation: {}, learn: {}, aplus: {} };
 const its01CheckPicks = { orientation: {}, learn: {}, aplus: {} };
 // Checks whose completion the account reported it didn't save (page memory).
 const its01CheckSaveFailed = { orientation: false, learn: false, aplus: false };
+// True while a passing check's save is still on its way. Start again is off
+// until it settles, so a failed save can still offer Try again.
+const its01CheckSaving = { orientation: false, learn: false, aplus: false };
 let its01CheckAnswersUser = null;
 
 // Every question has a first pick: a full pass, ready to count.
@@ -676,19 +682,23 @@ function its01CheckQuestion(key, question, index) {
   const picks = its01CheckPicks[key][index] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
   const settled = picks.includes(question.answer);
+  // A right pick after a wrong first pick is right but doesn't count.
+  const late = settled && picks[0] !== question.answer;
   // Only the student's own picks are marked: a wrong pick never marks or
   // names the right answer.
   const choices = question.choices.map((choice, c) => {
     const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ' is-answer' : ' is-wrong') : '';
+    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
     return `<button type="button" class="its01-choice${cls}" data-its01-answer data-check="${key}" data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS01_LETTERS[c]}</span> ${esc(choice)}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
-  const wrongLine = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? `<p class="its01-check-why">${esc(question.ifWrong[last])}</p>` : '';
+  const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
   const feedback = last === undefined ? ''
     : settled
-      ? `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong> Try another answer.</p>${wrongLine}`;
+      ? (late
+        ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
+        : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
+      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
   return `<li class="its01-check-q" data-its01-q="${key}-${index}">
     <p class="its01-check-prompt" id="its01-${key}-q${index}">${esc(question.q)}</p>
     <div class="its01-choices" role="group" aria-labelledby="its01-${key}-q${index}">${choices}</div>
@@ -701,7 +711,7 @@ function its01CheckQuestion(key, question, index) {
 // otherwise a saved completion shows with its date.
 function its01CheckFooter(key) {
   const anyAnswered = Object.keys(its01CheckAnswers[key]).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its01-check-reset="${key}"><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
+  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its01-check-reset="${key}"${its01CheckSaving[key] ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
   // The failed-save message only while the answers still pass: after Start
   // again (or a retake below 70%) the normal status shows instead.
   const saveFailed = its01CheckSaveFailed[key] && its01CheckDone(key) && its01CheckPassed(key);
@@ -710,7 +720,9 @@ function its01CheckFooter(key) {
   if (saveFailed) {
     status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
   } else if (its01CheckDone(key) && !its01CheckPassed(key)) {
-    status = key === 'orientation' ? 'Some answers weren’t right. Press Start again to retake the check.' : 'Retake: you need 70%. Press Start again to retake the check.';
+    const total = ITS01_CHECKS[key].questions.length;
+    const needed = key === 'orientation' ? total : Math.ceil((total * ITS01_CHECK_PASS_TENTHS) / 10);
+    status = `${its01CheckRightCount(key)} of ${total} first answers right; you need ${needed}. Press Start again to retake the check.`;
   } else if (its01CheckCompleted(key)) {
     const day = its01Day(its01State[ITS01_CHECK_SAVED[key][1]]);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS01_CHECKS[key].title)} complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
@@ -729,7 +741,7 @@ function its01LearnCheckPart(reading, last) {
   if (!mine.length && !last) return '';
   const first = shown.length - mine.length + 1;
   return `<div class="its01-check its01-check-part" ${reading === 1 ? 'id="its01-check-learn" data-its01-check="learn"' : ''} data-its01-check-part="learn-${reading}">
-    <h3>Check: Lesson ${esc(ITS01_READING_LESSONS[reading - 1])}</h3>
+    <h3>${reading === 1 ? `Learn It check (${check.questions.length} questions)` : `Learn It check, continued: Lesson ${esc(ITS01_READING_LESSONS[reading - 1])}`}</h3>
     ${reading === 1 ? `<p class="its01-instruction">${esc(check.intro)}</p>` : ''}
     ${mine.length ? `<ol class="its01-check-list" start="${first}">${mine.map((item) => its01CheckQuestion('learn', item.question, item.i)).join('')}</ol>` : ''}
     ${last ? its01CheckFooter('learn') : ''}
@@ -784,6 +796,7 @@ function its01ReadingCard(lesson, part, index, last) {
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(ITS01_READING_LESSONS[index])} · ${esc(part.title)}</strong></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       ${its01Blocks(part.blocks)}
+      ${itsReadingControlHtml(its01User, 'its-01', index + 1)}
       ${last && lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     </div>
   </details>`;
@@ -897,7 +910,7 @@ function its01NavSections(user) {
   return [
     { id: 'orientation', title: 'Orientation', type: 'lecture', phase: 'learn', isComplete: its01AupCurrent(), scrollId: 'its01-orientation' },
     { id: 'orientation-check', title: 'Orientation check', type: 'quiz', phase: 'learn', isComplete: its01State.orientationCheckCompleted === true, doneLabel: 'Complete', scrollId: 'its01-check-orientation' },
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: true, scrollId: 'its01-lessons' },
+    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-01', ITS01_READING_NUMBERS), nonBlocking: true, scrollId: 'its01-lessons' },
     { id: 'service-desk', title: 'Service desk walkthrough', navTitle: 'Lab 1.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS01_LAB2_KEY]), scrollId: 'its01-lab-1-2' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1050,9 +1063,16 @@ function its01SaveCheckDone(key) {
   its01State[done] = true;
   its01State[doneAt] = at;
   its01CheckSaveFailed[key] = false;
+  its01CheckSaving[key] = true;
   its01Save((ok) => {
+    its01CheckSaving[key] = false;
     const state = its01State;
-    if (ok !== false || !state || !its01User || its01User.userId !== userId || state[doneAt] !== at) return;
+    if (ok !== false || !state || !its01User || its01User.userId !== userId || state[doneAt] !== at) {
+      // Start again comes back once the save has settled.
+      const resetButton = document.querySelector(`.its01-shell [data-its01-check-reset="${key}"]`);
+      if (resetButton) resetButton.disabled = false;
+      return;
+    }
     state[done] = false;
     state[doneAt] = null;
     its01CheckSaveFailed[key] = true;
@@ -1062,7 +1082,9 @@ function its01SaveCheckDone(key) {
     const footer = document.querySelector(`.its01-shell [data-its01-check-footer="${key}"]`);
     const focusInFooter = Boolean(footer && active && footer.contains && footer.contains(active));
     its01RenderCheck(key);
-    if (focusInFooter) its01FocusCheckStatus(key);
+    // An answer button the redraw removed also loses focus: move it to the status line.
+    const focusRemoved = Boolean(active && active !== document.body && typeof document.contains === 'function' && !document.contains(active));
+    if (focusInFooter || focusRemoved) its01FocusCheckStatus(key);
   });
 }
 
@@ -1080,7 +1102,7 @@ function its01RetryCheckSave(key) {
 }
 
 function its01ResetCheck(key) {
-  if (!its01CheckAnswers[key]) return;
+  if (!its01CheckAnswers[key] || its01CheckSaving[key]) return;
   its01CheckAnswers[key] = {};
   its01CheckPicks[key] = {};
   its01CheckSaveFailed[key] = false;
