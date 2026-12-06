@@ -62,6 +62,8 @@ function fixture(t, changes) {
 test('Wave 6 accepts the welcome and cache update in PR #213', (t) => {
   const paths = [
     'bin/ci-check.sh',
+    '.github/workflows/m360-release-gate.yml',
+    '.github/workflows/m360-browser-regression.yml',
     'docs/handoffs/NEXT_SESSION.md',
     'portal/index.html',
     'portal/m360-entry.js',

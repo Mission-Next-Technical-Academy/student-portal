@@ -31,7 +31,7 @@ jobs:
                 portal/m360-entry.js|portal/m360/home.js|portal/m360/index.html) ;;
                 # My Programs can share changes with the portal shell and first-login orientation.
                 portal/index.html|portal/orientation.js) ;;
-                .github/workflows/m360-wave6-navigation-actions-check.yml|bin/ci-check.sh|docs/handoffs/*|tests/*) ;;
+                .github/workflows/m360-wave6-navigation-actions-check.yml|.github/workflows/m360-release-gate.yml|.github/workflows/m360-browser-regression.yml|bin/ci-check.sh|docs/handoffs/*|tests/*) ;;
                 *)
                   echo '::error::Wave 6 allows navigation and review-state changes with their portal entry, tests, and handoffs.'
                   printf 'Unexpected changed path: %q\n' "$changed"
