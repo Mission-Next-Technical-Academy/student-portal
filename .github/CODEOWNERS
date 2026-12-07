@@ -16,6 +16,7 @@
 /supabase/migrations/*hdesk* @mcorreira
 /supabase/tests/hdesk* @mcorreira
 /docs/workstreams/HDESK_* @mcorreira
+/bin/its-curriculum-check.js @mcorreira
 
 # M360
 /portal/m360/ @randy608
