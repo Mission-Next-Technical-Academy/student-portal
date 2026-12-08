@@ -124,7 +124,8 @@ function testPageContent() {
   assert.match(html, /class="its12-shell"/);
   assert.match(html, /Module 12 · 4 Hours · Week 6/, 'the hero shows Module 12, 240 minutes, week 6');
   assert.match(html, /<dt>Lessons<\/dt><dd>1<\/dd>/);
-  assert.match(html, /<dt>Readings<\/dt><dd>2<\/dd>/);
+  assert.match(html, /<dt>Readings<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
+  Object.values(vm.runInContext('ITS12_DIAGRAMS', ctx)).filter((d) => d.caption).forEach((d) => assert.equal(html.split(vm.runInContext('esc', ctx)(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
   assert.doesNotMatch(html, BANNED, 'no banned word on the page');
   assert.doesNotMatch(shown, KEY_SHOWN, 'no module key in the words a student reads');

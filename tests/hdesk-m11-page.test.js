@@ -174,7 +174,9 @@ function testPageContent() {
   assert.match(html, /class="its09-shell"/);
   assert.match(html, /Module 11 · 2 Hours · Week 6/, 'the hero shows Module 11, 120 minutes, week 6');
   assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd>/, 'the hero counts the two filed lessons');
-  assert.match(html, /<dt>Guided labs<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
+  assert.doesNotMatch(html, /Guided labs/);
+  Object.values(run('ITS09_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
   const banned = new RegExp(`.{0,60}(${BANNED.source}).{0,60}`, 'i').exec(shown);
   assert.equal(banned && banned[0], null, 'nothing a student sees names a banned word');

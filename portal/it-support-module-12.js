@@ -48,8 +48,19 @@ const ITS12_LESSON = {
       blocks: [
         { h: 'Reading 1 · A+ domain 5.0 review: from symptom to first action' },
         { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This reading puts it on one page. Nothing here is new: each row names where you learned it.' },
-        { p: 'The method doesn’t change. Ask what the user sees and what changed, check the simple and likely thing first, change one thing at a time, and stop when the next step needs a part, a tool or an account you don’t have. At that point you escalate with evidence: what you saw, when it started, what you tried and what happened.' },
-        { p: 'Two rules come before any table. **If something smells of burning, smokes or swells, power it off and unplug it before anything else**, and keep people away. **If a drive might be failing, back up before you change anything.**' },
+        { p: 'The method doesn’t change:' },
+        { ul: [
+          'Ask what the user sees and what changed.',
+          'Check the simple and likely thing first.',
+          'Change one thing at a time.',
+          'Stop when the next step needs a part, a tool or an account you don’t have.',
+        ] },
+        { p: 'At that point you escalate with evidence: what you saw, when it started, what you tried and what happened.' },
+        { p: 'Two rules come before any table:' },
+        { ul: [
+          '**If something smells of burning, smokes or swells, power it off and unplug it before anything else**, and keep people away.',
+          '**If a drive might be failing, back up before you change anything.**',
+        ] },
         { table: {
           caption: 'Table 1 · A+ domain 5.0 review: symptom, likely cause, Tier 1 first action and where you learned it',
           head: ['Symptom', 'Likely cause', 'Tier 1 first action', 'Taught in'],
@@ -83,11 +94,29 @@ const ITS12_LESSON = {
       ],
       blocks: [
         { h: 'Reading 2 · How the capstone works' },
-        { p: 'The capstone is one support shift. You’re Riley Morgan on the Northstar Service Desk, and seven tickets are waiting, plus up to three more that arrive during the shift. There are no coaches and no hints, and nothing in the shift is new: every skill it needs was taught in Modules 1 to 11.' },
-        { p: '**First, rank the queue.** Before you open anything, put the seven tickets in the order you’ll work them, by priority (Impact × Urgency). New tickets may arrive while you work; decide whether they belong to something already in your queue.' },
-        { p: '**Then work each ticket** the way you have all course: set the category, impact, urgency and assignment; look at the evidence; decide whether you resolve it or escalate it; write the work note (Reported / Tried / Result, and Next action if it stays open); and write to the user in plain words.' },
-        { p: '**Then write one KB article** from a ticket you resolved, using the template in Table 3, so the next technician can fix it without starting from scratch. Then **write a short after-action review** answering four questions: Which ticket did you handle best, and why? Which call would you make differently? Where did you lose time? Which competency will you practice next, and how?' },
-        { p: '**How it’s scored:** Table 2. **Critical errors** are unsafe or harmful actions, and they score zero. Any one makes the attempt “Critical Error - Not Passed”; it is returned to you once to try again. Your instructor reviews every capstone, and you see your result once they finalize it.' },
+        { p: 'The capstone is one support shift. You’re Riley Morgan on the Northstar Service Desk, and seven tickets are waiting, plus up to three more that arrive during the shift.' },
+        { p: 'There are no coaches and no hints, and nothing in the shift is new: every skill it needs was taught in Modules 1 to 11.' },
+        { p: '**First, rank the queue.** Before you open anything, put the seven tickets in the order you’ll work them, by priority (Impact × Urgency).' },
+        { p: 'New tickets may arrive while you work; decide whether they belong to something already in your queue.' },
+        { p: '**Then work each ticket** the way you have all course:' },
+        { ul: [
+          'Set the category, impact, urgency and assignment.',
+          'Look at the evidence.',
+          'Decide whether you resolve it or escalate it.',
+          'Write the work note (Reported / Tried / Result, and Next action if it stays open).',
+          'Write to the user in plain words.',
+        ] },
+        { p: '**Then write one KB article** from a ticket you resolved, using the template in Table 3, so the next technician can fix it without starting from scratch.' },
+        { p: 'Then **write a short after-action review** answering four questions:' },
+        { ul: [
+          'Which ticket did you handle best, and why?',
+          'Which call would you make differently?',
+          'Where did you lose time?',
+          'Which competency will you practice next, and how?',
+        ] },
+        { p: '**How it’s scored:** Table 2.' },
+        { p: '**Critical errors** are unsafe or harmful actions, and they score zero. Any one makes the attempt “Critical Error - Not Passed”; it is returned to you once to try again.' },
+        { p: 'Your instructor reviews every capstone, and you see your result once they finalize it.' },
         { p: '**Plan about three and a half hours.** There’s no timer; the shift clock moves as you work.' },
         { table: {
           caption: 'Table 2 · How the capstone is scored',
@@ -126,7 +155,10 @@ const ITS12_LESSON = {
         ] },
         { p: '**An example after-action review** (from a practice shift, not the capstone):' },
         { quote: [
-          'I handled the projector ticket best, because I checked the input and resolution before calling it broken. I’d change my call on the slow-laptop ticket: I escalated before reading the event log, and the answer was there. I lost time switching between tickets without finishing my notes. Next I’ll practice writing the note as I go, on two practice tickets this week.',
+          'I handled the projector ticket best, because I checked the input and resolution before calling it broken.',
+          'I’d change my call on the slow-laptop ticket: I escalated before reading the event log, and the answer was there.',
+          'I lost time switching between tickets without finishing my notes.',
+          'Next I’ll practice writing the note as I go, on two practice tickets this week.',
         ] },
       ],
       comingUp: 'The Capstone Readiness Check comes next. When both readings are marked done and the check is complete, the capstone shift opens.',
@@ -183,7 +215,7 @@ function its12DiagramWords(key) {
   const d = ITS12_DIAGRAMS[key];
   if (key === 'symptoms') {
     const lanes = d.lanes.map((l) => `${l.symptom.title} (${l.symptom.text}): first safe check, ${l.check}; then either fixed at Tier 1, ${l.fixed}, or escalate with evidence, ${l.escalate}`).join('. ');
-    return `A red band across the top says: ${d.band.title} Below it, five lanes. ${lanes}. ${d.caption}`;
+    return `A red band across the top says: ${d.band.title} Below it, five lanes. ${lanes}.`;
   }
   const steps = d.steps.map((s) => (s.text ? `${s.title} (${s.text})` : s.title)).join(', then an arrow to ');
   return `From left to right, six boxes, each with an arrow to the next: ${steps}. Under Work each ticket, a small note: ${d.note.title} ${d.note.text}`;
@@ -777,7 +809,7 @@ function viewItsModuleTwelve(user, program) {
     ${moduleTopbar(user, program)}
     ${its12Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Capstone</dt><dd id="its12-status">${itsLabCounterText(user, ITS12_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its12Learn()}
       ${its12Capstone()}
