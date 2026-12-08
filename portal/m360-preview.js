@@ -371,7 +371,8 @@
       clearValidation();
       renderAll();
       clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => saveStateToBrowser(false), 650);
+      if (document.getElementById('submitReviewBtn').dataset.institutional === 'true') saveStateToBrowser(false);
+      else autosaveTimer = setTimeout(() => saveStateToBrowser(false), 650);
     });
   });
 
@@ -389,12 +390,37 @@
     document.getElementById('prove').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  document.getElementById('submitReviewBtn').addEventListener('click', () => {
+  document.getElementById('submitReviewBtn').addEventListener('click', async () => {
     syncFormToDraft();
     const missing = missingRequiredFields();
     if (missing.length) {
       showValidation('error', 'Complete the required Week 1 proof before submitting for review: ' + missing.join(', ') + '.');
       document.getElementById('practice').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const submit = document.getElementById('submitReviewBtn');
+    if (submit.dataset.institutional === 'true') {
+      if (submit.disabled) return;
+      if (typeof submit.submitToM360 !== 'function') {
+        showValidation('error', 'M360 is not connected. Your work is still here; try again when the connection returns.');
+        return;
+      }
+      submit.disabled = true;
+      saveStateToBrowser(false);
+      showValidation('info', 'Sending your Week 1 work to M360…');
+      try {
+        const confirmed = await submit.submitToM360(state.weeks.week1.draft);
+        Object.assign(state.weeks.week1, confirmed);
+        saveStateToBrowser(false);
+        renderAll();
+        showValidation('success', 'Submitted to M360 for instructor review.');
+      } catch (error) {
+        console.error('M360 Week 1 submission could not be confirmed', error);
+        showValidation('error', 'M360 did not confirm submission. Your draft is still here. Check your status before retrying.');
+      } finally {
+        submit.disabled = false;
+      }
       return;
     }
     state.weeks.week1.submitted = JSON.parse(JSON.stringify(state.weeks.week1.draft));

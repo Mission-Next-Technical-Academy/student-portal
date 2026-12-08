@@ -33,6 +33,21 @@
   const ackIds = ['ackUngraded','ackLiveAndLms','ackSixArtifacts','ackRevision','ackSpotlight','ackPortfolio'];
   let context = null;
   let completedAt = null;
+  let recoveryKey = null;
+  let saving = false;
+  let ready = false;
+
+  function pendingBaseline(payload) {
+    try {
+      if (payload === null) sessionStorage.removeItem(recoveryKey);
+      else if (payload) sessionStorage.setItem(recoveryKey, JSON.stringify(payload));
+      else return JSON.parse(sessionStorage.getItem(recoveryKey) || 'null');
+    } catch (_) { /* The current form remains intact if browser storage is unavailable. */ }
+    return null;
+  }
+
+  const confirmedTime = row => row?.start_here_completed_at && !Number.isNaN(Date.parse(row.start_here_completed_at))
+    ? row.start_here_completed_at : null;
 
   function value(id) { const el = $(id); return el ? String(el.value || '').trim() : ''; }
   function checked(id) { const el = $(id); return Boolean(el && el.checked); }
@@ -233,29 +248,55 @@
   }
 
   async function save(complete) {
+    if (!ready || saving || (complete && !validateCompletion())) return;
     const payload = payloadFromForm();
-    if (complete && !validateCompletion()) return;
-
-    const saveBtn = complete ? $('completeStartBtn') : $('saveStartBtn');
-    saveBtn.disabled = true;
+    const feedback = $('startSaveFeedback');
+    feedback.hidden = false;
+    feedback.className = 'start-notice';
+    feedback.textContent = 'Saving to M360…';
+    pendingBaseline(payload);
+    const controls = [$('completeStartBtn'), $('saveStartBtn')];
+    const saveBtn = complete ? controls[0] : controls[1];
     const original = saveBtn.textContent;
+    saving = true;
+    controls.forEach(button => { button.disabled = true; });
     saveBtn.textContent = complete ? 'Finishing…' : 'Saving…';
     try {
-      const row = await M360Data.saveStartHere(payload, complete, acknowledgmentsComplete(), supportFlag(payload));
-      completedAt = row && row.start_here_completed_at ? row.start_here_completed_at : completedAt;
+      const result = await M360Data.saveStartHere(payload, complete, acknowledgmentsComplete(), supportFlag(payload));
+      let row = Array.isArray(result) ? result[0] : result;
+      if (!row?.start_here_payload || (complete && !confirmedTime(row))) {
+        row = await M360Data.loadOwnCourseRecord();
+      }
+      if (complete && !confirmedTime(row)) {
+        throw new Error('M360 did not confirm completion. Your answers are still here. Try Complete Start Here again.');
+      }
+      if (!row?.start_here_payload || !Object.entries(payload).every(([key, value]) => row.start_here_payload[key] === value)) {
+        throw new Error('M360 did not confirm all of your answers were saved. Your answers are still here. Try saving again.');
+      }
+      const current = payloadFromForm();
+      if (Object.entries(payload).every(([key, value]) => current[key] === value)) pendingBaseline(null);
+      else pendingBaseline(current);
+      completedAt = confirmedTime(row) || completedAt;
       renderCompletion();
       if (complete) clearValidation();
-      notice(complete
+      notice(completedAt
         ? 'Start Here is complete. Your baseline is saved and Week 1 is ready.'
         : 'Baseline saved. You can come back and finish Start Here anytime.', 'success');
-      saveBtn.textContent = complete ? 'Completed' : 'Saved';
-      setTimeout(() => { if (!saveBtn.hidden) saveBtn.textContent = original; }, 1200);
+      feedback.className = 'start-notice success';
+      feedback.textContent = completedAt ? 'Start Here complete. Week 1 is ready.' : 'Baseline saved to M360.';
     } catch (error) {
       console.error('M360 Start Here save failed', error);
-      notice(error.message || 'Unable to save Start Here. Try again before leaving this page.', 'error');
-      saveBtn.textContent = original;
+      pendingBaseline(payloadFromForm());
+      const message = /active m360 enrollment/i.test(error.message || '')
+        ? 'Your M360 enrollment is not active yet. Contact Mission Next staff for help. Your answers are still here.'
+        : error.message || 'Unable to save Start Here. Try again before leaving this page.';
+      notice(message, 'error');
+      feedback.className = 'start-notice error';
+      feedback.textContent = message;
     } finally {
-      saveBtn.disabled = false;
+      saveBtn.textContent = original;
+      controls.forEach(button => { button.disabled = false; });
+      saving = false;
     }
   }
 
@@ -295,13 +336,21 @@
       if (!(await M360Data.schemaAvailable())) throw new Error('M360 production data migration is not available yet.');
 
       $('technicalTrack').textContent = TRACK_LABELS[context.trackCode] || context.trackCode || 'Track unavailable';
+      recoveryKey = `mnt.m360.start-pending.${context.userId}.${context.trackCode}`;
       const record = await M360Data.loadOwnCourseRecord();
       if (record) {
         hydrate(record.start_here_payload || {});
-        completedAt = record.start_here_completed_at || null;
+        completedAt = confirmedTime(record);
       }
+      const recovered = pendingBaseline();
+      if (recovered) hydrate(recovered);
       renderCompletion();
-      notice(completedAt
+      ready = true;
+      $('saveStartBtn').disabled = false;
+      $('completeStartBtn').disabled = false;
+      notice(recovered
+        ? 'Your unsaved answers from this tab were restored. Save them before leaving.'
+        : completedAt
         ? 'Your completed Start Here baseline is loaded and ready to revisit.'
         : 'Your Start Here baseline is connected to M360. Save as you go and finish it when you are ready for Week 1.', 'success');
     } catch (error) {

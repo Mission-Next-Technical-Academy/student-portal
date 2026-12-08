@@ -49,7 +49,32 @@
   staticFields().forEach(f=>f.addEventListener(f.tagName==='SELECT'?'change':'input',()=>{sync();markDraft();save(false);clear();renderAll();}));
   document.getElementById('addStoryBtn').addEventListener('click',()=>{sync();w5().draft.starStories.push(blankStory());renderStories();save(false);});
   document.getElementById('saveBtn').addEventListener('click',()=>{sync();markDraft();save(true);renderAll();validate('success','Draft saved. Nothing has been submitted for review.');});
-  document.getElementById('submitReviewBtn').addEventListener('click',()=>{sync();const m=missing();if(m.length){validate('error','Complete the required Week 5 proof before submitting: '+m.join(', ')+'.');document.getElementById('practice').scrollIntoView({behavior:'smooth'});return;}w5().submitted=clone(w5().draft);w5().submittedAt=new Date().toISOString();w5().status='submitted';save(false);renderAll();validate('success','Week 5 submitted for review. Optional practice fields do not affect completion.');});
+  document.getElementById('submitReviewBtn').addEventListener('click', async ()=>{sync();const m=missing();if(m.length){validate('error','Complete the required Week 5 proof before submitting: '+m.join(', ')+'.');document.getElementById('practice').scrollIntoView({behavior:'smooth'});return;}
+    const submit = document.getElementById('submitReviewBtn');
+    if (submit.dataset.institutional === 'true') {
+      if (submit.disabled) return;
+      if (typeof submit.submitToM360 !== 'function') {
+        validate('error', 'M360 is not connected. Your work is still here; try again when the connection returns.');
+        return;
+      }
+      submit.disabled = true;
+      save(false);
+      validate('info', 'Sending your Week 5 work to M360…');
+      try {
+        const confirmed = await submit.submitToM360(w5().draft);
+        Object.assign(w5(), confirmed);
+        save(false);
+        renderAll();
+        validate('success', 'Submitted to M360 for instructor review.');
+      } catch (error) {
+        console.error('M360 Week 5 submission could not be confirmed', error);
+        validate('error', 'M360 did not confirm submission. Your draft is still here. Check your status before retrying.');
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
+w5().submitted=clone(w5().draft);w5().submittedAt=new Date().toISOString();w5().status='submitted';save(false);renderAll();validate('success','Week 5 submitted for review. Optional practice fields do not affect completion.');});
   document.getElementById('meetsStandardBtn').addEventListener('click',()=>{const w=w5();if(w.status!=='submitted'||!w.submitted){validate('error','Submit Week 5 before simulating reviewer approval.');return;}w.accepted=clone(w.submitted);w.acceptedAt=new Date().toISOString();w.status='accepted';save(false);renderAll();validate('success','Demo review: Meets Standard. Week 5 is Portfolio Ready and can feed Week 6.');});
   document.getElementById('needsRevisionBtn').addEventListener('click',()=>{const w=w5();if(w.status!=='submitted'||!w.submitted){validate('error','Submit Week 5 before simulating Needs Revision.');return;}w.status='needs_revision';save(false);renderAll();validate('error','Demo reviewer result: Needs Revision. Revise required work and resubmit.');});
   document.getElementById('resetReviewBtn').addEventListener('click',()=>{if(!confirm('Clear the Week 5 demo review state? The current draft will remain.'))return;const w=w5();w.status='draft';w.submitted=null;w.submittedAt=null;w.accepted=null;w.acceptedAt=null;save(false);renderAll();});

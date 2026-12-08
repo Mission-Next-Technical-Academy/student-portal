@@ -262,9 +262,34 @@
 
   document.getElementById('addTargetBtn').addEventListener('click', () => { syncFormToDraft(); week3().draft.networkTargets.push(blankTarget()); renderNetworkMap(); saveState(false); });
   document.getElementById('saveBtn').addEventListener('click', () => { syncFormToDraft(); markDraft(); saveState(true); renderAll(); showValidation('success','Draft saved. Nothing has been submitted for review.'); });
-  document.getElementById('submitReviewBtn').addEventListener('click', () => {
+  document.getElementById('submitReviewBtn').addEventListener('click', async () => {
     syncFormToDraft(); const missing=missingRequiredFields();
     if (missing.length) { showValidation('error','Complete the required Week 3 proof before submitting: ' + missing.join(', ') + '.'); document.getElementById('practice').scrollIntoView({behavior:'smooth'}); return; }
+
+    const submit = document.getElementById('submitReviewBtn');
+    if (submit.dataset.institutional === 'true') {
+      if (submit.disabled) return;
+      if (typeof submit.submitToM360 !== 'function') {
+        showValidation('error', 'M360 is not connected. Your work is still here; try again when the connection returns.');
+        return;
+      }
+      submit.disabled = true;
+      saveState(false);
+      showValidation('info', 'Sending your Week 3 work to M360…');
+      try {
+        const confirmed = await submit.submitToM360(week3().draft);
+        Object.assign(week3(), confirmed);
+        saveState(false);
+        renderAll();
+        showValidation('success', 'Submitted to M360 for instructor review.');
+      } catch (error) {
+        console.error('M360 Week 3 submission could not be confirmed', error);
+        showValidation('error', 'M360 did not confirm submission. Your draft is still here. Check your status before retrying.');
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
     week3().submitted=clone(week3().draft); week3().submittedAt=new Date().toISOString(); week3().status='submitted'; saveState(false); renderAll(); showValidation('success','Week 3 submitted for review. The full academic snapshot is preserved privately; showcase output remains sanitized.');
   });
   document.getElementById('meetsStandardBtn').addEventListener('click', () => {
