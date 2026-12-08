@@ -6,8 +6,17 @@
 /portal/imported-labs/ @cyberdude88
 /portal/range-tools/ @cyberdude88
 
-# Helpdesk
+# Helpdesk (updated 2026-12-07)
 /portal/it-support-* @mcorreira
+/portal/admin-sheets/hdesk* @mcorreira
+/ui/helpdesk* @mcorreira
+/tests/hdesk* @mcorreira
+/tests/e2e/hdesk/ @mcorreira
+/tests/admin-sheets/hdesk* @mcorreira
+/supabase/migrations/*hdesk* @mcorreira
+/supabase/tests/hdesk* @mcorreira
+/docs/workstreams/HDESK_* @mcorreira
+/bin/its-curriculum-check.js @mcorreira
 
 # M360
 /portal/m360/ @randy608
@@ -25,3 +34,6 @@
 /.github/ @cyberdude88 @randy608 @mcorreira
 /bin/m360-gate-boundary.py @cyberdude88 @randy608 @mcorreira
 /tests/test_m360_gate_boundary.py @cyberdude88 @randy608 @mcorreira
+/ui/coach.js @cyberdude88 @randy608 @mcorreira
+/playwright.e2e.config.js @cyberdude88 @randy608 @mcorreira
+/supabase/migrations/20261119070547_prove_note_check_dash_labels.sql @cyberdude88 @randy608 @mcorreira
