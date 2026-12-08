@@ -4250,9 +4250,26 @@ async function saveCapstoneReview({ artifactId, studentRow, reviewStatus, offici
   return error || null;
 }
 
+// Keep edit state across admin rerenders. The version also detects edits that
+// start and finish while a diploma flag read is pending.
+const testAccountFlagEdits = new Map();
+
 async function setTestAccountRemote(studentId, isTest) {
-  const { error } = await mntSupabase.rpc('admin_set_test_account', { p_student_id: studentId, p_is_test: isTest });
-  return error || null;
+  let edit = testAccountFlagEdits.get(studentId);
+  if (!edit) {
+    edit = { pending: 0, version: 0 };
+    testAccountFlagEdits.set(studentId, edit);
+  }
+  edit.pending += 1;
+  edit.version += 1;
+  try {
+    const { error } = await mntSupabase.rpc('admin_set_test_account', { p_student_id: studentId, p_is_test: isTest });
+    return error || null;
+  } catch (error) {
+    return error;
+  } finally {
+    edit.pending -= 1;
+  }
 }
 
 // Generate Diploma reads one student's test flag fresh (select only) right
@@ -10395,6 +10412,12 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       const studentId = studentSelect.value;
       if (!studentId) { if (statusEl) statusEl.textContent = 'Select a student first.'; return; }
 
+      const flagEdit = testAccountFlagEdits.get(studentId);
+      if (flagEdit?.pending) {
+        if (statusEl) statusEl.textContent = 'Wait for the test-account update to finish, then try again.';
+        return;
+      }
+      const flagEditVersion = flagEdit?.version;
       const row = dashboardRows.find((r) => r.student_id === studentId);
       const rosterTestFlag = row && row.is_test_account;
       // An admin-flagged test account always gets a watermarked TEST PREVIEW,
@@ -10408,7 +10431,8 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       if (!generateDiplomaSubmitBtn.isConnected) return;
       generateDiplomaSubmitBtn.disabled = false;
       if (statusEl) statusEl.textContent = '';
-      if (studentSelect.value !== studentId || (row && row.is_test_account !== rosterTestFlag)) {
+      const flagEditStarted = testAccountFlagEdits.get(studentId)?.version !== flagEditVersion;
+      if (flagEditStarted || studentSelect.value !== studentId || (row && row.is_test_account !== rosterTestFlag)) {
         if (statusEl) statusEl.textContent = 'The selection or account status changed while checking. Try again.';
         return;
       }
