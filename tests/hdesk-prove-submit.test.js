@@ -1136,20 +1136,20 @@ async function testClickThatLearnsOfAReturnSendsNothing() {
 // Opening a submitted, ungraded Prove It shows the pop-up instead of the lab.
 async function testSubmittedProveItDoesNotOpen() {
   resetWorld();
-  const first = await openTab();
+  const local = store();
+  const first = await openTab(null, { local });
   fill(first);
   assert.equal(first.byId.size, 0, 'no pop-up while working');
   first.run('hdProveSubmit()');
   await flush();
+  // Straight after submitting, reload with no course page to ask.
   let shown = null;
-  const local = store();
+  await openTab(null, { local, noOpener: true, onAppend: (el) => { shown = el; } });
+  assert.match(shown.innerHTML, /Submitted for Grading/);
+  shown = null;
   const again = await openTab(null, { local, onAppend: (el) => { shown = el; } });
   assert.match(shown.innerHTML, />Your Module 1 Prove It Has Been Submitted for Grading<\/h2>[\s\S]*>Return to Module<\/a>/);
   assert.equal(again.status(), 'waiting');
-  // Reload with no course page to ask: the saved mark still shows the pop-up.
-  shown = null;
-  await openTab(null, { local, noOpener: true, onAppend: (el) => { shown = el; } });
-  assert.match(shown.innerHTML, /Submitted for Grading/);
 }
 
 const tests = [

@@ -13853,6 +13853,8 @@ function hdProveApply(reply) {
   const returnedAt = reply.status === 'returned' ? reply.returnedAt || (reply.lastWork && reply.lastWork.completedAt) : '';
   const cleared = hdProveFreshLog(returnedAt);
   const prefilled = reply.status === 'returned' && reply.lastWork && hdProvePrefill(reply.lastWork);
+  // Saved so a reload with no course page to ask still knows it was submitted.
+  if (reply.status && hdState.prove) { hdState.prove.waiting = reply.status === 'waiting'; hdSave(); }
   if (prefilled || cleared || hdProveLocked() !== wasLocked) render(); else hdProveSyncSubmit();
 }
 function hdProveSubmit() {
@@ -13885,7 +13887,7 @@ function hdProveSubmitClick() {
 // Shown only once the server has the work (status 'waiting').
 function hdProveBanner() {
   return HD_PROVE && hdProveServer.status === 'waiting'
-    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. This ticket is read only. ${hdBackToModuleLink()}</div>`
+    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. Your work is read only. ${hdBackToModuleLink()}</div>`
     : '';
 }
 function hdBackToModuleLink() {
@@ -14105,7 +14107,6 @@ if (HD_PROVE) {
   // The saved mark covers a reload with the course page closed or signed out.
   if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => {
     hdProveApply(reply);
-    if (reply.status) { hdState.prove.waiting = reply.status === 'waiting'; hdSave(); }
     if (hdState.prove.waiting) hdSubmittedNotice();
   });
   const HD_PROVE_EVIDENCE_ROUTES = {
