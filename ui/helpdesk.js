@@ -755,8 +755,9 @@ function hdEvents() {
 // not_submitted, returned, waiting or passed.
 const hdProveServer = { status:'checking', notice:'', sending:false, confirming:false };
 function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status))); }
-// When the student last changed their work in this browser. A returned attempt
-// prefills only over a draft older than that attempt (hdProvePrefill).
+// Marks work in this browser that the server doesn't have. A returned attempt
+// never prefills over it (hdProvePrefill); hdProveApply removes the mark once
+// the server has an attempt. Presence only: the computer's clock can be wrong.
 function hdProveEdited() { if (HD_PROVE && hdState.prove) hdState.prove.editedAt = new Date().toISOString(); }
 function hdProveEvent(type, detail) {
   if (!HD_PROVE || !hdState.prove || hdProveLocked()) return;
@@ -778,6 +779,7 @@ function hdProveEvent(type, detail) {
   // A recorded action (a command, a search, a screen) is an edit too, so a
   // reload never prefills a returned attempt's actions and laptop over it.
   hdProveEdited();
+  if (hdState.prove.freshFor) hdProveSyncSubmit();
 }
 function hdProveOpened(source, label) {
   // A capstone shift counts a screen once for each ticket it was opened on
@@ -12593,6 +12595,12 @@ function hdProveQueueNeedsReason() {
   const order = hdState.prove.order;
   return hdState.tickets.filter(ticket => order.indexOf(ticket.id) > -1 && order.indexOf(ticket.id) < 2 || ['P1', 'P2'].includes(ticket.priority));
 }
+// A returned attempt's action log was cleared (hdProveFreshLog): it can't be
+// sent again until the student does something. An arriving ticket isn't that.
+function hdProveNoActions() {
+  const prove = hdState.prove;
+  return prove.freshFor && !prove.events.some(event => event.type !== 'ticket_arrived') ? ['Work the ticket again: your earlier actions were cleared'] : [];
+}
 // Completeness only, as hdProveMissing: never whether a choice is right.
 function hdProveQueueMissing() {
   const prove = hdState.prove;
@@ -12605,7 +12613,7 @@ function hdProveQueueMissing() {
   hdProveQueueNeedsReason().forEach(ticket => { if (!String(ticket.reason || '').trim()) missing.push(`a reason on ${ticket.number}`); });
   const rewrite = hdProveRewriteTicket();
   if (rewrite && (!prove.rewrite.shortDescription.trim() || !prove.rewrite.description.trim())) missing.push(`the rewrite of ${rewrite.number}`);
-  return missing;
+  return missing.concat(hdProveNoActions());
 }
 // The work the portal receives. position is each ticket's place in the work
 // order (1 is first), worked out from order; the portal works it out again.
@@ -12633,14 +12641,14 @@ function hdProveQueuePackage() {
   };
 }
 // A returned attempt reopens with what the student last sent, only over a
-// draft older than it (as hdProvePrefill). Every ticket is there, the
+// draft with no unsent work (as hdProvePrefill). Every ticket is there, the
 // arrival counts as done, and values the shift no longer offers stay empty.
 // The action log starts empty (hdProveFreshLog).
 function hdProveQueuePrefill(work) {
   const prove = hdState.prove;
   const submitted = Date.parse(work && work.completedAt);
   if (!prove || !work || work.shape !== 'queue' || !submitted || !work.tickets || typeof work.tickets !== 'object') return false;
-  if (prove.editedAt && Date.parse(prove.editedAt) > submitted) return false;
+  if (prove.editedAt) return false;
   const sources = HD_PROVE.shift.tickets;
   const ids = sources.map(source => source.id);
   const tickets = sources.map(source => {
@@ -12964,7 +12972,7 @@ function hdCapstoneMissing() {
   if (kb.length) missing.push(`KB article: ${kb.join(', ')}`);
   const after = HD_CAPSTONE_AFTER_PROMPTS.filter(item => !String(prove.afterAction[item[0]] || '').trim()).length;
   if (after) missing.push(`after-action review: ${after} of ${HD_CAPSTONE_AFTER_PROMPTS.length} prompts still to answer`);
-  return missing;
+  return missing.concat(hdProveNoActions());
 }
 // The work the portal receives. Each ticket's part has the names a one-ticket
 // package has (fields, steps, decision, resolutionNote, commands, events), so
@@ -13658,7 +13666,7 @@ function hdProveMissing() {
       [labels.resolutionNote.toLowerCase(), prove.resolutionNote], [labels.userReply.toLowerCase(), prove.userReply],
       ...(writing.kbDraft ? [['KB draft', prove.kbDraft]] : []),
       ['close the ticket', hdProveClosed(ticket) ? 'yes' : ''],
-    ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+    ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name).concat(hdProveNoActions());
   }
   return [
     ['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''],
@@ -13666,7 +13674,7 @@ function hdProveMissing() {
     ['diagnosis', prove.diagnosis], ['decision', prove.decision],
     ['work note', prove.resolutionNote], ['reply to the user', prove.userReply],
     ['close the ticket', hdProveClosed(ticket) ? 'yes' : ''],
-  ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+  ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name).concat(hdProveNoActions());
 }
 
 // Submit's handoff follows the coach's Finish (ui/coach.js finishWithReceipt):
@@ -13683,7 +13691,7 @@ const HD_PROVE_NOTICES = {
   'too-large': 'Your work notes are too long to send, so they weren\'t saved. Your work is still here. Shorten them, then press Submit.',
   'save-failed': 'Your work wasn\'t saved. Your work is still here. Check your connection, then press Submit.',
   unconfirmed: 'Your course page didn\'t confirm it has your work. Your work is still here. Make sure you\'re signed in on your course page, then press Submit.',
-  'stale-draft': 'Your instructor returned this Prove It, so nothing was sent. Your earlier actions were cleared: work the ticket again, then press Resubmit.',
+  'stale-draft': 'Nothing was sent.',
 };
 function hdPortalOrigin() {
   return ['127.0.0.1', 'localhost'].includes(location.hostname) ? `${location.protocol}//${location.hostname}:8768` : location.origin;
@@ -13706,8 +13714,8 @@ function hdProveAsk(type, extra, done) {
   opener.postMessage({ type, id:HD_PROVE.moduleKey, nonce, student:HD_PROVE.student, ...extra }, origin);
 }
 // A returned attempt reopens with the form the student last submitted, so
-// signing out or changing device doesn't empty it. Only over a draft older
-// than that attempt: newer work in this browser stays. Values the ticket no
+// signing out or changing device doesn't empty it. Only over a draft with no
+// unsent work: new work in this browser stays. Values the ticket no
 // longer offers stay empty, and Submit asks for them. The action log starts
 // empty (hdProveFreshLog).
 function hdProvePrefill(work) {
@@ -13718,7 +13726,7 @@ function hdProvePrefill(work) {
   const ticket = hdState.tickets[0];
   const submitted = Date.parse(work && work.completedAt);
   if (!prove || !ticket || work.ticketId !== ticket.id || !submitted) return false;
-  if (prove.editedAt && Date.parse(prove.editedAt) > submitted) return false;
+  if (prove.editedAt) return false;
   const fields = work.fields || {};
   const offered = (value, options) => (options.includes(value) ? value : '');
   const steps = Array.isArray(work.steps) ? work.steps : [];
@@ -13854,7 +13862,11 @@ function hdProveApply(reply) {
   const cleared = hdProveFreshLog(returnedAt);
   const prefilled = reply.status === 'returned' && reply.lastWork && hdProvePrefill(reply.lastWork);
   // Saved so a reload with no course page to ask still knows it was submitted.
-  if (reply.status && hdState.prove) { hdState.prove.waiting = reply.status === 'waiting'; hdSave(); }
+  if (reply.status && hdState.prove) {
+    hdState.prove.waiting = reply.status === 'waiting';
+    if (reply.status === 'waiting' || reply.status === 'passed') delete hdState.prove.editedAt;
+    hdSave();
+  }
   if (prefilled || cleared || hdProveLocked() !== wasLocked) render(); else hdProveSyncSubmit();
 }
 function hdProveSubmit() {
@@ -14282,8 +14294,7 @@ function hdSubmittedNotice() {
 }
 function hdPhoneNoticeMount() {
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !document.body || typeof document.createElement !== 'function') return;
-  // A phone held sideways is wider than 767 px but still a phone.
-  const query = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse)');
+  const query = window.matchMedia('(max-width: 767px)');
   let notice = null;
   // A Help Desk lab tab is blocked on every screen. SOC coaches are left alone.
   const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || /^hd-/.test(new URLSearchParams(location.search).get('coach') || ''));

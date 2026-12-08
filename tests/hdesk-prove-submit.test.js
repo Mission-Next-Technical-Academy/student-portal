@@ -610,7 +610,7 @@ async function testReturnedReopensForOneResubmission() {
   assert.deepEqual(JSON.parse(JSON.stringify(user.openLabRedoFeedbackByLabKey[LAB])), [{ lab_attempt_id: 'row-1', item_label: 'Overall', comment: 'Say what the check proved.' }]);
   assert.equal(user.openLabRedosByModuleKey['its-01'].labKey, LAB);
 
-  reopened.run("hdProveText('userReply', 'Second try.'); hdProveSubmit()");
+  reopened.run("hdProveText('userReply', 'Second try.'); hdProveEvent('kb_search', { value:'checked again' }); hdProveSubmit()");
   await flush();
   assert.equal(db.attempts.length, 2, 'a new row');
   assert.equal(db.attempts[0].redo_requested, true, 'the earlier attempt is kept as it was');
@@ -860,7 +860,9 @@ async function testReturnedPrefillsFromTheLastAttemptOnAnotherBrowser() {
   assert.ok(db.attempts[0].result.events.length > 0, 'the earlier row keeps its actions');
   assert.equal(tab.run('hdState.tickets[0].assignedTechnician'), 'Riley Morgan');
   assert.equal(tab.run('hdState.tickets[0].status'), 'Escalated');
-  assert.equal(tab.submitState().enabled, true, 'nothing left to fill in');
+  assert.deepEqual([...tab.run('hdProveMissing()')], ['Work the ticket again: your earlier actions were cleared'], 'nothing left to fill in');
+  tab.run("hdProveEvent('kb_search', { value:'checked again' })");
+  assert.equal(tab.submitState().enabled, true);
   assert.equal(tab.submitState().label, 'Resubmit for faculty review');
   assert.doesNotMatch(blank.getItem(`defender-lab.helpdesk.prove.v1.its-01.${studentOf(user)}`), /Instructor note text/);
   const read = portal.supabaseCalls.filter((call) => call.table === 'lab_attempts' && /result/.test(call.columns || ''));
@@ -890,11 +892,11 @@ async function testReturnedKeepsTheLaptopNotTheLog() {
   assert.equal(machine.extraKey, undefined, 'a key the fixture lacks is dropped');
   assert.equal(machine.spooler, 'Running', 'a value of the wrong type keeps the fixture');
   assert.equal(tab.run('hdState.prove.passwordWritten'), false, 'the flag is the earlier attempt\'s');
-  tab.run('hdProveSubmit()');
+  tab.run("hdProveEvent('kb_search', { value:'checked again' }); hdProveSubmit()");
   await flush();
   assert.equal(db.attempts.length, 2);
   assert.ok(db.attempts[1].result.machine.printers.includes('Added printer'), 'the resubmission carries the laptop');
-  assert.deepEqual([...db.attempts[1].result.events], [], 'but none of the earlier actions');
+  assert.deepEqual(db.attempts[1].result.events.map((event) => event.value), ['checked again'], 'but none of the earlier actions');
   assert.equal(db.attempts[1].result.passwordWritten, false);
   assert.equal(db.attempts[0].result.passwordWritten, true, 'the earlier row keeps its flag');
   assert.ok(db.attempts[0].result.events.length > 0, 'and its actions');
@@ -915,6 +917,41 @@ async function testReloadKeepsActionsTakenAfterTheReturn() {
   assert.equal(again.run('hdState.prove.events.length'), before + 1, 'the new search is kept');
   assert.deepEqual([...again.run("hdState.machines['NS-LT-0122'].printers")], ['Changed after the return']);
   assert.ok(first);
+}
+
+// The student's computer clock is behind the server's, so writing done after
+// the return is stamped older than the returned attempt. It still stays: on a
+// reload, and when Submit is the first thing to hear of the return.
+async function testASlowClockNeverLosesNewWriting() {
+  await submittedAndReturned();
+  const local = store();
+  const tab = await openTab(null, { local });
+  tab.run("hdState.prove.userReply = 'Newer reply.'; hdProveEdited(); hdState.prove.editedAt = '2020-01-01T00:00:00.000Z'; hdSave()");
+  const again = await openTab(null, { local });
+  assert.equal(again.status(), 'returned');
+  assert.equal(again.run('hdState.prove.userReply'), 'Newer reply.', 'a reload keeps the new writing');
+  again.run("delete hdState.prove.freshFor; hdProveSubmitClick()");
+  await flush();
+  assert.equal(again.run('hdState.prove.userReply'), 'Newer reply.', 'the Submit click keeps it too');
+}
+
+// A returned attempt can't be sent again with nothing done: its log was
+// cleared, so Submit waits for one recorded action.
+async function testAReturnedAttemptNeedsAnActionBeforeResubmit() {
+  await submittedAndReturned();
+  const tab = await openTab(null, { local: store() });
+  assert.deepEqual([...tab.run('hdProveMissing()')], ['Work the ticket again: your earlier actions were cleared']);
+  assert.equal(tab.submitState().enabled, false);
+  tab.run('hdProveSubmit()');
+  await flush();
+  assert.equal(db.attempts.length, 1, 'nothing is sent');
+  tab.run("hdState.prove.events.push({ type:'ticket_arrived' })");
+  assert.equal(tab.submitState().enabled, false, 'a ticket arriving is not the student\'s action');
+  tab.run("hdProveEvent('kb_search', { value:'checked again' })");
+  assert.equal(tab.submitState().enabled, true);
+  tab.run('hdProveSubmit()');
+  await flush();
+  assert.equal(db.attempts.length, 2);
 }
 
 // A simulator tab opened before 2026-11-20 sends no assignment or close: the
@@ -962,12 +999,17 @@ async function testNewerBrowserDraftIsKept() {
   assert.equal(again.run('hdState.prove.userReply'), 'My newer draft.', 'typed after the attempt, so it stays');
 }
 
+// A draft this browser held while another one submitted: the course page said
+// "waiting", so the server's attempt replaces it once that one is returned.
 async function testDraftOlderThanTheAttemptIsReplaced() {
   await submittedAndReturned();
   const local = store();
   const old = await openTab(null, { local });
   old.run("hdProveText('userReply', 'An old draft.')");
-  db.attempts[0].completed_at = new Date(Date.now() + 60000).toISOString();
+  const returned = { reviewed_at: db.attempts[0].reviewed_at, redo_requested: true };
+  Object.assign(db.attempts[0], { reviewed_at: null, redo_requested: false });
+  assert.equal((await openTab(null, { local })).status(), 'waiting');
+  Object.assign(db.attempts[0], returned);
   const again = await openTab(null, { local });
   assert.equal(again.run('hdState.prove.userReply'), 'Hello Evan.', 'the attempt on the server is newer');
 }
@@ -1157,7 +1199,7 @@ const tests = [
   testClickThatLearnsOfAReturnSendsNothing,
   testReturnMessageOnlyAfterASave,
   testConfirmUsesTheServerAttemptAndCancelSendsNothing,
-  testSubmitTurnsOnFromCompletenessOnly, testConfirmedSaveOnlyAfterTheServerHasTheRow, testOneWorkNoteIsTheResolution, testOlderDraftKeepsItsAssignmentAndNotes, testReturnedKeepsTheLaptopNotTheLog, testReloadKeepsActionsTakenAfterTheReturn, testOldSimulatorPackageStillSaves,
+  testSubmitTurnsOnFromCompletenessOnly, testConfirmedSaveOnlyAfterTheServerHasTheRow, testOneWorkNoteIsTheResolution, testOlderDraftKeepsItsAssignmentAndNotes, testReturnedKeepsTheLaptopNotTheLog, testReloadKeepsActionsTakenAfterTheReturn, testASlowClockNeverLosesNewWriting, testAReturnedAttemptNeedsAnActionBeforeResubmit, testOldSimulatorPackageStillSaves,
   testReloadTakesTheLockFromTheServer, testFailuresKeepWorkAndShowNoSuccess, testSimulatorOnlyAcceptsItsOwnReply, testPortalRefusals,
   testOneWaitingAttempt, testReturnedReopensForOneResubmission, testReturnedPrefillsFromTheLastAttemptOnAnotherBrowser, testPrefillCarriesOnlyTheStudentsOwnWork,
   testNewerBrowserDraftIsKept, testDraftOlderThanTheAttemptIsReplaced, testNoPrefillUnlessReturnedOrForAnotherStudent, testPrefillDropsValuesTheTicketNoLongerOffers,

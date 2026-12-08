@@ -261,11 +261,13 @@ function testPhoneNoticeBlocksTheLab() {
     window.scrollTo = () => {};
     document.body.appendChild = (el) => { shown = el; };
     document.createElement = node;
-    window.matchMedia = () => ({ matches: true });
+    let asked;
+    window.matchMedia = (query) => { asked = query; return { matches: true }; };
     hdPhoneNoticeMount();
-    return { html: shown.innerHTML, blocked: classes.has('hd-phone-blocked') };
+    return { asked, html: shown.innerHTML, blocked: classes.has('hd-phone-blocked') };
   })()`);
   assert.ok(out.blocked, 'the page is marked blocked');
+  assert.equal(out.asked, '(max-width: 767px)', 'width only, so a tablet or laptop never gets the message');
   const css = fs.readFileSync(path.join(UI, 'styles.css'), 'utf8');
   assert.match(css, /html\.hd-phone-blocked body > :not\(\.hd-phone-notice\)[^{]*\{ display: none !important; \}/, 'the lab itself is hidden');
   assert.match(css, /html\.hd-phone-blocked body \{[^}]*overflow: hidden/, 'scrolling is locked');
