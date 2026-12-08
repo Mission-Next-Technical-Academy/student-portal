@@ -14262,7 +14262,7 @@ function hdPhoneNoticeMount() {
       notice.setAttribute('role', 'dialog');
       notice.setAttribute('aria-modal', 'true');
       notice.setAttribute('aria-labelledby', 'hd-phone-notice-title');
-      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs need a laptop or desktop</h2><p>This lab does not fit on a phone screen. Open it on a laptop or desktop computer to work on it.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}">Back to Module</a></div>`;
+      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs Need a Laptop or Desktop</h2><p>Labs are completed on a laptop or desktop. Open it on a laptop or desktop to work through this lab.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}">Back to Module</a></div>`;
       document.body.appendChild(notice);
       // Only touch nodes that are not already inert, and give back only those.
       madeInert = inertTargets().filter(node => !node.hasAttribute('inert'));
