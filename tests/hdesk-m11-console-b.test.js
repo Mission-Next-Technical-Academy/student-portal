@@ -109,6 +109,8 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(pins, null, 1));
   process.exit(0);
 }
+// prove: views re-pinned 2026-12-08: the decision choices moved into the
+// Close the ticket card. No other pin moved.
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

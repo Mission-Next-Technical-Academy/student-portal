@@ -631,7 +631,7 @@ function testCompletionSentOnceAllClosed() {
   const [kind, text] = notice(tab);
   assert.equal(kind, 'saved');
   assert.match(text, /Practice complete \(not graded\)\./);
-  assert.match(text, /saved that you finished every ticket in this set/);
+  assert.match(text, /4 of 4 tickets done\. Your course page saved that you finished this set/);
   assert.match(text, /No score and no answers were sent\./);
   assert.doesNotMatch(text, /points?|\d+ ?%/i);
   // More work and a reload send nothing.

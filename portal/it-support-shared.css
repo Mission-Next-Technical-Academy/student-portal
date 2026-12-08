@@ -157,3 +157,9 @@
 .its-reading-button:focus-visible, .its-reading-undo:focus-visible, .its-reading-status:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .its-reading-status { flex-basis: 100%; margin: 0; color: #9a3412; font-size: 12px; }
 .its-reading-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+
+/* Message after coming back from a lab. */
+.its-toast { position: fixed; right: 16px; bottom: 16px; left: 16px; z-index: 60; max-width: 480px; margin-left: auto; display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #123754; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(16, 24, 40, .3); }
+.its-toast p { flex: 1; margin: 0; }
+.its-toast button { min-width: 44px; min-height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 8px; background: transparent; color: #fff; font-size: 24px; cursor: pointer; }
+.its-toast button:focus-visible { outline: 2px solid #fff; }

@@ -134,7 +134,7 @@ function hdStateKey() {
 function hdProveBlockedNotice() {
   return HD_PROVE && HD_PROVE.blocked
     ? '<div class="callout warning" role="alert"><strong>This Prove It wasn\'t opened from your course page, so it can\'t be saved.</strong> Open it from your course page.</div>'
-    : hdPracticeNotice();
+    : hdProveBanner() || hdPracticeNotice();
 }
 
 // A practice set reports to the course page that opened it once every one of
@@ -198,7 +198,9 @@ function hdPracticeReport() {
 }
 function hdPracticeNotice() {
   if (!HD_PRACTICE_SET || !hdState) return '';
-  if (hdState.practiceSaved === true) return '<div class="callout success" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> Your course page saved that you finished every ticket in this set. No score and no answers were sent.</div>';
+  const total = (Array.isArray(HD_PRACTICE_SET.set.complete) ? HD_PRACTICE_SET.set.complete : HD_PRACTICE_SET.set.tickets).length;
+  const required = total < HD_PRACTICE_SET.set.tickets.length ? 'required ' : '';
+  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ' Your course page saved that you finished this set. No score and no answers were sent. ' + hdBackToModuleLink() + '</div>';
   if (!hdPracticeClosed()) return '';
   if (hdPracticeSending) return '<div class="callout info" role="status" data-hd-practice-notice="sending">You’ve finished every ticket. Saving your completion to your course page…</div>';
   const reason = HD_PRACTICE_REASONS[hdState.practiceReason] || HD_PRACTICE_RETRY;
@@ -751,7 +753,7 @@ function hdEvents() {
 // server's answer, by way of the portal (hdProveServer), never from this
 // browser. status: checking (no answer yet), unknown (no answer came),
 // not_submitted, returned, waiting or passed.
-const hdProveServer = { status:'checking', notice:'', sending:false };
+const hdProveServer = { status:'checking', notice:'', sending:false, confirming:false };
 function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status))); }
 // When the student last changed their work in this browser. A returned attempt
 // prefills only over a draft older than that attempt (hdProvePrefill).
@@ -1203,7 +1205,7 @@ VIEWS['helpdesk/ticket'] = () => {
     : `${hdConsolePriorityControl(ticket)}${nextStates.length?`<label>Next state<select class="select" onchange="if(this.value)hdTransitionTicket('${ticket.id}',this.value)"><option value="">Choose…</option>${nextStates.map(v=>`<option>${v}</option>`).join('')}</select></label>`:''}<button class="btn btn-secondary" onclick="hdContactRequester('${ticket.id}')">Contact requester</button>${hdConsoleResolutionControl(ticket)}${hdConsole(ticket).owner ? '' : `<button class="btn btn-primary" onclick="hdResolveTicket('${ticket.id}')">${simpleStates ? 'Resolve' : ticket.category==='Security Incident'?'Warm escalate':'Resolve / escalate'}</button>`}`;
   return `${hdPageHeader(hdTicketLabel(ticket), matrix || hdConsole(ticket).classify ? `${hdTicketCategoryText(ticket)} · ${hdStatusText(ticket)}` : `${ticket.category} · ${ticket.subcategory}`, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${ticket.assignedTechnician==='Unassigned'?`<button class="btn btn-primary" onclick="hdAssignTicket('${ticket.id}')">Assign to me</button>`:''}`)}
     ${related.length > 1 ? `<div class="callout warning hd-related"><strong>${related.length} related reports detected.</strong> Same application, symptom, and time window. ${ticket.linkedProblem ? `Linked to ${hdEsc(ticket.linkedProblem)}.` : `<button class="btn btn-sm btn-secondary" onclick="hdLinkProblem('${ticket.id}')">Link to problem record</button>`}</div>` : ''}
-    <div class="hd-ticket-layout">
+    ${hdPracticeNotice()}<div class="hd-ticket-layout">
       <div class="hd-ticket-main">
         <div class="card"><div class="card-header"><strong>Requester statement</strong>${hdVipBadge(ticket)}${matrix ? `${ticket.priority ? hdBadge(ticket.priority, ticket.priority.toLowerCase()) : '<span class="muted">Priority not set</span>'}${hdStatusBadge(ticket)}${hdSlaBadge(ticket)}` : `${hdBadge(ticket.priority,ticket.priority.toLowerCase())}${hdBadge(ticket.status)}${hdBadge(sla.label,sla.cls)}`}</div><div class="card-body"><blockquote class="hd-request">${hdEsc(ticket.description)}</blockquote><div class="hd-field-grid">${matrix ? fieldGrid : `<div><span>Requester</span><strong>${hdEsc(ticket.requester)}</strong></div><div><span>Department</span><strong>${hdEsc(ticket.department)}</strong></div><div><span>Business impact</span><strong>${hdEsc(ticket.businessImpact)}</strong></div><div><span>SLA target</span><strong>${hdEsc(hdSlaTargetText(ticket))}</strong></div><div><span>Created</span><strong>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</strong></div><div><span>Assigned technician</span><strong>${hdEsc(ticket.assignedTechnician)}</strong></div>${ticket.contactType ? `<div><span>Contact type</span><strong>${hdEsc(ticket.contactType)}</strong></div>` : ''}${ticket.ci ? `<div><span>Configuration item</span><strong>${hdEsc(ticket.ci)}</strong></div>` : ''}${ticket.callerStatus ? `<div><span>Caller</span><strong>${hdEsc(ticket.callerStatus)}</strong></div>` : ''}`}</div></div></div>${hdConsoleVerifyCard(ticket)}${hdConsoleChoiceCard(ticket)}${hdConsoleChatCard(ticket)}${hdConsoleKbCard(ticket)}${hdConsoleAccountCard(ticket)}${hdConsoleActionsCard(ticket)}${hdConsoleComputerCard(ticket)}${hdConsoleMachinesCard(ticket)}${hdConsoleServersCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConsoleWaitCard(ticket)}${hdConsoleOwnerCard(ticket)}${hdMatrixCards(ticket)}${hdCommsCards(ticket)}
         ${factCards}
@@ -12725,7 +12727,7 @@ function hdProveQueueTicketView(ticket) {
   const rewriting = hdProveRewriteTicket();
   const rewrite = rewriting && rewriting.id === ticket.id ? `<div class="card" data-hd-prove-rewrite><div class="card-header" ${HD_PROVE_HEADER}><strong>Rewrite this ticket</strong><span class="muted">Write it so the next technician can act on it without asking again.</span></div><div class="card-body hd-control-stack"><label>Short description<input id="hd-prove-rewrite-short" class="ipt" maxlength="${HD_PROVE_QUEUE_LIMITS.shortDescription}" ${off} value="${hdEsc(prove.rewrite.shortDescription)}" oninput="hdProveQueueText('${number}','shortDescription',this.value)"></label><label>Description<textarea id="hd-prove-rewrite-description" class="ipt hd-note-input" rows="7" maxlength="${HD_PROVE_QUEUE_LIMITS.description}" ${off} oninput="hdProveQueueText('${number}','description',this.value)">${hdEsc(prove.rewrite.description)}</textarea></label></div></div>` : '';
   return `${hdPageHeader(ticket.number, ticket.title, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}
-    ${HD_PROVE_QUEUE_INTRO}
+    ${hdProveBanner()}${HD_PROVE_QUEUE_INTRO}
     <div class="hd-ticket-layout">
       <div class="hd-ticket-main">
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Requester statement</strong>${hdBadge('New', 'new')}</div><div class="card-body"><blockquote class="hd-request">${hdEsc(ticket.description)}</blockquote><div class="hd-field-grid"><div><span>Caller</span><strong>${hdEsc(ticket.requester)}</strong></div><div><span>Title</span><strong>${hdEsc(ticket.requesterTitle)}</strong></div><div><span>Department</span><strong>${hdEsc(ticket.department)}</strong></div><div><span>Contact type</span><strong>${hdEsc(ticket.contactType)}</strong></div><div><span>Created</span><strong>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</strong></div><div><span>SLA</span><strong>${hdProveQueueSla(ticket)}</strong></div></div></div></div>
@@ -13335,7 +13337,9 @@ function hdProveCloseCard(ticket, locked) {
     const code = HD_PROVE_RESOLUTION_CODES.includes(ticket.closureCode) ? ticket.closureCode : '';
     body = `<label>Resolution code<select id="hd-prove-code" class="select" ${off} onchange="hdProveSetCode('${ticket.id}',this.value)"><option value="">Choose…</option>${HD_PROVE_RESOLUTION_CODES.map(option => `<option ${option === code ? 'selected' : ''}>${hdEsc(option)}</option>`).join('')}</select></label><button id="hd-prove-close" class="btn btn-primary" ${off || (code ? '' : 'disabled')} onclick="hdProveClose('${ticket.id}')">Resolve</button>`;
   } else body = `<button id="hd-prove-close" class="btn btn-primary" ${off} onclick="hdProveClose('${ticket.id}')">Escalate</button>`;
-  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Close the ticket</strong></div><div class="card-body hd-control-stack">${body}</div></div>`;
+  const prove = hdProveWork(ticket);
+  const radios = `<div class="hd-path" role="radiogroup" aria-label="Your decision">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div>`;
+  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Close the ticket</strong></div><div class="card-body hd-control-stack"><strong>Your decision</strong>${radios}${body}</div></div>`;
 }
 window.hdProveAssign=hdProveAssign; window.hdProveSetCode=hdProveSetCode; window.hdProveClose=hdProveClose;
 
@@ -13857,11 +13861,52 @@ function hdProveSubmit() {
   hdProveSyncSubmit();
   hdProveAsk('mnt-prove-submit', { work:hdProvePackage() }, hdProveApply);
 }
+// The Submit button. The attempt number is asked of the course page at the
+// click, so it is the server's, never this browser's. Cancel sends no work.
+function hdProveSubmitClick() {
+  if (hdProveServer.confirming || !hdProveSubmitState().enabled) return;
+  hdProveServer.confirming = true;
+  hdProveSyncSubmit();
+  hdProveAsk('mnt-prove-status', {}, reply => {
+    hdProveServer.confirming = false;
+    const fresh = hdState.prove.freshFor;
+    hdProveApply(reply);
+    // This page has only now heard of the return, and its action log was just
+    // cleared: sending would give the instructor an attempt with no actions.
+    if (hdState.prove.freshFor !== fresh) hdProveServer.notice = HD_PROVE_NOTICES['stale-draft'];
+    hdProveSyncSubmit();
+    // A reason means the send could not work either (the note says why).
+    if (reply.reason || hdState.prove.freshFor !== fresh || hdProveLocked() || !hdProveSubmitState().enabled) return;
+    const attempt = Number.isInteger(reply.attempts) ? `attempt ${reply.attempts + 1}` : 'this attempt';
+    if (window.confirm(`Submit ${attempt}? You can’t edit after this.`)) hdProveSubmit();
+  });
+}
+// Shown only once the server has the work (status 'waiting').
+function hdProveBanner() {
+  return HD_PROVE && hdProveServer.status === 'waiting'
+    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. Submitted, read only. ${hdBackToModuleLink()}</div>`
+    : '';
+}
+function hdBackToModuleLink() {
+  const number = hdModuleNumberForNotice();
+  return `<a class="btn btn-primary btn-sm" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Back to Module${number ? ` ${number}` : ''}</a>`;
+}
+// Back to the course page that opened this tab, as ui/coach.js does.
+function hdBackToModule(event) {
+  const opener = window.opener;
+  if (!opener || opener.closed) return;
+  event.preventDefault();
+  const href = event.currentTarget.href;
+  opener.focus();
+  setTimeout(() => { if (!window.closed) window.location.href = href; }, 250);
+  window.close();
+}
+window.hdProveSubmitClick=hdProveSubmitClick; window.hdBackToModule=hdBackToModule;
 // What Submit shows now. Typing doesn't re-render the page, so this also
 // updates the button in place (hdProveSyncSubmit).
 function hdProveSubmitState() {
   const label = hdProveServer.status === 'returned' ? 'Resubmit for faculty review' : 'Submit for faculty review';
-  if (hdProveServer.status === 'checking') return { enabled:false, label, note:'Checking your attempt…' };
+  if (hdProveServer.status === 'checking' || hdProveServer.confirming) return { enabled:false, label, note:'Checking your attempt…' };
   if (hdProveServer.sending) return { enabled:false, label, note:'Sending your work…' };
   const missing = hdProveMissing();
   const refused = Object.values(hdProveRefused);
@@ -13924,7 +13969,7 @@ function hdProveSubmitCard() {
   if (hdProveServer.status === 'passed') return '<p role="status"><strong>Reviewed by your instructor</strong> Your course page has the result.</p>';
   if (hdProveLocked()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser\'s copy.</p>';
   const state = hdProveSubmitState();
-  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmit()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
+  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmitClick()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
 }
 
 // Inline styles keep these Prove-only: the card header's note gets its
@@ -13987,6 +14032,7 @@ function hdProveTicketView(ticket) {
   const clock = !!HD_PROVE.shift.now;
   const created = hdShiftTimeText(ticket.createdTimestamp) || new Date(ticket.createdTimestamp).toLocaleString();
   return `${hdPageHeader(hdTicketLabel(ticket), ticket.title, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${locked || hdProveAssigned(ticket) ? '' : `<button id="hd-prove-assign" class="btn btn-primary" onclick="hdProveAssign('${ticket.id}')">Assign to me</button>`}`)}
+    ${hdProveBanner()}
     <div class="callout info"><strong>Prove It.</strong> Work this ticket on your own: there is no coach and no feedback before you submit. Your instructor reviews your work.</div>
     <div class="hd-ticket-layout">
       <div class="hd-ticket-main">
@@ -13999,7 +14045,6 @@ function hdProveTicketView(ticket) {
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><label class="hd-sr-label" for="hd-prove-diagnosis">Your diagnosis</label><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Steps you took</strong><span class="muted">Select every step you actually took.</span></div><div class="card-body"><div class="hd-path">${steps.map(step => `<label style="${hdProveChoiceStyle(prove.steps.includes(step.id))}"><input type="checkbox" ${off} onchange="hdProveToggleStep('${step.id}',this.checked);hdProveMark(this)" ${prove.steps.includes(step.id) ? 'checked' : ''}>${hdEsc(step.text)}</label>`).join('')}</div></div></div>
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your decision</strong></div><div class="card-body"><div class="hd-path">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div></div></div>
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.resolutionNote)}</strong><span class="muted">${hdEsc(labels.resolutionHint)}</span></div><div class="card-body"><textarea id="hd-prove-note" class="ipt hd-note-input" aria-label="${hdEsc(labels.resolutionNote === 'Work notes' ? 'Work note' : labels.resolutionNote)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('resolutionNote',this.value)">${hdEsc(prove.resolutionNote)}</textarea>${ticket.notes.length ? `<p class="muted">Earlier notes:</p><div class="hd-note-list">${ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('')}</div>` : ''}</div></div>
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.userReply)}</strong><span class="muted">Written to ${hdEsc(ticket.requester)}, in your own words.</span></div><div class="card-body"><textarea id="hd-prove-reply" class="ipt hd-note-input" aria-label="${hdEsc(labels.userReply)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('userReply',this.value)">${hdEsc(prove.userReply)}</textarea></div></div>
         ${hdProveWritingCard('kbDraft', prove, off)}
@@ -14189,7 +14234,11 @@ function hdModuleNumberForNotice() {
     const coach = MODULE_COACHES.find(entry => entry.id === coachId);
     if (coach) return coach.module;
   }
-  const title = HD_PRACTICE_SET && HD_PRACTICE_SET.set && /^Module (\d+)\b/.exec(String(HD_PRACTICE_SET.set.title || ''));
+  // A Prove It takes the number from its module's practice set title (keys are
+  // not module numbers). The capstone has no practice set.
+  if (HD_PROVE && HD_PROVE.moduleKey === 'its-12') return 12;
+  const set = HD_PRACTICE_SET ? HD_PRACTICE_SET.set : HD_PROVE && typeof HD_PRACTICE_SETS !== 'undefined' && HD_PRACTICE_SETS[HD_PROVE.moduleKey];
+  const title = set && /^Module (\d+)\b/.exec(String(set.title || ''));
   return title ? Number(title[1]) : 0;
 }
 function hdPhoneNoticeBackHref() {

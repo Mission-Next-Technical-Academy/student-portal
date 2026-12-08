@@ -6008,3 +6008,7 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice-card h2 { margin: 0; font-size: 20px; }
 .hd-phone-notice-card p { margin: 0; }
 .hd-phone-notice-card h2:focus { outline: none; }
+
+/* A submitted Prove It: everything after the banner reads as read only. */
+.hd-prove-banner ~ :is(input, select, textarea):disabled,
+.hd-prove-banner ~ * :is(input, select, textarea):disabled { background: #E6EDF3; }

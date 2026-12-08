@@ -348,6 +348,53 @@ function itsLabTitle(labKey) {
 
 const itsLabSubmissionsInFlight = new Set();
 
+/* Back from the simulator: once a lab's save has worked, scroll the module
+ * page to the next lab and say what happened. The message stays until closed,
+ * because this tab is behind the simulator when the save lands. "Next" is the
+ * lab after the one whose button was last used; unknown after a reload. */
+let itsLaunchedSectionId = '';
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('click', (event) => {
+    // Simulator launch links only, so another click can't change which lab it was.
+    const launch = event.target.closest && event.target.closest('a[href*="?coach="], a[href*="?practice="], a[href*="?prove="]');
+    const section = launch && launch.closest('.its01-lab-section');
+    if (section) itsLaunchedSectionId = section.id;
+  }, true);
+  window.addEventListener('hashchange', () => itsCloseToast());
+}
+function itsCloseToast() {
+  const old = typeof document !== 'undefined' && document.querySelector && document.querySelector('[data-its-toast]');
+  if (old) old.remove();
+}
+function itsReturnMessage(source, doneTitle, nextTitle) {
+  if (source === ITS_PROVE_SUBMIT) return 'Prove It submitted. Your instructor reviews within 24 hours, not counting weekends and holidays.';
+  const done = `${doneTitle || 'Lab'} ${source === 'mnt-practice-complete' ? 'complete (not graded)' : 'complete'}.`;
+  return nextTitle ? `${done} Next: ${nextTitle}` : done;
+}
+function itsAnnounceLabReturn(source) {
+  // After the caller's own re-render and scroll.
+  setTimeout(() => {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    const sections = [...document.querySelectorAll('.its01-lab-section')];
+    if (!sections.length) return;
+    const title = (section) => ((section && document.getElementById(`${section.id}-title`)) || {}).textContent || '';
+    const index = sections.findIndex((section) => section.id === itsLaunchedSectionId);
+    const done = sections[index];
+    const next = done && source !== ITS_PROVE_SUBMIT ? sections[index + 1] : null;
+    const target = next || done;
+    if (target) target.scrollIntoView({ block: 'start' });
+    itsCloseToast();
+    const toast = document.createElement('div');
+    toast.className = 'its-toast';
+    toast.setAttribute('data-its-toast', '');
+    toast.innerHTML = '<p role="status"></p><button type="button" aria-label="Close message">×</button>';
+    document.body.appendChild(toast);
+    toast.querySelector('button').addEventListener('click', itsCloseToast);
+    // Filled after it is on the page, so screen readers announce it.
+    setTimeout(() => { toast.querySelector('p').textContent = itsReturnMessage(source, title(done).trim(), title(next).trim()); }, 50);
+  }, 0);
+}
+
 /* evidenceFields: an evidence lab's state fields. Their picked files are
  * uploaded first, inside the same in-flight guard, and the attempt is then
  * inserted with the upload folder's id; if the insert is refused, the
@@ -381,6 +428,8 @@ function itsSubmitLabAttempt(user, moduleKey, labKey, fields, evidenceFields = n
         const open = user.openLabRedosByModuleKey && user.openLabRedosByModuleKey[moduleKey];
         if (open && open.labKey === labKey) delete user.openLabRedosByModuleKey[moduleKey];
       }
+      const source = saved && fields.result && fields.result.source;
+      if (source) itsAnnounceLabReturn(source);
       return saved;
     })
     .finally(() => itsLabSubmissionsInFlight.delete(inFlightKey));
@@ -1360,6 +1409,20 @@ async function itsNameReceiveMessage(event) {
 }
 window.addEventListener('message', itsNameReceiveMessage);
 
+// Attempts already on the server for this Prove It, or null when unreadable.
+async function itsProveAttemptCount(user, labKey) {
+  try {
+    const { data, error } = await mntSupabase.from('lab_attempts')
+      .select('id, superseded_at')
+      .eq('user_id', user.userId)
+      .eq('track_code', user.trackCode)
+      .eq('lab_key', labKey)
+      .not('completed_at', 'is', null);
+    if (error || !Array.isArray(data)) return null;
+    return data.filter((row) => !row.superseded_at).length;
+  } catch (_) { return null; }
+}
+
 /* Answers both messages. Every message that names this Prove It gets a reply,
  * and saved: true is sent only after the server has confirmed the new row.
  * state 'complete' with no score: the completion view counts only 'complete',
@@ -1388,8 +1451,8 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
       // answer was lost) gets it now, so the admin's review has its artifact.
       // It runs after the answer, so a slow check never holds the status back.
       if (onSaved && (status === 'waiting' || status === 'passed')) Promise.resolve().then(() => itsProveEnsureArtifact(user, moduleKey, labKey, onSaved, status));
-      const lastWork = status === 'returned' ? await itsProveLastWork(user, labKey) : null;
-      answer(lastWork ? { status, ...returned, lastWork } : { status, ...returned });
+      const [lastWork, attempts] = await Promise.all([status === 'returned' ? itsProveLastWork(user, labKey) : null, itsProveAttemptCount(user, labKey)]);
+      answer({ status, ...returned, ...(lastWork ? { lastWork } : {}), ...(attempts === null ? {} : { attempts }) });
       return;
     }
     if (status === 'waiting' || status === 'passed') { answer({ status, reason: 'already-submitted' }); return; }

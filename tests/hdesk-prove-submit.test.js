@@ -61,7 +61,7 @@ function freshDb() {
     if (call.table !== 'lab_attempts') return { data: [], error: null };
     if (call.op === 'select') {
       if (db.failRead) return { data: null, error: { message: 'network' } };
-      return { data: db.attempts.filter((row) => row.lab_key === call.filters.lab_key).slice().reverse().slice(0, 1), error: null };
+      return { data: db.attempts.filter((row) => row.lab_key === call.filters.lab_key).slice().reverse().slice(0, call.columns === 'id, superseded_at' ? Infinity : 1), error: null };
     }
     const insert = () => {
       if (db.failInsert) return { data: null, error: { message: db.failInsert } };
@@ -299,6 +299,8 @@ async function testOneWorkNoteIsTheResolution() {
   // Resolve needs a code; the close card never says which decision is right.
   tab.run("hdProveChoose('decision', 'Resolve')");
   html = tab.view();
+  const card = html.match(/<strong>Close the ticket<\/strong>[\s\S]*?<\/aside>/)[0];
+  assert.equal(card.match(/name="hd-prove-decision"[^>]*hdProveChoose\('decision'/g).length, 2, 'both choices are in the close card');
   assert.match(html, /id="hd-prove-code"/);
   assert.match(html, /id="hd-prove-close" class="btn btn-primary"\s+disabled[^>]*>Resolve</);
   tab.run(`hdProveClose('${id}')`);
@@ -1053,7 +1055,88 @@ async function testPrefillDropsValuesTheTicketNoLongerOffers() {
   assert.equal(otherTicket.run('hdState.prove.userReply'), '', 'a package for another ticket prefills nothing');
 }
 
+// Submit confirms with the server's attempt count. Cancel sends no work.
+async function testConfirmUsesTheServerAttemptAndCancelSendsNothing() {
+  resetWorld();
+  const tab = await openTab();
+  fill(tab);
+  const asked = [];
+  tab.ctx.confirm = (text) => { asked.push(text); return false; };
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.deepEqual(asked, ['Submit attempt 1? You can’t edit after this.']);
+  assert.equal(db.attempts.length, 0, 'cancel writes nothing');
+  assert.ok(!tab.opener.sent.some((m) => m.data.type === 'mnt-prove-submit'), 'cancel sends no work');
+  assert.equal(tab.submitState().enabled, true);
+  assert.equal(tab.run('hdProveBanner()'), '', 'no banner before the server has the work');
+  const answer = portal.supabaseResponder;
+  portal.supabaseResponder = (call) => (call.columns === 'id, superseded_at' ? { data: null, error: { message: 'network' } } : answer(call));
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.equal(asked[1], 'Submit this attempt? You can’t edit after this.', 'no guessed number');
+  portal.supabaseResponder = answer;
+  db.failRead = true;
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.equal(asked.length, 2, 'no confirm when the course page cannot be reached for the status');
+  db.failRead = false;
+  tab.ctx.confirm = () => true;
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.equal(db.attempts.length, 1);
+  assert.match(tab.view(), /hd-prove-banner[\s\S]*Back to Module 1</);
+  // Every Prove It names its own module, as the portal numbers them.
+  const modules = prun(`PROGRAMS.find((p) => p.slug === 'it-support').modules`);
+  Object.entries(modules).forEach(([key, module]) => {
+    tab.run(`HD_PROVE.moduleKey = '${key}'`);
+    assert.equal(tab.run('hdModuleNumberForNotice()'), module.number, key);
+  });
+}
+
+// The course page's "back from the lab" message follows only a saved attempt.
+async function testReturnMessageOnlyAfterASave() {
+  resetWorld();
+  const real = portal.itsAnnounceLabReturn;
+  const said = [];
+  portal.itsAnnounceLabReturn = (source) => said.push(source);
+  try {
+    const tab = await openTab();
+    fill(tab);
+    db.failInsert = 'network';
+    tab.run('hdProveSubmit()');
+    await flush();
+    assert.deepEqual(said, [], 'no message on a failed save');
+    db.failInsert = null;
+    tab.run('hdProveSubmit()');
+    await flush();
+    assert.deepEqual(said, ['mnt-prove-submit']);
+  } finally { portal.itsAnnounceLabReturn = real; }
+  const message = prun('itsReturnMessage');
+  assert.equal(message('mnt-coach-complete', 'Lab 1.2', 'Practice tickets'), 'Lab 1.2 complete. Next: Practice tickets');
+  assert.doesNotMatch(message('mnt-prove-submit', 'Prove It', 'x'), /complete|Next:/);
+}
+
+// The click can be the first this page hears of a return (its load check
+// failed). The log is cleared then, so nothing is sent on that click.
+async function testClickThatLearnsOfAReturnSendsNothing() {
+  await submittedAndReturned();
+  db.failRead = true;
+  const tab = await openTab();
+  db.failRead = false;
+  fill(tab);
+  const asked = [];
+  tab.ctx.confirm = (text) => { asked.push(text); return true; };
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.deepEqual(asked, [], 'no confirm on the click that cleared the log');
+  assert.equal(db.attempts.length, 1);
+  assert.equal(tab.status(), 'returned');
+}
+
 const tests = [
+  testClickThatLearnsOfAReturnSendsNothing,
+  testReturnMessageOnlyAfterASave,
+  testConfirmUsesTheServerAttemptAndCancelSendsNothing,
   testSubmitTurnsOnFromCompletenessOnly, testConfirmedSaveOnlyAfterTheServerHasTheRow, testOneWorkNoteIsTheResolution, testOlderDraftKeepsItsAssignmentAndNotes, testReturnedKeepsTheLaptopNotTheLog, testReloadKeepsActionsTakenAfterTheReturn, testOldSimulatorPackageStillSaves,
   testReloadTakesTheLockFromTheServer, testFailuresKeepWorkAndShowNoSuccess, testSimulatorOnlyAcceptsItsOwnReply, testPortalRefusals,
   testOneWaitingAttempt, testReturnedReopensForOneResubmission, testReturnedPrefillsFromTheLastAttemptOnAnotherBrowser, testPrefillCarriesOnlyTheStudentsOwnWork,

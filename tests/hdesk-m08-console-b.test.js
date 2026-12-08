@@ -138,13 +138,15 @@ const PINNED = {
   'coached:its-03-guided': { tickets: '97a4a338228a6c30d922159651984488e235010b45be7f253df49ec28e956d9e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-07-guided': { tickets: 'e3b2e5df445d7c5e2bfa588637da5e7c63c34bb823419ccd5fe32d03b433dc97', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-05-guided': { tickets: '0ca39637b81fdfaba2dc6ff3a3d73d58d1eeedfc03a1cc2dd56cc064a9f3c48e', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
-  'prove:its-01': { tickets: 'e2e4a45616213e906ffa9e40e7e97903e5969f99b8063fcc5ae6400bba391d7d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'c1bf712b92db7b03521d629f3070e228b4f82fb2c93920cc5e3c6a3a303a98f3', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '0db4f99830e7f6a1bd0f099b6870ef2e71f4b0b6a73751fea41afe94a3335bdf', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
-  'prove:its-02': { tickets: '00aab7e91ef686084ea72515ff5eed4c580ce97a1a390a2cd610c88c92d55f72', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '9da5c237b208177b4126c88c6d074f61f0626adc719594342ab88fd13d2e7e4c', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
-  'prove:its-07': { tickets: '22114e877dd52d469e2288b39e23e9a82869036acfe64eb6518718f24680e4b1', screens: '665463bc401b0e4dcf5dfb919bf81a846e3a6ef402a3373b18de3a47690f4ecc' },
-  'prove:its-05': { tickets: '6a7678cd4b0c56986075af4e38f8a09a322013668a70e2c75e749099a25df01f', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
+  // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
+  // moved into the Close the ticket card. Screen and command hashes unchanged.
+  'prove:its-01': { tickets: '5cbd17e851ea5e8c08e28a0c8c097adaadfdb8c74e416cb58f03efab04548144', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
+  'prove:its-10': { tickets: 'a8adacc2a7dd8874ed7fa0d025dd9ce781e69136c2444377a367cbecf4f66549', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  'prove:its-11': { tickets: '59dfef03d334341bd40de60502dd9e96530006761f38dc5f4b0e47c599d75f59', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  'prove:its-02': { tickets: '700430190fd100459e45f8e4fabdf0292b15c20a782a339c604e988dde25554d', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
+  'prove:its-03': { tickets: '7d1aea10da9054269bd2f8286c3fbc73e46d616a3086c49bb0daf5b7de039f9a', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-07': { tickets: '3cfaf2bad47d2cbcfe966eee19937042545f6676be11095bb13bcf7d579a361f', screens: '665463bc401b0e4dcf5dfb919bf81a846e3a6ef402a3373b18de3a47690f4ecc' },
+  'prove:its-05': { tickets: '07eb7726e6dc6f3bdd7d3500e09472a12c4729054023001fab97fa7576e71f16', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];
 
