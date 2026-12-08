@@ -1142,9 +1142,14 @@ async function testSubmittedProveItDoesNotOpen() {
   first.run('hdProveSubmit()');
   await flush();
   let shown = null;
-  const again = await openTab(null, { onAppend: (el) => { shown = el; } });
+  const local = store();
+  const again = await openTab(null, { local, onAppend: (el) => { shown = el; } });
   assert.match(shown.innerHTML, />Your Module 1 Prove It Has Been Submitted for Grading<\/h2>[\s\S]*>Return to Module<\/a>/);
   assert.equal(again.status(), 'waiting');
+  // Reload with no course page to ask: the saved mark still shows the pop-up.
+  shown = null;
+  await openTab(null, { local, noOpener: true, onAppend: (el) => { shown = el; } });
+  assert.match(shown.innerHTML, /Submitted for Grading/);
 }
 
 const tests = [

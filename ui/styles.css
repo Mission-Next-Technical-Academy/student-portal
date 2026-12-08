@@ -6008,6 +6008,9 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice-card h2 { margin: 0; font-size: 20px; }
 .hd-phone-notice-card p { margin: 0; }
 .hd-phone-notice-card h2:focus { outline: none; }
+/* On a phone the laptop message is the whole page: the lab is not just covered. */
+html.hd-phone-blocked, html.hd-phone-blocked body { width: 100%; min-width: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.hd-phone-blocked body > :not(.hd-phone-notice), html.hd-phone-blocked body > .hd-submitted-notice { display: none !important; }
 .hd-phone-notice-card .btn { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* The decision choices read as sentences, not field captions. */

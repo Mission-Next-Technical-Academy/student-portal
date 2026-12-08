@@ -238,27 +238,43 @@ function testPhoneNoticeEscapesRequiredCoachLock() {
   assert.equal(click(false), true, 'other controls remain locked during a required step');
 }
 
-// On a phone a lab tab shows only the notice and its button; the rest is inert.
+// The SOC course shares the simulator; its labs are not blocked.
+function testPhoneNoticeLeavesSocLabsAlone() {
+  const s = sim(`${SIM_URL}?coach=m01#/entra/sign-in-logs`, 'entra/sign-in-logs');
+  assert.equal(s.run(`(() => {
+    let shown = 0;
+    document.body.appendChild = () => { shown += 1; };
+    window.matchMedia = () => ({ matches: true });
+    hdPhoneNoticeMount();
+    return shown;
+  })()`), 0);
+}
+
+// On a phone a lab tab shows only the notice and its button; the rest is hidden.
 function testPhoneNoticeBlocksTheLab() {
   const s = sim(`${SIM_URL}?practice=its-01#/windows/desktop`, 'windows/desktop');
   const out = s.run(`(() => {
     const node = () => ({ attrs: {}, hasAttribute(n) { return n in this.attrs; }, setAttribute(n, v) { this.attrs[n] = v; }, removeAttribute(n) { delete this.attrs[n]; }, querySelector: () => null });
-    const others = [node(), node()];
     let shown;
-    document.body.children = others;
+    const classes = new Set();
+    document.documentElement = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) } };
+    window.scrollTo = () => {};
     document.body.appendChild = (el) => { shown = el; };
     document.createElement = node;
     window.matchMedia = () => ({ matches: true });
     hdPhoneNoticeMount();
-    return { html: shown.innerHTML, inert: others.every((el) => el.hasAttribute('inert')) };
+    return { html: shown.innerHTML, blocked: classes.has('hd-phone-blocked') };
   })()`);
-  assert.ok(out.inert, 'every other part of the page is inert');
+  assert.ok(out.blocked, 'the page is marked blocked');
+  const css = fs.readFileSync(path.join(UI, 'styles.css'), 'utf8');
+  assert.match(css, /html\.hd-phone-blocked body > :not\(\.hd-phone-notice\)[^{]*\{ display: none !important; \}/, 'the lab itself is hidden');
+  assert.match(css, /html\.hd-phone-blocked body \{[^}]*overflow: hidden/, 'scrolling is locked');
   assert.match(out.html, />Labs Need a Laptop or Desktop<\/h2><p>Labs are completed on a laptop or desktop\. Open it on a laptop or desktop to work through this lab\.<\/p>/);
   assert.equal(out.html.match(/<(a|button|input)\b/g).length, 1, 'one control only');
   assert.match(out.html, />Return to Module<\/a>/);
 }
 
-const tests = { testPhoneNoticeBlocksTheLab, testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
+const tests = { testPhoneNoticeLeavesSocLabsAlone, testPhoneNoticeBlocksTheLab, testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { fn(); console.log(`ok - ${name}`); } catch (error) { failed += 1; console.log(`not ok - ${name}`); console.log(error && error.stack ? error.stack : error); }

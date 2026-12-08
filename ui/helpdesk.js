@@ -13331,6 +13331,7 @@ function hdProveCloseCard(ticket, locked) {
   const off = locked ? 'disabled' : '';
   let body;
   if (hdProveClosed(ticket)) body = `<p role="status"><strong>${hdEsc(ticket.status)}</strong>${ticket.status === 'Resolved' && ticket.closureCode ? ` · ${hdEsc(ticket.closureCode)}` : ''}</p>${locked ? '' : '<p class="muted">Changing your decision reopens the ticket.</p>'}`;
+  else if (locked) body = '';
   else if (!hdProveAssigned(ticket)) body = '<p class="muted">Assign the ticket to yourself first.</p>';
   else if (!HD_PROVE_CLOSE[decision]) body = '<p class="muted">Choose your decision first.</p>';
   else if (decision === 'Resolve') {
@@ -13338,7 +13339,7 @@ function hdProveCloseCard(ticket, locked) {
     body = `<label>Resolution code<select id="hd-prove-code" class="select" ${off} onchange="hdProveSetCode('${ticket.id}',this.value)"><option value="">Choose…</option>${HD_PROVE_RESOLUTION_CODES.map(option => `<option ${option === code ? 'selected' : ''}>${hdEsc(option)}</option>`).join('')}</select></label><button id="hd-prove-close" class="btn btn-primary" ${off || (code ? '' : 'disabled')} onclick="hdProveClose('${ticket.id}')">Resolve</button>`;
   } else body = `<button id="hd-prove-close" class="btn btn-primary" ${off} onclick="hdProveClose('${ticket.id}')">Escalate</button>`;
   const prove = hdProveWork(ticket);
-  const radios = `<div class="hd-path" role="radiogroup" aria-label="Your decision">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div>`;
+  const radios = `<div class="hd-path" role="radiogroup" aria-label="Your decision">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}${locked ? ';background:#E6EDF3' : ''}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div>`;
   return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Close the ticket</strong></div><div class="card-body hd-control-stack"><strong>Your decision</strong>${radios}${body}</div></div>`;
 }
 window.hdProveAssign=hdProveAssign; window.hdProveSetCode=hdProveSetCode; window.hdProveClose=hdProveClose;
@@ -13884,7 +13885,7 @@ function hdProveSubmitClick() {
 // Shown only once the server has the work (status 'waiting').
 function hdProveBanner() {
   return HD_PROVE && hdProveServer.status === 'waiting'
-    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. Submitted, read only. ${hdBackToModuleLink()}</div>`
+    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. This ticket is read only. ${hdBackToModuleLink()}</div>`
     : '';
 }
 function hdBackToModuleLink() {
@@ -14101,7 +14102,12 @@ window.hdProveText=hdProveText; window.hdProvePackage=hdProvePackage; window.hdP
 // portal for this attempt's status on the server.
 if (HD_PROVE) {
   // A Prove It already waiting for its grade is not opened again.
-  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => { hdProveApply(reply); if (reply.status === 'waiting') hdSubmittedNotice(); });
+  // The saved mark covers a reload with the course page closed or signed out.
+  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => {
+    hdProveApply(reply);
+    if (reply.status) { hdState.prove.waiting = reply.status === 'waiting'; hdSave(); }
+    if (hdState.prove.waiting) hdSubmittedNotice();
+  });
   const HD_PROVE_EVIDENCE_ROUTES = {
     'helpdesk/directory':'User Directory', 'helpdesk/active-directory':'Active Directory', 'helpdesk/windows':'Windows Desktop',
     'helpdesk/event-viewer':'Event Viewer', 'helpdesk/remote-support':'Remote Support', 'helpdesk/server-manager':'Server Manager',
@@ -14249,17 +14255,15 @@ function hdPhoneNoticeBackHref() {
   return `${base}#/program/it-support${number ? `/module/${number}` : ''}`;
 }
 // Makes everything but the full-screen notices inert, including what the page
-// adds later. Returns the undo.
+// adds later.
 function hdLockBehindNotice() {
-  const made = [];
   const lock = () => Array.from(document.body.children || []).forEach(node => {
     if (String(node.className || '').split(' ').includes('hd-phone-notice') || node.hasAttribute('inert')) return;
-    node.setAttribute('inert', ''); made.push(node);
+    node.setAttribute('inert', '');
   });
   lock();
   const watcher = typeof MutationObserver === 'function' ? new MutationObserver(lock) : null;
   if (watcher) watcher.observe(document.body, { childList:true });
-  return () => { if (watcher) watcher.disconnect(); made.forEach(node => node.removeAttribute('inert')); };
 }
 // Opening a submitted, ungraded Prove It: this pop-up instead of the lab.
 function hdSubmittedNotice() {
@@ -14280,9 +14284,8 @@ function hdPhoneNoticeMount() {
   // A phone held sideways is wider than 767 px but still a phone.
   const query = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse)');
   let notice = null;
-  let unlock = null;
-  // A lab tab is blocked on every screen, not only the Help Desk ones.
-  const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || new URLSearchParams(location.search).get('coach'));
+  // A Help Desk lab tab is blocked on every screen. SOC coaches are left alone.
+  const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || /^hd-/.test(new URLSearchParams(location.search).get('coach') || ''));
   const apply = () => {
     const route = typeof currentRoute === 'function' ? currentRoute() : '';
     const on = query.matches && (lab || /^helpdesk\//.test(route));
@@ -14294,11 +14297,13 @@ function hdPhoneNoticeMount() {
       notice.setAttribute('aria-labelledby', 'hd-phone-notice-title');
       notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs Need a Laptop or Desktop</h2><p>Labs are completed on a laptop or desktop. Open it on a laptop or desktop to work through this lab.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Return to Module</a></div>`;
       document.body.appendChild(notice);
-      unlock = hdLockBehindNotice();
+      // CSS then removes everything else: not seen, scrolled to, tabbed to or read.
+      document.documentElement.classList.add('hd-phone-blocked');
+      window.scrollTo(0, 0);
       const title = notice.querySelector('#hd-phone-notice-title'); if (title && title.focus) title.focus();
     } else if (!on && notice) {
       notice.remove(); notice = null;
-      unlock(); unlock = null;
+      document.documentElement.classList.remove('hd-phone-blocked');
     }
   };
   if (typeof query.addEventListener === 'function') query.addEventListener('change', apply);
