@@ -352,13 +352,15 @@ const itsLabSubmissionsInFlight = new Set();
  * page to the next lab and say what happened. The message stays until closed,
  * because this tab is behind the simulator when the save lands. "Next" is the
  * lab after the one whose button was last used; unknown after a reload. */
-let itsLaunchedSectionId = '';
+// By kind (coach, practice, prove), so opening a second lab can't make the
+// first one's save name it as done.
+const itsLaunchedSections = {};
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('click', (event) => {
     // Simulator launch links only, so another click can't change which lab it was.
     const launch = event.target.closest && event.target.closest('a[href*="?coach="], a[href*="?practice="], a[href*="?prove="]');
     const section = launch && launch.closest('.its01-lab-section');
-    if (section) itsLaunchedSectionId = section.id;
+    if (section) itsLaunchedSections[/\?(coach|practice|prove)=/.exec(launch.getAttribute('href'))[1]] = section.id;
   }, true);
   window.addEventListener('hashchange', () => itsCloseToast());
 }
@@ -385,7 +387,8 @@ function itsAnnounceLabReturn(source) {
       return;
     }
     const title = (section) => ((section && document.getElementById(`${section.id}-title`)) || {}).textContent || '';
-    const index = sections.findIndex((section) => section.id === itsLaunchedSectionId);
+    const kind = source === ITS_PROVE_SUBMIT ? 'prove' : source === 'mnt-practice-complete' ? 'practice' : 'coach';
+    const index = sections.findIndex((section) => section.id === itsLaunchedSections[kind]);
     const done = sections[index];
     const next = done && source !== ITS_PROVE_SUBMIT ? sections[index + 1] : null;
     const target = next || done;

@@ -97,7 +97,7 @@ function bridge() {
   return link;
 }
 
-function sim({ student, opener = null, local = store() }) {
+function sim({ student, opener = null, local = store(), onAppend = null }) {
   const u = new URL(`${SIM_ORIGIN}/?prove=its-01&student=${student}#/helpdesk/ticket`);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const byId = new Map();
@@ -105,7 +105,7 @@ function sim({ student, opener = null, local = store() }) {
   const timers = new Map();
   let nextTimer = 1;
   const body = element('body');
-  body.appendChild = (el) => { if (el.id) byId.set(el.id, el); };
+  body.appendChild = (el) => { if (el.id) byId.set(el.id, el); if (onAppend) onAppend(el); };
   const ctx = {
     console, URL, URLSearchParams, JSON, Math, Date, location,
     document: { readyState: 'loading', body, addEventListener() {}, getElementById: (id) => byId.get(id) || null, createElement: () => element(''), querySelector: () => null, querySelectorAll: () => [] },
@@ -169,7 +169,7 @@ const FEEDBACK_WORDS = /\b(correct|incorrect|right|wrong|expected|score|points?|
 
 async function openTab(student = null, opts = {}) {
   const opener = opts.noOpener ? null : bridge();
-  const tab = sim({ student: student || studentOf(signedIn), opener, local: opts.local || store() });
+  const tab = sim({ student: student || studentOf(signedIn), opener, local: opts.local || store(), onAppend: opts.onAppend });
   await flush();
   return tab;
 }
@@ -1133,7 +1133,22 @@ async function testClickThatLearnsOfAReturnSendsNothing() {
   assert.equal(tab.status(), 'returned');
 }
 
+// Opening a submitted, ungraded Prove It shows the pop-up instead of the lab.
+async function testSubmittedProveItDoesNotOpen() {
+  resetWorld();
+  const first = await openTab();
+  fill(first);
+  assert.equal(first.byId.size, 0, 'no pop-up while working');
+  first.run('hdProveSubmit()');
+  await flush();
+  let shown = null;
+  const again = await openTab(null, { onAppend: (el) => { shown = el; } });
+  assert.match(shown.innerHTML, />Your Module 1 Prove It Has Been Submitted for Grading<\/h2>[\s\S]*>Return to Module<\/a>/);
+  assert.equal(again.status(), 'waiting');
+}
+
 const tests = [
+  testSubmittedProveItDoesNotOpen,
   testClickThatLearnsOfAReturnSendsNothing,
   testReturnMessageOnlyAfterASave,
   testConfirmUsesTheServerAttemptAndCancelSendsNothing,

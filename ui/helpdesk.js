@@ -14100,7 +14100,8 @@ window.hdProveText=hdProveText; window.hdProvePackage=hdProvePackage; window.hdP
 // Opening an evidence screen is recorded once per screen. Each load asks the
 // portal for this attempt's status on the server.
 if (HD_PROVE) {
-  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, hdProveApply);
+  // A Prove It already waiting for its grade is not opened again.
+  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => { hdProveApply(reply); if (reply.status === 'waiting') hdSubmittedNotice(); });
   const HD_PROVE_EVIDENCE_ROUTES = {
     'helpdesk/directory':'User Directory', 'helpdesk/active-directory':'Active Directory', 'helpdesk/windows':'Windows Desktop',
     'helpdesk/event-viewer':'Event Viewer', 'helpdesk/remote-support':'Remote Support', 'helpdesk/server-manager':'Server Manager',
@@ -14247,30 +14248,57 @@ function hdPhoneNoticeBackHref() {
   const number = hdModuleNumberForNotice();
   return `${base}#/program/it-support${number ? `/module/${number}` : ''}`;
 }
+// Makes everything but the full-screen notices inert, including what the page
+// adds later. Returns the undo.
+function hdLockBehindNotice() {
+  const made = [];
+  const lock = () => Array.from(document.body.children || []).forEach(node => {
+    if (String(node.className || '').split(' ').includes('hd-phone-notice') || node.hasAttribute('inert')) return;
+    node.setAttribute('inert', ''); made.push(node);
+  });
+  lock();
+  const watcher = typeof MutationObserver === 'function' ? new MutationObserver(lock) : null;
+  if (watcher) watcher.observe(document.body, { childList:true });
+  return () => { if (watcher) watcher.disconnect(); made.forEach(node => node.removeAttribute('inert')); };
+}
+// Opening a submitted, ungraded Prove It: this pop-up instead of the lab.
+function hdSubmittedNotice() {
+  if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+  const number = hdModuleNumberForNotice();
+  const notice = document.createElement('div');
+  notice.className = 'hd-phone-notice hd-submitted-notice';
+  notice.setAttribute('role', 'alertdialog');
+  notice.setAttribute('aria-modal', 'true');
+  notice.setAttribute('aria-labelledby', 'hd-submitted-notice-title');
+  notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-submitted-notice-title" tabindex="-1">Your Module${number ? ` ${number}` : ''} Prove It Has Been Submitted for Grading</h2><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Return to Module</a></div>`;
+  document.body.appendChild(notice);
+  hdLockBehindNotice();
+  const title = notice.querySelector('#hd-submitted-notice-title'); if (title && title.focus) title.focus();
+}
 function hdPhoneNoticeMount() {
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !document.body || typeof document.createElement !== 'function') return;
-  const query = window.matchMedia('(max-width: 767px)');
+  // A phone held sideways is wider than 767 px but still a phone.
+  const query = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse)');
   let notice = null;
-  let madeInert = [];
-  const inertTargets = () => ['topbar', 'shell', 'portal-tabs', 'workload-strip', 'mnt-corner-dock', 'coach-panel'].map(id => document.getElementById(id)).filter(Boolean);
+  let unlock = null;
+  // A lab tab is blocked on every screen, not only the Help Desk ones.
+  const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || new URLSearchParams(location.search).get('coach'));
   const apply = () => {
     const route = typeof currentRoute === 'function' ? currentRoute() : '';
-    const on = query.matches && /^helpdesk\//.test(route);
+    const on = query.matches && (lab || /^helpdesk\//.test(route));
     if (on && !notice) {
       notice = document.createElement('div');
       notice.className = 'hd-phone-notice';
       notice.setAttribute('role', 'dialog');
       notice.setAttribute('aria-modal', 'true');
       notice.setAttribute('aria-labelledby', 'hd-phone-notice-title');
-      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs Need a Laptop or Desktop</h2><p>Labs are completed on a laptop or desktop. Open it on a laptop or desktop to work through this lab.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}">Back to Module</a></div>`;
+      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs Need a Laptop or Desktop</h2><p>Labs are completed on a laptop or desktop. Open it on a laptop or desktop to work through this lab.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Return to Module</a></div>`;
       document.body.appendChild(notice);
-      // Only touch nodes that are not already inert, and give back only those.
-      madeInert = inertTargets().filter(node => !node.hasAttribute('inert'));
-      madeInert.forEach(node => node.setAttribute('inert', ''));
+      unlock = hdLockBehindNotice();
       const title = notice.querySelector('#hd-phone-notice-title'); if (title && title.focus) title.focus();
     } else if (!on && notice) {
       notice.remove(); notice = null;
-      madeInert.forEach(node => node.removeAttribute('inert')); madeInert = [];
+      unlock(); unlock = null;
     }
   };
   if (typeof query.addEventListener === 'function') query.addEventListener('change', apply);
