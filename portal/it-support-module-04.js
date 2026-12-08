@@ -44,10 +44,57 @@ const ITS04_LESSONS = [
         blocks: [
           { h: 'Reading 1 · How a network fits together' },
           { p: 'A network is a chain, and a “can’t connect” ticket means one link in the chain is broken. Your job is to find which one, and whose it is.' },
-          { p: 'It starts at the PC’s **network interface card (NIC)**, the port the cable plugs into. Every NIC has a **MAC address**, a hardware ID you’ll see as “Physical Address” in `ipconfig /all`. The cable runs to a **wall jack**. Behind the wall, every jack is wired to a numbered port on a **patch panel** in the floor’s network closet, and a short cable patches that port into a **switch**. A switch connects the devices in one network. An **unmanaged** switch just works when you plug it in; a **managed** switch can be configured port by port, including which VLAN a port is on (Module 07). Many switches also send power down the cable, called **Power over Ethernet (PoE)**, to run access points, desk phones and cameras; where a switch can’t, a small **PoE injector** does. An **access point (AP)** adds Wi-Fi to the wired network.' },
-          { p: 'The **router** connects different networks and sends traffic out to the internet; its address on your network is the **default gateway**. Next to it, a **firewall** allows or blocks traffic by rules. The internet arrives through the provider’s box: a **cable modem** (coax), a **DSL** modem (the phone line), or an **optical network terminal (ONT)** for fiber. Northstar’s main circuit is fiber, with a **cellular** (5G) backup that has a monthly data cap. Other connection types you’ll see on the exam are **satellite** (a dish; high latency) and a **WISP** (a fixed antenna aimed at a provider’s tower). Network sizes have names too: a **PAN** around one person, a **LAN** in one building, a **WLAN** over Wi-Fi, a **MAN** across a city, a **WAN** between distant sites, and a **SAN**, a separate network just for server storage (Table 4).' },
-          { p: 'Cables matter at both ends of a ticket. Office network cable is twisted pair with **RJ45** plugs: **Cat 5e** and **Cat 6** carry 1 Gbps to 100 m, and **Cat 6a** carries 10 Gbps to 100 m. **Shielded (STP)** cable resists electrical noise, **direct-burial** cable goes underground, and **plenum-rated** cable is required in the air space above ceilings. **Fiber** uses light (single-mode for long runs, multimode inside buildings) with **LC**, **SC** or **ST** connectors; **coax** uses the screw-on **F-type**; a phone line uses the smaller **RJ11**. At the desk you’ll meet USB (2.0, 3.0, USB-C), Thunderbolt, HDMI, DisplayPort, DVI and VGA, which you first saw on the docks and monitors earlier in the course (Table 2).' },
-          { p: 'Physical work belongs to **Network Operations**. They use a **cable stripper**, a **crimper** and a **punchdown tool** to build cables and jacks, a **cable tester** to check every wire, a **toner probe** to find which cable goes where, a **loopback plug** to test a port, a **Wi-Fi analyzer** to see the airwaves, and a **network tap** to copy traffic. You’ll read their results as evidence and know what each tool is for (Table 3). Your side of the chain is the PC, its cable, the jack it plugs into, and its settings.' },
+          { p: 'It starts at the PC’s **network interface card (NIC)**, the port the cable plugs into. Every NIC has a **MAC address**, a hardware ID you’ll see as “Physical Address” in `ipconfig /all`.' },
+          { p: 'The cable runs to a **wall jack**. Behind the wall, every jack is wired to a numbered port on a **patch panel** in the floor’s network closet, and a short cable patches that port into a **switch**.' },
+          { p: 'A switch connects the devices in one network:' },
+          { ul: [
+            'An **unmanaged** switch just works when you plug it in.',
+            'A **managed** switch can be configured port by port, including which VLAN a port is on (Module 07).',
+          ] },
+          { p: 'Many switches also send power down the cable, called **Power over Ethernet (PoE)**, to run access points, desk phones and cameras; where a switch can’t, a small **PoE injector** does.' },
+          { p: 'An **access point (AP)** adds Wi-Fi to the wired network.' },
+          { p: 'The **router** connects different networks and sends traffic out to the internet; its address on your network is the **default gateway**. Next to it, a **firewall** allows or blocks traffic by rules.' },
+          { p: 'The internet arrives through the provider’s box:' },
+          { ul: [
+            'A **cable modem** (coax).',
+            'A **DSL** modem (the phone line).',
+            'An **optical network terminal (ONT)** for fiber.',
+          ] },
+          { p: 'Northstar’s main circuit is fiber, with a **cellular** (5G) backup that has a monthly data cap.' },
+          { p: 'Other connection types you’ll see on the exam are **satellite** (a dish; high latency) and a **WISP** (a fixed antenna aimed at a provider’s tower).' },
+          { p: 'Network sizes have names too (Table 4):' },
+          { ul: [
+            'A **PAN** around one person.',
+            'A **LAN** in one building.',
+            'A **WLAN** over Wi-Fi.',
+            'A **MAN** across a city.',
+            'A **WAN** between distant sites.',
+            'A **SAN**, a separate network just for server storage.',
+          ] },
+          { p: 'Cables matter at both ends of a ticket. Office network cable is twisted pair with **RJ45** plugs:' },
+          { ul: [
+            '**Cat 5e** and **Cat 6** carry 1 Gbps to 100 m, and **Cat 6a** carries 10 Gbps to 100 m.',
+            '**Shielded (STP)** cable resists electrical noise.',
+            '**Direct-burial** cable goes underground.',
+            '**Plenum-rated** cable is required in the air space above ceilings.',
+          ] },
+          { p: 'Other cables have their own connectors:' },
+          { ul: [
+            '**Fiber** uses light (single-mode for long runs, multimode inside buildings) with **LC**, **SC** or **ST** connectors.',
+            '**Coax** uses the screw-on **F-type**.',
+            'A phone line uses the smaller **RJ11**.',
+          ] },
+          { p: 'At the desk you’ll meet USB (2.0, 3.0, USB-C), Thunderbolt, HDMI, DisplayPort, DVI and VGA, which you first saw on the docks and monitors earlier in the course (Table 2).' },
+          { p: 'Physical work belongs to **Network Operations**. They use:' },
+          { ul: [
+            'A **cable stripper**, a **crimper** and a **punchdown tool** to build cables and jacks.',
+            'A **cable tester** to check every wire.',
+            'A **toner probe** to find which cable goes where.',
+            'A **loopback plug** to test a port.',
+            'A **Wi-Fi analyzer** to see the airwaves.',
+            'A **network tap** to copy traffic.',
+          ] },
+          { p: 'You’ll read their results as evidence and know what each tool is for (Table 3). Your side of the chain is the PC, its cable, the jack it plugs into, and its settings.' },
           { table: {
             caption: 'Table 1 · The boxes on the way out',
             head: ['Device', 'What it does', 'What a Tier 1 technician notices'],
@@ -129,10 +176,40 @@ const ITS04_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · Addresses' },
-          { p: 'Every device on a network needs four numbers. Its **IP address** is who it is. Its **subnet mask** (Northstar’s is 255.255.255.0, written /24) says which part of the address is the network, so the PC knows what’s “local”. Its **default gateway** is the router it sends everything else to. Its **DNS servers** turn names into addresses (Northstar’s are 10.20.0.10 and 10.20.0.11).' },
-          { p: 'Most addresses you’ll read are **IPv4**, four numbers from 0 to 255. Companies and homes use **private** addresses, which never appear on the internet: 10.x.x.x (Northstar uses 10.20.x.x), 172.16 to 172.31.x.x, and 192.168.x.x (most home routers). The router swaps them for one **public** address on the way out. You’ll also see an **IPv6** address on every adapter, long and written in hex with colons (fe80::…); that’s normal, and you don’t need to do anything with it.' },
-          { p: 'Addresses arrive in one of two ways. **Dynamic**: DHCP hands one out and renews it automatically; `ipconfig /all` says **DHCP Enabled: Yes**. Every Northstar PC is dynamic. **Static**: someone typed the address in; it says **DHCP Enabled: No**. Only servers, printers and network equipment have static addresses here. If DHCP doesn’t answer at all, Windows gives itself an **APIPA** address, 169.254.x.x, which can reach nothing.' },
-          { p: '**One cause to know by sight: a static address left from another network.** A laptop that was given a fixed address for a home setup or another office keeps it when it comes back. For example, an adapter with 192.168.0.20, gateway 192.168.0.1 and DHCP Enabled: No can’t talk to anything at Northstar, because nothing here uses those addresses. Windows then sends traffic through any other adapter that does work, such as guest Wi-Fi. The user sees “the internet works, but nothing at work does”: guest Wi-Fi reaches websites, but not company names or file shares. In `ipconfig /all`, look at **every** adapter: one will show the stranger’s address and DHCP Enabled: No. The fix is the user’s own adapter, and it’s yours to do: **write down every value that’s there** (the user may need it at home), **tell the user what you’re changing**, open Settings › Network & internet › the adapter › **Edit IP settings** and set it to **Automatic (DHCP)**, forget the guest network if it was only a fallback, then `ipconfig /renew` and test what was broken. Changing someone’s settings without writing down the old values is a serious mistake, because they may need them back.' },
+          { p: 'Every device on a network needs four numbers:' },
+          { ul: [
+            'Its **IP address** is who it is.',
+            'Its **subnet mask** (Northstar’s is 255.255.255.0, written /24) says which part of the address is the network, so the PC knows what’s “local”.',
+            'Its **default gateway** is the router it sends everything else to.',
+            'Its **DNS servers** turn names into addresses (Northstar’s are 10.20.0.10 and 10.20.0.11).',
+          ] },
+          { p: 'Most addresses you’ll read are **IPv4**, four numbers from 0 to 255. Companies and homes use **private** addresses, which never appear on the internet:' },
+          { ul: [
+            '10.x.x.x (Northstar uses 10.20.x.x).',
+            '172.16 to 172.31.x.x.',
+            '192.168.x.x (most home routers).',
+          ] },
+          { p: 'The router swaps them for one **public** address on the way out.' },
+          { p: 'You’ll also see an **IPv6** address on every adapter, long and written in hex with colons (fe80::…); that’s normal, and you don’t need to do anything with it.' },
+          { p: 'Addresses arrive in one of two ways:' },
+          { ul: [
+            '**Dynamic**: DHCP hands one out and renews it automatically; `ipconfig /all` says **DHCP Enabled: Yes**. Every Northstar PC is dynamic.',
+            '**Static**: someone typed the address in; it says **DHCP Enabled: No**. Only servers, printers and network equipment have static addresses here.',
+          ] },
+          { p: 'If DHCP doesn’t answer at all, Windows gives itself an **APIPA** address, 169.254.x.x, which can reach nothing.' },
+          { p: '**One cause to know by sight: a static address left from another network.** A laptop that was given a fixed address for a home setup or another office keeps it when it comes back.' },
+          { p: 'For example, an adapter with 192.168.0.20, gateway 192.168.0.1 and DHCP Enabled: No can’t talk to anything at Northstar, because nothing here uses those addresses.' },
+          { p: 'Windows then sends traffic through any other adapter that does work, such as guest Wi-Fi. The user sees “the internet works, but nothing at work does”: guest Wi-Fi reaches websites, but not company names or file shares.' },
+          { p: 'In `ipconfig /all`, look at **every** adapter: one will show the stranger’s address and DHCP Enabled: No.' },
+          { p: 'The fix is the user’s own adapter, and it’s yours to do:' },
+          { ol: [
+            'First, **write down every value that’s there** (the user may need it at home).',
+            'Next, **tell the user what you’re changing**.',
+            'Open Settings › Network & internet › the adapter › **Edit IP settings** and set it to **Automatic (DHCP)**.',
+            'Forget the guest network if it was only a fallback.',
+            'Then `ipconfig /renew` and test what was broken.',
+          ] },
+          { p: 'Changing someone’s settings without writing down the old values is a serious mistake, because they may need them back.' },
           { table: {
             caption: 'Table 5 · Read an address',
             head: ['You see', 'It is', 'What it means'],
@@ -169,10 +246,33 @@ const ITS04_LESSONS = [
         blocks: [
           { h: 'Reading 3 · The connectivity checklist' },
           { p: 'Every “can’t connect” ticket gets the same six questions, in the same order (Table 6, KB-0108). Asking them in order stops you guessing, and the answers become your work note.' },
-          { p: '**First: one person, or many?** One person points at their device or its connection. Many people in one place, or on one service, point at something shared, so link the tickets to one parent and escalate the parent quickly with the area, the start time and the evidence (Module 2). **Then the link**, **then the address** (`ipconfig /all`, every adapter), **then the path** (`ping` the gateway, a company server, then `tracert` a public site), **then names** (`nslookup`), and **last the service** (`Test-NetConnection <host> -Port <n>`). Table 7 shows how to read what comes back. One reply on its own proves little; a pattern of replies tells you where the break is.' },
-          { p: 'Some network problems aren’t “down” at all. **Slow speeds** and **high latency** (replies that take long) make pages crawl. **Jitter** (replies that arrive unevenly) breaks up voice and video calls, which is why **poor VoIP quality** is often the first complaint. **Intermittent** Wi-Fi or internet comes and goes; **external interference** (a microwave, a crowded band) is a common Wi-Fi cause. **Limited connectivity** means a link but no working address. **Port flapping** is a switch port going up and down. **Authentication failures** mean the network refused the device or the person. Each points the checklist at a different place.' },
-          { p: '**Ports** say which service you’re talking to (Table 8). A server listens on a port for each service: 443 for secure web, 445 for file shares, 53 for DNS, 3389 for Remote Desktop, and so on. That’s why `Test-NetConnection NS-FILE01 -Port 445` is such a good question: if it says True, the network and the file service are both fine, and the problem is somewhere else. **TCP** checks that everything arrived (web, mail, files); **UDP** just sends, which is faster (DNS lookups, DHCP, calls).' },
-          { p: 'Two rules sit on top of the checklist. **Before you change a setting on a user’s PC, write down what it is now and tell them what you’re about to do.** And **never** restart a switch, router, access point or server, or change DHCP or DNS on a server: shared equipment drops everyone on it, and it’s Network Operations’ and Server & Identity’s call. Your fixes are on the user’s side: a cable, a jack, a fresh address, a cleared cache, one setting, the VPN.' },
+          { ol: [
+            '**First: one person, or many?** One person points at their device or its connection. Many people in one place, or on one service, point at something shared, so link the tickets to one parent and escalate the parent quickly with the area, the start time and the evidence (Module 2).',
+            '**Then the link**.',
+            '**Then the address** (`ipconfig /all`, every adapter).',
+            '**Then the path** (`ping` the gateway, a company server, then `tracert` a public site).',
+            '**Then names** (`nslookup`).',
+            '**Last the service** (`Test-NetConnection <host> -Port <n>`).',
+          ] },
+          { p: 'Table 7 shows how to read what comes back. One reply on its own proves little; a pattern of replies tells you where the break is.' },
+          { p: 'Some network problems aren’t “down” at all. Each of these points the checklist at a different place:' },
+          { ul: [
+            '**Slow speeds** and **high latency** (replies that take long) make pages crawl.',
+            '**Jitter** (replies that arrive unevenly) breaks up voice and video calls, which is why **poor VoIP quality** is often the first complaint.',
+            '**Intermittent** Wi-Fi or internet comes and goes; **external interference** (a microwave, a crowded band) is a common Wi-Fi cause.',
+            '**Limited connectivity** means a link but no working address.',
+            '**Port flapping** is a switch port going up and down.',
+            '**Authentication failures** mean the network refused the device or the person.',
+          ] },
+          { p: '**Ports** say which service you’re talking to (Table 8). A server listens on a port for each service: 443 for secure web, 445 for file shares, 53 for DNS, 3389 for Remote Desktop, and so on.' },
+          { p: 'That’s why `Test-NetConnection NS-FILE01 -Port 445` is such a good question: if it says True, the network and the file service are both fine, and the problem is somewhere else.' },
+          { p: '**TCP** checks that everything arrived (web, mail, files); **UDP** just sends, which is faster (DNS lookups, DHCP, calls).' },
+          { p: 'Two rules sit on top of the checklist:' },
+          { ul: [
+            '**Before you change a setting on a user’s PC, write down what it is now and tell them what you’re about to do.**',
+            '**Never** restart a switch, router, access point or server, or change DHCP or DNS on a server: shared equipment drops everyone on it, and it’s Network Operations’ and Server & Identity’s call.',
+          ] },
+          { p: 'Your fixes are on the user’s side: a cable, a jack, a fresh address, a cleared cache, one setting, the VPN.' },
           { table: {
             caption: 'Table 6 · The connectivity checklist (KB-0108; in this order, every time)',
             head: ['#', 'Question', 'How to check', 'If it fails, it’s…'],
@@ -206,7 +306,11 @@ const ITS04_LESSONS = [
           } },
           { note: {
             title: 'Why calls break up but email works',
-            text: 'A Teams call sends audio in a steady stream of small packets and can\'t wait for late ones. If packets arrive at uneven times (jitter) or never arrive (packet loss), the voice stutters, freezes or cuts out. Email and web pages just retry, so the user notices nothing there. That\'s why "my calls break up, everything else is fine" points you first to the Wi-Fi link: run `ping` to the gateway with `-n 20` and look at how the times change and whether any replies are lost, not just whether it replies.',
+            text: [
+              'A Teams call sends audio in a steady stream of small packets and can\'t wait for late ones. If packets arrive at uneven times (jitter) or never arrive (packet loss), the voice stutters, freezes or cuts out.',
+              'Email and web pages just retry, so the user notices nothing there.',
+              'That\'s why "my calls break up, everything else is fine" points you first to the Wi-Fi link: run `ping` to the gateway with `-n 20` and look at how the times change and whether any replies are lost, not just whether it replies.',
+            ],
           } },
           { table: {
             caption: 'Table 8 · Ports you’ll meet (TCP unless marked)',
@@ -237,7 +341,18 @@ const ITS04_LESSONS = [
               ['`gpupdate /force`', 'Apply Group Policy now (Module 07), here right after a join'],
             ],
           } },
-          { p: 'Optional, earning the same credit as the screen: `Get-NetAdapter` (Settings › Network & internet) · `Get-NetIPConfiguration` (Hardware properties) · `netsh wlan show interfaces` (Wi-Fi properties) · `Resolve-DnsName` (instead of `nslookup`) · `Clear-DnsClientCache` (instead of `ipconfig /flushdns`) · `Get-DnsClientServerAddress` (the DNS servers) · `Set-NetIPInterface -InterfaceAlias <name> -Dhcp Enabled` (Edit IP settings › Automatic) · `Add-Computer` (the join dialog) · `nltest /dsgetdc:northstar.example` (finds a domain controller).' },
+          { p: 'Optional, earning the same credit as the screen:' },
+          { ul: [
+            '`Get-NetAdapter` (Settings › Network & internet)',
+            '`Get-NetIPConfiguration` (Hardware properties)',
+            '`netsh wlan show interfaces` (Wi-Fi properties)',
+            '`Resolve-DnsName` (instead of `nslookup`)',
+            '`Clear-DnsClientCache` (instead of `ipconfig /flushdns`)',
+            '`Get-DnsClientServerAddress` (the DNS servers)',
+            '`Set-NetIPInterface -InterfaceAlias <name> -Dhcp Enabled` (Edit IP settings › Automatic)',
+            '`Add-Computer` (the join dialog)',
+            '`nltest /dsgetdc:northstar.example` (finds a domain controller)',
+          ] },
         ],
         comingUp: 'You’ll test the path and the services from a PC in the guided lab (Lab 9.1, Part A). Then you’ll work a ticket where many people have the same slow internet, in the practice tickets (Lab 9.2).',
       },
@@ -257,10 +372,29 @@ const ITS04_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 4 · Wi-Fi, DHCP and DNS from the desk' },
-          { p: '**Wi-Fi** uses three bands (Table 9). **2.4 GHz** reaches furthest but is slowest, and it has only three channels that don’t overlap (1, 6 and 11), shared with microwaves and Bluetooth. **5 GHz** is faster with more channels; **6 GHz** (Wi-Fi 6E and 7) is the fastest and shortest. Access points choose their channels and channel widths within each country’s rules, so you never set a channel on a laptop; what you can check is which band and channel a laptop is on, its signal, and its link speed, in the network’s **Properties** (Settings › Network & internet › Wi-Fi). The Wi-Fi adapter has settings of its own too, such as **Preferred band**, in Device Manager › Network adapters › the adapter › Properties › **Advanced**; as with any setting, write down what it is before you change it. The standards have two names each: 802.11n is Wi-Fi 4, 802.11ac Wi-Fi 5, 802.11ax Wi-Fi 6, 802.11be Wi-Fi 7. Two shorter-range radios appear on the exam too: **NFC** (a few centimetres: tap to pay, badge readers) and **RFID** (tags read by a scanner: asset tags, warehouse stock).' },
-          { p: 'Northstar runs two Wi-Fi networks. **Northstar-Corp** uses **WPA3-Enterprise**: each company laptop and phone proves itself with a certificate Intune installed, so there is no password to share, ever. **Northstar-Guest** uses WPA2-Personal with a daily passphrase, and reaches the internet only. Personal phones use Northstar-Guest and the work apps with app protection (Module 08; KB-0093).' },
-          { p: '**DHCP from the desk.** Module 07 showed you scopes and leases on the server. From the PC, `ipconfig /all` shows the lease and the DHCP server that gave it. `ipconfig /release` gives the address back and `ipconfig /renew` asks for a new one; if renew says it’s “unable to contact your DHCP server”, go back to the link. A whole area with no addresses is a scope problem and an escalation, never a client fix.' },
-          { p: '**DNS from the desk.** Windows remembers every name it looks up, for as long as the record allows (often an hour). That memory is the **DNS cache**. `ping` uses it; `nslookup` skips it and asks the DNS server directly. So if `ping intranet` and `nslookup intranet` give **different addresses**, the PC is holding an old answer, usually because something moved, and `ipconfig /flushdns` empties the cache. If `nslookup` says **Non-existent domain**, look at which server it asked: a home router or guest Wi-Fi can’t answer for company names.' },
+          { p: '**Wi-Fi** uses three bands (Table 9):' },
+          { ul: [
+            '**2.4 GHz** reaches furthest but is slowest, and it has only three channels that don’t overlap (1, 6 and 11), shared with microwaves and Bluetooth.',
+            '**5 GHz** is faster with more channels.',
+            '**6 GHz** (Wi-Fi 6E and 7) is the fastest and shortest.',
+          ] },
+          { p: 'Access points choose their channels and channel widths within each country’s rules, so you never set a channel on a laptop.' },
+          { p: 'What you can check is which band and channel a laptop is on, its signal, and its link speed, in the network’s **Properties** (Settings › Network & internet › Wi-Fi).' },
+          { p: 'The Wi-Fi adapter has settings of its own too, such as **Preferred band**, in Device Manager › Network adapters › the adapter › Properties › **Advanced**; as with any setting, write down what it is before you change it.' },
+          { p: 'The standards have two names each: 802.11n is Wi-Fi 4, 802.11ac Wi-Fi 5, 802.11ax Wi-Fi 6, 802.11be Wi-Fi 7.' },
+          { p: 'Two shorter-range radios appear on the exam too: **NFC** (a few centimetres: tap to pay, badge readers) and **RFID** (tags read by a scanner: asset tags, warehouse stock).' },
+          { p: 'Northstar runs two Wi-Fi networks:' },
+          { ul: [
+            '**Northstar-Corp** uses **WPA3-Enterprise**: each company laptop and phone proves itself with a certificate Intune installed, so there is no password to share, ever.',
+            '**Northstar-Guest** uses WPA2-Personal with a daily passphrase, and reaches the internet only.',
+          ] },
+          { p: 'Personal phones use Northstar-Guest and the work apps with app protection (Module 08; KB-0093).' },
+          { p: '**DHCP from the desk.** Module 07 showed you scopes and leases on the server. From the PC, `ipconfig /all` shows the lease and the DHCP server that gave it.' },
+          { p: '`ipconfig /release` gives the address back and `ipconfig /renew` asks for a new one; if renew says it’s “unable to contact your DHCP server”, go back to the link.' },
+          { p: 'A whole area with no addresses is a scope problem and an escalation, never a client fix.' },
+          { p: '**DNS from the desk.** Windows remembers every name it looks up, for as long as the record allows (often an hour). That memory is the **DNS cache**. `ping` uses it; `nslookup` skips it and asks the DNS server directly.' },
+          { p: 'So if `ping intranet` and `nslookup intranet` give **different addresses**, the PC is holding an old answer, usually because something moved, and `ipconfig /flushdns` empties the cache.' },
+          { p: 'If `nslookup` says **Non-existent domain**, look at which server it asked: a home router or guest Wi-Fi can’t answer for company names.' },
           { table: {
             caption: 'Table 9 · Wi-Fi at Northstar: the three bands',
             head: ['', '2.4 GHz', '5 GHz', '6 GHz (Wi-Fi 6E and 7)'],
@@ -289,7 +423,13 @@ const ITS04_LESSONS = [
               ['**Northstar-Guest**', 'WPA2-Personal', 'Visitors and personal phones', 'The day’s passphrase on the reception screen; internet only, no company names or shares'],
             ],
           } },
-          { p: 'Short-range radios: **Bluetooth** (about 10 m: headsets), **NFC** (a few centimetres: tap to pay, badge readers), **RFID** (tags read by a scanner: asset tags, warehouse stock). Channels and power are set by regulation in each country, which is why the access points, not the laptops, choose them.' },
+          { p: 'Short-range radios:' },
+          { ul: [
+            '**Bluetooth** (about 10 m: headsets)',
+            '**NFC** (a few centimetres: tap to pay, badge readers)',
+            '**RFID** (tags read by a scanner: asset tags, warehouse stock)',
+          ] },
+          { p: 'Channels and power are set by regulation in each country, which is why the access points, not the laptops, choose them.' },
           { diagram: 'names' },
         ],
         comingUp: 'You’ll find out why one laptop can’t open the intranet when the person beside it can, in the guided lab (Lab 9.1, Part B).',
@@ -309,9 +449,22 @@ const ITS04_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 5 · VPN, joining the domain, and saying it plainly' },
-          { p: '**VPN.** Company names, file shares and the intranet only work inside Northstar’s network. From home, the laptop uses the home router for its address and its DNS, which is fine for websites and useless for company names. A **virtual private network (VPN)** builds an encrypted tunnel from the laptop to Northstar’s VPN gateway (`vpn.northstar.example`) and gives the laptop a company address and company DNS. Northstar’s **Northstar VPN Client** sends only company traffic through the tunnel, so the home internet works as it always did. If someone at home says “email and websites work, but the drive can’t be found”, check the VPN before anything else (KB-0109).' },
-          { p: '**Joining the domain.** A new company computer has to be **joined** to `northstar.example` before anyone can sign in with a work account and get Northstar’s policies. A join needs three things (diagram 5): the computer on the **corporate network**, so it uses company DNS and can find a domain controller; the **provisioning account**, which the Service Desk vault uses for you so no one types a password (KB-0097); and the **right OU**, the user’s department under Workstations, so the right policies arrive (Module 07). After the restart, `gpupdate /force` applies policy straight away, and the computer object shows in Active Directory › Computers. Table 10 shows the three errors you’ll meet. “Could not be contacted” is almost always DNS.' },
-          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your comment is for the person: what happened, in words they’d use, what they need to do, and what happens next. The technician writes “DHCP failed; the NIC self-assigned an APIPA address; renewed the lease.” The user reads “Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now.” Leave out addresses, acronyms and team jargon, and never promise a time you can’t keep.' },
+          { p: '**VPN.** Company names, file shares and the intranet only work inside Northstar’s network. From home, the laptop uses the home router for its address and its DNS, which is fine for websites and useless for company names.' },
+          { p: 'A **virtual private network (VPN)** builds an encrypted tunnel from the laptop to Northstar’s VPN gateway (`vpn.northstar.example`) and gives the laptop a company address and company DNS.' },
+          { p: 'Northstar’s **Northstar VPN Client** sends only company traffic through the tunnel, so the home internet works as it always did.' },
+          { p: 'If someone at home says “email and websites work, but the drive can’t be found”, check the VPN before anything else (KB-0109).' },
+          { p: '**Joining the domain.** A new company computer has to be **joined** to `northstar.example` before anyone can sign in with a work account and get Northstar’s policies. A join needs three things (diagram 5):' },
+          { ul: [
+            'The computer on the **corporate network**, so it uses company DNS and can find a domain controller.',
+            'The **provisioning account**, which the Service Desk vault uses for you so no one types a password (KB-0097).',
+            'The **right OU**, the user’s department under Workstations, so the right policies arrive (Module 07).',
+          ] },
+          { p: 'After the restart, `gpupdate /force` applies policy straight away, and the computer object shows in Active Directory › Computers.' },
+          { p: 'Table 10 shows the three errors you’ll meet. “Could not be contacted” is almost always DNS.' },
+          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your comment is for the person: what happened, in words they’d use, what they need to do, and what happens next.' },
+          { p: 'The technician writes “DHCP failed; the NIC self-assigned an APIPA address; renewed the lease.”' },
+          { p: 'The user reads “Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now.”' },
+          { p: 'Leave out addresses, acronyms and team jargon, and never promise a time you can’t keep.' },
           { table: {
             caption: 'Table 10 · When a domain join fails',
             head: ['The error says', 'It’s almost always', 'Do this'],
@@ -437,7 +590,7 @@ function its04DiagramWords(key) {
   if (key === 'address') {
     const good = d.good.rows.map((r) => `${r.name} ${r.value}, ${r.call}`).join('; ');
     const other = d.other.rows.map((r) => `${r.name} ${r.value}`).join('; ');
-    return `Two blocks of ipconfig output. The first, ${d.good.heading}: ${good}. The second, greyed out, ${d.other.heading}: ${other}. Under it, the ${d.toggleLabel} toggle with two choices: ${d.toggle.join(' or ')}. ${d.caption}`;
+    return `Two blocks of ipconfig output. The first, ${d.good.heading}: ${good}. The second, greyed out, ${d.other.heading}: ${other}. Under it, the ${d.toggleLabel} toggle with two choices: ${d.toggle.join(' or ')}.`;
   }
   if (key === 'ladder') {
     const rungs = d.rungs.map((r) => `Rung ${r.n} · ${r.q} Check: ${r.how}. If it fails: It’s… ${r.bad}`).join(' ');
@@ -869,7 +1022,7 @@ function its04Blocks(blocks) {
     if (block.table) return its04Table(block.table);
     if (block.diagram) return its04Diagram(block.diagram);
     if (block.cardsort) return its04CardSort();
-    if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong><p>${its04Text(block.note.text)}</p></div>`;
+    if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong>${[].concat(block.note.text).map((text) => `<p>${its04Text(text)}</p>`).join('')}</div>`;
     return '';
   }).join('');
 }
@@ -1466,7 +1619,7 @@ function viewItsModuleNinePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its04Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${ITS04_LESSONS.length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its04-status">${itsLabCounterText(user, ITS04_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p><p class="its04-hero-status" id="its04-status">Your progress: ${itsLabCounterText(user, ITS04_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS04_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its04Learn()}
       ${its04Lab1()}

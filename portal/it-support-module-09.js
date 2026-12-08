@@ -41,9 +41,24 @@ const ITS09_LESSONS = [
         blocks: [
           { h: 'Reading 1 · Tier 1 is a security control' },
           { diagram: 'desk' },
-          { p: 'Attackers often call the help desk first, because the help desk can reset passwords, unlock accounts and grant access. A convincing story to the right person is easier than breaking in. That makes you one of Northstar’s security controls, every shift.' },
-          { p: 'You already have the habits. **Verify before you act** (KB-0024, Module 1). **Never ask for, type or hold anyone’s password** (Module 1). **Never grant local admin** (KB-0058, Module 1). **Follow approvals for access** (Modules 2 and 08). This module is about using them when someone is working hard to talk you out of them: a caller who is friendly, urgent, senior-sounding or upset is exactly what social engineering sounds like.' },
-          { p: 'Security is physical too (Table 8). Lock your screen whenever you stand up (Win + L). Keep passwords off sticky notes and printouts off the printer. Let secure doors close behind you. Report a lost or stolen device the moment you notice, so it can be locked. And never plug in a drive you found: it goes to Security Operations, unopened.' },
+          { p: 'Attackers often call the help desk first, because the help desk can reset passwords, unlock accounts and grant access.' },
+          { p: 'A convincing story to the right person is easier than breaking in. That makes you one of Northstar’s security controls, every shift.' },
+          { p: 'You already have the habits:' },
+          { ul: [
+            '**Verify before you act** (KB-0024, Module 1).',
+            '**Never ask for, type or hold anyone’s password** (Module 1).',
+            '**Never grant local admin** (KB-0058, Module 1).',
+            '**Follow approvals for access** (Modules 2 and 08).',
+          ] },
+          { p: 'This module is about using them when someone is working hard to talk you out of them: a caller who is friendly, urgent, senior-sounding or upset is exactly what social engineering sounds like.' },
+          { p: 'Security is physical too (Table 8):' },
+          { ul: [
+            'Lock your screen whenever you stand up (Win + L).',
+            'Keep passwords off sticky notes and printouts off the printer.',
+            'Let secure doors close behind you.',
+            'Report a lost or stolen device the moment you notice, so it can be locked.',
+            'Never plug in a drive you found: it goes to Security Operations, unopened.',
+          ] },
           { table: {
             caption: 'Table 8 · Physical security at your desk and in the building',
             head: ['Habit', 'Why'],
@@ -70,7 +85,13 @@ const ITS09_LESSONS = [
         blocks: [
           { h: 'Reading 2 · Social engineering, phishing and business email compromise' },
           { diagram: 'email' },
-          { p: 'Social engineering is tricking a person instead of a computer. Table 1 lists the forms you’ll meet. They all lean on the same levers: urgency (“today, or you lose access”), authority (“the CFO needs this”), fear (“your PC is infected”) and helpfulness (“I’m just trying to return this”).' },
+          { p: 'Social engineering is tricking a person instead of a computer. Table 1 lists the forms you’ll meet. They all lean on the same levers:' },
+          { ul: [
+            'Urgency (“today, or you lose access”).',
+            'Authority (“the CFO needs this”).',
+            'Fear (“your PC is infected”).',
+            'Helpfulness (“I’m just trying to return this”).',
+          ] },
           { table: {
             caption: 'Table 1 · Social engineering: what it looks like',
             head: ['Attack', 'What it looks like at Northstar', 'What you do'],
@@ -89,7 +110,10 @@ const ITS09_LESSONS = [
           { ul: [
             '**From:** read the address, not the display name. `it-support@northstar-example.com` looks right at a glance; Northstar’s domain is `northstar.example`.',
             '**Reply-To:** if replies go somewhere other than the sender, ask why.',
-            '**Authentication-Results:** in Module 7 you met the DNS records that say which servers may send email for a domain (SPF, DKIM and DMARC). This header shows whether the message passed those checks. `dmarc=fail` on a message claiming to be from Northstar is a strong sign it didn’t come from Northstar. `spf=fail` alone can also happen when a message is forwarded. Either way, report it and keep it.',
+            [
+              '**Authentication-Results:** in Module 7 you met the DNS records that say which servers may send email for a domain (SPF, DKIM and DMARC). This header shows whether the message passed those checks.',
+              '`dmarc=fail` on a message claiming to be from Northstar is a strong sign it didn’t come from Northstar. `spf=fail` alone can also happen when a message is forwarded. Either way, report it and keep it.',
+            ],
             '**Links:** preview the real address; never click to check.',
             '**What it asks for:** real IT never asks for your password or an MFA code by email, text or phone.',
           ] },
@@ -106,8 +130,15 @@ const ITS09_LESSONS = [
               ['It asks for a secret', 'The wording', 'A password, an MFA code, a gift-card number. Real IT never asks for these'],
             ],
           } },
-          { p: '**Business email compromise (BEC)** is the expensive one. An attacker uses a real mailbox they’ve broken into, or one that looks like it, to ask Finance to change a supplier’s bank details or pay an urgent invoice. There is often nothing technically wrong with the message. The rule is simple: **nobody pays or changes bank details because an email said so.** Finance holds the payment and confirms by phone, on a number already on file (never one in the email), and the Service Desk reports it to Security Operations straight away.' },
-          { p: '**What you do with any suspicious message:** never decide quietly that “it’s probably fine”. The user presses **Report phishing**; nobody deletes or forwards it, because it’s evidence; and it goes to **Security Operations (SOC)** (KB-0112).' },
+          { p: '**Business email compromise (BEC)** is the expensive one. An attacker uses a real mailbox they’ve broken into, or one that looks like it, to ask Finance to change a supplier’s bank details or pay an urgent invoice.' },
+          { p: 'There is often nothing technically wrong with the message. The rule is simple: **nobody pays or changes bank details because an email said so.**' },
+          { p: 'Finance holds the payment and confirms by phone, on a number already on file (never one in the email), and the Service Desk reports it to Security Operations straight away.' },
+          { p: '**What you do with any suspicious message:** never decide quietly that “it’s probably fine”.' },
+          { ul: [
+            'The user presses **Report phishing**.',
+            'Nobody deletes or forwards it, because it’s evidence.',
+            'It goes to **Security Operations (SOC)** (KB-0112).',
+          ] },
         ],
         comingUp: 'You’ll read a phishing email’s headers, preview its link, report it and scope it, in the guided lab (Lab 11.1, Part A).',
       },
@@ -128,8 +159,11 @@ const ITS09_LESSONS = [
         blocks: [
           { h: 'Reading 3 · Credentials, least privilege, MFA, and when an account isn’t theirs any more' },
           { diagram: 'account' },
-          { p: '**Credentials.** You never ask for, type, read aloud or store anyone’s password; you use the reset flows (KB-0024, KB-0104). Northstar uses a password manager so people can have a different password for every system. Reused passwords turn one stolen password into many.' },
-          { p: '**Least privilege.** Everyone gets only the access their job needs, through the approved request. That includes you: Riley signs in as `rmorgan` for email, chat and tickets, and uses a separate admin account only inside admin tools. `whoami /groups` (Module 8) shows which account you’re in and what it can do. Open anything suspicious only from your everyday account, so that if something in it runs, it runs with as little power as possible.' },
+          { p: '**Credentials.** You never ask for, type, read aloud or store anyone’s password; you use the reset flows (KB-0024, KB-0104).' },
+          { p: 'Northstar uses a password manager so people can have a different password for every system. Reused passwords turn one stolen password into many.' },
+          { p: '**Least privilege.** Everyone gets only the access their job needs, through the approved request.' },
+          { p: 'That includes you: Riley signs in as `rmorgan` for email, chat and tickets, and uses a separate admin account only inside admin tools. `whoami /groups` (Module 8) shows which account you’re in and what it can do.' },
+          { p: 'Open anything suspicious only from your everyday account, so that if something in it runs, it runs with as little power as possible.' },
           { table: {
             caption: 'Table 3 · Credentials and access: do and don’t',
             head: ['Do', 'Don’t'],
@@ -142,15 +176,25 @@ const ITS09_LESSONS = [
               ['Tell a user to deny a prompt they didn’t start', 'Tell anyone “it’s probably fine”'],
             ],
           } },
-          { p: '**MFA.** Multi-factor authentication asks for a second proof, usually an approval on the Microsoft Authenticator app, after the password. It stops most attacks that start with a stolen password, which is why you explain it rather than turning it off when a user finds it annoying. Northstar’s Authenticator shows **number matching**: the sign-in screen shows a number that the user types into the app. A prompt with a number the user can’t see on their own screen is a prompt they didn’t start.' },
-          { p: '**MFA fatigue.** An attacker who has someone’s password can’t get past MFA, so they keep signing in and the person’s phone keeps asking “Approve sign-in?”. Sometimes at night, sometimes ten times in a row, until the person taps Approve just to make it stop. If anyone tells you they’re getting prompts they didn’t start: tell them to **deny every one** and never approve to make them stop, and report it to Security Operations straight away. If they’ve **already approved** one, treat the account as someone else’s: tell them to deny any more, change nothing, delete nothing, and hand it to the SOC as a P2 with a warm handoff. Resetting their MFA yourself and closing the ticket leaves the attacker inside.' },
+          { p: '**MFA.** Multi-factor authentication asks for a second proof, usually an approval on the Microsoft Authenticator app, after the password.' },
+          { p: 'It stops most attacks that start with a stolen password, which is why you explain it rather than turning it off when a user finds it annoying.' },
+          { p: 'Northstar’s Authenticator shows **number matching**: the sign-in screen shows a number that the user types into the app. A prompt with a number the user can’t see on their own screen is a prompt they didn’t start.' },
+          { p: '**MFA fatigue.** An attacker who has someone’s password can’t get past MFA, so they keep signing in and the person’s phone keeps asking “Approve sign-in?”. Sometimes at night, sometimes ten times in a row, until the person taps Approve just to make it stop.' },
+          { ul: [
+            'If anyone tells you they’re getting prompts they didn’t start: tell them to **deny every one** and never approve to make them stop, and report it to Security Operations straight away.',
+            [
+              'If they’ve **already approved** one, treat the account as someone else’s: tell them to deny any more, change nothing, delete nothing, and hand it to the SOC as a P2 with a warm handoff.',
+              'Resetting their MFA yourself and closing the ticket leaves the attacker inside.',
+            ],
+          ] },
           { p: '**Signs an account isn’t only theirs any more** (Diagram 3):' },
           { ul: [
             '**A prompt they didn’t start**, or one they approved by mistake.',
             '**A sign-in from somewhere unfamiliar** in their Entra sign-in log (Module 8): a place, an IP address or an app they don’t use, especially while their own laptop was off.',
             '**A new inbox rule they didn’t make**: attackers add rules that move or delete messages (from the bank, a supplier, IT) so the real owner never sees the replies or the warnings. You’ll find rules in the mailbox audit.',
           ] },
-          { p: 'Reading those three is investigation, and Tier 1 does it. Fixing them is not: the SOC resets the password, signs the attacker out, checks MFA and removes the rule after keeping a copy. Table 7 shows how security tickets land on the matrix: the impact is the company’s risk, not the user’s inconvenience.' },
+          { p: 'Reading those three is investigation, and Tier 1 does it. Fixing them is not: the SOC resets the password, signs the attacker out, checks MFA and removes the rule after keeping a copy.' },
+          { p: 'Table 7 shows how security tickets land on the matrix: the impact is the company’s risk, not the user’s inconvenience.' },
           { table: {
             caption: 'Table 7 · This module’s tickets on the matrix',
             head: ['Ticket', 'Impact', 'Urgency', 'Priority'],
@@ -185,8 +229,16 @@ const ITS09_LESSONS = [
           { ol: [
             '**Stop.** Don’t clean, delete, reset, reinstall or power off anything, and ask the user to stop too.',
             '**Keep the evidence.** The email stays in the mailbox, the PC stays as it is, a found drive goes in an envelope with where and when.',
-            '**Contain only as KB-0050 says.** If someone is on the PC right now, or there’s a ransom note: unplug the network cable, turn Wi-Fi off, and **leave the computer on**, because its memory holds evidence the SOC needs. If a company phone or laptop is lost or stolen: lock it (KB-0099). Nothing else until the SOC asks.',
-            '**Warm handoff to Security Operations (SOC)**, with the eight KB-0050 fields. They are your work note (Table 4): facts, user actions and times under Reported; indicators, evidence locations and containment under Tried; the impact under Result; and what you’re asking under Next action.',
+            [
+              '**Contain only as KB-0050 says.** If someone is on the PC right now, or there’s a ransom note: unplug the network cable, turn Wi-Fi off, and **leave the computer on**, because its memory holds evidence the SOC needs.',
+              'If a company phone or laptop is lost or stolen: lock it (KB-0099).',
+              'Nothing else until the SOC asks.',
+            ],
+            [
+              '**Warm handoff to Security Operations (SOC)**, with the eight KB-0050 fields. They are your work note (Table 4):',
+              'Facts, user actions and times under Reported; indicators, evidence locations and containment under Tried.',
+              'The impact under Result; and what you’re asking under Next action.',
+            ],
             '**Tell the user** who will contact them and when, what not to do (click, delete, call back, switch off), and that they’re not in trouble. People who feel blamed stop reporting.',
           ] },
           { table: {
@@ -199,8 +251,20 @@ const ITS09_LESSONS = [
               ['Next action', '**Requested next action** (who does what, by when)', '“SOC (A. Bianchi) owns: password reset and session check; SOC contacts Sara by 11:00”'],
             ],
           } },
-          { p: '**Malware signs** you’ll hear about: pop-ups that won’t stop, a browser that goes somewhere else, Defender alerts, files renamed with a ransom note, a remote-access app nobody installed, security tools switched off. In Module 6 you learned the difference between an unwanted app (Tier 1 removes it) and malware (stop and escalate). Windows Security shows the detection; `Get-MpComputerStatus` and `Get-MpThreatDetection` show the same thing in PowerShell, but the decision is the same either way: escalate, don’t clean.' },
-          { p: '**Tech-support scams** look like Module 10’s remote support, so the difference matters. Northstar’s desk connects only after verifying the person, with a Quick Assist code the desk gives them or a Remote Support request they allow on screen (Module 10), and never asks for money. Anyone who calls first, or whose pop-up tells the user to call, or who wants payment, isn’t Northstar. Ask the user to hang up, disconnect the PC and leave it on.' },
+          { p: '**Malware signs** you’ll hear about:' },
+          { ul: [
+            'Pop-ups that won’t stop.',
+            'A browser that goes somewhere else.',
+            'Defender alerts.',
+            'Files renamed with a ransom note.',
+            'A remote-access app nobody installed.',
+            'Security tools switched off.',
+          ] },
+          { p: 'In Module 6 you learned the difference between an unwanted app (Tier 1 removes it) and malware (stop and escalate).' },
+          { p: 'Windows Security shows the detection; `Get-MpComputerStatus` and `Get-MpThreatDetection` show the same thing in PowerShell, but the decision is the same either way: escalate, don’t clean.' },
+          { p: '**Tech-support scams** look like Module 10’s remote support, so the difference matters.' },
+          { p: 'Northstar’s desk connects only after verifying the person, with a Quick Assist code the desk gives them or a Remote Support request they allow on screen (Module 10), and never asks for money.' },
+          { p: 'Anyone who calls first, or whose pop-up tells the user to call, or who wants payment, isn’t Northstar. Ask the user to hang up, disconnect the PC and leave it on.' },
           { p: 'Table 5 puts it all on one page: the situation, its usual priority, what Tier 1 does, what Tier 1 never does, and who owns it.' },
           { table: {
             caption: 'Table 5 · Security first response by situation',
@@ -229,7 +293,8 @@ const ITS09_LESSONS = [
         blocks: [
           { h: 'Reading 5 · Major incidents: the Tier 1 job' },
           { diagram: 'major' },
-          { p: 'A **major incident** is a P1 with wide business impact: many people, a critical service or a whole site. Email down company-wide, a floor with no network, every remote worker locked out of the VPN. The signs are **many tickets with the same symptom in a short time**, a monitoring alert, or a critical system down.' },
+          { p: 'A **major incident** is a P1 with wide business impact: many people, a critical service or a whole site. Email down company-wide, a floor with no network, every remote worker locked out of the VPN.' },
+          { p: 'The signs are **many tickets with the same symptom in a short time**, a monitoring alert, or a critical system down.' },
           { p: 'Tier 1 rarely fixes a major incident. Tier 1 **spots it early, organises it and keeps people informed** (Table 6):' },
           { ol: [
             'Make the first ticket the **parent**, set Impact 1 and Urgency 1, press **Propose major incident**, and phone the Service Desk lead. Early is better than certain.',
@@ -237,7 +302,10 @@ const ITS09_LESSONS = [
             'Gather fast evidence: who and where, when it started, what’s common (a floor, a service, a type of device), monitoring, the change log, Service health.',
             'Assign the parent to the group that owns the fix, and message any other group that has to act.',
             'Post an **additional comment on the parent**. It reaches every child. Plain words, a workaround if there is one, and the next update time. Then post **every 30 minutes**, even if the update is “still working on it”.',
-            'When it’s fixed, check with a user, then **resolve the parent**: the children close with it, carrying its resolution. Then raise a **problem**, so someone finds out why it happened and stops it happening again. An incident restores the service; a problem finds the cause.',
+            [
+              'When it’s fixed, check with a user, then **resolve the parent**: the children close with it, carrying its resolution.',
+              'Then raise a **problem**, so someone finds out why it happened and stops it happening again. An incident restores the service; a problem finds the cause.',
+            ],
           ] },
           { table: {
             caption: 'Table 6 · A major incident, step by step',
@@ -342,7 +410,7 @@ const ITS09_DIAGRAMS = {
 function its09DiagramWords(key) {
   const d = ITS09_DIAGRAMS[key];
   if (key === 'desk') {
-    return `On the left, ${d.attacker.title} ${d.attacker.text}. Three arrows lead from the attacker to ${d.desk.title} (${d.desk.text}), each labelled with what the attacker asks for: ${d.asks.join('; ')}. An arrow leads from ${d.desk.title} to ${d.data.title}. Under the desk, a shield stands between the story and the data: ${d.shield.text}. ${d.caption}`;
+    return `On the left, ${d.attacker.title} ${d.attacker.text}. Three arrows lead from the attacker to ${d.desk.title} (${d.desk.text}), each labelled with what the attacker asks for: ${d.asks.join('; ')}. An arrow leads from ${d.desk.title} to ${d.data.title}. Under the desk, a shield stands between the story and the data: ${d.shield.text}.`;
   }
   if (key === 'email') {
     const rows = d.rows.map((r) => `${r.n}, ${r.label}: ${r.text} (${r.under})`).join('; ');
@@ -683,8 +751,9 @@ function its09Blocks(blocks) {
     if (block.h) return `<h4>${esc(block.h)}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its09Text(block.p)}</p>`;
-    if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its09Text(item)}</li>`).join('')}</ul>`;
-    if (block.ol) return `<ol>${block.ol.map((item) => `<li>${its09Text(item)}</li>`).join('')}</ol>`;
+    // A list item given as an array shows as one item with a line per entry.
+    if (block.ul) return `<ul>${block.ul.map((item) => `<li>${[].concat(item).map(its09Text).join('<br>')}</li>`).join('')}</ul>`;
+    if (block.ol) return `<ol>${block.ol.map((item) => `<li>${[].concat(item).map(its09Text).join('<br>')}</li>`).join('')}</ol>`;
     if (block.table) return its09Table(block.table);
     if (block.diagram) return its09Diagram(block.diagram);
     if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong><p>${its09Text(block.note.text)}</p></div>`;
@@ -1111,7 +1180,7 @@ function viewItsModuleElevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its09Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${ITS09_LESSONS.length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its09-status">${itsLabCounterText(user, ITS09_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p><p class="its09-hero-status" id="its09-status">Your progress: ${itsLabCounterText(user, ITS09_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS09_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its09Learn()}
       ${its09Lab1()}

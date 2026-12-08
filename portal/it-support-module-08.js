@@ -40,9 +40,29 @@ const ITS08_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 1 · Remote support: the right tool, and four habits' },
-          { p: 'Most of your fixes will happen on a computer you can’t touch. Remote support lets you see the user’s screen and work on it while they watch, and it’s a privilege: you’re a guest on someone’s computer, often with their email and files a click away.' },
+          { p: 'Most of your fixes will happen on a computer you can’t touch. Remote support lets you see the user’s screen and work on it while they watch.' },
+          { p: 'It’s a privilege: you’re a guest on someone’s computer, often with their email and files a click away.' },
           { diagram: 'session' },
-          { p: '**The tools.** **Quick Assist** is built into Windows. The user presses **Win + Ctrl + Q**, types the short code you read them (it expires in 10 minutes), and chooses **Allow**. They see everything you do, and they can stop the session at any time. It only works when the user is signed in to Windows. **Remote Support** is Northstar’s company tool, like ConnectWise ScreenConnect at other companies. Its agent runs on every company PC before anyone signs in, so it can reach a PC that is stuck at the sign-in screen. On a person’s computer it always sends a **request** they allow. It can also connect without asking (unattended access), which is only for servers, kiosks and room PCs, with the owner’s approval. Remote Support keeps a **session log** (who connected, to what, when, and who allowed it) and has a **command console** that runs PowerShell on the remote PC. You’ll also hear about **Remote Desktop (RDP, TCP 3389)**, which signs an admin in to a computer as a session of its own, mainly for servers, and should never be open to the internet; **SSH (TCP 22)**, the encrypted text console Network Operations uses on switches and routers; and **Telnet (TCP 23)**, its old unencrypted cousin, which sends passwords in plain text and shouldn’t be used. A **virtual desktop** (Module 4) is different again: the whole desktop runs in the data center, and nothing is on the user’s own device (Table 1).' },
+          { p: '**The tools.** **Quick Assist** is built into Windows:' },
+          { ul: [
+            'The user presses **Win + Ctrl + Q**, types the short code you read them (it expires in 10 minutes), and chooses **Allow**.',
+            'They see everything you do, and they can stop the session at any time.',
+            'It only works when the user is signed in to Windows.',
+          ] },
+          { p: '**Remote Support** is Northstar’s company tool, like ConnectWise ScreenConnect at other companies:' },
+          { ul: [
+            'Its agent runs on every company PC before anyone signs in, so it can reach a PC that is stuck at the sign-in screen.',
+            'On a person’s computer it always sends a **request** they allow.',
+            'It can also connect without asking (unattended access), which is only for servers, kiosks and room PCs, with the owner’s approval.',
+            'It keeps a **session log** (who connected, to what, when, and who allowed it) and has a **command console** that runs PowerShell on the remote PC.',
+          ] },
+          { p: 'You’ll also hear about:' },
+          { ul: [
+            '**Remote Desktop (RDP, TCP 3389)**, which signs an admin in to a computer as a session of its own, mainly for servers, and should never be open to the internet.',
+            '**SSH (TCP 22)**, the encrypted text console Network Operations uses on switches and routers.',
+            '**Telnet (TCP 23)**, its old unencrypted cousin, which sends passwords in plain text and shouldn’t be used.',
+          ] },
+          { p: 'A **virtual desktop** (Module 4) is different again: the whole desktop runs in the data center, and nothing is on the user’s own device (Table 1).' },
           { table: {
             caption: 'Table 1 · The remote tools you’ll meet',
             head: ['Tool', 'What it does', 'When Northstar uses it', 'Port or need'],
@@ -56,9 +76,21 @@ const ITS08_LESSONS = [
               ['**Teams screen sharing**', 'The user shows you their screen in a call; you can’t take control unless they give it', 'Quick looks, when no session is needed', 'A Teams call'],
             ],
           } },
-          { p: '**Which tool?** Is the user signed in? Quick Assist. Stuck at the sign-in screen? Remote Support, with a request they allow. Is the PC off, or not starting Windows at all? No remote tool can reach it: ask questions on the phone, then send someone to the desk (diagram 2).' },
+          { p: '**Which tool?** (diagram 2)' },
+          { ul: [
+            'Is the user signed in? Quick Assist.',
+            'Stuck at the sign-in screen? Remote Support, with a request they allow.',
+            'Is the PC off, or not starting Windows at all? No remote tool can reach it: ask questions on the phone, then send someone to the desk.',
+          ] },
           { diagram: 'tool' },
-          { p: '**The four habits, every session** (Table 2). **1) Verify, then ask.** Verify the caller first (KB-0024), then ask: “May I connect to your computer to look at this? You’ll see everything I do.” A ticket is not consent. **2) Respect privacy.** Ask them to close anything personal, such as email, banking or chats, and open only what the problem needs. **3) Narrate.** “I’m opening your sound settings now to see where Windows is sending the audio.” It builds trust, and people often add the clue you need when they hear what you’re checking. **4) Close cleanly.** Confirm the fix with them, say you’re disconnecting, choose End session, and write the start and end times in your work note. Never ask anyone for a password during a session; if a sign-in is needed, the user types it.' },
+          { p: '**The four habits, every session** (Table 2).' },
+          { ol: [
+            '**Verify, then ask.** Verify the caller first (KB-0024), then ask: “May I connect to your computer to look at this? You’ll see everything I do.” A ticket is not consent.',
+            '**Respect privacy.** Ask them to close anything personal, such as email, banking or chats, and open only what the problem needs.',
+            '**Narrate.** “I’m opening your sound settings now to see where Windows is sending the audio.” It builds trust, and people often add the clue you need when they hear what you’re checking.',
+            '**Close cleanly.** Confirm the fix with them, say you’re disconnecting, choose End session, and write the start and end times in your work note.',
+          ] },
+          { p: 'Never ask anyone for a password during a session; if a sign-in is needed, the user types it.' },
           { table: {
             caption: 'Table 2 · The four habits, every session',
             head: ['Habit', 'Say or do', 'Why'],
@@ -89,9 +121,13 @@ const ITS08_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · The method on a problem you’ve never seen' },
-          { p: 'You can’t memorise a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document. On a problem that’s new to you, two habits matter most.' },
-          { p: '**Evidence before action.** Write down the exact words of the error, and ask three questions: when did it start, what changed just before, and does it happen to anyone else? Then gather what the tools show: the Event log, Reliability Monitor, the KB searched with the exact error text. Copying the exact words matters because two errors that sound alike can mean very different things.' },
-          { p: '**One hypothesis at a time.** Pick the most likely theory, test it with one check or one change, and write the result down before you move on. If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem. Your work note’s **Tried** line is that list: each check and what it showed, in the order you did them (diagram 3).' },
+          { p: 'You can’t memorise a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document.' },
+          { p: 'On a problem that’s new to you, two habits matter most.' },
+          { p: '**Evidence before action.** Write down the exact words of the error, and ask three questions: when did it start, what changed just before, and does it happen to anyone else?' },
+          { p: 'Then gather what the tools show: the Event log, Reliability Monitor, the KB searched with the exact error text. Copying the exact words matters because two errors that sound alike can mean very different things.' },
+          { p: '**One hypothesis at a time.** Pick the most likely theory, test it with one check or one change, and write the result down before you move on.' },
+          { p: 'If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem.' },
+          { p: 'Your work note’s **Tried** line is that list: each check and what it showed, in the order you did them (diagram 3).' },
           { p: 'When Outlook search comes up empty, check Outlook’s Indexing Status and Windows Settings > Searching Windows. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox.' },
           { diagram: 'loop' },
           { table: {
@@ -105,7 +141,15 @@ const ITS08_LESSONS = [
               ['The KB says it isn’t Tier 1’s', 'The article’s **Audience** field says Desktop Support', 'The KB number and the evidence it asks for'],
             ],
           } },
-          { p: '**Where does the clue point?** Some messages sound alike but point at different things (Table 4, diagram 4). “The trust relationship between this workstation and the primary domain failed” means the computer’s own account no longer matches the domain, often after it was restored from an old image; `Test-ComputerSecureChannel` returns False, and Desktop Support repairs it. A message about a **time and/or date difference**, or every website suddenly warning that its certificate’s date is wrong, points at the PC’s **clock**: Kerberos, the system that checks domain sign-ins, refuses a computer whose clock is more than **5 minutes** away from the domain’s, and websites check dates too. Look at the clock and `w32tm /query /status`, and `w32tm /resync` puts it right. A clock that is wrong after a PC was unplugged for a long time or worked on inside points at the small battery on the motherboard that keeps the clock (the CMOS battery), and if it goes wrong again, that’s a hardware ticket. A locked, disabled or expired account (Module 08) and a PC that can’t reach the network (Module 09) give their own messages. Read the words, then rule each one in or out.' },
+          { p: '**Where does the clue point?** Some messages sound alike but point at different things (Table 4, diagram 4).' },
+          { p: '“The trust relationship between this workstation and the primary domain failed” means the computer’s own account no longer matches the domain, often after it was restored from an old image; `Test-ComputerSecureChannel` returns False, and Desktop Support repairs it.' },
+          { p: 'A message about a **time and/or date difference**, or every website suddenly warning that its certificate’s date is wrong, points at the PC’s **clock**:' },
+          { ul: [
+            'Kerberos, the system that checks domain sign-ins, refuses a computer whose clock is more than **5 minutes** away from the domain’s, and websites check dates too.',
+            'Look at the clock and `w32tm /query /status`, and `w32tm /resync` puts it right.',
+            'A clock that is wrong after a PC was unplugged for a long time or worked on inside points at the small battery on the motherboard that keeps the clock (the CMOS battery), and if it goes wrong again, that’s a hardware ticket.',
+          ] },
+          { p: 'A locked, disabled or expired account (Module 08) and a PC that can’t reach the network (Module 09) give their own messages. Read the words, then rule each one in or out.' },
           { table: {
             caption: 'Table 4 · “Something about the domain”: where the clue points',
             head: ['The clue', 'Points at', 'Tier 1 checks', 'Tier 1 does'],
@@ -117,7 +161,15 @@ const ITS08_LESSONS = [
             ],
           } },
           { diagram: 'domain' },
-          { p: '**Stop and escalate when** the approved path is used up, the fix needs rights or access you don’t have, it touches security or a high-risk system, carrying on risks data or a longer outage, or the KB’s **Audience** says another team (Table 3). Good technicians aren’t the ones who never escalate; they’re the ones who recognise the moment, and hand off with the evidence, including what they didn’t try and why (Module 3).' },
+          { p: '**Stop and escalate when** (Table 3):' },
+          { ul: [
+            'The approved path is used up.',
+            'The fix needs rights or access you don’t have.',
+            'It touches security or a high-risk system.',
+            'Carrying on risks data or a longer outage.',
+            'The KB’s **Audience** says another team.',
+          ] },
+          { p: 'Good technicians aren’t the ones who never escalate; they’re the ones who recognise the moment, and hand off with the evidence, including what they didn’t try and why (Module 3).' },
           { table: {
             caption: 'Table 7 · Commands in Module 10',
             head: ['Typed (taught here)', 'What it tells you'],
@@ -144,7 +196,17 @@ const ITS08_LESSONS = [
         blocks: [
           { h: 'Reading 3 · Power, heat and displays at Tier 1' },
           { p: 'Hardware faults reach the Service Desk as symptoms. Your job is to recognise the symptom, make the safe checks a user can do, and get the right team there with good evidence. **Tier 1 never opens a computer’s case.**' },
-          { p: '**Power and the board** (Table 5). **No power at all:** the outlet, the power strip’s switch, a known-good cable. **Beeps at power-on and a black screen:** before Windows starts, the PC runs a hardware self-test (POST); beeps mean it found a fault, and the pattern says which part. Write the pattern down exactly (“one long, two short”), check the maker’s page, and check the monitor first, because “black screen” is sometimes just the display. A maker’s own crash or diagnostic screen gets photographed for Desktop Support. **Slowness** and **overheating** you met in Module 5: shutdowns under load and a loud fan point at heat; Event ID 41 only shows that the PC shut down uncleanly, not why. A **grinding noise** is usually a failing fan or an old spinning drive. **Swollen capacitors** on the board are something only Desktop Support sees, inside the case. **A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure. And an **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Reading 2).' },
+          { p: '**Power and the board** (Table 5).' },
+          { ul: [
+            '**No power at all:** the outlet, the power strip’s switch, a known-good cable.',
+            '**Beeps at power-on and a black screen:** before Windows starts, the PC runs a hardware self-test (POST); beeps mean it found a fault, and the pattern says which part. Write the pattern down exactly (“one long, two short”), check the maker’s page, and check the monitor first, because “black screen” is sometimes just the display.',
+            'A maker’s own crash or diagnostic screen gets photographed for Desktop Support.',
+            '**Slowness** and **overheating** you met in Module 5: shutdowns under load and a loud fan point at heat; Event ID 41 only shows that the PC shut down uncleanly, not why.',
+            'A **grinding noise** is usually a failing fan or an old spinning drive.',
+            '**Swollen capacitors** on the board are something only Desktop Support sees, inside the case.',
+            '**A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure.',
+            'An **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Reading 2).',
+          ] },
           { table: {
             caption: 'Table 5 · Power, heat and the board: Tier 1 checks (A+ Core 1 5.1)',
             head: ['Symptom', 'Most likely', 'Tier 1 checks and does', 'Owner of the fix'],
@@ -162,7 +224,19 @@ const ITS08_LESSONS = [
               ['**Inaccurate date and time**', 'The clock lost its time: a flat or newly replaced **CMOS battery**, or no time sync', 'The clock and `w32tm /query /status`; `w32tm /resync`', 'Tier 1 resyncs; Desktop Support replaces a battery that keeps failing'],
             ],
           } },
-          { p: '**Displays and projectors** (Table 6, diagram 5). **No signal** usually means the wrong input: the Source button, then Win + P (Module 4). **Physical cabling:** reseat both ends and try the spare; not every USB-C port carries video. A **fuzzy picture with the edges cut off** means the laptop is sending a resolution the display doesn’t use: choose the display’s **(Recommended)** resolution; most room projectors are 1920 × 1080. **No sound** in a room or a headset means Windows is sending audio somewhere else: Settings › System › Sound › Output. **Wrong colours** or **flicker** usually mean a loose or damaged cable, or a refresh rate the display doesn’t like. A **dim image** can be eco mode or an old lamp; a **burned-out bulb** gives no picture at all; a projector that **switches itself off** mid-meeting is usually overheating, with a filter warning. **Dead pixels** and **burn-in** are the panel itself: test with another display, then escalate. Projector lamps, filters and vents are the AV team’s (KB-0111).' },
+          { p: '**Displays and projectors** (Table 6, diagram 5).' },
+          { ul: [
+            '**No signal** usually means the wrong input: the Source button, then Win + P (Module 4).',
+            '**Physical cabling:** reseat both ends and try the spare; not every USB-C port carries video.',
+            'A **fuzzy picture with the edges cut off** means the laptop is sending a resolution the display doesn’t use: choose the display’s **(Recommended)** resolution; most room projectors are 1920 × 1080.',
+            '**No sound** in a room or a headset means Windows is sending audio somewhere else: Settings › System › Sound › Output.',
+            '**Wrong colours** or **flicker** usually mean a loose or damaged cable, or a refresh rate the display doesn’t like.',
+            'A **dim image** can be eco mode or an old lamp.',
+            'A **burned-out bulb** gives no picture at all.',
+            'A projector that **switches itself off** mid-meeting is usually overheating, with a filter warning.',
+            '**Dead pixels** and **burn-in** are the panel itself: test with another display, then escalate.',
+          ] },
+          { p: 'Projector lamps, filters and vents are the AV team’s (KB-0111).' },
           { diagram: 'screen' },
           { table: {
             caption: 'Table 6 · Displays and projectors: Tier 1 checks (A+ Core 1 5.3)',
@@ -282,7 +356,7 @@ function its08DiagramWords(key) {
     return `A loop of four boxes: ${steps}. From the last box an arrow goes back to the second box, Pick. Two branches leave the loop: ${d.fixed.title} ${d.fixed.text}, and ${d.out.title} ${d.out.text}.`;
   }
   if (key === 'domain') {
-    return `One box on the left: ${d.root.title}: ${d.root.text}. Four arrows lead from it to four boxes: ${d.branches.map((b) => `${b.title} → ${b.text}`).join('; ')}. ${d.caption}`;
+    return `One box on the left: ${d.root.title}: ${d.root.text}. Four arrows lead from it to four boxes: ${d.branches.map((b) => `${b.title} → ${b.text}`).join('; ')}.`;
   }
   const steps = d.steps.map((s) => (s.text ? `${s.title}: ${s.text}` : s.title)).join(', then an arrow to ');
   return `From left to right. Five boxes, each with an arrow to the next: ${steps}. A grey box at the side: ${d.side.text}`;
@@ -1066,7 +1140,7 @@ function viewItsModuleTenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its08Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${ITS08_LESSONS.length}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its08-status">${itsLabCounterText(user, ITS08_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p><p class="its08-hero-status" id="its08-status">Your progress: ${itsLabCounterText(user, ITS08_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS08_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its08Learn()}
       ${its08Lab1()}

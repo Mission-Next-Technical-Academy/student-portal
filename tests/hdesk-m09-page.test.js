@@ -171,7 +171,9 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its04-shell"/);
   assert.match(html, /Module 09 · 8 Hours · Week 5/, 'the hero shows Module 09, 480 minutes, week 5');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd>/, 'the hero counts the four filed lessons');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts the four filed lessons, the practice labs and the Prove It');
+  assert.doesNotMatch(html, /Guided labs/);
+  Object.values(run('ITS04_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
   const banned = /.{0,60}(Module 0?4\b|lab VM|CompTIA|220-1201|HD-2104|HD-2105|HD-2113|Connected But Nothing Works).{0,60}/i.exec(shown);
   assert.equal(banned && banned[0], null, 'nothing a student sees names a banned word');
