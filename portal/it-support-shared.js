@@ -372,11 +372,18 @@ function itsReturnMessage(source, doneTitle, nextTitle) {
   return nextTitle ? `${done} Next: ${nextTitle}` : done;
 }
 function itsAnnounceLabReturn(source) {
-  // After the caller's own re-render and scroll.
-  setTimeout(() => {
-    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  // The caller re-renders after a save and render() is async, so wait until the
+  // lab sections are on the page and have stayed the same nodes for a moment.
+  let seen = null;
+  let tries = 0;
+  const settle = () => {
     const sections = [...document.querySelectorAll('.its01-lab-section')];
-    if (!sections.length) return;
+    if (!sections.length || sections[0] !== seen) {
+      seen = sections[0] || null;
+      if (++tries < 20) setTimeout(settle, 500);
+      return;
+    }
     const title = (section) => ((section && document.getElementById(`${section.id}-title`)) || {}).textContent || '';
     const index = sections.findIndex((section) => section.id === itsLaunchedSectionId);
     const done = sections[index];
@@ -392,7 +399,8 @@ function itsAnnounceLabReturn(source) {
     toast.querySelector('button').addEventListener('click', itsCloseToast);
     // Filled after it is on the page, so screen readers announce it.
     setTimeout(() => { toast.querySelector('p').textContent = itsReturnMessage(source, title(done).trim(), title(next).trim()); }, 50);
-  }, 0);
+  };
+  setTimeout(settle, 500);
 }
 
 /* evidenceFields: an evidence lab's state fields. Their picked files are
