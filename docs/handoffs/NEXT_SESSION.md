@@ -1,4 +1,4 @@
-**2026-12-08 (Megan; PR #<added by /pr-ready> "Help Desk: confirm before submitting a Prove It, and guide students back to the module"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `portal/it-support-shared.js` and `.css`, plus `ui/helpdesk.js`, protected submit flow — please review):**
+**2026-12-08 (Megan; PR #249 "Help Desk: confirm before submitting a Prove It, and guide students back to the module"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `portal/it-support-shared.js` and `.css`, plus `ui/helpdesk.js`, protected submit flow — please review):**
 Help Desk only in behavior. No SOC or M360 file, no `portal/app.js`, no `ui/coach.js`, no `supabase/`.
 - **Submit (`ui/helpdesk.js`):** the button asks the course page for a fresh status, then confirms "Submit attempt <n>? You can’t edit after this." The number is the student’s completed, not superseded `lab_attempts` rows for that lab plus one; unreadable means "this attempt". There is no attempt limit.
 - **Close the ticket card:** the decision choices moved into it. Saved data and history are unchanged.
