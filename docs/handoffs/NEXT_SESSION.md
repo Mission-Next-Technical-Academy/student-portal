@@ -4,8 +4,9 @@ Help Desk only in behavior. No SOC or M360 file, no `portal/app.js`, no `ui/coac
 - **Close the ticket card:** the decision choices moved into it. Saved data and history are unchanged.
 - **After a saved submit:** a banner with "Back to Module N"; locked fields are grey. The practice-complete notice shows the ticket count and the same button.
 - **Course page (`portal/it-support-shared.js`):** after a lab save succeeds, `itsSubmitLabAttempt` calls `itsAnnounceLabReturn`, which scrolls to the next lab and shows a message. What is saved is unchanged.
-- **`ui/styles.css`:** one rule scoped to `.hd-prove-banner`.
-- **Tests:** two new cases in `tests/hdesk-prove-submit.test.js`. Prove It ticket-page snapshot hashes re-pinned (`tests/hdesk-m08-console-b`, `m09-console-a`, `m10-console-a`, the `m11` and `m12` pins files) because the card moved; no other hash changed. `tests/modal-overlays.test.js` expects the new `helpdesk.js` version.
+- **`ui/styles.css`:** two rules, scoped to `.hd-prove-banner` and to the decision choices (`.hd-control-stack .hd-path[role="radiogroup"]`).
+- **Practice ticket page:** the practice-complete notice now shows there too, not only on the queue and dashboard.
+- **Tests:** three new cases in `tests/hdesk-prove-submit.test.js`. Prove It ticket-page snapshot hashes re-pinned (`tests/hdesk-m08-console-b`, `m09-console-a`, `m10-console-a`, the `m11` and `m12` pins files) because the card moved; no other hash changed. `tests/modal-overlays.test.js` expects the new `helpdesk.js` version.
 
 **2026-12-05 (Megan; PR #234 "Module 2 Lab 2.1 step 4: the rewrite must cover all eight checklist parts"; shared `ui/coach.js` and `ui/styles.css`, plus `ui/helpdesk.js`, `ui/helpdesk-coaches.js` — please review `ui/coach.js` and `ui/styles.css`):**
 Two small shared changes, built so the SOC simulator behaves as before. No SOC-only file changed.
