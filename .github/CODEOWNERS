@@ -36,3 +36,4 @@
 /tests/test_m360_gate_boundary.py @cyberdude88 @randy608 @mcorreira
 /ui/coach.js @cyberdude88 @randy608 @mcorreira
 /playwright.e2e.config.js @cyberdude88 @randy608 @mcorreira
+/supabase/migrations/20261119070547_prove_note_check_dash_labels.sql @cyberdude88 @randy608 @mcorreira
