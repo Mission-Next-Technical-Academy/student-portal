@@ -178,7 +178,7 @@
     const ownedScoped = scoped && scoped.weeks && scoped.cacheOwnerUserId === userId ? scoped : null;
     if (scoped && !ownedScoped) localStorage.removeItem(localKey);
 
-    // Historical M360 keys were not account-scoped. Never trust or upload a
+    // Legacy unscoped browser data is never uploaded. Never trust a
     // legacy value unless this bridge previously stamped it for this user.
     const working = safeParse(localStorage.getItem(legacyLocalKey));
     if (!working || working.cacheOwnerUserId !== userId) localStorage.removeItem(legacyLocalKey);
@@ -351,6 +351,9 @@
     prepareScopedCache(context.userId);
     pendingKey = `mnt.m360.week-pending.${context.userId}.${context.trackCode}.${weekNumber}`;
     const recovered = readPending();
+
+    const courseLabel = document.querySelector('.topbar .brand-sub');
+    if (courseLabel) courseLabel.textContent = 'M360 101';
 
     document.querySelectorAll(proseField).forEach(field => { field.spellcheck = true; });
     document.addEventListener('focusin', event => {
