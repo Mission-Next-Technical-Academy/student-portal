@@ -3,12 +3,13 @@
 //
 //   - Orientation first (Lesson 1.1): the program, the LMS, technology setup,
 //     the Acceptable Use Policy, help and the chain of command, policies and
-//     the course calendar, with marked "to be confirmed" placeholders. No
+//     the course calendar, with no placeholder text left. No
 //     sandbox, virtual machine or second login anywhere.
 //   - Orientation tasks, never labs: the policy acknowledgement is saved to
 //     the account (module_progress.case_state) with its version and time,
 //     without Lab 1.1. An acknowledgement of the earlier text asks again.
-//     The orientation check can be retaken; only its completion is saved.
+//     The orientation check opens once the policy is acknowledged and can
+//     be retaken; only its completion is saved.
 //     Neither records a lab attempt or a score.
 //   - Learn It: three readings and three inline SVG diagrams with the plan's
 //     exact words, role="img" and an aria-label; a wide and a phone layout.
@@ -18,6 +19,8 @@
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -105,24 +108,36 @@ function testOrientationComesFirst() {
   assert.ok(orientation.includes('pay all tuition and fees in full'));
   assert.ok(orientation.includes('Your score and your instructor’s feedback appear on the module’s card once your instructor has finalized them: open See your marked lab.'));
   assert.doesNotMatch(orientation, /gradebook/i);
-  assert.match(orientation, /Where your live session links come from: To be confirmed: where the links are posted ?\./);
+  assert.ok(orientation.includes('Where your live session links come from (if you can’t find them, send your instructor a message).'));
   assert.ok(orientation.includes('Office of Student Services'));
   assert.ok(orientation.includes('(850) 974-5763 · info@mntacademy.com'));
   assert.ok(orientation.includes('325 West Gaines Street, Suite 1414, Tallahassee, FL 32399-0400, toll-free (888) 224-6684'));
   assert.ok(orientation.includes('Each Prove It allows 3 attempts; after a second fail, you meet with your instructor before trying again.'));
   assert.match(orientation, /isn’t graded and isn’t a lab/);
 
-  // Clearly marked placeholders: technical support, the AI-tools policy, the
-  // course calendar and the catalog link.
-  assert.match(orientation, /To be confirmed: support channel and hours ?\. Tell them/);
-  assert.match(orientation, /To be confirmed: policy on using AI tools in coursework ?\./);
-  assert.doesNotMatch(orientation, /\.\s*\./, 'no doubled full stop after a placeholder');
-  assert.match(orientation, /To be confirmed Cohort start and end dates, live session days and times, and weekly due dates/);
-  const sources = text(section(html, 'its01-sources'));
-  assert.ok(sources.includes('School Catalog v1.2 (effective 2026-08-25)'));
-  assert.ok(sources.includes('To be confirmed: link to the published catalog.'));
+  // What replaced the placeholders: technical support, the AI-tools policy,
+  // the course calendar and the catalog links.
+  assert.match(orientation, /email techsupport@mntacademy\.com ?\. Tell them/);
+  assert.match(orientation, /Dismissal Policy\. AI tools\. Never copy, paste, upload or screenshot course content into an AI tool\./);
+  assert.match(section(html, 'its01-orientation'), /<p>Your work must be your own\.[^<]*Dismissal Policy\.<\/p><p><strong>AI tools\.<\/strong> Never copy/, 'the AI rule is its own paragraph');
+  assert.ok(orientation.includes('The full policy is in the Orientation Task below. Read it, then acknowledge it in the LMS.'));
+  assert.ok(orientation.includes('All policies and procedures are detailed in the School Catalog. See the Sources & Further Reading section to access the catalog.'));
+  assert.ok(orientation.includes('See the School Catalog’s Student Records & Privacy section and its refund and withdrawal policy.'));
+  assert.ok(orientation.includes('Your instructor gives you the cohort start and end dates'));
+  assert.doesNotMatch(orientation, /\.\s*\./, 'no doubled full stop');
+  const raw = section(html, 'its01-orientation');
+  assert.match(raw, /<a href="mailto:techsupport@mntacademy\.com">techsupport@mntacademy\.com<\/a>/);
+  const catalog = 'https://mntacademy.com/catalog/Mission-Next-School-Catalog.pdf';
+  assert.doesNotMatch(raw, /Mission-Next-School-Catalog/, 'the catalog is linked only in Sources');
+  assert.equal(raw.split('<button type="button" class="its01-jump" data-its01-jump="its01-sources">Sources &amp; Further Reading</button>').length - 1, 1, 'one in-page link to Sources');
+  assert.doesNotMatch(raw, /href="#/, 'no link changes the URL hash');
+  assert.ok(section(html, 'its01-sources').includes(`<a href="${catalog}" target="_blank"`), 'the Sources card links to the catalog');
   assert.match(section(html, 'its01-sources'), /href="https:\/\/www\.comptia\.org\/certifications\/a"/);
-  assert.doesNotMatch(section(html, 'its01-sources'), /href=""/, 'a placeholder source has no empty link');
+  assert.doesNotMatch(html, /\[\[|\]\(/, 'no unrendered markers');
+  const dir = path.join(__dirname, '..', 'portal');
+  for (const file of fs.readdirSync(dir).filter((f) => /^it-support-.*\.js$/.test(f))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, file), 'utf8'), /to be confirmed/i, `${file}: no "To be confirmed" text`);
+  }
 
   // Removed from the old Module 1, and from technology setup.
   const all = text(html);
@@ -267,12 +282,81 @@ async function testEarlierAcknowledgementAsksAgain() {
 const ORIENTATION_KEY = [1, 2, 2, 1, 2, 2];
 const LEARN_KEY = [1, 2, 1, 1, 1, 1, 1, 3];
 const APLUS_KEY = [1, 2, 1, 1];
+const ACKED = { aupAcknowledged: true, aupVersion: '2026-11-15', aupReadVersion: '2026-11-15' };
+function acknowledge() {
+  run('its01MarkAupRead()');
+  run('its01AcknowledgeAup()');
+}
+
+// Locked until the policy is acknowledged, in step with the rail row.
+function testOrientationCheckLock() {
+  const railLocked = (html) => /mnav-chip-locked/.test(railRow(html, 'its01-check-orientation').cls);
+  const choices = (html) => checkHtml(html, 'orientation').match(/<button[^>]*data-its01-answer[^>]*>/g);
+  const lockShown = (html) => /id="its01-check-lock">/.test(html);
+
+  fresh();
+  const user = hdUser();
+  let html = page().view(user, HD);
+  assert.ok(choices(html).every((b) => / disabled>/.test(b)), 'locked: every answer off');
+  assert.ok(lockShown(html) && railLocked(html));
+  assert.match(text(html), /Acknowledge the AUP to unlock/);
+  run('its01Answer')('orientation', 0, 1);
+  assert.deepEqual(plain(run('its01CheckAnswers.orientation')), {}, 'a locked check takes no answer');
+  run('its01Answer')('learn', 0, 1);
+  assert.equal(run('its01CheckAnswers.learn[0]'), 1, 'the other checks are not locked');
+
+  acknowledge();
+  html = page().view(user, HD);
+  assert.ok(choices(html).every((b) => !/ disabled>/.test(b)), 'acknowledged: every answer on');
+  assert.ok(!lockShown(html) && !railLocked(html));
+  assert.doesNotMatch(checkHtml(html, 'orientation'), /aria-describedby/);
+
+  // Completed under an earlier policy: the result stays and it can be retaken.
+  fresh();
+  const stale = { aupAcknowledged: true, aupVersion: '2026-11-10', orientationCheckCompleted: true };
+  html = page().view(hdUser({ remoteCaseState: { 'its-01': { [STATE_ID]: stale } } }), HD);
+  assert.ok(choices(html).every((b) => !/ disabled>/.test(b)));
+  assert.ok(!lockShown(html) && !railLocked(html));
+  assert.match(text(checkHtml(html, 'orientation')), /Orientation check complete/);
+}
+
+// The in-page link scrolls like the rail, then focuses the heading.
+function testSourcesJump() {
+  const calls = plain(run(`(() => {
+    const calls = [];
+    const saved = document;
+    document = { getElementById: (id) => ({ parentElement: null, scrollIntoView: (o) => calls.push(['scroll', id, o.behavior]), querySelector: (css) => ({ focus: (o) => calls.push(['focus', css, o.preventScroll]) }) }) };
+    try { its01Jump('its01-sources'); } finally { document = saved; }
+    return calls;
+  })()`));
+  assert.deepEqual(calls, [['scroll', 'its01-sources', 'smooth'], ['focus', 'h2', true]]);
+}
+
+function testLessonOneOpensUntilClosed() {
+  const card = (open) => ({ dataset: { its01Lesson: 'its-01-lesson-01' }, open });
+  // Whether wiring the page opens a card the shared setup has just closed.
+  const opens = () => {
+    const closed = card(false);
+    run('its01OpenFirstLesson')({ querySelector: () => closed });
+    return closed.open;
+  };
+  fresh();
+  page().view(hdUser(), HD);
+  assert.ok(opens(), 'open on the first visit');
+  run('its01LessonClicked')(card(false));
+  assert.ok(opens(), 'a click that opens it is not a close');
+  run('its01LessonClicked')(card(true));
+  assert.ok(!opens(), 'stays closed once the student closed it');
+  page().view(hdUser({ userId: '8e2f3a4b-2222-4333-8444-a55566667777' }), HD);
+  assert.ok(opens(), 'per student');
+}
 
 async function testOrientationCheckRetake() {
   fresh();
   const user = hdUser();
   page().view(user, HD);
   assert.deepEqual(plain(run('ITS01_CHECKS.orientation.questions.map((q) => q.answer)')), ORIENTATION_KEY, 'the plan’s answers: B, C, C, B, C, C');
+  acknowledge();
 
   // One wrong answer: its own reason, never the right answer.
   run('its01Answer')('orientation', 0, 0);
@@ -325,6 +409,7 @@ function testAnswersClearedForAnotherStudent() {
   fresh();
   const first = hdUser();
   page().view(first, HD);
+  acknowledge();
   run('its01Answer')('orientation', 0, 0);
   run('its01Answer')('learn', 0, 1);
   assert.equal(run('its01CheckAnswers.orientation[0]'), 0);
@@ -336,7 +421,8 @@ function testAnswersClearedForAnotherStudent() {
   const html = page().view(second, HD);
   assert.deepEqual(plain(run('its01CheckAnswers')), { orientation: {}, learn: {}, aplus: {} });
   assert.deepEqual(plain(run('its01CheckPicks')), { orientation: {}, learn: {}, aplus: {} });
-  assert.doesNotMatch(checkHtml(html, 'orientation'), /disabled|Not quite/, "no answers from the first student");
+  // Locked for the second student, who hasn't acknowledged the policy.
+  assert.doesNotMatch(checkHtml(html, 'orientation'), /Not quite|is-wrong|aria-pressed="true"/, "no answers from the first student");
 }
 
 /* ---------------------------------------------------------------- rail */
@@ -378,6 +464,9 @@ function testRail() {
     testReadingsAndDiagrams,
     testPolicyAcknowledgementSavesWithoutLabOne,
     testEarlierAcknowledgementAsksAgain,
+    testOrientationCheckLock,
+    testLessonOneOpensUntilClosed,
+    testSourcesJump,
     testOrientationCheckRetake,
     testAnswersClearedForAnotherStudent,
     testRail,

@@ -24,15 +24,16 @@
  */
 
 const ITS01_SOURCES = [
-  { title: 'School Catalog v1.2 (effective 2026-08-25)', org: 'Mission Next Technical Academy', url: '', placeholder: 'link to the published catalog.', note: 'Policies, grading, attendance, grievances, records, withdrawal and refunds.' },
+  { title: 'School Catalog v1.2 (effective 2026-08-25)', org: 'Mission Next Technical Academy', url: 'https://mntacademy.com/catalog/Mission-Next-School-Catalog.pdf', note: 'Policies, grading, attendance, grievances, records, withdrawal and refunds.' },
   { title: 'CompTIA A+ Certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'A public reference for the certification this course’s content lines up with. No certification exam is required to finish the program.' },
 ];
 
 /* Lesson text. Block types (its01Blocks): h (sub-heading), h5 (a smaller
- * heading under it), p, ul, ol, placeholder (a marked "to be confirmed" box),
- * find (the "Find it in the LMS" list), diagram (a key of ITS01_DIAGRAMS),
- * note ({ title, text }). In p, ul, ol and find text, [[...]] is an inline
- * "to be confirmed" placeholder and **...** is emphasized.
+ * heading under it), p, ul, ol, find (the "Find it in the LMS" list),
+ * diagram (a key of ITS01_DIAGRAMS), note ({ title, text }). In p, ul, ol and
+ * find text, [label](https: or mailto: address) is a link, [label](jump:id)
+ * is a button that scrolls to a section of this page (its01Jump), and **...**
+ * is emphasized.
  * bin/its-curriculum-check.js reads each lesson's title and minutes from this
  * file: they must match portal/data.js. */
 const ITS01_LESSONS = [
@@ -62,7 +63,7 @@ const ITS01_LESSONS = [
         'The Acceptable Use Policy.',
         'How to contact your instructor.',
         'Where your grades appear.',
-        'Where your live session links come from: [[where the links are posted]].',
+        'Where your live session links come from (if you can’t find them, send your instructor a message).',
         'Where you open the IT Service Desk simulator.',
       ] },
       { h: 'Technology setup' },
@@ -72,11 +73,11 @@ const ITS01_LESSONS = [
         'Before your first live session, check that your webcam and headset work in the meeting tool.',
       ] },
       { h: 'Acceptable Use Policy' },
-      { p: 'The full policy is in the orientation tasks below. Read it, then acknowledge it in the LMS.' },
+      { p: 'The full policy is in the Orientation Task below. Read it, then acknowledge it in the LMS.' },
       { h: 'Getting help and the chain of command' },
       { ul: [
         'Instructional support (course content, labs, tickets, grades): your instructor, through the LMS or a live session. Faculty respond to academic questions and grade self-paced lab work within 24 hours, not counting weekends and holidays.',
-        'Technical support (you can’t sign in, a page or the simulator won’t load, something looks broken): [[support channel and hours]]. Tell them what you were doing, what you saw (the exact error) and when it happened, with a screenshot if you can. That’s the same habit you’ll use on tickets.',
+        'Technical support (you can’t sign in, a page or the simulator won’t load, something looks broken): email [techsupport@mntacademy.com](mailto:techsupport@mntacademy.com). Tell them what you were doing, what you saw (the exact error) and when it happened, with a screenshot if you can. That’s the same habit you’ll use on tickets.',
         'Administrative support (enrollment documents, tuition and billing, student records, general program information, disability accommodations under the ADA): the Office of Student Services, led by the Director, Administrative & Student Services. Main line (850) 974-5763 · info@mntacademy.com.',
       ] },
       { p: 'Chain of command for a concern or complaint (Student Rights and Grievance Procedure):' },
@@ -87,11 +88,12 @@ const ITS01_LESSONS = [
         'If it’s still not resolved, you may file a complaint with the Florida Commission for Independent Education, 325 West Gaines Street, Suite 1414, Tallahassee, FL 32399-0400, toll-free (888) 224-6684.',
       ] },
       { h: 'Policies you need to know' },
-      { p: 'From the School Catalog v1.2. The full policies are in the catalog (see Sources & Further Reading).' },
+      { p: 'All policies and procedures are detailed in the School Catalog. See the [Sources & Further Reading](jump:its01-sources) section to access the catalog.' },
       { h5: 'Attendance and identity' },
       { p: 'Attend at least 80% of live sessions, with your video on during live sessions. Your LMS login is how the school verifies it’s you, so it’s yours alone.' },
       { h5: 'Academic integrity' },
-      { p: 'Your work must be your own. Plagiarism and cheating are grounds for dismissal under the Student Conduct & Dismissal Policy. [[policy on using AI tools in coursework]].' },
+      { p: 'Your work must be your own. Plagiarism and cheating are grounds for dismissal under the Student Conduct & Dismissal Policy.' },
+      { p: '**AI tools.** Never copy, paste, upload or screenshot course content into an AI tool. That includes lessons, tickets, lab steps, check questions, your own work and any personal information. Knowledge checks, A+ checks and Prove It labs are **no AI**: they show what you can do. When you study, you may ask an AI tool a general question typed in your own words, such as what DNS does. If AI ideas end up in anything you submit, say so. Not sure? Ask your instructor first.' },
       { h5: 'Grades and progress' },
       { p: 'A 90–100, B 80–89, C 70–79 (the minimum passing grade), F below 70. Keep a cumulative grade of 70% or more to stay in good standing. Below 70% you’re on academic probation for one week, and you may be dismissed if it doesn’t improve. Each Prove It allows 3 attempts; after a second fail, you meet with your instructor before trying again.' },
       { h5: 'Records, privacy, withdrawal and refunds' },
@@ -99,7 +101,7 @@ const ITS01_LESSONS = [
       { h5: 'Career Readiness Core (M360-101)' },
       { p: 'A separate 12-hour course that runs alongside this one, with its own lessons and grades.' },
       { h: 'Course calendar' },
-      { placeholder: 'Cohort start and end dates, live session days and times, and weekly due dates, from your instructor.' },
+      { p: 'Your instructor gives you the cohort start and end dates, live session days and times, and weekly due dates. If you don’t have them, send your instructor a message.' },
     ],
   },
   {
@@ -410,11 +412,14 @@ function its01Diagram(key) {
 
 /* ------------------------------------------------------------- Lessons */
 
-// Escaped text; [[...]] becomes a marked "to be confirmed" placeholder and
-// **...** emphasized text. Both run on the escaped text, so no markup gets in.
+// Escaped text; [label](address) becomes a link (https: or mailto: only),
+// [label](jump:its01-id) a button that scrolls to that section (no URL change,
+// so the portal's hash route stays put), and **...** emphasized text. All run
+// on the escaped text, so no markup gets in.
 function its01Text(text) {
   return esc(text)
-    .replace(/\[\[(.+?)\]\]/g, (_, what) => `<span class="its01-placeholder-inline" data-its01-placeholder>To be confirmed: ${what}</span>`)
+    .replace(/\[([^\]]+)\]\(((?:https|mailto):[^)\s]+)\)/g, (_, label, url) => `<a href="${url}"${url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`)
+    .replace(/\[([^\]]+)\]\(jump:(its01-[a-z-]+)\)/g, '<button type="button" class="its01-jump" data-its01-jump="$2">$1</button>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
@@ -425,12 +430,28 @@ function its01Blocks(blocks) {
     if (block.p) return `<p>${its01Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its01Text(item)}</li>`).join('')}</ul>`;
     if (block.ol) return `<ol>${block.ol.map((item) => `<li>${its01Text(item)}</li>`).join('')}</ol>`;
-    if (block.placeholder) return `<div class="its01-placeholder" data-its01-placeholder><strong>To be confirmed</strong><p>${esc(block.placeholder)}</p></div>`;
     if (block.find) return `<div class="its01-practice"><strong><i class="ri-search-line" aria-hidden="true"></i> Find it in the LMS</strong><ol>${block.find.map((item) => `<li>${its01Text(item)}</li>`).join('')}</ol></div>`;
     if (block.diagram) return its01Diagram(block.diagram);
     if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong><p>${esc(block.note.text)}</p></div>`;
     return '';
   }).join('');
+}
+
+// Lesson 1.1 is open on each visit until this student closes it once,
+// remembered in this browser only.
+function its01LessonClosedKey() {
+  return `its01-lesson-closed:${its01User && its01User.userId}`;
+}
+// A click on its heading while it's open is the student closing it. Closes made
+// by the page itself don't count.
+function its01LessonClicked(details) {
+  if (details.dataset.its01Lesson === ITS01_LESSONS[0].id && details.open) its01StorageSet(its01LessonClosedKey(), '1');
+}
+// The shared page setup closes every lesson card before this module is wired
+// (collapseCourseCardsByDefault in app.js), so Lesson 1.1 is opened here.
+function its01OpenFirstLesson(shell) {
+  const card = shell.querySelector(`[data-its01-lesson="${ITS01_LESSONS[0].id}"]`);
+  if (card && !its01StorageGet(its01LessonClosedKey())) card.open = true;
 }
 
 function its01LessonCard(lesson) {
@@ -678,7 +699,14 @@ function its01CheckCompleted(key) {
   return Boolean(its01State && its01State[ITS01_CHECK_SAVED[key][0]] === true);
 }
 
+// The orientation check opens once the current policy is acknowledged; a
+// completed check stays open for retakes. The same rule as its rail row.
+function its01CheckLocked(key) {
+  return key === 'orientation' && !its01AupCurrent() && !its01CheckCompleted(key);
+}
+
 function its01CheckQuestion(key, question, index) {
+  const locked = its01CheckLocked(key);
   const picks = its01CheckPicks[key][index] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
   const settled = picks.includes(question.answer);
@@ -689,7 +717,7 @@ function its01CheckQuestion(key, question, index) {
   const choices = question.choices.map((choice, c) => {
     const picked = picks.includes(c);
     const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
-    return `<button type="button" class="its01-choice${cls}" data-its01-answer data-check="${key}" data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS01_LETTERS[c]}</span> ${esc(choice)}</button>`;
+    return `<button type="button" class="its01-choice${cls}" data-its01-answer data-check="${key}" data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${locked || settled || picked ? 'disabled' : ''}><span>${ITS01_LETTERS[c]}</span> ${esc(choice)}</button>`;
   }).join('');
   const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
   const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
@@ -701,7 +729,7 @@ function its01CheckQuestion(key, question, index) {
       : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
   return `<li class="its01-check-q" data-its01-q="${key}-${index}">
     <p class="its01-check-prompt" id="its01-${key}-q${index}">${esc(question.q)}</p>
-    <div class="its01-choices" role="group" aria-labelledby="its01-${key}-q${index}">${choices}</div>
+    <div class="its01-choices${locked ? ' is-locked' : ''}" role="group" aria-labelledby="its01-${key}-q${index}"${locked ? ' aria-describedby="its01-check-lock"' : ''}>${choices}</div>
     <div class="its01-check-feedback" id="its01-${key}-q${index}-feedback" tabindex="-1" aria-live="polite">${feedback}</div>
   </li>`;
 }
@@ -753,6 +781,7 @@ function its01Check(key) {
   return `<div class="its01-check" data-its01-check="${key}" id="its01-check-${key}">
     <h3>${esc(check.title)}</h3>
     <p class="its01-instruction">${esc(check.intro)}</p>
+    ${key === 'orientation' ? `<p class="its01-check-lock" id="its01-check-lock"${its01CheckLocked(key) ? '' : ' hidden'}><i class="ri-lock-line" aria-hidden="true"></i> Acknowledge the AUP to unlock</p>` : ''}
     <ol class="its01-check-list">${check.questions.map((question, i) => its01CheckQuestion(key, question, i)).join('')}</ol>
     ${its01CheckFooter(key)}
   </div>`;
@@ -884,15 +913,12 @@ function its01Prove() {
   </section>`;
 }
 
-// Sources: a source with no link yet shows its placeholder instead.
 function its01Sources() {
   return `<div class="msources-block">
     <h3 class="msources-title">Further Reading</h3>
     <ul class="msources-list">
       ${ITS01_SOURCES.map((source) => `<li class="msources-item">
-        ${source.url
-          ? `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" class="msources-link"><span class="msources-title-text">${esc(source.title)}</span><span class="msources-org">${esc(source.org)}</span></a>`
-          : `<span class="msources-link"><span class="msources-title-text">${esc(source.title)}</span><span class="msources-org">${esc(source.org)}</span></span><p class="its01-placeholder-inline" data-its01-placeholder>To be confirmed: ${esc(source.placeholder)}</p>`}
+        <a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" class="msources-link"><span class="msources-title-text">${esc(source.title)}</span><span class="msources-org">${esc(source.org)}</span></a>
         ${source.note ? `<p class="msources-note">${esc(source.note)}</p>` : ''}
       </li>`).join('')}
     </ul>
@@ -943,7 +969,7 @@ function viewItsModuleOne(user, program) {
       ${its01PracticeTickets()}
       ${its01Prove()}
 
-      <section class="its01-section" id="its01-sources" aria-labelledby="its01-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its01-sources-title">Sources &amp; Further Reading</h2></div></div>${its01Sources()}</section>
+      <section class="its01-section" id="its01-sources" aria-labelledby="its01-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its01-sources-title" tabindex="-1">Sources &amp; Further Reading</h2></div></div>${its01Sources()}</section>
     </main>
   </div>`;
 }
@@ -976,7 +1002,9 @@ function its01RefreshRail() {
 function its01RenderAup() {
   const ackWrap = document.querySelector('.its01-shell .its01-aup-ack-wrap');
   if (ackWrap) ackWrap.outerHTML = its01AupAck();
-  its01RefreshRail();
+  const lock = document.querySelector('.its01-shell #its01-check-lock');
+  if (lock) lock.hidden = !its01CheckLocked('orientation');
+  its01RenderCheck('orientation'); // also refreshes the rail
 }
 
 function its01RenderCheck(key, focusIndex) {
@@ -1010,6 +1038,17 @@ function its01RenderCheck(key, focusIndex) {
 
 /* ------------------------------------------------------------ Actions */
 
+// Scrolls to a section the way the module rail does, then puts keyboard focus
+// on its heading. The URL hash is not touched.
+function its01Jump(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  revealCourseCardTarget(target);
+  target.scrollIntoView({ behavior: 'smooth' });
+  const heading = target.querySelector('h2');
+  if (heading) heading.focus({ preventScroll: true });
+}
+
 // The policy text was read to its end (scrolled, or it fits without a
 // scrollbar): the checkbox turns on.
 function its01MarkAupRead() {
@@ -1041,7 +1080,7 @@ function its01AcknowledgeAup() {
 // save failed, the tick comes off and the page offers Try again.
 function its01Answer(key, index, choice) {
   const check = ITS01_CHECKS[key];
-  if (!check || !check.questions[index] || !(choice >= 0 && choice < check.questions[index].choices.length)) return;
+  if (!check || its01CheckLocked(key) || !check.questions[index] || !(choice >= 0 && choice < check.questions[index].choices.length)) return;
   const picks = its01CheckPicks[key][index] || [];
   if (picks.includes(check.questions[index].answer) || picks.includes(choice)) return;
   its01CheckPicks[key][index] = picks.concat(choice);
@@ -1147,7 +1186,17 @@ function wireItsModuleOneLab() {
     if (aupText.scrollTop + aupText.clientHeight >= aupText.scrollHeight - 8) its01MarkAupRead();
   }, true);
 
+  its01OpenFirstLesson(shell);
+
   shell.addEventListener('click', (event) => {
+    // Runs before the browser opens or closes the card.
+    const summary = event.target.closest('summary');
+    if (summary && summary.parentElement.dataset.its01Lesson) its01LessonClicked(summary.parentElement);
+    const jump = event.target.closest('[data-its01-jump]');
+    if (jump) {
+      its01Jump(jump.dataset.its01Jump);
+      return;
+    }
     const answer = event.target.closest('[data-its01-answer]');
     if (answer) {
       if (!answer.disabled) its01Answer(answer.dataset.check, Number(answer.dataset.q), Number(answer.dataset.choice));
@@ -1297,7 +1346,7 @@ async function its01ReceivePracticeCompletion(event) {
 // stops holding it after this).
 const ITS01_PRACTICE_LOCK_MS = 15000;
 function its01StorageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
-function its01StorageSet(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* storage blocked: no lock */ } }
+function its01StorageSet(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* storage blocked: not remembered */ } }
 function its01StorageRemove(key) { try { localStorage.removeItem(key); } catch (_) { /* storage blocked */ } }
 
 // The student's saved Lab 1.2 record, read from the database: the attempt

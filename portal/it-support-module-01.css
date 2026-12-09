@@ -90,11 +90,9 @@
 .its01-note { margin: 12px 0; padding: 12px 14px; background: #f8fafc; border-left: 3px solid var(--its-navy); border-radius: 0 10px 10px 0; }
 .its01-note strong { display: block; margin-bottom: 4px; color: var(--its-navy); font-size: 12.5px; }
 .its01-note p { margin: 0; }
-.its01-placeholder { margin: 8px 0 12px; padding: 11px 13px; color: #7c4a03; background: #fffbeb; border: 1px dashed #d97706; border-radius: 10px; }
-.its01-placeholder strong { display: block; margin-bottom: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
-.its01-lesson-body .its01-placeholder p { margin: 0; color: #7c4a03; }
-.its01-placeholder-inline { display: inline; padding: 1px 6px; color: #7c4a03; background: #fffbeb; border: 1px dashed #d97706; border-radius: 6px; font-weight: 600; }
-p.its01-placeholder-inline { display: inline-block; margin: 6px 0 0; font: 600 12px/1.5 Inter, sans-serif; }
+.its01-lesson-body a { color: var(--its-navy); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.its01-lesson-body .its01-jump { padding: 0; color: var(--its-navy); background: none; border: 0; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.its01-check-lock { margin: 0 0 12px; color: #475569; font: 600 13px/1.5 Inter, sans-serif; }
 
 /* Orientation tasks */
 .its01-tasks { margin-top: 20px; }
@@ -119,6 +117,7 @@ p.its01-placeholder-inline { display: inline-block; margin: 6px 0 0; font: 600 1
 .its01-choice span { flex: 0 0 auto; min-width: 18px; color: var(--its-navy); font-weight: 800; }
 .its01-choice:hover:not(:disabled) { border-color: var(--its-accent); background: var(--its-accent-wash); }
 .its01-choice:disabled { cursor: default; }
+.its01-choices.is-locked .its01-choice { color: #475569; background: #f1f5f9; border-style: dashed; cursor: not-allowed; }
 .its01-choice.is-answer { color: #14532d; background: #f0fdf4; border-color: #16a34a; }
 .its01-choice.is-wrong { color: #7f1d1d; background: #fef2f2; border-color: #dc2626; }
 .its01-choice.is-answer.is-late { color: #78350f; background: #fffbeb; border-color: #d97706; }
