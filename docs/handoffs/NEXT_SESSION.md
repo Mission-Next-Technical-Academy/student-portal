@@ -1,3 +1,10 @@
+**2026-12-09 (Megan; PR #<added by /pr-ready> "Brand colors, buttons and fonts on the general pages"; shared `portal/app.js`, `portal/theme.css`, `portal/index.html`, `portal/m360-entry.js`, `portal/module-labs.css`, `portal/module-frame.css`, `portal/orientation.css`, `ui/styles.css`, `tests/fixtures/module-card-legacy-snapshot.json` — please review):**
+Shared pages now use the Brand Book v4.1 colors and fonts. No SOC lab, lesson or curriculum file changed, but shared code that SOC pages also render did.
+- **Tokens:** `portal/theme.css` has the `--mn-*` block (Brand Kit names). Primary buttons are white on Mission Blue (no orange-filled buttons with text); orange stays on bars, dots and progress. Muted gray text is darker; labels under 12 px are now 12 px.
+- **Fonts:** Roboto Bold (headings), Open Sans (body) and JetBrains Mono (code) are self-hosted in `portal/vendor/` with license files. Every portal page, including SOC pages, now uses them.
+- **SOC card snapshot:** the shared module card (`moduleCard` in `portal/app.js`) renders SOC, AI/ML and Electrical cards with the new color classes. I regenerated `tests/fixtures/module-card-legacy-snapshot.json` on purpose (only color classes differ). SOC's own module files were not edited; SOC colors in `soc-*` files follow in a later SOC-only PR.
+- **No migration.**
+
 **2026-12-09 (Megan; PR #251 "Dashboard program cards: Open button and Live Lesson line"; shared `portal/app.js` (`programCard`, dashboard click handler), `portal/data.js`, `portal/index.html` (`?v=` bumps) — please review those):**
 Every published program card on the dashboard now ends in a full-width "Open <program> →" button (styled like M360's "Open M360") instead of the "Continue Program" text. The SOC card shows "Open SOC Analyst →". Nothing in SOC code, labs or curriculum changed.
 - **Card behavior (`portal/app.js`):** a published card is no longer `role="button"` with `tabindex`; the Open button is the keyboard control. Mouse clicks on the card body still open the program. Built but unpublished cards keep `role="button"` and `tabindex`.

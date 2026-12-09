@@ -9,6 +9,24 @@ These are the **actual values shipping on the live site**, read out of the built
 bundle — not an approximation. Anything new in `#programs` must use only what is
 on this page. Do not invent a token.
 
+## Update 2026-12-09: Brand Book v4.1 tokens in the portal (general pages)
+
+The portal now follows Brand Book v4.1 on the general pages (sign-in, welcome tour, dashboard, program page, shared module frame, admin and instructor screens, shared simulator chrome). The `--mn-*` token block is at the top of `portal/theme.css` (names match Brand Kit v2.0 `mission-next-tokens.css`). Where this note differs from the older tables below, this note wins for those pages.
+
+| Use | Token | Value |
+|---|---|---|
+| Primary button (white text) | `--mn-mission-blue` | #1F4E79 (8.66:1) |
+| Button hover, dark headings | `--mn-mission-blue-dark` | #123754 (12.35:1) |
+| Secondary button | Mission Blue outline on white | |
+| Accent only (bars, borders, icons, progress), never text or a button fill | `--mn-signal-orange` | #F26A2E |
+| Muted text | `--mn-muted` | #5E6B76 |
+| Panels | `--mn-light-slate` | #E6EDF3 |
+| Headings | `--mn-font-heading` | Roboto Bold, then Arial |
+| Body | `--mn-font-body` | Open Sans, then Arial |
+| Commands and code | `--mn-font-technical` | JetBrains Mono, then Consolas |
+
+Fonts are self-hosted in `portal/vendor/` with their license files. Labels are 12 px or larger. In Tailwind classes use the same values: `bg-[var(--mn-mission-blue)]`, or `bg-[#1F4E79]/10` when an opacity is needed. Old orange `#f97316` buttons and orange small text were removed from the general pages; Help Desk, M360 and SOC pages follow in their own changes.
+
 ## Stack facts
 
 | Fact | Value |
