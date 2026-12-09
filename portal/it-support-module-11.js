@@ -86,7 +86,11 @@ const ITS11_LESSONS = [
         'Give the next step and when you’ll update.',
       ] },
       { h5: 'VIP users' },
-      { p: 'VIP users (executives and people in critical roles) often get a faster response under company policy, but the same process. Verification, consent and approvals still apply. A VIP flag never means skipping security steps, as you practiced in Lab 1.2 with the caller from the CFO’s office.' },
+      { p: 'VIP users (executives and people in critical roles) often get a faster response under company policy, but the same process:' },
+      { ul: [
+        'Verification, consent and approvals still apply.',
+        'A VIP flag never means skipping security steps, as you practiced in Lab 1.2 with the caller from the CFO’s office.',
+      ] },
       { diagram: 'channels' },
       { h: 'Reading 3 · Escalating well and keeping users informed' },
       { h5: 'When to escalate' },
@@ -806,7 +810,7 @@ function viewItsModuleThreePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its11Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 03 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 03 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p><p class="its11-hero-status">Your progress: <span id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its11Learn()}
       ${its11Checks()}

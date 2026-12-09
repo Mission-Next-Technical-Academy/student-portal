@@ -30,7 +30,8 @@ const ITS10_LESSONS = [
     blocks: [
       { h: 'Reading 1 · A Ticket’s Life in ServiceNow' },
       { p: 'A ticket is the official record of one problem or request. If it isn’t in the ticket, it didn’t happen.' },
-      { p: 'A broken thing is an **incident** (an INC number). A request for something new is a **requested item** (RITM) from the Service Catalog, and it often needs an approval. Logging a request as an incident skips the approval and skews reports. If a request was logged as an incident, use **Convert to Request** to fix it.' },
+      { p: 'A broken thing is an **incident** (an INC number). A request for something new is a **requested item** (RITM) from the Service Catalog, and it often needs an approval.' },
+      { p: 'Logging a request as an incident skips the approval and skews reports. If a request was logged as an incident, use **Convert to Request** to fix it.' },
       { h5: 'The Fields You Fill In' },
       { p: 'Every ticket you work has these fields. Fill in each one.' },
       { table: {
@@ -54,7 +55,12 @@ const ITS10_LESSONS = [
       } },
       { h5: 'States: Whose Move Is It?' },
       { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2 explains.' },
-      { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed. Canceled is for duplicates or tickets opened by mistake. In this course, Resolved means the fix is done and confirmed. The ticket auto-closes after 3 business days unless the caller reopens it.' },
+      { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed.' },
+      { ul: [
+        '**Canceled** is for duplicates or tickets opened by mistake.',
+        'In this course, **Resolved** means the fix is done and confirmed.',
+        'The ticket auto-closes after 3 business days unless the caller reopens it.',
+      ] },
       { ul: [
         'On Hold – Awaiting Caller means you’re waiting on the user, and the SLA clock pauses.',
         'In Progress with no update for two days means someone dropped it.',
@@ -76,7 +82,12 @@ const ITS10_LESSONS = [
     ],
     blocks: [
       { h: 'Reading 2 · Impact, Urgency, Priority and SLAs' },
-      { p: 'The **impact** of a ticket is how much of the business is affected: one person, a team, a site. The **urgency** is how soon the business needs it fixed: a deadline in an hour, or next week. ServiceNow works out the **priority** from the two, using the matrix below. Priority never comes from how loud the caller is.' },
+      { ul: [
+        'The **impact** of a ticket is how much of the business is affected: one person, a team, a site.',
+        'The **urgency** is how soon the business needs it fixed: a deadline in an hour, or next week.',
+        'ServiceNow works out the **priority** from the two, using the matrix below.',
+      ] },
+      { p: 'Priority never comes from how loud the caller is.' },
       { p: 'Watch for two traps:' },
       { ul: [
         '**Understated urgency.** “Whenever you get a minute: none of the tills in the store can take card payments.” The words are calm. The business is still affected.',
@@ -110,7 +121,8 @@ const ITS10_LESSONS = [
       { h5: 'SLA Rules for the Simulator' },
       { ul: [
         'Before triage, SLA due shows “Not set”. Once you set Impact and Urgency, the SLA is timed from the ticket’s Created time.',
-        'The respond target is met when the desk takes the next move on the ticket: Assign to me, assignment to another group, Convert to Request, or linking it to a parent ticket. After that, the SLA bar counts down to the Resolve target. A linked ticket keeps a resolve clock of its own.',
+        'The respond target is met when the desk takes the next move on the ticket: Assign to me, assignment to another group, Convert to Request, or linking it to a parent ticket.',
+        'After that, the SLA bar counts down to the Resolve target. A linked ticket keeps a resolve clock of its own.',
         'Time spent in Resolved doesn’t count. A reopened ticket carries on from where its resolve clock stopped.',
         'A request (RITM) shows no SLA bar in this module. The Northstar table covers incidents.',
         'The clock in the guided lab and in the practice tickets is fixed. It moves only with “Next day”.',
@@ -148,16 +160,47 @@ const ITS10_LESSONS = [
         '**Weak.** Short description: “email broken”. Description: “it won’t work”.',
         '**Rewritten.** Short description: “Outlook can’t send – 1 user – Sales”. Description: “Noor Aziz (Sales) can’t send email in Outlook since 09:10. Receiving works. Restarting Outlook didn’t help. Noor has a customer quote to send by noon.”',
       ] },
-      { p: '**Worked example: a linked child ticket.** Two Finance tickets describe one shared-drive outage. Dana Whitlock’s report is the clearest, so INC0021846 is the parent: “Finance shared drive (F:) unavailable – whole Finance team – since 08:30”. Hana Voss’s ticket is the weak child.' },
+      { p: '**Worked example: a linked child ticket.** Two Finance tickets describe one shared-drive outage.' },
       { ul: [
+        'Dana Whitlock’s report is the clearest, so INC0021846 is the parent: “Finance shared drive (F:) unavailable – whole Finance team – since 08:30”.',
+        'Hana Voss’s ticket is the weak child.',
         '**Weak child.** Short description: “can’t open files”. Description: “files won’t open, please help”.',
-        '**Rewritten child.** Short description: “Finance shared drive (F:) won’t open – Finance team – linked to INC0021846”. Description: “Hana Voss (Finance, 2nd floor) gets ‘The network path was not found’ when she opens the Finance shared drive (F:) on her laptop. It started at 08:30. Dana Whitlock and at least two other Finance colleagues see the same error. Finance can’t reach the month-end files, and the report is due to the controller at 15:00. Hana restarted her laptop and reconnected to the network, with no change. Her local files and email work. This ticket is linked to parent INC0021846.”',
       ] },
-      { p: 'Check the rewrite against the 8 parts: Hana and Finance (who), the 2nd floor (where), the F: drive and its exact error (what), 08:30 (since when), Dana and at least two colleagues (who else), the 15:00 report (business impact), the restart and reconnect (tried), and INC0021846 (parent). This example is for reading only: it is not a ticket in the simulator. Write all 8 every time.' },
+      { p: '**Rewritten child.** Short description: “Finance shared drive (F:) won’t open – Finance team – linked to INC0021846”. The description:' },
+      { ul: [
+        '“Hana Voss (Finance, 2nd floor) gets ‘The network path was not found’ when she opens the Finance shared drive (F:) on her laptop.”',
+        '“It started at 08:30.”',
+        '“Dana Whitlock and at least two other Finance colleagues see the same error.”',
+        '“Finance can’t reach the month-end files, and the report is due to the controller at 15:00.”',
+        '“Hana restarted her laptop and reconnected to the network, with no change. Her local files and email work.”',
+        '“This ticket is linked to parent INC0021846.”',
+      ] },
+      { p: 'Check the rewrite against the 8 parts:' },
+      { ul: [
+        'Hana and Finance (who)',
+        'the 2nd floor (where)',
+        'the F: drive and its exact error (what)',
+        '08:30 (since when)',
+        'Dana and at least two colleagues (who else)',
+        'the 15:00 report (business impact)',
+        'the restart and reconnect (tried)',
+        'INC0021846 (parent)',
+      ] },
+      { p: 'This example is for reading only: it is not a ticket in the simulator. Write all 8 every time.' },
       { h: 'Reading 3 · Writing for Two Audiences, and Using the Knowledge Base' },
-      { p: '**Work notes** are internal. They contain evidence, commands, findings and handoff details for the next technician. **Additional comments** are external and are sent to the caller. Never put internal server names, other users’ details or anything security-sensitive in a comment.' },
+      { ul: [
+        '**Work notes** are internal. They contain evidence, commands, findings and handoff details for the next technician.',
+        '**Additional comments** are external and are sent to the caller.',
+      ] },
+      { p: 'Never put internal server names, other users’ details or anything security-sensitive in a comment.' },
       { h5: 'The Northstar Ticket Note Standard' },
-      { p: 'Every work note has three parts: **Reported** (what the user said, in their words), **Tried** (what you checked and did, with evidence) and **Result** (what happened and how you confirmed it). When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
+      { p: 'Every work note has three parts:' },
+      { ul: [
+        '**Reported** (what the user said, in their words)',
+        '**Tried** (what you checked and did, with evidence)',
+        '**Result** (what happened and how you confirmed it)',
+      ] },
+      { p: 'When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
       { p: 'Every customer comment has four parts:' },
       { ol: [
         'It greets the customer by name.',
@@ -181,14 +224,26 @@ const ITS10_LESSONS = [
         ],
       } },
       { h5: 'Incident or Request?' },
-      { p: 'An incident is something that used to work and now doesn’t (Outlook won’t send). A request asks for something new (a new monitor, access to a shared mailbox). In the simulator, a request is opened as an RITM with a Requested for user and an Approval field.' },
+      { ul: [
+        'An incident is something that used to work and now doesn’t (Outlook won’t send).',
+        'A request asks for something new (a new monitor, access to a shared mailbox).',
+        'In the simulator, a request is opened as an RITM with a Requested for user and an Approval field.',
+      ] },
       { h5: 'Using the Knowledge Base' },
       { ul: [
         'Search the KB before you solve, using symptom words and exact error codes.',
         'When an article helps, use Attach knowledge on the incident.',
-        'When you fix something new, submit a KB draft for review. It has five parts: symptom (what the user sees, with the exact error), cause (what you found), fix or workaround (what you did, or what works until it’s fixed), result (whether it worked) and owner (who fixes it or keeps the article current).',
-        'Link related tickets, so a pattern is visible to everyone.',
+        'When you fix something new, submit a KB draft for review.',
       ] },
+      { p: 'A KB draft has five parts:' },
+      { ul: [
+        '**Symptom** (what the user sees, with the exact error)',
+        '**Cause** (what you found)',
+        '**Fix or workaround** (what you did, or what works until it’s fixed)',
+        '**Result** (whether it worked)',
+        '**Owner** (who fixes it or keeps the article current)',
+      ] },
+      { p: 'Link related tickets, so a pattern is visible to everyone.' },
       { diagram: 'audiences' },
     ],
     comingUp: 'Work a practice queue in the IT Service Desk simulator (Lab 2.1, the guided queue shift): set Impact and Urgency, convert a request, write for both audiences, and attach and draft KB articles.',
@@ -263,7 +318,7 @@ function its10DiagramWords(key) {
   }
   if (key === 'matrix') {
     const rows = d.rows.map((r) => `${r.title} (${r.text}): ${r.cells.map((cell, i) => `${d.cols[i]} gives ${cell}`).join('; ')}`).join('. ');
-    return `${d.corner}. ${rows}. Targets under the grid: ${d.strip.join('; ')}. ${d.caption}`;
+    return `${d.corner}. ${rows}. Targets under the grid: ${d.strip.join('; ')}.`;
   }
   const cards = d.cards.map((c) => `${c.title}, ${c.sub}: ${c.lines.join('; ')}`).join('. ');
   return `${cards}. Under both: ${d.steps.map((s) => s.title).join(', then ')}.`;
@@ -939,7 +994,7 @@ function viewItsModuleTen(user, program) {
     ${moduleTopbar(user, program)}
     ${its10Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 02 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Readings</dt><dd>3 readings in 2 lessons</dd></div><div><dt>Labs</dt><dd>3 labs: 2 practice, 1 Prove It</dd></div><div><dt>Lab progress</dt><dd id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 02 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p><p class="its10-hero-status">Your progress: <span id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its10Learn()}
       ${its10Checks()}

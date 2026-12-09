@@ -7,6 +7,9 @@
 .its10-shell { min-height: 100vh; color: #172033; background: rgba(248, 250, 252, .76); overflow-x: clip; }
 .its10-shell :focus-visible { outline: 3px solid var(--its-accent-border); outline-offset: 2px; }
 
+/* The saved-progress line under the hero's description. */
+.its10-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 Inter, sans-serif; }
+
 /* The shared rail as a left pane beside main, as on Module 1
    (module-labs.css does this for .its01-shell). */
 @media (min-width: 961px) {

@@ -127,6 +127,9 @@ function testPageContent() {
   assert.match(html, /class="its02-shell"/);
   assert.match(html, /Module 04 · 11 Hours · Week 2/, 'the hero shows Module 04, 660 minutes and week 2');
   assert.ok(html.includes(esc(run('ITS02_OBJECTIVE'))), 'the hero shows the weekly objective');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice labs<\/dt><dd>4<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.doesNotMatch(html, /Guided labs|Lab progress/);
+  Object.values(run('ITS02_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const text = words(html);
   // No old number, no plan label and nothing that sends a student to install
   // software on their own computer.

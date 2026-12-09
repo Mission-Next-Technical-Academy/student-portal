@@ -121,6 +121,9 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its11-shell"/);
   assert.match(html, /Module 03 · /, 'the hero shows Module 03');
+  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.doesNotMatch(html, /Guided labs|Lab progress/);
+  Object.values(run('ITS11_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.match(html, /Week 2/);
   // No old number and no plan label in anything a student sees.
   assert.doesNotMatch(words(html), /Module 0?11\b|\b1-C\b|\b3-[ABC]\b|Overview tab/i);
