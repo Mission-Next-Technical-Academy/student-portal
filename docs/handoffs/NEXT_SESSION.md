@@ -1,3 +1,9 @@
+**2026-12-09 (Megan; PR #<added by /pr-ready> "Help Desk brand colors and fonts"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `tests/modal-overlays.test.js` (version pin) — please review those):**
+Help Desk module pages and the IT Service Desk simulator now use the Brand Book v4.1 colors and fonts. No SOC file changed.
+- **Files that are Help Desk only:** `portal/it-support-*.css`, `portal/it-support-shared.js`, `ui/helpdesk.js` (one color).
+- **`ui/styles.css`:** it now imports `../vendor/fonts.css` (the published site serves the simulator from `/sim/`). Only `.wl-helpdesk` and `.hd-*` rules use the new fonts and colors; the other simulator portals' rules are unchanged. If the simulator is served some other way, the import fails quietly and the text falls back to Arial.
+- **No migration.**
+
 **2026-12-09 (Megan; PR #253 "Brand colors, buttons and fonts on the general pages"; shared `portal/app.js`, `portal/theme.css`, `portal/index.html`, `portal/module-labs.css`, `portal/module-frame.css`, `portal/orientation.css`, `portal/admin-submission-sheet.css`, `portal/lab-maximize.css`, `portal/prove-it-gate.css`, `ui/styles.css`, `ui/index.html` (`?v=` bump), `tests/fixtures/module-card-legacy-snapshot.json` — please review):**
 Shared pages now use the Brand Book v4.1 colors and fonts. No SOC lab, lesson or curriculum file changed, but shared code that SOC pages also render did.
 - **Tokens:** `portal/theme.css` has the `--mn-*` block (Brand Kit names). Primary buttons are white on Mission Blue (no orange-filled buttons with text); orange stays on bars, dots and progress. Muted gray text is darker; labels under 12 px are now 12 px.

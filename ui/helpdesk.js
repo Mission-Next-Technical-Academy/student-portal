@@ -2,7 +2,7 @@
  * Loaded after app.js so it can register against the simulator's existing
  * router and chrome without changing the student-portal architecture. */
 
-PORTALS.push({ id:'helpdesk', name:'IT Service Desk', tag:'Enterprise support · tickets, endpoints, directory, servers', color:'#1f6f78', initial:'IT' });
+PORTALS.push({ id:'helpdesk', name:'IT Service Desk', tag:'Enterprise support · tickets, endpoints, directory, servers', color:'#1F4E79', initial:'IT' });
 CLOUD_NAV.push({ label:'IT Service Desk', icon:'🎧' });
 NAV.helpdesk = [
   { route:'#/helpdesk/dashboard', label:'Help Desk Dashboard', icon:'▦' },
