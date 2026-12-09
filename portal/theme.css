@@ -41,6 +41,7 @@ button:not(:disabled)[aria-selected="true"] {
 
 html[data-mn-theme="night"] {
   color-scheme: dark;
+  --mn-muted: #b2c3d3; /* muted text stays readable on night surfaces (2026-12-09) */
   --mn-theme-page: #0b1828;
   --mn-theme-surface: #10263b;
   --mn-theme-surface-raised: #173650;
@@ -88,6 +89,7 @@ html[data-mn-theme="night"] :where(.text-gray-500, .text-gray-600, .text-gray-70
    figures, so explicitly lift those dark navy labels in night mode. */
 html[data-mn-theme="night"] :where(
   [class*="text-[#1e3a5f]"], [class*="text-[#123754]"], [class*="text-[#1f4e79]"],
+  [class*="text-[var(--mn-mission-blue-dark)]"], [class*="text-[var(--mn-mission-blue)]"],
   [class*="text-[#172033]"], [class*="text-[#172d42]"]
 ) { color: #dceaf7 !important; }
 html[data-mn-theme="night"] :where(.text-gray-800, .text-gray-900,

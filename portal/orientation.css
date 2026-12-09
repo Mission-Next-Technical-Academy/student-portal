@@ -63,7 +63,7 @@
 
 .mnt-orient-count {
   color: var(--mn-muted);
-  font-family: 'var(--mn-font-body)', sans-serif;
+  font-family: var(--mn-font-body);
   font-size: .75rem;
   font-weight: 600;
   margin: 0 0 0.4rem;
@@ -90,7 +90,7 @@
 
 .mnt-orient-body {
   color: #475569;
-  font-family: 'var(--mn-font-body)', sans-serif;
+  font-family: var(--mn-font-body);
   font-size: 0.9rem;
   line-height: 1.6;
   margin: 0 0 1.25rem;
