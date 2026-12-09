@@ -53,7 +53,7 @@
       ${header(user)}
       <main class="pt-16">
         <section class="relative py-16 px-8 overflow-hidden"
-                 style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
+                 style="background: linear-gradient(150deg, #0c1e32 0%, var(--mn-mission-blue-dark) 50%, #162d4a 100%)">
           <div class="mnt-stars"></div>
           <div class="absolute -top-20 right-1/4 w-96 h-96 bg-[#F26A2E]/10 rounded-full blur-3xl pointer-events-none"></div>
           <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-[#3b82f6]/8 rounded-full blur-3xl pointer-events-none"></div>
