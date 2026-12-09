@@ -1,7 +1,8 @@
 /* The published site serves this file from /sim/, beside the portal's /vendor/ fonts. */
 @import url("../vendor/fonts.css?v=20261209-brand-colors");
 /* Brand tokens for the shared coach bar and tour buttons (same values as portal/theme.css; this page does not load it). 2026-12-09 */
-:root { --mn-mission-blue: #1F4E79; --mn-mission-blue-dark: #123754; --mn-muted: #5E6B76; --mn-light-slate: #E6EDF3; }
+:root { --mn-mission-blue: #1F4E79; --mn-mission-blue-dark: #123754; --mn-muted: #5E6B76; --mn-light-slate: #E6EDF3;
+  --mn-font-heading: "Roboto", Arial, sans-serif; --mn-font-body: "Open Sans", Arial, sans-serif; --mn-font-technical: "JetBrains Mono", Consolas, monospace; }
 /* SC-200_lab — multi-portal Fluent-ish UI (Defender XDR / Sentinel / Defender for Cloud / Purview) */
 
 :root {
@@ -5463,9 +5464,9 @@ body.route-defender-device .page-header { margin: 0; }
 
 /* ---------- IT Service Desk workload ---------- */
 /* Brand Book v4.1 (2026-12-09): Mission Blue, brand fonts, and the faint gray raised to a readable one. */
-.wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: var(--mn-light-slate); --fg-faint: var(--fg-muted); font-family: "Open Sans", Arial, sans-serif; }
-.wl-helpdesk :is(h1, h2, h3, h4) { font-family: "Roboto", Arial, sans-serif; font-weight: 700; }
-.wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: "JetBrains Mono", Consolas, monospace; }
+.wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: var(--mn-light-slate); --fg-faint: var(--fg-muted); font-family: var(--mn-font-body); }
+.wl-helpdesk :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading); font-weight: 700; }
+.wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: var(--mn-font-technical); }
 /* No text under 12 px, including the simulator frame while a Help Desk screen is open. */
 .wl-helpdesk :is(.pane-title, .navsection, .navsection-toggle, .tenant, .wordmark-faint, .legal-footer, .avatar) { font-size: 12px; }
 .wl-helpdesk :is(small, time) { font-size: max(12px, .85em); }
