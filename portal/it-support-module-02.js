@@ -170,12 +170,62 @@ const ITS02_LESSONS = [
       { p: '**ESD:** static can kill parts, so anyone opening a device wears a wrist strap. Desk-side work like this is Tier 2, or follows a KB article.' },
       { h: 'Reading 2b · Inside the computer: parts a Tier 1 technician names and checks' },
       { p: 'You won’t open many cases at Northstar: work inside a computer goes to Desktop Support. But you’ll name parts on every hardware ticket, read their specs in the asset record, and tell a user what’s happening. This reading gives you the words.' },
-      { p: '**The board and the brain.** The **motherboard** connects everything. Desktops use sizes called **ATX**, **micro-ATX** and **mini-ITX**; a part made for one size may not fit another. The **CPU** sits in a **socket** that matches its family. **Expansion cards** (an extra network card, a graphics card, a capture card) go into **PCIe** slots. The **BIOS/UEFI** firmware starts the computer and holds settings such as the boot order, **Secure Boot** and the **TPM** (a chip that stores encryption keys, such as BitLocker’s). A small **CMOS battery** keeps the clock when the PC is unplugged.' },
-      { p: '**Memory.** **RAM** holds what’s open right now. Desktops use full-size **DIMMs**; laptops use small **SODIMMs**. Each generation (**DDR4**, **DDR5**) has its own notch, so they don’t mix. **ECC** memory catches and corrects small errors and is common in servers. Matching modules in pairs lets the board use **dual channel**, which is faster. When RAM runs out, Windows uses the disk as **virtual memory**, which is much slower.' },
-      { p: '**Storage.** A **hard drive (HDD)** spins (5,400 to 15,000 rpm) and is cheap per gigabyte. An **SSD** has no moving parts: a **SATA** SSD is fast; an **NVMe** SSD in an **M.2** slot is several times faster. Drives come in **2.5-inch** (laptop size) and **3.5-inch** (desktop size). **RAID** spreads data over several disks: **RAID 0** is fast with no protection; **RAID 1** mirrors two disks; **RAID 5** survives one failed disk (three or more disks); **RAID 6** survives two; **RAID 10** is mirrored pairs, fast and protected. A “degraded” array is running without its protection, so you escalate at once. Removable storage (flash drives, SD cards, optical discs) carries files; it isn’t for running Windows. Drive *problems* are Module 5’s: here you name the parts.' },
-      { p: '**Power.** The **power supply (PSU)** turns wall power into what the parts need. Its **wattage** must cover every part, and it needs the right **connectors** (the 24-pin board connector, CPU power, PCIe power for graphics cards, SATA power for drives). Servers often have **redundant** supplies, so one can fail without stopping the server. Some supplies switch between 110 and 220 volts; most switch automatically.' },
-      { p: '**Displays.** **LCD** panels need a backlight: **IPS** has the best colour and viewing angles, **TN** is fast and cheap, **VA** has deep blacks. **OLED** pixels make their own light. **Mini-LED** is an LCD with many small backlight zones. What matters on a spec sheet: **resolution** (1920 × 1080 and up), **refresh rate** (60 Hz and up; higher is smoother), **brightness** (nits) and **colour gamut**. A touch screen has a **digitizer** layer over the panel. In a laptop, a failed **backlight** leaves a picture you can just see with a torch.' },
-      { p: '**Laptops and phones: parts and replacement.** Business laptops let Desktop Support replace the **battery**, **keyboard**, **RAM**, the **SSD** and the **wireless card**. Many have a **fingerprint reader** or face camera for **biometric** sign-in, **NFC** for tapping a badge or phone, and a **webcam privacy shutter**. Before any replacement: power off, unplug, disconnect the internal battery, use **ESD** protection (a wrist strap or mat), and follow the maker’s guide.' },
+      { p: '**The board and the brain.**' },
+      { ul: [
+        'The **motherboard** connects everything.',
+        'Desktops use sizes called **ATX**, **micro-ATX** and **mini-ITX**; a part made for one size may not fit another.',
+        'The **CPU** sits in a **socket** that matches its family.',
+        '**Expansion cards** (an extra network card, a graphics card, a capture card) go into **PCIe** slots.',
+        'The **BIOS/UEFI** firmware starts the computer and holds settings such as the boot order, **Secure Boot** and the **TPM** (a chip that stores encryption keys, such as BitLocker’s).',
+        'A small **CMOS battery** keeps the clock when the PC is unplugged.',
+      ] },
+      { p: '**Memory.**' },
+      { ul: [
+        '**RAM** holds what’s open right now.',
+        'Desktops use full-size **DIMMs**; laptops use small **SODIMMs**.',
+        'Each generation (**DDR4**, **DDR5**) has its own notch, so they don’t mix.',
+        '**ECC** memory catches and corrects small errors and is common in servers.',
+        'Matching modules in pairs lets the board use **dual channel**, which is faster.',
+        'When RAM runs out, Windows uses the disk as **virtual memory**, which is much slower.',
+      ] },
+      { p: '**Storage.**' },
+      { ul: [
+        'A **hard drive (HDD)** spins (5,400 to 15,000 rpm) and is cheap per gigabyte.',
+        'An **SSD** has no moving parts: a **SATA** SSD is fast; an **NVMe** SSD in an **M.2** slot is several times faster.',
+        'Drives come in **2.5-inch** (laptop size) and **3.5-inch** (desktop size).',
+        '**RAID** spreads data over several disks.',
+        '**RAID 0** is fast with no protection.',
+        '**RAID 1** mirrors two disks.',
+        '**RAID 5** survives one failed disk (three or more disks).',
+        '**RAID 6** survives two.',
+        '**RAID 10** is mirrored pairs, fast and protected.',
+        'A “degraded” array is running without its protection, so you escalate at once.',
+        'Removable storage (flash drives, SD cards, optical discs) carries files; it isn’t for running Windows.',
+        'Drive *problems* are Module 5’s: here you name the parts.',
+      ] },
+      { p: '**Power.**' },
+      { ul: [
+        'The **power supply (PSU)** turns wall power into what the parts need.',
+        'Its **wattage** must cover every part.',
+        'It needs the right **connectors** (the 24-pin board connector, CPU power, PCIe power for graphics cards, SATA power for drives).',
+        'Servers often have **redundant** supplies, so one can fail without stopping the server.',
+        'Some supplies switch between 110 and 220 volts; most switch automatically.',
+      ] },
+      { p: '**Displays.**' },
+      { ul: [
+        '**LCD** panels need a backlight: **IPS** has the best color and viewing angles, **TN** is fast and cheap, **VA** has deep blacks.',
+        '**OLED** pixels make their own light.',
+        '**Mini-LED** is an LCD with many small backlight zones.',
+        'What matters on a spec sheet: **resolution** (1920 × 1080 and up), **refresh rate** (60 Hz and up; higher is smoother), **brightness** (nits) and **color gamut**.',
+        'A touch screen has a **digitizer** layer over the panel.',
+        'In a laptop, a failed **backlight** leaves a picture you can just see with a torch.',
+      ] },
+      { p: '**Laptops and phones: parts and replacement.**' },
+      { ul: [
+        'Business laptops let Desktop Support replace the **battery**, **keyboard**, **RAM**, the **SSD** and the **wireless card**.',
+        'Many have a **fingerprint reader** or face camera for **biometric** sign-in, **NFC** for tapping a badge or phone, and a **webcam privacy shutter**.',
+        'Before any replacement: power off, unplug, disconnect the internal battery, use **ESD** protection (a wrist strap or mat), and follow the maker’s guide.',
+      ] },
       { p: '**When a laptop or phone misbehaves (5.4):**' },
       { table: {
         caption: 'When a laptop or phone misbehaves',
@@ -209,7 +259,8 @@ const ITS02_LESSONS = [
       { h5: 'How a printer is set up' },
       { p: 'Office printers are usually shared from a **print server**, with a path like `\\\\NS-PRINT01\\NS-HR-MFP01`. The server installs the driver automatically.' },
       { p: 'A direct install uses a **Standard TCP/IP port** with the printer’s IP address. Raw printing uses TCP **port 9100**.' },
-      { p: 'Windows can also set a printer up by itself on a **WSD port** (Web Services for Devices), which finds the printer automatically. Company printers installed by address are meant to stay on their Standard TCP/IP port; **Printer properties › Ports** shows which port a printer is using.' },
+      { p: 'Windows can also set a printer up by itself on a **WSD port** (Web Services for Devices), which finds the printer automatically.' },
+      { p: 'Company printers installed by address are meant to stay on their Standard TCP/IP port; **Printer properties › Ports** shows which port a printer is using.' },
       { p: 'The **driver** translates documents for the printer. The wrong one prints pages of random symbols.' },
       { p: '**Multifunction devices (MFDs)** also scan to email or to a folder. They can hold jobs until the user badges in (**secure print**).' },
       { p: 'Common settings tickets: duplex, tray and paper size. “Letter vs A4” leaves jobs stuck at “Load paper”.' },
@@ -225,8 +276,12 @@ const ITS02_LESSONS = [
       { p: 'Done backwards, the same broken job is sent again.' },
       { h5: 'Keeping printers working' },
       { p: 'Printers need care, not just fixes. Tier 1 replaces **consumables** when a KB says so (toner, ink, paper, ribbons); Desktop Support fits **maintenance kits** and inner parts.' },
+      { p: '**Laser printers** make a page in seven steps: **processing**, **charging**, **exposing**, **developing**, **transferring**, **fusing** and **cleaning**.' },
       { ul: [
-        '**Laser printers** make a page in seven steps: **processing**, **charging**, **exposing**, **developing**, **transferring**, **fusing** and **cleaning**. Toner sits on the page as powder until the hot **fuser** melts it on, so smudged pages that rub off point at the fuser. A **maintenance kit** (fuser, rollers) is replaced at the page count the printer shows, and after it the printer is **calibrated**.',
+        'Toner sits on the page as powder until the hot **fuser** melts it on, so smudged pages that rub off point at the fuser.',
+        'A **maintenance kit** (fuser, rollers) is replaced at the page count the printer shows, and after it the printer is **calibrated**.',
+      ] },
+      { ul: [
         '**Inkjet printers:** replace cartridges; run the **print-head cleaning** and nozzle check when lines are missing; calibrate after a new head; clear jams gently.',
         '**Thermal printers** (labels and receipts): replace the heat-sensitive paper the right way up; clean the heating element with the cleaning pen; remove dust and label glue; keep the paper away from heat.',
         '**Impact printers** (multi-part forms): replace the ribbon; the print head wears; use the right multi-part paper.',
@@ -1267,7 +1322,7 @@ function viewItsModuleTwo(user, program) {
     ${moduleTopbar(user, program)}
     ${its02Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 04 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Guided labs</dt><dd>3</dd></div><div><dt>Labs</dt><dd id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 04 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p><p class="its02-hero-status">Your progress: <span id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>4</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its02Learn()}
       ${its02Checks()}

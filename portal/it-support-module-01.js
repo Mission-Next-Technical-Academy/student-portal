@@ -115,10 +115,21 @@ const ITS01_LESSONS = [
     ],
     blocks: [
       { h: 'Reading 1. The help desk role and support tiers' },
+      { p: 'Companies run on four things you will hear about every day:' },
       { ul: [
-        'Companies run on four things you will hear about every day. Endpoints are the devices people use: laptops, desktops, phones, printers. The operating system (OS), such as Windows 11, is the software that runs the device. The network is what connects devices to each other and to the internet. Servers are computers that do one job for everyone, such as storing shared files or checking passwords. Every company device has an asset tag: a label with its ID (for example NS-LT-0215) that links the device to its record, so everyone knows exactly which one it is.',
-        'Support is split into tiers. Tier 1 (you) takes every new contact, fixes known problems (password resets, unlocks, printer queues, basic connectivity), and documents everything. Tier 2 goes deeper: hands-on hardware, reimaging, complex software. Tier 3 owns the systems underneath: servers, network design, security engineering. Escalating an issue is not failing. It is how the system is designed to work when a problem needs access or skills Tier 1 doesn’t have.',
+        '**Endpoints** are the devices people use: laptops, desktops, phones, printers.',
+        '**The operating system (OS)**, such as Windows 11, is the software that runs the device.',
+        '**The network** is what connects devices to each other and to the internet.',
+        '**Servers** are computers that do one job for everyone, such as storing shared files or checking passwords.',
       ] },
+      { p: 'Every company device has an asset tag: a label with its ID (for example NS-LT-0215) that links the device to its record, so everyone knows exactly which one it is.' },
+      { p: 'Support is split into tiers:' },
+      { ul: [
+        '**Tier 1 (you)** takes every new contact, fixes known problems (password resets, unlocks, printer queues, basic connectivity), and documents everything.',
+        '**Tier 2** goes deeper: hands-on hardware, reimaging, complex software.',
+        '**Tier 3** owns the systems underneath: servers, network design, security engineering.',
+      ] },
+      { p: 'Escalating an issue is not failing. It is how the system is designed to work when a problem needs access or skills Tier 1 doesn’t have.' },
       { diagram: 'tiers' },
       { h: 'Reading 2. The troubleshooting method and writing it down' },
       { p: 'You cannot memorize a fix for every problem. You can follow the same method every time (the troubleshooting methodology the A+ exams test):' },
@@ -143,19 +154,72 @@ const ITS01_LESSONS = [
         'Document: write the work note (see “How to write it down” below).',
       ] },
       { p: 'Now compare “Our file server won’t boot after last night’s update.” The method is the same, but at step 4 the plan is to escalate fast: servers are Tier 3, and poking at one can make it worse.' },
-      { note: { title: 'How to write it down', text: 'Every work note has three parts the next technician can use. Reported: what the user said, in their words. Tried: what you checked and did, with evidence. Result: what happened and how you confirmed it. If the ticket stays open or goes to another team, add Next action: who does what next, and by when. This is the method’s last step: document findings, actions and outcomes.' } },
-      { note: { title: 'Example note for the printer ticket', text: 'Reported: user can’t print her report; deadline in 1 hour. Tried: confirmed one printer and one document affected; opened the print queue and found the job stuck in Error; cleared it and resent the report. Result: the report printed; the user confirmed it at the printer.' } },
-      { h: 'Reading 3. Verifying callers and using the knowledge base' },
+      { p: '**How to write it down.** Every work note has three parts the next technician can use:' },
       { ul: [
-        'Verify before you act. Before any account action (reset, unlock, access change), and before you hand over or swap a device such as a loaner, confirm the caller is who they say they are, using your company’s procedure. At Northstar that is KB-0024: call back on the number in the directory (never a number the caller gives you), and confirm the employee ID. A name and department alone are not verification. **Never ask for, type or write down a user’s password.**',
-        'Confidentiality and tone. Treat lab data as real personal data. Keep one user’s problem private from another. Use plain words: “Your account was locked after too many wrong passwords. I’ve unlocked it,” not “badPwdCount hit threshold.”',
-        'The knowledge base (KB) is the help desk’s shared library of approved fixes and policies. Each article has an ID (KB-0024), an audience (Tier 1 or Tier 2) and steps. Search it by symptom words (“locked out repeated”), not vague phrases. If the user gives you an error code, search with the exact code (“0x80070005”). If a KB article says “Tier 2 only”, you escalate instead of improvising. Some articles give steps you do on the user’s computer, such as adding a printer from Settings. Articles you’ll use this week: KB-0024 (verifying callers, passwords and unlocks), KB-0071 (damaged devices), KB-0059 (adding a department printer) and KB-0058 (local administrator rights are never granted to users).',
+        '**Reported:** what the user said, in their words.',
+        '**Tried:** what you checked and did, with evidence.',
+        '**Result:** what happened and how you confirmed it.',
       ] },
-      { p: 'When you can’t verify the caller (KB-0024, last step): make no account change. Log the ticket with Category Security › Suspicious request, set Caller to Unverified, and assign it to Security Operations (SOC) with the caller’s exact words, number and time. That is the whole route; you’ll learn more about social engineering in Module 11.' },
+      { p: 'If the ticket stays open or goes to another team, add **Next action:** who does what next, and by when. This is the method’s last step: document findings, actions and outcomes.' },
+      { p: '**Example note for the printer ticket**' },
+      { ul: [
+        '**Reported:** user can’t print her report; deadline in 1 hour.',
+        '**Tried:** confirmed one printer and one document affected; opened the print queue and found the job stuck in Error; cleared it and resent the report.',
+        '**Result:** the report printed; the user confirmed it at the printer.',
+      ] },
+      { h: 'Reading 3. Verifying callers and using the knowledge base' },
+      { p: '**Verify before you act.** Before any account action (reset, unlock, access change), and before you hand over or swap a device such as a loaner, confirm the caller is who they say they are, using your company’s procedure.' },
+      { p: 'At Northstar that is KB-0024:' },
+      { ul: [
+        'Call back on the number in the directory (never a number the caller gives you).',
+        'Confirm the employee ID.',
+      ] },
+      { p: 'A name and department alone are not verification. **Never ask for, type or write down a user’s password.**' },
+      { p: '**Confidentiality and tone.**' },
+      { ul: [
+        'Treat lab data as real personal data.',
+        'Keep one user’s problem private from another.',
+        'Use plain words: “Your account was locked after too many wrong passwords. I’ve unlocked it,” not “badPwdCount hit threshold.”',
+      ] },
+      { p: '**The knowledge base (KB)** is the help desk’s shared library of approved fixes and policies. Each article has an ID (KB-0024), an audience (Tier 1 or Tier 2) and steps.' },
+      { ul: [
+        'Search it by symptom words (“locked out repeated”), not vague phrases.',
+        'If the user gives you an error code, search with the exact code (“0x80070005”).',
+        'If a KB article says “Tier 2 only”, you escalate instead of improvising.',
+        'Some articles give steps you do on the user’s computer, such as adding a printer from Settings.',
+      ] },
+      { p: 'Articles you’ll use this week:' },
+      { ul: [
+        '**KB-0024** (verifying callers, passwords and unlocks)',
+        '**KB-0071** (damaged devices)',
+        '**KB-0059** (adding a department printer)',
+        '**KB-0058** (local administrator rights are never granted to users)',
+      ] },
+      { p: 'When you can’t verify the caller (KB-0024, last step):' },
+      { ul: [
+        'Make no account change.',
+        'Log the ticket with Category Security › Suspicious request.',
+        'Set Caller to Unverified.',
+        'Assign it to Security Operations (SOC) with the caller’s exact words, number and time.',
+      ] },
+      { p: 'That is the whole route; you’ll learn more about social engineering in Module 11.' },
       { diagram: 'verify' },
       { note: { title: 'About priority in Module 1', text: 'The simulator pre-sets each ticket’s Priority, and the coach says why in one line. You’ll learn to set it yourself from Impact × Urgency in Module 2.' } },
-      { note: { title: 'Ticket states in Module 1', text: 'New: nobody owns it yet. In Progress: you own it and are working it; Assign to me sets this. Resolved: fixed and confirmed with the user. Escalated: handed to another team (Desktop Support, Security Operations) with your notes. Closed: finished; the system closes resolved tickets later. Module 1 tickets close through one control (Resolve, or Who owns this ticket?). You’ll meet On Hold (waiting on the user or a vendor) and the rest of the ServiceNow states in Module 2.' } },
-      { note: { title: 'Triage in Module 1', text: 'Category and Priority are pre-set and are not scored until Module 2 teaches them. Triage points score who should own the ticket: resolve it at Tier 1, escalate to Tier 2 when the KB says so, or route it to Security Operations (SOC) when the caller can’t be verified (Readings 1 and 3).' } },
+      { p: '**Ticket states in Module 1**' },
+      { ul: [
+        '**New:** nobody owns it yet.',
+        '**In Progress:** you own it and are working it; Assign to me sets this.',
+        '**Resolved:** fixed and confirmed with the user.',
+        '**Escalated:** handed to another team (Desktop Support, Security Operations) with your notes.',
+        '**Closed:** finished; the system closes resolved tickets later.',
+      ] },
+      { p: 'Module 1 tickets close through one control (Resolve, or Who owns this ticket?). You’ll meet On Hold (waiting on the user or a vendor) and the rest of the ServiceNow states in Module 2.' },
+      { p: '**Triage in Module 1.** Category and Priority are pre-set and are not scored until Module 2 teaches them. Triage points score who should own the ticket:' },
+      { ul: [
+        'Resolve it at Tier 1.',
+        'Escalate to Tier 2 when the KB says so.',
+        'Route it to Security Operations (SOC) when the caller can’t be verified (Readings 1 and 3).',
+      ] },
     ],
     comingUp: 'Work Sam Rivera’s account-lockout ticket end to end in the IT Service Desk simulator (Lab 1.1, the guided lab), applying everything from these readings.',
   },
@@ -960,7 +1024,7 @@ function viewItsModuleOne(user, program) {
     ${moduleTopbar(user, program)}
     ${its01Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its01-title"><div><p class="its01-kicker">Module 01 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its01-title">${esc(module.title)}</h1><p class="its01-lede">Start with orientation, then learn what a Tier 1 technician does, the troubleshooting method and how to verify a caller, and work your first tickets in the IT Service Desk simulator.</p></div><dl class="its01-progress" aria-label="Saved module progress"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Guided labs</dt><dd>1</dd></div><div><dt>Labs</dt><dd id="its01-status">${itsLabCounterText(user, ITS01_LAB_KEYS)}</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its01-title"><div><p class="its01-kicker">Module 01 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its01-title">${esc(module.title)}</h1><p class="its01-lede">Start with orientation, then learn what a Tier 1 technician does, the troubleshooting method and how to verify a caller, and work your first tickets in the IT Service Desk simulator.</p><p class="its01-hero-status">Your progress: <span id="its01-status">${itsLabCounterText(user, ITS01_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS01_READING_LESSONS.length + 1}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its01Orientation()}
       ${its01Learn()}

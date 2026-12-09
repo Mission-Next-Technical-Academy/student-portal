@@ -170,15 +170,15 @@ function testReadingsAndDiagrams() {
   for (const heading of ['Reading 1. The help desk role and support tiers', 'Reading 2. The troubleshooting method and writing it down', 'Reading 3. Verifying callers and using the knowledge base', 'How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1']) {
     assert.ok(words.includes(heading), `Learn It has "${heading}"`);
   }
-  assert.ok(words.includes('Every work note has three parts the next technician can use. Reported: what the user said, in their words.'));
-  assert.ok(words.includes('Log the ticket with Category Security › Suspicious request, set Caller to Unverified, and assign it to Security Operations (SOC)'));
+  assert.ok(words.includes('Every work note has three parts the next technician can use: Reported: what the user said, in their words.'));
+  assert.ok(words.includes('Log the ticket with Category Security › Suspicious request. Set Caller to Unverified. Assign it to Security Operations (SOC)'));
   for (const h of learn.match(/<h4>[^<]*<\/h4>/g) || []) assert.doesNotMatch(h, /Lesson 1\.\d/, `reading title without "Lesson 1.x ·": ${h}`);
   assert.ok(words.includes('Every company device has an asset tag'));
   assert.ok(words.includes('Escalating an issue is not failing.'));
   assert.ok(words.includes('Test: open the print queue. The job is stuck, so the theory is confirmed.'));
   assert.ok(words.includes('and before you hand over or swap a device such as a loaner'));
   assert.match(learn, /<strong>Never ask for, type or write down a user’s password\.<\/strong>/, 'the password rule is emphasized');
-  assert.ok(words.includes('KB-0024 (verifying callers, passwords and unlocks), KB-0071 (damaged devices), KB-0059 (adding a department printer) and KB-0058'));
+  assert.ok(words.includes('KB-0024 (verifying callers, passwords and unlocks) KB-0071 (damaged devices) KB-0059 (adding a department printer) KB-0058'));
   assert.ok(words.includes('If the user gives you an error code, search with the exact code'));
 
   const diagrams = {
