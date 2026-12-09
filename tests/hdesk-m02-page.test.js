@@ -102,6 +102,9 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its10-shell"/);
   assert.match(html, /Module 02 · /, 'the hero shows Module 02');
+  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.doesNotMatch(html, /Guided labs|Lab progress/);
+  Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.doesNotMatch(words(html), /Module 10|Module 0?10\b|shift pilot|Overview tab/i, 'no old number or plan label a student sees');
   assert.doesNotMatch(words(html), /payroll|flickering/i, 'Reading 2 uses its own examples');
   assert.deepEqual([...html.matchAll(/<strong>Lesson (2\.\d) · /g)].map((m) => m[1]), ['2.1', '2.2'], 'two lessons, 2.1 and 2.2');

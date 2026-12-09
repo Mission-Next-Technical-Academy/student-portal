@@ -9,6 +9,9 @@
 .its02-shell { min-height: 100vh; color: #172033; background: rgba(248, 250, 252, .76); overflow-x: clip; }
 .its02-shell :focus-visible { outline: 3px solid var(--its-accent-border); outline-offset: 2px; }
 
+/* The saved-progress line under the hero's description. */
+.its02-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 Inter, sans-serif; }
+
 /* Upload boxes from before the simulator version of Labs 4.1 and 4.2. */
 .its02-older-evidence { margin-top: 14px; }
 .its02-older-evidence summary { cursor: pointer; color: var(--its-navy); font: 600 13px/1.5 Inter, sans-serif; }
