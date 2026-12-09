@@ -31,8 +31,9 @@ const ITS01_SOURCES = [
 /* Lesson text. Block types (its01Blocks): h (sub-heading), h5 (a smaller
  * heading under it), p, ul, ol, find (the "Find it in the LMS" list),
  * diagram (a key of ITS01_DIAGRAMS), note ({ title, text }). In p, ul, ol and
- * find text, [label](https: or mailto: address) is a link and **...** is
- * emphasized.
+ * find text, [label](https: or mailto: address) is a link, [label](jump:id)
+ * is a button that scrolls to a section of this page (its01Jump), and **...**
+ * is emphasized.
  * bin/its-curriculum-check.js reads each lesson's title and minutes from this
  * file: they must match portal/data.js. */
 const ITS01_LESSONS = [
@@ -72,7 +73,7 @@ const ITS01_LESSONS = [
         'Before your first live session, check that your webcam and headset work in the meeting tool.',
       ] },
       { h: 'Acceptable Use Policy' },
-      { p: 'The full policy is in the orientation tasks below. Read it, then acknowledge it in the LMS.' },
+      { p: 'The full policy is in the Orientation Task below. Read it, then acknowledge it in the LMS.' },
       { h: 'Getting help and the chain of command' },
       { ul: [
         'Instructional support (course content, labs, tickets, grades): your instructor, through the LMS or a live session. Faculty respond to academic questions and grade self-paced lab work within 24 hours, not counting weekends and holidays.',
@@ -87,16 +88,16 @@ const ITS01_LESSONS = [
         'If it’s still not resolved, you may file a complaint with the Florida Commission for Independent Education, 325 West Gaines Street, Suite 1414, Tallahassee, FL 32399-0400, toll-free (888) 224-6684.',
       ] },
       { h: 'Policies you need to know' },
-      { p: 'From the [School Catalog v1.2](https://mntacademy.com/catalog/Mission-Next-School-Catalog.pdf). The full policies are in the catalog (see Sources & Further Reading).' },
+      { p: 'All policies and procedures are detailed in the School Catalog. See the [Sources & Further Reading](jump:its01-sources) section to access the catalog.' },
       { h5: 'Attendance and identity' },
       { p: 'Attend at least 80% of live sessions, with your video on during live sessions. Your LMS login is how the school verifies it’s you, so it’s yours alone.' },
       { h5: 'Academic integrity' },
       { p: 'Your work must be your own. Plagiarism and cheating are grounds for dismissal under the Student Conduct & Dismissal Policy.' },
-      { p: '**AI tools (a rule for this course, not from the catalog).** Never copy, paste, upload or screenshot course content into an AI tool. That includes lessons, tickets, lab steps, check questions, your own work and any personal information. Knowledge checks, A+ checks and Prove It labs are **no AI**: they show what you can do. When you study, you may ask an AI tool a general question typed in your own words, such as what DNS does. If AI ideas end up in anything you submit, say so. Not sure? Ask your instructor first.' },
+      { p: '**AI tools.** Never copy, paste, upload or screenshot course content into an AI tool. That includes lessons, tickets, lab steps, check questions, your own work and any personal information. Knowledge checks, A+ checks and Prove It labs are **no AI**: they show what you can do. When you study, you may ask an AI tool a general question typed in your own words, such as what DNS does. If AI ideas end up in anything you submit, say so. Not sure? Ask your instructor first.' },
       { h5: 'Grades and progress' },
       { p: 'A 90–100, B 80–89, C 70–79 (the minimum passing grade), F below 70. Keep a cumulative grade of 70% or more to stay in good standing. Below 70% you’re on academic probation for one week, and you may be dismissed if it doesn’t improve. Each Prove It allows 3 attempts; after a second fail, you meet with your instructor before trying again.' },
       { h5: 'Records, privacy, withdrawal and refunds' },
-      { p: 'See the [School Catalog](https://mntacademy.com/catalog/Mission-Next-School-Catalog.pdf)’s Student Records & Privacy section and its refund and withdrawal policy.' },
+      { p: 'See the School Catalog’s Student Records & Privacy section and its refund and withdrawal policy.' },
       { h5: 'Career Readiness Core (M360-101)' },
       { p: 'A separate 12-hour course that runs alongside this one, with its own lessons and grades.' },
       { h: 'Course calendar' },
@@ -411,11 +412,14 @@ function its01Diagram(key) {
 
 /* ------------------------------------------------------------- Lessons */
 
-// Escaped text; [label](address) becomes a link (https: or mailto: only) and
-// **...** emphasized text. Both run on the escaped text, so no markup gets in.
+// Escaped text; [label](address) becomes a link (https: or mailto: only),
+// [label](jump:its01-id) a button that scrolls to that section (no URL change,
+// so the portal's hash route stays put), and **...** emphasized text. All run
+// on the escaped text, so no markup gets in.
 function its01Text(text) {
   return esc(text)
     .replace(/\[([^\]]+)\]\(((?:https|mailto):[^)\s]+)\)/g, (_, label, url) => `<a href="${url}"${url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`)
+    .replace(/\[([^\]]+)\]\(jump:(its01-[a-z-]+)\)/g, '<button type="button" class="its01-jump" data-its01-jump="$2">$1</button>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
@@ -965,7 +969,7 @@ function viewItsModuleOne(user, program) {
       ${its01PracticeTickets()}
       ${its01Prove()}
 
-      <section class="its01-section" id="its01-sources" aria-labelledby="its01-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its01-sources-title">Sources &amp; Further Reading</h2></div></div>${its01Sources()}</section>
+      <section class="its01-section" id="its01-sources" aria-labelledby="its01-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its01-sources-title" tabindex="-1">Sources &amp; Further Reading</h2></div></div>${its01Sources()}</section>
     </main>
   </div>`;
 }
@@ -1033,6 +1037,17 @@ function its01RenderCheck(key, focusIndex) {
 }
 
 /* ------------------------------------------------------------ Actions */
+
+// Scrolls to a section the way the module rail does, then puts keyboard focus
+// on its heading. The URL hash is not touched.
+function its01Jump(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  revealCourseCardTarget(target);
+  target.scrollIntoView({ behavior: 'smooth' });
+  const heading = target.querySelector('h2');
+  if (heading) heading.focus({ preventScroll: true });
+}
 
 // The policy text was read to its end (scrolled, or it fits without a
 // scrollbar): the checkbox turns on.
@@ -1177,6 +1192,11 @@ function wireItsModuleOneLab() {
     // Runs before the browser opens or closes the card.
     const summary = event.target.closest('summary');
     if (summary && summary.parentElement.dataset.its01Lesson) its01LessonClicked(summary.parentElement);
+    const jump = event.target.closest('[data-its01-jump]');
+    if (jump) {
+      its01Jump(jump.dataset.its01Jump);
+      return;
+    }
     const answer = event.target.closest('[data-its01-answer]');
     if (answer) {
       if (!answer.disabled) its01Answer(answer.dataset.check, Number(answer.dataset.q), Number(answer.dataset.choice));

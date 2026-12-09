@@ -118,14 +118,19 @@ function testOrientationComesFirst() {
   // What replaced the placeholders: technical support, the AI-tools policy,
   // the course calendar and the catalog links.
   assert.match(orientation, /email techsupport@mntacademy\.com ?\. Tell them/);
-  assert.match(orientation, /Dismissal Policy\. AI tools \(a rule for this course, not from the catalog\)\. Never copy, paste, upload or screenshot course content into an AI tool\./);
-  assert.match(section(html, 'its01-orientation'), /<p>Your work must be your own\.[^<]*Dismissal Policy\.<\/p><p><strong>AI tools \(a rule for this course, not from the catalog\)\.<\/strong> Never copy/, 'the AI rule is its own paragraph');
+  assert.match(orientation, /Dismissal Policy\. AI tools\. Never copy, paste, upload or screenshot course content into an AI tool\./);
+  assert.match(section(html, 'its01-orientation'), /<p>Your work must be your own\.[^<]*Dismissal Policy\.<\/p><p><strong>AI tools\.<\/strong> Never copy/, 'the AI rule is its own paragraph');
+  assert.ok(orientation.includes('The full policy is in the Orientation Task below. Read it, then acknowledge it in the LMS.'));
+  assert.ok(orientation.includes('All policies and procedures are detailed in the School Catalog. See the Sources & Further Reading section to access the catalog.'));
+  assert.ok(orientation.includes('See the School Catalog’s Student Records & Privacy section and its refund and withdrawal policy.'));
   assert.ok(orientation.includes('Your instructor gives you the cohort start and end dates'));
   assert.doesNotMatch(orientation, /\.\s*\./, 'no doubled full stop');
   const raw = section(html, 'its01-orientation');
   assert.match(raw, /<a href="mailto:techsupport@mntacademy\.com">techsupport@mntacademy\.com<\/a>/);
   const catalog = 'https://mntacademy.com/catalog/Mission-Next-School-Catalog.pdf';
-  assert.equal(raw.split(`<a href="${catalog}" target="_blank" rel="noopener noreferrer">`).length - 1, 2, 'two catalog links in the lesson');
+  assert.doesNotMatch(raw, /Mission-Next-School-Catalog/, 'the catalog is linked only in Sources');
+  assert.equal(raw.split('<button type="button" class="its01-jump" data-its01-jump="its01-sources">Sources &amp; Further Reading</button>').length - 1, 1, 'one in-page link to Sources');
+  assert.doesNotMatch(raw, /href="#/, 'no link changes the URL hash');
   assert.ok(section(html, 'its01-sources').includes(`<a href="${catalog}" target="_blank"`), 'the Sources card links to the catalog');
   assert.match(section(html, 'its01-sources'), /href="https:\/\/www\.comptia\.org\/certifications\/a"/);
   assert.doesNotMatch(html, /\[\[|\]\(/, 'no unrendered markers');
@@ -315,6 +320,18 @@ function testOrientationCheckLock() {
   assert.match(text(checkHtml(html, 'orientation')), /Orientation check complete/);
 }
 
+// The in-page link scrolls like the rail, then focuses the heading.
+function testSourcesJump() {
+  const calls = plain(run(`(() => {
+    const calls = [];
+    const saved = document;
+    document = { getElementById: (id) => ({ parentElement: null, scrollIntoView: (o) => calls.push(['scroll', id, o.behavior]), querySelector: (css) => ({ focus: (o) => calls.push(['focus', css, o.preventScroll]) }) }) };
+    try { its01Jump('its01-sources'); } finally { document = saved; }
+    return calls;
+  })()`));
+  assert.deepEqual(calls, [['scroll', 'its01-sources', 'smooth'], ['focus', 'h2', true]]);
+}
+
 function testLessonOneOpensUntilClosed() {
   const card = (open) => ({ dataset: { its01Lesson: 'its-01-lesson-01' }, open });
   // Whether wiring the page opens a card the shared setup has just closed.
@@ -449,6 +466,7 @@ function testRail() {
     testEarlierAcknowledgementAsksAgain,
     testOrientationCheckLock,
     testLessonOneOpensUntilClosed,
+    testSourcesJump,
     testOrientationCheckRetake,
     testAnswersClearedForAnotherStudent,
     testRail,

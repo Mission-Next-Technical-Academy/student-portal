@@ -91,6 +91,7 @@
 .its01-note strong { display: block; margin-bottom: 4px; color: var(--its-navy); font-size: 12.5px; }
 .its01-note p { margin: 0; }
 .its01-lesson-body a { color: var(--its-navy); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.its01-lesson-body .its01-jump { padding: 0; color: var(--its-navy); background: none; border: 0; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .its01-check-lock { margin: 0 0 12px; color: #475569; font: 600 13px/1.5 Inter, sans-serif; }
 
 /* Orientation tasks */
