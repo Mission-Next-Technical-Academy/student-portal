@@ -6701,6 +6701,21 @@ function viewLogin() {
 
 /* --------------------------------------------------------- dashboard view */
 
+const PROGRAM_BUTTON_NAMES = { 'it-support': 'IT Help Desk', 'soc-analyst': 'SOC Analyst' };
+
+// Live Lesson line. An empty URL renders plain muted text: no href="#", so
+// students never click a link that does nothing.
+function liveLessonLine(url) {
+  const cls = 'inline-flex items-center gap-1.5 text-xs font-semibold self-start';
+  return url
+    ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[#1e3a5f] underline">
+         <span aria-hidden="true">🎥</span>LIVE LESSON<span class="sr-only"> (opens in a new tab)</span>
+       </a>`
+    : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600">
+         <span aria-hidden="true">🎥</span>LIVE LESSON · Link coming soon
+       </span>`;
+}
+
 function programCard(program, user) {
   const unlocked = hasProgramAccess(user, program.slug);
   const openable = unlocked && isBuilt(program);
@@ -6724,7 +6739,7 @@ function programCard(program, user) {
              </span>
            </div>`
     }
-    <div ${openable ? `data-open="${esc(program.slug)}" role="button" tabindex="0"` : 'aria-disabled="true"'}
+    <div ${openable ? `data-open="${esc(program.slug)}"${program.isPublished ? '' : ' role="button" tabindex="0"'}` : 'aria-disabled="true"'}
          class="h-full bg-white border border-gray-200 rounded-2xl p-7 flex flex-col gap-5 shadow-sm transition-transform duration-200
                 ${openable ? 'hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20'
                            : unlocked ? 'cursor-default' : 'pointer-events-none cursor-not-allowed'}">
@@ -6756,13 +6771,15 @@ function programCard(program, user) {
           : ''
       }
 
+      ${openable && program.isPublished && 'liveLessonUrl' in program ? liveLessonLine(program.liveLessonUrl) : ''}
+
       <div class="h-px bg-gray-100"></div>
 
       ${
         openable && program.isPublished
-          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f97316] self-start">
-               <i class="ri-arrow-right-circle-line text-sm"></i>Continue Program
-             </span>`
+          ? `<button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#16304f] focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/25">
+               Open ${esc(PROGRAM_BUTTON_NAMES[program.slug] || 'Program')} <i class="ri-arrow-right-line" aria-hidden="true"></i>
+             </button>`
           : openable && !program.isPublished && ['ai-ml', 'electrical'].includes(program.slug)
           ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f97316] self-start">
                <i class="ri-time-line text-sm"></i>Coming soon…
@@ -9421,9 +9438,12 @@ function wireCommon() {
   // Program cards. Locked cards carry pointer-events-none, so they never fire.
   document.querySelectorAll('[data-open]').forEach((el) => {
     const go = () => { location.hash = '#/program/' + el.dataset.open; };
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    // The card is no longer a button: its Open button is the keyboard control.
+    // A click on the Live Lesson line must not open the program.
+    el.addEventListener('click', (e) => { if (!e.target.closest('[data-live-lesson]')) go(); });
+    // Unpublished cards have no inner Open button, so the card itself takes the keys.
+    if (el.getAttribute('role') === 'button') el.addEventListener('keydown', (e) => {
+      if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); }
     });
   });
 
