@@ -5,9 +5,10 @@ Help Desk only in behavior. No SOC or M360 file, no `portal/app.js`, no `ui/coac
 - **After a saved submit:** a banner with "Back to Module N"; locked fields are grey. The practice-complete notice shows the ticket count and the same button.
 - **Course page (`portal/it-support-shared.js`):** after a lab save succeeds, `itsSubmitLabAttempt` calls `itsAnnounceLabReturn`, which scrolls to the next lab and shows a message. What is saved is unchanged.
 - **`ui/styles.css`:** two rules, scoped to `.hd-prove-banner` and to the decision choices (`.hd-control-stack .hd-path[role="radiogroup"]`).
-- **Phone notice (below 768 px, or a phone held sideways):** "Labs Need a Laptop or Desktop" with a "Return to Module" button. The rest of the page is hidden and scrolling is locked. Help Desk screens and Help Desk lab tabs only: SOC coaches in the same simulator are not blocked (updated 2026-12-08).
+- **Phone notice (screen width below 768 px only):** "Labs Need a Laptop or Desktop" with a "Return to Module" button. The rest of the page is hidden and scrolling is locked. Help Desk screens and Help Desk lab tabs only: SOC coaches in the same simulator are not blocked (updated 2026-12-08).
 - **Submitted, ungraded Prove It:** opening the simulator again shows "Your Module N Prove It Has Been Submitted for Grading" with "Return to Module" instead of the lab.
 - **Verified (2026-12-08):** `bin/ci-check.sh` passes; hosted staging with synthetic accounts (details in PR #249). Not run on staging: a guided-walkthrough finish. E2E journeys are paused; the Module 1 to 3 specs must accept the new confirm.
+- **Returned Prove It (updated 2026-12-08):** the returned attempt prefills only a browser with no unsent work; the computer's clock is no longer compared with the server's. Resubmit stays off until the student records at least one new action. Nothing saved or scored changed.
 - **Practice ticket page:** the practice-complete notice now shows there too, not only on the queue and dashboard.
 - **Tests:** three new cases in `tests/hdesk-prove-submit.test.js`. Prove It ticket-page snapshot hashes re-pinned (`tests/hdesk-m08-console-b`, `m09-console-a`, `m10-console-a`, the `m11` and `m12` pins files) because the card moved; no other hash changed. `tests/modal-overlays.test.js` expects the new `helpdesk.js` version.
 
