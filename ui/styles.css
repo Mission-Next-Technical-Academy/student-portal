@@ -5466,6 +5466,10 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: var(--mn-light-slate); --fg-faint: var(--fg-muted); font-family: "Open Sans", Arial, sans-serif; }
 .wl-helpdesk :is(h1, h2, h3, h4) { font-family: "Roboto", Arial, sans-serif; font-weight: 700; }
 .wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: "JetBrains Mono", Consolas, monospace; }
+/* No text under 12 px, including the simulator frame while a Help Desk screen is open. */
+.wl-helpdesk :is(.pane-title, .navsection, .navsection-toggle, .tenant, .wordmark-faint, .legal-footer, .avatar) { font-size: 12px; }
+.wl-helpdesk :is(small, time) { font-size: max(12px, .85em); }
+.wl-helpdesk .avatar { background: var(--mn-mission-blue); }
 .wl-helpdesk .pane-blade .pane-header,
 .wl-helpdesk .navitem.active { border-color: var(--workload); }
 .hd-metric-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
@@ -5492,8 +5496,8 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-ticket-row td small { color: var(--fg-muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wl-helpdesk .table-wrap td > strong,
 .wl-helpdesk .table-wrap td > small { display: block; }
-.wl-helpdesk .table-wrap td > small { color: var(--fg-muted); font-size: 11px; margin-top: 3px; }
-.wl-helpdesk .table-wrap td code { font-size: 11px; overflow-wrap: anywhere; white-space: normal; }
+.wl-helpdesk .table-wrap td > small { color: var(--fg-muted); font-size: 12px; margin-top: 3px; }
+.wl-helpdesk .table-wrap td code { font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
 .hd-related { align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
 .hd-ticket-layout { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 300px; }
 .hd-ticket-main, .hd-ticket-side { display: grid; gap: 16px; min-width: 0; }

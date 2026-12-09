@@ -17,7 +17,8 @@
 .its01-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 42px; padding: clamp(30px, 5vw, 54px); color: #fff; background: linear-gradient(150deg, var(--its-navy-deep) 0%, var(--its-navy) 50%, var(--its-navy-deep) 100%); border-radius: 24px; box-shadow: 0 18px 48px rgba(10, 22, 40, .18); }
 .its01-hero h1 { max-width: 780px; margin: 8px 0 14px; font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.025em; }
 .its01-lede { max-width: 760px; margin: 0; color: rgba(255, 255, 255, .76); font: 16px/1.75 var(--mn-font-body); }
-.its01-kicker { margin: 0; color: #bfdbfe; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.its01-kicker { margin: 0; color: var(--its-navy); font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.its01-hero .its01-kicker { color: #bfdbfe; }
 .its01-progress { width: 100%; max-width: 520px; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 0; overflow: hidden; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .16); border-radius: 14px; }
 .its01-progress div { min-width: 0; padding: 14px 16px; background: rgba(10, 22, 40, .5); }
 .its01-progress dt { color: rgba(255, 255, 255, .76); font: 12px/1.3 var(--mn-font-body); }
@@ -113,6 +114,7 @@
 .its01-check-list { margin: 0; padding-left: 22px; }
 .its01-check-q { margin-bottom: 16px; color: #334155; }
 .its01-check-prompt { margin: 0 0 8px; color: #1f2937; font: 600 14px/1.55 var(--mn-font-body); }
+.its01-check-prompt small { font-size: 12px; }
 .its01-choices { display: grid; gap: 6px; }
 .its01-choice { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 9px 12px; color: #334155; text-align: left; background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; font: 13.5px/1.5 var(--mn-font-body); cursor: pointer; }
 .its01-choice span { flex: 0 0 auto; min-width: 18px; color: var(--its-navy); font-weight: 800; }
