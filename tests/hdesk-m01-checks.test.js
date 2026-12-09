@@ -39,7 +39,8 @@ function hdUser(extra = {}) {
     latestLabAttemptByKey: {},
     openLabRedoFeedbackByLabKey: {},
     openLabRedosByModuleKey: {},
-    remoteCaseState: {},
+    // The policy is acknowledged, so the orientation check is open.
+    remoteCaseState: { 'its-01': { [STATE_ID]: { aupAcknowledged: true, aupVersion: '2026-11-15', aupReadVersion: '2026-11-15' } } },
     ...extra,
   };
 }
