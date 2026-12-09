@@ -132,7 +132,7 @@
 
   function entryMarkup() {
     return `
-      <section id="${ENTRY_ID}" aria-labelledby="m360-course-entry-title" class="overflow-hidden rounded-2xl border border-[var(--mn-mission-blue-dark)]/15 bg-white shadow-sm">
+      <section id="${ENTRY_ID}" aria-labelledby="m360-course-entry-title" class="overflow-hidden rounded-2xl border border-[#123754]/15 bg-white shadow-sm">
         <div class="relative grid gap-6 p-7 md:grid-cols-[1fr_auto] md:items-center">
           <div class="absolute inset-y-0 left-0 w-1.5 bg-[#f97316]" aria-hidden="true"></div>
           <div class="pl-2">
@@ -189,8 +189,8 @@
     const toneClass = summary.tone === 'revision'
       ? 'border-[#f97316]/30 bg-[#fff7ed] text-[#9a3412]'
       : summary.tone === 'awaiting'
-        ? 'border-[var(--mn-mission-blue-dark)]/20 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]'
-        : 'border-[var(--mn-mission-blue-dark)]/15 bg-[#f4f8fb] text-[#245d40]';
+        ? 'border-[#123754]/20 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]'
+        : 'border-[#123754]/15 bg-[#f4f8fb] text-[#245d40]';
     el.className = `mt-4 max-w-2xl rounded-xl border px-3 py-2 text-sm font-semibold ${toneClass}`;
     el.textContent = summary.message;
   }

@@ -1111,7 +1111,7 @@ function adminTrackAdministrationStrip(rows, activeTrackCode = null, gradingCoun
   // needed, forcing names like "AI/ML Engineering" into an ellipsis. The
   // course name is now the only label, full words, wrapping to a second
   // line instead of truncating if it doesn't fit on one.
-  const tile = ({ href, active, title, count, accentClass, pendingGrading, unreadMessages }) => `<a href="${href}" class="flex flex-col gap-1.5 rounded-xl border ${active ? 'border-[var(--mn-mission-blue-dark)] ring-1 ring-[#123754]/20 bg-[#f0f4f8]' : 'border-gray-200 bg-white hover:border-[var(--mn-mission-blue-dark)]/40'} px-3 py-2.5 transition">
+  const tile = ({ href, active, title, count, accentClass, pendingGrading, unreadMessages }) => `<a href="${href}" class="flex flex-col gap-1.5 rounded-xl border ${active ? 'border-[var(--mn-mission-blue-dark)] ring-1 ring-[#123754]/20 bg-[#f0f4f8]' : 'border-gray-200 bg-white hover:border-[#123754]/40'} px-3 py-2.5 transition">
     <span class="flex items-start justify-between gap-2">
       <span class="min-w-0 text-sm font-bold ${accentClass || 'text-[var(--mn-mission-blue-dark)]'} leading-snug">${esc(title)}</span>
       <span class="flex-shrink-0 text-xs font-semibold text-gray-600 whitespace-nowrap">${esc(count)}<i class="ri-arrow-right-s-line ml-0.5 align-middle" aria-hidden="true"></i></span>
