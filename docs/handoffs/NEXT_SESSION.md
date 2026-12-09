@@ -1,3 +1,17 @@
+**2026-12-08 (Megan; PR #249 "Help Desk: confirm before submitting a Prove It, and guide students back to the module"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `portal/it-support-shared.js` and `.css`, plus `ui/helpdesk.js`, protected submit flow — please review):**
+Help Desk only in behavior. No SOC or M360 file, no `portal/app.js`, no `ui/coach.js`, no `supabase/`.
+- **Submit (`ui/helpdesk.js`):** the button asks the course page for a fresh status, then confirms "Submit attempt <n>? You can’t edit after this." The number is the student’s completed, not superseded `lab_attempts` rows for that lab plus one; unreadable means "this attempt". There is no attempt limit.
+- **Close the ticket card:** the decision choices moved into it. Saved data and history are unchanged.
+- **After a saved submit:** a banner with "Back to Module N"; locked fields are grey. The practice-complete notice shows the ticket count and the same button.
+- **Course page (`portal/it-support-shared.js`):** after a lab save succeeds, `itsSubmitLabAttempt` calls `itsAnnounceLabReturn`, which scrolls to the next lab and shows a message. What is saved is unchanged.
+- **`ui/styles.css`:** two rules, scoped to `.hd-prove-banner` and to the decision choices (`.hd-control-stack .hd-path[role="radiogroup"]`).
+- **Phone notice (screen width below 768 px only):** "Labs Need a Laptop or Desktop" with a "Return to Module" button. The rest of the page is hidden and scrolling is locked. Help Desk screens and Help Desk lab tabs only: SOC coaches in the same simulator are not blocked (updated 2026-12-08).
+- **Submitted, ungraded Prove It:** opening the simulator again shows "Your Module N Prove It Has Been Submitted for Grading" with "Return to Module" instead of the lab.
+- **Verified (2026-12-08):** `bin/ci-check.sh` passes; hosted staging with synthetic accounts (details in PR #249). Not run on staging: a guided-walkthrough finish. E2E journeys are paused; the Module 1 to 3 specs must accept the new confirm.
+- **Returned Prove It (updated 2026-12-08):** the returned attempt prefills only a browser with no unsent work; the computer's clock is no longer compared with the server's. Resubmit stays off until the student records at least one new action. Nothing saved or scored changed.
+- **Practice ticket page:** the practice-complete notice now shows there too, not only on the queue and dashboard.
+- **Tests:** three new cases in `tests/hdesk-prove-submit.test.js`. Prove It ticket-page snapshot hashes re-pinned (`tests/hdesk-m08-console-b`, `m09-console-a`, `m10-console-a`, the `m11` and `m12` pins files) because the card moved; no other hash changed. `tests/modal-overlays.test.js` expects the new `helpdesk.js` version.
+
 **2026-12-05 (Megan; PR #234 "Module 2 Lab 2.1 step 4: the rewrite must cover all eight checklist parts"; shared `ui/coach.js` and `ui/styles.css`, plus `ui/helpdesk.js`, `ui/helpdesk-coaches.js` — please review `ui/coach.js` and `ui/styles.css`):**
 Two small shared changes, built so the SOC simulator behaves as before. No SOC-only file changed.
 - **`ui/coach.js` (`applySpotlight`):** a step with `scroll: false` no longer scrolls its first target into view. No SOC or M360 step sets it, so their steps still scroll. Help Desk Lab 2.1 step 4 sets it, because centering the Link button scrolled the ticket title and the coach heading off screen.

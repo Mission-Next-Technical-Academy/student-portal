@@ -5995,7 +5995,7 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice {
   position: fixed;
   inset: 0;
-  z-index: 5000;
+  z-index: 2147483000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6008,3 +6008,13 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice-card h2 { margin: 0; font-size: 20px; }
 .hd-phone-notice-card p { margin: 0; }
 .hd-phone-notice-card h2:focus { outline: none; }
+/* On a phone the laptop message is the whole page: the lab is not just covered. */
+html.hd-phone-blocked, html.hd-phone-blocked body { width: 100%; min-width: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.hd-phone-blocked body > :not(.hd-phone-notice), html.hd-phone-blocked body > .hd-submitted-notice { display: none !important; }
+.hd-phone-notice-card .btn { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The decision choices read as sentences, not field captions. */
+.hd-control-stack .hd-path[role="radiogroup"] label { color: var(--fg); font-size: 13px; text-transform: none; }
+/* A submitted Prove It: everything after the banner reads as read only. */
+.hd-prove-banner ~ :is(input, select, textarea):disabled,
+.hd-prove-banner ~ * :is(input, select, textarea):disabled { background: #E6EDF3; }
