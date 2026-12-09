@@ -153,6 +153,8 @@ function itsLab(spec) {
 const PROGRAMS = [
   {
     slug: 'it-support',
+    // Live Lesson link shown on the dashboard card. Empty until Randy posts it.
+    liveLessonUrl: '',
     category: 'Information Technology',
     icon: 'ri-customer-service-2-line',
     eyebrow: 'Mission Next',

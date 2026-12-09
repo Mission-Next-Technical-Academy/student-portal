@@ -1,3 +1,10 @@
+**2026-12-09 (Megan; PR #251 "Dashboard program cards: Open button and Live Lesson line"; shared `portal/app.js` (`programCard`, dashboard click handler), `portal/data.js`, `portal/index.html` (`?v=` bumps) — please review those):**
+Every published program card on the dashboard now ends in a full-width "Open <program> →" button (styled like M360's "Open M360") instead of the "Continue Program" text. The SOC card shows "Open SOC Analyst →". Nothing in SOC code, labs or curriculum changed.
+- **Card behavior (`portal/app.js`):** a published card is no longer `role="button"` with `tabindex`; the Open button is the keyboard control. Mouse clicks on the card body still open the program. Built but unpublished cards keep `role="button"` and `tabindex`.
+- **Live Lesson (IT Help Desk card only):** a "LIVE LESSON" line reads `liveLessonUrl` from the `it-support` entry in `portal/data.js`. While it is empty the line is muted text ("Link coming soon"), not a link. A click on it never opens the program.
+- **Any card with a `liveLessonUrl` field gets the line.** SOC has no such field, so it shows none.
+- **No migration.** Verified on hosted staging (Help Desk and SOC student accounts) at 1,280 and 1,512 px.
+
 **2026-12-08 (Megan; PR #249 "Help Desk: confirm before submitting a Prove It, and guide students back to the module"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `portal/it-support-shared.js` and `.css`, plus `ui/helpdesk.js`, protected submit flow — please review):**
 Help Desk only in behavior. No SOC or M360 file, no `portal/app.js`, no `ui/coach.js`, no `supabase/`.
 - **Submit (`ui/helpdesk.js`):** the button asks the course page for a fresh status, then confirms "Submit attempt <n>? You can’t edit after this." The number is the student’s completed, not superseded `lab_attempts` rows for that lab plus one; unreadable means "this attempt". There is no attempt limit.
