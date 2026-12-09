@@ -53,7 +53,7 @@
       ${header(user)}
       <main class="pt-16">
         <section class="relative py-16 px-8 overflow-hidden"
-                 style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
+                 style="background: linear-gradient(150deg, #0c1e32 0%, #1e3a5f 50%, #162d4a 100%)">
           <div class="mnt-stars"></div>
           <div class="absolute -top-20 right-1/4 w-96 h-96 bg-[#f97316]/10 rounded-full blur-3xl pointer-events-none"></div>
           <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-[#3b82f6]/8 rounded-full blur-3xl pointer-events-none"></div>
@@ -76,12 +76,12 @@
         <section id="mnt-my-programs" class="py-16 px-8">
           <div class="max-w-7xl mx-auto">
             <div class="text-center mb-10">
-              <div class="inline-flex items-center gap-2 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
+              <div class="inline-flex items-center gap-2 bg-[#f97316]/10 text-[#f97316] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>My Learning
               </div>
-              <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">My Programs</h2>
+              <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">My Programs</h2>
               <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
-              <p class="text-gray-600 text-base max-w-2xl mx-auto">
+              <p class="text-gray-500 text-base max-w-2xl mx-auto">
                 Open your current coursework here. Other Mission Next programs remain visible so you can explore what is available next.
               </p>
             </div>
@@ -89,11 +89,11 @@
             <div id="${ENTRY_SLOT_ID}" class="mb-10"></div>
 
             <div class="text-center mb-10" data-mnt-program-area-header>
-              <div class="inline-flex items-center gap-2 text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest mb-4">
+              <div class="inline-flex items-center gap-2 text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-4">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>What We Offer
               </div>
-              <h3 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Program Areas</h3>
-              <p class="text-gray-600 text-sm max-w-2xl mx-auto">
+              <h3 class="text-2xl font-bold text-[#1e3a5f] mb-3">Program Areas</h3>
+              <p class="text-gray-500 text-sm max-w-2xl mx-auto">
                 Your enrolled technical program is available now. Other programs are shown but remain locked until enrollment.
               </p>
             </div>
@@ -102,7 +102,7 @@
               ${PROGRAMS.map((program) => programCard(program, user)).join('')}
             </div>
 
-            <p class="text-center text-gray-600 text-sm">
+            <p class="text-center text-gray-400 text-sm">
               <i class="ri-lock-line"></i> Locked programs require enrollment.
             </p>
           </div>
@@ -132,18 +132,18 @@
 
   function entryMarkup() {
     return `
-      <section id="${ENTRY_ID}" aria-labelledby="m360-course-entry-title" class="overflow-hidden rounded-2xl border border-[#123754]/15 bg-white shadow-sm">
+      <section id="${ENTRY_ID}" aria-labelledby="m360-course-entry-title" class="overflow-hidden rounded-2xl border border-[#1e3a5f]/15 bg-white shadow-sm">
         <div class="relative grid gap-6 p-7 md:grid-cols-[1fr_auto] md:items-center">
           <div class="absolute inset-y-0 left-0 w-1.5 bg-[#f97316]" aria-hidden="true"></div>
           <div class="pl-2">
-            <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f97316]/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[var(--mn-mission-blue)]">
+            <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-[#f97316]/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#f97316]">
               <span class="h-1.5 w-1.5 rounded-full bg-[#f97316]"></span>Career Readiness Core
             </div>
-            <h3 id="m360-course-entry-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">M360 101 Professional Readiness</h3>
+            <h3 id="m360-course-entry-title" class="text-2xl font-bold text-[#1e3a5f]">M360 101 Professional Readiness</h3>
             <p class="mt-2 max-w-3xl text-sm leading-6 text-gray-600">Build one professional portfolio across six connected weeks. Learn it. Practice it. Prove it. M360 progress and review stay separate from your technical-course progress.</p>
             <div id="${REVIEW_STATUS_ID}" class="mt-4 hidden max-w-2xl rounded-xl border px-3 py-2 text-sm font-semibold" role="status" aria-live="polite"></div>
           </div>
-          <a href="m360/" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--mn-mission-blue)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mn-mission-blue-dark)] focus:outline-none focus:ring-2 focus:ring-[#123754]/25">
+          <a href="m360/" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#16304f] focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/25">
             Open M360 <i class="ri-arrow-right-line" aria-hidden="true"></i>
           </a>
         </div>
@@ -189,8 +189,8 @@
     const toneClass = summary.tone === 'revision'
       ? 'border-[#f97316]/30 bg-[#fff7ed] text-[#9a3412]'
       : summary.tone === 'awaiting'
-        ? 'border-[#123754]/20 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]'
-        : 'border-[#123754]/15 bg-[#f4f8fb] text-[#245d40]';
+        ? 'border-[#1e3a5f]/20 bg-[#eef4fa] text-[#1e3a5f]'
+        : 'border-[#1e3a5f]/15 bg-[#f4f8fb] text-[#245d40]';
     el.className = `mt-4 max-w-2xl rounded-xl border px-3 py-2 text-sm font-semibold ${toneClass}`;
     el.textContent = summary.message;
   }
