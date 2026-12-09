@@ -6924,7 +6924,7 @@ function moduleJumpButtons(program, user) {
       const done = moduleCompletion(program, key, user).complete;
       return `<a href="#sec-module-${m.number}" data-module-jump="${m.number}" title="Module ${String(m.number).padStart(2, '0')} · ${esc(m.title)}"
          class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors
-                ${done ? 'text-[#16a34a] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[var(--mn-mission-blue-dark)] bg-gray-50 hover:bg-[#1F4E79]/10'}">${String(m.number).padStart(2, '0')}</a>`;
+                ${done ? 'text-[#166534] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[var(--mn-mission-blue-dark)] bg-gray-50 hover:bg-[#1F4E79]/10'}">${String(m.number).padStart(2, '0')}</a>`;
     }).join('')}
   </span>`;
 }
@@ -8350,7 +8350,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            <td class="px-6 py-3 text-sm text-gray-600">${esc(ev.track_code || '—')}</td>
                            <td class="px-6 py-3 text-sm text-gray-600" ${ev.ip_address ? `title="${esc(ev.ip_address)}"` : ''}>${esc(formatLoginLocation(ev))}</td>
                            <td class="px-6 py-3 text-sm text-gray-600">${new Date(ev.occurred_at).toLocaleString()}</td>
-                           <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? (siteSession.ended_at ? new Date(siteSession.ended_at).toLocaleString() : '<span class="text-green-600 font-semibold">Still signed in</span>') : '—'}</td>
+                           <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? (siteSession.ended_at ? new Date(siteSession.ended_at).toLocaleString() : '<span class="text-green-700 font-semibold">Still signed in</span>') : '—'}</td>
                            <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? esc(formatSiteMinutes(siteSession.duration_minutes)) : '—'}</td>
                            <td class="px-6 py-3 text-sm whitespace-nowrap">
                              ${canForceSignOut ? `<button type="button" data-force-signout="${esc(ev.user_id)}" data-force-signout-student="${esc(ev.student_id ? accountLabelText(ev) : 'this student')}" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Sign out</button>` : ''}
