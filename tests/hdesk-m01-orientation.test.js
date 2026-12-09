@@ -118,7 +118,8 @@ function testOrientationComesFirst() {
   // What replaced the placeholders: technical support, the AI-tools policy,
   // the course calendar and the catalog links.
   assert.match(orientation, /email techsupport@mntacademy\.com ?\. Tell them/);
-  assert.match(orientation, /Dismissal Policy\. AI tools\. Never copy, paste, upload or screenshot course content into an AI tool\./);
+  assert.match(orientation, /Dismissal Policy\. AI tools \(a rule for this course, not from the catalog\)\. Never copy, paste, upload or screenshot course content into an AI tool\./);
+  assert.match(section(html, 'its01-orientation'), /<p>Your work must be your own\.[^<]*Dismissal Policy\.<\/p><p><strong>AI tools \(a rule for this course, not from the catalog\)\.<\/strong> Never copy/, 'the AI rule is its own paragraph');
   assert.ok(orientation.includes('Your instructor gives you the cohort start and end dates'));
   assert.doesNotMatch(orientation, /\.\s*\./, 'no doubled full stop');
   const raw = section(html, 'its01-orientation');
