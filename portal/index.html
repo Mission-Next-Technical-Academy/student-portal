@@ -9,9 +9,9 @@
     <!-- Vendored locally so the prototype runs with no network.
          These are the same libraries the live site loads from CDN:
          Tailwind 3, Remix Icon 3.5, Space Grotesk + Inter. -->
-    <link rel="stylesheet" href="vendor/fonts.css?v=20260817" />
+    <link rel="stylesheet" href="vendor/fonts.css?v=20261209-brand-colors" />
     <link rel="stylesheet" href="vendor/remixicon.css?v=20260817" />
-    <link rel="stylesheet" href="module-labs.css?v=20261204-module-layout" />
+    <link rel="stylesheet" href="module-labs.css?v=20261209-brand-colors-3" />
     <link rel="stylesheet" href="soc-analyst-module-02.css?v=20261003-learn-it-color" />
     <link rel="stylesheet" href="learn-it-cards.css?v=20261005-label-contrast" />
     <link rel="stylesheet" href="soc-analyst-module-02-environment.css?v=20261003-clean-lab-flow" />
@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="soc-analyst-module-10.css?v=20261003-clean-lab-flow" />
     <link rel="stylesheet" href="soc-analyst-module-11.css?v=20261003-clean-lab-flow" />
     <link rel="stylesheet" href="soc-analyst-module-12.css?v=20260817" />
-    <link rel="stylesheet" href="module-frame.css?v=20260925-frame" />
+    <link rel="stylesheet" href="module-frame.css?v=20261209-brand-colors" />
     <link rel="stylesheet" href="it-support-shared.css?v=20261208-prove-submit" />
     <link rel="stylesheet" href="it-support-module-01.css?v=20261209-hero-readings" />
     <link rel="stylesheet" href="it-support-module-10.css?v=20261209-hero-readings" />
@@ -44,10 +44,10 @@
     <link rel="stylesheet" href="it-support-module-04.css?v=20261207-readings" />
     <link rel="stylesheet" href="it-support-module-12.css?v=20261207-readings" />
     <link rel="stylesheet" href="ai-ml-shared.css?v=20260910" />
-    <link rel="stylesheet" href="orientation.css?v=20261204-module-layout" />
-    <link rel="stylesheet" href="lab-maximize.css?v=20261204-dialog-focus" />
-    <link rel="stylesheet" href="prove-it-gate.css?v=20261005-prove-gate" />
-    <link rel="stylesheet" href="admin-submission-sheet.css?v=20261017-section-notes" />
+    <link rel="stylesheet" href="orientation.css?v=20261209-brand-colors-2" />
+    <link rel="stylesheet" href="lab-maximize.css?v=20261209-brand-colors" />
+    <link rel="stylesheet" href="prove-it-gate.css?v=20261209-brand-colors" />
+    <link rel="stylesheet" href="admin-submission-sheet.css?v=20261209-brand-colors" />
     <script src="vendor/tailwind.js?v=20260817"></script>
     <!-- jsPDF 2.5.1 + jsPDF-AutoTable 3.8.2, vendored locally (no CDN at
          runtime) for the admin dashboard's "Generate Report" PDF export. -->
@@ -58,15 +58,16 @@
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Space Grotesk', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-              body: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              sans: ['Open Sans', 'Arial', 'sans-serif'],
+              body: ['Open Sans', 'Arial', 'sans-serif'],
+              mono: ['JetBrains Mono', 'Consolas', 'monospace'],
             },
           },
         },
       };
     </script>
     <style>
-      body { font-family: 'Space Grotesk', sans-serif; }
+      body { font-family: 'Open Sans', Arial, sans-serif; }
 
       /* Grading/Graded tabs: the round chevron turns only for its own row. */
       details[open] > summary [data-grading-chevron] { transform: rotate(180deg); }
@@ -134,7 +135,7 @@
       .portal-loading__orbit::after { width: .36rem; height: .36rem; right: -.13rem; bottom: .1rem; background: #bfdbfe; box-shadow: 0 0 12px rgba(191,219,254,.8); animation: portal-pulse 1.6s ease-in-out infinite; }
       .portal-loading__eyebrow { margin: 0 0 .7rem; color: #fdba74; font-size: .7rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
       .portal-loading h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -.035em; }
-      .portal-loading__copy, .portal-loading__message { margin: .8rem auto 0; max-width: 22rem; color: rgba(255,255,255,.62); font: .875rem/1.6 Inter, sans-serif; }
+      .portal-loading__copy, .portal-loading__message { margin: .8rem auto 0; max-width: 22rem; color: rgba(255,255,255,.62); font: .875rem/1.6 'Open Sans', Arial, sans-serif; }
       .portal-loading__line { height: 2px; width: 7.25rem; margin: 1.5rem auto 0; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.14); }
       .portal-loading__line::after { content: ''; display: block; width: 45%; height: 100%; border-radius: inherit; background: #f97316; animation: portal-scan 1.35s ease-in-out infinite; }
       @keyframes portal-loading-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -201,7 +202,7 @@
       }
     </style>
   
-    <link rel="stylesheet" href="theme.css?v=20261017-button-feedback" />
+    <link rel="stylesheet" href="theme.css?v=20261209-brand-colors-2" />
     <script src="theme.js?v=20261019-day-only"></script>
 </head>
 
@@ -374,7 +375,7 @@
          staff-only instructor_guides table after sign-in. -->
     <script src="soc-instructor-guide.js?v=20261120-guide-signout"></script>
     <script src="live-refresh.js?v=20261017-uat-live"></script>
-    <script src="app.js?v=20261208-card-open-button-2"></script>
+    <script src="app.js?v=20261209-brand-colors-2"></script>
     <script src="m360-entry.js?v=20261203-my-programs-id"></script>
   </body>
 </html>

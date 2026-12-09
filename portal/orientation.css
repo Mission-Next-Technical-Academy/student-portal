@@ -45,7 +45,7 @@
   border-radius: 1.25rem;
   box-shadow: 0 24px 60px rgba(10, 22, 40, 0.35);
   padding: 1.75rem;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--mn-font-body);
 }
 
 .mnt-orient-card-center {
@@ -62,16 +62,16 @@
 }
 
 .mnt-orient-count {
-  color: #64748b;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.72rem;
+  color: var(--mn-muted);
+  font-family: var(--mn-font-body);
+  font-size: .75rem;
   font-weight: 600;
   margin: 0 0 0.4rem;
 }
 
 .mnt-orient-eyebrow {
-  color: #f97316;
-  font-size: 0.7rem;
+  color: var(--mn-mission-blue);
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -79,7 +79,7 @@
 }
 
 .mnt-orient-title {
-  color: #1e3a5f;
+  color: var(--mn-mission-blue-dark);
   font-size: 1.4rem;
   font-weight: 700;
   line-height: 1.2;
@@ -90,7 +90,7 @@
 
 .mnt-orient-body {
   color: #475569;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--mn-font-body);
   font-size: 0.9rem;
   line-height: 1.6;
   margin: 0 0 1.25rem;
@@ -114,7 +114,7 @@
 }
 
 .mnt-orient-next {
-  background: #f97316;
+  background: var(--mn-mission-blue);
   color: #fff;
   font-weight: 600;
   font-size: 0.875rem;
@@ -124,26 +124,26 @@
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
-.mnt-orient-next:hover { background: #ea580c; transform: translateY(-1px); }
+.mnt-orient-next:hover { background: var(--mn-mission-blue-dark); transform: translateY(-1px); }
 
 .mnt-orient-back {
   background: none;
   border: 1px solid #cbd5e1;
   border-radius: 0.75rem;
-  color: #1e3a5f;
+  color: var(--mn-mission-blue-dark);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.55rem 1rem;
   cursor: pointer;
 }
 .mnt-orient-back:hover { background: #f1f5f9; }
-.mnt-orient-card :focus-visible { outline: 3px solid #1e3a5f; outline-offset: 2px; }
+.mnt-orient-card :focus-visible { outline: 3px solid var(--mn-mission-blue-dark); outline-offset: 2px; }
 .mnt-orient-card:focus { outline: none; }
 
 .mnt-orient-skip {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--mn-muted);
   font-size: 0.75rem;
   cursor: pointer;
   text-decoration: underline;
@@ -152,14 +152,14 @@
   padding: 0 4px;
 }
 @media (max-width: 767px) { .mnt-orient-skip { min-height: 44px; min-width: 44px; padding: 0 12px; } }
-.mnt-orient-skip:hover { color: #64748b; }
+.mnt-orient-skip:hover { color: var(--mn-muted); }
 
 .mnt-orient-hint {
   margin: -0.5rem 0 1rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #1e3a5f;
+  color: var(--mn-mission-blue-dark);
   font-size: 0.8rem;
   font-weight: 600;
 }

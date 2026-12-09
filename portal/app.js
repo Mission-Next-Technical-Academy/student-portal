@@ -798,13 +798,13 @@ function capstoneGateLine(item) {
 // "What's left (n)": one line per item, in module order, each a link when asked.
 function capstoneGateListHtml(items, { links = true } = {}) {
   const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
-  return `<p class="text-[#1e3a5f] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
+  return `<p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
     <ul class="text-sm space-y-1" data-capstone-gate-list>
       ${rows.map((item, index) => {
         const first = index === 0 || rows[index - 1].module_number !== item.module_number;
         const line = esc(capstoneGateLine(item));
         const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
-          ? `<a href="${esc(item.link)}" class="text-[#1e3a5f] underline hover:text-[#f97316]">${line}</a>`
+          ? `<a href="${esc(item.link)}" class="text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]">${line}</a>`
           : line;
         return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-gray-600" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
       }).join('')}
@@ -1111,13 +1111,13 @@ function adminTrackAdministrationStrip(rows, activeTrackCode = null, gradingCoun
   // needed, forcing names like "AI/ML Engineering" into an ellipsis. The
   // course name is now the only label, full words, wrapping to a second
   // line instead of truncating if it doesn't fit on one.
-  const tile = ({ href, active, title, count, accentClass, pendingGrading, unreadMessages }) => `<a href="${href}" class="flex flex-col gap-1.5 rounded-xl border ${active ? 'border-[#1e3a5f] ring-1 ring-[#1e3a5f]/20 bg-[#f0f4f8]' : 'border-gray-200 bg-white hover:border-[#1e3a5f]/40'} px-3 py-2.5 transition">
+  const tile = ({ href, active, title, count, accentClass, pendingGrading, unreadMessages }) => `<a href="${href}" class="flex flex-col gap-1.5 rounded-xl border ${active ? 'border-[var(--mn-mission-blue-dark)] ring-1 ring-[#123754]/20 bg-[#f0f4f8]' : 'border-gray-200 bg-white hover:border-[#123754]/40'} px-3 py-2.5 transition">
     <span class="flex items-start justify-between gap-2">
-      <span class="min-w-0 text-sm font-bold ${accentClass || 'text-[#1e3a5f]'} leading-snug">${esc(title)}</span>
-      <span class="flex-shrink-0 text-xs font-semibold text-gray-500 whitespace-nowrap">${esc(count)}<i class="ri-arrow-right-s-line ml-0.5 align-middle" aria-hidden="true"></i></span>
+      <span class="min-w-0 text-sm font-bold ${accentClass || 'text-[var(--mn-mission-blue-dark)]'} leading-snug">${esc(title)}</span>
+      <span class="flex-shrink-0 text-xs font-semibold text-gray-600 whitespace-nowrap">${esc(count)}<i class="ri-arrow-right-s-line ml-0.5 align-middle" aria-hidden="true"></i></span>
     </span>
-    ${pendingGrading > 0 ? `<span class="inline-flex items-center gap-1 self-start rounded-full bg-[#fef2f2] text-[#b91c1c] text-[11px] font-semibold px-2 py-0.5"><i class="ri-error-warning-line" aria-hidden="true"></i>${pendingGrading} lab${pendingGrading === 1 ? '' : 's'} need grading</span>` : ''}
-    ${unreadMessages > 0 ? `<span class="inline-flex items-center gap-1 self-start rounded-full bg-[#eff6ff] text-[#1d4ed8] text-[11px] font-semibold px-2 py-0.5"><i class="ri-message-3-line" aria-hidden="true"></i>${unreadMessages} unread message${unreadMessages === 1 ? '' : 's'}</span>` : ''}
+    ${pendingGrading > 0 ? `<span class="inline-flex items-center gap-1 self-start rounded-full bg-[#fef2f2] text-[#b91c1c] text-xs font-semibold px-2 py-0.5"><i class="ri-error-warning-line" aria-hidden="true"></i>${pendingGrading} lab${pendingGrading === 1 ? '' : 's'} need grading</span>` : ''}
+    ${unreadMessages > 0 ? `<span class="inline-flex items-center gap-1 self-start rounded-full bg-[#eff6ff] text-[#1d4ed8] text-xs font-semibold px-2 py-0.5"><i class="ri-message-3-line" aria-hidden="true"></i>${unreadMessages} unread message${unreadMessages === 1 ? '' : 's'}</span>` : ''}
   </a>`;
   const trackTile = (track) => {
     const count = rows.filter((row) => row.track_code === track.code).length;
@@ -1130,11 +1130,11 @@ function adminTrackAdministrationStrip(rows, activeTrackCode = null, gradingCoun
       unreadMessages: unreadMessageCountsByTrack.get(track.code) || 0,
     });
   };
-  return `<section aria-labelledby="track-administration-title" class="order-2 mb-4"><div class="flex items-end justify-between gap-4 border-b border-gray-200 pb-3 mb-3"><div><p class="text-xs font-semibold uppercase tracking-widest text-[#f97316] mb-1">Administration workspaces</p><h2 id="track-administration-title" class="text-lg font-bold text-[#1e3a5f]">Track Administration</h2></div></div>
+  return `<section aria-labelledby="track-administration-title" class="order-2 mb-4"><div class="flex items-end justify-between gap-4 border-b border-gray-200 pb-3 mb-3"><div><p class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-mission-blue)] mb-1">Administration workspaces</p><h2 id="track-administration-title" class="text-lg font-bold text-[var(--mn-mission-blue-dark)]">Track Administration</h2></div></div>
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
       ${tile({ href: '#/admin', active: !activeTrackCode, title: 'All Students', count: `${allCount} student${allCount === 1 ? '' : 's'}` })}
       ${ADMIN_TRACKS.map(trackTile).join('')}
-      ${tile({ href: 'm360/review.html', active: false, title: 'M360', count: 'Open', accentClass: 'text-[#f97316]' })}
+      ${tile({ href: 'm360/review.html', active: false, title: 'M360', count: 'Open', accentClass: 'text-[var(--mn-mission-blue)]' })}
     </div></section>`;
 }
 
@@ -1159,12 +1159,12 @@ function adminGradingControlsHtml(attemptIds, { approveLabel, sendBackLabel, bel
   return `<div class="feedback-item mb-3" data-overall-note>
       <input type="hidden" data-feedback-label value="Overall" />
       <label class="block text-xs font-semibold text-gray-600 mb-1" for="admin-overall-note-${esc(attemptIds)}">Overall note (optional)</label>
-      <textarea id="admin-overall-note-${esc(attemptIds)}" data-feedback-comment rows="2" placeholder="Anything that is not about one section" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>
+      <textarea id="admin-overall-note-${esc(attemptIds)}" data-feedback-comment rows="2" placeholder="Anything that is not about one section" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20"></textarea>
     </div>
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       ${belowPass ? '<span class="text-xs text-amber-800" data-below-pass-note>Below the pass mark: return it for remediation so the learner can resubmit.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(attemptIds)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${esc(approveLabel)}</button>`}
-      <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${esc(sendBackLabel)}</button>
-      <span data-grading-status class="text-xs text-gray-500"></span>
+      <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${esc(sendBackLabel)}</button>
+      <span data-grading-status class="text-xs text-gray-600"></span>
     </div>`;
 }
 
@@ -1207,7 +1207,7 @@ function adminAttemptReviewCard(item, olderAttempt) {
   const simulatorPerformance = row.result && row.result.simulator_performance;
   const competencyPanel = simulatorPerformance && Array.isArray(simulatorPerformance.competencies)
     ? `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3">
-        <p class="text-sm font-semibold text-[#1e3a5f] mb-2">Simulator performance assessment</p>
+        <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-2">Simulator performance assessment</p>
         <div class="grid sm:grid-cols-2 gap-2 text-sm">${simulatorPerformance.competencies.map((item) => `<div class="rounded border ${item.passed ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'} px-3 py-2"><strong>${esc(item.label)}</strong><span class="float-right font-semibold">${esc(String(item.percentage))}% · ${item.passed ? 'Pass' : 'Developing'}</span><p class="text-xs text-gray-600 mt-1">${esc(String(item.completed))}/${esc(String(item.required))} required actions observed</p></div>`).join('')}</div>
         <div class="mt-3 text-xs"><strong>Completed simulator actions:</strong> ${esc(String((simulatorPerformance.requirements || []).filter((item) => item.completed).length))}/${esc(String((simulatorPerformance.requirements || []).length))}</div>
         ${(simulatorPerformance.missed_actions || []).length ? `<div class="mt-2 text-xs text-amber-800"><strong>Missed:</strong> ${esc(simulatorPerformance.missed_actions.join('; '))}</div>` : ''}
@@ -1218,11 +1218,11 @@ function adminAttemptReviewCard(item, olderAttempt) {
     ? simulatorPerformance.generated_recommendations.join(' ')
     : '';
   const readableResult = hasReadableBreakdown ? `<div class="mb-3 rounded-lg border border-gray-100 bg-gray-50 p-3">
-      <p class="text-sm font-semibold text-[#1e3a5f] mb-2">System score breakdown (raw points)</p>
+      <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-2">System score breakdown (raw points)</p>
       <dl class="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white text-sm">
         ${resultBreakdown.map(([key, value]) => {
           const label = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-          return `<div class="grid grid-cols-2 gap-3 px-3 py-2"><dt class="text-gray-600">${esc(label)}</dt><dd class="text-right font-semibold text-[#1e3a5f]">${esc(String(value))}</dd></div>`;
+          return `<div class="grid grid-cols-2 gap-3 px-3 py-2"><dt class="text-gray-600">${esc(label)}</dt><dd class="text-right font-semibold text-[var(--mn-mission-blue-dark)]">${esc(String(value))}</dd></div>`;
         }).join('')}
       </dl>
       ${resultFeedback.length ? `<div class="mt-3"><p class="text-xs font-semibold text-gray-600 mb-1">Auto-scored feedback</p><ul class="list-disc space-y-1 pl-5 text-xs text-gray-600">${resultFeedback.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : ''}
@@ -1241,27 +1241,27 @@ function adminAttemptReviewCard(item, olderAttempt) {
   const actionText = (value) => (Array.isArray(value) ? value.map(actionText).join(', ')
     : value && typeof value === 'object' ? Object.entries(value).map(([k, v]) => `${k}: ${actionText(v)}`).join('; ') : String(value ?? ''));
   const studentWorkPanel = studentActions.length ? `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3">
-      <p class="text-sm font-semibold text-[#1e3a5f] mb-2">Student work (${esc(String(studentActions.length))} recorded actions)</p>
+      <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-2">Student work (${esc(String(studentActions.length))} recorded actions)</p>
       <ol class="space-y-2 text-sm list-decimal pl-5">${studentActions.map((action) => (action.type === 'disposition' && action.details && typeof action.details === 'object'
         // Per-alert dispositions read as "Q-13: Needs investigation" plus the learner's full reasoning, not a key/value dump.
-        ? `<li><strong class="text-[#1e3a5f]">Alert disposition</strong> <span class="text-gray-700"><span class="font-semibold">${esc(String(action.details.itemId || ''))}: ${esc(dispositionLabel(action.details.disposition))}</span>${action.details.reason ? ` &mdash; ${esc(String(action.details.reason))}` : ''}</span></li>`
-        : `<li><strong class="text-[#1e3a5f]">${esc(String(action.type || '').replace(/_/g, ' '))}</strong> <span class="text-gray-700">${esc(actionText(action.details).slice(0, 1200))}</span></li>`)).join('')}</ol>
+        ? `<li><strong class="text-[var(--mn-mission-blue-dark)]">Alert disposition</strong> <span class="text-gray-700"><span class="font-semibold">${esc(String(action.details.itemId || ''))}: ${esc(dispositionLabel(action.details.disposition))}</span>${action.details.reason ? ` &mdash; ${esc(String(action.details.reason))}` : ''}</span></li>`
+        : `<li><strong class="text-[var(--mn-mission-blue-dark)]">${esc(String(action.type || '').replace(/_/g, ' '))}</strong> <span class="text-gray-700">${esc(actionText(action.details).slice(0, 1200))}</span></li>`)).join('')}</ol>
     </div>` : '';
   // Module 04 records a verdict and written reasoning per indicator; show them in full beside the rubric.
   const intelVerdicts = row.result && row.result.review_payload && Array.isArray(row.result.review_payload.intelligenceVerdicts)
     ? row.result.review_payload.intelligenceVerdicts.filter((v) => v && typeof v === 'object') : [];
   const verdictLabels = { correct: 'Supported by the case evidence', undecided: 'Left unknown; the case records support a verdict', contradicted: 'Contradicted by the case evidence', missing: 'No verdict recorded' };
   const intelVerdictPanel = intelVerdicts.length ? `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3" data-admin-intel-verdicts>
-      <p class="text-sm font-semibold text-[#1e3a5f] mb-2">Student indicator verdicts and reasoning</p>
+      <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-2">Student indicator verdicts and reasoning</p>
       <div class="space-y-3">${intelVerdicts.map((v) => `<div class="rounded border border-gray-200 bg-white px-3 py-2 text-sm">
-        <div class="flex flex-wrap justify-between gap-2"><strong class="text-[#1e3a5f] break-all">${esc(String(v.value || v.indicatorId || ''))}</strong><span class="font-semibold ${v.assessment === 'correct' ? 'text-green-700' : v.assessment === 'contradicted' ? 'text-red-700' : 'text-amber-700'}">${esc(String(v.points ?? 0))} / ${esc(String(v.max ?? '—'))}</span></div>
-        <p class="text-xs text-gray-500">${esc(String(v.origin || ''))}</p>
-        <p class="mt-1"><span class="text-gray-600">Student verdict:</span> <strong>${esc(String(v.decision || 'none recorded'))}</strong> <span class="text-xs text-gray-500">(${esc(verdictLabels[v.assessment] || String(v.assessment || ''))})</span></p>
+        <div class="flex flex-wrap justify-between gap-2"><strong class="text-[var(--mn-mission-blue-dark)] break-all">${esc(String(v.value || v.indicatorId || ''))}</strong><span class="font-semibold ${v.assessment === 'correct' ? 'text-green-700' : v.assessment === 'contradicted' ? 'text-red-700' : 'text-amber-700'}">${esc(String(v.points ?? 0))} / ${esc(String(v.max ?? '—'))}</span></div>
+        <p class="text-xs text-gray-600">${esc(String(v.origin || ''))}</p>
+        <p class="mt-1"><span class="text-gray-600">Student verdict:</span> <strong>${esc(String(v.decision || 'none recorded'))}</strong> <span class="text-xs text-gray-600">(${esc(verdictLabels[v.assessment] || String(v.assessment || ''))})</span></p>
         ${v.rationale ? `<p class="mt-1 text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">${esc(String(v.rationale))}</p>` : ''}
       </div>`).join('')}</div>
     </div>` : '';
   const rubricPanel = rubricCriteria.length ? `<div class="mb-3 rounded-lg border border-gray-100 bg-gray-50 p-3">
-      <p class="text-sm font-semibold text-[#1e3a5f] mb-2">System rubric (recommendation, your review decides)</p>
+      <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-2">System rubric (recommendation, your review decides)</p>
       <div class="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white text-sm">
         ${rubricCriteria.map((c) => {
           // M06–M11 use points/supportingEvidence; the M12 capstone uses score/evidence.
@@ -1270,17 +1270,17 @@ function adminAttemptReviewCard(item, olderAttempt) {
           const misses = Array.isArray(c.misses) ? c.misses.filter(Boolean) : [];
           const evidence = (Array.isArray(c.supportingEvidence) ? c.supportingEvidence : Array.isArray(c.evidence) ? c.evidence : []).filter(Boolean);
           const deductions = Array.isArray(c.deductions) ? c.deductions.filter((d) => d && d.points) : [];
-          return `<div class="px-3 py-2"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(c.label)}</span><span class="font-semibold ${full ? 'text-green-700' : 'text-amber-700'}">${esc(String(earned))} / ${esc(String(c.max ?? '—'))}</span></div>${misses.length ? `<p class="text-xs text-amber-800 mt-1">Missed: ${esc(misses.join('; '))}</p>` : ''}${deductions.length ? `<p class="text-xs text-red-800 mt-1">Deductions: ${esc(deductions.map((d) => `-${d.points} ${d.reason}`).join('; '))}</p>` : ''}${evidence.length ? `<p class="text-xs text-gray-500 mt-1">Evidence: ${esc(evidence.join(', '))}</p>` : ''}</div>`;
+          return `<div class="px-3 py-2"><div class="flex justify-between gap-3"><span class="text-gray-700">${esc(c.label)}</span><span class="font-semibold ${full ? 'text-green-700' : 'text-amber-700'}">${esc(String(earned))} / ${esc(String(c.max ?? '—'))}</span></div>${misses.length ? `<p class="text-xs text-amber-800 mt-1">Missed: ${esc(misses.join('; '))}</p>` : ''}${deductions.length ? `<p class="text-xs text-red-800 mt-1">Deductions: ${esc(deductions.map((d) => `-${d.points} ${d.reason}`).join('; '))}</p>` : ''}${evidence.length ? `<p class="text-xs text-gray-600 mt-1">Evidence: ${esc(evidence.join(', '))}</p>` : ''}</div>`;
         }).join('')}
       </div>
     </div>` : '';
   return `<article class="bg-white border border-gray-200 rounded-xl p-5" data-grading-row="${esc(row.id)}">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
       <div class="min-w-0">
-        <p class="text-sm font-semibold text-[#1e3a5f]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-500">· ${esc(adminAttemptLabel(row))}</span>` : ''}</p>
-        <p class="text-xs text-gray-500 mt-0.5">${esc(item.labTitles.join(' · '))} <span class="text-gray-400">·</span> <span class="font-mono">${esc(row.student_id)}</span>${accountNameHtml(row, true)}</p>
+        <p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-600">· ${esc(adminAttemptLabel(row))}</span>` : ''}</p>
+        <p class="text-xs text-gray-600 mt-0.5">${esc(item.labTitles.join(' · '))} <span class="text-gray-600">·</span> <span class="font-mono">${esc(row.student_id)}</span>${accountNameHtml(row, true)}</p>
         ${olderAttempt ? '<p class="mt-1 inline-block rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Older attempt — a newer submission of this lab is below</p>' : ''}
-        <p class="text-xs text-gray-400 mt-0.5">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}</p>
+        <p class="text-xs text-gray-600 mt-0.5">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}</p>
       </div>
       <span class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${!hasScore ? 'bg-gray-100 text-gray-600' : passing ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}">
         ${hasScore ? `${esc(String(row.score))}%` : 'No score'} <span class="opacity-60">/ ${esc(String(threshold))}% to pass</span>
@@ -1298,26 +1298,26 @@ function adminAttemptReviewCard(item, olderAttempt) {
     ${intelVerdictPanel}
     ${rubricPanel}
     <details class="mb-3 text-sm">
-      <summary class="cursor-pointer font-semibold text-[#1e3a5f]">Full raw result (for debugging)</summary>
+      <summary class="cursor-pointer font-semibold text-[var(--mn-mission-blue-dark)]">Full raw result (for debugging)</summary>
       <pre class="mt-2 bg-gray-50 border border-gray-100 rounded-lg p-3 text-xs text-gray-600 overflow-x-auto">${esc(resultJson)}</pre>
     </details>
     <div data-feedback-items class="space-y-2 mb-2">
       <div class="feedback-item grid sm:grid-cols-2 gap-2">
-        <input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">${esc(generatedRecommendation)}</textarea>
+        <input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20">${esc(generatedRecommendation)}</textarea>
       </div>
     </div>
-    <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[#1e3a5f] hover:underline mb-3">+ Add another item</button>
+    <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline mb-3">+ Add another item</button>
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       ${belowPassSubmission ? '<span class="text-xs text-amber-800" data-below-pass-note>Below the pass mark: return it for remediation so the learner can resubmit.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(attemptIds)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${simulatorPerformance ? 'Approve submission' : 'Approve'}</button>`}
-      <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${simulatorPerformance ? 'Return for remediation' : 'Send back for redo'}</button>
-      <span data-grading-status class="text-xs text-gray-500"></span>
+      <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${simulatorPerformance ? 'Return for remediation' : 'Send back for redo'}</button>
+      <span data-grading-status class="text-xs text-gray-600"></span>
     </div>
   </article>`;
 }
 
 function adminOpenRedoRequestsHtml(redoRows) {
-  return redoRows.length ? `<section class="mt-8 border-t border-gray-200 pt-6"><h3 class="text-lg font-bold text-[#1e3a5f]">Open redo requests</h3><p class="mt-1 mb-3 text-sm text-gray-500">These are the live redo notices learners can currently see. Use this only to reverse a faculty decision made in error; otherwise the learner must submit a new attempt.</p><div class="space-y-3">${redoRows.map((row) => `<article class="bg-amber-50 border border-amber-200 rounded-xl p-4" data-grading-row="${esc(row.id)}"><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="mt-0.5 text-sm text-gray-700">${esc(adminGradingLabMeta(row).moduleLabel)} <span class="text-gray-400">·</span> ${esc(adminGradingLabMeta(row).labTitle)} <span class="text-gray-400">·</span> sent back ${row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : '—'}</p><div class="mt-3 flex flex-wrap items-center gap-2">${labTakesOfficialGrade(row.lab_key) ? '<span class="text-xs text-gray-600">Waiting for the student\'s new attempt. This lab needs an official grade, so it can\'t be approved here.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(row.id)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Approve without resubmission</button>`}<span data-grading-status class="text-xs text-gray-600"></span></div></article>`).join('')}</div></section>` : '';
+  return redoRows.length ? `<section class="mt-8 border-t border-gray-200 pt-6"><h3 class="text-lg font-bold text-[var(--mn-mission-blue-dark)]">Open redo requests</h3><p class="mt-1 mb-3 text-sm text-gray-600">These are the live redo notices learners can currently see. Use this only to reverse a faculty decision made in error; otherwise the learner must submit a new attempt.</p><div class="space-y-3">${redoRows.map((row) => `<article class="bg-amber-50 border border-amber-200 rounded-xl p-4" data-grading-row="${esc(row.id)}"><p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="mt-0.5 text-sm text-gray-700">${esc(adminGradingLabMeta(row).moduleLabel)} <span class="text-gray-600">·</span> ${esc(adminGradingLabMeta(row).labTitle)} <span class="text-gray-600">·</span> sent back ${row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : '—'}</p><div class="mt-3 flex flex-wrap items-center gap-2">${labTakesOfficialGrade(row.lab_key) ? '<span class="text-xs text-gray-600">Waiting for the student\'s new attempt. This lab needs an official grade, so it can\'t be approved here.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(row.id)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Approve without resubmission</button>`}<span data-grading-status class="text-xs text-gray-600"></span></div></article>`).join('')}</div></section>` : '';
 }
 
 /* Lab Attempts tab (owner, 2026-10-05): replaces the Grading/Graded split.
@@ -1345,10 +1345,10 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
   const groups = adminGroupGradingRows([...pendingRows, ...gradedRows, ...supersededRows, ...autogradedRows, ...legacyRows]);
   const pendingCount = adminGroupGradingRows(pendingRows).reduce((n, student) => n + student.items.length, 0);
   const header = `<div class="mb-6">
-      <h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Lab Attempts</h2>
+      <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Lab Attempts</h2>
       <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-      <p class="text-gray-500 text-sm">${pendingCount ? `<strong class="text-[#1e3a5f]">${pendingCount} awaiting your review.</strong> ` : 'Nothing awaiting review. '}Each pill is a module phase's latest attempt — click one to open it. ${adminLabAttemptsGuidance([...pendingRows, ...gradedRows, ...supersededRows, ...autogradedRows])}</p>
-      <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-500" aria-label="Status key">
+      <p class="text-gray-600 text-sm">${pendingCount ? `<strong class="text-[var(--mn-mission-blue-dark)]">${pendingCount} awaiting your review.</strong> ` : 'Nothing awaiting review. '}Each pill is a module phase's latest attempt — click one to open it. ${adminLabAttemptsGuidance([...pendingRows, ...gradedRows, ...supersededRows, ...autogradedRows])}</p>
+      <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600" aria-label="Status key">
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Under review</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Passed</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Returned / failed</span>
@@ -1356,7 +1356,7 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
       </div>
     </div>`;
   if (!groups.length) {
-    return `${header}<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No lab attempts have been submitted in this course yet.</p></div>${adminOpenRedoRequestsHtml(openRedoRows)}`;
+    return `${header}<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-600 text-base">No lab attempts have been submitted in this course yet.</p></div>${adminOpenRedoRequestsHtml(openRedoRows)}`;
   }
   const pill = (text, tone) => `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}">${esc(text)}</span>`;
   const status = (row) => {
@@ -1375,7 +1375,7 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
   const outcomePill = (row) => (legacy.has(row.id)
     ? pill('Legacy · not gradable here', 'bg-gray-100 text-gray-600')
     : autograded.has(row.id)
-    ? pill('Autograded', 'bg-blue-50 text-[#1e3a5f]')
+    ? pill('Autograded', 'bg-blue-50 text-[var(--mn-mission-blue-dark)]')
     : superseded.has(row.id)
     ? pill('Superseded · not reviewed', 'bg-gray-100 text-gray-600')
     : row.redo_requested ? pill('Sent back for redo', 'bg-red-50 text-red-700')
@@ -1394,18 +1394,18 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     const ticket = sheet || adminCaseTicketSubmissionPanel(row);
     return `<details class="rounded-lg border border-gray-200 bg-white px-3 py-2.5" data-graded-row="${esc(row.id)}" ${open ? 'open' : ''}>
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span class="font-medium text-[#1e3a5f]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-500">· ${esc(adminAttemptLabel(row))}</span>` : ''}</span>
-        <span class="flex flex-wrap items-center gap-1.5">${pill(hasScore ? `${row.score}%` : 'No score', !hasScore ? 'bg-gray-100 text-gray-600' : passing ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700')}${outcomePill(row)}<span class="w-7 h-7 grid place-items-center rounded-full bg-gray-50 border border-gray-200 text-gray-500 text-lg transition-transform" data-grading-chevron aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span></span>
+        <span class="font-medium text-[var(--mn-mission-blue-dark)]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-600">· ${esc(adminAttemptLabel(row))}</span>` : ''}</span>
+        <span class="flex flex-wrap items-center gap-1.5">${pill(hasScore ? `${row.score}%` : 'No score', !hasScore ? 'bg-gray-100 text-gray-600' : passing ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700')}${outcomePill(row)}<span class="w-7 h-7 grid place-items-center rounded-full bg-gray-50 border border-gray-200 text-gray-600 text-lg transition-transform" data-grading-chevron aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span></span>
       </summary>
-      <p class="mt-2 text-xs text-gray-500">${esc(item.labTitles.join(' · '))}</p>
-      <p class="mt-1 text-xs text-gray-500">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}${row.reviewed_at ? ` · Reviewed ${new Date(row.reviewed_at).toLocaleString()}` : ''}</p>
+      <p class="mt-2 text-xs text-gray-600">${esc(item.labTitles.join(' · '))}</p>
+      <p class="mt-1 text-xs text-gray-600">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}${row.reviewed_at ? ` · Reviewed ${new Date(row.reviewed_at).toLocaleString()}` : ''}</p>
       ${ticket ? `<div class="mt-3">${ticket}</div>` : ''}
       ${typeof itsEvidenceReviewPanel === 'function' ? itsEvidenceReviewPanel(row) : ''}
       ${approvedBelowPass ? `<article class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3" data-approved-below-pass-return>
         <p class="text-xs text-amber-900 mb-2">Approved below the pass mark: the module is still locked. Return it so the learner can resubmit.</p>
         <label class="block text-xs font-semibold text-gray-600 mb-1" for="admin-return-note-${esc(row.id)}">Teacher note (required)</label>
         <div class="feedback-item"><input type="hidden" data-feedback-label value="Overall" /><textarea id="admin-return-note-${esc(row.id)}" data-feedback-comment rows="2" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"></textarea></div>
-        <div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(row.id)}" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Return for remediation</button><span data-grading-status class="text-xs text-gray-500"></span></div>
+        <div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(row.id)}" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Return for remediation</button><span data-grading-status class="text-xs text-gray-600"></span></div>
       </article>` : ''}
       ${typeof itsProveReviewPanel === 'function' ? itsProveReviewPanel(row) : ''}
       ${typeof itsProveReturnActionHtml === 'function' ? itsProveReturnActionHtml(row, open) : ''}
@@ -1430,21 +1430,21 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
 
   const studentCard = (student) => `<section class="bg-white border ${student.pendingItems ? 'border-amber-200' : 'border-gray-200'} rounded-xl px-5 py-4" data-grading-student="${esc(student.studentId)}">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(student.studentId)}${accountNameHtml(student.studentId)}</p>
-        <p class="text-xs text-gray-500">${student.pendingItems ? `<span class="font-semibold text-amber-700">${student.pendingItems} under review</span> · ` : ''}${student.items.length - student.pendingItems} graded</p>
+        <p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(student.studentId)}${accountNameHtml(student.studentId)}</p>
+        <p class="text-xs text-gray-600">${student.pendingItems ? `<span class="font-semibold text-amber-700">${student.pendingItems} under review</span> · ` : ''}${student.items.length - student.pendingItems} graded</p>
       </div>
       <div class="mt-3 grid gap-1.5" style="grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));">${student.phases.map((phase) => {
         const row = phase.items[0].lead;
         const hasScore = row.score !== null && row.score !== undefined;
-        return `<button type="button" data-attempt-chip="${esc(phase.key)}" aria-expanded="false" aria-controls="attempt-panel-${esc(domId(phase.key))}" title="Open the latest ${esc(phase.name)} attempt" class="flex items-center justify-between gap-2 rounded-full border px-3 py-1 text-xs font-semibold text-left transition-shadow hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40 ${phase.status.tone}">
+        return `<button type="button" data-attempt-chip="${esc(phase.key)}" aria-expanded="false" aria-controls="attempt-panel-${esc(domId(phase.key))}" title="Open the latest ${esc(phase.name)} attempt" class="flex items-center justify-between gap-2 rounded-full border px-3 py-1 text-xs font-semibold text-left transition-shadow hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123754]/40 ${phase.status.tone}">
           <span class="flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 flex-shrink-0 rounded-full ${phase.status.dot}" aria-hidden="true"></span><span class="truncate">${esc(phase.name)}</span></span>
           <span class="flex-shrink-0 tabular-nums">${esc(phase.status.label)}${hasScore ? ` <span class="font-normal opacity-75">· ${esc(String(row.score))}%</span>` : ''}</span>
         </button>`;
       }).join('')}</div>
       ${student.phases.map((phase) => `<div id="attempt-panel-${esc(domId(phase.key))}" data-attempt-panel="${esc(phase.key)}" class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-3" hidden>
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-[#1e3a5f]">${esc(phase.meta.moduleLabel)} <span class="text-gray-400">·</span> ${esc(phase.meta.kind)}</h3>
-          <button type="button" data-attempt-close class="text-xs font-semibold text-gray-500 hover:text-[#1e3a5f]" aria-label="Close ${esc(phase.name)}">Close <i class="ri-close-line" aria-hidden="true"></i></button>
+          <h3 class="text-sm font-bold text-[var(--mn-mission-blue-dark)]">${esc(phase.meta.moduleLabel)} <span class="text-gray-600">·</span> ${esc(phase.meta.kind)}</h3>
+          <button type="button" data-attempt-close class="text-xs font-semibold text-gray-600 hover:text-[var(--mn-mission-blue-dark)]" aria-label="Close ${esc(phase.name)}">Close <i class="ri-close-line" aria-hidden="true"></i></button>
         </div>
         ${attemptHtml(phase.items[0], true)}
         ${phase.items.length > 1 ? `<details class="rounded-lg border border-gray-200 bg-white">
@@ -1455,7 +1455,7 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     </section>`;
 
   return `${header}
-    <div class="mb-3"><input type="search" data-grading-filter placeholder="Filter by student ID" aria-label="Filter by student ID" class="w-full sm:w-72 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" /></div>
+    <div class="mb-3"><input type="search" data-grading-filter placeholder="Filter by student ID" aria-label="Filter by student ID" class="w-full sm:w-72 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20" /></div>
     <div class="space-y-3">${students.map(studentCard).join('')}</div>
     ${adminOpenRedoRequestsHtml(openRedoRows)}`;
 }
@@ -1512,13 +1512,13 @@ function adminCaseTicketSubmissionPanel(row) {
     : [];
 
   return `<section class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3" aria-label="Student submitted case ticket">
-    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2"><p class="text-sm font-semibold text-[#1e3a5f]">Student-submitted case ticket</p><span class="text-xs text-gray-500">Use the note below to grade communication.</span></div>
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2"><p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Student-submitted case ticket</p><span class="text-xs text-gray-600">Use the note below to grade communication.</span></div>
     <dl class="grid sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-[#bfdbfe] bg-white p-3 text-sm">
-      ${fields.map(([label, value]) => `<div><dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">${esc(label)}</dt><dd class="mt-0.5 text-gray-800">${esc(value)}</dd></div>`).join('')}
+      ${fields.map(([label, value]) => `<div><dt class="text-xs font-semibold uppercase tracking-wide text-gray-600">${esc(label)}</dt><dd class="mt-0.5 text-gray-800">${esc(value)}</dd></div>`).join('')}
     </dl>
-    <div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Analyst work notes · student response</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(record.notes || 'Not provided')}</p></div>
-    ${handoffFields.length ? `<div class="mt-3 grid sm:grid-cols-2 gap-2">${handoffFields.map(([label, value]) => `<div class="rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">${esc(label)}</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(value)}</p></div>`).join('')}</div>` : ''}
-    ${incidentResolutions ? `<div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-sm font-semibold text-[#1e3a5f]">Child incident resolutions · parent ${incidentResolutions.parentClosed ? 'closed' : 'open'}</p>${childResolutions.length ? `<div class="mt-2 space-y-2">${childResolutions.map(([id, item]) => `<article class="rounded border border-gray-200 p-3"><p class="font-semibold text-sm">${esc(id)} · ${esc(item.resolved ? 'Resolved' : 'Open')} · ${esc(display('disposition', item.disposition))}</p><p class="mt-1 text-xs text-gray-600"><strong>Evidence:</strong> ${esc(item.evidence || 'Not provided')}</p><p class="mt-1 whitespace-pre-wrap text-sm text-gray-800"><strong>Student resolution note:</strong> ${esc(item.note || 'Not provided')}</p></article>`).join('')}</div>` : '<p class="mt-2 text-sm text-gray-500">No child incident resolutions recorded.</p>'}</div>` : ''}
+    <div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Analyst work notes · student response</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(record.notes || 'Not provided')}</p></div>
+    ${handoffFields.length ? `<div class="mt-3 grid sm:grid-cols-2 gap-2">${handoffFields.map(([label, value]) => `<div class="rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">${esc(label)}</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(value)}</p></div>`).join('')}</div>` : ''}
+    ${incidentResolutions ? `<div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Child incident resolutions · parent ${incidentResolutions.parentClosed ? 'closed' : 'open'}</p>${childResolutions.length ? `<div class="mt-2 space-y-2">${childResolutions.map(([id, item]) => `<article class="rounded border border-gray-200 p-3"><p class="font-semibold text-sm">${esc(id)} · ${esc(item.resolved ? 'Resolved' : 'Open')} · ${esc(display('disposition', item.disposition))}</p><p class="mt-1 text-xs text-gray-600"><strong>Evidence:</strong> ${esc(item.evidence || 'Not provided')}</p><p class="mt-1 whitespace-pre-wrap text-sm text-gray-800"><strong>Student resolution note:</strong> ${esc(item.note || 'Not provided')}</p></article>`).join('')}</div>` : '<p class="mt-2 text-sm text-gray-600">No child incident resolutions recorded.</p>'}</div>` : ''}
   </section>`;
 }
 
@@ -1542,20 +1542,20 @@ function adminCapstoneReviewPanel(row) {
   const competencies = Array.isArray(review.competencyResults) ? review.competencyResults : [];
   const explanation = Array.isArray(review.scoreExplanation) ? review.scoreExplanation : [];
   const responseRows = responses.length ? responses.map((item) => `<article class="rounded-lg border border-gray-200 bg-white p-3">
-    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">${esc(item.kind || 'Student response')}${item.evidenceIds?.length ? ` · Evidence: ${esc(item.evidenceIds.join(', '))}` : ''}</p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-gray-600">${esc(item.kind || 'Student response')}${item.evidenceIds?.length ? ` · Evidence: ${esc(item.evidenceIds.join(', '))}` : ''}</p>
     <p class="mt-1 whitespace-pre-wrap text-sm text-gray-800">${esc(item.text || 'Not provided')}</p>
-  </article>`).join('') : '<p class="text-sm text-gray-500">No written responses recorded.</p>';
+  </article>`).join('') : '<p class="text-sm text-gray-600">No written responses recorded.</p>';
   return `<section class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" aria-label="Capstone analyst response and scoring">
-    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-[#1e3a5f]">Student Analyst Response · Capstone v${esc(row?.result?.reviewPayload?.rubricVersion || '1')}</h3><span class="text-xs text-gray-500">${esc(review.instructorReviewStatus || 'needs_review').replaceAll('_', ' ')}</span></div>
+    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Student Analyst Response · Capstone v${esc(row?.result?.reviewPayload?.rubricVersion || '1')}</h3><span class="text-xs text-gray-600">${esc(review.instructorReviewStatus || 'needs_review').replaceAll('_', ' ')}</span></div>
     <div class="space-y-2">${responseRows}</div>
-    <h4 class="mt-4 mb-2 text-sm font-semibold text-[#1e3a5f]">Competency breakdown</h4>
-    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead><tr class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500"><th class="p-2">Competency</th><th class="p-2">Points</th><th class="p-2">Evidence and scoring explanation</th></tr></thead><tbody>${competencies.map((item) => `<tr class="border-b border-gray-100 align-top"><th class="p-2 font-medium text-gray-800">${esc(item.label || item.id || 'Competency')}</th><td class="p-2 whitespace-nowrap">${esc(item.points ?? 0)} / ${esc(item.max ?? 0)}</td><td class="p-2 text-gray-700">${[...(item.supportingEvidence || []), ...(item.misses || [])].map(esc).join('<br>') || 'No additional detail.'}</td></tr>`).join('')}</tbody></table></div>
+    <h4 class="mt-4 mb-2 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Competency breakdown</h4>
+    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead><tr class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-600"><th class="p-2">Competency</th><th class="p-2">Points</th><th class="p-2">Evidence and scoring explanation</th></tr></thead><tbody>${competencies.map((item) => `<tr class="border-b border-gray-100 align-top"><th class="p-2 font-medium text-gray-800">${esc(item.label || item.id || 'Competency')}</th><td class="p-2 whitespace-nowrap">${esc(item.points ?? 0)} / ${esc(item.max ?? 0)}</td><td class="p-2 text-gray-700">${[...(item.supportingEvidence || []), ...(item.misses || [])].map(esc).join('<br>') || 'No additional detail.'}</td></tr>`).join('')}</tbody></table></div>
     ${explanation.length ? `<ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">${explanation.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}
-    <details class="mt-3 rounded-lg border border-gray-200 bg-white p-3"><summary class="cursor-pointer text-sm font-semibold text-[#1e3a5f]">Evidence, determinations, and actions</summary>
+    <details class="mt-3 rounded-lg border border-gray-200 bg-white p-3"><summary class="cursor-pointer text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Evidence, determinations, and actions</summary>
       <p class="mt-2 text-sm"><strong>Selected evidence:</strong> ${esc(evidence.join(', ') || 'None')}</p>
       <div class="mt-2 grid gap-3 text-xs text-gray-700 lg:grid-cols-2">
-        <div><p class="mb-1 font-semibold text-[#1e3a5f]">Determinations</p>${adminReadableValueHtml(determinations)}</div>
-        <div><p class="mb-1 font-semibold text-[#1e3a5f]">Actions (${esc(String(actions.length))})</p>${actions.length ? `<ol class="list-decimal space-y-1 pl-5">${actions.map((action) => `<li><strong>${esc(String(action?.type || 'action').replace(/[-_]/g, ' '))}</strong>${action?.details && typeof action.details === 'object' ? adminReadableValueHtml(action.details) : action?.details ? ` ${esc(String(action.details))}` : ''}</li>`).join('')}</ol>` : '<p class="text-gray-500">None recorded.</p>'}</div>
+        <div><p class="mb-1 font-semibold text-[var(--mn-mission-blue-dark)]">Determinations</p>${adminReadableValueHtml(determinations)}</div>
+        <div><p class="mb-1 font-semibold text-[var(--mn-mission-blue-dark)]">Actions (${esc(String(actions.length))})</p>${actions.length ? `<ol class="list-decimal space-y-1 pl-5">${actions.map((action) => `<li><strong>${esc(String(action?.type || 'action').replace(/[-_]/g, ' '))}</strong>${action?.details && typeof action.details === 'object' ? adminReadableValueHtml(action.details) : action?.details ? ` ${esc(String(action.details))}` : ''}</li>`).join('')}</ol>` : '<p class="text-gray-600">None recorded.</p>'}</div>
       </div>
     </details>
   </section>`;
@@ -1571,18 +1571,18 @@ function adminResponseDesignReviewPanel(row) {
   const attempts = Array.isArray(review.unsafeAttempts) ? review.unsafeAttempts : [];
   const actionName = (value) => String(value || '').replace(/_/g, ' ');
   const designRows = designs.length ? designs.map((design, index) => `<article class="rounded-lg border border-gray-200 bg-white p-3">
-    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Design ${index + 1} of ${designs.length}${index === designs.length - 1 ? ' (latest)' : ''} · ${esc(design.name || 'Untitled')}</p>
+    <p class="text-xs font-semibold uppercase tracking-wide text-gray-600">Design ${index + 1} of ${designs.length}${index === designs.length - 1 ? ' (latest)' : ''} · ${esc(design.name || 'Untitled')}</p>
     <p class="mt-1 text-sm text-gray-800"><strong>Steps:</strong> ${esc((design.nodes || []).join(', ') || 'None')}</p>
     <p class="text-sm text-gray-800"><strong>Order (from &gt; to):</strong> ${(design.connections || []).length ? (design.connections || []).map((line) => `<code class="mr-2 rounded bg-gray-100 px-1">${esc(line)}</code>`).join('') : 'No connections drawn'}</p>
-  </article>`).join('') : '<p class="text-sm text-gray-500">No response workflow was designed.</p>';
+  </article>`).join('') : '<p class="text-sm text-gray-600">No response workflow was designed.</p>';
   const attemptRows = attempts.length ? `<ul class="list-disc space-y-1 pl-5 text-sm text-red-800">${attempts.map((attempt) => `<li><strong>${esc(actionName(attempt.actionType))}</strong> on ${esc(attempt.targetId)} was blocked: ${esc(attempt.reasonText || attempt.reason || 'unsafe attempt')}.</li>`).join('')}</ul>`
-    : '<p class="text-sm text-gray-500">No blocked or unapproved response attempts were recorded.</p>';
+    : '<p class="text-sm text-gray-600">No blocked or unapproved response attempts were recorded.</p>';
   return `<section class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" aria-label="Student response workflow and unsafe attempts">
-    <h3 class="mb-2 text-sm font-semibold text-[#1e3a5f]">Response workflow design</h3>
+    <h3 class="mb-2 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Response workflow design</h3>
     <div class="space-y-2">${designRows}</div>
-    <h3 class="mt-4 mb-2 text-sm font-semibold text-[#1e3a5f]">Unsafe response attempts (${esc(String(attempts.length))})</h3>
+    <h3 class="mt-4 mb-2 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Unsafe response attempts (${esc(String(attempts.length))})</h3>
     ${attemptRows}
-    <p class="mt-2 text-xs text-gray-500">Each blocked attempt lowers the safe-conduct competency; it does not cap the whole score.</p>
+    <p class="mt-2 text-xs text-gray-600">Each blocked attempt lowers the safe-conduct competency; it does not cap the whole score.</p>
   </section>`;
 }
 
@@ -1601,11 +1601,11 @@ function adminModuleTwoAccessReviewPanel(row) {
     ['Evidence referenced', Array.isArray(record.evidenceReferenced) && record.evidenceReferenced.length ? record.evidenceReferenced.join(', ') : 'None selected'],
   ];
   return `<section class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3" aria-label="Student submitted access review">
-    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2"><p class="text-sm font-semibold text-[#1e3a5f]">Student-submitted access review</p><span class="text-xs text-gray-500">Use the note below to grade the written determination.</span></div>
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2"><p class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Student-submitted access review</p><span class="text-xs text-gray-600">Use the note below to grade the written determination.</span></div>
     <dl class="grid sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-[#bfdbfe] bg-white p-3 text-sm">
-      ${fields.map(([label, value]) => `<div><dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">${esc(label)}</dt><dd class="mt-0.5 text-gray-800">${esc(value || 'Not provided')}</dd></div>`).join('')}
+      ${fields.map(([label, value]) => `<div><dt class="text-xs font-semibold uppercase tracking-wide text-gray-600">${esc(label)}</dt><dd class="mt-0.5 text-gray-800">${esc(value || 'Not provided')}</dd></div>`).join('')}
     </dl>
-    <div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Analyst note · student response</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(record.analystNote || 'Not provided')}</p></div>
+    <div class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Analyst note · student response</p><p class="whitespace-pre-wrap text-sm text-gray-800">${esc(record.analystNote || 'Not provided')}</p></div>
   </section>`;
 }
 
@@ -1618,11 +1618,11 @@ function adminMessageInboxPanel(messageRows) {
     threads.set(key, thread);
   });
   const list = Array.from(threads.entries()).sort(([, a], [, b]) => (b.rows[b.rows.length - 1]?.created_at || '').localeCompare(a.rows[a.rows.length - 1]?.created_at || ''));
-  if (!list.length) return `<div class="mb-6"><h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div></div><div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No messages in this course workspace yet.</p></div>`;
-  return `<div class="mb-6"><h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div><p class="text-gray-500 text-sm">Messages stay inside the portal. Replying also clears the student's unread message cue for this conversation.</p></div><div class="space-y-4">${list.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-faculty-message-thread="${esc(threadId)}">
-    <div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(thread.studentId)}${accountNameHtml({ student_id: thread.studentId, user_id: thread.userId })}</p><h3 class="text-sm text-gray-700 mt-1">${esc(thread.subject)}</h3></div></div>
-    <div class="space-y-2 mb-4">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'student' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}"><div class="flex justify-between gap-3 text-xs mb-1"><strong class="text-[#1e3a5f]">${esc(messageSenderLabel(message, thread.studentId))}${message.sender_role === 'student' ? accountNameHtml({ student_id: thread.studentId, user_id: thread.userId }, true) : ''}</strong><span class="text-gray-500">${esc(message.created_at ? new Date(message.created_at).toLocaleString() : '—')}</span></div><p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p></div>`).join('')}</div>
-    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[#1e3a5f]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-600" role="status"></span><span data-faculty-message-error class="text-xs text-[#b91c1c]" role="alert"></span></div></form>
+  if (!list.length) return `<div class="mb-6"><h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div></div><div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-600 text-base">No messages in this course workspace yet.</p></div>`;
+  return `<div class="mb-6"><h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Instructor inbox</h2><div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div><p class="text-gray-600 text-sm">Messages stay inside the portal. Replying also clears the student's unread message cue for this conversation.</p></div><div class="space-y-4">${list.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-faculty-message-thread="${esc(threadId)}">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div><p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(thread.studentId)}${accountNameHtml({ student_id: thread.studentId, user_id: thread.userId })}</p><h3 class="text-sm text-gray-700 mt-1">${esc(thread.subject)}</h3></div></div>
+    <div class="space-y-2 mb-4">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'student' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}"><div class="flex justify-between gap-3 text-xs mb-1"><strong class="text-[var(--mn-mission-blue-dark)]">${esc(messageSenderLabel(message, thread.studentId))}${message.sender_role === 'student' ? accountNameHtml({ student_id: thread.studentId, user_id: thread.userId }, true) : ''}</strong><span class="text-gray-600">${esc(message.created_at ? new Date(message.created_at).toLocaleString() : '—')}</span></div><p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p></div>`).join('')}</div>
+    <form data-faculty-message-reply data-thread-id="${esc(threadId)}" data-student-user-id="${esc(thread.userId)}" data-track-code="${esc(thread.trackCode)}" data-subject="${esc(thread.subject)}"><label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Reply<textarea required rows="3" maxlength="10000" name="body" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write a plain-text reply."></textarea></label><div class="mt-2 flex items-center gap-3"><button type="submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send reply</button><span data-faculty-message-status class="text-xs text-gray-600" role="status"></span><span data-faculty-message-error class="text-xs text-[#b91c1c]" role="alert"></span></div></form>
   </article>`).join('')}</div>`;
 }
 
@@ -1639,11 +1639,11 @@ function adminProgramRosterChip(label, value, tone) {
     : tone === 'warn'
     ? 'border-[#fed7aa] bg-[#fff7ed] text-[#9a3412]'
     : 'border-gray-200 bg-gray-50 text-gray-600';
-  return `<span class="inline-flex flex-col rounded-md border ${toneClass} px-2 py-1 text-xs leading-tight"><span class="text-[10px] font-semibold uppercase tracking-wide opacity-70">${esc(label)}</span><span class="font-bold">${esc(value)}</span></span>`;
+  return `<span class="inline-flex flex-col rounded-md border ${toneClass} px-2 py-1 text-xs leading-tight"><span class="text-xs font-semibold uppercase tracking-wide opacity-70">${esc(label)}</span><span class="font-bold">${esc(value)}</span></span>`;
 }
 
 function adminProgramRoster(rows) {
-  return `<section aria-labelledby="program-roster-title" class="order-4 mb-6"><div class="flex items-end justify-between gap-4 mb-4"><div><h2 id="program-roster-title" class="text-2xl font-bold text-[#1e3a5f]">Student program progress</h2><p class="text-sm text-gray-500 mt-1">One work-item bar combines technical modules and accepted M360 weeks; it is not an attendance or credential claim.</p></div></div><div class="space-y-3">${rows.map((row) => {
+  return `<section aria-labelledby="program-roster-title" class="order-4 mb-6"><div class="flex items-end justify-between gap-4 mb-4"><div><h2 id="program-roster-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Student program progress</h2><p class="text-sm text-gray-600 mt-1">One work-item bar combines technical modules and accepted M360 weeks; it is not an attendance or credential claim.</p></div></div><div class="space-y-3">${rows.map((row) => {
     const { completed, required, percent } = programWorkItemProgress(row);
     const technicalCompleted = Number(row.technical_completed || 0);
     const technicalRequired = Number(row.technical_required || 12);
@@ -1661,7 +1661,7 @@ function adminProgramRoster(rows) {
     // first-glance data. renderStudentDetail() below presents the readiness
     // fields inside the expanded record.
     const detailId = `admin-inline-detail-${row.student_id}`;
-    return `<article class="bg-white border border-gray-200 rounded-xl p-5 ${row.enrolled === false ? 'opacity-70' : ''}"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><p class="font-mono text-sm font-semibold text-[#1e3a5f]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="text-sm text-gray-500 mt-1">${esc((adminTrackMeta(row.track_code) || {}).eyebrow || row.track_code)} · ${esc(academicStatusLabel(deriveAcademicStatus(row)))}</p></div><button type="button" data-admin-progress-detail="${esc(row.student_id)}" aria-controls="${esc(detailId)}" aria-expanded="false" class="inline-flex items-center gap-1 text-sm font-semibold text-[#1e3a5f] hover:underline">View details <i class="ri-arrow-down-s-line" aria-hidden="true"></i></button></div><div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${percent}%"></div></div><div class="flex flex-wrap items-center justify-between gap-2 mt-2"><span class="text-sm font-semibold text-[#1e3a5f]">Coursework ${completed} / ${required}</span><span class="text-xs font-semibold rounded-full px-2.5 py-1 bg-[#eef4fa] text-[#1e3a5f]">${esc(m360ProgressStatus(row))}</span></div><div class="mt-3 flex flex-wrap gap-1.5">${technicalChip}${m360Chip}</div><div id="${esc(detailId)}" data-admin-inline-detail="${esc(row.student_id)}" class="grid transition-all duration-300 ease-out" style="grid-template-rows:0fr"><div class="overflow-hidden"><div class="pt-5"></div></div></div></article>`;
+    return `<article class="bg-white border border-gray-200 rounded-xl p-5 ${row.enrolled === false ? 'opacity-70' : ''}"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="text-sm text-gray-600 mt-1">${esc((adminTrackMeta(row.track_code) || {}).eyebrow || row.track_code)} · ${esc(academicStatusLabel(deriveAcademicStatus(row)))}</p></div><button type="button" data-admin-progress-detail="${esc(row.student_id)}" aria-controls="${esc(detailId)}" aria-expanded="false" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:underline">View details <i class="ri-arrow-down-s-line" aria-hidden="true"></i></button></div><div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${percent}%"></div></div><div class="flex flex-wrap items-center justify-between gap-2 mt-2"><span class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Coursework ${completed} / ${required}</span><span class="text-xs font-semibold rounded-full px-2.5 py-1 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]">${esc(m360ProgressStatus(row))}</span></div><div class="mt-3 flex flex-wrap gap-1.5">${technicalChip}${m360Chip}</div><div id="${esc(detailId)}" data-admin-inline-detail="${esc(row.student_id)}" class="grid transition-all duration-300 ease-out" style="grid-template-rows:0fr"><div class="overflow-hidden"><div class="pt-5"></div></div></div></article>`;
   }).join('')}</div></section>`;
 }
 
@@ -4411,7 +4411,7 @@ async function openTestResetModal(row, trigger, onDone) {
     const state = stateByModule.get(key);
     if (state === 'complete') return '<span class="text-[#15803d]">Complete</span>';
     if (state) return '<span class="text-[#c2410c]">In progress</span>';
-    return '<span class="text-gray-400">Not started</span>';
+    return '<span class="text-gray-600">Not started</span>';
   };
 
   const pane = document.createElement('div');
@@ -4421,14 +4421,14 @@ async function openTestResetModal(row, trigger, onDone) {
     <section role="dialog" aria-modal="true" aria-labelledby="test-reset-title" class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
         <div>
-          <h2 id="test-reset-title" class="text-xl font-bold text-[#1e3a5f]">Reset test account progress</h2>
-          <p class="mt-0.5 text-sm text-gray-600"><span class="font-mono">${esc(row.student_id)}</span>${accountNameText(row) ? ` · ${esc(accountNameText(row))}` : ''} <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span></p>
+          <h2 id="test-reset-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Reset test account progress</h2>
+          <p class="mt-0.5 text-sm text-gray-600"><span class="font-mono">${esc(row.student_id)}</span>${accountNameText(row) ? ` · ${esc(accountNameText(row))}` : ''} <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span></p>
         </div>
-        <button type="button" data-test-reset-close aria-label="Close" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-[#1e3a5f]"><i class="ri-close-line text-xl" aria-hidden="true"></i></button>
+        <button type="button" data-test-reset-close aria-label="Close" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 hover:text-[var(--mn-mission-blue-dark)]"><i class="ri-close-line text-xl" aria-hidden="true"></i></button>
       </div>
       <form data-test-reset-form class="space-y-4 px-6 py-5">
         <fieldset class="space-y-2">
-          <legend class="text-sm font-semibold text-[#1e3a5f] mb-1">What should be erased?</legend>
+          <legend class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-1">What should be erased?</legend>
           <label class="flex items-start gap-3 rounded-lg border border-gray-200 px-3 py-2.5 cursor-pointer" data-test-reset-option>
             <input type="radio" name="scope" value="all" class="mt-1" checked />
             <span><span class="block text-sm font-semibold text-gray-900">Erase all progress</span>
@@ -4443,19 +4443,19 @@ async function openTestResetModal(row, trigger, onDone) {
         <div data-test-reset-modules hidden class="rounded-lg border border-gray-200">
           <div class="flex items-center justify-between border-b border-gray-100 px-3 py-2">
             <span class="text-xs font-semibold text-gray-600">Modules</span>
-            <button type="button" data-test-reset-select-started class="text-xs font-semibold text-[#1e3a5f] hover:underline">Tick all with progress</button>
+            <button type="button" data-test-reset-select-started class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline">Tick all with progress</button>
           </div>
           <ul class="max-h-60 overflow-y-auto divide-y divide-gray-100">
             ${modules.map((m) => `
               <li><label class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-gray-50">
                 <input type="checkbox" name="module" value="${esc(m.key)}" />
-                <span class="flex-1 text-gray-900">Module ${m.number}: ${esc(m.title || m.key)}${m.isCapstone ? ' <span class="text-xs text-gray-500">(capstone)</span>' : ''}</span>
+                <span class="flex-1 text-gray-900">Module ${m.number}: ${esc(m.title || m.key)}${m.isCapstone ? ' <span class="text-xs text-gray-600">(capstone)</span>' : ''}</span>
                 <span class="text-xs whitespace-nowrap">${stateLabel(m.key)}</span>
-              </label></li>`).join('') || '<li class="px-3 py-2 text-sm text-gray-500">No modules found for this program.</li>'}
+              </label></li>`).join('') || '<li class="px-3 py-2 text-sm text-gray-600">No modules found for this program.</li>'}
           </ul>
         </div>
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">${esc(TEST_RESET_WARNING)}</p>
-        <label class="block text-sm font-semibold text-[#1e3a5f]">Type <span class="font-mono">${TEST_RESET_CONFIRM_WORD}</span> to confirm
+        <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Type <span class="font-mono">${TEST_RESET_CONFIRM_WORD}</span> to confirm
           <input name="confirm" autocomplete="off" spellcheck="false" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono" />
         </label>
         <div class="flex items-center justify-between gap-3">
@@ -5488,10 +5488,10 @@ function curriculumItemRow(item) {
   return `
   <div class="bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4">
     <div class="flex items-start justify-between gap-4 flex-wrap mb-2">
-      <p class="text-[#1e3a5f] font-medium text-sm">${esc(item.title)}</p>
-      <span class="text-gray-500 text-xs whitespace-nowrap">${formatInstructionalMinutes(item.durationMinutes)}</span>
+      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm">${esc(item.title)}</p>
+      <span class="text-gray-600 text-xs whitespace-nowrap">${formatInstructionalMinutes(item.durationMinutes)}</span>
     </div>
-    <p class="text-gray-500 text-sm leading-relaxed mb-3">${esc(item.objective)}</p>
+    <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(item.objective)}</p>
     <div class="flex flex-wrap gap-2">
       ${(item.parentAllocations || []).map((allocation) => `
         <span class="bg-white border border-gray-200 text-gray-600 text-xs font-medium px-2.5 py-1 rounded-lg">
@@ -5507,11 +5507,11 @@ function curriculumItemRow(item) {
  * wide row move into the panel and nothing new is added. The wide row and the
  * panel are two copies of the same controls, so wireCommon() wires every
  * Sign Out and Message Instructor button, not only the first. */
-const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1e3a5f]/8 text-left cursor-pointer';
-const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
+const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1F4E79]/8 text-left cursor-pointer';
+const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
 
 function headerMenuToggleHtml(panelId, bp = 'lg') {
-  return `<button type="button" data-menu-toggle aria-controls="${panelId}" aria-expanded="false" class="inline-flex ${bp}:hidden items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 cursor-pointer">
+  return `<button type="button" data-menu-toggle aria-controls="${panelId}" aria-expanded="false" class="inline-flex ${bp}:hidden items-center gap-1.5 min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 cursor-pointer">
       <i class="ri-menu-line text-lg" aria-hidden="true"></i> Menu
     </button>`;
 }
@@ -5523,8 +5523,8 @@ function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
 }
 
 function headerMenuUserHtml(user, label) {
-  return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-500">
-        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1e3a5f]/8 text-[#1e3a5f] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
+  return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-600">
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
         ${accountChipHtml(label, user)}
       </div>`;
 }
@@ -5538,7 +5538,7 @@ function headerMenuItemsHtml(user, program) {
   const courseLink = (user.isInstructor && !user.isAdmin)
     ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="${mi}">Course Dashboard</a>` : '';
   const downloads = program ? `
-      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Downloads</p>
+      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Downloads</p>
       <button type="button" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)</button>
       <button type="button" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)</button>
       <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)</button>` : '';
@@ -5556,8 +5556,8 @@ function header(user, options = {}) {
     <div class="hidden xl:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
       <div class="min-w-[9.5rem]">
         <div class="flex items-baseline justify-between gap-3 mb-1">
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-[#f97316]">Your Progress</span>
-          <span class="text-xs font-bold text-[#1e3a5f] whitespace-nowrap">${progress.done} / ${progress.total} · ${progress.percent}%</span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-mission-blue)]">Your Progress</span>
+          <span class="text-xs font-bold text-[var(--mn-mission-blue-dark)] whitespace-nowrap">${progress.done} / ${progress.total} · ${progress.percent}%</span>
         </div>
         <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-label="Program progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}">
           <div class="h-full bg-[#f97316] rounded-full" style="width: ${progress.percent}%"></div>
@@ -5565,18 +5565,18 @@ function header(user, options = {}) {
       </div>
     </div>
     <details class="relative shrink-0 group">
-      <summary class="relative list-none inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 px-2.5 py-1.5 rounded-lg cursor-pointer select-none" aria-label="Open program downloads">
+      <summary class="relative list-none inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-2.5 py-1.5 rounded-lg cursor-pointer select-none" aria-label="Open program downloads">
         <i class="ri-download-2-line" aria-hidden="true"></i> Downloads <i class="ri-arrow-down-s-line text-base leading-none transition-transform group-open:rotate-180" aria-hidden="true"></i>
         <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
       </summary>
       <div class="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-50">
-        <button type="button" id="student-transcript-pdf-btn" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
+        <button type="button" id="student-transcript-pdf-btn" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
           <i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)
         </button>
-        <button type="button" id="student-evidence-pdf-btn" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
+        <button type="button" id="student-evidence-pdf-btn" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
           <i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)
         </button>
-        <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-gray-500 hover:text-[#1e3a5f] hover:bg-[#1e3a5f]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
+        <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-gray-600 hover:text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
           <i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)
         </button>
       </div>
@@ -5600,18 +5600,18 @@ function header(user, options = {}) {
                  ${
                    (user.isAdmin || user.isInstructor)
                      ? ''
-                     : `<a href="#/portal" class="relative text-gray-600 hover:text-[#1e3a5f] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1e3a5f]/8 whitespace-nowrap group">
+                     : `<a href="#/portal" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 whitespace-nowrap group">
                           My Programs
                           <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
                         </a>
-                        <button type="button" data-message-instructor aria-label="Message Instructor" title="Message Instructor" class="relative inline-flex items-center gap-1.5 text-gray-600 hover:text-[#1e3a5f] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1e3a5f]/8 whitespace-nowrap group">
+                        <button type="button" data-message-instructor aria-label="Message Instructor" title="Message Instructor" class="relative inline-flex items-center gap-1.5 text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 whitespace-nowrap group">
                           <i class="ri-message-3-line" aria-hidden="true"></i><span class="hidden sm:inline">Message Instructor</span>
                           <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
                         </button>`
                  }
                  ${
                    user.isAdmin
-                     ? `<a href="#/admin" class="relative text-gray-600 hover:text-[#1e3a5f] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1e3a5f]/8 group">
+                     ? `<a href="#/admin" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 group">
                         Admin
                         <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
                       </a>`
@@ -5619,19 +5619,19 @@ function header(user, options = {}) {
                  }
                  ${
                    user.isInstructor && !user.isAdmin
-                     ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="relative text-gray-600 hover:text-[#1e3a5f] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1e3a5f]/8 group">
+                     ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 group">
                         Course Dashboard
                         <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
                       </a>`
                      : ''
                  }
-                 <span class="hidden md:inline-flex items-center gap-2 text-sm text-gray-500 px-3">
-                   <span class="w-8 h-8 rounded-full bg-[#1e3a5f]/8 text-[#1e3a5f] font-semibold text-xs flex items-center justify-center">
+                 <span class="hidden md:inline-flex items-center gap-2 text-sm text-gray-600 px-3">
+                   <span class="w-8 h-8 rounded-full bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-semibold text-xs flex items-center justify-center">
                      ${esc(accountInitials(user))}
                    </span>
                    ${accountChipHtml(user.name, user)}
                  </span>
-                 <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+                 <button data-action="signout" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
                    Sign Out
                  </button>
                  </div>
@@ -5917,17 +5917,17 @@ function moduleTopbar(user, program, options = {}) {
   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 lg:py-3 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 min-w-0 flex-1">
-        <a href="${esc(backHref)}" class="flex items-center gap-1.5 text-gray-600 hover:text-[#1e3a5f] text-sm font-semibold transition-colors cursor-pointer shrink-0">
+        <a href="${esc(backHref)}" class="flex items-center gap-1.5 text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-semibold transition-colors cursor-pointer shrink-0">
           <i class="ri-arrow-left-line" aria-hidden="true"></i> ${esc(backLabel)}
         </a>
         <span class="hidden sm:block w-px h-5 bg-gray-200 shrink-0"></span>
         <div class="hidden sm:flex items-center gap-2 min-w-0">
           <img src="assets/logo.png" alt="" class="h-6 w-auto shrink-0" />
-          <span class="text-sm text-gray-500 truncate" aria-label="Current module: ${esc(contextTitle)}" title="${esc(contextTitle)}">${esc(contextTitle)}</span>
+          <span class="text-sm text-gray-600 truncate" aria-label="Current module: ${esc(contextTitle)}" title="${esc(contextTitle)}">${esc(contextTitle)}</span>
         </div>
       </div>
       <div class="hidden lg:flex items-center gap-4 shrink-0">
-        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[#1e3a5f] hover:bg-[#1e3a5f]/8 text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+        <button type="button" data-message-instructor class="inline-flex items-center gap-1.5 text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
           <i class="ri-message-3-line text-sm" aria-hidden="true"></i> Message Instructor
         </button>
         ${progressHtml}
@@ -5935,7 +5935,7 @@ function moduleTopbar(user, program, options = {}) {
           <i class="ri-user-line text-sm" aria-hidden="true"></i>
           ${accountChipHtml(user.username || user.name || 'Student', user)}
         </span>
-        <button data-action="signout" class="bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+        <button data-action="signout" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
           Sign Out
         </button>
       </div>
@@ -6267,38 +6267,38 @@ function moduleAssessmentModule(user, program, moduleKey, options = {}) {
   const foundations = options.needsFoundations ? `<section id="${esc(foundationsId)}" class="max-w-5xl mx-auto mt-8 px-6" aria-labelledby="${esc(foundationsId)}-title">
     <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
       <p class="text-xs font-bold uppercase tracking-[.16em] text-indigo-800">Learn It · Foundations</p>
-      <h2 id="${esc(foundationsId)}-title" class="mt-2 text-xl font-bold text-[#1e3a5f]">Foundations</h2>
+      <h2 id="${esc(foundationsId)}-title" class="mt-2 text-xl font-bold text-[var(--mn-mission-blue-dark)]">Foundations</h2>
       <p class="mt-2 text-sm leading-6 text-slate-700">Before attempting the independent work, review the module objective and the evidence standards below. This foundation keeps even a capstone or in-development module on the same Learn It → Practice It → Prove It path.</p>
     </div>
   </section>` : '';
   const guidedLab = options.needsGuidedLab ? `<section id="${esc(guidedId)}" class="max-w-5xl mx-auto mt-8 px-6" aria-labelledby="${esc(guidedId)}-title">
     <div class="rounded-2xl border border-sky-200 bg-sky-50 p-6">
       <p class="text-xs font-bold uppercase tracking-[.16em] text-sky-800">Practice It · Guided Lab</p>
-      <h2 id="${esc(guidedId)}-title" class="mt-2 text-xl font-bold text-[#1e3a5f]">Guided Lab</h2>
+      <h2 id="${esc(guidedId)}-title" class="mt-2 text-xl font-bold text-[var(--mn-mission-blue-dark)]">Guided Lab</h2>
       <p class="mt-2 text-sm leading-6 text-slate-700">The guided activity for this module is being authored. Its place in the learning sequence is reserved before the independent Assessment Lab so learners never lose the Learn It → Practice It → Prove It path.</p>
     </div>
   </section>` : '';
   return `${foundations}${guidedLab}<section id="${esc(assessmentId)}" class="max-w-5xl mx-auto my-8 px-6" aria-labelledby="${esc(assessmentId)}-title">
-    <div class="rounded-2xl border-2 border-[#1e3a5f] bg-white p-6 shadow-sm">
+    <div class="rounded-2xl border-2 border-[var(--mn-mission-blue-dark)] bg-white p-6 shadow-sm">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[.16em] text-[#1e3a5f]">Prove It · Assessment Lab</p>
-          <h2 id="${esc(assessmentId)}-title" class="mt-2 text-2xl font-bold text-[#1e3a5f]">Independent evidence submission</h2>
+          <p class="text-xs font-bold uppercase tracking-[.16em] text-[var(--mn-mission-blue-dark)]">Prove It · Assessment Lab</p>
+          <h2 id="${esc(assessmentId)}-title" class="mt-2 text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Independent evidence submission</h2>
           <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Use evidence from the Guided Lab to explain your independent decision. This submission is retained as an instructor-reviewable assessment artifact; it is not practice work.</p>
         </div>
         <span class="rounded-full ${pill[0]} px-3 py-1 text-xs font-bold" data-module-assessment-pill>${pill[1]}</span>
       </div>
-      <div class="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><strong class="text-[#1e3a5f]">Assessment focus:</strong> ${esc(objective)}</div>
+      <div class="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"><strong class="text-[var(--mn-mission-blue-dark)]">Assessment focus:</strong> ${esc(objective)}</div>
       ${reviewStatus === 'returned' ? `<div class="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" data-module-assessment-returned>
         <strong>Your instructor returned this assessment.</strong> Revise your rationale and submit it once more.
         ${returnNotes.length ? `<ul class="mt-2 list-disc space-y-1 pl-5">${returnNotes.map((note) => `<li>${note.item_label ? `<strong>${esc(note.item_label)}:</strong> ` : ''}${esc(note.comment)}</li>`).join('')}</ul>` : ''}
       </div>` : ''}
-      ${locked ? `<p class="mt-5 text-sm font-semibold text-[#1e3a5f]" data-module-assessment-status aria-live="polite">${MODULE_ASSESSMENT_LOCKED_TEXT[reviewStatus]}</p>` : `<form class="mt-5 space-y-4" data-module-assessment-form data-module-key="${esc(moduleKey)}" data-program-slug="${esc(program.slug)}">
-        <label class="block text-sm font-semibold text-[#1e3a5f]" for="${esc(assessmentId)}-rationale">Evidence-backed rationale
+      ${locked ? `<p class="mt-5 text-sm font-semibold text-[var(--mn-mission-blue-dark)]" data-module-assessment-status aria-live="polite">${MODULE_ASSESSMENT_LOCKED_TEXT[reviewStatus]}</p>` : `<form class="mt-5 space-y-4" data-module-assessment-form data-module-key="${esc(moduleKey)}" data-program-slug="${esc(program.slug)}">
+        <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]" for="${esc(assessmentId)}-rationale">Evidence-backed rationale
           <textarea id="${esc(assessmentId)}-rationale" name="rationale" required minlength="120" rows="5" class="mt-2 w-full rounded-xl border border-slate-300 p-3 font-normal text-slate-800" placeholder="State the evidence you used, the decision you made, and why that decision is appropriately scoped.">${esc(state.rationale || '')}</textarea>
         </label>
         <label class="flex items-start gap-3 text-sm text-slate-700"><input name="attestation" required type="checkbox" class="mt-1" /><span>This is my independent work and the rationale is supported by the module evidence.</span></label>
-        <div class="flex flex-wrap items-center gap-3"><button type="submit" class="rounded-xl bg-[#1e3a5f] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#16324a] disabled:cursor-not-allowed disabled:opacity-50">${reviewStatus === 'returned' ? 'Resubmit assessment' : 'Submit assessment for review'}</button><p class="text-sm text-slate-600" data-module-assessment-status aria-live="polite">A rationale of at least 120 characters and your attestation are required.</p></div>
+        <div class="flex flex-wrap items-center gap-3"><button type="submit" class="rounded-xl bg-[var(--mn-mission-blue)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--mn-mission-blue-dark)] disabled:cursor-not-allowed disabled:opacity-50">${reviewStatus === 'returned' ? 'Resubmit assessment' : 'Submit assessment for review'}</button><p class="text-sm text-slate-600" data-module-assessment-status aria-live="polite">A rationale of at least 120 characters and your attestation are required.</p></div>
       </form>`}
     </div>
   </section>`;
@@ -6609,7 +6609,7 @@ function footer() {
   return `
   <footer class="border-t border-gray-100 py-10 px-8 mt-20">
     <div class="max-w-7xl mx-auto text-center">
-      <p class="text-gray-400 text-xs">
+      <p class="text-gray-600 text-xs">
         © Mission Next Technical Academy. All rights reserved. <span aria-label="Portal version">v${esc(PORTAL_RELEASE.version)}</span>
       </p>
     </div>
@@ -6624,7 +6624,7 @@ function viewLogin() {
 
     <!-- brand panel -->
     <div class="relative hidden lg:flex flex-col justify-between p-12 overflow-hidden"
-         style="background: linear-gradient(135deg, #0a1628 0%, #1e3a5f 45%, #0f2440 100%)">
+         style="background: linear-gradient(135deg, #0a1628 0%, #123754 45%, #0f2440 100%)">
       <div class="absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full opacity-20 pointer-events-none"
            style="background: radial-gradient(circle, #f97316 0%, transparent 70%)"></div>
       <div class="absolute -bottom-40 -left-40 w-[600px] h-[600px] rounded-full opacity-15 pointer-events-none"
@@ -6655,24 +6655,24 @@ function viewLogin() {
       <div class="w-full max-w-md">
         <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-12 w-auto mb-10 lg:hidden" />
 
-        <p class="hidden lg:block text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
-        <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Sign in</h2>
+        <p class="hidden lg:block text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest mb-1.5">Mission Next</p>
+        <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Sign in</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-8"></div>
 
         <style>#login-error-text:not(:empty) { margin-top: 0.5rem; }</style>
         <form id="login-form" class="flex flex-col gap-5" novalidate>
           <div>
-            <label for="email" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Username</label>
+            <label for="email" class="block text-sm font-medium text-[var(--mn-mission-blue-dark)] mb-1.5">Username</label>
             <input id="email" name="email" type="text" autocomplete="username" required
-                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
-                          focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
+                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-600
+                          focus:outline-none focus:border-[var(--mn-mission-blue-dark)] focus:ring-2 focus:ring-[#123754]/10 transition-colors"
                    placeholder="Enter your username" aria-describedby="login-error" />
           </div>
           <div>
-            <label for="password" class="block text-sm font-medium text-[#1e3a5f] mb-1.5">Password</label>
+            <label for="password" class="block text-sm font-medium text-[var(--mn-mission-blue-dark)] mb-1.5">Password</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required
-                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400
-                          focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-colors"
+                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-600
+                          focus:outline-none focus:border-[var(--mn-mission-blue-dark)] focus:ring-2 focus:ring-[#123754]/10 transition-colors"
                    placeholder="Enter your password" aria-describedby="login-error" />
             <!-- Always in the page and empty until a sign-in fails, so a screen reader is already
                  watching it when the text arrives. It has no height while empty. setFormMessage()
@@ -6682,7 +6682,7 @@ function viewLogin() {
 
 
           <button type="submit"
-                  class="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5 rounded-xl
+                  class="w-full bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5 rounded-xl
                          transition-all hover:-translate-y-0.5 whitespace-nowrap cursor-pointer">
             Sign In
           </button>
@@ -6691,8 +6691,8 @@ function viewLogin() {
         <!-- Plain help text: not part of the error box, never announced. -->
         <p class="mt-5 text-sm text-gray-600 text-center">Need Help Signing In?
           <a href="mailto:techsupport@mntacademy.com?subject=Help%20signing%20in"
-             class="inline-block py-3 -my-3 font-medium text-[#1e3a5f] underline rounded
-                    focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]/40">techsupport@mntacademy.com</a></p>
+             class="inline-block py-3 -my-3 font-medium text-[var(--mn-mission-blue-dark)] underline rounded
+                    focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123754]/40">techsupport@mntacademy.com</a></p>
 
       </div>
     </div>
@@ -6708,7 +6708,7 @@ const PROGRAM_BUTTON_NAMES = { 'it-support': 'IT Help Desk', 'soc-analyst': 'SOC
 function liveLessonLine(url) {
   const cls = 'inline-flex items-center gap-1.5 text-xs font-semibold self-start';
   return url
-    ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[#1e3a5f] underline">
+    ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[var(--mn-mission-blue-dark)] underline">
          <span aria-hidden="true">🎥</span>LIVE LESSON<span class="sr-only"> (opens in a new tab)</span>
        </a>`
     : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600">
@@ -6734,32 +6734,32 @@ function programCard(program, user) {
       unlocked
         ? ''
         : `<div class="absolute inset-0 z-20 flex items-start justify-end p-4 pointer-events-none">
-             <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-gray-500 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
+             <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
                <i class="ri-lock-line"></i> Not enrolled
              </span>
            </div>`
     }
     <div ${openable ? `data-open="${esc(program.slug)}"${program.isPublished ? '' : ' role="button" tabindex="0"'}` : 'aria-disabled="true"'}
          class="h-full bg-white border border-gray-200 rounded-2xl p-7 flex flex-col gap-5 shadow-sm transition-transform duration-200
-                ${openable ? 'hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20'
+                ${openable ? 'hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#123754]/20'
                            : unlocked ? 'cursor-default' : 'pointer-events-none cursor-not-allowed'}">
 
-      <div class="w-12 h-12 flex items-center justify-center rounded-xl bg-[#1e3a5f]/8">
-        <i class="${esc(program.icon)} text-2xl text-[#1e3a5f]"></i>
+      <div class="w-12 h-12 flex items-center justify-center rounded-xl bg-[#1F4E79]/8">
+        <i class="${esc(program.icon)} text-2xl text-[var(--mn-mission-blue-dark)]"></i>
       </div>
 
       <div class="flex-1">
-        <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest mb-1.5">${esc(program.eyebrow)}</p>
-        <h3 class="text-[#1e3a5f] font-bold text-base leading-snug mb-3">${esc(program.cardTitle)}</h3>
-        <p class="text-gray-500 text-sm leading-relaxed">${esc(program.description)}</p>
+        <p class="text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest mb-1.5">${esc(program.eyebrow)}</p>
+        <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-base leading-snug mb-3">${esc(program.cardTitle)}</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">${esc(program.description)}</p>
       </div>
 
       ${
         prog
           ? `<div>
                <div class="flex items-center justify-between text-xs mb-1.5">
-                 <span class="text-gray-500">${partial ? 'Modules unlocked' : 'Progress'}</span>
-                 <span class="text-[#1e3a5f] font-semibold">
+                 <span class="text-gray-600">${partial ? 'Modules unlocked' : 'Progress'}</span>
+                 <span class="text-[var(--mn-mission-blue-dark)] font-semibold">
                    ${partial ? `${enrollment.modules.length} / ${prog.total}` : `${prog.percent}%`}
                  </span>
                </div>
@@ -6777,18 +6777,18 @@ function programCard(program, user) {
 
       ${
         openable && program.isPublished
-          ? `<button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#16304f] focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/25">
+          ? `<button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--mn-mission-blue)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--mn-mission-blue-dark)] focus:outline-none focus:ring-2 focus:ring-[#123754]/25">
                Open ${esc(PROGRAM_BUTTON_NAMES[program.slug] || 'Program')} <i class="ri-arrow-right-line" aria-hidden="true"></i>
              </button>`
           : openable && !program.isPublished && ['ai-ml', 'electrical'].includes(program.slug)
-          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f97316] self-start">
+          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--mn-mission-blue)] self-start">
                <i class="ri-time-line text-sm"></i>Coming soon…
              </span>`
           : openable
-          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f97316] self-start">
+          ? `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--mn-mission-blue)] self-start">
                <i class="ri-list-check-2 text-sm"></i>View Curriculum Outline
              </span>`
-          : `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 self-start">
+          : `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 self-start">
                <i class="ri-lock-line text-sm"></i>${esc(program.badge)}
              </span>`
       }
@@ -6812,25 +6812,25 @@ function studentMessagesPanel(messages = []) {
   return `<section class="py-2 px-8 pb-16" aria-labelledby="student-messages-title">
     <div class="max-w-5xl mx-auto grid lg:grid-cols-5 gap-6">
       <div class="lg:col-span-2 bg-[#f0f4f8] border border-[#bfdbfe] rounded-2xl p-6 h-fit">
-        <div class="flex items-center gap-2 mb-2"><i class="ri-message-3-line text-xl text-[#1e3a5f]" aria-hidden="true"></i><h2 id="student-messages-title" class="text-xl font-bold text-[#1e3a5f]">Message instructor</h2></div>
+        <div class="flex items-center gap-2 mb-2"><i class="ri-message-3-line text-xl text-[var(--mn-mission-blue-dark)]" aria-hidden="true"></i><h2 id="student-messages-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Message instructor</h2></div>
         <p class="text-sm text-gray-600 mb-5">Send a plain-text question to your course instructor. Replies stay here in your portal.</p>
         <form data-student-message-form class="space-y-3">
-          <label class="block text-sm font-semibold text-[#1e3a5f]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
-          <label class="block text-sm font-semibold text-[#1e3a5f]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
-          <button type="submit" class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
+          <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
+          <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
+          <button type="submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
           <p data-student-message-status class="text-sm" role="status"></p>
           <p data-student-message-error class="text-sm text-[#b91c1c]" role="alert"></p>
         </form>
       </div>
       <div class="lg:col-span-3">
-        <h2 class="text-xl font-bold text-[#1e3a5f] mb-3">Your conversations</h2>
+        <h2 class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Your conversations</h2>
         ${threadList.length ? `<div class="space-y-4">${threadList.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-message-thread="${esc(threadId)}">
-          <h3 class="font-semibold text-[#1e3a5f] mb-3">${esc(thread.subject)}</h3>
+          <h3 class="font-semibold text-[var(--mn-mission-blue-dark)] mb-3">${esc(thread.subject)}</h3>
           <div class="space-y-3">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'faculty' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}">
-            <div class="flex items-center justify-between gap-3 text-xs mb-1"><strong class="text-[#1e3a5f]">${esc(messageSenderLabel(message))}</strong><span class="text-gray-500">${esc(formatTime(message.created_at))}</span></div>
+            <div class="flex items-center justify-between gap-3 text-xs mb-1"><strong class="text-[var(--mn-mission-blue-dark)]">${esc(messageSenderLabel(message))}</strong><span class="text-gray-600">${esc(formatTime(message.created_at))}</span></div>
             <p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p>
           </div>`).join('')}</div>
-        </article>`).join('')}</div>` : `<div class="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center text-sm text-gray-500">No messages yet. Start a conversation with your instructor when you need support.</div>`}
+        </article>`).join('')}</div>` : `<div class="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center text-sm text-gray-600">No messages yet. Start a conversation with your instructor when you need support.</div>`}
       </div>
     </div>
   </section>`;
@@ -6847,7 +6847,7 @@ function viewPortal(user) {
   ${header(user)}
   <main class="pt-16">
     <section class="relative py-16 px-8 overflow-hidden"
-             style="background: linear-gradient(150deg, #0c1e32 0%, #1e3a5f 50%, #162d4a 100%)">
+             style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
       <div class="mnt-stars"></div>
       <div class="absolute -top-20 right-1/4 w-96 h-96 bg-[#f97316]/10 rounded-full blur-3xl pointer-events-none"></div>
       <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-[#3b82f6]/8 rounded-full blur-3xl pointer-events-none"></div>
@@ -6871,12 +6871,12 @@ function viewPortal(user) {
       <div class="max-w-7xl mx-auto">
         <!-- Section header copy is the live site's, verbatim. -->
         <div class="text-center mb-16">
-          <div class="inline-flex items-center gap-2 bg-[#f97316]/10 text-[#f97316] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
+          <div class="inline-flex items-center gap-2 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
             <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>My Learning
           </div>
-          <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">My Programs</h2>
+          <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">My Programs</h2>
           <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
-          <p class="text-gray-500 text-base max-w-xl mx-auto">
+          <p class="text-gray-600 text-base max-w-xl mx-auto">
             Your enrolled technical program and its included coursework.
           </p>
         </div>
@@ -6888,7 +6888,7 @@ function viewPortal(user) {
         ${
           visiblePrograms.length
             ? ''
-            : `<p class="text-center text-sm text-gray-500">No programs are available on this account right now.</p>`
+            : `<p class="text-center text-sm text-gray-600">No programs are available on this account right now.</p>`
         }
       </div>
     </section>
@@ -6906,9 +6906,9 @@ const STATE_STYLES = {
   awaiting_approval: { label: 'Awaiting Approval', icon: 'ri-time-line', cls: 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]' },
   // Reached only by programs with truthfulModuleStates (moduleCardState()).
   practice_submitted: { label: 'Practice Submitted', icon: 'ri-flask-line', cls: 'bg-[#f0fdfa] border-[#99f6e4] text-[#0f766e]' },
-  not_started: { label: 'Not Started', icon: 'ri-circle-line',          cls: 'bg-gray-50 border-gray-200 text-gray-500' },
-  locked:      { label: 'Locked',      icon: 'ri-lock-line',            cls: 'bg-gray-50 border-gray-200 text-gray-400' },
-  draft:       { label: 'In Development', icon: 'ri-tools-line',        cls: 'bg-gray-50 border-gray-200 text-gray-400' },
+  not_started: { label: 'Not Started', icon: 'ri-circle-line',          cls: 'bg-gray-50 border-gray-200 text-gray-600' },
+  locked:      { label: 'Locked',      icon: 'ri-lock-line',            cls: 'bg-gray-50 border-gray-200 text-gray-600' },
+  draft:       { label: 'In Development', icon: 'ri-tools-line',        cls: 'bg-gray-50 border-gray-200 text-gray-600' },
 };
 
 // One numbered button per module in the program nav, beside Curriculum, so a
@@ -6924,7 +6924,7 @@ function moduleJumpButtons(program, user) {
       const done = moduleCompletion(program, key, user).complete;
       return `<a href="#sec-module-${m.number}" data-module-jump="${m.number}" title="Module ${String(m.number).padStart(2, '0')} · ${esc(m.title)}"
          class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors
-                ${done ? 'text-[#16a34a] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[#1e3a5f] bg-gray-50 hover:bg-[#1e3a5f]/10'}">${String(m.number).padStart(2, '0')}</a>`;
+                ${done ? 'text-[#166534] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[var(--mn-mission-blue-dark)] bg-gray-50 hover:bg-[#1F4E79]/10'}">${String(m.number).padStart(2, '0')}</a>`;
     }).join('')}
   </span>`;
 }
@@ -6982,7 +6982,7 @@ function moduleCard(program, key, user) {
     <div class="w-full p-7 flex items-start gap-5 hover:bg-gray-50/60 transition-colors">
       <div class="flex-1 min-w-0 flex items-start gap-5">
 
-      <div class="w-12 h-12 shrink-0 flex items-center justify-center rounded-xl bg-[#1e3a5f]/8 text-[#1e3a5f] font-bold">
+      <div class="w-12 h-12 shrink-0 flex items-center justify-center rounded-xl bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-bold">
         ${String(m.number).padStart(2, '0')}
       </div>
 
@@ -6991,10 +6991,10 @@ function moduleCard(program, key, user) {
           <span class="inline-flex items-center gap-1.5 border ${s.cls} text-xs font-semibold px-2.5 py-1 rounded-full">
             <i class="${s.icon}"></i>${s.label}
           </span>
-          ${m.isCapstone ? '<span class="inline-flex items-center gap-1.5 bg-[#f97316]/10 text-[#f97316] text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-widest">Capstone</span>' : ''}
+          ${m.isCapstone ? '<span class="inline-flex items-center gap-1.5 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-widest">Capstone</span>' : ''}
         </div>
-        <h3 class="text-[#1e3a5f] font-bold text-base leading-snug mb-2">${esc(m.title)}</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-3">${esc(m.summary)}</p>
+        <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-base leading-snug mb-2">${esc(m.title)}</h3>
+        <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(m.summary)}</p>
         ${truthful ? truthfulLabStatusPanel(truthful) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
           <p class="text-xs font-semibold text-red-700 flex items-center gap-1.5"><i class="ri-error-warning-line" aria-hidden="true"></i>Redo requested: ${esc(openRedo.labTitle)}</p>
           <p class="mt-1 text-xs text-red-700/90">${openRedo.feedback.length ? `Your instructor left ${openRedo.feedback.length} note${openRedo.feedback.length === 1 ? '' : 's'}.` : 'Your instructor sent this back.'} ${markedLabLinkHtml(openRedo.labKey)}</p>
@@ -7003,7 +7003,7 @@ function moduleCard(program, key, user) {
           <p class="text-xs font-semibold text-[#1d4ed8] flex items-center gap-1.5"><i class="ri-time-line" aria-hidden="true"></i>Submitted for instructor review</p>
           <p class="mt-1 text-xs text-[#1d4ed8]/90">The next module unlocks as soon as your instructor approves this lab.</p>
         </div>` : ''}
-        <div class="flex items-center gap-4 text-xs text-gray-500 flex-wrap">
+        <div class="flex items-center gap-4 text-xs text-gray-600 flex-wrap">
           ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
           ${curriculumItems.length ? `<span><i class="ri-book-open-line"></i> ${curriculumItems.length} Curriculum Block${curriculumItems.length === 1 ? '' : 's'}</span>` : ''}
           ${labs.length ? `<span><i class="ri-flask-line"></i> ${labs.length} Performance Lab${labs.length === 1 ? '' : 's'}</span>` : ''}
@@ -7018,13 +7018,13 @@ function moduleCard(program, key, user) {
       </div>
       <button type="button" aria-expanded="false" aria-controls="body-${esc(key)}" aria-label="View curriculum blocks and labs for ${esc(m.title)}" title="View curriculum blocks and labs" data-acc
               data-program="${esc(program.slug)}" data-module="${esc(key)}"
-              class="w-8 h-8 shrink-0 grid place-items-center rounded-full bg-gray-50 border border-gray-200 hover:border-[#1e3a5f] hover:bg-[#f0f4f8] cursor-pointer"
+              class="w-8 h-8 shrink-0 grid place-items-center rounded-full bg-gray-50 border border-gray-200 hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] cursor-pointer"
               >
-        <i class="ri-arrow-down-s-line acc-chev text-xl text-gray-500 transition-transform duration-200" aria-hidden="true"></i>
+        <i class="ri-arrow-down-s-line acc-chev text-xl text-gray-600 transition-transform duration-200" aria-hidden="true"></i>
       </button>
       ${unlocked && m.status !== 'draft'
         ? `<a href="#/program/${esc(program.slug)}/module/${m.number}"
-             class="shrink-0 inline-flex items-center justify-center bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer"
+             class="shrink-0 inline-flex items-center justify-center bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer"
              data-module-primary-action>${moduleActionLabel}</a>`
         : ''}
     </div>
@@ -7036,14 +7036,14 @@ function moduleCard(program, key, user) {
 
           ${
             m.skills.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Skills Developed</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Skills Developed</p>
                  <div class="flex flex-wrap gap-2 mb-6">${m.skills.map((sk) => chip(sk, true)).join('')}</div>`
               : ''
           }
 
           ${
             curriculumItems.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Curriculum Blocks</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Curriculum Blocks</p>
                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-6">
                    ${curriculumItems.map(curriculumItemRow).join('')}
                  </div>`
@@ -7060,12 +7060,12 @@ function moduleCard(program, key, user) {
             // tracked in docs/specs/CURRICULUM_ALIGNMENT_ARCHITECTURE.md and
             // docs/specs/CURRICULUM_MAP.md, not surfaced to students here.
             parentRecords.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Technical Parent Mapping</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Technical Parent Mapping</p>
                  <div class="flex flex-col gap-2 mb-6">
                    ${parentRecords.map((parent) => `
                      <div class="border border-gray-100 rounded-xl px-4 py-3">
-                       <p class="text-[#1e3a5f] font-semibold text-xs mb-1">${esc(parent.code)}</p>
-                       <p class="text-gray-500 text-xs leading-relaxed">${esc(parent.title)}</p>
+                       <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-xs mb-1">${esc(parent.code)}</p>
+                       <p class="text-gray-600 text-xs leading-relaxed">${esc(parent.title)}</p>
                      </div>`).join('')}
                  </div>`
               : ''
@@ -7074,51 +7074,51 @@ function moduleCard(program, key, user) {
           ${
             m.status === 'draft'
               ? `<div class="flex items-start gap-4 bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4">
-                   <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1e3a5f]/10 shrink-0">
-                     <i class="ri-tools-line text-lg text-[#1e3a5f]"></i>
+                   <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1F4E79]/10 shrink-0">
+                     <i class="ri-tools-line text-lg text-[var(--mn-mission-blue-dark)]"></i>
                    </div>
                    <div>
-                     <p class="text-[#1e3a5f] font-medium text-sm mb-1">Lessons and labs are being authored.</p>
-                     <p class="text-gray-500 text-sm">
+                     <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Lessons and labs are being authored.</p>
+                     <p class="text-gray-600 text-sm">
                        This module's place in the program is set. Its lessons, hands-on exercises, and skills will
                        appear here as the curriculum is completed.
                      </p>
                    </div>
                  </div>`
               : unlocked
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Hands-On Labs</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Hands-On Labs</p>
                  <div class="flex flex-col gap-3 mb-6">
                    ${
                      labs.length
                        ? labs.map((l) => labRow(l)).join('')
-                       : '<p class="text-gray-400 text-sm">No lab in this module.</p>'
+                       : '<p class="text-gray-600 text-sm">No lab in this module.</p>'
                    }
                  </div>
                  <a href="#/program/${esc(program.slug)}/module/${m.number}"
-                    class="inline-block bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-6 py-2.5 rounded-xl
+                    class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-6 py-2.5 rounded-xl
                            transition-all hover:-translate-y-0.5 text-sm cursor-pointer">
                    ${moduleActionLabel}
                  </a>`
               : `<div class="flex items-start gap-4 bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4">
-                   <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1e3a5f]/10 shrink-0">
-                     <i class="ri-lock-line text-lg text-[#1e3a5f]"></i>
+                   <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1F4E79]/10 shrink-0">
+                     <i class="ri-lock-line text-lg text-[var(--mn-mission-blue-dark)]"></i>
                    </div>
                    <div>
                      ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
                        ? `<div data-capstone-gate>
-                            <p class="text-[#1e3a5f] font-medium text-sm mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+                            <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
                             ${user.capstoneGate && user.capstoneGate.loaded
                               ? capstoneGateListHtml(user.capstoneGate.items)
-                              : '<p class="text-gray-500 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                              : '<p class="text-gray-600 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
                           </div>`
                      : isModuleEntitled(user, program.slug, key)
-                       ? `<p class="text-[#1e3a5f] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
-                          <p class="text-gray-500 text-sm">
+                       ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
+                          <p class="text-gray-600 text-sm">
                             Each module opens once the one before it is marked complete. The outline stays visible so
                             you can see what is coming next.
                           </p>`
-                       : `<p class="text-[#1e3a5f] font-medium text-sm mb-1">This module is not included in your enrollment.</p>
-                          <p class="text-gray-500 text-sm">
+                       : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">This module is not included in your enrollment.</p>
+                          <p class="text-gray-600 text-sm">
                             Lessons and labs are unavailable, but the module outline stays visible so you can see what the
                             full program covers.
                           </p>`}
@@ -7156,14 +7156,14 @@ function refreshModuleCompletionDot(button, user) {
 function labRow(lab) {
   return `
   <div class="flex items-center gap-4 bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4">
-    <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1e3a5f]/10 shrink-0">
-      <i class="ri-flask-line text-lg text-[#1e3a5f]"></i>
+    <div class="w-10 h-10 flex items-center justify-center rounded-xl bg-[#1F4E79]/10 shrink-0">
+      <i class="ri-flask-line text-lg text-[var(--mn-mission-blue-dark)]"></i>
     </div>
     <div class="flex-1 min-w-0">
-      <p class="text-[#1e3a5f] font-medium text-sm">${esc(lab.title)}</p>
-      <p class="text-gray-500 text-xs mt-0.5">${esc(lab.difficulty)} · ${formatInstructionalMinutes(lab.instructionalMinutes || lab.minutes)}</p>
+      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm">${esc(lab.title)}</p>
+      <p class="text-gray-600 text-xs mt-0.5">${esc(lab.difficulty)} · ${formatInstructionalMinutes(lab.instructionalMinutes || lab.minutes)}</p>
     </div>
-    <span class="text-gray-500 font-semibold text-xs whitespace-nowrap">
+    <span class="text-gray-600 font-semibold text-xs whitespace-nowrap">
       Hands-on lab
     </span>
   </div>`;
@@ -7197,7 +7197,7 @@ function viewProgram(user, slug) {
 
     <!-- hero -->
     <section class="relative py-16 px-8 overflow-hidden"
-             style="background: linear-gradient(150deg, #0c1e32 0%, #1e3a5f 50%, #162d4a 100%)">
+             style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
       <div class="mnt-stars"></div>
       <div class="absolute -top-20 right-1/4 w-96 h-96 bg-[#f97316]/10 rounded-full blur-3xl pointer-events-none"></div>
       <div class="relative z-10 max-w-7xl mx-auto">
@@ -7220,7 +7220,7 @@ function viewProgram(user, slug) {
         ${
           !program.isPublished
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-tools-line text-[#f97316] text-lg mt-0.5"></i>
+                 <i class="ri-tools-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
                  <p class="text-white/80 text-sm">
                    ${program.slug === 'it-support'
                      ? 'This <strong class="text-white">12-module Help Desk outline is in development</strong>. Lesson and lab allocations remain unresolved, including the approved virtualization requirement; no training-hour claim is shown here.'
@@ -7232,7 +7232,7 @@ function viewProgram(user, slug) {
         ${
           enrollment.accessMode === 'partial'
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-information-line text-[#f97316] text-lg mt-0.5"></i>
+                 <i class="ri-information-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
                  <p class="text-white/80 text-sm">
                    Your enrollment covers <strong class="text-white">${enrollment.modules.length} of ${prog.total} modules</strong>.
                    Remaining modules stay visible but locked.
@@ -7248,12 +7248,12 @@ function viewProgram(user, slug) {
       <div class="max-w-7xl mx-auto">
         <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3 shadow-sm mb-4">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <p class="text-[#f97316] text-[10px] font-semibold uppercase tracking-widest whitespace-nowrap">Your Progress</p>
-            <p class="text-[#1e3a5f] font-semibold text-sm whitespace-nowrap">${prog.done} of ${prog.total} modules</p>
+            <p class="text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest whitespace-nowrap">Your Progress</p>
+            <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm whitespace-nowrap">${prog.done} of ${prog.total} modules</p>
             <div class="flex-1 min-w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-label="Program progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.percent}">
               <div class="h-full bg-[#f97316] rounded-full transition-all" style="width: ${prog.percent}%"></div>
             </div>
-            <span class="text-lg font-bold text-[#1e3a5f]">${prog.percent}%</span>
+            <span class="text-lg font-bold text-[var(--mn-mission-blue-dark)]">${prog.percent}%</span>
           </div>
         </div>
 
@@ -7267,25 +7267,25 @@ function viewProgram(user, slug) {
                   <div class="grid grid-cols-2 ${compactStats.length > 2 ? 'md:grid-cols-4' : 'md:grid-cols-3'} divide-x divide-y md:divide-y-0 divide-gray-100">
                     ${compactStats.map((s) => `
                       <div class="flex items-center gap-2.5 px-4 py-3">
-                        <i class="${esc(s.icon)} text-base text-[#f97316]" aria-hidden="true"></i>
+                        <i class="${esc(s.icon)} text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
                         <div>
-                          <p class="text-gray-500 text-[10px] uppercase tracking-wide">${esc(s.label)}</p>
-                          <p class="text-[#1e3a5f] font-semibold text-sm leading-snug">${esc(s.value)}</p>
+                          <p class="text-gray-600 text-xs uppercase tracking-wide">${esc(s.label)}</p>
+                          <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${esc(s.value)}</p>
                         </div>
                       </div>`).join('')}
                     <div class="flex items-center gap-2.5 px-4 py-3">
-                      <i class="ri-time-line text-base text-[#f97316]" aria-hidden="true"></i>
+                      <i class="ri-time-line text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
                       <div>
-                        <p class="text-gray-500 text-[10px] uppercase tracking-wide">Program hours</p>
-                        <p class="text-[#1e3a5f] font-semibold text-sm leading-snug">${c.totalHours} clock hours</p>
+                        <p class="text-gray-600 text-xs uppercase tracking-wide">Program hours</p>
+                        <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${c.totalHours} clock hours</p>
                       </div>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 bg-slate-50 border-t border-gray-100 text-xs text-gray-600">
-                    <span><strong class="text-[#1e3a5f]">${c.technicalHours}h</strong> technical training</span>
-                    ${hasCareer ? `<span><strong class="text-[#1e3a5f]">${c.careerHours}h</strong> M360 career readiness</span>` : ''}
-                    <span><strong class="text-[#1e3a5f]">${technicalTheory}h</strong> technical theory</span>
-                    <span><strong class="text-[#1e3a5f]">${c.labHours}h</strong> lab instruction</span>
+                    <span><strong class="text-[var(--mn-mission-blue-dark)]">${c.technicalHours}h</strong> technical training</span>
+                    ${hasCareer ? `<span><strong class="text-[var(--mn-mission-blue-dark)]">${c.careerHours}h</strong> M360 career readiness</span>` : ''}
+                    <span><strong class="text-[var(--mn-mission-blue-dark)]">${technicalTheory}h</strong> technical theory</span>
+                    <span><strong class="text-[var(--mn-mission-blue-dark)]">${c.labHours}h</strong> lab instruction</span>
                   </div>
                 </div>`;
               })()
@@ -7293,8 +7293,8 @@ function viewProgram(user, slug) {
                 <div class="grid grid-cols-2 md:grid-cols-3 divide-x divide-y md:divide-y-0 divide-gray-100">
                   ${compactStats.map((s) => `
                     <div class="flex items-center gap-2.5 px-4 py-3">
-                      <i class="${esc(s.icon)} text-base text-[#f97316]" aria-hidden="true"></i>
-                      <div><p class="text-gray-500 text-[10px] uppercase tracking-wide">${esc(s.label)}</p><p class="text-[#1e3a5f] font-semibold text-sm leading-snug">${esc(s.value)}</p></div>
+                      <i class="${esc(s.icon)} text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
+                      <div><p class="text-gray-600 text-xs uppercase tracking-wide">${esc(s.label)}</p><p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${esc(s.value)}</p></div>
                     </div>`).join('')}
                 </div>
               </div>`
@@ -7310,8 +7310,8 @@ function viewProgram(user, slug) {
           [program.careerReadiness ? 'M360 Companion' : 'Career Readiness', 'career-readiness'],
         ].map(([label, anchor]) => `
           <a href="#sec-${anchor}" data-section-jump="sec-${anchor}"
-             class="relative whitespace-nowrap text-gray-600 hover:text-[#1e3a5f] text-sm font-medium transition-all duration-300
-                    cursor-pointer px-4 py-4 hover:bg-[#1e3a5f]/8 group">
+             class="relative whitespace-nowrap text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300
+                    cursor-pointer px-4 py-4 hover:bg-[#1F4E79]/8 group">
             ${label}
             <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
           </a>${anchor === 'curriculum' ? moduleJumpButtons(program, user) : ''}`).join('')}
@@ -7321,11 +7321,11 @@ function viewProgram(user, slug) {
     <!-- curriculum -->
     <section id="sec-curriculum" class="py-16 px-8 scroll-mt-32">
       <div class="max-w-7xl mx-auto">
-        <h2 class="text-3xl font-bold text-[#1e3a5f] mb-3">Curriculum</h2>
+        <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Curriculum</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-3"></div>
         <div id="sec-curriculum-summary" class="flex items-center justify-between gap-4 flex-wrap mb-12">
-          <p class="text-gray-500 text-base">6 Weeks · 12 Modules</p>
-          <p class="inline-flex items-center gap-2 text-gray-500 text-xs">
+          <p class="text-gray-600 text-base">6 Weeks · 12 Modules</p>
+          <p class="inline-flex items-center gap-2 text-gray-600 text-xs">
             <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e] ring-4 ring-[#dcfce7]"></span>
             ${program.truthfulModuleStates === true
               ? 'Green means you passed the module: your instructor approved its Prove It.'
@@ -7336,7 +7336,7 @@ function viewProgram(user, slug) {
         ${program.weekGroups.map((w) => `
           <div class="mb-12">
             <div class="flex items-center gap-4 mb-6">
-              <p class="text-[#f97316] text-xs font-semibold uppercase tracking-widest min-w-0">${esc(w.label)}</p>
+              <p class="text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest min-w-0">${esc(w.label)}</p>
               <div class="h-px bg-gray-100 flex-1"></div>
             </div>
             <div class="flex flex-col gap-4">
@@ -7355,18 +7355,18 @@ function viewProgram(user, slug) {
                 const m360Sum = m360CompletionSummary(user);
                 return `<div class="flex items-start justify-between gap-8 flex-wrap mb-10">
                  <div class="max-w-3xl">
-                   <div class="inline-flex items-center gap-2 bg-[#f97316]/10 text-[#f97316] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
+                   <div class="inline-flex items-center gap-2 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
                      ${esc(program.careerReadiness.code)} · Separate Companion Course
                    </div>
-                   <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4 leading-tight">M360 Career Readiness Companion</h2>
+                   <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4 leading-tight">M360 Career Readiness Companion</h2>
                    <div class="w-12 h-1 bg-[#f97316] rounded-full mb-6"></div>
                    <p class="text-gray-600 text-base leading-relaxed mb-3">${esc(program.careerReadiness.title)}</p>
-                   <p class="text-gray-500 text-sm leading-relaxed">${esc(program.careerReadiness.boundary)}</p>
+                   <p class="text-gray-600 text-sm leading-relaxed">${esc(program.careerReadiness.boundary)}</p>
                  </div>
                  <div class="bg-[#f8fafc] border border-gray-100 rounded-2xl p-6 min-w-56">
-                   <p class="text-gray-500 text-xs mb-1">Separate duration</p>
-                   <p class="text-[#1e3a5f] text-2xl font-bold">${program.careerReadiness.hours} Hours</p>
-                   <p class="text-gray-500 text-xs font-medium mt-3">${m360Sum.completed}/${m360Sum.total} Complete</p>
+                   <p class="text-gray-600 text-xs mb-1">Separate duration</p>
+                   <p class="text-[var(--mn-mission-blue-dark)] text-2xl font-bold">${program.careerReadiness.hours} Hours</p>
+                   <p class="text-gray-600 text-xs font-medium mt-3">${m360Sum.completed}/${m360Sum.total} Complete</p>
                  </div>
                </div>
                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -7374,28 +7374,28 @@ function viewProgram(user, slug) {
                    const progress = loadM360Progress(user);
                    const isCompleted = progress.completedItems.includes(item.key);
                    return `
-                   <div class="bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4 cursor-pointer transition-all hover:border-[#f97316] hover:shadow-md"
+                   <div class="bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4 cursor-pointer transition-all hover:border-[var(--mn-mission-blue)] hover:shadow-md"
                         onclick="toggleM360ItemCompletion('${item.key}')">
                      <div class="flex items-start justify-between gap-2 mb-2">
-                       <p class="text-[#1e3a5f] font-medium text-sm flex-1">${esc(item.title)}</p>
+                       <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm flex-1">${esc(item.title)}</p>
                        ${isCompleted ? `<i class="ri-check-circle-fill text-[#f97316] text-base flex-shrink-0"></i>` : `<i class="ri-checkbox-blank-circle-line text-gray-300 text-base flex-shrink-0"></i>`}
                      </div>
-                     <p class="text-gray-500 text-xs">${formatInstructionalMinutes(item.durationMinutes)}</p>
+                     <p class="text-gray-600 text-xs">${formatInstructionalMinutes(item.durationMinutes)}</p>
                    </div>`;
                  }).join('')}
                </div>`;
               })()
             : `<div class="text-center max-w-3xl mx-auto">
-                 <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Career Readiness</h2>
-                 <p class="text-gray-500">Career-readiness curriculum details for this track are still in development.</p>
+                 <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Career Readiness</h2>
+                 <p class="text-gray-600">Career-readiness curriculum details for this track are still in development.</p>
                </div>`
         }
 
         ${
           program.compliance
             ? `<div class="mt-12 border-t border-gray-100 pt-8 max-w-4xl">
-                 <p class="text-[#1e3a5f] font-semibold text-sm mb-2">Secondary Security+ alignment</p>
-                 <p class="text-gray-500 text-xs leading-relaxed">
+                 <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mb-2">Secondary Security+ alignment</p>
+                 <p class="text-gray-600 text-xs leading-relaxed">
                    Some SOC concepts may overlap with CompTIA Security+ objectives. Any future crosswalk is secondary
                    metadata only and does not define this syllabus. Mission Next is independent of CompTIA, and
                    Security+ is not required for program completion.
@@ -7414,7 +7414,7 @@ function viewInDevelopment(user, program) {
   ${header(user)}
   <main class="pt-16">
     <section class="relative py-16 px-8 overflow-hidden"
-             style="background: linear-gradient(150deg, #0c1e32 0%, #1e3a5f 50%, #162d4a 100%)">
+             style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
       <div class="mnt-stars"></div>
       <div class="relative z-10 max-w-7xl mx-auto">
         <a href="#/portal" class="inline-flex items-center gap-1.5 text-white/55 hover:text-white text-sm mb-6 transition-colors cursor-pointer">
@@ -7428,16 +7428,16 @@ function viewInDevelopment(user, program) {
 
     <section class="py-16 px-8">
       <div class="max-w-3xl mx-auto text-center">
-        <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1e3a5f]/8 mb-6">
-          <i class="ri-tools-line text-2xl text-[#1e3a5f]"></i>
+        <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
+          <i class="ri-tools-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h2 class="text-3xl font-bold text-[#1e3a5f] mb-4">Curriculum in development</h2>
+        <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Curriculum in development</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
-        <p class="text-gray-500 text-base leading-relaxed mb-8">
+        <p class="text-gray-600 text-base leading-relaxed mb-8">
           Your enrollment in this program is active. The module-by-module curriculum, hands-on labs, and capstone
           are being authored now, and will appear here as soon as the track is published.
         </p>
-        <a href="#/portal" class="inline-block bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5
+        <a href="#/portal" class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5
                                   rounded-xl transition-all hover:-translate-y-0.5 cursor-pointer">Back to My Programs</a>
       </div>
     </section>
@@ -7452,17 +7452,17 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
   <main class="pt-16">
     <section class="py-24 px-8">
       <div class="max-w-xl mx-auto text-center">
-        <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1e3a5f]/8 mb-6">
-          <i class="ri-lock-line text-2xl text-[#1e3a5f]"></i>
+        <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
+          <i class="ri-lock-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h1 class="text-3xl font-bold text-[#1e3a5f] mb-4">${moduleLocked ? 'Complete the previous module first' : 'You are not enrolled in this program'}</h1>
+        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${moduleLocked ? 'Complete the previous module first' : 'You are not enrolled in this program'}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
-        <p class="text-gray-500 text-base mb-8">
+        <p class="text-gray-600 text-base mb-8">
           ${moduleLocked
             ? 'You\'ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
         </p>
-        <a href="#/portal" class="inline-block bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-8 py-3.5
+        <a href="#/portal" class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5
                                   rounded-xl transition-all hover:-translate-y-0.5 cursor-pointer">Back to My Programs</a>
       </div>
     </section>
@@ -7473,8 +7473,8 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
 function viewNotFound(user) {
   return `${header(user)}
   <main class="pt-16"><section class="py-24 px-8 text-center">
-    <h1 class="text-3xl font-bold text-[#1e3a5f] mb-4">Page not found</h1>
-    <a href="#/portal" class="text-[#f97316] font-semibold text-sm">Back to My Programs</a>
+    <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Page not found</h1>
+    <a href="#/portal" class="text-[var(--mn-mission-blue)] font-semibold text-sm">Back to My Programs</a>
   </section></main>${footer()}`;
 }
 
@@ -7668,9 +7668,9 @@ async function toggleCredentialsPanel(studentId, btn, trackCode) {
     // Rotate password lives inside the expanded panel, away from the row's
     // chevron, so it can't be hit by accident. Admins only.
     const rotateButton = btn.dataset.canRotate === '1'
-      ? `<button type="button" data-rotate-password="${esc(studentId)}" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-sans font-semibold text-gray-500 bg-white border border-gray-200 hover:text-[#f97316] hover:border-[#f97316]" title="Generate a new password for this account and sign out its sessions"><i class="ri-key-2-line"></i>Rotate password</button>`
+      ? `<button type="button" data-rotate-password="${esc(studentId)}" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-sans font-semibold text-gray-600 bg-white border border-gray-200 hover:text-[var(--mn-mission-blue)] hover:border-[var(--mn-mission-blue)]" title="Generate a new password for this account and sign out its sessions"><i class="ri-key-2-line"></i>Rotate password</button>`
       : '';
-    inner.innerHTML = '<p class="text-sm text-gray-400">Loading credentials…</p>';
+    inner.innerHTML = '<p class="text-sm text-gray-600">Loading credentials…</p>';
     panel.style.maxHeight = '48px';
     const { data, error } = await mntSupabase
       .from('student_credentials')
@@ -7682,24 +7682,24 @@ async function toggleCredentialsPanel(studentId, btn, trackCode) {
       inner.innerHTML = `<p class="text-sm text-red-600">Could not load credentials — ${esc(error.message)}</p>`;
     } else if (!data) {
       inner.innerHTML = `<div class="flex items-center gap-6">
-        <p class="text-sm text-gray-500">No stored password for this account — it was likely created before this feature existed, or the write failed at creation time.</p>
+        <p class="text-sm text-gray-600">No stored password for this account — it was likely created before this feature existed, or the write failed at creation time.</p>
         ${rotateButton}
       </div>`;
     } else {
       inner.innerHTML = `
-        <p class="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">Login Credentials</p>
+        <p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-2">Login Credentials</p>
         <div class="flex items-center gap-6">
         <pre data-select-all tabindex="0" class="inline-block bg-white border border-gray-200 rounded-lg p-3 text-sm font-mono text-gray-900 cursor-text overflow-x-auto" title="Click to select all">Student ID: ${esc(studentId)}${accountNameText(studentId) ? `\nName:       ${esc(accountNameText(studentId))}` : ''}
 Password:   ${esc(data.password)}</pre>
         ${rotateButton}
         </div>
-        <p class="text-xs text-gray-400 mt-2">Generated ${new Date(data.created_at).toLocaleDateString()}</p>`;
+        <p class="text-xs text-gray-600 mt-2">Generated ${new Date(data.created_at).toLocaleDateString()}</p>`;
       wireSelectAllBlocks(inner);
     }
     if (['SOCANINST', 'HDINST'].includes(trackCode)) {
       const offboard = document.createElement('div');
       offboard.className = 'mt-4 pt-4 border-t border-red-100';
-      offboard.innerHTML = `<p class="text-xs text-gray-500 mb-2">Offboarding automatically downloads a non-secret account archive, then permanently deletes this instructor account, active sessions, course assignment, and stored credential.</p>
+      offboard.innerHTML = `<p class="text-xs text-gray-600 mb-2">Offboarding automatically downloads a non-secret account archive, then permanently deletes this instructor account, active sessions, course assignment, and stored credential.</p>
         <button type="button" data-delete-instructor="${esc(studentId)}" class="text-xs font-semibold text-red-700 hover:text-red-900 hover:underline">Delete instructor account</button>
         <p data-delete-instructor-status class="text-xs mt-2" aria-live="polite"></p>`;
       inner.appendChild(offboard);
@@ -7865,7 +7865,7 @@ function viewAdmin(user, rows, error, activeStudents, extra) {
   const tabIsActive = (key) => key === activeTab;
   const tabBtnClass = (key) =>
     `admin-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${
-      tabIsActive(key) ? 'border-[#1e3a5f] text-[#1e3a5f]' : 'border-transparent text-gray-500 hover:text-[#1e3a5f]'
+      tabIsActive(key) ? 'border-[var(--mn-mission-blue-dark)] text-[var(--mn-mission-blue-dark)]' : 'border-transparent text-gray-600 hover:text-[var(--mn-mission-blue-dark)]'
     }`;
   const cheatingFlagsByStudentId = new Map(
     rows.filter((r) => cheatingFlagsByUserId.has(r.user_id)).map((r) => [r.student_id, cheatingFlagsByUserId.get(r.user_id)])
@@ -7922,24 +7922,24 @@ function viewAdmin(user, rows, error, activeStudents, extra) {
       <div class="max-w-6xl mx-auto">
         <div class="mb-3">
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 class="text-3xl font-bold text-[#1e3a5f]">${instructorDashboard ? 'Course Dashboard' : 'Student Progress'}</h1>
-            <span class="text-sm text-gray-500">${instructorDashboard ? 'Monitor progress and support learners in your assigned course.' : 'Monitor student progress across all programs.'}</span>
+            <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)]">${instructorDashboard ? 'Course Dashboard' : 'Student Progress'}</h1>
+            <span class="text-sm text-gray-600">${instructorDashboard ? 'Monitor progress and support learners in your assigned course.' : 'Monitor student progress across all programs.'}</span>
           </div>
-          ${activeTrack ? `<div class="mt-2 flex flex-wrap items-center gap-3">${instructorDashboard ? '' : '<a href="#/admin" class="text-sm font-semibold text-[#1e3a5f] hover:underline">← All Students</a>'}<span class="text-sm text-gray-500">${esc(activeTrack.title)}</span></div>` : ''}
+          ${activeTrack ? `<div class="mt-2 flex flex-wrap items-center gap-3">${instructorDashboard ? '' : '<a href="#/admin" class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:underline">← All Students</a>'}<span class="text-sm text-gray-600">${esc(activeTrack.title)}</span></div>` : ''}
         </div>
 
         <div class="flex gap-2 border-b border-gray-200 mb-5 flex-wrap" role="tablist">
           <button type="button" role="tab" aria-selected="${tabIsActive('progress')}" data-admin-tab="progress" class="${tabBtnClass('progress')}">Student Progress</button>
           ${!instructorDashboard ? `<button type="button" role="tab" aria-selected="${tabIsActive('activity')}" data-admin-tab="activity" class="${tabBtnClass('activity')}">
-            Student Activity Monitor${cheatingFlagsByStudentId.size ? ` <span class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">${cheatingFlagsByStudentId.size}</span>` : ''}
+            Student Activity Monitor${cheatingFlagsByStudentId.size ? ` <span class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">${cheatingFlagsByStudentId.size}</span>` : ''}
           </button>
           <button type="button" role="tab" aria-selected="${tabIsActive('cohorts')}" data-admin-tab="cohorts" class="${tabBtnClass('cohorts')}">Cohorts</button>
           <button type="button" role="tab" aria-selected="${tabIsActive('archived')}" data-admin-tab="archived" class="${tabBtnClass('archived')}">Archived Students</button>` : ''}
           ${activeTrackCode ? `<button type="button" role="tab" aria-selected="${tabIsActive('grading')}" data-admin-tab="grading" class="${tabBtnClass('grading')}">
-            Lab Attempts${trackGradingItemCount ? ` <span aria-label="${trackGradingItemCount} awaiting review" class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-bold bg-red-100 text-red-700">${trackGradingItemCount}</span>` : ''}
+            Lab Attempts${trackGradingItemCount ? ` <span aria-label="${trackGradingItemCount} awaiting review" class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-bold bg-red-100 text-red-700">${trackGradingItemCount}</span>` : ''}
           </button>
 ${canManageTrackMessages ? `<button type="button" role="tab" aria-selected="${tabIsActive('messages')}" data-admin-tab="messages" class="${tabBtnClass('messages')} inline-flex items-center gap-1.5" aria-label="Course messages${(unreadMessageCountsByTrack.get(activeTrackCode) || 0) ? `, ${unreadMessageCountsByTrack.get(activeTrackCode)} unread` : ''}">
-            <i class="ri-notification-3-line" aria-hidden="true"></i> Messages${(unreadMessageCountsByTrack.get(activeTrackCode) || 0) ? ` <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">${unreadMessageCountsByTrack.get(activeTrackCode)}</span>` : ''}
+            <i class="ri-notification-3-line" aria-hidden="true"></i> Messages${(unreadMessageCountsByTrack.get(activeTrackCode) || 0) ? ` <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">${unreadMessageCountsByTrack.get(activeTrackCode)}</span>` : ''}
           </button>` : ''}
 ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIsActive('guide')}" data-admin-tab="guide" class="${tabBtnClass('guide')} inline-flex items-center gap-1.5">
             <i class="ri-book-open-line" aria-hidden="true"></i> Instructor Guide
@@ -7961,35 +7961,35 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
             : rows.length === 0
             ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center">
                  <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-gray-100 mb-4">
-                   <i class="ri-inbox-line text-2xl text-gray-400"></i>
+                   <i class="ri-inbox-line text-2xl text-gray-600"></i>
                  </div>
-                 <p class="text-gray-500 text-base">No students provisioned yet.</p>
+                 <p class="text-gray-600 text-base">No students provisioned yet.</p>
                </div>`
             : `<div class="flex flex-col">
                  ${!activeTrackCode ? `
                  <div class="order-1 grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">Total Student Accounts</p>
-                     <p class="text-base font-bold text-[#1e3a5f] leading-tight">${totalStudents}</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">Total Student Accounts</p>
+                     <p class="text-base font-bold text-[var(--mn-mission-blue-dark)] leading-tight">${totalStudents}</p>
                    </div>
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">Enrolled</p>
-                     <p class="text-base font-bold text-[#1e3a5f] leading-tight">${enrolledRows.length}</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">Enrolled</p>
+                     <p class="text-base font-bold text-[var(--mn-mission-blue-dark)] leading-tight">${enrolledRows.length}</p>
                    </div>
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">Not Enrolled</p>
-                     <p class="text-base font-bold text-gray-400 leading-tight">${notEnrolled}</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">Not Enrolled</p>
+                     <p class="text-base font-bold text-gray-600 leading-tight">${notEnrolled}</p>
                    </div>
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">Not Started</p>
-                     <p class="text-base font-bold text-gray-400 leading-tight">${notStarted}</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">Not Started</p>
+                     <p class="text-base font-bold text-gray-600 leading-tight">${notStarted}</p>
                    </div>
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">In Progress</p>
-                     <p class="text-base font-bold text-[#f97316] leading-tight">${inProgress}</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">In Progress</p>
+                     <p class="text-base font-bold text-[var(--mn-mission-blue)] leading-tight">${inProgress}</p>
                    </div>
                    <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5">
-                     <p class="text-gray-500 text-[9px] font-semibold uppercase tracking-wide leading-tight">Complete</p>
+                     <p class="text-gray-600 text-xs font-semibold uppercase tracking-wide leading-tight">Complete</p>
                      <p class="text-base font-bold text-[#22c55e] leading-tight">${complete}</p>
                    </div>
                  </div>
@@ -7998,24 +7998,24 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                  <div class="order-4 flex flex-col gap-1.5 mb-1.5">
                    <div class="flex flex-wrap xl:flex-nowrap items-center gap-1.5">
                      <div class="flex items-center gap-1.5">
-                       <label for="track-filter" class="text-[10px] font-semibold uppercase tracking-widest text-gray-600 whitespace-nowrap">Filter by Track</label>
-                       <select id="track-filter" class="border border-gray-200 rounded-lg px-2 py-1.5 text-[11px] text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20">
+                       <label for="track-filter" class="text-xs font-semibold uppercase tracking-widest text-gray-600 whitespace-nowrap">Filter by Track</label>
+                       <select id="track-filter" class="border border-gray-200 rounded-lg px-2 py-1.5 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#123754]/20">
                          <option value="">All Tracks</option>
                          ${trackOptions.map((track) => `<option value="${esc(track)}">${esc(track)}</option>`).join('')}
                        </select>
                      </div>
                      <div class="flex items-center gap-1.5 whitespace-nowrap">
-                       <input type="checkbox" id="hide-not-started" class="w-3.5 h-3.5 rounded border-gray-200 text-[#f97316] cursor-pointer" />
+                       <input type="checkbox" id="hide-not-started" class="w-3.5 h-3.5 rounded border-gray-200 text-[var(--mn-mission-blue)] cursor-pointer" />
                        <label for="hide-not-started" class="text-xs text-gray-600 cursor-pointer">Hide Not Started</label>
                      </div>
                    </div>
                    <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[#1e3a5f] hover:border-[#1e3a5f] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-user" aria-expanded="false" aria-controls="admin-generate-user-panel" type="button">Generate New User</button>
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[#1e3a5f] hover:border-[#1e3a5f] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-cohort" aria-expanded="false" aria-controls="admin-generate-cohort-panel" type="button">Generate New Cohort</button>
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[#c2410c] hover:text-[#9a3412] hover:border-[#f97316] hover:bg-[#fff7ed] font-semibold px-2 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-save-progress-file" type="button" title="Download one recoverable progress snapshot for every student in the current filtered scope">Save Progress File (All Students)</button>
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[#1e3a5f] hover:border-[#1e3a5f] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-toggle-enrollment-planning" aria-expanded="false" aria-controls="admin-enrollment-planning-panel" type="button">Enrollment Planning</button>
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-2.5 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-diploma" aria-expanded="false" aria-controls="admin-generate-diploma-panel" type="button">Generate Diploma</button>
-                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-2.5 py-1.5 rounded-lg text-[11px] shadow-sm transition-all cursor-pointer" data-action="admin-generate-report" aria-expanded="false" aria-controls="admin-report-preview" type="button">Preview &amp; Generate Report</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[var(--mn-mission-blue-dark)] hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-user" aria-expanded="false" aria-controls="admin-generate-user-panel" type="button">Generate New User</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[var(--mn-mission-blue-dark)] hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-cohort" aria-expanded="false" aria-controls="admin-generate-cohort-panel" type="button">Generate New Cohort</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[#c2410c] hover:text-[#9a3412] hover:border-[var(--mn-mission-blue)] hover:bg-[#fff7ed] font-semibold px-2 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-save-progress-file" type="button" title="Download one recoverable progress snapshot for every student in the current filtered scope">Save Progress File (All Students)</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-white border border-gray-200 text-[var(--mn-mission-blue-dark)] hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] font-semibold px-2 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-toggle-enrollment-planning" aria-expanded="false" aria-controls="admin-enrollment-planning-panel" type="button">Enrollment Planning</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-2.5 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-toggle-generate-diploma" aria-expanded="false" aria-controls="admin-generate-diploma-panel" type="button">Generate Diploma</button>
+                     <button class="inline-flex w-full items-center justify-center gap-1.5 bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-2.5 py-1.5 rounded-lg text-xs shadow-sm transition-all cursor-pointer" data-action="admin-generate-report" aria-expanded="false" aria-controls="admin-report-preview" type="button">Preview &amp; Generate Report</button>
                    </div>
 
                    <!-- Sprint 4: "Generate New User" — one auto-enrolled student
@@ -8023,8 +8023,8 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                         COHORT_USER_LIFECYCLE_SPRINT_PLAN.md. -->
                    <div id="admin-generate-user-panel" class="acc-body">
                     <div><div class="bg-white border border-gray-200 rounded-xl p-4 mb-3">
-                     <h3 class="text-sm font-bold text-[#1e3a5f] mb-1">Generate Account</h3>
-                     <p class="text-xs text-gray-500 mb-3">Create a student account or an instructor account. Student accounts begin unassigned and not enrolled. An instructor is assigned to exactly the course selected below and can only open that course dashboard. The password is shown once — copy it now.</p>
+                     <h3 class="text-sm font-bold text-[var(--mn-mission-blue-dark)] mb-1">Generate Account</h3>
+                     <p class="text-xs text-gray-600 mb-3">Create a student account or an instructor account. Student accounts begin unassigned and not enrolled. An instructor is assigned to exactly the course selected below and can only open that course dashboard. The password is shown once — copy it now.</p>
                      <div class="grid sm:grid-cols-2 gap-3 mb-3">
                        <label class="text-xs font-semibold text-gray-600">First name
                          <input id="gen-user-first-name" type="text" required maxlength="80" autocomplete="off" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
@@ -8055,9 +8055,9 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            ${activeCohorts.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
                          </select>
                        </label>
-                       <button type="button" data-action="admin-generate-user-submit" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate</button>
+                       <button type="button" data-action="admin-generate-user-submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate</button>
                      </div>
-                     <div id="admin-generate-user-status" class="text-sm text-gray-500 mt-2"></div>
+                     <div id="admin-generate-user-status" class="text-sm text-gray-600 mt-2"></div>
                      <div id="admin-generate-user-result" class="mt-2"></div>
                     </div></div>
                    </div>
@@ -8067,15 +8067,15 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                         in one action, via the same Edge Function. -->
                    <div id="admin-generate-cohort-panel" class="acc-body">
                     <div><div class="bg-white border border-gray-200 rounded-xl p-4 mb-3">
-                     <h3 class="text-sm font-bold text-[#1e3a5f] mb-1">Generate New Cohort</h3>
-                     <p class="text-xs text-gray-500 mb-3">Creates a named cohort and immediately batch-generates the chosen number of student accounts per track into it. Every generated password appears once, in the roster table below — copy it now, it is not shown again.</p>
+                     <h3 class="text-sm font-bold text-[var(--mn-mission-blue-dark)] mb-1">Generate New Cohort</h3>
+                     <p class="text-xs text-gray-600 mb-3">Creates a named cohort and immediately batch-generates the chosen number of student accounts per track into it. Every generated password appears once, in the roster table below — copy it now, it is not shown again.</p>
                      <div class="grid sm:grid-cols-2 gap-3 mb-3">
                        <label class="text-xs font-semibold text-gray-600">Cohort name
                          <input id="gen-cohort-name" type="text" placeholder="e.g. Fall 2026 intake" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
                        </label>
                        <label class="text-xs font-semibold text-gray-600">Start date
                          <input id="gen-cohort-start" type="date" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
-                         <span class="block mt-1 text-xs font-normal text-gray-400">Cohort runs exactly 6 weeks from this date — end date is set automatically.</span>
+                         <span class="block mt-1 text-xs font-normal text-gray-600">Cohort runs exactly 6 weeks from this date — end date is set automatically.</span>
                        </label>
                      </div>
                      <p class="text-xs font-semibold text-gray-600 mb-2">Students per track (0 = none)</p>
@@ -8093,8 +8093,8 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                          <input id="gen-cohort-count-ELECT" type="number" min="0" step="1" value="0" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
                        </label>
                      </div>
-                     <button type="button" data-action="admin-generate-cohort-submit" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate cohort</button>
-                     <div id="admin-generate-cohort-status" class="text-sm text-gray-500 mt-2"></div>
+                     <button type="button" data-action="admin-generate-cohort-submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate cohort</button>
+                     <div id="admin-generate-cohort-status" class="text-sm text-gray-600 mt-2"></div>
                      <div id="admin-generate-cohort-result" class="mt-2"></div>
                     </div></div>
                    </div>
@@ -8106,25 +8106,25 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                         openDiplomaCertificate() / closeDiplomaCertificate(). -->
                    <div id="admin-generate-diploma-panel" class="acc-body">
                     <div><div class="bg-white border border-gray-200 rounded-xl p-4 mb-3">
-                     <h3 class="text-sm font-bold text-[#1e3a5f] mb-1">Generate Diploma</h3>
-                     <p class="text-xs text-gray-500 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. Accounts flagged as test accounts are always listed and always get a watermarked TEST PREVIEW, which is not a valid diploma. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
+                     <h3 class="text-sm font-bold text-[var(--mn-mission-blue-dark)] mb-1">Generate Diploma</h3>
+                     <p class="text-xs text-gray-600 mb-3">Renders a printable diploma for one student, titled to match their track. Only enrolled students who have completed every technical module (including the module 12 capstone) and, on M360-required tracks, every M360 requirement are eligible. Accounts flagged as test accounts are always listed and always get a watermarked TEST PREVIEW, which is not a valid diploma. The name printed on the diploma is the student's stored first and last name (use Edit name in the student detail panel to set or correct it).</p>
                      <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end mb-3">
                        <label class="text-xs font-semibold text-gray-600 xl:col-span-2">Student
                          <select id="diploma-student-select" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900">
                            ${diplomaStudentOptionsHtml(rows)}
                          </select>
-                         ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).length === 0 ? '<span class="block mt-1 text-xs text-gray-400">No enrolled student has completed every technical module and M360 requirement yet.</span>' : ''}
+                         ${rows.filter((r) => r.enrolled !== false && r.program_requirements_complete).length === 0 ? '<span class="block mt-1 text-xs text-gray-600">No enrolled student has completed every technical module and M360 requirement yet.</span>' : ''}
                        </label>
-                       <button type="button" data-action="admin-generate-diploma-submit" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate Diploma</button>
+                       <button type="button" data-action="admin-generate-diploma-submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Generate Diploma</button>
                      </div>
-                     <div id="admin-generate-diploma-status" class="text-sm text-gray-500"></div>
+                     <div id="admin-generate-diploma-status" class="text-sm text-gray-600"></div>
                     </div></div>
                    </div>
 
                    <div id="admin-enrollment-planning-panel" class="acc-body">
                     <div><section class="bg-white border border-gray-200 rounded-xl p-4 mb-3" aria-labelledby="academic-record-heading">
-                     <h2 id="academic-record-heading" class="text-sm font-bold text-[#1e3a5f]">Current enrollment planning record</h2>
-                     <p class="text-xs text-gray-500 mt-1 mb-3">Set scheduled dates and the reporting geography for an active enrollment. Saving does not overwrite a withdrawal or prior enrollment episode.</p>
+                     <h2 id="academic-record-heading" class="text-sm font-bold text-[var(--mn-mission-blue-dark)]">Current enrollment planning record</h2>
+                     <p class="text-xs text-gray-600 mt-1 mb-3">Set scheduled dates and the reporting geography for an active enrollment. Saving does not overwrite a withdrawal or prior enrollment episode.</p>
                      <div class="grid sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
                        <label class="text-xs font-semibold text-gray-600">Student
                          <select id="admin-planning-student" class="block mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900">
@@ -8143,18 +8143,18 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            <option value="">Not recorded</option><option value="florida">Florida</option><option value="non_florida">Non-Florida</option><option value="unknown">Unknown / verify</option>
                          </select>
                        </label>
-                       <button type="button" data-action="admin-save-enrollment-plan" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm">Save planning record</button>
+                       <button type="button" data-action="admin-save-enrollment-plan" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm">Save planning record</button>
                      </div>
                     </section></div>
                    </div>
 
-                   <div id="admin-report-status" class="text-sm text-gray-500"></div>
+                   <div id="admin-report-status" class="text-sm text-gray-600"></div>
                    <div id="admin-report-preview" class="acc-body"><div>
                      <section class="bg-white border border-gray-200 rounded-xl p-4 mb-3" aria-labelledby="annual-reporting-scope-heading">
                        <div class="flex flex-col lg:flex-row lg:items-end gap-3">
                          <div class="lg:flex-1">
-                           <h2 id="annual-reporting-scope-heading" class="text-sm font-bold text-[#1e3a5f]">Annual reporting scope</h2>
-                           <p class="text-xs text-gray-500 mt-1">These dates apply only to this report. Period-based Form 801 counts require the enrollment-history migration and its reporting view; the current dashboard roster is not a historical source.</p>
+                           <h2 id="annual-reporting-scope-heading" class="text-sm font-bold text-[var(--mn-mission-blue-dark)]">Annual reporting scope</h2>
+                           <p class="text-xs text-gray-600 mt-1">These dates apply only to this report. Period-based Form 801 counts require the enrollment-history migration and its reporting view; the current dashboard roster is not a historical source.</p>
                          </div>
                          <label class="text-xs font-semibold text-gray-600">Period start
                            <input id="reporting-period-start" type="date" class="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
@@ -8162,7 +8162,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                          <label class="text-xs font-semibold text-gray-600">Period end
                            <input id="reporting-period-end" type="date" class="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm font-normal text-gray-900" />
                          </label>
-                         <button type="button" data-action="admin-preview-report" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Preview report</button>
+                         <button type="button" data-action="admin-preview-report" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Preview report</button>
                        </div>
                      </section>
                      <div id="admin-report-preview-inner"></div>
@@ -8170,12 +8170,12 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                  </div>
                  ` : ''}
                  ${instructorDashboard ? '' : adminTrackAdministrationStrip(rows, activeTrackCode, activeTrackCode ? new Map(gradingCountsByTrack).set(activeTrackCode, trackGradingItemCount) : gradingCountsByTrack, unreadMessageCountsByTrack)}
-                 ${activeTrack ? `<section class="order-3 bg-[#f8fafc] border border-gray-200 rounded-xl p-4 mb-4"><h2 class="text-lg font-bold text-[#1e3a5f]">${esc(activeTrack.title)} summary</h2><p class="text-sm text-gray-600 mt-1">${rosterRows.filter((r) => r.enrolled !== false).length} enrolled · ${rosterRows.filter((r) => (r.modules_complete || 0) === 0 && (r.modules_in_progress || 0) === 0).length} not started · ${rosterRows.filter((r) => (r.modules_complete || 0) >= 12).length} technical complete · ${rosterRows.filter((r) => r.m360_course_complete).length} M360 complete · ${rosterRows.filter((r) => Number(r.work_items_completed || 0) >= 18 && !r.m360_course_complete).length} verification pending</p></section>` : ''}
+                 ${activeTrack ? `<section class="order-3 bg-[#f8fafc] border border-gray-200 rounded-xl p-4 mb-4"><h2 class="text-lg font-bold text-[var(--mn-mission-blue-dark)]">${esc(activeTrack.title)} summary</h2><p class="text-sm text-gray-600 mt-1">${rosterRows.filter((r) => r.enrolled !== false).length} enrolled · ${rosterRows.filter((r) => (r.modules_complete || 0) === 0 && (r.modules_in_progress || 0) === 0).length} not started · ${rosterRows.filter((r) => (r.modules_complete || 0) >= 12).length} technical complete · ${rosterRows.filter((r) => r.m360_course_complete).length} M360 complete · ${rosterRows.filter((r) => Number(r.work_items_completed || 0) >= 18 && !r.m360_course_complete).length} verification pending</p></section>` : ''}
                  ${activeTrackCode ? adminProgramRoster(rosterRows) : ''}
                  ${!activeTrackCode ? `
                  <div class="order-3 bg-[#f8fafc] border border-gray-200 rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                   <p class="text-sm text-gray-600">Average progress across enrolled student accounts: <strong class="text-[#1e3a5f]">${avgComplete.toFixed(0)}%</strong></p>
-                   <p class="text-xs text-gray-500">Report exports capture the current enrollment state from Supabase and a local export history in this browser.</p>
+                   <p class="text-sm text-gray-600">Average progress across enrolled student accounts: <strong class="text-[var(--mn-mission-blue-dark)]">${avgComplete.toFixed(0)}%</strong></p>
+                   <p class="text-xs text-gray-600">Report exports capture the current enrollment state from Supabase and a local export history in this browser.</p>
                  </div>
 
                  <!-- Table -->
@@ -8183,15 +8183,15 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                    <table class="w-full border-collapse">
                      <thead>
                        <tr class="border-b border-gray-200 bg-gray-50">
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="studentId">Student ID<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="track">Track<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="program">Program<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="progress">Progress<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="modules">Coursework<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="capstone">Capstone<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="lastActive">Last Active<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f] cursor-pointer select-none hover:text-[#f97316]" data-sort-key="enrollment">Enrollment<span data-sort-arrow class="ml-1 text-xs text-gray-400"></span></th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]"></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="studentId">Student ID<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="track">Track<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="program">Program<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="progress">Progress<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="modules">Coursework<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="capstone">Capstone<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="lastActive">Last Active<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)] cursor-pointer select-none hover:text-[var(--mn-mission-blue)]" data-sort-key="enrollment">Enrollment<span data-sort-arrow class="ml-1 text-xs text-gray-600"></span></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]"></th>
                        </tr>
                      </thead>
                      <tbody id="admin-table-body">
@@ -8201,12 +8201,12 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                          <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors admin-table-row ${row.enrolled === false ? 'opacity-65' : ''}"
                              data-track="${esc(row.track_code)}" data-progress="${programmeProgress.percent}" data-started="${(programmeProgress.completed > 0 || (row.modules_in_progress || 0) > 0) ? '1' : '0'}" data-enrolled="${row.enrolled !== false ? '1' : '0'}">
                            <td class="px-6 py-4 text-sm text-gray-900 font-mono">
-                             <button type="button" data-view-credentials="${esc(row.student_id)}" data-credential-track="${esc(row.track_code)}"${instructorDashboard ? '' : ' data-can-rotate="1"'} aria-expanded="false" class="inline-flex items-center gap-1 hover:text-[#f97316] cursor-pointer group" title="View login credentials">
-                               <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-[#f97316] transition-transform" data-cred-chevron="${esc(row.student_id)}"></i>
+                             <button type="button" data-view-credentials="${esc(row.student_id)}" data-credential-track="${esc(row.track_code)}"${instructorDashboard ? '' : ' data-can-rotate="1"'} aria-expanded="false" class="inline-flex items-center gap-1 hover:text-[var(--mn-mission-blue)] cursor-pointer group" title="View login credentials">
+                               <i class="ri-arrow-right-s-line text-gray-600 group-hover:text-[var(--mn-mission-blue)] transition-transform" data-cred-chevron="${esc(row.student_id)}"></i>
                                ${esc(row.student_id)}
                              </button>
-                             ${!instructorDashboard && row.is_test_account ? '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>' : ''}
-                             ${cheatingFlagsByStudentId.has(row.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(row.student_id).join(' · '))}">Review</span>` : ''}
+                             ${!instructorDashboard && row.is_test_account ? '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>' : ''}
+                             ${cheatingFlagsByStudentId.has(row.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(row.student_id).join(' · '))}">Review</span>` : ''}
                              ${accountNameHtml(row)}
                            </td>
                            <td class="px-6 py-4 text-sm text-gray-600">${esc(row.track_code)}</td>
@@ -8229,13 +8229,13 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                                <span class="text-xs font-semibold text-gray-600">${esc(row.adminStateLabel)}</span>
                              </label>
                              ${row.enrolled !== false && row.enrollmentDate
-                               ? `<div class="ml-12 text-xs text-gray-400 mt-1">Since ${new Date(row.enrollmentDate).toLocaleDateString()}</div>`
+                               ? `<div class="ml-12 text-xs text-gray-600 mt-1">Since ${new Date(row.enrollmentDate).toLocaleDateString()}</div>`
                                : (row.enrolled === false && row.withdrawalDate
-                                   ? `<div class="ml-12 text-xs text-gray-400 mt-1">Since ${new Date(row.withdrawalDate).toLocaleDateString()}</div>`
+                                   ? `<div class="ml-12 text-xs text-gray-600 mt-1">Since ${new Date(row.withdrawalDate).toLocaleDateString()}</div>`
                                    : '')}
                            </td>
                            <td class="px-6 py-4 text-sm whitespace-nowrap">
-                             <button type="button" data-admin-snapshot="${esc(row.student_id)}" class="text-xs font-semibold text-[#1e3a5f] hover:underline" title="Download a recoverable progress snapshot for this student">Save Progress File</button>
+                             <button type="button" data-admin-snapshot="${esc(row.student_id)}" class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline" title="Download a recoverable progress snapshot for this student">Save Progress File</button>
                              ${testAccountRosterControlsHtml(row, instructorDashboard)}
                            </td>
                          </tr>
@@ -8260,18 +8260,18 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
             ? ''
             : `<div class="mt-8">
                  <div class="mb-6">
-                   <h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Student Detail</h2>
+                   <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Student Detail</h2>
                    <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-                   <p class="text-gray-500 text-sm">Drill into one student's technical and M360 course record. Students with recorded technical or M360 progress appear below.</p>
+                   <p class="text-gray-600 text-sm">Drill into one student's technical and M360 course record. Students with recorded technical or M360 progress appear below.</p>
                  </div>
                  ${
                    detailStudents.length === 0
                      ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
-                          <p class="text-gray-500 text-sm">No students have recorded progress yet.</p>
+                          <p class="text-gray-600 text-sm">No students have recorded progress yet.</p>
                         </div>`
                      : `<div class="mb-6">
                           <label for="student-detail-select" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Select a Student</label>
-                          <select id="student-detail-select" class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 w-full sm:w-96">
+                          <select id="student-detail-select" class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#123754]/20 w-full sm:w-96">
                             <option value="">Choose a student…</option>
                             ${detailStudents.map((r) => {
                               const programmeProgress = programWorkItemProgress(r);
@@ -8287,14 +8287,14 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
 
         <div id="admin-tab-panel-activity" ${tabIsActive('activity') ? '' : 'hidden'}>
           <div class="mb-6">
-            <h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Student Activity Monitor</h2>
+            <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Student Activity Monitor</h2>
             <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-            <p class="text-gray-500 text-sm">Up to the ${activityRowLimit} most recent sign-ins, newest first. Search by student ID, track, location, or date.</p>
+            <p class="text-gray-600 text-sm">Up to the ${activityRowLimit} most recent sign-ins, newest first. Search by student ID, track, location, or date.</p>
           </div>
           <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label class="relative block w-full sm:max-w-md">
               <span class="sr-only">Search activity logs</span>
-              <input id="admin-activity-search" type="search" autocomplete="off" aria-label="Search activity logs" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/20">
+              <input id="admin-activity-search" type="search" autocomplete="off" aria-label="Search activity logs" placeholder="Search activity logs" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm outline-none transition placeholder:text-gray-600 focus:border-[var(--mn-mission-blue-dark)] focus:ring-2 focus:ring-[#123754]/20">
             </label>
             <div class="flex items-center gap-3">
               <label class="text-xs font-semibold text-gray-600 whitespace-nowrap">Rows per page
@@ -8303,10 +8303,10 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                   <option value="all">All</option>
                 </select>
               </label>
-              <p id="admin-activity-result-count" class="text-sm text-gray-500 whitespace-nowrap" aria-live="polite">${loginEvents.length} ${loginEvents.length === 1 ? 'sign-in' : 'sign-ins'} total</p>
+              <p id="admin-activity-result-count" class="text-sm text-gray-600 whitespace-nowrap" aria-live="polite">${loginEvents.length} ${loginEvents.length === 1 ? 'sign-in' : 'sign-ins'} total</p>
             </div>
           </div>
-          <div id="admin-activity-status" class="text-sm text-gray-500 mb-3" aria-live="polite"></div>
+          <div id="admin-activity-status" class="text-sm text-gray-600 mb-3" aria-live="polite"></div>
           ${
             cheatingFlagsByStudentId.size
               ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
@@ -8319,18 +8319,18 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
             activityLoadError
               ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-sm text-amber-800"><p class="font-semibold mb-1">Activity Monitor could not finish loading</p><p>${esc(activityLoadError)} The monitor uses a bounded recent-activity snapshot; retry the tab to request a fresh snapshot.</p></div>`
               : loginEvents.length === 0
-              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No sign-ins recorded yet.</p></div>`
+              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-600 text-base">No sign-ins recorded yet.</p></div>`
               : `<div class="overflow-x-auto">
                    <table class="w-full border-collapse">
                      <thead>
                        <tr class="border-b border-gray-200 bg-gray-50">
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Student ID</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Track</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]" title="Approximate, IP-based lookup — not a precise address">Location</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Signed in</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Signed out</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]" title="This sign-in's own session length — not a running or cumulative total">Site time</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]"></th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Student ID</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Track</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]" title="Approximate, IP-based lookup — not a precise address">Location</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Signed in</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Signed out</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]" title="This sign-in's own session length — not a running or cumulative total">Site time</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]"></th>
                        </tr>
                      </thead>
                      <tbody>
@@ -8344,13 +8344,13 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                          <tr class="admin-activity-row border-b border-gray-100 hover:bg-gray-50 transition-colors">
                            <td class="px-6 py-3 text-sm text-gray-900 font-mono">
                              ${esc(ev.student_id || '—')}
-                             ${cheatingFlagsByStudentId.has(ev.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(ev.student_id).join(' · '))}">Review</span>` : ''}
+                             ${cheatingFlagsByStudentId.has(ev.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(ev.student_id).join(' · '))}">Review</span>` : ''}
                              ${accountNameHtml(ev)}
                            </td>
                            <td class="px-6 py-3 text-sm text-gray-600">${esc(ev.track_code || '—')}</td>
                            <td class="px-6 py-3 text-sm text-gray-600" ${ev.ip_address ? `title="${esc(ev.ip_address)}"` : ''}>${esc(formatLoginLocation(ev))}</td>
                            <td class="px-6 py-3 text-sm text-gray-600">${new Date(ev.occurred_at).toLocaleString()}</td>
-                           <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? (siteSession.ended_at ? new Date(siteSession.ended_at).toLocaleString() : '<span class="text-green-600 font-semibold">Still signed in</span>') : '—'}</td>
+                           <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? (siteSession.ended_at ? new Date(siteSession.ended_at).toLocaleString() : '<span class="text-green-700 font-semibold">Still signed in</span>') : '—'}</td>
                            <td class="px-6 py-3 text-sm text-gray-600">${siteSession ? esc(formatSiteMinutes(siteSession.duration_minutes)) : '—'}</td>
                            <td class="px-6 py-3 text-sm whitespace-nowrap">
                              ${canForceSignOut ? `<button type="button" data-force-signout="${esc(ev.user_id)}" data-force-signout-student="${esc(ev.student_id ? accountLabelText(ev) : 'this student')}" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Sign out</button>` : ''}
@@ -8365,10 +8365,10 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
             loginEvents.length === 0
               ? ''
               : `<div id="admin-activity-pagination" class="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                   <p id="admin-activity-page-info" class="text-sm text-gray-500">Page 1</p>
+                   <p id="admin-activity-page-info" class="text-sm text-gray-600">Page 1</p>
                    <div class="flex items-center gap-2">
-                     <button type="button" id="admin-activity-prev" class="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[#1e3a5f] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" disabled>Previous</button>
-                     <button type="button" id="admin-activity-next" class="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[#1e3a5f] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
+                     <button type="button" id="admin-activity-prev" class="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" disabled>Previous</button>
+                     <button type="button" id="admin-activity-next" class="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
                    </div>
                  </div>`
           }
@@ -8377,25 +8377,25 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
         <div id="admin-tab-panel-cohorts" ${tabIsActive('cohorts') ? '' : 'hidden'}>
           <div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
-              <h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Cohorts</h2>
+              <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Cohorts</h2>
               <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-              <p class="text-gray-500 text-sm">Named intake groups with a start/end window. An expired cohort archives automatically once a day; use the button below to run that sweep on demand for testing.</p>
+              <p class="text-gray-600 text-sm">Named intake groups with a start/end window. An expired cohort archives automatically once a day; use the button below to run that sweep on demand for testing.</p>
             </div>
-            <button type="button" data-action="admin-run-archive-sweep" class="inline-flex items-center justify-center gap-2 bg-white border border-gray-200 text-[#1e3a5f] hover:border-[#1e3a5f] hover:bg-[#f0f4f8] font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-all whitespace-nowrap cursor-pointer">Run archive sweep now</button>
+            <button type="button" data-action="admin-run-archive-sweep" class="inline-flex items-center justify-center gap-2 bg-white border border-gray-200 text-[var(--mn-mission-blue-dark)] hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-all whitespace-nowrap cursor-pointer">Run archive sweep now</button>
           </div>
-          <div id="admin-archive-sweep-status" class="text-sm text-gray-500 mb-4"></div>
+          <div id="admin-archive-sweep-status" class="text-sm text-gray-600 mb-4"></div>
           ${
             cohorts.length === 0
-              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No cohorts created yet.</p></div>`
+              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-600 text-base">No cohorts created yet.</p></div>`
               : `<div class="overflow-x-auto">
                    <table class="w-full border-collapse">
                      <thead>
                        <tr class="border-b border-gray-200 bg-gray-50">
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Name</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Start</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">End</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Status</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Students</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Name</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Start</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">End</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Status</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Students</th>
                        </tr>
                      </thead>
                      <tbody>
@@ -8405,7 +8405,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            <td class="px-6 py-3 text-sm text-gray-600">${esc(c.start_date)}</td>
                            <td class="px-6 py-3 text-sm text-gray-600">${esc(c.end_date)}</td>
                            <td class="px-6 py-3 text-sm">
-                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${c.archived_at ? 'bg-gray-100 text-gray-500' : 'bg-green-50 text-green-700'}">
+                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${c.archived_at ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'}">
                                <span class="w-1.5 h-1.5 rounded-full ${c.archived_at ? 'bg-gray-400' : 'bg-green-500'}"></span>
                                ${c.archived_at ? 'Archived' : 'Active'}
                              </span>
@@ -8420,30 +8420,30 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
 
         <div id="admin-tab-panel-archived" ${tabIsActive('archived') ? '' : 'hidden'}>
           <div class="mb-6">
-            <h2 class="text-2xl font-bold text-[#1e3a5f] mb-2">Archived Students</h2>
+            <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Archived Students</h2>
             <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-            <p class="text-gray-500 text-sm">Read-only historical view. One row per student archived out of an expired cohort — see the site's cohort archival design notes for what is and isn't frozen here. This is not the compliance-of-record table.</p>
+            <p class="text-gray-600 text-sm">Read-only historical view. One row per student archived out of an expired cohort — see the site's cohort archival design notes for what is and isn't frozen here. This is not the compliance-of-record table.</p>
           </div>
           ${
             archivedStudents.length === 0
-              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-500 text-base">No archived students yet.</p></div>`
+              ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center"><p class="text-gray-600 text-base">No archived students yet.</p></div>`
               : `<div>
                    <label for="archived-student-search" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Search archived records</label>
-                   <input id="archived-student-search" type="search" autocomplete="off" aria-label="Search archived students" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 mb-4" />
-                   <p id="archived-student-search-status" class="text-xs text-gray-500 mb-3">${archivedStudents.length} archived record${archivedStudents.length === 1 ? '' : 's'}</p>
+                   <input id="archived-student-search" type="search" autocomplete="off" aria-label="Search archived students" placeholder="Student ID, name, cohort, track, program, or status…" class="w-full sm:max-w-xl border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#123754]/20 mb-4" />
+                   <p id="archived-student-search-status" class="text-xs text-gray-600 mb-3">${archivedStudents.length} archived record${archivedStudents.length === 1 ? '' : 's'}</p>
                    <div class="overflow-x-auto">
                    <table class="w-full border-collapse">
                      <thead>
                        <tr class="border-b border-gray-200 bg-gray-50">
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Student ID</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Cohort</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Track</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Program</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Modules</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Progress</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Capstone</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Status at archive</th>
-                         <th class="text-left px-6 py-3 text-sm font-semibold text-[#1e3a5f]">Archived</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Student ID</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Cohort</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Track</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Program</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Modules</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Progress</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Capstone</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Status at archive</th>
+                         <th class="text-left px-6 py-3 text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Archived</th>
                        </tr>
                      </thead>
                      <tbody>
@@ -9672,7 +9672,7 @@ async function openMarkedLab(labKey, trigger) {
     if (sheet) { body.innerHTML = sheet; return; }
     // Labs without a sheet definition: the notes as a list.
     const lab = LABS.find((entry) => entry.key === labKey);
-    body.innerHTML = `<div class="mnt-marked-lab-status"><p class="font-semibold text-[#1e3a5f]">${esc(lab ? lab.title : labKey)}: ${row.redo_requested ? 'returned for revision' : 'approved'}</p>${(feedback || []).length
+    body.innerHTML = `<div class="mnt-marked-lab-status"><p class="font-semibold text-[var(--mn-mission-blue-dark)]">${esc(lab ? lab.title : labKey)}: ${row.redo_requested ? 'returned for revision' : 'approved'}</p>${(feedback || []).length
       ? `<ul class="mt-2 list-disc pl-5 space-y-1">${feedback.map((item) => `<li>${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment)}</li>`).join('')}</ul>`
       : '<p class="mt-1 text-gray-600">Your instructor did not leave written notes.</p>'}</div>`;
   } catch (err) {
@@ -9698,21 +9698,21 @@ function openInstructorMessagePane(trigger) {
   pane.innerHTML = `
     <section role="dialog" aria-modal="true" aria-labelledby="instructor-message-pane-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
-        <h2 id="instructor-message-pane-title" class="text-xl font-bold text-[#1e3a5f]">Message instructor</h2>
-        <button type="button" data-close-instructor-message aria-label="Close message pane" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-[#1e3a5f]"><i class="ri-close-line text-xl" aria-hidden="true"></i></button>
+        <h2 id="instructor-message-pane-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Message instructor</h2>
+        <button type="button" data-close-instructor-message aria-label="Close message pane" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 hover:text-[var(--mn-mission-blue-dark)]"><i class="ri-close-line text-xl" aria-hidden="true"></i></button>
       </div>
       <form data-instructor-message-pane-form class="space-y-4 px-6 py-5">
-        <label class="block text-sm font-semibold text-[#1e3a5f]">Subject
+        <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Subject
           <input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" />
         </label>
-        <label class="block text-sm font-semibold text-[#1e3a5f]">Message
+        <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Message
           <textarea name="body" maxlength="10000" required rows="7" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your message."></textarea>
         </label>
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Do not post personally identifiable information(PII) into these input fields for reasons of security, and privacy. Doing so would be a violation of Academy Policy.</p>
         <div class="flex items-center justify-between gap-3">
           <p data-instructor-message-pane-status class="text-sm" role="status"></p>
           <p data-instructor-message-pane-error class="text-sm text-[#b91c1c]" role="alert"></p>
-          <button type="submit" class="shrink-0 bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
+          <button type="submit" class="shrink-0 bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
         </div>
       </form>
     </section>`;
@@ -10135,7 +10135,7 @@ function openDiplomaCertificate({ fullName, diplomaTitle, studentId, testPreview
     <div class="diploma-no-print w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-4">
       <p class="text-white text-xs sm:text-sm">${testPreview ? 'Test account: TEST PREVIEW, not a valid diploma. The watermark prints too.' : 'Preview only — this name is never saved. Use Print to save it as a PDF.'}</p>
       <div class="flex gap-2">
-        <button type="button" data-action="diploma-print" class="bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Print / Save as PDF</button>
+        <button type="button" data-action="diploma-print" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Print / Save as PDF</button>
         <button type="button" data-action="diploma-close" class="bg-white text-gray-700 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Close</button>
       </div>
     </div>
@@ -10261,10 +10261,10 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
       tabButtons.forEach((b) => {
         const active = b.dataset.adminTab === target;
         b.setAttribute('aria-selected', active ? 'true' : 'false');
-        b.classList.toggle('border-[#1e3a5f]', active);
-        b.classList.toggle('text-[#1e3a5f]', active);
+        b.classList.toggle('border-[var(--mn-mission-blue-dark)]', active);
+        b.classList.toggle('text-[var(--mn-mission-blue-dark)]', active);
         b.classList.toggle('border-transparent', !active);
-        b.classList.toggle('text-gray-500', !active);
+        b.classList.toggle('text-gray-600', !active);
       });
       Object.entries(tabPanels).forEach(([key, panel]) => { if (panel) panel.hidden = key !== target; });
       if (target === 'guide') { mountInstructorGuide(); return; }
@@ -10608,9 +10608,9 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
             <table data-select-all tabindex="0" title="Click to select the whole roster table" class="w-full border-collapse text-sm">
               <thead>
                 <tr class="border-b border-gray-200 bg-gray-50">
-                  <th class="text-left px-3 py-2 font-semibold text-[#1e3a5f]">Student ID</th>
-                  <th class="text-left px-3 py-2 font-semibold text-[#1e3a5f]">Password</th>
-                  <th class="text-left px-3 py-2 font-semibold text-[#1e3a5f]">Track</th>
+                  <th class="text-left px-3 py-2 font-semibold text-[var(--mn-mission-blue-dark)]">Student ID</th>
+                  <th class="text-left px-3 py-2 font-semibold text-[var(--mn-mission-blue-dark)]">Password</th>
+                  <th class="text-left px-3 py-2 font-semibold text-[var(--mn-mission-blue-dark)]">Track</th>
                 </tr>
               </thead>
               <tbody>
@@ -10668,8 +10668,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const container = btn.closest('article').querySelector('[data-feedback-items]');
       const item = document.createElement('div');
       item.className = 'feedback-item grid sm:grid-cols-2 gap-2';
-      item.innerHTML = `<input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20" />
-        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"></textarea>`;
+      item.innerHTML = `<input type="text" data-feedback-label aria-label="What was wrong (instructor's own words)" placeholder="What was wrong (instructor's own words)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20" />
+        <textarea data-feedback-comment rows="2" aria-label="Why it was wrong and what to do to make it better" placeholder="Why it was wrong, and what to do to make it better" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20"></textarea>`;
       container.appendChild(item);
     });
   });
@@ -10765,7 +10765,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const open = chip.dataset.attemptChip === key;
       chip.setAttribute('aria-expanded', open ? 'true' : 'false');
       chip.classList.toggle('ring-2', open);
-      chip.classList.toggle('ring-[#1e3a5f]/40', open);
+      chip.classList.toggle('ring-[#123754]/40', open);
     });
     adminOpenAttemptPanel = key;
   };
@@ -11105,7 +11105,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const idCell = testToggle.closest('tr')?.querySelector('td');
       const badge = idCell?.querySelector('[data-test-badge]');
       if (desired && idCell && !badge) {
-        idCell.querySelector('[data-view-credentials]')?.insertAdjacentHTML('afterend', '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>');
+        idCell.querySelector('[data-view-credentials]')?.insertAdjacentHTML('afterend', '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>');
       } else if (!desired && badge) {
         badge.remove();
       }
@@ -11201,7 +11201,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       if (toggleReportBtn) toggleReportBtn.setAttribute('aria-expanded', 'true');
       preview.innerHTML = `
         <div class="mt-3 bg-white border border-gray-200 rounded-xl p-5">
-          <p class="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-2">Report Preview</p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-2">Report Preview</p>
           <div class="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700 mb-3">
             <p><strong>Report type:</strong> Cohort / Annual Progress Report</p>
             <p><strong>Included records:</strong> ${report.scope.totalRowsAfterFilter} of ${report.scope.totalRowsBeforeFilter} accounts</p>
@@ -11220,10 +11220,10 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
             <strong>Confidential student records:</strong> Download only on an approved device, share only with authorized personnel, and store or delete the file under the institution's records-retention policy. This report is labeled <strong>${esc(reportClassificationLabel(report))}</strong>.
           </div>
           <div class="flex flex-wrap gap-3">
-            <button type="button" data-action="admin-confirm-generate-report" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Confirm &amp; Download PDF</button>
+            <button type="button" data-action="admin-confirm-generate-report" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Confirm &amp; Download PDF</button>
             <button type="button" data-action="admin-download-compliance-gap-pdf" class="bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download Internal Gap Report (PDF)</button>
             <button type="button" data-action="admin-download-report-json" class="bg-white border border-gray-200 text-gray-600 hover:text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download data (JSON, secondary)</button>
-            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-400 hover:text-gray-600 text-sm px-2 cursor-pointer">Cancel</button>
+            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-600 hover:text-gray-600 text-sm px-2 cursor-pointer">Cancel</button>
           </div>
         </div>`;
 
@@ -11337,7 +11337,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const row = activeStudents.find((candidate) => candidate.student_id === studentId);
     if (!row) { panel.innerHTML = ''; return; }
     panel.dataset.studentId = studentId;
-    panel.innerHTML = `<div class="text-sm text-gray-400 py-6">Loading student record…</div>`;
+    panel.innerHTML = `<div class="text-sm text-gray-600 py-6">Loading student record…</div>`;
     const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes, capstoneGate] = await Promise.all([
       mntSupabase.from('module_progress').select('module_key, state, percent, started_at, completed_at, admin_override, admin_override_at').eq('user_id', row.user_id).eq('track_code', row.track_code),
       mntSupabase.from('lab_attempts').select('id, lab_key, state, score, started_at, completed_at, result, reviewed_at, redo_requested, pass_threshold').eq('user_id', row.user_id).eq('track_code', row.track_code),
@@ -11746,7 +11746,7 @@ function adminLabRecordCells(l, labRows, student) {
     const attemptKey = record.awaiting && student && student.student_id
       ? `${student.student_id}|${adminGradingLabMeta({ lab_key: l.lab_key, track_code: student.track_code }).itemName}`
       : '';
-    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[#1e3a5f] underline hover:text-[#f97316]" data-admin-open-attempt="${esc(attemptKey)}">Open attempt</button>` : '';
+    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]" data-admin-open-attempt="${esc(attemptKey)}">Open attempt</button>` : '';
     return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.status}</span>${openLink}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(record.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${record.date ? adminDate(record.date) : '—'}</td>`;
@@ -11776,15 +11776,15 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   // Help Desk only: the list the student's locked Module 12 card shows.
   const capstoneGateSection = !capstoneGate ? ''
     : `<section class="mt-8" data-admin-capstone-gate>
-         <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Capstone gate</h3>
+         <h3 class="text-base font-semibold text-[var(--mn-mission-blue-dark)] mb-3">Capstone gate</h3>
          ${!capstoneGate.loaded
-           ? '<p class="text-sm text-gray-500">Could not load the list. Reload the record to try again.</p>'
+           ? '<p class="text-sm text-gray-600">Could not load the list. Reload the record to try again.</p>'
            : capstoneGate.items.length === 0
              ? '<p class="text-sm text-gray-600">Ready: every part of Modules 1 to 11 is complete, so Module 12 is open for this student.</p>'
              : `<p class="text-sm text-gray-600">Module 12 is locked until every part of Modules 1 to 11 is complete.</p>${capstoneGateListHtml(capstoneGate.items, { links: false })}`}
        </section>`;
   const m360Detail = row.m360_required
-    ? `<section class="mt-8"><h3 class="text-base font-semibold text-[#1e3a5f] mb-3">M360 Career Readiness</h3><div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Accepted weeks</p><p class="text-lg font-semibold text-[#1e3a5f]">${Number(row.m360_accepted_weeks || 0)} / ${Number(row.m360_required_weeks || 6)}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Final grade</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_final_grade == null ? '—' : esc(Number(row.m360_final_grade).toFixed(1))}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Start Here</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_start_here_complete ? 'Complete' : 'Not started'}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Networking confidence</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.networking_comfort == null ? '— / 5' : `${Number(row.networking_comfort)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Interview readiness</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.interview_readiness == null ? '— / 5' : `${Number(row.interview_readiness)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-500 uppercase tracking-wide">Course status</p><p class="text-lg font-semibold text-[#1e3a5f]">${row.m360_course_complete ? 'Complete' : 'In progress'}</p></div></div><p class="text-xs text-gray-500 mt-3">M360 is a separate career-readiness course record. It appears on the student transcript but is not technical-module credit.</p></section>`
+    ? `<section class="mt-8"><h3 class="text-base font-semibold text-[var(--mn-mission-blue-dark)] mb-3">M360 Career Readiness</h3><div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Accepted weeks</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${Number(row.m360_accepted_weeks || 0)} / ${Number(row.m360_required_weeks || 6)}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Final grade</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${row.m360_final_grade == null ? '—' : esc(Number(row.m360_final_grade).toFixed(1))}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Start Here</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${row.m360_start_here_complete ? 'Complete' : 'Not started'}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Networking confidence</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${row.networking_comfort == null ? '— / 5' : `${Number(row.networking_comfort)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Interview readiness</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${row.interview_readiness == null ? '— / 5' : `${Number(row.interview_readiness)} / 5`}</p></div><div class="bg-[#f8fafc] border border-gray-200 rounded-lg p-3"><p class="text-xs text-gray-600 uppercase tracking-wide">Course status</p><p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${row.m360_course_complete ? 'Complete' : 'In progress'}</p></div></div><p class="text-xs text-gray-600 mt-3">M360 is a separate career-readiness course record. It appears on the student transcript but is not technical-module credit.</p></section>`
     : '';
   // Admin completion override (public.admin_set_module_override RPC): the
   // one durable, formula-independent way to mark a module complete for a
@@ -11805,15 +11805,15 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     .filter((key) => !recordedModuleKeys.has(key))
     .map((key) => ({ module_key: key, state: 'not_started', percent: null, admin_override: false })));
   const moduleSection = allModuleRows.length === 0
-    ? `<p class="text-sm text-gray-400">No module progress recorded.</p>`
+    ? `<p class="text-sm text-gray-600">No module progress recorded.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
            <thead>
              <tr class="border-b border-gray-200">
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Module</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Percent</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Admin override</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Module</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Status</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Percent</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Admin override</th>
              </tr>
            </thead>
            <tbody>
@@ -11823,14 +11823,14 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${m.percent === null || m.percent === undefined || m.percent === '' ? '—' : `${esc(m.percent)}%`}</td>
                  <td class="px-4 py-2">
-                   ${!canOverrideModules ? '<span class="text-xs text-gray-400" title="Only a global administrator can override module completion">—</span>' : `<button type="button"
+                   ${!canOverrideModules ? '<span class="text-xs text-gray-600" title="Only a global administrator can override module completion">—</span>' : `<button type="button"
                      data-admin-module-override
                      data-user-id="${esc(row.user_id)}"
                      data-track-code="${esc(row.track_code)}"
                      data-student-id="${esc(row.student_id)}"
                      data-module-key="${esc(m.module_key)}"
                      data-override-value="${m.admin_override ? 'false' : 'true'}"
-                     class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer ${m.admin_override ? 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' : 'bg-[#1e3a5f] border-[#1e3a5f] text-white hover:bg-[#16304f]'}">
+                     class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer ${m.admin_override ? 'bg-white border-gray-300 text-gray-600 hover:border-gray-400' : 'bg-[var(--mn-mission-blue)] border-[var(--mn-mission-blue-dark)] text-white hover:bg-[var(--mn-mission-blue-dark)]'}">
                      ${m.admin_override ? 'Remove override' : 'Mark complete (override)'}
                    </button>`}
                  </td>
@@ -11847,15 +11847,15 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
   labRows.forEach((l) => labAttemptCounts.set(l.lab_key, (labAttemptCounts.get(l.lab_key) || 0) + 1));
   const labAttemptIndex = new Map();
   const labSection = labRows.length === 0
-    ? `<p class="text-sm text-gray-400">No lab attempts recorded.</p>`
+    ? `<p class="text-sm text-gray-600">No lab attempts recorded.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
            <thead>
              <tr class="border-b border-gray-200">
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Lab</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Score</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Completed</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Lab</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Status</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Score</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Completed</th>
              </tr>
            </thead>
            <tbody>
@@ -11864,7 +11864,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
                .map((l) => {
                  const attemptNumber = (labAttemptIndex.get(l.lab_key) || 0) + 1;
                  labAttemptIndex.set(l.lab_key, attemptNumber);
-                 const attemptLabel = labAttemptCounts.get(l.lab_key) > 1 ? ` <span class="text-xs text-gray-400">(Attempt ${attemptNumber} of ${labAttemptCounts.get(l.lab_key)})</span>` : '';
+                 const attemptLabel = labAttemptCounts.get(l.lab_key) > 1 ? ` <span class="text-xs text-gray-600">(Attempt ${attemptNumber} of ${labAttemptCounts.get(l.lab_key)})</span>` : '';
                  return `
                <tr class="border-b border-gray-100">
                  <td class="px-4 py-2 text-gray-900">${esc(adminLabLabel(l.lab_key))}${attemptLabel}</td>
@@ -11876,14 +11876,14 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
        </div>`;
 
   const capstoneSection = capstoneRows.length === 0
-    ? `<p class="text-sm text-gray-400">No capstone stages submitted.</p>`
+    ? `<p class="text-sm text-gray-600">No capstone stages submitted.</p>`
     : `<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
            <thead>
              <tr class="border-b border-gray-200">
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Stage</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Score</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Submitted</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Stage</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Score</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Submitted</th>
              </tr>
            </thead>
            <tbody>
@@ -11917,15 +11917,15 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     ? (!scorecardRow ? '' : `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
          ${scorecardDimensions.map(([label, value]) => `
            <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
-             <p class="text-xs text-gray-500 uppercase tracking-wide">${esc(label)}</p>
-             <p class="text-lg font-semibold text-[#1e3a5f]">${adminScore(value)}</p>
+             <p class="text-xs text-gray-600 uppercase tracking-wide">${esc(label)}</p>
+             <p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${adminScore(value)}</p>
            </div>`).join('')}
        </div>`)
     : (genericBreakdown.length === 0 ? '' : `<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
          ${genericBreakdown.map(([label, value]) => `
            <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
-             <p class="text-xs text-gray-500 uppercase tracking-wide">${esc(label)}</p>
-             <p class="text-lg font-semibold text-[#1e3a5f]">${adminScore(value)}</p>
+             <p class="text-xs text-gray-600 uppercase tracking-wide">${esc(label)}</p>
+             <p class="text-lg font-semibold text-[var(--mn-mission-blue-dark)]">${adminScore(value)}</p>
            </div>`).join('')}
        </div>`);
   // The capstone's own newest artifact (not another lab's).
@@ -11944,13 +11944,13 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     ? `<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-provisional-completion><strong>${esc(PROVISIONAL_COMPLETION_LABEL)}.</strong> The instructor approved a passing capstone. Review the complete record and save the review below; completion is final only after that.</p>`
     : '';
   const reviewSection = !capstoneArtifact
-    ? `${provisionalBanner}<p class="text-sm text-gray-500 mt-4">No durable capstone artifact is available for review yet.${provisionalStudent ? ' It is written the next time the student opens Module 12.' : ''}</p>`
+    ? `${provisionalBanner}<p class="text-sm text-gray-600 mt-4">No durable capstone artifact is available for review yet.${provisionalStudent ? ' It is written the next time the student opens Module 12.' : ''}</p>`
     : provisionalBanner + `<form data-capstone-review-form data-artifact-id="${esc(capstoneArtifact.id)}" data-review-id="${esc(capstoneReview ? capstoneReview.id : '')}" data-student-id="${esc(row.student_id)}" class="mt-5 border border-[#fed7aa] bg-[#fff7ed] rounded-xl p-4">
          <p class="text-sm font-semibold text-[#9a3412]">Optional faculty review · latest submitted capstone artifact</p>
          <p class="text-xs text-gray-600 mt-1">Artifact ${esc(capstoneArtifact.id)} · submitted ${adminDate(capstoneArtifact.submitted_at)} · SHA-256 ${esc(capstoneArtifact.content_sha256 || 'pending')}</p>
          <div class="grid sm:grid-cols-2 gap-3 mt-3"><label class="text-xs font-semibold text-gray-600">Review status<select name="review_status" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="pending" ${capstoneReview && capstoneReview.review_status === 'pending' ? 'selected' : ''}>Pending</option><option value="approved" ${capstoneReview && capstoneReview.review_status === 'approved' ? 'selected' : ''}>Approved</option><option value="changes_requested" ${capstoneReview && capstoneReview.review_status === 'changes_requested' ? 'selected' : ''}>Changes requested</option></select></label><label class="text-xs font-semibold text-gray-600">Official outcome<select name="official_outcome" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5"><option value="approved" ${capstoneReview && capstoneReview.official_outcome === 'approved' ? 'selected' : ''}>Approved</option><option value="approved_with_notes" ${capstoneReview && capstoneReview.official_outcome === 'approved_with_notes' ? 'selected' : ''}>Approved with notes</option></select></label></div>
          <label class="block text-xs font-semibold text-gray-600 mt-3">Reviewer notes<textarea name="reviewer_notes" class="mt-1 block w-full border border-gray-300 rounded px-2 py-1.5" rows="3">${esc(capstoneReview ? capstoneReview.reviewer_notes || '' : '')}</textarea></label>
-         <div class="flex items-center gap-3 mt-3"><button type="submit" class="text-xs font-semibold bg-[#1e3a5f] hover:bg-[#16304f] text-white px-3 py-2 rounded-lg">Save review</button><span data-review-status class="text-xs text-gray-600"></span></div>
+         <div class="flex items-center gap-3 mt-3"><button type="submit" class="text-xs font-semibold bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white px-3 py-2 rounded-lg">Save review</button><span data-review-status class="text-xs text-gray-600"></span></div>
        </form>`;
 
   const reviewFlagSection = reviewFlagReasons.length === 0 ? '' : `
@@ -11968,7 +11968,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
       <div class="mb-6 pb-4 border-b border-gray-100 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p class="font-mono text-sm text-gray-900">${esc(row.student_id)}${accountNameHtml(row)}</p>
-          ${canEditName ? `<button type="button" data-edit-name="${esc(row.student_id)}" aria-expanded="false" class="mt-1 text-xs font-semibold text-[#1e3a5f] hover:underline cursor-pointer">Edit name</button>
+          ${canEditName ? `<button type="button" data-edit-name="${esc(row.student_id)}" aria-expanded="false" class="mt-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline cursor-pointer">Edit name</button>
           <form data-edit-name-form="${esc(row.student_id)}" hidden class="mt-2 flex flex-wrap items-end gap-2">
             <label class="text-xs font-semibold text-gray-600">First name
               <input type="text" name="first" required maxlength="80" autocomplete="off" value="${esc((accountNameParts(row) || {}).first_name || '')}" class="block mt-1 w-40 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-normal text-gray-900" />
@@ -11976,23 +11976,23 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
             <label class="text-xs font-semibold text-gray-600">Last name
               <input type="text" name="last" required maxlength="80" autocomplete="off" value="${esc((accountNameParts(row) || {}).last_name || '')}" class="block mt-1 w-40 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-normal text-gray-900" />
             </label>
-            <button type="submit" class="bg-[#1e3a5f] hover:bg-[#16304f] text-white font-semibold px-3 py-1.5 rounded-lg text-xs cursor-pointer">Save</button>
+            <button type="submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-3 py-1.5 rounded-lg text-xs cursor-pointer">Save</button>
             <button type="button" data-edit-name-cancel class="text-xs font-semibold text-gray-600 hover:underline cursor-pointer">Cancel</button>
-            <span data-edit-name-status class="basis-full text-xs text-gray-500" role="status"></span>
+            <span data-edit-name-status class="basis-full text-xs text-gray-600" role="status"></span>
           </form>` : ''}
-          <p class="text-xs text-gray-500 mt-1">${esc(row.program_slug || row.track_code)} · ${row.modules_complete}/${row.modules_total} modules · ${row.percent_complete}% complete</p>
+          <p class="text-xs text-gray-600 mt-1">${esc(row.program_slug || row.track_code)} · ${row.modules_complete}/${row.modules_total} modules · ${row.percent_complete}% complete</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" data-transcript-pdf="${esc(row.student_id)}" class="text-xs font-semibold bg-[#1e3a5f] hover:bg-[#16304f] text-white px-3 py-2 rounded-lg whitespace-nowrap cursor-pointer" title="Individual academic transcript (Workstream B2)">Download Transcript (PDF)</button>
-          <button type="button" data-evidence-pdf="${esc(row.student_id)}" class="text-xs font-semibold bg-white border border-gray-200 text-[#1e3a5f] hover:border-[#1e3a5f] px-3 py-2 rounded-lg whitespace-nowrap cursor-pointer" title="Supporting evidence record — labs, rubric breakdown, capstone (Workstream B3)">Download Evidence Record (PDF)</button>
+          <button type="button" data-transcript-pdf="${esc(row.student_id)}" class="text-xs font-semibold bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white px-3 py-2 rounded-lg whitespace-nowrap cursor-pointer" title="Individual academic transcript (Workstream B2)">Download Transcript (PDF)</button>
+          <button type="button" data-evidence-pdf="${esc(row.student_id)}" class="text-xs font-semibold bg-white border border-gray-200 text-[var(--mn-mission-blue-dark)] hover:border-[var(--mn-mission-blue-dark)] px-3 py-2 rounded-lg whitespace-nowrap cursor-pointer" title="Supporting evidence record — labs, rubric breakdown, capstone (Workstream B3)">Download Evidence Record (PDF)</button>
         </div>
       </div>
-      <h3 class="text-base font-semibold text-[#1e3a5f] mb-3">Modules</h3>
+      <h3 class="text-base font-semibold text-[var(--mn-mission-blue-dark)] mb-3">Modules</h3>
       ${moduleSection}
       ${capstoneGateSection}
-      <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Labs</h3>
+      <h3 class="text-base font-semibold text-[var(--mn-mission-blue-dark)] mt-8 mb-3">Labs</h3>
       ${labSection}
-      <h3 class="text-base font-semibold text-[#1e3a5f] mt-8 mb-3">Capstone</h3>
+      <h3 class="text-base font-semibold text-[var(--mn-mission-blue-dark)] mt-8 mb-3">Capstone</h3>
       ${capstoneSection}
       ${scorecardSection}
       ${reviewSection}
