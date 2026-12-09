@@ -1,3 +1,10 @@
+**2026-12-09 (Megan; PR #<added by /pr-ready> "Brand colors, buttons and fonts on M360"; M360 `portal/m360/**`, `portal/m360-preview.css`, `portal/m360-demo-refinements.css`, `portal/m360-entry.js`; shared `portal/index.html` (`?v=` bump for `m360-entry.js`) — please review):**
+M360 pages and the dashboard M360 card now use the Brand Book v4.1 colors and fonts. Colors, fonts and label sizes only: no M360 grading, saves, navigation, review states or portfolio records changed.
+- **Buttons:** M360 primary buttons and the "Open M360 →" button are white on Mission Blue. Orange stays on bars, dots and borders. Labels under 12 px are now 12 px.
+- **Fonts:** `portal/m360-preview.css` imports `portal/vendor/fonts.css`.
+- **Wave 6 guard:** its scope step fails on this PR by design (the entry file changes together with other M360 files). The workflow was not changed.
+- **No migration.**
+
 **2026-12-09 (Megan; PR #253 "Brand colors, buttons and fonts on the general pages"; shared `portal/app.js`, `portal/theme.css`, `portal/index.html`, `portal/module-labs.css`, `portal/module-frame.css`, `portal/orientation.css`, `portal/admin-submission-sheet.css`, `portal/lab-maximize.css`, `portal/prove-it-gate.css`, `ui/styles.css`, `ui/index.html` (`?v=` bump), `tests/fixtures/module-card-legacy-snapshot.json` — please review):**
 Shared pages now use the Brand Book v4.1 colors and fonts. No SOC lab, lesson or curriculum file changed, but shared code that SOC pages also render did.
 - **Tokens:** `portal/theme.css` has the `--mn-*` block (Brand Kit names). Primary buttons are white on Mission Blue (no orange-filled buttons with text); orange stays on bars, dots and progress. Muted gray text is darker; labels under 12 px are now 12 px.

@@ -27,6 +27,8 @@ The portal now follows Brand Book v4.1 on the general pages (sign-in, welcome to
 
 Fonts are self-hosted in `portal/vendor/` with their license files. Labels are 12 px or larger. In Tailwind classes use the same values: `bg-[var(--mn-mission-blue)]`, or `bg-[#1F4E79]/10` when an opacity is needed. Old orange `#f97316` buttons and orange small text were removed from the general pages; Help Desk, M360 and SOC pages follow in their own changes.
 
+**2026-12-09, M360:** M360 pages and the dashboard M360 card now follow the table above. M360 loads the same self-hosted fonts through an `@import` at the top of `portal/m360-preview.css`.
+
 ## Stack facts
 
 | Fact | Value |
