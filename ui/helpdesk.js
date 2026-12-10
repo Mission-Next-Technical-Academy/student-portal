@@ -867,12 +867,26 @@ let hdTicketOpenAtTop = false;
 function hdAfterMount(main) {
   if (!main || typeof main.querySelector !== 'function') return;
   if (hdTicketOpenAtTop && typeof currentRoute === 'function' && currentRoute() === 'helpdesk/ticket') { main.scrollTop = 0; hdTicketOpenAtTop = false; }
-  const header = main.querySelector('.page-header'); if (!header) return;
-  const actionsEl = header.querySelector('.page-actions');
-  const chip = hdTicketChip(actionsEl ? actionsEl.innerHTML : '');
-  if (!chip) return;
-  if (actionsEl) actionsEl.insertAdjacentHTML('afterbegin', chip);
-  else header.insertAdjacentHTML('beforeend', `<div class="page-actions">${chip}</div>`);
+  const header = main.querySelector('.page-header');
+  const actionsEl = header && header.querySelector('.page-actions');
+  const chip = header ? hdTicketChip(actionsEl ? actionsEl.innerHTML : '') : '';
+  if (actionsEl && chip) actionsEl.insertAdjacentHTML('afterbegin', chip);
+  else if (chip) header.insertAdjacentHTML('beforeend', `<div class="page-actions">${chip}</div>`);
+  hdAccentArrows(main);
+}
+// Gives the "←" in a back button its own span so it can be colored; the
+// button's text stays the same. Filled buttons keep their text color.
+function hdAccentArrows(main) {
+  if (typeof main.querySelectorAll !== 'function') return;
+  main.querySelectorAll('.btn-secondary, .btn-ghost').forEach(button => {
+    const text = button.firstChild;
+    if (!text || text.nodeType !== 3 || !text.data.startsWith('←')) return;
+    const arrow = button.ownerDocument.createElement('span');
+    arrow.className = 'hd-arrow';
+    arrow.textContent = '←';
+    text.data = text.data.slice(1);
+    button.insertBefore(arrow, text);
+  });
 }
 function hdPageHeader(title, subtitle, actions) {
   return `<div class="page-header"><div><div class="breadcrumb">IT Service Desk › ${hdEsc(title)}</div><h1>${hdEsc(title)}</h1><div class="page-subtitle">${hdEsc(subtitle)}</div></div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;

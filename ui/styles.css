@@ -2,6 +2,7 @@
 @import url("../vendor/fonts.css?v=20261209-brand-colors");
 /* Brand tokens for the shared coach bar and tour buttons (same values as portal/theme.css; this page does not load it). 2026-12-09 */
 :root { --mn-mission-blue: #1F4E79; --mn-mission-blue-dark: #123754; --mn-muted: #5E6B76; --mn-light-slate: #E6EDF3;
+  --mn-electric-blue: #2F80ED; --mn-signal-orange: #F26A2E;
   --mn-font-heading: "Roboto", Arial, sans-serif; --mn-font-body: "Open Sans", Arial, sans-serif; --mn-font-technical: "JetBrains Mono", Consolas, monospace; }
 /* SC-200_lab — multi-portal Fluent-ish UI (Defender XDR / Sentinel / Defender for Cloud / Purview) */
 
@@ -5464,7 +5465,17 @@ body.route-defender-device .page-header { margin: 0; }
 
 /* ---------- IT Service Desk workload ---------- */
 /* Brand Book v4.1 (2026-12-09): Mission Blue, brand fonts, and the faint gray raised to a readable one. */
-.wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: var(--mn-light-slate); --fg-faint: var(--fg-muted); font-family: var(--mn-font-body); }
+.wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: #EAF3FD; --fg-faint: var(--fg-muted); font-family: var(--mn-font-body); }
+/* --workload stays Mission Blue for small text and filled buttons. Electric Blue (3.87:1) is the accent:
+   borders, focus rings, arrows and large page titles. Signal Orange marks the current item, never text. */
+.wl-helpdesk .workload-strip { background: var(--mn-electric-blue); }
+.wl-helpdesk :is(.tab.active, .portal-tab.active) { border-bottom-color: var(--mn-electric-blue); }
+.wl-helpdesk :focus-visible, .wl-helpdesk .ipt:focus { outline-color: var(--mn-electric-blue); }
+.wl-helpdesk input { accent-color: var(--mn-electric-blue); }
+.wl-helpdesk .hd-arrow { color: var(--mn-electric-blue); }
+.wl-helpdesk .page-header h1 { color: var(--mn-electric-blue); }
+.wl-helpdesk .page-header h1::after { content: ""; display: block; width: 48px; height: 3px; margin: 2px 0 8px; background: var(--mn-signal-orange); border-radius: 2px; }
+.wl-helpdesk .coach-progress span.on, .wl-helpdesk .coach-bar-dots span.on { background: var(--mn-signal-orange); }
 .wl-helpdesk :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading); font-weight: 700; }
 .wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: var(--mn-font-technical); }
 /* No text under 12 px, including the simulator frame while a Help Desk screen is open. */
@@ -5473,15 +5484,15 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk .tenant { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wl-helpdesk :is(small, time) { font-size: max(12px, .85em); }
 .wl-helpdesk .avatar { background: var(--mn-mission-blue); }
-.wl-helpdesk .pane-blade .pane-header,
-.wl-helpdesk .navitem.active { border-color: var(--workload); }
+.wl-helpdesk .pane-blade .pane-header { border-color: var(--mn-electric-blue); }
+.wl-helpdesk .pane-list li:is(.active, .current-app) { border-left-color: var(--mn-signal-orange); }
 .hd-metric-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
 .hd-metric .card-body { display: flex; flex-direction: column; gap: 5px; }
 .hd-metric strong { color: var(--fg); font-size: 28px; line-height: 1; }
 .hd-metric small { color: var(--fg-muted); }
 .hd-metric.danger { border-top: 3px solid #b42318; }
 .hd-metric.warning { border-top: 3px solid #b54708; }
-.hd-metric.info { border-top: 3px solid var(--workload); }
+.hd-metric.info { border-top: 3px solid var(--mn-electric-blue); }
 .hd-dashboard-grid { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(280px, .8fr); }
 .hd-side-stack { display: grid; gap: 16px; }
 .hd-correlation { border-left: 4px solid #b54708; }
@@ -5491,7 +5502,7 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-badge.p1, .hd-badge.bad, .hd-badge.security-incident { background: #fef3f2; border-color: #fecdca; color: #b42318; }
 .hd-badge.p2, .hd-badge.warn, .hd-badge.at-risk { background: #fffaeb; border-color: #fedf89; color: #b54708; }
 .hd-badge.ok, .hd-badge.enabled, .hd-badge.registered, .hd-badge.resolved, .hd-badge.closed { background: #ecfdf3; border-color: #abefc6; color: #067647; }
-.hd-badge.in-progress, .hd-badge.assigned, .hd-badge.info { background: var(--workload-soft); border-color: #bfdbfe; color: var(--workload-dark); }
+.hd-badge.in-progress, .hd-badge.assigned, .hd-badge.info { background: var(--workload-soft); border-color: var(--mn-electric-blue); color: var(--workload-dark); }
 .hd-ticket-row { cursor: pointer; }
 .hd-ticket-row:hover, .hd-ticket-row:focus { background: var(--bg-hover); outline: none; }
 .hd-ticket-row td { max-width: 310px; }
@@ -5508,7 +5519,7 @@ body.route-defender-device .page-header { margin: 0; }
 /* Settings › Printers & scanners: the card headings get the card's padding. */
 .hd-settings-view .card-header { padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .hd-ticket-side { position: sticky; top: 16px; }
-.hd-request { border-left: 4px solid var(--workload); color: var(--fg); font-size: 16px; line-height: 1.6; margin: 0 0 18px; padding: 6px 0 6px 16px; }
+.hd-request { border-left: 4px solid var(--mn-electric-blue); color: var(--fg); font-size: 16px; line-height: 1.6; margin: 0 0 18px; padding: 6px 0 6px 16px; }
 .hd-field-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hd-field-grid > div { background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; }
 .hd-field-grid span, .hd-field-grid strong { display: block; }
@@ -5525,7 +5536,7 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-resolution { background: #ecfdf3; border-left: 4px solid #17b26a; margin-top: 12px; padding: 12px; }
 .hd-resolution p { font-size: 13px; margin: 5px 0 0; }
 .hd-note-list { display: grid; gap: 8px; margin-bottom: 12px; }
-.hd-note-list > div { background: var(--bg); border-left: 3px solid var(--workload); padding: 9px 11px; }
+.hd-note-list > div { background: var(--bg); border-left: 3px solid var(--mn-electric-blue); padding: 9px 11px; }
 .hd-note-list strong { font-size: 12px; }
 .hd-note-list p { font-size: 13px; margin: 4px 0 0; }
 /* Posted work notes keep their line breaks (the list that sits above the note box). */
@@ -5560,7 +5571,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 .hd-desktop-hero span { color: var(--fg-muted); font-size: 12px; }
 .hd-tool-grid { display: grid; gap: 8px; grid-template-columns: repeat(4,1fr); margin-top: 16px; }
 .hd-tool-grid button { background: var(--bg); border: 1px solid var(--border); color: var(--fg); cursor: pointer; min-height: 64px; }
-.hd-tool-grid button:hover { border-color: var(--workload); }
+.hd-tool-grid button:hover { border-color: var(--mn-electric-blue); }
 .hd-terminal { background: #0c111d; border: 1px solid #344054; color: #eaecf0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; min-height: 520px; padding: 0; }
 .hd-terminal-title { background: #1d2939; border-bottom: 1px solid #344054; font-size: 12px; padding: 9px 12px; }
 .hd-terminal-output { height: 425px; overflow: auto; padding: 12px; }
@@ -5572,7 +5583,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 .hd-terminal-input input { background: transparent; border: 0; color: #fff; font: inherit; outline: 0; }
 .hd-terminal-input button { background: var(--workload); border: 0; color: #fff; cursor: pointer; padding: 6px 12px; }
 .hd-progress { background: #eaecf0; display: inline-block; height: 6px; margin-right: 8px; vertical-align: middle; width: 80px; }
-.hd-progress i { background: var(--workload); display: block; height: 100%; }
+.hd-progress i { background: var(--mn-signal-orange); display: block; height: 100%; }
 .hd-kb-grid { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .hd-kb-grid h3 { font-size: 15px; margin: 0 0 8px; }
 .hd-kb-grid p { color: var(--fg-secondary); font-size: 13px; line-height: 1.55; }

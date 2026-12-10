@@ -40,7 +40,7 @@
 /* The small labels beside an arrow or over a branch. */
 .its04-dg-label { fill: var(--its-navy); font: 700 13px var(--mn-font-body); }
 /* The path to the internet: a thick line for the primary circuit, a thin dashed one for the backup. */
-.its01-dg-line.its04-dg-fiber { stroke: var(--its-accent-hover); stroke-width: 5; }
+.its01-dg-line.its04-dg-fiber { stroke: var(--its-accent); stroke-width: 5; }
 .its01-dg-line.its04-dg-cell { stroke-width: 1.5; stroke-dasharray: 6 5; }
 .its04-dg-bolt { fill: #facc15; stroke: #a16207; stroke-width: 1.25; stroke-linejoin: round; }
 /* A tick (the check passed) and a cross (the answer is old). */

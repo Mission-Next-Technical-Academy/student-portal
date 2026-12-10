@@ -9,7 +9,8 @@
  */
 
 /* Brand Book v4.1 (2026-12-09): the --mn-* tokens are in theme.css. Electric Blue (accent) is for rules,
- * icons and borders only, never small text. */
+ * icons, borders, arrows and large text (24 px, or 19 px bold) only, never small text. Signal Orange is an
+ * action cue (signal line, current item), never text. */
 :root {
   --its-navy: var(--mn-mission-blue);
   --its-navy-deep: var(--mn-mission-blue-dark);
@@ -29,8 +30,9 @@
 .itsw-evidence-status i { flex: 0 0 auto; font-size: 16px; }
 .itsw-evidence-status .itsw-evidence-file { min-width: 0; overflow-wrap: anywhere; }
 .itsw-evidence-status time { display: block; margin-top: 2px; color: #5E6B76; font-size: 12px; }
-.itsw-evidence-button { width: fit-content; margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; color: #fff; background: var(--its-navy); border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
-.itsw-evidence-button:hover, .itsw-evidence-button:focus-within { background: var(--its-navy-deep); }
+/* White on Electric Blue is 3.87:1, so the label has to stay large text (19 px bold). */
+.itsw-evidence-button { width: fit-content; margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; color: #fff; background: var(--its-accent); border-radius: 9px; font-size: 19px; line-height: 1.35; font-weight: 700; cursor: pointer; }
+.itsw-evidence-button:hover, .itsw-evidence-button:focus-within { background: var(--its-navy); }
 .itsw-evidence-button input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .itsw-evidence-error { margin: 10px 0 0; display: flex; align-items: flex-start; gap: 6px; color: #b91c1c; font: 12px/1.5 var(--mn-font-body); overflow-wrap: anywhere; }
 .itsw-uploaded { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--its-navy); font: 12px/1.5 var(--mn-font-body); }
@@ -102,7 +104,7 @@
 .itss-section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .itss-section-heading > span { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; background: var(--its-navy); border-radius: 11px; font-weight: 800; }
 .itss-section-heading > div { min-width: 0; }
-.itss-section-heading h2 { margin: 3px 0 0; color: var(--its-navy); font-size: 22px; line-height: 1.25; }
+.itss-section-heading h2 { margin: 3px 0 0; color: var(--its-accent); font-size: 22px; line-height: 1.25; }
 .itss-instruction { margin: -7px 0 20px; color: #64748b; font: 14px/1.65 var(--mn-font-body); }
 
 .itss-lesson-grid { display: grid; gap: 10px; }
@@ -163,6 +165,17 @@
 
 /* Night theme: its headings turn light, so the instructor review panels can't stay light. */
 html[data-mn-theme="night"] :is([data-its-prove-panel], [data-its-evidence-panel]) { background-color: var(--mn-theme-surface-raised); border-color: var(--mn-theme-border); }
+
+/* The orange signal line under each section heading, drawn in the gap so nothing moves. */
+:is(.its01-section-heading, .itss-section-heading) { position: relative; }
+:is(.its01-section-heading, .itss-section-heading)::after { content: ""; position: absolute; bottom: -10px; left: 54px; width: 48px; height: 3px; background: var(--mn-signal-orange); border-radius: 2px; }
+
+/* Arrows are Electric Blue; one inside a filled button keeps the button's text color. */
+:is(.itss-shell, .its01-shell, .its02-shell, .its03-shell, .its04-shell, .its05-shell, .its06-shell, .its07-shell, .its08-shell, .its09-shell, .its10-shell, .its11-shell, .its12-shell) [class*="ri-arrow-"] { color: var(--its-accent); }
+.itsw-evidence-button [class*="ri-arrow-"] { color: inherit !important; }
+
+/* The rail row the student is reading now. */
+:is(.itss-shell, .its01-shell, .its02-shell, .its03-shell, .its04-shell, .its05-shell, .its06-shell, .its07-shell, .its08-shell, .its09-shell, .its10-shell, .its11-shell, .its12-shell) :is(.munified-row, .munified-child-link)[aria-current="true"] { box-shadow: inset 4px 0 0 var(--mn-signal-orange); }
 
 /* Message after coming back from a lab. */
 .its-toast { position: fixed; right: 16px; bottom: 16px; left: 16px; z-index: 60; max-width: 480px; margin-left: auto; display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #123754; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(16, 24, 40, .3); }
