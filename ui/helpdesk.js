@@ -4138,13 +4138,13 @@ function hdDirectoryTable(users) {
   return `<div class="table-wrap"><table><thead><tr><th>User</th><th>Employee ID</th><th>Department</th><th>Phone</th><th>Account</th><th>MFA</th><th>OU</th><th></th></tr></thead><tbody>${users.map(user=>`<tr><td><strong>${hdEsc(user.name)}</strong>${titles && user.title ? `<small data-hd-user-title>${hdEsc(user.title)}</small>` : ''}<small>${hdEsc(user.email)}</small></td><td>${hdEsc(user.employeeId || '')}</td><td>${hdEsc(user.department)}</td><td>${hdEsc(user.phone || '')}</td><td>${user.enabled?hdBadge(user.locked?'Locked':'Enabled',user.locked?'bad':'ok'):hdBadge('Disabled','bad')}</td><td>${hdBadge(user.mfa,user.mfa==='Registered'?'ok':'warn')}</td><td><code>${hdEsc(user.ou)}</code></td><td><button class="btn btn-sm btn-secondary" onclick="hdOpenUser('${user.id}')">Open</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 // With a directory block the pane records what it shows (hdAdUserPaneDirectory).
-// Below about 1700 px the details pane sits under its table, so bring it on screen
-// after the new view renders.
+// Below about 1700 px the details pane sits under its table, so bring it on screen.
+// Call it after navigate(): from another page the view renders on hashchange, hence the short wait.
 function hdShowAdPane() {
   if (typeof document === 'undefined' || !document.querySelector || typeof setTimeout !== 'function') return;
-  setTimeout(() => { const pane = document.querySelector('.hd-admin-layout > .hd-object-pane'); if (pane && pane.scrollIntoView) pane.scrollIntoView({ block:'nearest' }); }, 0);
+  setTimeout(() => { const pane = document.querySelector('.hd-admin-layout > .hd-object-pane'); if (pane && pane.scrollIntoView) pane.scrollIntoView({ block:'nearest' }); }, 50);
 }
-function hdOpenUser(id) { hdState.selectedUserId=id; hdState.adTab='users'; hdShowAdPane(); if (hdDirectory()) { hdState.adUserOpened = id; hdSave(); navigate('#/helpdesk/active-directory'); return; } const user=hdUserById(id); hdProveOpened(`ad-user:${id}`, `Active Directory · ${user ? user.name : id}`); hdSave(); navigate('#/helpdesk/active-directory'); }
+function hdOpenUser(id) { hdState.selectedUserId=id; hdState.adTab='users'; if (hdDirectory()) { hdState.adUserOpened = id; hdSave(); navigate('#/helpdesk/active-directory'); hdShowAdPane(); return; } const user=hdUserById(id); hdProveOpened(`ad-user:${id}`, `Active Directory · ${user ? user.name : id}`); hdSave(); navigate('#/helpdesk/active-directory'); hdShowAdPane(); }
 function hdSetAdTab(tab) { hdState.adTab=tab; hdRerender(); }
 function hdAdAction(action) {
   // Module 7: a read-only directory changes no account, whatever calls this.
