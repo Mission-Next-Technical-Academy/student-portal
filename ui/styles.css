@@ -5594,10 +5594,17 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   .hd-ticket-side, .hd-object-pane { position: static; }
   .hd-kb-grid { grid-template-columns: repeat(2,1fr); }
 }
-@media (max-width: 1500px) {
-  .hd-admin-layout { grid-template-columns: 1fr; }
+/* Beside the pane, the Active Directory tables have no room below about 1700 px. */
+@media (max-width: 1700px) {
+  .hd-admin-layout { grid-template-columns: minmax(0, 1fr); }
   .hd-object-pane { position: static; }
 }
+/* The OU stays on one line (CSS can't break it at its commas only). A narrow table scrolls inside its
+   own box, and the row's Open button stays at the right edge. */
+.wl-helpdesk .hd-admin-layout .table-wrap,
+.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) { overflow-x: auto; }
+.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"], [data-hd-ad-computers]) td code { white-space: nowrap; }
+.wl-helpdesk .table-wrap td:last-child:has([onclick^="hdOpenUser"], [onclick^="hdAdOpenComputer"]) { background: var(--bg-card); position: sticky; right: 0; }
 @media (max-width: 800px) {
   .hd-dashboard-grid, .hd-endpoint-layout { grid-template-columns: 1fr; }
   .hd-field-grid { grid-template-columns: repeat(2,1fr); }
