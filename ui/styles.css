@@ -5472,7 +5472,7 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk :is(.tab.active, .portal-tab.active) { border-bottom-color: var(--mn-electric-blue); }
 .wl-helpdesk :focus-visible, .wl-helpdesk .ipt:focus { outline-color: var(--mn-electric-blue); }
 .wl-helpdesk input { accent-color: var(--mn-electric-blue); }
-.wl-helpdesk .hd-arrow { color: var(--mn-electric-blue); }
+.wl-helpdesk :is(.hd-arrow, .navcaret, .pane-toggle), .wl-helpdesk summary::marker { color: var(--mn-electric-blue); }
 .wl-helpdesk .page-header h1 { color: var(--mn-electric-blue); }
 .wl-helpdesk .page-header h1::after { content: ""; display: block; width: 48px; height: 3px; margin: 2px 0 8px; background: var(--mn-signal-orange); border-radius: 2px; }
 .wl-helpdesk .coach-progress span.on, .wl-helpdesk .coach-bar-dots span.on { background: var(--mn-signal-orange); }
