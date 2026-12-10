@@ -1,5 +1,5 @@
 **2026-12-09 (Megan; PR #257 "Brand colors, buttons and fonts on M360"; M360 `portal/m360/**`, `portal/m360-preview.css`, `portal/m360-demo-refinements.css`, `portal/m360-entry.js`; shared `portal/index.html` (`?v=` bump for `m360-entry.js`) — please review):**
-M360 pages and the My Programs page drawn by `portal/m360-entry.js` (all students see it, including the M360 card) now use the Brand Book v4.1 colors and fonts. Colors, fonts and label sizes only: no M360 grading, saves, navigation, review states or portfolio records changed.
+M360 pages, the My Programs page drawn by `portal/m360-entry.js` (every student sees that page) and its M360 card (only students on an eligible track with an active enrollment, per `ensureEntry()`) now use the Brand Book v4.1 colors and fonts. Colors, fonts and label sizes only: no M360 grading, saves, navigation, review states or portfolio records changed.
 - **Buttons:** M360 primary buttons and the "Open M360 →" button are white on Mission Blue. Orange stays on bars, dots and borders. Labels under 12 px are now 12 px.
 - **Fonts:** `portal/m360-preview.css` imports `portal/vendor/fonts.css`.
 - **Wave 6 guard:** its scope step fails on this PR by design (the entry file changes together with other M360 files). The workflow was not changed.
