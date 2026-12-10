@@ -5468,7 +5468,9 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading); font-weight: 700; }
 .wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: var(--mn-font-technical); }
 /* No text under 12 px, including the simulator frame while a Help Desk screen is open. */
-.wl-helpdesk :is(.pane-title, .navsection, .navsection-toggle, .tenant, .wordmark-faint, .legal-footer, .avatar) { font-size: 12px; }
+.wl-helpdesk :is(.pane-title, .navsection, .navsection-toggle, .navcaret, .tenant, .wordmark-faint, .legal-footer, .avatar) { font-size: 12px; }
+/* At 12 px the tenant label wraps taller than the 44 px top bar and pushes the title out of it. */
+.wl-helpdesk .tenant { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wl-helpdesk :is(small, time) { font-size: max(12px, .85em); }
 .wl-helpdesk .avatar { background: var(--mn-mission-blue); }
 .wl-helpdesk .pane-blade .pane-header,
