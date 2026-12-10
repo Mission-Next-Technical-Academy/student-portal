@@ -8,7 +8,7 @@
 .its10-shell :focus-visible { outline: 3px solid var(--its-accent-border); outline-offset: 2px; }
 
 /* The saved-progress line under the hero's description. */
-.its10-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 Inter, sans-serif; }
+.its10-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 var(--mn-font-body); }
 
 /* The shared rail as a left pane beside main, as on Module 1
    (module-labs.css does this for .its01-shell). */
@@ -29,8 +29,8 @@
    narrow screen, so the page itself never does. Colours come from the
    day/night theme variables (portal/theme.css). */
 .its10-table-wrap { margin: 14px 0; overflow-x: auto; border: 1px solid var(--mn-theme-border, #cfdae5); border-radius: 12px; background: var(--mn-theme-surface, #fff); }
-.its10-table { width: 100%; min-width: 520px; border-collapse: collapse; color: var(--mn-theme-text, #172d42); font: 13px/1.5 Inter, sans-serif; }
-.its10-table caption { padding: 10px 12px 6px; text-align: left; color: var(--mn-theme-text, #172d42); font: 700 14px/1.4 Inter, sans-serif; }
+.its10-table { width: 100%; min-width: 520px; border-collapse: collapse; color: var(--mn-theme-text, #172d42); font: 13px/1.5 var(--mn-font-body); }
+.its10-table caption { padding: 10px 12px 6px; text-align: left; color: var(--mn-theme-text, #172d42); font: 700 14px/1.4 var(--mn-font-body); }
 .its10-table th, .its10-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--mn-theme-border, #cfdae5); color: var(--mn-theme-text, #172d42); }
 .its10-table thead th { background: var(--mn-theme-surface-raised, #edf3f8); font-weight: 700; }
 .its10-table tbody th { font-weight: 600; }
@@ -47,8 +47,8 @@
 .its10-dg-p3 { fill: #94aec6; }
 .its10-dg-p4 { fill: #cddbe8; }
 .its10-dg-p5 { fill: #f1f5f9; }
-.its10-dg-cell-text { fill: #1e293b; font: 600 13px Inter, sans-serif; }
-.its10-dg-cell-text-light { fill: #fff; font: 600 13px Inter, sans-serif; }
+.its10-dg-cell-text { fill: #1e293b; font: 600 13px var(--mn-font-body); }
+.its10-dg-cell-text-light { fill: #fff; font: 600 13px var(--mn-font-body); }
 
 /* Readable sizes on the Module 2 page (2026-12-04). Module 1's stylesheet sets
    most body text at 12 to 14 px and its titles at 12 to 17 px. These rules are

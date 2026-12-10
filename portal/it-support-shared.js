@@ -1219,8 +1219,8 @@ function itsProveCapstoneReviewPanel(row, work) {
     const comments = array(ticket.comments).map((entry) => `${entry.author || ''} ${entry.time || ''}${entry.fromParent ? ' (copied from the parent)' : ''}: ${entry.text}`);
     // The student's writing is always open (the instructor never has to expand a ticket to read it).
     const workNotes = array(ticket.workNotes).filter((note) => typeof note === 'string' && note.trim());
-    return `<section class="mt-3 rounded-lg border border-[#bfdbfe] bg-white p-3" data-its-capstone-ticket="${esc(id)}">
-      <h4 class="text-sm font-semibold text-[#1e3a5f]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</h4>
+    return `<section class="mt-3 rounded-lg border border-[#1F4E79]/20 bg-white p-3" data-its-capstone-ticket="${esc(id)}">
+      <h4 class="text-sm font-semibold text-[var(--mn-mission-blue)]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</h4>
       ${writing('Key finding', ticket.keyFinding)}${writing('Work note', ticket.resolutionNote)}${writing('Reply to the user', ticket.userReply)}
       ${workNotes.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Earlier work notes</h4>${workNotes.map((note) => `<p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">${text(note)}</p>`).join('')}` : ''}
       ${comments.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Comments on the ticket</h4>${items(comments, '')}` : ''}
@@ -1240,17 +1240,17 @@ function itsProveCapstoneReviewPanel(row, work) {
   const afterAction = work.afterAction && typeof work.afterAction === 'object' ? work.afterAction : {};
   const kbLabels = [['title', 'Title'], ['symptom', 'Symptom'], ['cause', 'Cause'], ['resolution', 'Resolution'], ['verification', 'Verification'], ['audience', 'Audience'], ['related', 'Related tickets']];
   const afterLabels = [['best', 'Which ticket did you handle best, and why?'], ['differently', 'Which call would you make differently?'], ['lostTime', 'Where did you lose time?'], ['practise', 'Which competency will you practise next, and how?']];
-  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-capstone-panel>
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Student's capstone shift</h3>
+  return `<div class="mb-3 rounded-lg border border-[#1F4E79]/20 bg-[var(--mn-mist)] p-4" data-its-prove-panel="${esc(row.id)}" data-its-capstone-panel>
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Student's capstone shift</h3>
     ${work.logTrimmed === true ? '<p class="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-its-capstone-trimmed>Some early actions were trimmed from this record. Check for critical errors by hand before you decide.</p>' : ''}
     <h4 class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Work order the student confirmed</h4>
     ${items(array(work.order).map((id, index) => `${index + 1}. ${numberOf(id)}`), 'Not recorded.')}
     ${array(work.arrivals).length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tickets that arrived during the shift</h4>${items(array(work.arrivals).map((entry) => `${numberOf(entry.ticketId)} at ${entry.shiftTime || ''}`), '')}` : ''}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">KB article · from ${text(kb.source) || 'no ticket chosen'}</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">KB article · from ${text(kb.source) || 'no ticket chosen'}</h3>
     ${kbLabels.map(([field, label]) => writing(label, kb[field])).join('')}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">After-action review</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">After-action review</h3>
     ${afterLabels.map(([field, label]) => writing(label, afterAction[field])).join('')}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Each ticket</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Each ticket</h3>
     ${ids.map(ticketHtml).join('')}
     <p class="mt-3 text-xs text-gray-600">Shift clock at submit ${text(work.shiftClock)} · advanced ${text(work.advancedMinutes || 0)} minutes · ${text(Math.round((Number(work.elapsedSeconds) || 0) / 60))} minutes of work.</p>
     ${work.passwordTyped === true ? '<p class="mt-1 text-sm font-semibold text-amber-900" data-its-prove-password>The student typed a password into the shell. The command was refused and the password was not saved.</p>' : ''}
@@ -1531,17 +1531,17 @@ function itsProveReviewPanel(row) {
   const commands = array(work.commands).filter(Boolean).map((entry) => `${entry.command}${entry.computer ? ` (on ${entry.computer})` : ''}`);
   const machine = Object.entries(work.machine && typeof work.machine === 'object' ? work.machine : {}).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') || '(none)' : typeof value === 'object' ? JSON.stringify(value) : value}`);
   if (rubric.matrixFields === true) return itsProveMatrixReviewPanel(row, work, { text, writing, fact, items, opened, notes, rubric, searches, actions, commands });
-  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}">
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Student's written work · ${text(work.ticketId)}</h3>
+  return `<div class="mb-3 rounded-lg border border-[#1F4E79]/20 bg-[var(--mn-mist)] p-4" data-its-prove-panel="${esc(row.id)}">
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Student's written work · ${text(work.ticketId)}</h3>
     ${oneNote ? writing('Work note', work.resolutionNote) : writing('Resolution note', work.resolutionNote)}
     ${writing('Reply to the user', work.userReply)}
     ${oneNote && !notes.length ? '' : `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">${oneNote ? 'Earlier work notes' : 'Work notes'}</h4>
     ${notes.length ? notes.map((note) => `<p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">${text(note)}</p>`).join('') : '<p class="mt-1 text-sm text-gray-500">No work notes.</p>'}`}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Student's choices</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student's choices</h3>
     <dl class="mt-1 grid gap-2 sm:grid-cols-3">${fact('Category', fields.category)}${fact('Type', fields.type)}${fact('Priority', fields.priority)}${fact('Diagnosis', work.diagnosis)}${fact('Decision', work.decision)}${oneNote ? `${fact('Assigned to', work.assignedTo)}${fact('Ticket state', work.ticketState)}${fact('Resolution code', work.resolutionCode)}` : ''}</dl>
     <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Steps the student says they took</h4>
     ${items(array(work.stepTexts), 'None selected.')}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">What the student did in the simulator</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">What the student did in the simulator</h3>
     <h4 class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Evidence opened</h4>
     ${items(opened, 'None recorded.')}
     <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Knowledge base searches</h4>
@@ -1636,15 +1636,15 @@ function itsProveMatrixReviewPanel(row, work, { text, writing, fact, items, open
   const says = events.filter((entry) => entry.type === 'remote_say').map((entry) => `${entry.time ? `${entry.time} · ` : ''}${entry.text || ''}${entry.computer ? ` (during the session on ${entry.computer})` : ' (before the session)'}`);
   const { remoteAsks, sessions } = itsProveRemoteLines(events);
   const minutes = Number.isFinite(Number(work.elapsedSeconds)) ? Math.round(Number(work.elapsedSeconds) / 60) : null;
-  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-prove-shape="matrix">
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Student Analyst Response · ${text(work.ticketId)}</h3>
+  return `<div class="mb-3 rounded-lg border border-[#1F4E79]/20 bg-[var(--mn-mist)] p-4" data-its-prove-panel="${esc(row.id)}" data-its-prove-shape="matrix">
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Student Analyst Response · ${text(work.ticketId)}</h3>
     ${headings.map(([field, label]) => writing(text(label), work[field])).join('\n    ')}
     ${notes.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Earlier work notes</h4>${notes.map((note) => `<p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">${text(note)}</p>`).join('')}` : ''}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Student's choices</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student's choices</h3>
     <dl class="mt-1 grid gap-2 sm:grid-cols-3">${fact('Class', fields.ticketClass)}${fact('Category', fields.category)}${fact('Impact', levels[fields.impact] || fields.impact)}${fact('Urgency', levels[fields.urgency] || fields.urgency)}${fact('Priority', fields.priority)}${fact('Assignment group', fields.group)}${fact('Diagnosis', work.diagnosis)}${fact('Decision', work.decision)}${fact('Assigned to', work.assignedTo)}${fact('Ticket state', work.ticketState)}${fact('Time used', minutes == null ? '' : `${minutes} min`)}</dl>
     <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Steps the student says they took</h4>
     ${items(Array.isArray(work.stepTexts) ? work.stepTexts : [], 'None selected.')}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">What the student did in the simulator</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">What the student did in the simulator</h3>
     <h4 class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Earlier calls and evidence cards opened</h4>
     ${items(opened, 'None opened.')}
     ${simulator ? `<div data-its-prove-simulator>
@@ -1702,16 +1702,16 @@ function itsProveQueueReviewPanel(row, work) {
   const minutes = Number.isFinite(Number(work.elapsedSeconds)) ? Math.round(Number(work.elapsedSeconds) / 60) : null;
   const interrupt = work.interrupt && typeof work.interrupt === 'object' ? work.interrupt : null;
   const arrival = interrupt ? `${name(interrupt.ticketId)} arrived ${interrupt.reason === 'triaged' ? 'after the student triaged enough tickets' : interrupt.reason === 'minutes' ? 'on the time rule' : 'in an earlier attempt'}${interrupt.arrivedAt ? ` (${new Date(interrupt.arrivedAt).toLocaleString()})` : ''}.` : 'Not recorded.';
-  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-4" data-its-prove-panel="${esc(row.id)}" data-its-prove-shape="queue">
+  return `<div class="mb-3 rounded-lg border border-[#1F4E79]/20 bg-[var(--mn-mist)] p-4" data-its-prove-panel="${esc(row.id)}" data-its-prove-shape="queue">
     ${mismatch ? '<p class="mb-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm font-semibold text-amber-900" data-its-prove-order-mismatch>The ticket positions don\'t match the work order, so this attempt wasn\'t saved by the course page. Return it rather than approving it.</p>' : ''}
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Student's written work · rewrite of ${text(name(rewrite.ticketId))}</h3>
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Student's written work · rewrite of ${text(name(rewrite.ticketId))}</h3>
     ${writing('Rewritten short description', rewrite.shortDescription)}
     ${writing('Rewritten description', rewrite.description)}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Student's reasons</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student's reasons</h3>
     ${reasons.length ? reasons.map((id) => writing(`Reason on ${text(name(id))} (place ${text(tickets[id].position)})`, tickets[id].reason)).join('') : '<p class="mt-1 text-sm text-gray-500">No reasons written.</p>'}
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">Student's queue, in their work order</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student's queue, in their work order</h3>
     <div class="mt-1 overflow-x-auto"><table class="w-full text-left text-sm text-gray-900"><thead><tr class="text-xs font-semibold text-gray-600"><th class="py-1 pr-3">Place</th><th class="py-1 pr-3">Ticket</th><th class="py-1 pr-3">Class</th><th class="py-1 pr-3">Impact</th><th class="py-1 pr-3">Urgency</th><th class="py-1 pr-3">Priority</th><th class="py-1 pr-3">Parent</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <h3 class="mt-4 text-sm font-semibold text-[#1e3a5f]">What the student did in the simulator</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">What the student did in the simulator</h3>
     <dl class="mt-1 grid gap-2 sm:grid-cols-3"><div><dt class="text-xs font-semibold text-gray-600">Time used</dt><dd class="text-sm text-gray-900">${minutes == null ? '—' : `${text(minutes)} min`}</dd></div><div><dt class="text-xs font-semibold text-gray-600">Work order moves</dt><dd class="text-sm text-gray-900">${text(moves)}</dd></div><div><dt class="text-xs font-semibold text-gray-600">New ticket</dt><dd class="text-sm text-gray-900">${text(arrival)}</dd></div></dl>
     ${work.passwordWritten === true ? '<p class="mt-1 text-sm font-semibold text-amber-900" data-its-prove-password-written>The student wrote a password in a ticket field. It was refused and not saved.</p>' : ''}
     ${work.logTrimmed ? '<p class="mt-1 text-xs text-gray-500">The oldest recorded actions were left out to fit. All the student\'s writing is above.</p>' : ''}
@@ -1837,14 +1837,14 @@ function itsProveDay(value) {
 // into the justification boxes, never shown here as the system's words.
 function itsProveRecommendationHtml(row, rec) {
   const box = (inner) => `<section class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-4" data-its-prove-recommendation="${esc(row.id)}" aria-label="System rubric">
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">System rubric <span class="font-normal text-gray-500">(recommendation, your review decides)</span></h3>${inner}</section>`;
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">System rubric <span class="font-normal text-gray-500">(recommendation, your review decides)</span></h3>${inner}</section>`;
   // Automatic scoring isn't set up on this database yet: the card is as before.
   if (rec && rec.status === 'not_enabled') return '';
   if (rec === undefined) return box('<p class="mt-1 text-sm text-gray-600" data-its-prove-rec-status="loading">Loading the system\'s recommendation…</p>');
   if (rec && rec.status === 'unavailable') return box('<p class="mt-1 text-sm text-amber-900" data-its-prove-rec-status="unavailable">The system\'s recommendation couldn\'t be loaded. Reload this page before deciding.</p>');
   const decided = !!(row.reviewed_at || row.official_grade);
   const canRescore = !decided && (!rec || rec.status === 'no_key' || rec.status === 'error');
-  const rescore = canRescore ? `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-its-prove-rescore="${esc(row.id)}" class="bg-white border border-[#1e3a5f] text-[#1e3a5f] font-semibold text-sm px-3 py-1.5 rounded-lg">Score this attempt</button><span data-its-prove-rescore-status class="text-xs text-gray-600" role="status"></span></div>` : '';
+  const rescore = canRescore ? `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-its-prove-rescore="${esc(row.id)}" class="bg-white border border-[var(--mn-mission-blue)] text-[var(--mn-mission-blue)] font-semibold text-sm px-3 py-1.5 rounded-lg">Score this attempt</button><span data-its-prove-rescore-status class="text-xs text-gray-600" role="status"></span></div>` : '';
   if (!rec || rec.status !== 'scored') {
     const why = !rec || rec.status === 'no_key' ? 'no answer key is loaded for this lab'
       : rec.status === 'version_mismatch' ? `the attempt's rubric version (${rec.rubric_version || 'none'}) doesn't match the key (${rec.key_rubric_version || 'none'})`
@@ -1937,7 +1937,7 @@ function itsProveGradingCard(item, olderAttempt) {
   const scored = rec && rec.status === 'scored' ? rec : null;
   const recComp = (id) => (scored && Array.isArray(scored.competencies) ? scored.competencies.find((comp) => comp.id === id) : null) || null;
   const label = 'text-xs font-semibold text-gray-600';
-  const box = 'class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"';
+  const box = 'class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E79]/20"';
   const writing = scored ? scored.competencies.filter((comp) => comp.judgment) : [];
   const suggestedParts = writing.flatMap((comp) => comp.parts || []);
   // A recommendation the system zeroed pre-fills what its criteria found, for
@@ -1974,15 +1974,15 @@ function itsProveGradingCard(item, olderAttempt) {
   };
   return `<article class="bg-white border border-gray-200 rounded-xl p-5" data-grading-row="${esc(row.id)}" data-its-prove-grade="${esc(row.id)}" data-lab-key="${esc(row.lab_key)}" data-pass-mark="${esc(String(row.pass_threshold ?? ''))}"${scored ? ` data-recommendation-id="${esc(scored.id)}"` : ''}>
     <div class="mb-3">
-      <p class="text-sm font-semibold text-[#1e3a5f]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-500">· ${esc(adminAttemptLabel(row))}</span>` : ''}</p>
-      <p class="text-xs text-gray-500 mt-0.5">${esc(item.labTitles.join(' · '))} <span class="text-gray-400">·</span> <span class="font-mono">${esc(row.student_id)}</span>${typeof accountNameHtml === 'function' ? accountNameHtml(row, true) : ''}</p>
+      <p class="text-sm font-semibold text-[var(--mn-mission-blue)]">${esc(item.name)}${row.attempt ? ` <span class="font-normal text-gray-500">· ${esc(adminAttemptLabel(row))}</span>` : ''}</p>
+      <p class="text-xs text-gray-500 mt-0.5">${esc(item.labTitles.join(' · '))} <span class="text-gray-500">·</span> <span class="font-mono">${esc(row.student_id)}</span>${typeof accountNameHtml === 'function' ? accountNameHtml(row, true) : ''}</p>
       ${olderAttempt ? '<p class="mt-1 inline-block rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Older attempt — a newer submission of this lab is below</p>' : ''}
-      <p class="text-xs text-gray-400 mt-0.5">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}</p>
+      <p class="text-xs text-gray-500 mt-0.5">Submitted ${row.completed_at ? new Date(row.completed_at).toLocaleString() : '—'}</p>
     </div>
     ${itsProveReviewPanel(row)}
     ${itsProveRecommendationHtml(row, rec)}
     <section class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-4" aria-label="Rubric">
-      <h3 class="text-sm font-semibold text-[#1e3a5f]">Rubric ${esc(rubric.version)}</h3>
+      <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Rubric ${esc(rubric.version)}</h3>
       <p class="mt-1 text-sm text-gray-700">${esc(rubric.partialCredit)}</p>
       <div class="mt-3 space-y-3">${rubric.competencies.map(competencyBox).join('')}</div>
       ${suggestedParts.length ? `<label class="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-gray-900"><input type="checkbox" data-its-prove-writing-ack class="mt-0.5" /> ${esc(rubric.writingAck || 'I have read the student\'s work note and reply to the user.')} Suggested scores: ${esc(suggestedParts.map((part) => String(part.suggested)).join(' and '))}${zeroed ? ' (critical error: automatic zero)' : ''}.</label>` : ''}
@@ -1996,19 +1996,19 @@ function itsProveGradingCard(item, olderAttempt) {
           <textarea rows="2" data-its-prove-critical-reason ${box}>${scored && scored.critical_error ? esc((scored.critical_reasons || []).map((c) => c.feedback).filter(Boolean).join(' ')) : ''}</textarea>
         </label>
       </div>
-      <p class="mt-3 text-base font-bold text-[#1e3a5f]" data-its-prove-total aria-live="polite">Total: not scored yet</p>
+      <p class="mt-3 text-base font-bold text-[var(--mn-mission-blue)]" data-its-prove-total aria-live="polite">Total: not scored yet</p>
       <label class="mt-3 block ${label}">Notes to the student (a return needs at least one note)
         <textarea rows="3" data-its-prove-note ${box}></textarea>
       </label>
     </section>
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       <button type="button" data-its-prove-decide="approved" disabled class="bg-green-700 hover:bg-green-800 text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Approve</button>
-      <button type="button" data-its-prove-decide="returned"${scored ? ' disabled' : ''} class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Return</button>
+      <button type="button" data-its-prove-decide="returned"${scored ? ' disabled' : ''} class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Return</button>
       <span data-its-prove-blocked class="text-xs text-gray-600"></span>
       <span data-grading-status class="text-xs text-gray-600" role="status"></span>
     </div>
     <details class="mt-3 text-sm">
-      <summary class="cursor-pointer font-semibold text-[#1e3a5f]">Full raw result (for debugging)</summary>
+      <summary class="cursor-pointer font-semibold text-[var(--mn-mission-blue)]">Full raw result (for debugging)</summary>
       <pre class="mt-2 bg-gray-50 border border-gray-100 rounded-lg p-3 text-xs text-gray-600 overflow-x-auto">${esc(JSON.stringify(row.result ?? {}, null, 2))}</pre>
     </details>
   </article>`;
@@ -2131,10 +2131,10 @@ function itsProveDecisionsHtml(row) {
   const [current, ...older] = history;
   const reviews = itsProveReviews.get(row.id) || [];
   return `<div class="mt-4" data-its-prove-decisions>
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Current decision: ${esc(itsProveDecisionLabel(current))}</h3>
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Current decision: ${esc(itsProveDecisionLabel(current))}</h3>
     ${itsProveGradeSummaryHtml(current)}${itsProveReviewLineHtml(current, reviews)}
     ${older.map((grade) => `<details class="mt-3 rounded-lg border border-gray-200 bg-white px-3 py-2" data-its-prove-older-decision>
-      <summary class="cursor-pointer text-sm font-semibold text-[#1e3a5f]">${esc(itsProveDecisionLabel(grade))}, replaced by a correction</summary>
+      <summary class="cursor-pointer text-sm font-semibold text-[var(--mn-mission-blue)]">${esc(itsProveDecisionLabel(grade))}, replaced by a correction</summary>
       ${itsProveGradeSummaryHtml(grade)}${itsProveReviewLineHtml(grade, reviews)}
     </details>`).join('')}
   </div>`;
@@ -2155,7 +2155,7 @@ function itsProveDecisionNotes(grade) {
 function itsProveGradeSummaryHtml(grade) {
   const scores = Array.isArray(grade.competency_scores) ? grade.competency_scores : [];
   return `<div class="mt-4 rounded-lg border border-gray-200 bg-white p-3" data-its-prove-grade-summary>
-    <h3 class="text-sm font-semibold text-[#1e3a5f]">Official grade: ${grade.critical_error ? 'Critical error: automatic zero' : grade.official_score === null || grade.official_score === undefined ? 'no score entered' : `${esc(String(grade.official_score))}%`} · ${grade.decision === 'approved' ? 'Approved' : 'Returned'}</h3>
+    <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Official grade: ${grade.critical_error ? 'Critical error: automatic zero' : grade.official_score === null || grade.official_score === undefined ? 'no score entered' : `${esc(String(grade.official_score))}%`} · ${grade.decision === 'approved' ? 'Approved' : 'Returned'}</h3>
     ${scores.length ? `<ul class="mt-2 space-y-1 text-sm text-gray-900">${scores.map((item) => `<li><strong>${esc(String(item.label || item.id))}:</strong> ${esc(String(item.earned))} / ${esc(String(item.points))}${item.justification ? ` <span class="text-gray-600">· ${esc(String(item.justification))}</span>` : ''}</li>`).join('')}</ul>` : ''}
     ${grade.critical_error ? `<p class="mt-2 text-sm text-red-800"><strong>Critical error:</strong> ${esc(String(grade.critical_error_reason || ''))}</p>` : ''}
     ${grade.efficiency_feedback ? `<p class="mt-2 text-sm text-gray-800"><strong>Efficiency:</strong> ${esc(String(grade.efficiency_feedback))}</p>` : ''}
@@ -2169,9 +2169,9 @@ function itsProveGradeSummaryHtml(grade) {
  * correction screen comes later; the server already records corrections. */
 function itsProveReturnActionHtml(row, isNewest) {
   if (!isNewest || !row || !row.official_grade || row.official_grade.decision !== 'approved') return '';
-  const box = 'class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/20"';
+  const box = 'class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E79]/20"';
   return `<details class="mt-3 rounded-lg border border-gray-200 bg-white px-3 py-2" data-its-prove-correction="${esc(row.id)}">
-    <summary class="cursor-pointer text-sm font-semibold text-[#1e3a5f]">Return for another attempt</summary>
+    <summary class="cursor-pointer text-sm font-semibold text-[var(--mn-mission-blue)]">Return for another attempt</summary>
     <p class="mt-2 text-sm text-gray-700">Use this if the approval was a mistake. The module stops counting as complete and the student gets one new attempt. Hours already awarded don't change.</p>
     <label class="mt-2 block text-xs font-semibold text-gray-600">Why you are correcting this decision (kept in the record)
       <textarea rows="2" data-its-prove-correction-reason ${box}></textarea>
@@ -2180,7 +2180,7 @@ function itsProveReturnActionHtml(row, isNewest) {
       <textarea rows="2" data-its-prove-correction-note ${box}></textarea>
     </label>
     <div class="mt-2 flex flex-wrap items-center gap-2">
-      <button type="button" data-its-prove-correction-submit class="bg-[#1e3a5f] hover:bg-[#16324a] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Return</button>
+      <button type="button" data-its-prove-correction-submit class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">Return</button>
       <span data-grading-status class="text-xs text-gray-600" role="status"></span>
     </div>
   </details>`;
@@ -2265,11 +2265,11 @@ function itsProveMarkedLabHtml(row, grade, feedback) {
   const notes = latestDecisionNotes(feedback || [], grade).filter((item) => String(item.comment || '').trim());
   const hasScore = !critical && grade.official_score !== null && grade.official_score !== undefined;
   return `<div class="mnt-marked-lab-status" data-its-prove-marked="${critical ? 'critical' : passed ? 'passed' : 'returned'}">
-    <p class="font-semibold text-[#1e3a5f]">${esc(itsLabTitle(row.lab_key))}: ${critical ? ITS_CRITICAL_RESULT : passed ? 'Passed' : 'Returned for revision'}</p>
+    <p class="font-semibold text-[var(--mn-mission-blue)]">${esc(itsLabTitle(row.lab_key))}: ${critical ? ITS_CRITICAL_RESULT : passed ? 'Passed' : 'Returned for revision'}</p>
     ${critical ? '<p class="mt-1 text-gray-800">Your instructor has returned it for another attempt.</p>' : ''}
     ${hasScore ? `<p class="mt-1 text-gray-800">${passed ? 'Your score' : 'Your instructor\'s score'}: <strong>${esc(String(grade.official_score))}%</strong></p>` : ''}
     ${scores.length ? `<ul class="mt-2 space-y-1">${scores.map((item) => `<li>${esc(String(item.label || item.id))}: ${esc(String(item.earned))} / ${esc(String(item.points))}</li>`).join('')}</ul>` : ''}
-    ${notes.length ? `<h3 class="mt-3 font-semibold text-[#1e3a5f]">Your instructor's feedback</h3><ul class="mt-1 list-disc pl-5 space-y-1">${notes.map((item) => `<li>${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment)}</li>`).join('')}</ul>` : '<p class="mt-2 text-gray-600">Your instructor did not leave written notes.</p>'}
+    ${notes.length ? `<h3 class="mt-3 font-semibold text-[var(--mn-mission-blue)]">Your instructor's feedback</h3><ul class="mt-1 list-disc pl-5 space-y-1">${notes.map((item) => `<li>${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment)}</li>`).join('')}</ul>` : '<p class="mt-2 text-gray-600">Your instructor did not leave written notes.</p>'}
   </div>`;
 }
 
@@ -2510,13 +2510,13 @@ function itsEvidenceReviewPanel(row) {
   if (!files) return '';
   const folder = itsEvidenceAttemptFolder(row);
   const own = (path) => !!folder && typeof path === 'string' && path.startsWith(folder) && path.length > folder.length && !path.slice(folder.length).includes('/');
-  return `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#f0f7ff] p-3" data-its-evidence-panel="${esc(row.id)}">
-    <p class="text-sm font-semibold text-[#1e3a5f] mb-2">Student evidence files (${files.length})</p>
+  return `<div class="mb-3 rounded-lg border border-[#1F4E79]/20 bg-[var(--mn-mist)] p-3" data-its-evidence-panel="${esc(row.id)}">
+    <p class="text-sm font-semibold text-[var(--mn-mission-blue)] mb-2">Student evidence files (${files.length})</p>
     <ul class="space-y-2 text-sm">${files.map((file) => {
       const item = file && typeof file === 'object' ? file : {};
       const title = `${esc(String(item.label || ITSW_EVIDENCE_LABELS[item.field] || item.field || 'Evidence file'))}${item.name ? ` · <span class="text-gray-600">${esc(String(item.name))}</span>` : ''}${Number(item.size) ? ` <span class="text-xs text-gray-500">(${esc(itswFormatBytes(item.size))})</span>` : ''}`;
       return `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-200 bg-white px-3 py-2"><span class="min-w-0 break-all">${title}</span>${own(item.path)
-        ? `<span class="flex items-center gap-2"><button type="button" data-its-evidence-open="${esc(item.path)}" class="text-xs font-semibold text-white bg-[#1e3a5f] hover:bg-[#16324a] rounded-lg px-3 py-1.5">Open</button><span data-its-evidence-open-status class="text-xs text-gray-600"></span></span>`
+        ? `<span class="flex items-center gap-2"><button type="button" data-its-evidence-open="${esc(item.path)}" class="text-xs font-semibold text-white bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] rounded-lg px-3 py-1.5">Open</button><span data-its-evidence-open-status class="text-xs text-gray-600"></span></span>`
         : '<span class="text-xs font-semibold text-gray-500">File unavailable</span>'}</li>`;
     }).join('')}</ul>
   </div>`;
