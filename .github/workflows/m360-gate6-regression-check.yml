@@ -204,8 +204,9 @@ jobs:
           for token in required:
               if token not in nav:
                   raise SystemExit(f'Missing consistency-pass navigation requirement: {token}')
-          if 'm360-data.js?v=20260914' not in loader or 'week6.js?v=20260904a' not in loader:
-              raise SystemExit('Week loader must bust changed M360 data and Week 6 assets')
+          for asset in ('m360-data.js?v=20260914', 'week6.js?v=20261208', 'm360-production-bridge.js?v=20261208'):
+              if asset not in loader:
+                  raise SystemExit(f'Week loader is missing the required cache version: {asset}')
           if "get('download')==='1'" not in portfolio or 'setTimeout(printPortfolio' not in portfolio:
               raise SystemExit('Current-portfolio link must print only after authenticated portfolio rendering')
           PY

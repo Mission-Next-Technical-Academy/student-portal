@@ -249,9 +249,34 @@
   if (integrityBox()) integrityBox().addEventListener('change',()=>{syncFormToDraft();markDraft();saveState(false);clearValidation();renderAll();});
   document.getElementById('addBulletBtn').addEventListener('click',()=>{syncFormToDraft();week4().draft.evidenceBullets.push(blankBullet());renderBullets();saveState(false);});
   document.getElementById('saveBtn').addEventListener('click',()=>{syncFormToDraft();markDraft();saveState(true);renderAll();showValidation('success','Draft saved. Nothing has been submitted for review.');});
-  document.getElementById('submitReviewBtn').addEventListener('click',()=>{
+  document.getElementById('submitReviewBtn').addEventListener('click', async ()=>{
     syncFormToDraft();const missing=missingRequiredFields();
     if(missing.length){showValidation('error','Complete the required Week 4 proof before submitting: '+missing.join(', ')+'.');document.getElementById('practice').scrollIntoView({behavior:'smooth'});return;}
+
+    const submit = document.getElementById('submitReviewBtn');
+    if (submit.dataset.institutional === 'true') {
+      if (submit.disabled) return;
+      if (typeof submit.submitToM360 !== 'function') {
+        showValidation('error', 'M360 is not connected. Your work is still here; try again when the connection returns.');
+        return;
+      }
+      submit.disabled = true;
+      saveState(false);
+      showValidation('info', 'Sending your Week 4 work to M360…');
+      try {
+        const confirmed = await submit.submitToM360(week4().draft);
+        Object.assign(week4(), confirmed);
+        saveState(false);
+        renderAll();
+        showValidation('success', 'Submitted to M360 for instructor review.');
+      } catch (error) {
+        console.error('M360 Week 4 submission could not be confirmed', error);
+        showValidation('error', 'M360 did not confirm submission. Your draft is still here. Check your status before retrying.');
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
     week4().submitted=clone(week4().draft);week4().submittedAt=new Date().toISOString();week4().status='submitted';saveState(false);renderAll();showValidation('success','Week 4 submitted for review. The targeted resume revision is preserved separately from future draft edits.');
   });
   document.getElementById('meetsStandardBtn').addEventListener('click',()=>{const w=week4();if(w.status!=='submitted'||!w.submitted){showValidation('error','Submit Week 4 before simulating reviewer approval.');return;}w.accepted=clone(w.submitted);w.acceptedAt=new Date().toISOString();w.status='accepted';saveState(false);renderAll();showValidation('success','Demo review: Meets Standard. Week 4 is Portfolio Ready and can feed Week 5.');});

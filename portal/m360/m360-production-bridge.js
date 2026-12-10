@@ -16,6 +16,40 @@
     return;
   }
 
+
+  let pendingKey;
+  let remoteSaveTimer;
+  let writes = Promise.resolve();
+  let submitting = false;
+  let pendingConflict = false;
+
+  const draftField = '[data-m360], [data-review-check], [data-integrity-check]';
+  const proseField = 'textarea[data-m360], input[type="text"][data-m360], input:not([type])[data-m360]';
+
+  function readPending() {
+    try { return safeParse(sessionStorage.getItem(pendingKey)); } catch (_) { return null; }
+  }
+
+  function rememberDraft(draft, base) {
+    const pending = { draft: deepClone(draft), base: base || null };
+    try { sessionStorage.setItem(pendingKey, JSON.stringify(pending)); } catch (_) {}
+    return pending;
+  }
+
+  function acknowledgeDraft(pending, updatedAt) {
+    try {
+      const current = readPending();
+      if (JSON.stringify(current?.draft) === JSON.stringify(pending.draft)) sessionStorage.removeItem(pendingKey);
+      else if (current && updatedAt) rememberDraft(current.draft, updatedAt);
+    } catch (_) {}
+  }
+
+  function serializeWrite(action) {
+    const next = writes.then(action);
+    writes = next.catch(() => {});
+    return next;
+  }
+
   function safeParse(raw) {
     try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
   }
@@ -144,7 +178,7 @@
     const ownedScoped = scoped && scoped.weeks && scoped.cacheOwnerUserId === userId ? scoped : null;
     if (scoped && !ownedScoped) localStorage.removeItem(localKey);
 
-    // Historical M360 keys were not account-scoped. Never trust or upload a
+    // Legacy unscoped browser data is never uploaded. Never trust a
     // legacy value unless this bridge previously stamped it for this user.
     const working = safeParse(localStorage.getItem(legacyLocalKey));
     if (!working || working.cacheOwnerUserId !== userId) localStorage.removeItem(legacyLocalKey);
@@ -159,22 +193,6 @@
     }
   }
 
-  function sanitizeUnverifiedLocalState() {
-    const state = localState();
-    const key = `week${weekNumber}`;
-    const existing = localWeek(state);
-    const blank = blankCurrentWeek();
-    const draft = existing && existing.draft && typeof existing.draft === 'object'
-      ? { ...blank.draft, ...deepClone(existing.draft) }
-      : blank.draft;
-
-    state.weeks[key] = { ...blank, draft };
-    state.schemaVersion = schemaVersion;
-    state.remoteHydratedAt = new Date().toISOString();
-    saveLocalState(state);
-    return state.weeks[key];
-  }
-
   function setPreviewPill(text) {
     const pill = document.querySelector('.preview-pill');
     if (pill) pill.textContent = text;
@@ -184,7 +202,7 @@
     const label = document.getElementById('saveState');
     if (label) {
       label.textContent = text;
-      label.classList.add('saved');
+      label.classList.toggle('saved', text.startsWith('Saved to M360'));
     }
   }
 
@@ -311,6 +329,8 @@
   async function bootstrap() {
     if (!window.M360Data) {
       await loadOriginalScript();
+      const submit = document.getElementById('submitReviewBtn');
+      if (submit) submit.dataset.institutional = 'true';
       setPreviewPill(`Week ${weekNumber} - preview mode`);
       showBridgeNotice('warning', 'M360 production data adapter did not load. This page is running in local preview mode and is not the institutional record.');
       return;
@@ -329,26 +349,69 @@
     }
 
     prepareScopedCache(context.userId);
+    pendingKey = `mnt.m360.week-pending.${context.userId}.${context.trackCode}.${weekNumber}`;
+    const recovered = readPending();
+
+    const courseLabel = document.querySelector('.topbar .brand-sub');
+    if (courseLabel) courseLabel.textContent = 'M360 101';
+
+    document.querySelectorAll(proseField).forEach(field => { field.spellcheck = true; });
+    document.addEventListener('focusin', event => {
+      if (event.target.matches(proseField)) event.target.spellcheck = true;
+    });
 
     const available = await M360Data.schemaAvailable();
     if (available) {
       try {
         const rows = await M360Data.loadOwnWeekRecords();
         const ownRow = rows.find(row => Number(row.week_number) === weekNumber) || null;
-        if (ownRow) {
-          writeRemoteState(rows);
-        } else {
-          // A missing institutional row starts blank for this authenticated
-          // account. Legacy unscoped browser data is never uploaded.
-          sanitizeUnverifiedLocalState();
-          writeRemoteState(rows);
+        const { state } = writeRemoteState(rows);
+        if (recovered?.draft) {
+          pendingConflict = (ownRow?.updated_at || null) !== recovered.base
+            && JSON.stringify(ownRow?.draft_payload) !== JSON.stringify(recovered.draft);
+          localWeek(state).draft = recovered.draft;
+          saveLocalState(state);
         }
       } catch (error) {
         console.error('M360 remote hydration failed', error);
       }
     }
 
+    function wireInstitutionalSubmit() {
+      const submitButton = document.getElementById('submitReviewBtn');
+      if (!submitButton) return;
+      submitButton.dataset.institutional = 'true';
+      if (!available) return;
+      submitButton.submitToM360 = async draft => {
+        clearTimeout(remoteSaveTimer);
+        submitting = true;
+        const pending = rememberDraft(draft, localWeek(localState())?.remoteUpdatedAt);
+        try {
+          return await serializeWrite(async () => {
+            const saved = await M360Data.submitWeek(weekNumber, pending.draft, schemaVersion);
+            if (!saved || saved.review_status !== 'submitted' || !saved.submitted_at || !saved.submitted_payload) {
+              throw new Error('M360 submission confirmation was incomplete');
+            }
+            const state = localState();
+            const latestDraft = localWeek(state)?.draft;
+            const confirmed = remoteToLocalWeek(saved);
+            state.weeks[`week${weekNumber}`] = { ...confirmed, draft: latestDraft || confirmed.draft };
+            saveLocalState(state);
+            acknowledgeDraft(pending, saved.updated_at);
+            pendingConflict = false;
+            renderInstructorFeedback();
+            return state.weeks[`week${weekNumber}`];
+          });
+        } finally {
+          submitting = false;
+        }
+      };
+    }
+
+    wireInstitutionalSubmit();
     await loadOriginalScript();
+    // Week 1 creates its submit control while its template script initializes.
+    wireInstitutionalSubmit();
     hideDemoControls();
     addCourseNavigation();
     normalizeProductionStatuses();
@@ -361,73 +424,63 @@
     }
 
     setPreviewPill(`Week ${weekNumber} - authenticated M360`);
-    showBridgeNotice('success', 'Authenticated M360 workspace. Supabase is the institutional record; browser storage is an account-scoped working cache only.');
+    if (recovered) {
+      setSaveLabel('Draft restored on this device · save to M360');
+      showBridgeNotice('warning', pendingConflict
+        ? 'Your draft from this tab was restored. M360 also has a newer saved copy. Review this draft before choosing Save.'
+        : 'Your unconfirmed draft from this tab was restored. Choose Save to store it in M360.');
+    } else {
+      showBridgeNotice('success', 'Authenticated M360 workspace. Supabase is the institutional record; browser storage is an account-scoped working cache only.');
+    }
 
-    let remoteSaveTimer = null;
-    const scheduleDraftSave = () => {
+    function requestSave(explicit = false) {
+      const week = localWeek(localState());
+      if (!week?.draft) return;
+      const pending = rememberDraft(week.draft, readPending()?.base || week.remoteUpdatedAt);
       clearTimeout(remoteSaveTimer);
-      remoteSaveTimer = setTimeout(async () => {
-        const week = localWeek(localState());
-        if (!week || !week.draft) return;
+      if (submitting || (pendingConflict && !explicit)) return;
+      setSaveLabel('Saving to M360…');
+      const persist = () => serializeWrite(async () => {
         try {
-          await M360Data.saveDraft(weekNumber, week.draft, schemaVersion);
-          setSaveLabel('Saved to M360 at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+          const saved = await M360Data.saveDraft(weekNumber, pending.draft, schemaVersion);
+          if (!saved?.draft_payload) throw new Error('M360 did not confirm the draft save');
+          const state = localState();
+          const currentWeek = localWeek(state);
+          if (currentWeek && saved.updated_at) {
+            currentWeek.remoteUpdatedAt = saved.updated_at;
+            saveLocalState(state);
+          }
+          acknowledgeDraft(pending, saved.updated_at);
+          pendingConflict = false;
+          if (!readPending()) {
+            setSaveLabel('Saved to M360 at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+            showBridgeNotice('success', 'Your draft is saved in M360. It has not been submitted by this save.');
+          }
         } catch (error) {
-          console.error('M360 autosave failed', error);
-          setSaveLabel('M360 save retry needed');
+          console.error('M360 draft save failed', error);
+          setSaveLabel('M360 save not confirmed');
+          showBridgeNotice('error', 'M360 did not confirm this save. Your draft is still on this device. Choose Save to retry.');
         }
-      }, 1200);
-    };
+      });
+      if (explicit) persist();
+      else remoteSaveTimer = setTimeout(persist, 1200);
+    }
 
-    document.querySelectorAll('[data-m360], [data-review-check], [data-integrity-check]').forEach(field => {
-      field.addEventListener(field.type === 'checkbox' ? 'change' : 'input', scheduleDraftSave);
-      if (field.tagName === 'SELECT') field.addEventListener('change', scheduleDraftSave);
+    // The week script runs first and mirrors its draft into the working cache.
+    document.addEventListener('input', event => {
+      if (event.target.matches(draftField) && !['checkbox', 'select-one'].includes(event.target.type)) requestSave();
+    });
+    document.addEventListener('change', event => {
+      if (event.target.matches(draftField) && ['checkbox', 'select-one'].includes(event.target.type)) requestSave();
     });
 
     const saveButton = document.getElementById('saveBtn');
-    if (saveButton) {
-      saveButton.addEventListener('click', () => {
-        setTimeout(async () => {
-          const week = localWeek(localState());
-          if (!week || !week.draft) return;
-          try {
-            await M360Data.saveDraft(weekNumber, week.draft, schemaVersion);
-            setSaveLabel('Saved to M360 at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
-          } catch (error) {
-            console.error('M360 explicit save failed', error);
-            showBridgeNotice('error', 'The browser copy was saved, but the durable M360 save did not complete. Try Save again before leaving this page.');
-          }
-        }, 0);
-      });
-    }
+    saveButton?.addEventListener('click', () => {
+      requestSave(true);
+      const message = document.getElementById('validationMessage');
+      if (message && !message.classList.contains('error')) message.textContent = '';
+    });
 
-    const submitButton = document.getElementById('submitReviewBtn');
-    if (submitButton) {
-      submitButton.addEventListener('click', () => {
-        setTimeout(async () => {
-          const week = localWeek(localState());
-          if (!week || week.status !== 'submitted' || !week.submitted) return;
-          if (submitButton.dataset.remotePending === 'true') return;
-          submitButton.dataset.remotePending = 'true';
-          submitButton.disabled = true;
-          try {
-            const saved = await M360Data.submitWeek(weekNumber, week.submitted, schemaVersion);
-            const state = localState();
-            state.weeks[`week${weekNumber}`] = remoteToLocalWeek(saved);
-            saveLocalState(state);
-            normalizeProductionStatuses();
-            renderInstructorFeedback();
-            showBridgeNotice('success', `Week ${weekNumber} submitted to M360 for instructor review. The submitted revision is preserved separately from future draft edits.`);
-          } catch (error) {
-            console.error('M360 submission failed', error);
-            showBridgeNotice('error', `Week ${weekNumber} is saved locally but was not submitted to the institutional record. Correct the connection issue and submit again.`);
-          } finally {
-            submitButton.dataset.remotePending = 'false';
-            submitButton.disabled = false;
-          }
-        }, 0);
-      });
-    }
   }
 
   bootstrap().catch(async error => {

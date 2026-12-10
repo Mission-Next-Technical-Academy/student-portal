@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -q 'start-here.css?v=20260908' portal/m360/start-here.html
-          grep -q 'start-here.js?v=20260908' portal/m360/start-here.html
+          grep -Fq 'start-here.js?v=20261208' portal/m360/start-here.html
           grep -q 'admin-ux-final.js?v=20260914' portal/m360/review.html
           grep -q 'admin-academic-controls.js?v=20260914' portal/m360/review.html
 

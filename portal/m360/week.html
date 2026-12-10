@@ -26,10 +26,10 @@
         supabaseScript: '../vendor/supabase.js?v=20260828',
         configScript: '../supabase-config.js?v=20260828',
         dataScript: 'm360-data.js?v=20260914',
-        bridgeScript: 'm360-production-bridge.js?v=20260904g',
+        bridgeScript: 'm360-production-bridge.js?v=20261208',
         navScript: 'm360-production-nav.js?v=20260907',
         polishLoaderScript: 'm360-ui-polish-loader.js?v=20260914',
-        polishScript: 'm360-ui-polish.js?v=20260913',
+        polishScript: 'm360-ui-polish.js?v=20261208',
         scheduleScript: 'm360-session-schedule.js?v=20260914'
       };
       const config = {
@@ -37,21 +37,21 @@
           template: '../m360-preview.html',
           base: '../',
           originalPattern: /<script\s+src=["']m360-preview\.js[^>]*><\/script>/i,
-          localScript: 'm360-preview.js?v=20260903c',
+          localScript: 'm360-preview.js?v=20261208',
           supabaseScript: 'vendor/supabase.js?v=20260828',
           configScript: 'supabase-config.js?v=20260828',
           dataScript: 'm360/m360-data.js?v=20260914',
-          bridgeScript: 'm360/m360-production-bridge.js?v=20260904g',
+          bridgeScript: 'm360/m360-production-bridge.js?v=20261208',
           navScript: 'm360/m360-production-nav.js?v=20260907',
           polishLoaderScript: 'm360/m360-ui-polish-loader.js?v=20260914',
-          polishScript: 'm360/m360-ui-polish.js?v=20260913',
+          polishScript: 'm360/m360-ui-polish.js?v=20261208',
           scheduleScript: 'm360/m360-session-schedule.js?v=20260914'
         },
-        2: {...shared, template: 'course.html', originalPattern: /<script\s+src=["']course\.js[^>]*><\/script>/i, localScript: 'course.js?v=20260903'},
-        3: {...shared, template: 'week3.html', originalPattern: /<script\s+src=["']week3\.js[^>]*><\/script>/i, localScript: 'week3.js?v=20260904a'},
-        4: {...shared, template: 'week4.html', originalPattern: /<script\s+src=["']week4\.js[^>]*><\/script>/i, localScript: 'week4.js?v=20260904'},
-        5: {...shared, template: 'week5.html', originalPattern: /<script\s+src=["']week5\.js[^>]*><\/script>/i, localScript: 'week5.js?v=20260904'},
-        6: {...shared, template: 'week6.html', originalPattern: /<script\s+src=["']week6\.js[^>]*><\/script>/i, localScript: 'week6.js?v=20260904a'}
+        2: {...shared, template: 'course.html', originalPattern: /<script\s+src=["']course\.js[^>]*><\/script>/i, localScript: 'course.js?v=20261208'},
+        3: {...shared, template: 'week3.html', originalPattern: /<script\s+src=["']week3\.js[^>]*><\/script>/i, localScript: 'week3.js?v=20261208'},
+        4: {...shared, template: 'week4.html', originalPattern: /<script\s+src=["']week4\.js[^>]*><\/script>/i, localScript: 'week4.js?v=20261208'},
+        5: {...shared, template: 'week5.html', originalPattern: /<script\s+src=["']week5\.js[^>]*><\/script>/i, localScript: 'week5.js?v=20261208'},
+        6: {...shared, polishScript: 'm360-ui-polish.js?v=20261208', template: 'week6.html', originalPattern: /<script\s+src=["']week6\.js[^>]*><\/script>/i, localScript: 'week6.js?v=20261208'}
       }[week];
 
       if (!config) {

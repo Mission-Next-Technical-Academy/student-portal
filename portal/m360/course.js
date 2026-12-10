@@ -358,7 +358,8 @@
       clearValidation();
       renderAll();
       clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => saveState(false), 650);
+      if (document.getElementById('submitReviewBtn').dataset.institutional === 'true') saveState(false);
+      else autosaveTimer = setTimeout(() => saveState(false), 650);
     });
     if (control.type === 'checkbox') {
       control.addEventListener('change', () => {
@@ -383,7 +384,7 @@
     document.getElementById('prove').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  document.getElementById('submitReviewBtn').addEventListener('click', () => {
+  document.getElementById('submitReviewBtn').addEventListener('click', async () => {
     syncFormToDraft();
     const missing = missingRequiredFields();
     if (missing.length) {
@@ -394,6 +395,31 @@
       return;
     }
     const week2 = state.weeks.week2;
+
+    const submit = document.getElementById('submitReviewBtn');
+    if (submit.dataset.institutional === 'true') {
+      if (submit.disabled) return;
+      if (typeof submit.submitToM360 !== 'function') {
+        showValidation('error', 'M360 is not connected. Your work is still here; try again when the connection returns.');
+        return;
+      }
+      submit.disabled = true;
+      saveState(false);
+      showValidation('info', 'Sending your Week 2 work to M360…');
+      try {
+        const confirmed = await submit.submitToM360(week2.draft);
+        Object.assign(week2, confirmed);
+        saveState(false);
+        renderAll();
+        showValidation('success', 'Submitted to M360 for instructor review.');
+      } catch (error) {
+        console.error('M360 Week 2 submission could not be confirmed', error);
+        showValidation('error', 'M360 did not confirm submission. Your draft is still here. Check your status before retrying.');
+      } finally {
+        submit.disabled = false;
+      }
+      return;
+    }
     week2.submitted = JSON.parse(JSON.stringify(week2.draft));
     week2.submittedAt = new Date().toISOString();
     week2.status = 'submitted';
