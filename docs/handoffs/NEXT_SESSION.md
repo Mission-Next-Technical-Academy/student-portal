@@ -1,4 +1,4 @@
-**2026-12-09 (Megan; PR #<added by /pr-ready> "Help Desk brand colors and fonts"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `tests/modal-overlays.test.js` (version pin) — please review those):**
+**2026-12-09 (Megan; PR #256 "Help Desk brand colors and fonts"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `tests/modal-overlays.test.js` (version pin) — please review those):**
 Help Desk module pages and the IT Service Desk simulator now use the Brand Book v4.1 colors and fonts. No SOC file changed.
 - **Files that are Help Desk only:** `portal/it-support-*.css`, `portal/it-support-shared.js`, `ui/helpdesk.js` (one color).
 - **`ui/styles.css`:** it now imports `../vendor/fonts.css` (the published site serves the simulator from `/sim/`). Only `.wl-helpdesk` and `.hd-*` rules use the new fonts and colors; the other simulator portals' rules are unchanged. If the simulator is served some other way, the import fails quietly and the text falls back to Arial.
