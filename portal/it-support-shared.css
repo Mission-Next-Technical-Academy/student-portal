@@ -104,7 +104,7 @@
 .itss-section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .itss-section-heading > span { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; background: var(--its-navy); border-radius: 11px; font-weight: 800; }
 .itss-section-heading > div { min-width: 0; }
-.itss-section-heading h2 { margin: 3px 0 0; color: var(--its-accent); font-size: 22px; line-height: 1.25; }
+.itss-section-heading h2 { margin: 3px 0 0; color: var(--its-accent); font-size: 22px; font-weight: 700; line-height: 1.25; }
 .itss-instruction { margin: -7px 0 20px; color: #64748b; font: 14px/1.65 var(--mn-font-body); }
 
 .itss-lesson-grid { display: grid; gap: 10px; }

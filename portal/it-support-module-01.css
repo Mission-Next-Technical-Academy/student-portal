@@ -29,7 +29,7 @@
 .its01-section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .its01-section-heading > span { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; background: var(--its-navy); border-radius: 11px; font-weight: 800; }
 .its01-section-heading > div { min-width: 0; }
-.its01-section-heading h2 { margin: 3px 0 0; color: var(--its-accent); font-size: 23px; line-height: 1.25; }
+.its01-section-heading h2 { margin: 3px 0 0; color: var(--its-accent); font-size: 23px; font-weight: 700; line-height: 1.25; }
 .its01-instruction { margin: -7px 0 20px; color: #64748b; font: 14px/1.65 var(--mn-font-body); }
 
 .its01-lesson-grid { display: grid; gap: 10px; }
