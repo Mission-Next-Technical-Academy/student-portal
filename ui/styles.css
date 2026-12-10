@@ -5605,6 +5605,9 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) { overflow-x: auto; }
 .wl-helpdesk :is(.hd-admin-layout, .tabs ~ .card) .table-wrap td code,
 .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td code { white-space: nowrap; }
+/* Without a floor the one-line OU squeezes Phone, and a long entry makes a very tall row. */
+.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 128px; }
+.wl-helpdesk .hd-action-grid .btn { padding-inline: 8px; white-space: nowrap; }
 .wl-helpdesk .table-wrap td:last-child:has([onclick^="hdOpenUser"], [onclick^="hdAdOpenComputer"]) { background: var(--bg-card); position: sticky; right: 0; }
 @media (max-width: 800px) {
   .hd-dashboard-grid, .hd-endpoint-layout { grid-template-columns: 1fr; }
