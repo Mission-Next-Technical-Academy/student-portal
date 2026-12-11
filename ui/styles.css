@@ -5520,6 +5520,8 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk .table-wrap td code[data-hd-recovery-password] { white-space: normal; }
 /* Group Policy and File Server: the group name after the path would break at its hyphens. */
 .wl-helpdesk .table-wrap td:nth-child(2):has(> code) + td { white-space: nowrap; }
+/* Same for the server name in Group Policy's Purpose column (the sixth and last). */
+.wl-helpdesk .table-wrap td:nth-child(2):has(> code) ~ td:nth-child(6):last-child { min-width: 224px; }
 /* File Server's shares table has no room beside its side card on a laptop screen. */
 @media (max-width: 1700px) {
   .wl-helpdesk .two-col:has(td:nth-child(2) > code) { grid-template-columns: minmax(0, 1fr); }
@@ -5614,6 +5616,10 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 /* Without a floor a long Phone entry gets squeezed into a very tall row. The row's Open button stays
    at the right edge when its table scrolls. */
 .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 128px; }
+/* With more room, a half-wide Phone column would split a mobile number at its hyphen. */
+@media (min-width: 1500px) {
+  .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 224px; }
+}
 .wl-helpdesk .hd-action-grid .btn { padding-inline: 8px; white-space: nowrap; }
 .wl-helpdesk .table-wrap td:last-child:has([onclick^="hdOpenUser"], [onclick^="hdAdOpenComputer"]) { background: var(--bg-card); position: sticky; right: 0; }
 @media (max-width: 800px) {
