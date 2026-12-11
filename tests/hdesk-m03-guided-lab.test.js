@@ -239,7 +239,7 @@ function walk(tab) {
   assert.equal(tab.coachStep(), 6, 'step 6 done');
   // Step 7: a fix-time promise gets the hint; the model comment passes.
   tab.comment('Hi Wes, it will be fixed by 2:00. – Riley');
-  assert.match(tab.lastToast(), /That's a fix time/);
+  assert.match(tab.lastToast(), /That’s a fix time/);
   tab.comment(COMMENT);
   assert.deepEqual(tab.progress().commentChecks.slice(-1), [{ hasTime: true, promise: false }]);
   assert.deepEqual(tab.progress().lastCommentJargon, [], 'the model comment has no flagged term');

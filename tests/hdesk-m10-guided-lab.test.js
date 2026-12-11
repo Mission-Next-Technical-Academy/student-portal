@@ -156,9 +156,9 @@ const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), 
 
 // The spec's model notes and comments (section 8.2), with their labels.
 const NOTE_A = 'Reported: No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.\nTried: Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.\nResult: Headset sound working; Marisol confirmed; session ended 09:14.';
-const COMMENT_A = 'Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We\'ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley';
+const COMMENT_A = 'Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley';
 const NOTE_B = 'Reported: Can\'t sign in to NS-LT-0131: "The trust relationship between this workstation and the primary domain failed." Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.\nTried: Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support\'s account). Session ended 09:31.\nResult: Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.\nNext action: Desktop Support to repair NS-LT-0131\'s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it\'s ready.';
-const COMMENT_B = 'Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognises it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We\'ll let you know as soon as your laptop is ready. – Riley';
+const COMMENT_B = 'Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley';
 const OPENING = 'Thanks Marisol, you\'re verified. May I connect to your computer to look at this? Please close anything personal first, and I\'ll tell you what I\'m doing as I go.';
 
 function startLab(opener, local, session) {
@@ -200,7 +200,7 @@ function partA(tab) {
   assert.match(tab.view('helpdesk/remote-support'), /Teams and Excel are open/);
   at(tab, 6, 'A6 done');
   // A7: narrate, then Sound.
-  tab.say('I\'m opening your sound settings now to see where Windows is sending the audio.');
+  tab.say('I’m opening your sound settings now to see where Windows is sending the audio.');
   at(tab, 6, 'A7 waits for the Sound screen');
   tab.run(`hdOpenMachineScreen('${PC_A}', 'settings-sound')`);
   const sound = tab.view('helpdesk/settings-sound');
@@ -249,7 +249,7 @@ function partB(tab, lines = LINES_B) {
   tab.run("hdRemoteSetTool('remote-support')");
   tab.find(PC_B);
   assert.match(tab.view('helpdesk/remote-support'), /data-hd-remote-found="NS-LT-0131"[\s\S]*Online[\s\S]*Sign-in screen \(nobody signed in\)/);
-  tab.say('You\'ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.');
+  tab.say('You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.');
   tab.run(`hdRemoteRequest('${PC_B}', false)`);
   const screen = tab.view('helpdesk/remote-support');
   assert.match(screen, /data-hd-sign-in-message>The trust relationship between this workstation and the primary domain failed\.</);
@@ -718,7 +718,7 @@ function testRemoteEventLogNeedsEvents() {
 function testHandoffStepNudge() {
   const step = startLab().coach('hd-m08').steps.find((item) => item.title === 'Write the handoff note and assign to Desktop Support');
   assert.ok(step, 'the step exists');
-  assert.equal(step.nudge, "Not yet: a trust relationship problem is Desktop Support's job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don't resolve the ticket.");
+  assert.equal(step.nudge, "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.");
 }
 
 const tests = [testRemoteEventLogNeedsEvents, testHandoffStepNudge, testLabOpensOnItsSet, testLab101, testTypedStepsAnyCase, testOpeningAfterConnectingNamesTheWayOut, testTypedStepsNeedTheRightComputer, testStepsNeedTheWorkTheyName, testCriticalLines, testNoPasswordInASession, testEveryStepText,

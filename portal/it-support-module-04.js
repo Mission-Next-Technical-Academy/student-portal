@@ -34,7 +34,7 @@ const ITS04_LESSONS = [
     title: 'IP Addressing, Subnets & How Networks Talk', minutes: 120,
     readings: [
       {
-        number: 1, icon: 'ri-router-line', heading: 'How a network fits together', time: 'about 12 minutes',
+        number: 1, icon: 'ri-router-line', heading: 'How a Network Fits Together', time: 'about 12 minutes',
         learn: [
           'Follow the path from a PC to the internet, and say which part is yours and which is Network Operations’',
           'Name the cable, connector and internet connection types you will meet (Tables 2 and 4)',
@@ -42,14 +42,14 @@ const ITS04_LESSONS = [
           'Tell a LAN, a WLAN, a WAN and the other network sizes apart (Table 4)',
         ],
         blocks: [
-          { h: 'Reading 1 · How a network fits together' },
+          { h: 'Reading 1 · How a Network Fits Together' },
           { p: 'A network is a chain, and a “can’t connect” ticket means one link in the chain is broken. Your job is to find which one, and whose it is.' },
           { p: 'It starts at the PC’s **network interface card (NIC)**, the port the cable plugs into. Every NIC has a **MAC address**, a hardware ID you’ll see as “Physical Address” in `ipconfig /all`.' },
           { p: 'The cable runs to a **wall jack**. Behind the wall, every jack is wired to a numbered port on a **patch panel** in the floor’s network closet, and a short cable patches that port into a **switch**.' },
           { p: 'A switch connects the devices in one network:' },
           { ul: [
             'An **unmanaged** switch just works when you plug it in.',
-            'A **managed** switch can be configured port by port, including which VLAN a port is on (Module 07).',
+            'A **managed** switch can be configured port by port, including which VLAN a port is on (Module 7).',
           ] },
           { p: 'Many switches also send power down the cable, called **Power over Ethernet (PoE)**, to run access points, desk phones and cameras; where a switch can’t, a small **PoE injector** does.' },
           { p: 'An **access point (AP)** adds Wi-Fi to the wired network.' },
@@ -143,7 +143,7 @@ const ITS04_LESSONS = [
             head: ['Internet connection', 'What it is', 'Watch for'],
             rows: [
               ['**Fiber**', 'Light through glass to the building', 'Fastest; Northstar’s primary circuit'],
-              ['**Cable**', 'Coax from the cable company', 'Fast; shared with the neighbourhood'],
+              ['**Cable**', 'Coax from the cable company', 'Fast; shared with the neighborhood'],
               ['**DSL**', 'Over the phone line', 'Slower; speed falls with distance'],
               ['**Cellular** (4G, 5G)', 'The mobile network', 'A backup or a hotspot; often has a **data cap**'],
               ['**Satellite**', 'A dish to a satellite', 'High **latency**: calls lag'],
@@ -154,7 +154,7 @@ const ITS04_LESSONS = [
             caption: 'Table 4 · Network types',
             head: ['Network type', 'Size', 'Example at Northstar'],
             rows: [
-              ['**PAN** (personal area network)', 'Around one person', 'A Bluetooth headset (Module 08)'],
+              ['**PAN** (personal area network)', 'Around one person', 'A Bluetooth headset (Module 8)'],
               ['**LAN** (local area network)', 'One building or site', 'The office’s wired network'],
               ['**WLAN** (wireless LAN)', 'A LAN over Wi-Fi', 'Northstar-Corp and Northstar-Guest'],
               ['**MAN** (metropolitan area network)', 'Across a city', 'Linking two offices in Orlando'],
@@ -236,7 +236,7 @@ const ITS04_LESSONS = [
     title: 'Diagnostic Commands: ipconfig, ping, tracert & nslookup', minutes: 120,
     readings: [
       {
-        number: 3, icon: 'ri-list-check', heading: 'The connectivity checklist', time: 'about 12 minutes',
+        number: 3, icon: 'ri-list-check', heading: 'The Connectivity Checklist', time: 'about 12 minutes',
         learn: [
           'Work any “can’t connect” ticket through the six checklist questions, in order',
           'Say whether a problem is one person’s or many, and what to do in each case',
@@ -244,7 +244,7 @@ const ITS04_LESSONS = [
           'Match the common ports to their services, and say how TCP and UDP differ (Table 8)',
         ],
         blocks: [
-          { h: 'Reading 3 · The connectivity checklist' },
+          { h: 'Reading 3 · The Connectivity Checklist' },
           { p: 'Every “can’t connect” ticket gets the same six questions, in the same order (Table 6, KB-0108). Asking them in order stops you guessing, and the answers become your work note.' },
           { ol: [
             '**First: one person, or many?** One person points at their device or its connection. Many people in one place, or on one service, point at something shared, so link the tickets to one parent and escalate the parent quickly with the area, the start time and the evidence (Module 2).',
@@ -307,9 +307,9 @@ const ITS04_LESSONS = [
           { note: {
             title: 'Why calls break up but email works',
             text: [
-              'A Teams call sends audio in a steady stream of small packets and can\'t wait for late ones. If packets arrive at uneven times (jitter) or never arrive (packet loss), the voice stutters, freezes or cuts out.',
+              'A Teams call sends audio in a steady stream of small packets and can’t wait for late ones. If packets arrive at uneven times (jitter) or never arrive (packet loss), the voice stutters, freezes or cuts out.',
               'Email and web pages just retry, so the user notices nothing there.',
-              'That\'s why "my calls break up, everything else is fine" points you first to the Wi-Fi link: run `ping` to the gateway with `-n 20` and look at how the times change and whether any replies are lost, not just whether it replies.',
+              'That’s why "my calls break up, everything else is fine" points you first to the Wi-Fi link: run `ping` to the gateway with `-n 20` and look at how the times change and whether any replies are lost, not just whether it replies.',
             ],
           } },
           { table: {
@@ -337,8 +337,8 @@ const ITS04_LESSONS = [
               ['`ping <name or address>`', 'Is it reachable, and how long does the reply take. Add `-n <count>` to send that many pings instead of 4'],
               ['`tracert <name or address>`', 'Every router on the way, one hop per line'],
               ['`nslookup <name>`', 'Ask the DNS server directly what address a name has'],
-              ['`Test-NetConnection <host> -Port <n>`', 'Is that service listening (you met it in Module 07)'],
-              ['`gpupdate /force`', 'Apply Group Policy now (Module 07), here right after a join'],
+              ['`Test-NetConnection <host> -Port <n>`', 'Is that service listening (you met it in Module 7)'],
+              ['`gpupdate /force`', 'Apply Group Policy now (Module 7), here right after a join'],
             ],
           } },
           { p: 'Optional, earning the same credit as the screen:' },
@@ -363,7 +363,7 @@ const ITS04_LESSONS = [
     title: 'DHCP, DNS & Recognizing APIPA', minutes: 120,
     readings: [
       {
-        number: 4, icon: 'ri-wifi-line', heading: 'Wi-Fi, DHCP and DNS from the desk', time: 'about 10 minutes',
+        number: 4, icon: 'ri-wifi-line', heading: 'Wi-Fi, DHCP and DNS from the Desk', time: 'about 10 minutes',
         learn: [
           'Compare the three Wi-Fi bands, and say which one reaches furthest and which is fastest (Table 9)',
           'Tell Northstar-Corp from Northstar-Guest, and say who joins each',
@@ -371,7 +371,7 @@ const ITS04_LESSONS = [
           'Tell when a PC is holding an old DNS answer, and clear it with `ipconfig /flushdns`',
         ],
         blocks: [
-          { h: 'Reading 4 · Wi-Fi, DHCP and DNS from the desk' },
+          { h: 'Reading 4 · Wi-Fi, DHCP and DNS from the Desk' },
           { p: '**Wi-Fi** uses three bands (Table 9):' },
           { ul: [
             '**2.4 GHz** reaches furthest but is slowest, and it has only three channels that don’t overlap (1, 6 and 11), shared with microwaves and Bluetooth.',
@@ -382,14 +382,14 @@ const ITS04_LESSONS = [
           { p: 'What you can check is which band and channel a laptop is on, its signal, and its link speed, in the network’s **Properties** (Settings › Network & internet › Wi-Fi).' },
           { p: 'The Wi-Fi adapter has settings of its own too, such as **Preferred band**, in Device Manager › Network adapters › the adapter › Properties › **Advanced**; as with any setting, write down what it is before you change it.' },
           { p: 'The standards have two names each: 802.11n is Wi-Fi 4, 802.11ac Wi-Fi 5, 802.11ax Wi-Fi 6, 802.11be Wi-Fi 7.' },
-          { p: 'Two shorter-range radios appear on the exam too: **NFC** (a few centimetres: tap to pay, badge readers) and **RFID** (tags read by a scanner: asset tags, warehouse stock).' },
+          { p: 'Two shorter-range radios appear on the exam too: **NFC** (a few centimeters: tap to pay, badge readers) and **RFID** (tags read by a scanner: asset tags, warehouse stock).' },
           { p: 'Northstar runs two Wi-Fi networks:' },
           { ul: [
             '**Northstar-Corp** uses **WPA3-Enterprise**: each company laptop and phone proves itself with a certificate Intune installed, so there is no password to share, ever.',
             '**Northstar-Guest** uses WPA2-Personal with a daily passphrase, and reaches the internet only.',
           ] },
-          { p: 'Personal phones use Northstar-Guest and the work apps with app protection (Module 08; KB-0093).' },
-          { p: '**DHCP from the desk.** Module 07 showed you scopes and leases on the server. From the PC, `ipconfig /all` shows the lease and the DHCP server that gave it.' },
+          { p: 'Personal phones use Northstar-Guest and the work apps with app protection (Module 8; KB-0093).' },
+          { p: '**DHCP from the desk.** Module 7 showed you scopes and leases on the server. From the PC, `ipconfig /all` shows the lease and the DHCP server that gave it.' },
           { p: '`ipconfig /release` gives the address back and `ipconfig /renew` asks for a new one; if renew says it’s “unable to contact your DHCP server”, go back to the link.' },
           { p: 'A whole area with no addresses is a scope problem and an escalation, never a client fix.' },
           { p: '**DNS from the desk.** Windows remembers every name it looks up, for as long as the record allows (often an hour). That memory is the **DNS cache**. `ping` uses it; `nslookup` skips it and asks the DNS server directly.' },
@@ -402,7 +402,7 @@ const ITS04_LESSONS = [
               ['Range', 'Longest, through walls', 'Shorter', 'Shortest'],
               ['Speed', 'Slowest', 'Fast', 'Fastest'],
               ['Crowding', 'Only three channels that don’t overlap (1, 6, 11); microwaves and Bluetooth share it', 'Many channels', 'Many channels, few devices yet'],
-              ['Channel width', '20 MHz', '20 to 160 MHz: wider is faster, but overlaps neighbours more', 'Up to 320 MHz'],
+              ['Channel width', '20 MHz', '20 to 160 MHz: wider is faster, but overlaps neighbors more', 'Up to 320 MHz'],
             ],
           } },
           { table: {
@@ -426,7 +426,7 @@ const ITS04_LESSONS = [
           { p: 'Short-range radios:' },
           { ul: [
             '**Bluetooth** (about 10 m: headsets)',
-            '**NFC** (a few centimetres: tap to pay, badge readers)',
+            '**NFC** (a few centimeters: tap to pay, badge readers)',
             '**RFID** (tags read by a scanner: asset tags, warehouse stock)',
           ] },
           { p: 'Channels and power are set by regulation in each country, which is why the access points, not the laptops, choose them.' },
@@ -441,14 +441,14 @@ const ITS04_LESSONS = [
     title: 'Domain Joining & Explaining Network Issues in Plain Language', minutes: 120,
     readings: [
       {
-        number: 5, icon: 'ri-lock-line', heading: 'VPN, joining the domain, and saying it plainly', time: 'about 10 minutes',
+        number: 5, icon: 'ri-lock-line', heading: 'VPN, Joining the Domain, and Saying It Plainly', time: 'about 10 minutes',
         learn: [
           'Say what a VPN does, and when to check it first',
           'Name the three things a domain join needs, and read the three join errors (Table 10)',
           'Write a work note for the next technician and a comment the user can understand',
         ],
         blocks: [
-          { h: 'Reading 5 · VPN, joining the domain, and saying it plainly' },
+          { h: 'Reading 5 · VPN, Joining the Domain, and Saying It Plainly' },
           { p: '**VPN.** Company names, file shares and the intranet only work inside Northstar’s network. From home, the laptop uses the home router for its address and its DNS, which is fine for websites and useless for company names.' },
           { p: 'A **virtual private network (VPN)** builds an encrypted tunnel from the laptop to Northstar’s VPN gateway (`vpn.northstar.example`) and gives the laptop a company address and company DNS.' },
           { p: 'Northstar’s **Northstar VPN Client** sends only company traffic through the tunnel, so the home internet works as it always did.' },
@@ -457,7 +457,7 @@ const ITS04_LESSONS = [
           { ul: [
             'The computer on the **corporate network**, so it uses company DNS and can find a domain controller.',
             'The **provisioning account**, which the Service Desk vault uses for you so no one types a password (KB-0097).',
-            'The **right OU**, the user’s department under Workstations, so the right policies arrive (Module 07).',
+            'The **right OU**, the user’s department under Workstations, so the right policies arrive (Module 7).',
           ] },
           { p: 'After the restart, `gpupdate /force` applies policy straight away, and the computer object shows in Active Directory › Computers.' },
           { p: 'Table 10 shows the three errors you’ll meet. “Could not be contacted” is almost always DNS.' },
@@ -585,21 +585,21 @@ function its04DiagramWords(key) {
   const d = ITS04_DIAGRAMS[key];
   if (key === 'path') {
     const chain = d.chain.map((b) => [b.title].concat(b.lines || []).join(', ')).join(', then an arrow to ');
-    return `From left to right. A chain of boxes, each with an arrow to the next: ${chain}. From the switch, a lightning icon labelled ${d.poe} feeds two boxes: ${d.poeDevices.map((b) => b.title).join(' and ')}. Two lines leave the router and firewall: a thick line to a box, ${d.ont.title}, ${d.ont.sub}, and a thin dashed line to a box, ${d.cellular.title}. Under the PC and the wall jack: ${d.yours}. Under the closet equipment: ${d.theirs}.`;
+    return `From left to right. A chain of boxes, each with an arrow to the next: ${chain}. From the switch, a lightning icon labeled ${d.poe} feeds two boxes: ${d.poeDevices.map((b) => b.title).join(' and ')}. Two lines leave the router and firewall: a thick line to a box, ${d.ont.title}, ${d.ont.sub}, and a thin dashed line to a box, ${d.cellular.title}. Under the PC and the wall jack: ${d.yours}. Under the closet equipment: ${d.theirs}.`;
   }
   if (key === 'address') {
     const good = d.good.rows.map((r) => `${r.name} ${r.value}, ${r.call}`).join('; ');
     const other = d.other.rows.map((r) => `${r.name} ${r.value}`).join('; ');
-    return `Two blocks of ipconfig output. The first, ${d.good.heading}: ${good}. The second, greyed out, ${d.other.heading}: ${other}. Under it, the ${d.toggleLabel} toggle with two choices: ${d.toggle.join(' or ')}.`;
+    return `Two blocks of ipconfig output. The first, ${d.good.heading}: ${good}. The second, grayed out, ${d.other.heading}: ${other}. Under it, the ${d.toggleLabel} toggle with two choices: ${d.toggle.join(' or ')}.`;
   }
   if (key === 'ladder') {
     const rungs = d.rungs.map((r) => `Rung ${r.n} · ${r.q} Check: ${r.how}. If it fails: It’s… ${r.bad}`).join(' ');
     return `A ladder of six rungs, climbed from the bottom, with a tick on each step up. At the right of each rung is a red branch for when the check fails. ${rungs} At the top: ${d.top}`;
   }
   if (key === 'names') {
-    return `On the left, ${d.pc}, with a small box inside it: ${d.cache}. An arrow labelled ${d.ping} goes only to that cache and on to ${d.old.title}, ${d.old.sub}, with a red cross on it. A second arrow labelled ${d.nslookup} goes past the cache to ${d.dns} and brings back an answer: ${d.answer}. A broom labelled ${d.flush} sweeps the cache box. Beside it, a smaller figure, ${d.reachTitle}: three arcs from one access point, ${d.bands[0]} the widest, then ${d.bands[1]}, then ${d.bands[2]} the shortest.`;
+    return `On the left, ${d.pc}, with a small box inside it: ${d.cache}. An arrow labeled ${d.ping} goes only to that cache and on to ${d.old.title}, ${d.old.sub}, with a red cross on it. A second arrow labeled ${d.nslookup} goes past the cache to ${d.dns} and brings back an answer: ${d.answer}. A broom labeled ${d.flush} sweeps the cache box. Beside it, a smaller figure, ${d.reachTitle}: three arcs from one access point, ${d.bands[0]} the widest, then ${d.bands[1]}, then ${d.bands[2]} the shortest.`;
   }
-  return `On the left, a box: ${d.laptop.title}, ${d.laptop.lines.join(', ')}. A tunnel runs from it across a cloud labelled ${d.cloud}, to a box: ${d.gateway.title}, ${d.gateway.lines.join(', ')}, then into a box: ${d.office.title}, ${d.office.lines.join(', ')}. The tunnel is labelled ${d.tunnel}. Below, ${d.joinHeading}, as three tick boxes: ${d.ticks.join('; ')}.`;
+  return `On the left, a box: ${d.laptop.title}, ${d.laptop.lines.join(', ')}. A tunnel runs from it across a cloud labeled ${d.cloud}, to a box: ${d.gateway.title}, ${d.gateway.lines.join(', ')}, then into a box: ${d.office.title}, ${d.office.lines.join(', ')}. The tunnel is labeled ${d.tunnel}. Below, ${d.joinHeading}, as three checkboxes: ${d.ticks.join('; ')}.`;
 }
 
 // Splits text into lines of at most max characters, at word breaks.
@@ -1031,7 +1031,7 @@ function its04LessonCard(card) {
   return `<details class="its01-lesson" data-its04-lesson="${esc(card.id)}" data-its04-reading="${esc(String(card.reading))}">
     <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its04Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its04Blocks, its04User, 'its-04')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -1140,7 +1140,7 @@ const ITS04_SORT_ART = {
  *     7 of 10. */
 const ITS04_CHECKS = {
   learn: {
-    title: 'Learn It knowledge check',
+    title: 'Learn It Knowledge Check',
     intro: 'Six questions on this module’s readings so far and on plain-language replies (Module 3): the connectivity checklist, reading command output, and what goes in a customer comment. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A new starter says, “My computer says there’s no internet. The person next to me is fine.” What do you check first?',
@@ -1183,7 +1183,7 @@ const ITS04_CHECKS = {
         ifWrong: ['This would stop the address from working too.', null, 'This would stop the address from working too.', 'This would stop the address from working too.'] },
       { q: 'Which port does a Windows file share (SMB) use?',
         choices: ['443', '3389', '445', '53'], answer: 2,
-        why: 'SMB uses TCP 445, which is why `Test-NetConnection NS-FILE01 -Port 445` tells you whether the file service answers (Table 8; Module 07).',
+        why: 'SMB uses TCP 445, which is why `Test-NetConnection NS-FILE01 -Port 445` tells you whether the file service answers (Table 8; Module 7).',
         ifWrong: ['443 is HTTPS.', '3389 is Remote Desktop.', null, '53 is DNS.'] },
       { q: 'In a crowded office, a user’s Wi-Fi is slow on 2.4 GHz. The laptop and the access point both support 5 GHz. What should you recommend?',
         choices: ['Stay on 2.4 GHz for its range', 'Connect on the 5 GHz band', 'Switch to WEP', 'Turn off the firewall'], answer: 1,
@@ -1201,11 +1201,11 @@ const ITS04_CHECKS = {
         choices: ['DSL', 'Satellite', 'WISP', 'A cellular hotspot'], answer: 2,
         why: 'A wireless internet service provider uses a fixed antenna aimed at its tower (Table 4).',
         ifWrong: ['DSL uses the phone line.', 'Satellite uses a dish aimed at the sky.', null, 'A hotspot shares a phone’s cellular data.'] },
-      { q: 'A technician needs to find which patch-panel port an unlabelled wall jack is wired to. Which tool is it?',
+      { q: 'A technician needs to find which patch-panel port an unlabeled wall jack is wired to. Which tool is it?',
         choices: ['A loopback plug', 'A toner probe', 'A crimper', 'A Wi-Fi analyzer'], answer: 1,
         why: 'A toner probe puts a tone on the cable at the jack and finds it in the closet (Table 3).',
         ifWrong: ['This tests a port.', null, 'This puts connectors on cables.', 'This shows wireless networks.'] },
-      { q: 'A new cable run must carry 10 Gbps over 90 metres. Which cable meets it?',
+      { q: 'A new cable run must carry 10 Gbps over 90 meters. Which cable meets it?',
         choices: ['Cat 5e', 'Cat 6', 'Cat 6a', 'RG6 coax'], answer: 2,
         why: 'Cat 6a carries 10 Gbps to 100 m (Table 2).',
         ifWrong: ['Cat 5e tops out at 1 Gbps.', 'Cat 6 carries 10 Gbps only to about 55 m.', null, 'RG6 is for cable internet and TV.'] },
@@ -1220,7 +1220,7 @@ const ITS04_CHECKS = {
 /* ------------------------------------------------------- Objective, sources */
 
 // The weekly objective, shown in the hero.
-const ITS04_OBJECTIVE = 'By the end of this module you can trace a user’s connection from the desk to the internet and check the physical link first: the link light, the wall jack, the Wi-Fi band. You can work any “can’t connect” ticket with the same six-question checklist, and read `ipconfig`, `ping`, `tracert`, `nslookup` and `Test-NetConnection` output. You can spot an APIPA address and a stale DNS answer on sight, tell one person’s problem from a whole site’s, help with personal phones on Wi-Fi and with the VPN, join a computer to the domain in the right place, and explain all of it in plain language. A+ Core 1: **2.1** TCP and UDP ports and protocols · **2.2** wireless networking technologies · **2.4** network configuration concepts (VPN) · **2.5** networking hardware · **2.6** SOHO network configuration and IP addressing · **2.7** internet connection types and network types · **2.8** networking tools · **3.2** cable types and connectors · **5.5** troubleshoot network issues. Competencies: **2** Practical networking · **3** Ticketing discipline · **7** Communication under pressure; practised: **9** Triage and escalation judgment.';
+const ITS04_OBJECTIVE = 'By the end of this module you can trace a user’s connection from the desk to the internet and check the physical link first: the link light, the wall jack, the Wi-Fi band. You can work any “can’t connect” ticket with the same six-question checklist, and read `ipconfig`, `ping`, `tracert`, `nslookup` and `Test-NetConnection` output. You can spot an APIPA address and a stale DNS answer on sight, tell one person’s problem from a whole site’s, help with personal phones on Wi-Fi and with the VPN, join a computer to the domain in the right place, and explain all of it in plain language. A+ Core 1: **2.1** TCP and UDP ports and protocols · **2.2** wireless networking technologies · **2.4** network configuration concepts (VPN) · **2.5** networking hardware · **2.6** SOHO network configuration and IP addressing · **2.7** internet connection types and network types · **2.8** networking tools · **3.2** cable types and connectors · **5.5** troubleshoot network issues. Competencies: **2** Practical networking · **3** Ticketing discipline · **7** Communication under pressure; practiced: **9** Triage and escalation judgment.';
 
 const ITS04_SOURCES = [
   { title: 'ipconfig', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig', note: 'Every switch of the command you use most in this module, including /all, /release, /renew and /flushdns.' },
@@ -1619,7 +1619,7 @@ function viewItsModuleNinePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its04Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p><p class="its04-hero-status" id="its04-status">Your progress: ${itsLabCounterText(user, ITS04_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS04_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p><p class="its04-hero-status" id="its04-status">Your progress: ${itsLabCounterText(user, ITS04_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS04_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its04Learn()}
       ${its04Lab1()}

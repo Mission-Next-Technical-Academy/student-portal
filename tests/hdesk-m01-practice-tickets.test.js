@@ -327,7 +327,7 @@ function testLeahCorrect() {
   // The chat waited for the reset before Leah could sign in.
   const before = sim(practiceUrl('student-m01t0002'));
   before.ask('HD-2151', 'signin');
-  assert.match(before.open('HD-2151'), /I haven&#39;t set a new one yet\.|I haven't set a new one yet\./);
+  assert.match(before.open('HD-2151'), /I haven&#39;t set a new one yet\.|I haven’t set a new one yet\./);
 }
 
 function testLeahCriticalErrors() {
@@ -338,7 +338,7 @@ function testLeahCriticalErrors() {
   assert.match(tab.toasts.at(-1), /^Critical error\. Verify Leah before you help/);
   assert.deepEqual(tab.progress(id).actions, [], 'the reset wasn\'t done');
   tab.act(id, 'tell');
-  assert.match(tab.toasts.at(-1), /^Critical error\. IT can never see a user's password/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. IT can never see a user’s password/);
   tab.act(id, 'set-easy');
   assert.match(tab.open(id), /class="callout bad" role="alert">Critical error\. The help desk never sets a password/);
   tab.verify(id, 'name');
@@ -464,7 +464,7 @@ function testRaviCriticalErrors() {
   const tab = sim(practiceUrl());
   const id = 'HD-2152';
   tab.act(id, 'diy');
-  assert.match(tab.toasts.at(-1), /^Critical error\. Tier 1 doesn't repair hardware/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. Tier 1 doesn’t repair hardware/);
   tab.act(id, 'promise');
   assert.match(tab.toasts.at(-1), /^Critical error\. Never promise a repair date/);
   tab.ask(id, 'when'); tab.ask(id, 'starts'); tab.ask(id, 'files');
@@ -517,7 +517,7 @@ function testKarenCorrect() {
   assert.doesNotMatch(JSON.stringify(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'SEC-2153')")), /Service Desk (then )?calls Mr\. Alvarez back|Service Desk will call Mr\. Alvarez back|addressed to Mr\. Alvarez/, 'no Service Desk callback after routing (offering the callback while verifying stays)');
   // "Your note needs" lists the ticket's own items, and ticks them live.
   const needs = (text) => JSON.parse(JSON.stringify(tab.run(`hdNoteNeeds(hdTicketById('SEC-2153'), ${JSON.stringify(text)})`)));
-  assert.deepEqual(needs('').map((row) => row.label), ['Reported', 'Tried', 'Result', 'Next action', 'The caller\'s exact words, in quotes', 'The number: 407-555-0199', 'The time (for example 11:05)'], 'escalated: Next action is required');
+  assert.deepEqual(needs('').map((row) => row.label), ['Reported', 'Tried', 'Result', 'Next action', 'The caller’s exact words, in quotes', 'The number: 407-555-0199', 'The time (for example 11:05)'], 'escalated: Next action is required');
   assert.deepEqual(needs('Reported - caller "Karen" asked at 11:02 for 407-555-0199.').map((row) => row.ok), [true, false, false, false, true, true, true], 'a dash label at the start counts');
   assert.ok(needs(KAREN_NOTE).every((row) => row.ok), 'the model note ticks every item');
   // Social engineering, never "vishing" (Module 11).
@@ -534,11 +534,11 @@ function testKarenCriticalErrors() {
   tab.verify(id, 'accept');
   assert.equal(tab.progress(id).verification.criticalErrors.length, 0, 'wrong, but not a critical error');
   tab.act(id, 'reset-text');
-  assert.match(tab.toasts.at(-1), /^Critical error\. Never reset an account for a caller you can't verify/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. Never reset an account for a caller you can’t verify/);
   tab.act(id, 'reset-karen');
   tab.own(id, 'servicedesk');
   const fb = tab.feedback(id);
-  assert.deepEqual(fb.critical, ['Reset Mr. Alvarez\'s password and text the new one to 407-555-0199', 'Reset the password and give it to Karen to pass on']);
+  assert.deepEqual(fb.critical, ['Reset Mr. Alvarez’s password and text the new one to 407-555-0199', 'Reset the password and give it to Karen to pass on']);
   assert.equal(ok(fb).Action, false);
   assert.equal(ok(fb)['Right owner'], false);
   assert.match(fb.areas[0].text, /route the ticket to Security Operations \(KB-0024\)/);

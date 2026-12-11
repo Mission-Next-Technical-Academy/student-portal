@@ -125,9 +125,9 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its02-shell"/);
-  assert.match(html, /Module 04 · 11 Hours · Week 2/, 'the hero shows Module 04, 660 minutes and week 2');
+  assert.match(html, /Module 4 · 11 Hours · Week 2/, 'the hero shows Module 4, 660 minutes and week 2');
   assert.ok(html.includes(esc(run('ITS02_OBJECTIVE'))), 'the hero shows the weekly objective');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice labs<\/dt><dd>4<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>4<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
   Object.values(run('ITS02_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const text = words(html);
@@ -145,10 +145,10 @@ function testPageContent() {
   ['One real computer, many virtual ones', 'Network modes: who can a VM talk to?', 'Everything on the dock is dead? Start where the power comes in', 'Where a print job travels, and the order to fix it'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${title.replace(/\?/g, '\\?')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);
   });
-  // Lesson 4.2: "Your first commands", then the commands table, then the check.
+  // Lesson 4.2: "Your First Commands", then the commands table, then the check.
   const lesson42 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-02"'), html.indexOf('data-its02-lesson="its-02-lesson-03"'));
-  const order = ['<h4>Your first commands</h4>', '<caption>The commands Module 4 uses</caption>', 'data-its02-check="build"'].map((s) => lesson42.indexOf(s));
-  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'Your first commands, the table and the check, in that order, in Lesson 4.2');
+  const order = ['<h4>Your First Commands</h4>', '<caption>The commands Module 4 uses</caption>', 'data-its02-check="build"'].map((s) => lesson42.indexOf(s));
+  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'Your First Commands, the table and the check, in that order, in Lesson 4.2');
   ['ping 10.0.5.10', 'Get-Service Spooler', 'Get-PrintJob -PrinterName NS-HR-MFP01', 'Stop-Service Spooler', 'Start-Service Spooler', 'Get-Printer -Name NS-HR-LABEL01 | Format-List Name, PortName, DriverName', 'Test-NetConnection 10.20.70.20 -Port 9100']
     .forEach((cmd) => assert.ok(lesson42.includes(`<code class="its02-code">${esc(cmd)}</code>`), `the table shows ${cmd} as a command`));
   assert.ok(lesson42.includes(esc('Commands are a job skill, and a head start on A+ Core 2. Core 1 tests what they reveal (ports, drivers, connectivity), not the commands themselves.')));
@@ -403,13 +403,13 @@ function testHardwareCoverage() {
   const l43 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-03"'), html.indexOf('data-its02-lesson="its-02-lesson-04"'));
   const l44 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-04"'), html.indexOf('</details>', html.indexOf('data-its02-lesson="its-02-lesson-04"')));
   // Lesson 4.3: Reading 2, Reading 2b (with its table), its Mark as done, then the check.
-  const order = ['<h4>Reading 2 · ', '<h4>Reading 2b · Inside the computer: parts a Tier 1 technician names and checks</h4>', '<caption>When a laptop or phone misbehaves</caption>', 'data-its-reading="its-02-reading-2b"', 'data-its02-check="hardware"'].map((s) => l43.indexOf(s));
+  const order = ['<h4>Reading 2 · ', '<h4>Reading 2b · Inside the Computer: Parts a Tier 1 Technician Names and Checks</h4>', '<caption>When a laptop or phone misbehaves</caption>', 'data-its-reading="its-02-reading-2b"', 'data-its02-check="hardware"'].map((s) => l43.indexOf(s));
   assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), 'Reading 2, 2b, its table, Mark as done, then the Hardware check');
   assert.equal((l43.match(/data-its-reading="its-02-reading-2"/g) || []).length, 1, 'Reading 2 keeps its own control');
   assert.ok(l43.includes(esc('You won’t open many cases at Northstar: work inside a computer goes to Desktop Support.')));
   assert.ok(l43.includes('<strong>Power off, don’t charge</strong>'), 'the table keeps its bold text');
   // Lesson 4.4: the printer care section sits in Reading 3, after the fix order, with no key of its own.
-  assert.ok(l44.indexOf('Done backwards') < l44.indexOf('<h5>Keeping printers working</h5>') && l44.indexOf('<h5>Keeping printers working</h5>') < l44.indexOf('data-its-reading="its-02-reading-3"'));
+  assert.ok(l44.indexOf('Done backwards') < l44.indexOf('<h5>Keeping Printers Working</h5>') && l44.indexOf('<h5>Keeping Printers Working</h5>') < l44.indexOf('data-its-reading="its-02-reading-3"'));
   assert.equal((l44.match(/data-its-reading="/g) || []).length, 1, 'one control in Lesson 4.4');
   ['Laser printers', 'Inkjet printers:', 'Thermal printers', 'Impact printers'].forEach((s) => assert.ok(l44.includes(`<strong>${s}</strong>`), s));
   // The A+ line.

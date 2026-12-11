@@ -620,7 +620,7 @@ function its10LessonCard(lesson) {
   return `<details class="its01-lesson" data-its10-lesson="${esc(lesson.id)}">
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(lesson.blocks, its10Blocks, its10User, 'its-10')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
@@ -859,7 +859,7 @@ function its10CheckFooter() {
     status = `${right} of ${total} first answers right; you need ${Math.ceil((total * ITS10_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
   } else if (its10CheckCompleted()) {
     const day = its10Day(its10State.checkCompletedAt);
-    status = `<i class="ri-check-line" aria-hidden="true"></i> Knowledge check complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
+    status = `<i class="ri-check-line" aria-hidden="true"></i> Knowledge Check complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
   }
   return `<div class="its01-check-footer"><p class="its01-check-status" role="status" tabindex="-1">${status}</p><span class="its01-check-actions">${retry}${toggle}${reset}</span></div>`;
 }
@@ -878,7 +878,7 @@ function its10Check() {
 function its10Learn() {
   return `<section class="its01-section" id="its10-lessons" aria-labelledby="its10-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 2.1, Readings 2 and 3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the knowledge check below.</p>
+    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 2.1, Readings 2 and 3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${ITS10_LESSONS.map(its10LessonCard).join('')}</div>
   </section>`;
 }
@@ -979,7 +979,7 @@ function its10NavSections(user) {
     // Named so the platform's generic Assessment Lab box isn't added
     // (normalizeModuleStages).
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS10_PROVE_KEY]), scrollId: 'its10-prove-it' },
-    { id: 'learn-check', title: 'Knowledge check', type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its10CheckCompleted(), scrollId: 'its10-check' },
+    { id: 'learn-check', title: 'Knowledge Check', type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its10CheckCompleted(), scrollId: 'its10-check' },
     { id: 'sources', title: 'Sources & Further Reading', type: 'read', isComplete: null, scrollId: 'its10-sources', gated: false, supplemental: true },
   ];
 }
@@ -994,7 +994,7 @@ function viewItsModuleTen(user, program) {
     ${moduleTopbar(user, program)}
     ${its10Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 02 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p><p class="its10-hero-status">Your progress: <span id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 2 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p><p class="its10-hero-status">Your progress: <span id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its10Learn()}
       ${its10Checks()}

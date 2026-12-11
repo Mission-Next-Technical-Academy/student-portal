@@ -454,7 +454,7 @@ function testReviewPanel(saved) {
   const m1 = clean(moduleOnePackage(), 'its-01', M1_LAB).work;
   const m1Html = prun('itsProveReviewPanel')({ id: 'att-m01-1', lab_key: M1_LAB, student_id: '9900000001-HDESK', completed_at: new Date().toISOString(), pass_threshold: 70, result: m1 });
   assert.match(m1Html, /Reply to the user/);
-  assert.match(m1Html, /Student's written work/);
+  assert.match(m1Html, /Student’s written work/);
   assert.doesNotMatch(m1Html, /Student Analyst Response|data-its-prove-shape|Warm handoff/);
 }
 

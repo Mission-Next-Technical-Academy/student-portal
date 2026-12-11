@@ -125,8 +125,8 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its03-shell"/);
-  assert.match(html, /Module 05 · 3 Hours · Week 3/, 'the hero shows Module 05, 180 minutes, week 3');
-  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts lessons, practice labs and the Prove It');
+  assert.match(html, /Module 5 · 3 Hours · Week 3/, 'the hero shows Module 5, 180 minutes, week 3');
+  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts lessons, practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // No old number, old title, old ticket or lab VM in anything a student sees.

@@ -72,7 +72,7 @@ function testSystemRubricBox() {
   assert.match(text(box), /Work note: suggested 14 of 18 .*Suggested: check this\. ◐ Staff reason E\./);
   assert.match(text(box), /Reply to the user: suggested 8 of 10 .*Suggested: check this\. ◐ Staff reason F\./);
   assert.match(text(box), /Checked automatically: 61 of 72 · Writing: suggested 22 of 28/);
-  assert.match(text(box), /Scored from the work and actions the student's browser recorded\. Check the evidence above before approving\./);
+  assert.match(text(box), /Scored from the work and actions the student’s browser recorded\. Check the evidence above before approving\./);
   assert.doesNotMatch(box, /Coach line|Strong triage/, 'student lines are pre-filled, not shown as the system\'s words');
   // Rescored: says so, with the date.
   const rescored = card({ ...REC, scored_on: 'rescore', rescored_at: '2026-11-11T09:00:00Z' });
@@ -93,7 +93,7 @@ function testPrefillAndWritingParts() {
   assert.doesNotMatch(html, /data-its-prove-part="(note|reply)" value=/);
   assert.match(text(html), /Work note \/ 18 Suggested 14 of 18/);
   assert.match(text(html), /Reply to the user \/ 10 Suggested 8 of 10/);
-  assert.match(text(html), /I have read the student's work note and reply to the user\. Suggested scores: 14 and 8\./);
+  assert.match(text(html), /I have read the student’s work note and reply to the user\. Suggested scores: 14 and 8\./);
   assert.match(html, /data-its-prove-writing-ack/);
   assert.match(html, /data-its-prove-decide="returned" disabled/, 'Return waits too');
   // Critical: pre-ticked with the student line, never the staff reason.
@@ -115,7 +115,7 @@ function testDecisionGates() {
   assert.equal(s.blocked, 'Enter the work note and reply to the user scores by hand.');
   assert.equal(s.totalLine, 'Checked automatically: 61 of 72 · Writing: suggested 22 of 28');
   s = state({ ...unchanged, parts: { note: '14', reply: '8' }, acknowledged: false });
-  assert.equal(s.blocked, 'Tick that you have read the student\'s work note and reply to the user.');
+  assert.equal(s.blocked, 'Tick that you have read the student’s work note and reply to the user.');
   assert.equal(s.canReturn, false);
   s = state({ ...unchanged, parts: { note: '19', reply: '8' }, acknowledged: true });
   assert.equal(s.blocked, 'Each writing part takes whole points from 0 to its maximum.');
@@ -204,11 +204,11 @@ async function testWhatIsSent() {
   const blocked = sheetStub({ ...unchanged, parts: { note: '12', reply: '8' }, acknowledged: false });
   await run('itsProveSubmitDecision')(blocked, { dataset: { itsProveDecide: 'returned' } }, async () => {});
   assert.equal(portal.supabaseCalls.filter((c) => c.rpc).length, 0);
-  assert.equal(blocked.single['[data-grading-status]'].textContent, 'Tick that you have read the student\'s work note and reply to the user.');
+  assert.equal(blocked.single['[data-grading-status]'].textContent, 'Tick that you have read the student’s work note and reply to the user.');
 }
 
 function testNoRecommendation() {
-  assert.match(text(card(undefined)), /Loading the system's recommendation…/);
+  assert.match(text(card(undefined)), /Loading the system’s recommendation…/);
   const none = card(null);
   assert.match(text(none), /No recommendation: no answer key is loaded for this lab\. Grade it by hand\./);
   assert.match(none, /data-its-prove-rescore="attempt-1"[^>]*>Score this attempt</);
@@ -219,10 +219,10 @@ function testNoRecommendation() {
   assert.match(text(failed), /No recommendation: scoring failed\..*Scoring error: Unknown check type made_up/);
   assert.match(failed, /Score this attempt/);
   const mismatch = card({ status: 'version_mismatch', rubric_version: 'hdesk-its-01-prove-v1', key_rubric_version: 'hdesk-its-01-prove-v2' });
-  assert.match(text(mismatch), /the attempt's rubric version \(hdesk-its-01-prove-v1\) doesn't match the key \(hdesk-its-01-prove-v2\)/);
+  assert.match(text(mismatch), /the attempt’s rubric version \(hdesk-its-01-prove-v1\) doesn’t match the key \(hdesk-its-01-prove-v2\)/);
   assert.doesNotMatch(mismatch, /Score this attempt/, 'a rescore can\'t override a version mismatch');
   const unavailable = card({ status: 'unavailable' });
-  assert.match(text(unavailable), /The system's recommendation couldn't be loaded\. Reload this page before deciding\./);
+  assert.match(text(unavailable), /The system’s recommendation couldn’t be loaded\. Reload this page before deciding\./);
   assert.doesNotMatch(unavailable, /Score this attempt|No recommendation: no answer key/);
   const decided = card(null, { ...ROW, reviewed_at: '2026-11-10T16:00:00Z' });
   assert.doesNotMatch(decided, /Score this attempt/, 'never once decided');
@@ -271,7 +271,7 @@ async function testTablesNotThereYet() {
       await run('itsProveLoadRecommendations')([id]);
       assert.equal(run('itsProveRecommendations').get(id).status, 'not_enabled', code);
       const html = card(run('itsProveRecommendations').get(id), { ...ROW, id });
-      assert.doesNotMatch(html, /System rubric|Score this attempt|couldn't be loaded|No recommendation|data-recommendation-id|data-its-prove-writing-ack/, `${code}: no box, no button`);
+      assert.doesNotMatch(html, /System rubric|Score this attempt|couldn’t be loaded|No recommendation|data-recommendation-id|data-its-prove-writing-ack/, `${code}: no box, no button`);
       assert.match(html, /data-its-prove-points="documentation"/, `${code}: one Documentation box, as today`);
       assert.doesNotMatch(html, /data-its-prove-decide="returned" disabled/, `${code}: Return as today`);
       // The decision goes out exactly as today: no new arguments.
@@ -289,7 +289,7 @@ async function testTablesNotThereYet() {
     portal.supabaseResponder = () => ({ data: null, error: { code: '08006', message: 'connection failure' } });
     await run('itsProveLoadRecommendations')(['attempt-other-error']);
     assert.equal(run('itsProveRecommendations').get('attempt-other-error').status, 'unavailable');
-    assert.match(text(card({ status: 'unavailable' })), /couldn't be loaded\. Reload this page before deciding\./);
+    assert.match(text(card({ status: 'unavailable' })), /couldn’t be loaded\. Reload this page before deciding\./);
   } finally {
     console.error = logged;
     portal.supabaseResponder = () => ({ data: null, error: null });
@@ -327,7 +327,7 @@ function testCriticalZeroOnTheCard() {
   const state = (values) => copy(run('itsProveGradeState')(RUBRIC, 70, values, REC_CRITICAL));
   // Kept: no writing parts needed, but the writing must still be acknowledged.
   let s = state({ ...unchanged, parts: {}, acknowledged: false, critical: true, criticalReason: 'A student-facing critical line.' });
-  assert.equal(s.blocked, 'Tick that you have read the student\'s work note and reply to the user.');
+  assert.equal(s.blocked, 'Tick that you have read the student’s work note and reply to the user.');
   assert.equal(s.canReturn, false);
   s = state({ ...unchanged, parts: {}, acknowledged: true, critical: true, criticalReason: 'A student-facing critical line.' });
   assert.equal(s.totalLine, 'Checked automatically: 0 of 72 · Writing: suggested 0 of 28 · Critical error: automatic zero · Final 0');

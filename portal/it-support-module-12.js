@@ -38,7 +38,7 @@ const ITS12_LESSON = {
   title: 'Your Capstone: What to Expect', minutes: 240,
   readings: [
     {
-      number: 1, icon: 'ri-tools-line', heading: 'A+ domain 5.0 review: from symptom to first action', time: 'about 15 minutes',
+      number: 1, icon: 'ri-tools-line', heading: 'A+ Domain 5.0 Review: From Symptom to First Action', time: 'about 15 minutes',
       learn: [
         'Connect the hardware, display, network and printer symptoms from Modules 4 to 10 into one method',
         'Say the two safety rules that come before any table: burning, smoke or swelling, and a drive that might be failing',
@@ -46,7 +46,7 @@ const ITS12_LESSON = {
         'Say when many people have the same symptom, and why that is a different ticket from one laptop',
       ],
       blocks: [
-        { h: 'Reading 1 · A+ domain 5.0 review: from symptom to first action' },
+        { h: 'Reading 1 · A+ Domain 5.0 Review: From Symptom to First Action' },
         { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This reading puts it on one page. Nothing here is new: each row names where you learned it.' },
         { p: 'The method doesn’t change:' },
         { ul: [
@@ -85,7 +85,7 @@ const ITS12_LESSON = {
       comingUp: 'You’ll use these habits on every ticket in the capstone shift. Nothing in the shift is new.',
     },
     {
-      number: 2, icon: 'ri-trophy-line', heading: 'How the capstone works', time: 'about 15 minutes',
+      number: 2, icon: 'ri-trophy-line', heading: 'How the Capstone Works', time: 'about 15 minutes',
       learn: [
         'Say what the capstone shift asks of you, in order: rank, work each ticket, write one KB article, write an after-action review',
         'Say what a critical error is, and what happens when one occurs',
@@ -93,7 +93,7 @@ const ITS12_LESSON = {
         'Plan about three and a half hours',
       ],
       blocks: [
-        { h: 'Reading 2 · How the capstone works' },
+        { h: 'Reading 2 · How the Capstone Works' },
         { p: 'The capstone is one support shift. You’re Riley Morgan on the Northstar Service Desk, and seven tickets are waiting, plus up to three more that arrive during the shift.' },
         { p: 'There are no coaches and no hints, and nothing in the shift is new: every skill it needs was taught in Modules 1 to 11.' },
         { p: '**First, rank the queue.** Before you open anything, put the seven tickets in the order you’ll work them, by priority (Impact × Urgency).' },
@@ -408,7 +408,7 @@ function its12LessonCard(card) {
   return `<details class="its01-lesson" data-its12-lesson="${esc(card.id)}" data-its12-reading="${esc(String(card.reading))}">
     <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its12Blocks, its12User, 'its-12')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -747,7 +747,7 @@ function its12Check() {
 
 function its12Learn() {
   return `<section class="its01-section" id="its12-lessons" aria-labelledby="its12-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone preparation</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone Preparation</h2></div></div>
     <p class="its01-instruction">One lesson, two readings. Nothing in them is new: Reading 1 reviews the hardware and network symptoms you’ve met, and Reading 2 explains how the capstone works. Mark each reading as done when you’ve finished it. The Capstone Readiness Check comes after Reading 2.</p>
     ${its12Cards().map((card) => `<div class="its01-lesson-grid">${its12LessonCard(card)}</div>`).join('')}
     ${its12Check()}
@@ -776,7 +776,7 @@ function its12Capstone() {
     </a>`;
   }
   return `<section class="its01-section its01-lab-section" id="its12-capstone" aria-labelledby="its12-capstone-title">
-    <div class="its01-section-heading"><span>P</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its12-capstone-title">Capstone: one support shift</h2></div></div>
+    <div class="its01-section-heading"><span>P</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its12-capstone-title">Capstone: One Support Shift</h2></div></div>
     <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
     ${body}
@@ -809,7 +809,7 @@ function viewItsModuleTwelve(user, program) {
     ${moduleTopbar(user, program)}
     ${its12Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its12Learn()}
       ${its12Capstone()}

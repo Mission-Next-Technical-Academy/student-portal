@@ -104,8 +104,8 @@ function testTotalAndApproveRules() {
 function testCardOrderAndContent() {
   const html = prun('adminAttemptReviewCard')(item(row()), false);
   const at = (text) => { const i = html.indexOf(text); assert.ok(i >= 0, text); return i; };
-  assert.ok(at("Student's written work") < at("Student's choices"), 'writing first');
-  assert.ok(at("Student's choices") < at('What the student did in the simulator'), 'then choices and actions');
+  assert.ok(at("Student’s written work") < at("Student’s choices"), 'writing first');
+  assert.ok(at("Student’s choices") < at('What the student did in the simulator'), 'then choices and actions');
   assert.ok(at('What the student did in the simulator') < at('Rubric hdesk-its-01-prove-v2'), 'then the rubric');
   assert.ok(at('Rubric hdesk-its-01-prove-v2') < at('Efficiency feedback (earns no points)'));
   assert.ok(at('Efficiency feedback') < at('data-its-prove-critical'));
@@ -253,7 +253,7 @@ function testStudentResult() {
 
   html = marked(row({ redo_requested: true }), { decision: 'returned', official_score: 60, competency_scores: scores }, notes);
   assert.match(html, /Returned for revision/);
-  assert.match(html, /Your instructor's score: <strong>60%/, 'the instructor\'s score, when one was entered');
+  assert.match(html, /Your instructor’s score: <strong>60%/, 'the instructor’s score, when one was entered');
   assert.doesNotMatch(html, /Passed|Failed|Your score/, 'no pass/fail on a return');
 
   html = marked(row({ redo_requested: true }), { decision: 'returned', official_score: null, competency_scores: [] }, notes);
@@ -289,14 +289,14 @@ function testCriticalErrorMarkedLab() {
   const html = prun('itsProveMarkedLabHtml')(row({ redo_requested: true }), criticalGrade, criticalNotes);
   assert.match(html, new RegExp(`: ${CRITICAL}</p>`));
   assert.match(html, /data-its-prove-marked="critical"/);
-  assert.doesNotMatch(html, /0%|\d+ \/ \d+|Your instructor's score|Your score|: Passed</, 'no 0% and no competency points');
+  assert.doesNotMatch(html, /0%|\d+ \/ \d+|Your instructor’s score|Your score|: Passed</, 'no 0% and no competency points');
   assert.match(html, /Critical error:<\/strong> A student-facing critical line\./, 'the critical error\'s student line');
   assert.match(html, /Triage:<\/strong> Check who owns it\./, 'the instructor\'s notes');
   assert.match(html, /Redo it the approved way\./);
   // Without a critical error, a return is shown as before.
   const plain = prun('itsProveMarkedLabHtml')(row({ redo_requested: true }), { ...criticalGrade, critical_error: false, official_score: 40 }, criticalNotes);
   assert.match(plain, /Returned for revision/);
-  assert.match(plain, /Your instructor's score: <strong>40%/);
+  assert.match(plain, /Your instructor’s score: <strong>40%/);
   assert.doesNotMatch(plain, new RegExp(CRITICAL));
 }
 
@@ -450,7 +450,7 @@ async function testHistoryReadsOnlyForOfficialGradeLabs() {
   assert.equal(failed.official_grade_history, null);
   const panel = prun('itsProveReviewPanel')(failed);
   assert.match(panel, /Official grade: 82%/);
-  assert.match(panel, /couldn't be loaded/);
+  assert.match(panel, /couldn’t be loaded/);
   portal.supabaseResponder = () => ({ data: [], error: null });
 }
 

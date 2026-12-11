@@ -104,9 +104,9 @@ function testCriticalLines() {
   const critical = {
     'HD-2214': ['changing the setting without recording it or telling the user', 'Never restart the access point'],
     'HD-2215': ['treating it as four separate single-user tickets', 'Never restart a router or the firewall'],
-    'HD-2219': ['joining into the default Computers container', 'using your own or the user\'s account'],
+    'HD-2219': ['joining into the default Computers container', 'using your own or the user’s account'],
     'HD-2220': ['sharing any network credential, key or certificate', 'putting a personal phone on Northstar-Corp'],
-    'HD-2221': ['changing his home router or his laptop\'s address settings'],
+    'HD-2221': ['changing his home router or his laptop’s address settings'],
   };
   for (const [id, lines] of Object.entries(critical)) {
     const text = tab.run(`JSON.stringify(hdTicketById(${j(id)}).console.feedback)`);
@@ -170,7 +170,7 @@ function test9A(tab = sim()) {
   assert.match(tab.ps('netsh wlan show interfaces'), /5 GHz|5GHz/);
   tab.open(id);
   tab.note(id, 'Reported: Teams calls break up and Wi-Fi drops briefly, mostly at lunchtime; sits by the kitchen; team fine.\nTried: one user; NS-LT-0417 on Northstar-Corp 2.4 GHz channel 6 (teammates on 5 GHz); ping to gateway ×20 varied 2–180 ms with 2 lost; Wi-Fi adapter\'s Preferred band was "Prefer 2.4GHz band" (recorded); told Bianca, changed it to "Prefer 5GHz band".\nResult: reconnected on 5 GHz channel 44; ping ×20 steady 2–4 ms; test call clear.');
-  tab.comment(id, 'Hi Bianca, your calls should be clear now. Your laptop was set to use the slower, more crowded kind of Wi-Fi, which the kitchen microwave interferes with around lunchtime. We\'ve set it to use the faster kind instead, and the test call sounded good. If it happens again, tell us the time and we\'ll look further. – Riley');
+  tab.comment(id, 'Hi Bianca, your calls should be clear now. Your laptop was set to use the slower, more crowded kind of Wi-Fi, which the kitchen microwave interferes with around lunchtime. We’ve set it to use the faster kind instead, and the test call sounded good. If it happens again, tell us the time and we’ll look further. – Riley');
   tab.resolve(id, 'Solution provided');
   assertAllAreasOk(tab, id);
 }
@@ -196,7 +196,7 @@ function test9B(tab = sim()) {
   assert.match(tab.open(id), /Down since 09:12[\s\S]*Active, about 40 Mbps[\s\S]*62% of the monthly data cap/);
   tab.kb(id, 'slow', 'KB-0108');
   tab.note(id, 'Reported: internet very slow for many users since about 09:15 (Operations, Customer Service, Marketing); internal systems fine; 4 tickets (HD-2216 to HD-2218 linked).\nTried: from NS-WS-0233, gateway and files reply in 1 ms; www.example.com 190–240 ms; tracert leaves through nsrtr-backup-5g, not nsrtr-fiber; files:445 answers. Network Operations status: primary fiber down since 09:12, on the cellular backup (40 Mbps, 62% of the data cap used).\nResult: escalated to Network Operations at P2 with the evidence; users told to pause large uploads and video.\nNext action: Network Operations with the provider; Service Desk sends the next update to all four by 10:00.');
-  tab.comment(id, 'Hi, we know the internet is slow for everyone at the moment. Our main internet line is down, and we\'re running on our backup connection, which is slower and has a monthly limit. Our network team is working with the provider. Everything inside Northstar, including the warehouse system and shared drives, is working normally. Please hold off on large uploads and video until it\'s fixed. We\'ll update you by 10:00. – Riley');
+  tab.comment(id, 'Hi, we know the internet is slow for everyone at the moment. Our main internet line is down, and we’re running on our backup connection, which is slower and has a monthly limit. Our network team is working with the provider. Everything inside Northstar, including the warehouse system and shared drives, is working normally. Please hold off on large uploads and video until it’s fixed. We’ll update you by 10:00. – Riley');
   tab.run(`hdMatrixAssignGroup('${id}', 'Network Operations')`);
   assert.equal(tab.ticket(id).assignmentGroup, 'Network Operations');
   assertAllAreasOk(tab, id);
@@ -275,7 +275,7 @@ function test9D(tab = sim()) {
   assert.equal(tab.feedback(id).areas.find((area) => area.area === 'Action').ok, true, 'opening Teams on Zoe\'s phone completes the Action check');
   tab.open(id);
   tab.note(id, 'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password.\nTried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook and Teams with app protection.\nResult: Zoe confirmed mail and Teams work on her phone.');
-  tab.comment(id, 'Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley');
+  tab.comment(id, 'Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn’t a password we can share. Your personal phone uses Northstar-Guest instead (today’s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley');
   tab.resolve(id, 'Solution provided');
   assertAllAreasOk(tab, id);
 }
@@ -303,7 +303,7 @@ function test9E(tab = sim()) {
   tab.run(`hdChatAsk('${id}', 'open')`);
   tab.open(id);
   tab.note(id, 'Reported: working from home for the first time; email and web fine, Sales share and intranet "can\'t be found"; fine yesterday in the office.\nTried: home Wi-Fi with DHCP (192.168.0.34), DNS is the home router; VPN adapter disconnected; nslookup intranet failed via 192.168.0.1. Connected Northstar VPN Client: VPN adapter 10.20.250.37, company DNS; nslookup intranet → 10.20.0.50; files:445 answers.\nResult: Gabriel opened the Sales share and the intranet; KB-0109 sent.');
-  tab.comment(id, 'Hi Gabriel, you\'re all set. Company drives and the intranet only open inside Northstar\'s network, so from home the laptop needs the Northstar VPN app connected first. We\'ve connected it, and your drive and the intranet are open. I\'ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley');
+  tab.comment(id, 'Hi Gabriel, you’re all set. Company drives and the intranet only open inside Northstar’s network, so from home the laptop needs the Northstar VPN app connected first. We’ve connected it, and your drive and the intranet are open. I’ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley');
   tab.resolve(id, 'Solution provided');
   assertAllAreasOk(tab, id);
 }

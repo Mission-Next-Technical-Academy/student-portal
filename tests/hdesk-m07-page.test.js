@@ -142,9 +142,9 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its05-shell"/);
-  assert.match(html, /Module 07 · 12 Hours · Week 4/, 'the hero shows Module 07, 720 minutes, week 4');
+  assert.match(html, /Module 7 · 12 Hours · Week 4/, 'the hero shows Module 7, 720 minutes, week 4');
   assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd>/, 'the hero counts the four filed lessons');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   // A diagram's caption shows once: in its figcaption, not again in the screen-reader text.
   const OU_CAPTION = 'An OU is where policy is linked. A security group is what grants access. They are not the same thing.';
@@ -171,7 +171,7 @@ function testPageContent() {
   [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   // Spec section 6: five diagrams, each a wide and a narrow drawing.
   assert.equal((html.match(/<figure /g) || []).length, 5, 'five diagrams');
-  ['One office, five servers, and what each one is responsible for', 'Two permission layers, and the one that wins', 'One person, or everyone?', 'Before you theorise, read what changed', 'How Active Directory is organised'].forEach((title) => {
+  ['One office, five servers, and what each one is responsible for', 'Two permission layers, and the one that wins', 'One person, or everyone?', 'Before you theorize, read what changed', 'How Active Directory is organized'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${esc(title).replace(/[?+]/g, '\\$&')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);
   });
   // Spec section 5's six tables, placed by reading.
@@ -438,7 +438,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(checkBlock(html, 'learn'), /Learn It knowledge check complete \(/);
+  assert.match(checkBlock(html, 'learn'), /Learn It Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }

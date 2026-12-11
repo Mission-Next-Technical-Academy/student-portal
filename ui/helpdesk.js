@@ -11594,7 +11594,7 @@ function hdPhoneApp(phone, cloud, app) {
     if (phone.company === false) return `<div data-hd-phone-app="company-portal"><p data-hd-phone-personal>${HD_PROVE ? 'Not enrolled.' : 'This is a personal phone. It isn\'t enrolled; only the work apps are managed (app protection).'}</p></div>`;
     const device = hdIntuneDevice(phone.name, cloud);
     const enrolled = device && device.enrolled;
-    return `<div data-hd-phone-app="company-portal">${enrolled ? `<p>Device: <strong>${hdEsc(phone.name)}</strong></p><p>Status: <strong data-hd-cp-status>${hdEsc(device.compliance === 'Compliant' ? 'Can access company resources' : `Can't access company resources: ${device.failing.join(', ') || device.compliance}`)}</strong></p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-cp-check onclick="hdPhoneCheckStatus(${n})">Check status</button>` : `<p>Sign in and set up this phone for work.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-cp-enrol onclick="hdPhoneEnrol(${n})">Enrol this device</button>`}</div>`;
+    return `<div data-hd-phone-app="company-portal">${enrolled ? `<p>Device: <strong>${hdEsc(phone.name)}</strong></p><p>Status: <strong data-hd-cp-status>${hdEsc(device.compliance === 'Compliant' ? 'Can access company resources' : `Can’t access company resources: ${device.failing.join(', ') || device.compliance}`)}</strong></p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-cp-check onclick="hdPhoneCheckStatus(${n})">Check status</button>` : `<p>Sign in and set up this phone for work.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-cp-enrol onclick="hdPhoneEnrol(${n})">Enroll this device</button>`}</div>`;
   }
   if (app === 'outlook') {
     const o = phone.outlook;
@@ -12806,7 +12806,7 @@ const HD_CAPSTONE_AFTER_PROMPTS = [
   ['best', 'Which ticket did you handle best, and why?'],
   ['differently', 'Which call would you make differently?'],
   ['lostTime', 'Where did you lose time?'],
-  ['practise', 'Which competency will you practise next, and how?'],
+  ['practise', 'Which competency will you practice next, and how?'],
 ];
 const HD_CAPSTONE_AFTER_MAX = 1200;
 function hdCapstoneSalt(id) { return String(id).split('').reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 7); }

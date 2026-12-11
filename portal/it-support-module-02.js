@@ -41,14 +41,14 @@ const ITS02_LESSONS = [
       'Tell SaaS, IaaS and PaaS apart, and know who fixes what in each',
     ],
     blocks: [
-      { h: 'Reading 1 · Virtualization and the cloud: what, why and what it takes' },
+      { h: 'Reading 1 · Virtualization and the Cloud: What, Why and What It Takes' },
       { p: 'A **virtual machine (VM)** is a complete computer made of software, running inside a real one. The real computer is the **host**. The VM is the **guest**.' },
       { p: 'The **hypervisor** is the software that shares the host’s CPU, memory (RAM), disk and network among its guests. There are two kinds:' },
       { ul: [
-        '**Type 1** (“bare-metal”) hypervisors run straight on server hardware in data centres. Examples: VMware ESXi and Microsoft Hyper-V.',
+        '**Type 1** (“bare-metal”) hypervisors run straight on server hardware in data centers. Examples: VMware ESXi and Microsoft Hyper-V.',
         '**Type 2** (“hosted”) hypervisors are apps on a normal operating system. VirtualBox is an example.',
       ] },
-      { h5: 'Why companies use VMs' },
+      { h5: 'Why Companies Use VMs' },
       { ul: [
         'Testing updates safely before they reach real users.',
         '**Sandboxing** a risky file, so it can’t touch anything that matters.',
@@ -56,15 +56,15 @@ const ITS02_LESSONS = [
         'Packing many servers onto one machine.',
         '**VDI** (Virtual Desktop Infrastructure): the user’s whole Windows desktop runs on a server, and they reach it from any device.',
       ] },
-      { h5: 'What a VM needs' },
+      { h5: 'What a VM Needs' },
       { p: 'Every VM needs its own share of RAM, CPU cores and disk. Give it too little and it crawls. Give it too much and the host starves, because every guest’s share comes out of the host.' },
       { p: 'The host’s CPU must also have virtualization switched on in its firmware, or no VM will start.' },
       { ul: [
         'A **snapshot** is a checkpoint before a risky change. It is not a backup.',
         '**Containers** package one app and share the host’s operating system, so they’re lighter than VMs.',
       ] },
-      { h5: 'The cloud' },
-      { p: 'The **cloud** is someone else’s data centre, used over the internet and paid for by use. Three models differ in how much you manage:' },
+      { h5: 'The Cloud' },
+      { p: 'The **cloud** is someone else’s data center, used over the internet and paid for by use. Three models differ in how much you manage:' },
       { ul: [
         '**IaaS** rents you servers and storage. You manage the operating system.',
         '**PaaS** gives you a ready platform for your own code.',
@@ -87,8 +87,8 @@ const ITS02_LESSONS = [
       'Say what a server does, and run your first six commands safely',
     ],
     blocks: [
-      { h: 'Before you build: network modes, snapshots and servers' },
-      { h5: 'Network modes' },
+      { h: 'Before You Build: Network Modes, Snapshots and Servers' },
+      { h5: 'Network Modes' },
       { p: 'Each VM gets a network mode. It decides who the VM can talk to.' },
       { ul: [
         '**NAT:** the VM reaches the internet through the host.',
@@ -101,7 +101,7 @@ const ITS02_LESSONS = [
       { p: 'A snapshot is a checkpoint before a risky change, not a backup: it lives on the same disk. If the disk fails, the VM and its snapshots go together.' },
       { h5: 'Servers' },
       { p: 'A server runs roles for many users: files, printing, the directory. You’ll work in Server Manager in Module 7.' },
-      { h: 'Your first commands' },
+      { h: 'Your First Commands' },
       { ul: [
         'PowerShell is Windows’ command line. You type one command, press Enter and read what comes back.',
         'Most commands are a verb and a noun joined by a dash. `Get-` commands only read: they change nothing, so they’re safe to run. `Stop-`, `Start-`, `Set-` and `Remove-` commands change something, so run them only when the KB article or your coach says to.',
@@ -140,8 +140,8 @@ const ITS02_LESSONS = [
       'Name the parts inside a computer and say what a laptop or phone symptom points to',
     ],
     blocks: [
-      { h: 'Reading 2 · Docks, monitors, peripherals and battery safety' },
-      { h5: 'Docks and monitors' },
+      { h: 'Reading 2 · Docks, Monitors, Peripherals and Battery Safety' },
+      { h5: 'Docks and Monitors' },
       { p: 'A **docking station** adds power, monitors, Ethernet and USB through one cable. A **port replicator** is simpler.' },
       { p: '**USB-C is a shape.** Whether it carries video or charging depends on the port. Thunderbolt ports (lightning-bolt icon) do everything.' },
       { p: '**When everything on a dock is dead,** check the dock’s power and light first. Then check the cable and the port.' },
@@ -161,14 +161,14 @@ const ITS02_LESSONS = [
         '**Touch not responding** means the digitizer.',
       ] },
       { p: 'Escalate hardware faults to Desktop Support.' },
-      { h5: 'Webcams, headsets and Bluetooth' },
+      { h5: 'Webcams, Headsets and Bluetooth' },
       { p: 'For a webcam or headset, check the privacy shutter and the camera or mute key. Then check **Settings › Privacy & security › Camera/Microphone**. Then look at the device in Device Manager.' },
       { p: 'A yellow triangle with **Code 10** (cannot start) or **Code 43** (stopped because it reported problems) points at the driver or the device. If the driver’s date matches a recent update, use **Roll Back Driver**.' },
       { p: 'For **Bluetooth**, remove the device and pair it again from scratch.' },
-      { h5: 'Battery safety' },
+      { h5: 'Battery Safety' },
       { p: 'A **swollen battery** is a fire risk. Signs: a lifted trackpad, gaps in the case, heat. The user saves their work, unplugs, shuts down, and puts the device on a hard surface. The battery is then replaced. It is never charged or pressed on.' },
       { p: '**ESD:** static can kill parts, so anyone opening a device wears a wrist strap. Desk-side work like this is Tier 2, or follows a KB article.' },
-      { h: 'Reading 2b · Inside the computer: parts a Tier 1 technician names and checks' },
+      { h: 'Reading 2b · Inside the Computer: Parts a Tier 1 Technician Names and Checks' },
       { p: 'You won’t open many cases at Northstar: work inside a computer goes to Desktop Support. But you’ll name parts on every hardware ticket, read their specs in the asset record, and tell a user what’s happening. This reading gives you the words.' },
       { p: '**The board and the brain.**' },
       { ul: [
@@ -218,7 +218,7 @@ const ITS02_LESSONS = [
         '**Mini-LED** is an LCD with many small backlight zones.',
         'What matters on a spec sheet: **resolution** (1920 × 1080 and up), **refresh rate** (60 Hz and up; higher is smoother), **brightness** (nits) and **color gamut**.',
         'A touch screen has a **digitizer** layer over the panel.',
-        'In a laptop, a failed **backlight** leaves a picture you can just see with a torch.',
+        'In a laptop, a failed **backlight** leaves a picture you can just see with a flashlight.',
       ] },
       { p: '**Laptops and phones: parts and replacement.**' },
       { ul: [
@@ -237,7 +237,7 @@ const ITS02_LESSONS = [
           ['Taps land in the wrong place or by themselves', 'Damaged digitizer', 'Escalate for repair; a picture that looks fine doesn’t rule it out'],
           ['Cracked screen', 'Physical damage', 'Escalate; back up first if the device still works'],
           ['Got wet', 'Liquid damage', 'Power off, don’t charge; escalate'],
-          ['Poor or no connectivity', 'Airplane mode, Wi-Fi or Bluetooth off, out of range', 'Check the settings first (Module 08 for phones)'],
+          ['Poor or no connectivity', 'Airplane mode, Wi-Fi or Bluetooth off, out of range', 'Check the settings first (Module 8 for phones)'],
         ],
       } },
     ],
@@ -255,8 +255,8 @@ const ITS02_LESSONS = [
       'Say how each kind of printer is kept working',
     ],
     blocks: [
-      { h: 'Reading 3 · Printers: deploy, queue, offline, in the right order' },
-      { h5: 'How a printer is set up' },
+      { h: 'Reading 3 · Printers: Deploy, Queue, Offline, in the Right Order' },
+      { h5: 'How a Printer Is Set Up' },
       { p: 'Office printers are usually shared from a **print server**, with a path like `\\\\NS-PRINT01\\NS-HR-MFP01`. The server installs the driver automatically.' },
       { p: 'A direct install uses a **Standard TCP/IP port** with the printer’s IP address. Raw printing uses TCP **port 9100**.' },
       { p: 'Windows can also set a printer up by itself on a **WSD port** (Web Services for Devices), which finds the printer automatically.' },
@@ -264,7 +264,7 @@ const ITS02_LESSONS = [
       { p: 'The **driver** translates documents for the printer. The wrong one prints pages of random symbols.' },
       { p: '**Multifunction devices (MFDs)** also scan to email or to a folder. They can hold jobs until the user badges in (**secure print**).' },
       { p: 'Common settings tickets: duplex, tray and paper size. “Letter vs A4” leaves jobs stuck at “Load paper”.' },
-      { h5: 'The fix order' },
+      { h5: 'The Fix Order' },
       { p: 'Every job passes through the **Print Spooler** service. Fix a printing problem in this order:' },
       { ol: [
         'Cancel the stuck job.',
@@ -274,7 +274,7 @@ const ITS02_LESSONS = [
       ] },
       { diagram: 'print' },
       { p: 'Done backwards, the same broken job is sent again.' },
-      { h5: 'Keeping printers working' },
+      { h5: 'Keeping Printers Working' },
       { p: 'Printers need care, not just fixes. Tier 1 replaces **consumables** when a KB says so (toner, ink, paper, ribbons); Desktop Support fits **maintenance kits** and inner parts.' },
       { p: '**Laser printers** make a page in seven steps: **processing**, **charging**, **exposing**, **developing**, **transferring**, **fusing** and **cleaning**.' },
       { ul: [
@@ -286,7 +286,7 @@ const ITS02_LESSONS = [
         '**Thermal printers** (labels and receipts): replace the heat-sensitive paper the right way up; clean the heating element with the cleaning pen; remove dust and label glue; keep the paper away from heat.',
         '**Impact printers** (multi-part forms): replace the ribbon; the print head wears; use the right multi-part paper.',
       ] },
-      { h5: 'Print quality' },
+      { h5: 'Print Quality' },
       { p: 'Smears, streaks, faded or blank pages are usually a supply or a part. The printer’s **supplies page** shows what’s low. Hardware repairs go to the print vendor.' },
     ],
     comingUp: 'Take the A+ check below, then fix a stuck queue and an offline printer in Lab 4.3.',
@@ -354,9 +354,9 @@ const ITS02_CHECKS = {
         why: 'Fingerprint and face sign-in are biometrics.',
         ifWrong: ['NFC is for tapping a badge or phone.', null, 'The shutter covers the camera.', 'A smart card reader reads a chip card.'] },
       { q: 'Which display setting is how many times per second the picture is redrawn?',
-        choices: ['Resolution', 'Brightness', 'Colour gamut', 'Refresh rate'], answer: 3,
+        choices: ['Resolution', 'Brightness', 'Color gamut', 'Refresh rate'], answer: 3,
         why: 'Refresh rate, in hertz, is redraws per second.',
-        ifWrong: ['Resolution is the number of pixels.', 'Brightness is light output, in nits.', 'Gamut is the range of colours.', null] },
+        ifWrong: ['Resolution is the number of pixels.', 'Brightness is light output, in nits.', 'Gamut is the range of colors.', null] },
       { q: 'Which memory finds and corrects small errors and is common in servers?',
         choices: ['SODIMM', 'Non-ECC DDR4', 'ECC RAM', 'Virtual memory'], answer: 2,
         why: 'ECC is error-correcting memory.',
@@ -530,7 +530,7 @@ function its02Save(onResult) {
 const ITS02_DIAGRAMS = {
   cloud: {
     title: 'One real computer, many virtual ones',
-    caption: 'Every guest’s share comes out of the host. In the cloud, the host is someone else’s data centre.',
+    caption: 'Every guest’s share comes out of the host. In the cloud, the host is someone else’s data center.',
     stacks: [
       { title: 'Type 1 (bare-metal)', layers: ['Server hardware', 'Hypervisor (ESXi, Hyper-V)'], guests: 3, guestText: 'its share of CPU, RAM and disk' },
       { title: 'Type 2 (hosted)', layers: ['Your PC’s hardware', 'Windows (the host)', 'Hypervisor app (VirtualBox)'], guests: 2 },
@@ -891,7 +891,7 @@ function its02LessonCard(lesson) {
   return `<details class="its01-lesson" data-its02-lesson="${esc(lesson.id)}">
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(lesson.blocks, its02Blocks, its02User, 'its-02')}
       ${lesson.after ? its02Blocks(lesson.after) : ''}
@@ -1254,7 +1254,7 @@ function its02Prove() {
   const returned = itsLabReturned(user, ITS02_PROVE_KEY);
   return `<section class="its01-section its01-lab-section" id="its02-prove-it" aria-labelledby="its02-prove-it-title">
     <div class="its01-section-heading"><span>5</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its02-prove-it-title">${esc(itsLabTitle(ITS02_PROVE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work a new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, check what you need on the user's computer, fix what you can, decide what happens next, and write a work note and a reply to the user. Plan on about 20 minutes. Your instructor reviews your work.</p>
+    <p class="its01-instruction">Work a new ticket on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set the ticket fields, check what you need on the user’s computer, fix what you can, decide what happens next, and write a work note and a reply to the user. Plan on about 20 minutes. Your instructor reviews your work.</p>
     ${itsLabRail(user, [ITS02_LAB23_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 4.3, the guided printer lab, first: it prepares you for this.</p>'}
     ${itsLabSubmitted(user, ITS02_PROVE_KEY) ? '' : `<a class="itsw-evidence-button" data-its02-prove-launch href="${esc(itsProveLaunchHref('its-02', user))}" target="_blank" rel="opener">
       <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the Prove It' : 'Start the Prove It'}
@@ -1301,7 +1301,7 @@ function its02Rail(user) {
 
 function its02Learn() {
   return `<section class="its01-section" id="its02-lessons" aria-labelledby="its02-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four lessons</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four Lessons</h2></div></div>
     <p class="its01-instruction">Four lessons hold the four readings: Reading 1 and the cloud models card sort in Lesson 4.1; what to know before you build, your first commands and a short check in Lesson 4.2; Reading 2, Reading 2b and the Hardware check in Lesson 4.3; Reading 3 in Lesson 4.4. Open each lesson, then take the A+ check below.</p>
     ${its02Lessons()}
   </section>`;
@@ -1309,7 +1309,7 @@ function its02Learn() {
 
 function its02Checks() {
   return `<section class="its01-section" id="its02-checks" aria-labelledby="its02-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.4 · not graded</p><h2 id="its02-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.4 · not graded</p><h2 id="its02-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its02Check('aplus')}
   </section>`;
@@ -1322,7 +1322,7 @@ function viewItsModuleTwo(user, program) {
     ${moduleTopbar(user, program)}
     ${its02Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 04 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p><p class="its02-hero-status">Your progress: <span id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>4</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 4 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p><p class="its02-hero-status">Your progress: <span id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>4</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its02Learn()}
       ${its02Checks()}

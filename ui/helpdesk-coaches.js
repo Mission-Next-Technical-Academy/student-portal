@@ -876,7 +876,7 @@
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
         title: 'Repair the component store, then the system files',
         instruction: 'In the elevated PowerShell window, repair Windows’ component store first. Then repair its system files. Do them in that order. <details><summary>Show me the command</summary><code>DISM /Online /Cleanup-Image /RestoreHealth</code> then <code>sfc /scannow</code></details>',
-        body: 'Why: this is the system-file repair pair, in order. They are not the cause today. Practise them here, so the first time is not on a broken PC. Success looks like: DISM completes, and SFC finds no integrity violations.',
+        body: 'Why: this is the system-file repair pair, in order. They are not the cause today. Practice them here, so the first time is not on a broken PC. Success looks like: DISM completes, and SFC finds no integrity violations.',
         waitLabel: 'Next Step: DISM, then SFC, complete',
         check: () => {
           const list = hd3Cmds();
@@ -1223,7 +1223,7 @@
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-tool="logs"], [data-hd-server-logs]',
         title: 'Read the System log on NS-FILE01',
         instruction: 'Open <strong>NS-FILE01</strong>, then its <strong>Event logs</strong> button. Read this morning’s entries in the <strong>System</strong> log. The same check in PowerShell (optional): <code>Get-WinEvent -ComputerName NS-FILE01 -LogName System -MaxEvents 20</code>',
-        body: 'Why: the System log is where a server says a service stopped or a disk is filling. Success looks like: nothing but Information events overnight. Learn to recognise three IDs. <strong>7031</strong> and <strong>7034</strong> mean a service stopped unexpectedly. <strong>7038</strong> means a service account couldn’t sign in. <strong>2013</strong> means a disk is at or near capacity. You only read them. You restart nothing. In Server Manager, NS-FILE01 also lists its volumes with their free space.',
+        body: 'Why: the System log is where a server says a service stopped or a disk is filling. Success looks like: nothing but Information events overnight. Learn to recognize three IDs. <strong>7031</strong> and <strong>7034</strong> mean a service stopped unexpectedly. <strong>7038</strong> means a service account couldn’t sign in. <strong>2013</strong> means a disk is at or near capacity. You only read them. You restart nothing. In Server Manager, NS-FILE01 also lists its volumes with their free space.',
         waitLabel: 'Next Step: System log read',
         check: () => hd5Seen('server-log:NS-FILE01:system'),
       },
@@ -1417,7 +1417,7 @@
 
   MODULE_COACHES.push({
     id: 'hd-m06', module: 8, name: 'Guided Lab: an identity morning', role: 'Tier 1 Help Desk Technician',
-    summary: 'Noah Williams in Sales keeps getting locked out. Find out why and fix the cause, then unlock him once. After that, Sam Rivera walks up with a new work phone: set up his sign-in approvals, enrol the phone, set up Outlook and OneDrive, pair his headset, and give him Send as on the support mailbox. Feedback only, no score.',
+    summary: 'Noah Williams in Sales keeps getting locked out. Find out why and fix the cause, then unlock him once. After that, Sam Rivera walks up with a new work phone: set up his sign-in approvals, enroll the phone, set up Outlook and OneDrive, pair his headset, and give him Send as on the support mailbox. Feedback only, no score.',
     completionToken: 'hd-m06', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-guided');
@@ -1570,8 +1570,8 @@
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-cp-enrol], [data-hd-phone-open="company-portal"], [data-hd-cp-status]',
-        title: 'Enrol the phone, then read it in Intune',
-        instruction: 'On the NS-PH-0001 phone screen, open <strong>Company Portal</strong> and press <strong>Enrol this device</strong>. Then open the <strong>Intune admin center › Devices</strong> and open <strong>NS-PH-0001</strong>.',
+        title: 'Enroll the phone, then read it in Intune',
+        instruction: 'On the NS-PH-0001 phone screen, open <strong>Company Portal</strong> and press <strong>Enroll this device</strong>. Then open the <strong>Intune admin center › Devices</strong> and open <strong>NS-PH-0001</strong>.',
         body: 'Why: Northstar lets only compliant company phones get work mail. Success looks like: NS-PH-0001 is Corporate and Compliant (PIN, encryption and OS current). NS-PH-0002 shows Retired.',
         waitLabel: 'Next Step: Phone enrolled and compliant',
         check: () => hd6BDid('phone-cp-enrolled') && hd6Seen('intune-device:' + HD6_PHONE),
@@ -1904,7 +1904,7 @@
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail], [data-hd-dns]',
         title: 'Find the change that lines up',
         instruction: 'Open the <strong>Change log</strong> and open <strong>CHG-7802</strong>. Then open the <strong>DNS</strong> screen and read the <code>intranet</code> record. If you opened another record, open HD-2213 again first: the lookup counts for the ticket that is open.',
-        body: 'Why: A change that lines up with the symptom is the fastest evidence there is (Module 07). Success looks like: CHG-7802, today <strong>08:30</strong>: “Move the intranet to NS-APP01; DNS A record intranet → 10.20.0.50 (was 10.20.0.45)”, J. Keller, Completed. DNS: <code>intranet</code> A 10.20.0.50, TTL 3600. Farah opened it at 08:10, before the move, so her PC kept the old answer for up to an hour.',
+        body: 'Why: A change that lines up with the symptom is the fastest evidence there is (Module 7). Success looks like: CHG-7802, today <strong>08:30</strong>: “Move the intranet to NS-APP01; DNS A record intranet → 10.20.0.50 (was 10.20.0.45)”, J. Keller, Completed. DNS: <code>intranet</code> A 10.20.0.50, TTL 3600. Farah opened it at 08:10, before the move, so her PC kept the old answer for up to an hour.',
         waitLabel: 'Next Step: CHG-7802 and the intranet record read',
         // The DNS screen's own key (dns-zone) keeps the nslookup step from
         // passing the read of the screen.
@@ -1954,7 +1954,7 @@
         route: '#/helpdesk/settings-about', target: '[data-hd-tools="settings-about"], [data-hd-join], [data-hd-join-start]',
         title: 'Join the laptop to the domain',
         instruction: 'On NS-LT-0416, open <strong>Settings › System › About › Domain or workgroup › Change</strong>. Join the domain <code>northstar.example</code>, choose <strong>Use the provisioning account (KB-0097)</strong>, pick the OU <strong>OU=Logistics,OU=Workstations</strong>, then restart. Pick the OU with care: a laptop joins once. If you chose the wrong OU, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong>, then start the lab again from your course page. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-LT-0416: <code>Add-Computer -DomainName northstar.example -OUPath "OU=Logistics,OU=Workstations" -Restart</code></details>',
-        body: 'Why: The right account and the right place. A computer in the wrong OU gets the wrong policies (Module 07). Success looks like: “Welcome to the northstar.example domain.” The laptop restarts.',
+        body: 'Why: The right account and the right place. A computer in the wrong OU gets the wrong policies (Module 7). Success looks like: “Welcome to the northstar.example domain.” The laptop restarts.',
         waitLabel: 'Next Step: Joined into Logistics, restarted',
         check: () => hd2Did(HD4_R, 'domain-join', (a) => a.ou === HD4_OU) && hd2Rule(HD4_R, { actionsAfter: { after: 'domain-join', action: 'restart' } }),
       },
@@ -2154,7 +2154,7 @@
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tab="console"], #hd-remote-cmd',
         title: 'Rule out the network and DNS',
         instruction: 'In the session’s <strong>Command console</strong>, type the two lines and check the domain controller answers and its name resolves. <details><summary>Show me the command</summary><code>ping NS-DC01</code>, then <code>nslookup northstar.example</code> (<code>Resolve-DnsName northstar.example</code> earns the same)</details>',
-        body: 'Why: One hypothesis at a time. Rule out the network and DNS first (Module 09; Table 4). Success looks like: Replies from 10.20.0.10; <code>northstar.example</code> returns 10.20.0.10 and 10.20.0.11. <strong>Network and DNS fine</strong>.',
+        body: 'Why: One hypothesis at a time. Rule out the network and DNS first (Module 9; Table 4). Success looks like: Replies from 10.20.0.10; <code>northstar.example</code> returns 10.20.0.10 and 10.20.0.11. <strong>Network and DNS fine</strong>.',
         waitLabel: 'Next Step: ping and nslookup typed on NS-LT-0131',
         check: () => hd8Typed(hd4Ping('ns-dc01(\\.northstar\\.example)?')) && hd8Typed(hd4Lookup('northstar\\.example')),
       },
@@ -2212,9 +2212,9 @@
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-assignment-group, [data-hd-field="assignmentGroup"]',
         title: 'Write the handoff note and assign to Desktop Support',
         instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>comment</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
-        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognises it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
+        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
         waitLabel: 'Next Step: HD-2110 noted and assigned to Desktop Support',
-        nudge: "Not yet: a trust relationship problem is Desktop Support's job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don't resolve the ticket.",
+        nudge: "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.",
         check:() => hd2Rule(HD8_B, { group: 'Desktop Support (Tier 2)' }) && hd2Rule(HD8_B, { comment: true })
           && (hd2Rule(HD8_B, { handoffNote: true }) || hd2Rule(HD8_B, { note: true })) && !hd2Rule(HD8_B, { status: 'Resolved' }),
       },
@@ -2222,7 +2222,7 @@
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
         title: 'Know your tools: which remote protocol a server allows',
         instruction: 'In the Service Desk’s own <strong>PowerShell</strong> (not the remote console), test whether the domain controller NS-DC01 accepts Remote Desktop, then whether it accepts SSH. Then decide what each result means. <details><summary>Show me the command</summary><code>Test-NetConnection NS-DC01 -Port 3389</code>, then <code>Test-NetConnection NS-DC01 -Port 22</code></details>',
-        body: 'Why: Which remote protocol a server allows (Table 1; Module 09’s ports). Success looks like: Port 3389 <strong>True</strong>: Remote Desktop is open, for admins. Port 22 <strong>False</strong>: no SSH on this Windows server.',
+        body: 'Why: Which remote protocol a server allows (Table 1; Module 9’s ports). Success looks like: Port 3389 <strong>True</strong>: Remote Desktop is open, for admins. Port 22 <strong>False</strong>: no SSH on this Windows server.',
         waitLabel: 'Next Step: Ports 3389 and 22 tested',
         check: () => hd8TypedAnywhere(HD8_PORT(3389)) && hd8TypedAnywhere(HD8_PORT(22)),
       },
@@ -2453,7 +2453,7 @@
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-auth], [data-hd-mail-auth-results], .hd-mail',
         title: 'Read the Authentication-Results',
         instruction: 'Open <strong>Authentication-Results</strong>.',
-        body: 'Why: Module 07 taught the records that say who may send for a domain; this is the result of checking them. Success looks like: <code>spf=fail</code> · <code>dkim=none</code> · <code>dmarc=fail</code>.',
+        body: 'Why: Module 7 taught the records that say who may send for a domain; this is the result of checking them. Success looks like: <code>spf=fail</code> · <code>dkim=none</code> · <code>dmarc=fail</code>.',
         waitLabel: 'Next Step: Authentication-Results read',
         check: () => hd9Seen(HD9_A, 'mail-auth:', true),
       },
@@ -2809,7 +2809,7 @@
         target: '.hd-comments, #hd-next-state, #hd-hold-reason',
         title: 'Pause while you wait on the caller',
         instruction: 'On <strong>INC0010162</strong>, the mouse ticket, ask a question in an <strong>Additional comment</strong>. For example, ask if the mouse is wireless and when its batteries were last changed. Then set the state to <strong>On Hold</strong> with the reason <strong>Awaiting Caller</strong>.',
-        body: 'Why: the SLA clock pauses only while you wait on the user. Success looks like: the state shows On Hold – Awaiting Caller and the SLA bar turns grey and says Paused. Priya’s reply may arrive later in the lab. If it has already arrived, this step is done. If you resolved or closed this ticket by mistake, it can’t go On Hold: press <strong>Reset shift</strong> on the Dashboard to start the queue again.',
+        body: 'Why: the SLA clock pauses only while you wait on the user. Success looks like: the state shows On Hold – Awaiting Caller and the SLA bar turns gray and says Paused. Priya’s reply may arrive later in the lab. If it has already arrived, this step is done. If you resolved or closed this ticket by mistake, it can’t go On Hold: press <strong>Reset shift</strong> on the Dashboard to start the queue again.',
         waitLabel: 'Next Step: On Hold – Awaiting Caller',
         check: () => {
           const t = hd10Ticket(HD10_ID.priya);

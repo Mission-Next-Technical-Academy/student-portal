@@ -136,7 +136,7 @@ const PINNED = {
   // line is two shorter. Every screen hash and every other shift is unchanged.
   shared: { screens: '76ed7f955584da8355cc3e4aa3781e783642df018b4c719822a76db352b7b5a3', commands: '10f1af012dc20fcc3fb8bb9db1eaf06de5368bf7597f9bcfbf0e5e81dc1c5fe4' },
   'practice:its-01': { screens: '76ed7f955584da8355cc3e4aa3781e783642df018b4c719822a76db352b7b5a3', commands: '7a3be893e76706c3fe53a9639fc66e8cb33b011197a522dbf198864784c98484' },
-  'practice:its-10': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '98a971e8848558784333866a2d9cf63bdb2d60351b64f33e73e0d3c82c5218b7' },
+  'practice:its-10': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '6cebbb024a7265501fc51ee81b78577ebbe2ce4e254180f886feafb3a39ad4b0' },
   'practice:its-11': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '73851ed936caad37f11c303811fc2b02ceacd0f6204b3f2a998c9dea65e6e7c0' },
   'practice:its-02': { screens: '23aaa2beb1f36a9ce002bf50a4d483be5bc78eb556f3d58373ea0c448d9e9d2d', commands: 'cc09b67918587afdf9a65fe909b384ed5ed526752f8b2bce3e3760d22989c2a9' },
   'practice:its-03': { screens: '5166d3fe89a9f27680d4b2bd7f109467305888de1b938df76539c1976961bcf1', commands: 'f245e6eab26670d645e21bf1a4015742aa98a71e32d2486599565af3c9286410' },

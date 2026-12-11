@@ -47,7 +47,7 @@ const ITS01_LESSONS = [
       'The Acceptable Use Policy, who to ask for help, and the policies you need to know',
     ],
     blocks: [
-      { h: 'Program orientation: how this program runs' },
+      { h: 'Program Orientation: How This Program Runs' },
       { ul: [
         'Mission Next is a clock-hour program licensed by the Florida Commission for Independent Education (CIE). The time you spend in lessons, labs and live sessions is part of your official record.',
         'The course runs for 6 weeks, two modules a week, with live sessions and self-paced work in the LMS.',
@@ -56,7 +56,7 @@ const ITS01_LESSONS = [
         'Your instructor grades self-paced lab work and answers questions within 24 hours, not counting weekends and holidays. If you’re falling behind, tell your instructor early rather than letting it slide.',
         'No certification exam is required to finish the program.',
       ] },
-      { h: 'LMS navigation' },
+      { h: 'LMS Navigation' },
       { ul: ['Modules hold your lessons and labs. Your score and your instructor’s feedback appear on the module’s card once your instructor has finalized them: open See your marked lab.'] },
       { find: [
         'The link to Module 2.',
@@ -66,7 +66,7 @@ const ITS01_LESSONS = [
         'Where your live session links come from (if you can’t find them, send your instructor a message).',
         'Where you open the IT Service Desk simulator.',
       ] },
-      { h: 'Technology setup' },
+      { h: 'Technology Setup' },
       { ul: [
         'You need a Windows or macOS laptop with at least 8 GB of RAM, an updated browser, a webcam, a headset and reliable broadband internet (School Catalog).',
         'Every lab runs in the browser-based IT Service Desk simulator.',
@@ -74,7 +74,7 @@ const ITS01_LESSONS = [
       ] },
       { h: 'Acceptable Use Policy' },
       { p: 'The full policy is in the Orientation Task below. Read it, then acknowledge it in the LMS.' },
-      { h: 'Getting help and the chain of command' },
+      { h: 'Getting Help and the Chain of Command' },
       { ul: [
         'Instructional support (course content, labs, tickets, grades): your instructor, through the LMS or a live session. Faculty respond to academic questions and grade self-paced lab work within 24 hours, not counting weekends and holidays.',
         'Technical support (you can’t sign in, a page or the simulator won’t load, something looks broken): email [techsupport@mntacademy.com](mailto:techsupport@mntacademy.com). Tell them what you were doing, what you saw (the exact error) and when it happened, with a screenshot if you can. That’s the same habit you’ll use on tickets.',
@@ -87,20 +87,20 @@ const ITS01_LESSONS = [
         'If it’s still not resolved, escalate to the On-Site Administrator (Cofounder & President).',
         'If it’s still not resolved, you may file a complaint with the Florida Commission for Independent Education, 325 West Gaines Street, Suite 1414, Tallahassee, FL 32399-0400, toll-free (888) 224-6684.',
       ] },
-      { h: 'Policies you need to know' },
+      { h: 'Policies You Need to Know' },
       { p: 'All policies and procedures are detailed in the School Catalog. See the [Sources & Further Reading](jump:its01-sources) section to access the catalog.' },
-      { h5: 'Attendance and identity' },
+      { h5: 'Attendance and Identity' },
       { p: 'Attend at least 80% of live sessions, with your video on during live sessions. Your LMS login is how the school verifies it’s you, so it’s yours alone.' },
-      { h5: 'Academic integrity' },
+      { h5: 'Academic Integrity' },
       { p: 'Your work must be your own. Plagiarism and cheating are grounds for dismissal under the Student Conduct & Dismissal Policy.' },
-      { p: '**AI tools.** Never copy, paste, upload or screenshot course content into an AI tool. That includes lessons, tickets, lab steps, check questions, your own work and any personal information. Knowledge checks, A+ checks and Prove It labs are **no AI**: they show what you can do. When you study, you may ask an AI tool a general question typed in your own words, such as what DNS does. If AI ideas end up in anything you submit, say so. Not sure? Ask your instructor first.' },
-      { h5: 'Grades and progress' },
+      { p: '**AI tools.** Never copy, paste, upload or screenshot course content into an AI tool. That includes lessons, tickets, lab steps, check questions, your own work and any personal information. Knowledge Checks, A+ checks and Prove It labs are **no AI**: they show what you can do. When you study, you may ask an AI tool a general question typed in your own words, such as what DNS does. If AI ideas end up in anything you submit, say so. Not sure? Ask your instructor first.' },
+      { h5: 'Grades and Progress' },
       { p: 'A 90–100, B 80–89, C 70–79 (the minimum passing grade), F below 70. Keep a cumulative grade of 70% or more to stay in good standing. Below 70% you’re on academic probation for one week, and you may be dismissed if it doesn’t improve. Each Prove It allows 3 attempts; after a second fail, you meet with your instructor before trying again.' },
-      { h5: 'Records, privacy, withdrawal and refunds' },
+      { h5: 'Records, Privacy, Withdrawal and Refunds' },
       { p: 'See the School Catalog’s Student Records & Privacy section and its refund and withdrawal policy.' },
       { h5: 'Career Readiness Core (M360-101)' },
       { p: 'A separate 12-hour course that runs alongside this one, with its own lessons and grades.' },
-      { h: 'Course calendar' },
+      { h: 'Course Calendar' },
       { p: 'Your instructor gives you the cohort start and end dates, live session days and times, and weekly due dates. If you don’t have them, send your instructor a message.' },
     ],
   },
@@ -114,7 +114,7 @@ const ITS01_LESSONS = [
       'How to verify a caller before you touch their account',
     ],
     blocks: [
-      { h: 'Reading 1. The help desk role and support tiers' },
+      { h: 'Reading 1 · The Help Desk Role and Support Tiers' },
       { p: 'Companies run on four things you will hear about every day:' },
       { ul: [
         '**Endpoints** are the devices people use: laptops, desktops, phones, printers.',
@@ -131,7 +131,7 @@ const ITS01_LESSONS = [
       ] },
       { p: 'Escalating an issue is not failing. It is how the system is designed to work when a problem needs access or skills Tier 1 doesn’t have.' },
       { diagram: 'tiers' },
-      { h: 'Reading 2. The troubleshooting method and writing it down' },
+      { h: 'Reading 2 · The Troubleshooting Method and Writing It Down' },
       { p: 'You cannot memorize a fix for every problem. You can follow the same method every time (the troubleshooting methodology the A+ exams test):' },
       { ol: [
         'Identify the problem. Ask what they see, when it started, and what changed. Back up data before changing anything.',
@@ -167,7 +167,7 @@ const ITS01_LESSONS = [
         '**Tried:** confirmed one printer and one document affected; opened the print queue and found the job stuck in Error; cleared it and resent the report.',
         '**Result:** the report printed; the user confirmed it at the printer.',
       ] },
-      { h: 'Reading 3. Verifying callers and using the knowledge base' },
+      { h: 'Reading 3 · Verifying Callers and Using the Knowledge Base' },
       { p: '**Verify before you act.** Before any account action (reset, unlock, access change), and before you hand over or swap a device such as a loaner, confirm the caller is who they say they are, using your company’s procedure.' },
       { p: 'At Northstar that is KB-0024:' },
       { ul: [
@@ -522,7 +522,7 @@ function its01LessonCard(lesson) {
   return `<details class="its01-lesson" data-its01-lesson="${esc(lesson.id)}">
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${its01Blocks(lesson.blocks)}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
@@ -855,11 +855,11 @@ function its01Check(key) {
 
 function its01Orientation() {
   return `<section class="its01-section" id="its01-orientation" aria-labelledby="its01-orientation-title">
-    <div class="its01-section-heading"><span><i class="ri-compass-3-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Orientation</p><h2 id="its01-orientation-title">Start here: Program Orientation</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-compass-3-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Orientation</p><h2 id="its01-orientation-title">Start Here: Program Orientation</h2></div></div>
     <p class="its01-instruction">Do this first, before Learn It. Orientation isn’t graded and isn’t a lab.</p>
     <div class="its01-lesson-grid">${its01LessonCard(ITS01_LESSONS[0])}</div>
     <div class="its01-tasks" id="its01-orientation-tasks">
-      <h3>Before you begin</h3>
+      <h3>Before You Begin</h3>
       <ul>
         <li>Read the Acceptable Use Policy and acknowledge it in the LMS.</li>
         <li>Take the orientation check below. You can retake it as often as you like.</li>
@@ -878,7 +878,7 @@ const ITS01_READING_LESSONS = ['1.2', '1.3', '1.4'];
 function its01ReadingParts(lesson) {
   const parts = [];
   lesson.blocks.forEach((block) => {
-    if (block.h && /^Reading \d+\./.test(block.h)) parts.push({ title: block.h, blocks: [] });
+    if (block.h && /^Reading \d+ ·/.test(block.h)) parts.push({ title: block.h, blocks: [] });
     else if (parts.length) parts[parts.length - 1].blocks.push(block);
   });
   return parts;
@@ -901,7 +901,7 @@ function its01Learn() {
   return `<section class="its01-section" id="its01-lessons" aria-labelledby="its01-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its01-lessons-title">Lessons 1.2 to 1.4</h2></div></div>
     <p class="its01-instruction">Three lessons, one reading each. Together they take 60 minutes. Open each lesson, then answer its check questions below it. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
-    <h3 class="its01-learn-heading">What you’ll learn</h3>
+    <h3 class="its01-learn-heading">What You’ll Learn</h3>
     <ul class="its01-learn-list">${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
     ${parts.map((part, i) => `<div class="its01-lesson-grid">${its01ReadingCard(lesson, part, i, i === parts.length - 1)}</div>
     ${its01LearnCheckPart(i + 1, i === parts.length - 1)}`).join('')}
@@ -910,7 +910,7 @@ function its01Learn() {
 
 function its01Checks() {
   return `<section class="its01-section" id="its01-checks" aria-labelledby="its01-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its01-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its01-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its01Check('aplus')}
   </section>`;
@@ -1024,7 +1024,7 @@ function viewItsModuleOne(user, program) {
     ${moduleTopbar(user, program)}
     ${its01Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its01-title"><div><p class="its01-kicker">Module 01 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its01-title">${esc(module.title)}</h1><p class="its01-lede">Start with orientation, then learn what a Tier 1 technician does, the troubleshooting method and how to verify a caller, and work your first tickets in the IT Service Desk simulator.</p><p class="its01-hero-status">Your progress: <span id="its01-status">${itsLabCounterText(user, ITS01_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS01_READING_LESSONS.length + 1}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its01-title"><div><p class="its01-kicker">Module 1 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its01-title">${esc(module.title)}</h1><p class="its01-lede">Start with orientation, then learn what a Tier 1 technician does, the troubleshooting method and how to verify a caller, and work your first tickets in the IT Service Desk simulator.</p><p class="its01-hero-status">Your progress: <span id="its01-status">${itsLabCounterText(user, ITS01_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS01_READING_LESSONS.length + 1}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its01Orientation()}
       ${its01Learn()}
