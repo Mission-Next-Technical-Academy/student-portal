@@ -418,7 +418,7 @@ function testComplianceAndUpdate() {
   assert.match(device, /data-hd-compliance>Not compliant[\s\S]*data-hd-failing>OS version below minimum[\s\S]*data-hd-grace>Yesterday[\s\S]*data-hd-enrolled>Yes/);
   assert.match(device, /data-hd-check="Minimum OS version \(17.5\)">[^<]*<span class="hd-badge bad">Fail[\s\S]*data-hd-check="Device PIN">[^<]*<span class="hd-badge ok">Pass/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'company-portal'); hdPhoneCheckStatus('NS-PH-9803')");
-  assert.match(tab.view('helpdesk/phone'), /data-hd-cp-status>Can't access company resources: OS version below minimum/);
+  assert.match(tab.view('helpdesk/phone'), /data-hd-cp-status>Can’t access company resources: OS version below minimum/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'outlook')");
   assert.match(tab.view('helpdesk/phone'), /data-hd-outlook-blocked/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'teams')");
