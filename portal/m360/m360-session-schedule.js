@@ -29,9 +29,9 @@
     style.id='m360LiveScheduleStyles';
     style.textContent=`
       .m360-session-time{display:flex;align-items:center;gap:9px;margin:0 0 13px;padding:10px 12px;border:1px solid rgba(31,78,121,.16);border-left:4px solid #F26A2E;border-radius:10px;background:#f7fbff;color:#123754;font-size:13px;font-weight:800;line-height:1.35}
-      .m360-session-time::before{content:'CAL';display:inline-grid;place-items:center;min-width:28px;height:22px;border-radius:6px;background:#123754;color:#fff;font-size:9px;letter-spacing:.05em}
+      .m360-session-time::before{content:'CAL';display:inline-grid;place-items:center;min-width:34px;height:22px;border-radius:6px;background:#123754;color:#fff;font-size:12px;letter-spacing:.05em}
       .m360-session-time.pending{border-left-color:#9aa9b6;background:#f8fafc;color:#66717c;font-weight:700}
-      .m360-session-time.pending::before{background:#9aa9b6}
+      .m360-session-time.pending::before{background:#5E6B76}
     `;
     document.head.appendChild(style);
   }
