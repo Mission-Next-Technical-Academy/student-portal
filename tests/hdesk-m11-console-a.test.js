@@ -103,6 +103,9 @@ function shiftsOf(plain) {
   Object.keys(plain.run('HD_PROVE_SHIFTS')).forEach((key) => shifts.push({ name: `prove:${key}`, make: () => sim({ url: proveUrl(key), withTest: false }) }));
   return shifts;
 }
+// The Users table OU now wraps at its commas (hdOuCode). The pins are of master's markup, so
+// only those tags come out before hashing.
+const unwrapOu = (html) => html.replace(/<code class="hd-wraps">(.*?)<\/code>/g, (all, inner) => `<code>${inner.replace(/<\/?span>|<wbr>/g, '')}</code>`);
 function pinsOf(make) {
   const first = make();
   const home = first.run('hdState.selectedComputer');
@@ -111,7 +114,7 @@ function pinsOf(make) {
   for (const id of ['', ...tickets]) {
     const tab = make();
     if (id) tab.run(`hdSelectTicket(${JSON.stringify(id)})`);
-    views.push(sha([id ? tab.view('helpdesk/ticket') : '', ...PIN_VIEWS.map((route) => tab.view(route))].join('\n')));
+    views.push(sha(unwrapOu([id ? tab.view('helpdesk/ticket') : '', ...PIN_VIEWS.map((route) => tab.view(route))].join('\n'))));
   }
   const commands = [];
   for (const command of PIN_COMMANDS) {

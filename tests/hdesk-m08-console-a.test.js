@@ -120,6 +120,9 @@ function shiftsOf(plain) {
   Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !MODULE_8_SETS.includes(k)).forEach((key) => shifts.push({ name: `prove:${key}`, make: () => sim({ url: proveUrl(key), withTest: false }) }));
   return shifts;
 }
+// The Users table OU now wraps at its commas (hdOuCode). The pins are of master's markup, so
+// only those tags come out before hashing.
+const unwrapOu = (html) => html.replace(/<code class="hd-wraps">(.*?)<\/code>/g, (all, inner) => `<code>${inner.replace(/<\/?span>|<wbr>/g, '')}</code>`);
 function pinsOf(make) {
   const out = {};
   const first = make();
@@ -129,9 +132,9 @@ function pinsOf(make) {
   for (const id of ['', ...tickets]) {
     const tab = make();
     if (id) tab.run(`hdSelectTicket(${JSON.stringify(id)})`);
-    views.push(sha(['users', 'groups', 'computers'].map((t) => tab.ad(t)).join('\n')));
+    views.push(sha(unwrapOu(['users', 'groups', 'computers'].map((t) => tab.ad(t)).join('\n'))));
     // The user pane for each account this part reads.
-    for (const user of ['u-1003', 'u-1005']) { tab.run(`hdOpenUser(${JSON.stringify(user)})`); views.push(sha(tab.ad('users'))); }
+    for (const user of ['u-1003', 'u-1005']) { tab.run(`hdOpenUser(${JSON.stringify(user)})`); views.push(sha(unwrapOu(tab.ad('users')))); }
   }
   out.views = sha(views.join(','));
   const commands = [];

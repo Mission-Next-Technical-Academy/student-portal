@@ -5511,7 +5511,13 @@ body.route-defender-device .page-header { margin: 0; }
 .wl-helpdesk .table-wrap td > strong,
 .wl-helpdesk .table-wrap td > small { display: block; }
 .wl-helpdesk .table-wrap td > small { color: var(--fg-muted); font-size: 12px; margin-top: 3px; }
-.wl-helpdesk .table-wrap td code { font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
+/* Values in a table never break mid-word: they stay on one line, and a narrow table scrolls inside
+   its own box. The Users table OU wraps at its commas, and the BitLocker recovery key always wraps. */
+.wl-helpdesk .table-wrap { overflow-x: auto; }
+.wl-helpdesk .table-wrap td code { font-size: 12px; white-space: nowrap; }
+.wl-helpdesk .table-wrap td code.hd-wraps { white-space: normal; }
+.wl-helpdesk .table-wrap td code.hd-wraps span { white-space: nowrap; }
+.wl-helpdesk .table-wrap td code[data-hd-recovery-password] { white-space: normal; }
 .hd-related { align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
 .hd-ticket-layout { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 300px; }
 .hd-ticket-main, .hd-ticket-side { display: grid; gap: 16px; min-width: 0; }
@@ -5599,13 +5605,8 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   .hd-admin-layout { grid-template-columns: minmax(0, 1fr); }
   .hd-object-pane { position: static; }
 }
-/* The OU stays on one line (CSS can't break it at its commas only). A narrow table scrolls inside its
-   own box, and the row's Open button stays at the right edge. */
-.wl-helpdesk :is(.hd-admin-layout, .tabs ~ .card) .table-wrap,
-.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) { overflow-x: auto; }
-.wl-helpdesk :is(.hd-admin-layout, .tabs ~ .card) .table-wrap td code,
-.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td code { white-space: nowrap; }
-/* Without a floor the one-line OU squeezes Phone, and a long entry makes a very tall row. */
+/* Without a floor a long Phone entry gets squeezed into a very tall row. The row's Open button stays
+   at the right edge when its table scrolls. */
 .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 128px; }
 .wl-helpdesk .hd-action-grid .btn { padding-inline: 8px; white-space: nowrap; }
 .wl-helpdesk .table-wrap td:last-child:has([onclick^="hdOpenUser"], [onclick^="hdAdOpenComputer"]) { background: var(--bg-card); position: sticky; right: 0; }

@@ -125,8 +125,12 @@ const PINNED = {
   },
 };
 const proveUrl = (key) => `https://academy.test/sim/?prove=${key}&student=student-m07b#/helpdesk/tickets`;
+// The Users table OU now wraps at its commas (hdOuCode). Taking only those tags out must give
+// master's markup again, so the pins still prove the OU text and everything else are unchanged.
+const unwrapOu = (html) => html.replace(/<code class="hd-wraps">(.*?)<\/code>/g, (all, inner) => `<code>${inner.replace(/<\/?span>|<wbr>/g, '')}</code>`);
 function assertPinned(make, pins, label) {
-  for (const tab of ['users', 'groups', 'computers']) assert.equal(sha(make().ad(tab)), pins.views[`ad-${tab}`], `${label} ad ${tab}`);
+  assert.match(make().ad('users'), /<code class="hd-wraps"><span>OU=Finance,<\/span><wbr><span>OU=Users,<\/span><wbr><span>DC=northstar,<\/span><wbr><span>DC=example<\/span><\/code>/, `${label} ou breaks`);
+  for (const tab of ['users', 'groups', 'computers']) assert.equal(sha(unwrapOu(make().ad(tab))), pins.views[`ad-${tab}`], `${label} ad ${tab}`);
   for (const route of ['dns', 'dhcp', 'group-policy']) assert.equal(sha(make().view(`helpdesk/${route}`)), pins.views[route], `${label} ${route}`);
   COMMANDS.forEach((command, index) => assert.equal(sha(make().ps(command)), pins.commands[index], `${label} ${command}`));
 }
