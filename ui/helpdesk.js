@@ -4132,7 +4132,7 @@ function hdHoldTimerRefresh(now = hdNowMs()) {
 
 // The Users table OU wraps after its commas only. The text itself is unchanged.
 function hdOuCode(ou) {
-  return `<code class="hd-wraps">${String(ou ?? '').split(/(?<=,)/).map(part => `<span>${hdEsc(part)}</span>`).join('<wbr>')}</code>`;
+  return `<code class="hd-wraps">${String(ou ?? '').split(/([^,]*,)/).filter(Boolean).map(part => `<span>${hdEsc(part)}</span>`).join('<wbr>')}</code>`;
 }
 
 function hdDirectoryTable(users) {
