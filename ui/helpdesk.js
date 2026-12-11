@@ -12806,7 +12806,7 @@ const HD_CAPSTONE_AFTER_PROMPTS = [
   ['best', 'Which ticket did you handle best, and why?'],
   ['differently', 'Which call would you make differently?'],
   ['lostTime', 'Where did you lose time?'],
-  ['practise', 'Which competency will you practise next, and how?'],
+  ['practise', 'Which competency will you practice next, and how?'],
 ];
 const HD_CAPSTONE_AFTER_MAX = 1200;
 function hdCapstoneSalt(id) { return String(id).split('').reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 7); }

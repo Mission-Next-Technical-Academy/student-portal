@@ -855,11 +855,11 @@ function its01Check(key) {
 
 function its01Orientation() {
   return `<section class="its01-section" id="its01-orientation" aria-labelledby="its01-orientation-title">
-    <div class="its01-section-heading"><span><i class="ri-compass-3-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Orientation</p><h2 id="its01-orientation-title">Start here: Program Orientation</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-compass-3-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Orientation</p><h2 id="its01-orientation-title">Start Here: Program Orientation</h2></div></div>
     <p class="its01-instruction">Do this first, before Learn It. Orientation isn’t graded and isn’t a lab.</p>
     <div class="its01-lesson-grid">${its01LessonCard(ITS01_LESSONS[0])}</div>
     <div class="its01-tasks" id="its01-orientation-tasks">
-      <h3>Before you begin</h3>
+      <h3>Before You Begin</h3>
       <ul>
         <li>Read the Acceptable Use Policy and acknowledge it in the LMS.</li>
         <li>Take the orientation check below. You can retake it as often as you like.</li>
@@ -901,7 +901,7 @@ function its01Learn() {
   return `<section class="its01-section" id="its01-lessons" aria-labelledby="its01-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its01-lessons-title">Lessons 1.2 to 1.4</h2></div></div>
     <p class="its01-instruction">Three lessons, one reading each. Together they take 60 minutes. Open each lesson, then answer its check questions below it. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
-    <h3 class="its01-learn-heading">What you’ll learn</h3>
+    <h3 class="its01-learn-heading">What You’ll Learn</h3>
     <ul class="its01-learn-list">${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
     ${parts.map((part, i) => `<div class="its01-lesson-grid">${its01ReadingCard(lesson, part, i, i === parts.length - 1)}</div>
     ${its01LearnCheckPart(i + 1, i === parts.length - 1)}`).join('')}
@@ -910,7 +910,7 @@ function its01Learn() {
 
 function its01Checks() {
   return `<section class="its01-section" id="its01-checks" aria-labelledby="its01-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its01-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its01-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its01Check('aplus')}
   </section>`;

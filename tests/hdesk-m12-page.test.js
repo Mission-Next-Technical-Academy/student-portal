@@ -139,7 +139,7 @@ function testPageContent() {
   // The old page is gone.
   assert.doesNotMatch(html, /itsw-ticket-form|data-its12-submit|Triage & Prioritization|Technical Accuracy|data-its12-reset/);
   // Two readings in one lesson.
-  assert.match(html, /Lesson 12\.1 · Capstone preparation/);
+  assert.match(html, /Lesson 12\.1 · Capstone Preparation/);
   const r1 = readingCard(html, 1);
   const r2 = readingCard(html, 2);
   assert.match(r1, /Lesson 12\.1 · Reading 1 · A\+ Domain 5\.0 Review: From Symptom to First Action/);
@@ -340,7 +340,7 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   const locked = /Opens when you’ve marked both readings done and passed the Capstone Readiness Check\./;
   assert.match(section(html, 'its12-capstone'), locked, 'locked at the start');
   assert.doesNotMatch(section(html, 'its12-capstone'), /data-its12-prove-launch/, 'no launch control while locked');
-  assert.match(section(html, 'its12-capstone'), /Capstone: one support shift/);
+  assert.match(section(html, 'its12-capstone'), /Capstone: One Support Shift/);
   assert.match(section(html, 'its12-capstone'), /about 3½ hours/);
   assert.ok(words(section(html, 'its12-capstone')).includes(run('formatInstructionalMinutes(210)')), 'the card shows the 210 minutes');
 

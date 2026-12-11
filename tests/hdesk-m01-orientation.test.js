@@ -98,7 +98,7 @@ function testOrientationComesFirst() {
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'orientation, readings, checks, Lab 1.1 (guided), Lab 1.2 (practice tickets), Prove It, Sources');
 
   const orientation = text(section(html, 'its01-orientation'));
-  for (const heading of ['Program Orientation: How This Program Runs', 'LMS Navigation', 'Technology Setup', 'Acceptable Use Policy', 'Getting Help and the Chain of Command', 'Policies You Need to Know', 'Course Calendar', 'Start here: Program Orientation', 'Before you begin', 'Orientation check',
+  for (const heading of ['Program Orientation: How This Program Runs', 'LMS Navigation', 'Technology Setup', 'Acceptable Use Policy', 'Getting Help and the Chain of Command', 'Policies You Need to Know', 'Course Calendar', 'Start Here: Program Orientation', 'Before You Begin', 'Orientation check',
     'Attendance and Identity', 'Academic Integrity', 'Grades and Progress', 'Records, Privacy, Withdrawal and Refunds', 'Career Readiness Core (M360-101)']) {
     assert.ok(orientation.includes(heading), `orientation has "${heading}"`);
   }

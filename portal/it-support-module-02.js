@@ -1301,7 +1301,7 @@ function its02Rail(user) {
 
 function its02Learn() {
   return `<section class="its01-section" id="its02-lessons" aria-labelledby="its02-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four lessons</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four Lessons</h2></div></div>
     <p class="its01-instruction">Four lessons hold the four readings: Reading 1 and the cloud models card sort in Lesson 4.1; what to know before you build, your first commands and a short check in Lesson 4.2; Reading 2, Reading 2b and the Hardware check in Lesson 4.3; Reading 3 in Lesson 4.4. Open each lesson, then take the A+ check below.</p>
     ${its02Lessons()}
   </section>`;
@@ -1309,7 +1309,7 @@ function its02Learn() {
 
 function its02Checks() {
   return `<section class="its01-section" id="its02-checks" aria-labelledby="its02-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.4 · not graded</p><h2 id="its02-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.4 · not graded</p><h2 id="its02-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its02Check('aplus')}
   </section>`;

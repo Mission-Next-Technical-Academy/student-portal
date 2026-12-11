@@ -34,5 +34,5 @@
  "prove:its-04": { "views": "d5ac040aac761e27148a97bc8889ccb50e5b0308eee0141d668e3f8f84aec90c", "commands": "30ab46c65c02460c3f8fdbb6efb766537b50b1f19e21d8e8fbd48c3b7b1b1cb5" },
  "prove:its-08": { "views": "fc5858e639b9872e4a7f7cdb446b6ebf17bd6a7bf7be694a875cf228e2de3e71", "commands": "561174b13076f754f7cb319efdb7ba806b2aba3495c97ecee5380ab2e520bda8" },
  "prove:its-09": { "views": "0f85cfe993a64396927b95c1b5f8f5197ca5d0e8879d24170e7fd9d6378c49ff", "commands": "d50211ab523a2630108f26a0a8ea490de355b68d4900e9d9e3c652c2c92c4475" },
- "prove:its-12": { "views": "750e07ad4bdc0859b9b8cfee4c37193107c6b35ceea63ff00250355c68ef98e4", "commands": "f4b1dde3542c405041cfeedbc2c278e4fca4a65a6f9c00d39d36bb531fa87482" }
+ "prove:its-12": { "views": "4f4aff84b767f640b7b32635ecdfad68e53e6a0db6c85551c19b383c7ed1808d", "commands": "f4b1dde3542c405041cfeedbc2c278e4fca4a65a6f9c00d39d36bb531fa87482" }
 }

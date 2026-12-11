@@ -747,7 +747,7 @@ function its12Check() {
 
 function its12Learn() {
   return `<section class="its01-section" id="its12-lessons" aria-labelledby="its12-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone preparation</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone Preparation</h2></div></div>
     <p class="its01-instruction">One lesson, two readings. Nothing in them is new: Reading 1 reviews the hardware and network symptoms you’ve met, and Reading 2 explains how the capstone works. Mark each reading as done when you’ve finished it. The Capstone Readiness Check comes after Reading 2.</p>
     ${its12Cards().map((card) => `<div class="its01-lesson-grid">${its12LessonCard(card)}</div>`).join('')}
     ${its12Check()}
@@ -776,7 +776,7 @@ function its12Capstone() {
     </a>`;
   }
   return `<section class="its01-section its01-lab-section" id="its12-capstone" aria-labelledby="its12-capstone-title">
-    <div class="its01-section-heading"><span>P</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its12-capstone-title">Capstone: one support shift</h2></div></div>
+    <div class="its01-section-heading"><span>P</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its12-capstone-title">Capstone: One Support Shift</h2></div></div>
     <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
     ${body}

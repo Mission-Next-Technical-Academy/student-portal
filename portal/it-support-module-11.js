@@ -694,7 +694,7 @@ function its11Check() {
 
 function its11Learn() {
   return `<section class="its01-section" id="its11-lessons" aria-labelledby="its11-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its11-lessons-title">Three readings</h2></div></div>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its11-lessons-title">Three Readings</h2></div></div>
     <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 3.1, Readings 2 and 3 in Lesson 3.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${ITS11_LESSONS.map(its11LessonCard).join('')}</div>
   </section>`;
@@ -702,7 +702,7 @@ function its11Learn() {
 
 function its11Checks() {
   return `<section class="its01-section" id="its11-checks" aria-labelledby="its11-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its11-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its11-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its11Check()}
   </section>`;
