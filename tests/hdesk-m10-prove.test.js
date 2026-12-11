@@ -302,9 +302,9 @@ function testQuickAssistRefused() {
 function testNoToolAdviceInAProveIt() {
   const tab = sim('its-08', 'stu-advice');
   const quick = words(tab.view('helpdesk/remote-support'));
-  ['Win + Ctrl + Q', 'built into Windows', 'must be signed in', 'needs the user’s desktop', 'reach a PC at the sign-in screen'].forEach((text) => assert.ok(!quick.includes(text), `no "${text}" (Quick Assist)`));
+  ['Win + Ctrl + Q', 'built into Windows', 'must be signed in', 'needs the user’s desktop', "needs the user's desktop", 'reach a PC at the sign-in screen'].forEach((text) => assert.ok(!quick.includes(text), `no "${text}" (Quick Assist)`));
   tab.run('hdRemoteQuickAssist()');
-  assert.ok(!words(tab.view('helpdesk/remote-support')).includes('needs the user’s desktop'), 'the refusal states the fact only');
+  assert.ok(!/needs the user['’]s desktop/.test(words(tab.view('helpdesk/remote-support'))), 'the refusal states the fact only');
   tab.run("hdRemoteSetTool('remote-support')");
   const company = words(tab.view('helpdesk/remote-support'));
   assert.ok(!company.includes('reach a PC at the sign-in screen'), 'no advice before the PC is found');
