@@ -9,10 +9,13 @@
   --mn-mist: #F5F8FB; --mn-white: #FFFFFF; --mn-ink: #15212B; --mn-muted: #5E6B76;
   --mn-font-heading: "Roboto", Arial, sans-serif; --mn-font-body: "Open Sans", Arial, sans-serif; --mn-font-technical: "JetBrains Mono", Consolas, monospace;
 }
-body { font-family: var(--mn-font-body); }
+/* Fonts apply to the portal shell only (body.mn-portal in portal/index.html). theme.css is also loaded by the
+   SOC range tools, the imported CLI labs and the M360 pages, which do not load vendor/fonts.css and keep their
+   own fonts (2026-12-09, follow-up to PR #253). */
+body.mn-portal { font-family: var(--mn-font-body); }
 /* !important: Tailwind's font-sans/font-body classes on a heading would otherwise win. */
-h1, h2, h3, h4 { font-family: var(--mn-font-heading) !important; font-weight: 700; }
-code, kbd, samp, pre, .font-mono { font-family: var(--mn-font-technical); }
+.mn-portal :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading) !important; font-weight: 700; }
+.mn-portal :is(code, kbd, samp, pre, .font-mono) { font-family: var(--mn-font-technical); }
 
 :root {
   --mn-theme-page: #f5f8fb;
