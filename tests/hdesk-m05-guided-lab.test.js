@@ -283,7 +283,7 @@ function testLab51() {
   assert.match(tab.open(NOAH), /Everything opens straight away now/);
   tab.note(NOAH, NOTE);
   tab.comment(NOAH, COMMENT);
-  assert.doesNotMatch(tab.lastToast(), /won't know/, 'the model comment has no flagged term');
+  assert.doesNotMatch(tab.lastToast(), /won’t know/, 'the model comment has no flagged term');
   at(tab, 15, '16 waits for Resolved');
   tab.resolve(NOAH, 'Freed space, finished the update, repairs clean; boot 52 s.');
   assert.equal(tab.ticket(NOAH).status, 'Resolved');

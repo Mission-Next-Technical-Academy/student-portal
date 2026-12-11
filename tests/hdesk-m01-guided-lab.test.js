@@ -260,7 +260,7 @@ function testWalkthroughEndToEnd() {
   assert.equal(tab.run("hdUserById('u-1013').locked"), false);
   tab.ask('signin'); tab.advance();
   assert.equal(step(tab), 7);
-  assert.match(tab.open(), /I&#39;m in, thank you!|I'm in, thank you!/);
+  assert.match(tab.open(), /I&#39;m in, thank you!|I’m in, thank you!/);
   tab.comment('Hi Sam, you are unlocked now.');
   assert.match(tab.toasts.at(-1), /It doesn't say what to do if it happens again yet\./);
   tab.advance();

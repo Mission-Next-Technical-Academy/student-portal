@@ -174,7 +174,7 @@ function testPageContent() {
   assert.match(html, /class="its09-shell"/);
   assert.match(html, /Module 11 · 2 Hours · Week 6/, 'the hero shows Module 11, 120 minutes, week 6');
   assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd>/, 'the hero counts the two filed lessons');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS09_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
@@ -196,7 +196,7 @@ function testPageContent() {
   // The objective, word for word, ends the hero lede with the competencies line.
   const objective = run('ITS09_OBJECTIVE');
   assert.ok(shown.includes(objective.replace(/\s+/g, ' ')), 'the hero shows the objective');
-  assert.match(objective, /Competencies: 8 Security hygiene and escalation \(proved\) · 3 Ticketing \(proved\) · 7 Communication \(proved\) · 9 Triage and escalation \(proved\) · 1 AD basics \(practised\) · 4 Identity and sign-in logs \(practised\)\.$/, 'the lede ends with the competencies line');
+  assert.match(objective, /Competencies: 8 Security hygiene and escalation \(proved\) · 3 Ticketing \(proved\) · 7 Communication \(proved\) · 9 Triage and escalation \(proved\) · 1 AD basics \(practiced\) · 4 Identity and sign-in logs \(practiced\)\.$/, 'the lede ends with the competencies line');
   assert.match(html, /<p class="its01-lede">[^]*Competencies:[^<]*\.<\/p>/);
   assert.ok(shown.includes('Security Operations (SOC)'));
   // Two filed lessons as five reading cards.
@@ -214,21 +214,21 @@ function testPageContent() {
   assert.equal((html.match(/<h4>Reading \d · /g) || []).length, 5, 'five readings only');
   // The reading headings match the spec's titles.
   assert.deepEqual([...html.matchAll(/<h4>Reading (\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
-    'Tier 1 is a security control',
-    'Social engineering, phishing and business email compromise',
-    'Credentials, least privilege, MFA, and when an account isn’t theirs any more',
-    'Escalation: the first five minutes of a security incident',
-    'Major incidents: the Tier 1 job',
+    'Tier 1 Is a Security Control',
+    'Social Engineering, Phishing and Business Email Compromise',
+    'Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More',
+    'Escalation: The First Five Minutes of a Security Incident',
+    'Major Incidents: The Tier 1 Job',
   ].map(esc));
   assert.deepEqual([...html.matchAll(/<strong>Lesson 11\.\d · Reading \d · ([^<]*)<\/strong>/g)].map((m) => m[1]), [
-    'Tier 1 is a security control',
-    'Social engineering, phishing and business email compromise',
-    'Credentials, least privilege, MFA, and when an account isn’t theirs any more',
-    'Escalation: the first five minutes of a security incident',
-    'Major incidents: the Tier 1 job',
+    'Tier 1 Is a Security Control',
+    'Social Engineering, Phishing and Business Email Compromise',
+    'Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More',
+    'Escalation: The First Five Minutes of a Security Incident',
+    'Major Incidents: The Tier 1 Job',
   ].map(esc), 'each card’s summary carries the same heading');
   // Five "What You'll Learn" lists and five Coming-up lines.
-  const lists = [...html.matchAll(/<h4>What You'll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].length);
+  const lists = [...html.matchAll(/<h4>What You’ll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].length);
   assert.deepEqual(lists, [4, 4, 4, 4, 4]);
   assert.equal((html.match(/<strong>Coming up in your lab:<\/strong>/g) || []).length, 5);
   // Five diagrams, each a wide and a narrow drawing, each with a visible number.

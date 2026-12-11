@@ -98,8 +98,8 @@ function testOrientationComesFirst() {
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'orientation, readings, checks, Lab 1.1 (guided), Lab 1.2 (practice tickets), Prove It, Sources');
 
   const orientation = text(section(html, 'its01-orientation'));
-  for (const heading of ['Program orientation: how this program runs', 'LMS navigation', 'Technology setup', 'Acceptable Use Policy', 'Getting help and the chain of command', 'Policies you need to know', 'Course calendar', 'Start here: Program Orientation', 'Before you begin', 'Orientation check',
-    'Attendance and identity', 'Academic integrity', 'Grades and progress', 'Records, privacy, withdrawal and refunds', 'Career Readiness Core (M360-101)']) {
+  for (const heading of ['Program Orientation: How This Program Runs', 'LMS Navigation', 'Technology Setup', 'Acceptable Use Policy', 'Getting Help and the Chain of Command', 'Policies You Need to Know', 'Course Calendar', 'Start here: Program Orientation', 'Before you begin', 'Orientation check',
+    'Attendance and Identity', 'Academic Integrity', 'Grades and Progress', 'Records, Privacy, Withdrawal and Refunds', 'Career Readiness Core (M360-101)']) {
     assert.ok(orientation.includes(heading), `orientation has "${heading}"`);
   }
   assert.ok(orientation.includes('Find it in the LMS'));
@@ -167,7 +167,7 @@ function testReadingsAndDiagrams() {
   const html = page().view(hdUser(), HD);
   const learn = section(html, 'its01-lessons');
   const words = text(learn);
-  for (const heading of ['Reading 1. The help desk role and support tiers', 'Reading 2. The troubleshooting method and writing it down', 'Reading 3. Verifying callers and using the knowledge base', 'How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1']) {
+  for (const heading of ['Reading 1 · The Help Desk Role and Support Tiers', 'Reading 2 · The Troubleshooting Method and Writing It Down', 'Reading 3 · Verifying Callers and Using the Knowledge Base', 'How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1']) {
     assert.ok(words.includes(heading), `Learn It has "${heading}"`);
   }
   assert.ok(words.includes('Every work note has three parts the next technician can use: Reported: what the user said, in their words.'));

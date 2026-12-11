@@ -170,8 +170,8 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its04-shell"/);
-  assert.match(html, /Module 09 · 8 Hours · Week 5/, 'the hero shows Module 09, 480 minutes, week 5');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts the four filed lessons, the practice labs and the Prove It');
+  assert.match(html, /Module 9 · 8 Hours · Week 5/, 'the hero shows Module 9, 480 minutes, week 5');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts the four filed lessons, the practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS04_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
@@ -187,7 +187,7 @@ function testPageContent() {
   assert.doesNotMatch(source, /Windows Server 20\d\d|comptia\.org|itsRegisterCoachModule|its06/i);
   // The objective, word for word.
   assert.ok(shown.includes('A+ Core 1: 2.1 TCP and UDP ports and protocols · 2.2 wireless networking technologies · 2.4 network configuration concepts (VPN) · 2.5 networking hardware · 2.6 SOHO network configuration and IP addressing · 2.7 internet connection types and network types · 2.8 networking tools · 3.2 cable types and connectors · 5.5 troubleshoot network issues.'));
-  assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practised: 9 Triage and escalation judgment.'));
+  assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practiced: 9 Triage and escalation judgment.'));
   assert.ok(shown.includes('trace a user’s connection from the desk to the internet and check the physical link first'));
   // Four filed lessons as five reading cards; Lesson 9.1 holds Readings 1 and 2.
   assert.deepEqual([...html.matchAll(/<strong>Lesson (9\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['9.1/1', '9.1/2', '9.2/3', '9.3/4', '9.4/5']);
@@ -196,7 +196,7 @@ function testPageContent() {
   [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.deepEqual([...html.matchAll(/<small>Reading time: about (\d+) minutes/g)].map((m) => Number(m[1])), [12, 10, 12, 10, 10], 'each card shows its reading time');
   assert.deepEqual([...html.matchAll(/<h4>Reading (\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
-    'How a network fits together', 'Addresses', 'The connectivity checklist', 'Wi-Fi, DHCP and DNS from the desk', 'VPN, joining the domain, and saying it plainly',
+    'How a Network Fits Together', 'Addresses', 'The Connectivity Checklist', 'Wi-Fi, DHCP and DNS from the Desk', 'VPN, Joining the Domain, and Saying It Plainly',
   ]);
   // Five diagrams, each a wide and a narrow drawing, each with a visible
   // number the readings can point at.
@@ -222,8 +222,8 @@ function testPageContent() {
   // The four Module 4 replacements.
   assert.ok(shown.includes('which you first saw on the docks and monitors earlier in the course (Table 2)'));
   assert.ok(shown.includes('The docks and monitors you met earlier use these'));
-  assert.ok(shown.includes('A Bluetooth headset (Module 08)'));
-  assert.ok(shown.includes('Is that service listening (you met it in Module 07)'));
+  assert.ok(shown.includes('A Bluetooth headset (Module 8)'));
+  assert.ok(shown.includes('Is that service listening (you met it in Module 7)'));
   // Spec section 8.5's key sentences, one from each reading.
   [
     'A network is a chain, and a “can’t connect” ticket means one link in the chain is broken.',
@@ -275,7 +275,7 @@ function testReadingTwoTopicStaysInReadingTwo() {
   [first, ...others].forEach((figure) => assert.doesNotMatch(words(figure), CAUSE, 'no other diagram shows the Reading 2 topic'));
 
   // The learn lists and the Coming-up lines.
-  const lists = [...html.matchAll(/<h4>What You'll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((li) => words(li[1]).trim()));
+  const lists = [...html.matchAll(/<h4>What You’ll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((li) => words(li[1]).trim()));
   assert.deepEqual(lists.map((l) => l.length), [4, 3, 4, 4, 3], 'three or four items for each reading');
   lists.flat().forEach((item) => assert.doesNotMatch(item, CAUSE, `"${item}" never names the Reading 2 topic`));
   const comingUp = [...html.matchAll(/<strong>Coming up in your lab:<\/strong> ([^<]*)<\/span>/g)].map((m) => m[1]);
@@ -458,7 +458,7 @@ function testCheckContent() {
   assert.deepEqual(Object.keys(all), ['learn', 'aplus']);
   assert.equal(all.learn.questions.length, 6, 'Learn It: six questions');
   assert.equal(all.aplus.questions.length, 10, 'A+: ten questions');
-  assert.equal(all.learn.title, 'Learn It knowledge check');
+  assert.equal(all.learn.title, 'Learn It Knowledge Check');
   assert.equal(all.aplus.title, 'A+ check (Core 1: 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 3.2, 5.5)');
   assert.match(all.learn.intro, /5 of your first answers/);
   assert.match(all.aplus.intro, /7 of your first answers/);
@@ -614,7 +614,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(checkBlock(html, 'learn'), /Learn It knowledge check complete \(/);
+  assert.match(checkBlock(html, 'learn'), /Learn It Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }

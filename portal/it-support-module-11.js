@@ -29,7 +29,7 @@ const ITS11_LESSONS = [
       'Choose words that never argue, blame anyone or promise a fix time you don’t control',
     ],
     blocks: [
-      { h: 'Reading 1 · Calm people, plain words (the CALM method)' },
+      { h: 'Reading 1 · Calm People, Plain Words (The CALM Method)' },
       { p: 'People call the help desk when work has stopped, so many callers are stressed. That’s about the situation, not about you.' },
       { p: 'CALM gives you four moves, in this order:' },
       { ol: [
@@ -40,7 +40,7 @@ const ITS11_LESSONS = [
       ] },
       { p: 'Don’t argue. Don’t blame anyone: the user, another team or “IT”. Don’t promise a fix time you don’t control.' },
       { diagram: 'calm' },
-      { h5: 'Translate jargon' },
+      { h5: 'Translate Jargon' },
       { p: 'The user hears the effect, not the cause:' },
       { table: {
         caption: 'What the technician says, and what the user hears',
@@ -65,7 +65,7 @@ const ITS11_LESSONS = [
       'Write a handoff note a stranger can act on, and tell the user what happens next',
     ],
     blocks: [
-      { h: 'Reading 2 · Phone, chat and email etiquette' },
+      { h: 'Reading 2 · Phone, Chat and Email Etiquette' },
       { h5: 'Phone' },
       { ul: [
         'Greet with your name and the desk (“Northstar Service Desk, this is Riley”).',
@@ -85,15 +85,15 @@ const ITS11_LESSONS = [
         'Start with a greeting, then use short paragraphs.',
         'Give the next step and when you’ll update.',
       ] },
-      { h5: 'VIP users' },
+      { h5: 'VIP Users' },
       { p: 'VIP users (executives and people in critical roles) often get a faster response under company policy, but the same process:' },
       { ul: [
         'Verification, consent and approvals still apply.',
         'A VIP flag never means skipping security steps, as you practiced in Lab 1.2 with the caller from the CFO’s office.',
       ] },
       { diagram: 'channels' },
-      { h: 'Reading 3 · Escalating well and keeping users informed' },
-      { h5: 'When to escalate' },
+      { h: 'Reading 3 · Escalating Well and Keeping Users Informed' },
+      { h5: 'When to Escalate' },
       { p: 'Escalate when:' },
       { ul: [
         'The fix needs access or authority you don’t have.',
@@ -103,7 +103,7 @@ const ITS11_LESSONS = [
         'The SLA is at real risk and someone else can meet it.',
       ] },
       { p: 'Escalating isn’t failing. Holding a ticket you can’t move **is**.' },
-      { h5: 'A good handoff' },
+      { h5: 'A Good Handoff' },
       { p: 'A good handoff is a work note a stranger can act on. It holds:' },
       { ul: [
         'The symptom, in the user’s words.',
@@ -125,7 +125,7 @@ const ITS11_LESSONS = [
         ],
       } },
       { p: 'A warm handoff (a call or chat to the next team, plus the note) is used for urgent and security tickets. A plain reassignment is for routine ones.' },
-      { h5: 'The key finding and the KB draft' },
+      { h5: 'The Key Finding and the KB Draft' },
       { p: 'A **key finding** is one or two sentences: what you found and why it matters for the next step. For example: “The shared printer’s queue is full of stuck jobs. Clearing it needs rights on the print server, so it goes to Server & Identity.”' },
       { p: 'A **KB draft** records what you learned, so the next technician doesn’t start over. It has the five parts from Module 2:' },
       { table: {
@@ -139,7 +139,7 @@ const ITS11_LESSONS = [
           ['Owner', 'Who fixes it or keeps the article current'],
         ],
       } },
-      { h5: 'Keep the user informed' },
+      { h5: 'Keep the User Informed' },
       { p: 'Update the user when you escalate: who has it, what happens next, and when they’ll hear again. An honest “still working on it; next update by 3:00” builds more trust than silence.' },
       { p: 'Every customer comment does four things:' },
       { ol: [
@@ -149,7 +149,7 @@ const ITS11_LESSONS = [
         'It says what happens next.',
       ] },
       { diagram: 'escalate' },
-      { h5: 'Ticket class' },
+      { h5: 'Ticket Class' },
       { table: {
         caption: 'Ticket classes',
         head: ['Class', 'When to use it'],
@@ -159,7 +159,7 @@ const ITS11_LESSONS = [
           ['Security incident', 'A possible attack or compromise (phishing, malware, a suspicious sign-in). It goes to the SOC'],
         ],
       } },
-      { h5: 'Who owns what: assignment groups' },
+      { h5: 'Who Owns What: Assignment Groups' },
       { table: {
         caption: 'Assignment groups at Northstar',
         head: ['Group', 'Owns'],
@@ -474,7 +474,7 @@ function its11LessonCard(lesson) {
   return `<details class="its01-lesson" data-its11-lesson="${esc(lesson.id)}">
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(lesson.blocks, its11Blocks, its11User, 'its-11')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
@@ -489,7 +489,7 @@ function its11LessonCard(lesson) {
  * line (never the right answer). ifWrong has null on the right answer. The
  * page shuffles the choices for each student. */
 const ITS11_CHECK = {
-  title: 'Knowledge check',
+  title: 'Knowledge Check',
   intro: 'Four questions on the two lessons. It’s complete when 3 or more of your first answers are right. Retake it as often as you like.',
   questions: [
     { q: 'A caller is shouting about a missed deadline. What should you do first?',
@@ -695,7 +695,7 @@ function its11Check() {
 function its11Learn() {
   return `<section class="its01-section" id="its11-lessons" aria-labelledby="its11-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its11-lessons-title">Three readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 3.1, Readings 2 and 3 in Lesson 3.2. Open each lesson for the readings, the reference tables and the diagrams, then try the knowledge check below.</p>
+    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 3.1, Readings 2 and 3 in Lesson 3.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${ITS11_LESSONS.map(its11LessonCard).join('')}</div>
   </section>`;
 }
@@ -795,7 +795,7 @@ function its11NavSections(user) {
     // Named so the platform's generic Assessment Lab box isn't added
     // (normalizeModuleStages).
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS11_PROVE_KEY]), scrollId: 'its11-prove-it' },
-    { id: 'learn-check', title: 'Knowledge check', type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its11CheckCompleted(), scrollId: 'its11-check' },
+    { id: 'learn-check', title: 'Knowledge Check', type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its11CheckCompleted(), scrollId: 'its11-check' },
     { id: 'sources', title: 'Sources & Further Reading', type: 'read', isComplete: null, scrollId: 'its11-sources', gated: false, supplemental: true },
   ];
 }
@@ -810,7 +810,7 @@ function viewItsModuleThreePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its11Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 03 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p><p class="its11-hero-status">Your progress: <span id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 3 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p><p class="its11-hero-status">Your progress: <span id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its11Learn()}
       ${its11Checks()}

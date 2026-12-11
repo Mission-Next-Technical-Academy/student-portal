@@ -652,7 +652,7 @@ async function testInstructorReadsPlainText() {
   assert.equal(prun('adminHasSubmissionSheet')(row), false, 'the full sheet is separate work');
 
   const panel = prun('itsProveReviewPanel')(row);
-  assert.match(panel, /Student's written work/);
+  assert.match(panel, /Student’s written work/);
   assert.match(panel, /whitespace-pre-wrap/, 'paragraphs are kept');
   assert.ok(panel.includes('Line one.\n\nLine &lt;two&gt;.'), 'writing is whole and escaped');
   assert.ok(panel.includes('Hello Evan.'));

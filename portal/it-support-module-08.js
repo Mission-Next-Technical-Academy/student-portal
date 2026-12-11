@@ -31,7 +31,7 @@ const ITS08_LESSONS = [
     title: 'Remote Support Etiquette & Tools', minutes: 60,
     readings: [
       {
-        number: 1, icon: 'ri-remote-control-2-line', heading: 'Remote support: the right tool, and four habits', time: 'about 10 minutes',
+        number: 1, icon: 'ri-remote-control-2-line', heading: 'Remote Support: The Right Tool, and Four Habits', time: 'about 10 minutes',
         learn: [
           'Choose the right remote tool: Quick Assist, Remote Support, or none (diagram 2)',
           'Name RDP (3389), SSH (22) and Telnet (23), and say who uses each (Table 1)',
@@ -39,7 +39,7 @@ const ITS08_LESSONS = [
           'Run the four habits in every remote session (Table 2)',
         ],
         blocks: [
-          { h: 'Reading 1 · Remote support: the right tool, and four habits' },
+          { h: 'Reading 1 · Remote Support: The Right Tool, and Four Habits' },
           { p: 'Most of your fixes will happen on a computer you can’t touch. Remote support lets you see the user’s screen and work on it while they watch.' },
           { p: 'It’s a privilege: you’re a guest on someone’s computer, often with their email and files a click away.' },
           { diagram: 'session' },
@@ -112,7 +112,7 @@ const ITS08_LESSONS = [
     title: 'Structured Troubleshooting & Stop-and-Escalate Judgment', minutes: 60,
     readings: [
       {
-        number: 2, lessonNumber: '10.2', icon: 'ri-flow-chart', heading: 'The method on a problem you’ve never seen', time: 'about 10 minutes',
+        number: 2, lessonNumber: '10.2', icon: 'ri-flow-chart', heading: 'The Method on a Problem You’ve Never Seen', time: 'about 10 minutes',
         learn: [
           'Work a problem you’ve never seen: evidence first, one hypothesis at a time (diagram 3)',
           'Say when to stop and escalate, and what to hand off (Table 3)',
@@ -120,8 +120,8 @@ const ITS08_LESSONS = [
           'Read the three new commands: `w32tm /query /status`, `w32tm /resync` and `Test-ComputerSecureChannel` (Table 7)',
         ],
         blocks: [
-          { h: 'Reading 2 · The method on a problem you’ve never seen' },
-          { p: 'You can’t memorise a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document.' },
+          { h: 'Reading 2 · The Method on a Problem You’ve Never Seen' },
+          { p: 'You can’t memorize a fix for everything, but the method from Module 1 works on anything: identify the problem, form a theory, test it, plan, fix or escalate, verify, and document.' },
           { p: 'On a problem that’s new to you, two habits matter most.' },
           { p: '**Evidence before action.** Write down the exact words of the error, and ask three questions: when did it start, what changed just before, and does it happen to anyone else?' },
           { p: 'Then gather what the tools show: the Event log, Reliability Monitor, the KB searched with the exact error text. Copying the exact words matters because two errors that sound alike can mean very different things.' },
@@ -149,15 +149,15 @@ const ITS08_LESSONS = [
             'Look at the clock and `w32tm /query /status`, and `w32tm /resync` puts it right.',
             'A clock that is wrong after a PC was unplugged for a long time or worked on inside points at the small battery on the motherboard that keeps the clock (the CMOS battery), and if it goes wrong again, that’s a hardware ticket.',
           ] },
-          { p: 'A locked, disabled or expired account (Module 08) and a PC that can’t reach the network (Module 09) give their own messages. Read the words, then rule each one in or out.' },
+          { p: 'A locked, disabled or expired account (Module 8) and a PC that can’t reach the network (Module 9) give their own messages. Read the words, then rule each one in or out.' },
           { table: {
             caption: 'Table 4 · “Something about the domain”: where the clue points',
             head: ['The clue', 'Points at', 'Tier 1 checks', 'Tier 1 does'],
             rows: [
               ['“The trust relationship between this workstation and the primary domain failed”', 'The PC’s machine account no longer matches the domain (often after a PC is restored from an old image or snapshot)', '`Test-ComputerSecureChannel` (False); Event log: NETLOGON 3210; Active Directory › Computers: is the object there and enabled?', 'Escalate to Desktop Support with the evidence (KB-0095). Never remove and rejoin'],
               ['“There is a time and/or date difference between the client and server”, and every HTTPS site warns that the date is wrong', 'The PC’s **clock**. Kerberos, the domain’s sign-in system, refuses a PC whose clock is more than **5 minutes** from the domain’s; websites’ certificates look expired or not yet valid', 'The clock (the session’s System info, or `Get-Date`); `w32tm /query /status`', '`w32tm /resync`, then try again. A clock that is wrong after the PC was unplugged for a long time or worked on inside points at the small battery that keeps the clock (the CMOS battery): if it goes wrong again, a hardware ticket to Desktop Support'],
-              ['“Your account has been locked out”, “disabled” or “Your password has expired”', 'The **account** (Module 08)', '`Get-ADUser <user> -Properties LockedOut, Enabled, PasswordExpired`', 'Module 08’s steps, behind verification'],
-              ['“There are currently no logon servers available”, and the PC can’t reach anything', 'The **network** or **DNS** (Module 09)', '`ping` the domain controller; `nslookup northstar.example`', 'Module 09’s checklist'],
+              ['“Your account has been locked out”, “disabled” or “Your password has expired”', 'The **account** (Module 8)', '`Get-ADUser <user> -Properties LockedOut, Enabled, PasswordExpired`', 'Module 8’s steps, behind verification'],
+              ['“There are currently no logon servers available”, and the PC can’t reach anything', 'The **network** or **DNS** (Module 9)', '`ping` the domain controller; `nslookup northstar.example`', 'Module 9’s checklist'],
             ],
           } },
           { diagram: 'domain' },
@@ -169,7 +169,7 @@ const ITS08_LESSONS = [
             'Carrying on risks data or a longer outage.',
             'The KB’s **Audience** says another team.',
           ] },
-          { p: 'Good technicians aren’t the ones who never escalate; they’re the ones who recognise the moment, and hand off with the evidence, including what they didn’t try and why (Module 3).' },
+          { p: 'Good technicians aren’t the ones who never escalate; they’re the ones who recognize the moment, and hand off with the evidence, including what they didn’t try and why (Module 3).' },
           { table: {
             caption: 'Table 7 · Commands in Module 10',
             head: ['Typed (taught here)', 'What it tells you'],
@@ -177,7 +177,7 @@ const ITS08_LESSONS = [
               ['`w32tm /query /status`', 'Where the PC gets its time and when it last synced. “Source: Local CMOS Clock” means it isn’t syncing'],
               ['`w32tm /resync`', 'Asks the time source for the time now'],
               ['`Test-ComputerSecureChannel`', 'True: the PC’s trust with the domain is fine. False: it’s broken (a Desktop Support repair)'],
-              ['Back from earlier modules', '`ping` and `nslookup` (Module 09) · `Test-NetConnection <host> -Port <n>` (Modules 4, 07, 09) · `Get-ADUser <user> -Properties …` (Module 08)'],
+              ['Back from earlier modules', '`ping` and `nslookup` (Module 9) · `Test-NetConnection <host> -Port <n>` (Modules 4, 7, 9) · `Get-ADUser <user> -Properties …` (Module 8)'],
               ['On a screen (the command is optional and earns the same credit)', '`Get-Date` (System info) · `Get-WinEvent -LogName System -MaxEvents 20` (Event log) · `Get-Service WSearch`, `Start-Service WSearch` (Services) · Sound and Display settings'],
               ['**Never at Tier 1**', '`Remove-Computer`, `Add-Computer` to rejoin, `Test-ComputerSecureChannel -Repair`, `Reset-ComputerMachinePassword`: Desktop Support’s (KB-0095)'],
             ],
@@ -186,7 +186,7 @@ const ITS08_LESSONS = [
         comingUp: 'You’ll rule out one cause at a time on a laptop that won’t sign in, and hand it to Desktop Support, in the guided lab (Lab 10.1, Part B).',
       },
       {
-        number: 3, lessonNumber: '10.3', icon: 'ri-computer-line', heading: 'Power, heat and displays at Tier 1', time: 'about 10 minutes',
+        number: 3, lessonNumber: '10.3', icon: 'ri-computer-line', heading: 'Power, Heat and Displays at Tier 1', time: 'about 10 minutes',
         learn: [
           'Make the safe Tier 1 checks for power, heat and board symptoms, and say what Tier 1 never does (Table 5)',
           'Say what to do about a burning smell, smoke or sparks',
@@ -194,8 +194,8 @@ const ITS08_LESSONS = [
           'Tell which problems go to Desktop Support and which to the AV team',
         ],
         blocks: [
-          { h: 'Reading 3 · Power, heat and displays at Tier 1' },
-          { p: 'Hardware faults reach the Service Desk as symptoms. Your job is to recognise the symptom, make the safe checks a user can do, and get the right team there with good evidence. **Tier 1 never opens a computer’s case.**' },
+          { h: 'Reading 3 · Power, Heat and Displays at Tier 1' },
+          { p: 'Hardware faults reach the Service Desk as symptoms. Your job is to recognize the symptom, make the safe checks a user can do, and get the right team there with good evidence. **Tier 1 never opens a computer’s case.**' },
           { p: '**Power and the board** (Table 5).' },
           { ul: [
             '**No power at all:** the outlet, the power strip’s switch, a known-good cable.',
@@ -230,7 +230,7 @@ const ITS08_LESSONS = [
             '**Physical cabling:** reseat both ends and try the spare; not every USB-C port carries video.',
             'A **fuzzy picture with the edges cut off** means the laptop is sending a resolution the display doesn’t use: choose the display’s **(Recommended)** resolution; most room projectors are 1920 × 1080.',
             '**No sound** in a room or a headset means Windows is sending audio somewhere else: Settings › System › Sound › Output.',
-            '**Wrong colours** or **flicker** usually mean a loose or damaged cable, or a refresh rate the display doesn’t like.',
+            '**Wrong colors** or **flicker** usually mean a loose or damaged cable, or a refresh rate the display doesn’t like.',
             'A **dim image** can be eco mode or an old lamp.',
             'A **burned-out bulb** gives no picture at all.',
             'A projector that **switches itself off** mid-meeting is usually overheating, with a filter warning.',
@@ -245,7 +245,7 @@ const ITS08_LESSONS = [
               ['**No signal** (incorrect data source)', 'The display is looking at another input', 'The Input or Source button; Win + P (Module 4)'],
               ['**Physical cabling issues**', 'A loose cable, the wrong port (not every USB-C port carries video), a bent pin', 'Reseat both ends; the spare cable; another port'],
               ['**Fuzzy image**, edges cut off', 'The laptop sends a resolution the display doesn’t use natively', 'Settings › Display › resolution: choose the display’s **(Recommended)** one (a projector is usually 1920 × 1080)'],
-              ['**Incorrect color display**', 'A loose or damaged cable, or a colour setting', 'Reseat or swap the cable; then the display’s own colour reset'],
+              ['**Incorrect color display**', 'A loose or damaged cable, or a color setting', 'Reseat or swap the cable; then the display’s own color reset'],
               ['**Audio issues** (no sound from the room or the headset)', 'Windows sends sound to another output', 'Settings › System › Sound › Output'],
               ['**Flashing screen** (flicker)', 'A loose cable, a refresh rate the display doesn’t like, or failing hardware', 'The cable; the refresh rate in Advanced display; an external display test'],
               ['**Dim image**', 'Brightness or eco mode; on a projector, an old lamp', 'Brightness and eco mode; the projector’s lamp hours'],
@@ -349,7 +349,7 @@ function its08DiagramWords(key) {
     return `From left to right. Six boxes, each with an arrow to the next: ${steps}. Under the first box, a red note: ${d.note}`;
   }
   if (key === 'tool') {
-    return `A small decision tree. It starts with a question: ${d.signedIn} Yes: ${d.quick.title} ${d.quick.text}. No: a second question, ${d.agent} Yes: ${d.remote.title}: ${d.remote.text}. No: ${d.none.title}: ${d.none.text} A grey box at the side: ${d.side.text}`;
+    return `A small decision tree. It starts with a question: ${d.signedIn} Yes: ${d.quick.title} ${d.quick.text}. No: a second question, ${d.agent} Yes: ${d.remote.title}: ${d.remote.text}. No: ${d.none.title}: ${d.none.text} A gray box at the side: ${d.side.text}`;
   }
   if (key === 'loop') {
     const steps = d.steps.map((s) => (s.text ? `${s.title} (${s.text})` : s.title)).join(', then an arrow to ');
@@ -359,7 +359,7 @@ function its08DiagramWords(key) {
     return `One box on the left: ${d.root.title}: ${d.root.text}. Four arrows lead from it to four boxes: ${d.branches.map((b) => `${b.title} → ${b.text}`).join('; ')}.`;
   }
   const steps = d.steps.map((s) => (s.text ? `${s.title}: ${s.text}` : s.title)).join(', then an arrow to ');
-  return `From left to right. Five boxes, each with an arrow to the next: ${steps}. A grey box at the side: ${d.side.text}`;
+  return `From left to right. Five boxes, each with an arrow to the next: ${steps}. A gray box at the side: ${d.side.text}`;
 }
 
 // Splits text into lines of at most max characters, at word breaks.
@@ -704,7 +704,7 @@ function its08LessonCard(card) {
   return `<details class="its01-lesson" data-its08-lesson="${esc(card.id)}" data-its08-reading="${esc(String(card.reading))}">
     <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its08Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its08Blocks, its08User, 'its-08')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -724,7 +724,7 @@ function its08LessonCard(card) {
  *     5.3 (two) and 5.1 (three), after Reading 3. Complete at 6 of 8. */
 const ITS08_CHECKS = {
   learn: {
-    title: 'Learn It knowledge check',
+    title: 'Learn It Knowledge Check',
     intro: 'Six questions on this module’s first two readings: the habits of a remote session, the method on a problem you’ve never seen, and when to stop and escalate. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A ticket says, “Please remote in and fix my Outlook.” What do you do before connecting?',
@@ -760,7 +760,7 @@ const ITS08_CHECKS = {
       { q: 'A technician must connect to a Windows server’s desktop remotely. Which port must be allowed?',
         choices: ['22', '23', '3389', '445'], answer: 2,
         why: 'Remote Desktop (RDP) uses TCP 3389 (Table 1).',
-        ifWrong: ['22 is SSH.', '23 is Telnet.', null, '445 is file sharing (SMB, Module 09).'] },
+        ifWrong: ['22 is SSH.', '23 is Telnet.', null, '445 is file sharing (SMB, Module 9).'] },
       { q: 'Which protocol should replace Telnet for managing a switch from the command line?',
         choices: ['HTTP', 'SSH', 'SNMP', 'FTP'], answer: 1,
         why: 'SSH (TCP 22) is the encrypted replacement for Telnet, which sends passwords in plain text (Table 1).',
@@ -772,7 +772,7 @@ const ITS08_CHECKS = {
       { q: 'A projector shows the laptop’s slides, but the picture is fuzzy and the edges are cut off. The laptop is set to Duplicate. What should be checked first?',
         choices: ['The projector lamp', 'The display resolution: set the projector’s recommended one', 'Replace the HDMI cable', 'Update the BIOS'], answer: 1,
         why: 'A picture that’s there but fuzzy and cropped means the projector is resizing a resolution it doesn’t use natively (Table 6).',
-        ifWrong: ['A failing lamp makes the picture dim, not cut off.', null, 'A bad cable gives no picture, flicker or wrong colours.', 'The BIOS has nothing to do with it.'] },
+        ifWrong: ['A failing lamp makes the picture dim, not cut off.', null, 'A bad cable gives no picture, flicker or wrong colors.', 'The BIOS has nothing to do with it.'] },
       { q: 'A projector turns itself off about 20 minutes into every meeting, and a filter warning light is on. What is the most likely cause?',
         choices: ['A burned-out lamp', 'It is overheating because the filter or vents are blocked', 'The laptop’s resolution', 'The wrong input'], answer: 1,
         why: 'Intermittent projector shutdown with a filter warning is overheating; the AV team cleans the filter (Table 6).',
@@ -796,7 +796,7 @@ const ITS08_CHECKS = {
 /* ------------------------------------------------------- Objective, sources */
 
 // The page objective, shown in the hero.
-const ITS08_OBJECTIVE = 'By the end of this module you can run a remote session that is safe, consented and narrated, and close it cleanly, with the right tool for the situation. You can use the troubleshooting method on a problem you’ve never seen, one hypothesis at a time, and recognise the moment to stop and escalate. You can work power, heat, display and projector tickets at Tier 1. A+ Core 1: 2.1 (RDP 3389, SSH 22) · 4.1 (remote and virtual desktops) · 5.1 (motherboard, power and heat symptoms) · 5.3 (display and projector symptoms). Competencies: 5 Remote support · 3 Ticketing · 7 Communication · 9 Triage and escalation.';
+const ITS08_OBJECTIVE = 'By the end of this module you can run a remote session that is safe, consented and narrated, and close it cleanly, with the right tool for the situation. You can use the troubleshooting method on a problem you’ve never seen, one hypothesis at a time, and recognize the moment to stop and escalate. You can work power, heat, display and projector tickets at Tier 1. A+ Core 1: 2.1 (RDP 3389, SSH 22) · 4.1 (remote and virtual desktops) · 5.1 (motherboard, power and heat symptoms) · 5.3 (display and projector symptoms). Competencies: 5 Remote support · 3 Ticketing · 7 Communication · 9 Triage and escalation.';
 
 const ITS08_SOURCES = [
   { title: 'Use Quick Assist to help users', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows/client-management/client-tools/quick-assist', note: 'How Quick Assist works from both sides: the helper’s code, the user’s Allow, and what each person can see.' },
@@ -1140,7 +1140,7 @@ function viewItsModuleTenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its08Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p><p class="its08-hero-status" id="its08-status">Your progress: ${itsLabCounterText(user, ITS08_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS08_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p><p class="its08-hero-status" id="its08-status">Your progress: ${itsLabCounterText(user, ITS08_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS08_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its08Learn()}
       ${its08Lab1()}

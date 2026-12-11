@@ -31,7 +31,7 @@ const ITS09_LESSONS = [
     title: 'Recognizing Phishing & Social Engineering', minutes: 60,
     readings: [
       {
-        number: 1, icon: 'ri-shield-user-line', heading: 'Tier 1 is a security control', time: 'about 8 minutes',
+        number: 1, icon: 'ri-shield-user-line', heading: 'Tier 1 Is a Security Control', time: 'about 8 minutes',
         learn: [
           'Say why attackers call the help desk, and the three things they ask it for (diagram 1)',
           'Name the habits that stop a convincing story: verify, never handle passwords, no local admin, approvals for access',
@@ -39,7 +39,7 @@ const ITS09_LESSONS = [
           'Say what to do when you are not sure: escalate',
         ],
         blocks: [
-          { h: 'Reading 1 · Tier 1 is a security control' },
+          { h: 'Reading 1 · Tier 1 Is a Security Control' },
           { diagram: 'desk' },
           { p: 'Attackers often call the help desk first, because the help desk can reset passwords, unlock accounts and grant access.' },
           { p: 'A convincing story to the right person is easier than breaking in. That makes you one of Northstar’s security controls, every shift.' },
@@ -48,7 +48,7 @@ const ITS09_LESSONS = [
             '**Verify before you act** (KB-0024, Module 1).',
             '**Never ask for, type or hold anyone’s password** (Module 1).',
             '**Never grant local admin** (KB-0058, Module 1).',
-            '**Follow approvals for access** (Modules 2 and 08).',
+            '**Follow approvals for access** (Modules 2 and 8).',
           ] },
           { p: 'This module is about using them when someone is working hard to talk you out of them: a caller who is friendly, urgent, senior-sounding or upset is exactly what social engineering sounds like.' },
           { p: 'Security is physical too (Table 8):' },
@@ -75,7 +75,7 @@ const ITS09_LESSONS = [
         comingUp: 'You’ll hand a suspicious email to Security Operations without opening or deleting it, in the guided lab (Lab 11.1, Part A).',
       },
       {
-        number: 2, icon: 'ri-mail-warning-line', heading: 'Social engineering, phishing and business email compromise', time: 'about 10 minutes',
+        number: 2, icon: 'ri-mail-warning-line', heading: 'Social Engineering, Phishing and Business Email Compromise', time: 'about 10 minutes',
         learn: [
           'Name the forms of social engineering and say what to do for each (Table 1)',
           'Find the tells in a message, and where to look for each (Table 2, diagram 2)',
@@ -83,7 +83,7 @@ const ITS09_LESSONS = [
           'Report a suspicious message the right way: Report phishing, keep it, tell the SOC',
         ],
         blocks: [
-          { h: 'Reading 2 · Social engineering, phishing and business email compromise' },
+          { h: 'Reading 2 · Social Engineering, Phishing and Business Email Compromise' },
           { diagram: 'email' },
           { p: 'Social engineering is tricking a person instead of a computer. Table 1 lists the forms you’ll meet. They all lean on the same levers:' },
           { ul: [
@@ -149,7 +149,7 @@ const ITS09_LESSONS = [
     title: 'Credential Handling, Least Privilege & MFA Awareness', minutes: 60,
     readings: [
       {
-        number: 3, icon: 'ri-key-2-line', heading: 'Credentials, least privilege, MFA, and when an account isn’t theirs any more', time: 'about 10 minutes',
+        number: 3, icon: 'ri-key-2-line', heading: 'Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More', time: 'about 10 minutes',
         learn: [
           'Say what you never do with a password, and what to do instead (Table 3)',
           'Say why you open anything suspicious only from your everyday account',
@@ -157,7 +157,7 @@ const ITS09_LESSONS = [
           'Place a security ticket on the priority matrix (Table 7)',
         ],
         blocks: [
-          { h: 'Reading 3 · Credentials, least privilege, MFA, and when an account isn’t theirs any more' },
+          { h: 'Reading 3 · Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More' },
           { diagram: 'account' },
           { p: '**Credentials.** You never ask for, type, read aloud or store anyone’s password; you use the reset flows (KB-0024, KB-0104).' },
           { p: 'Northstar uses a password manager so people can have a different password for every system. Reused passwords turn one stolen password into many.' },
@@ -215,7 +215,7 @@ const ITS09_LESSONS = [
         comingUp: 'You’ll read a sign-in log after a stolen phone, and place each ticket on the matrix, in the guided lab (Lab 11.1, Parts A and B).',
       },
       {
-        number: 4, icon: 'ri-alarm-warning-line', heading: 'Escalation: the first five minutes of a security incident', time: 'about 10 minutes',
+        number: 4, icon: 'ri-alarm-warning-line', heading: 'Escalation: The First Five Minutes of a Security Incident', time: 'about 10 minutes',
         learn: [
           'Run the first five minutes of a security incident in order (diagram 4)',
           'Put KB-0050’s eight fields into the Northstar work note (Table 4)',
@@ -223,7 +223,7 @@ const ITS09_LESSONS = [
           'Tell a tech-support scam from Northstar’s own remote support',
         ],
         blocks: [
-          { h: 'Reading 4 · Escalation: the first five minutes of a security incident' },
+          { h: 'Reading 4 · Escalation: The First Five Minutes of a Security Incident' },
           { diagram: 'first' },
           { p: 'Most security incidents are won or lost in the first few minutes, and most of the damage Tier 1 can do is by trying to fix them. So the first five minutes follow one order (Diagram 4):' },
           { ol: [
@@ -283,7 +283,7 @@ const ITS09_LESSONS = [
         comingUp: 'You’ll hand off with KB-0050’s fields in the guided lab (Lab 11.1, Parts A and B), and take more security tickets to their handoff in the practice tickets (Lab 11.2).',
       },
       {
-        number: 5, icon: 'ri-flashlight-line', heading: 'Major incidents: the Tier 1 job', time: 'about 7 minutes',
+        number: 5, icon: 'ri-flashlight-line', heading: 'Major Incidents: The Tier 1 Job', time: 'about 7 minutes',
         learn: [
           'Spot a major incident from its signs',
           'Run the Tier 1 steps: parent, children, evidence, owner, updates, close (Table 6, diagram 5)',
@@ -291,11 +291,11 @@ const ITS09_LESSONS = [
           'Say the difference between an incident and a problem',
         ],
         blocks: [
-          { h: 'Reading 5 · Major incidents: the Tier 1 job' },
+          { h: 'Reading 5 · Major Incidents: The Tier 1 Job' },
           { diagram: 'major' },
           { p: 'A **major incident** is a P1 with wide business impact: many people, a critical service or a whole site. Email down company-wide, a floor with no network, every remote worker locked out of the VPN.' },
           { p: 'The signs are **many tickets with the same symptom in a short time**, a monitoring alert, or a critical system down.' },
-          { p: 'Tier 1 rarely fixes a major incident. Tier 1 **spots it early, organises it and keeps people informed** (Table 6):' },
+          { p: 'Tier 1 rarely fixes a major incident. Tier 1 **spots it early, organizes it and keeps people informed** (Table 6):' },
           { ol: [
             'Make the first ticket the **parent**, set Impact 1 and Urgency 1, press **Propose major incident**, and phone the Service Desk lead. Early is better than certain.',
             'Link every matching ticket as a **child**. Leave tickets that only arrived at the same time alone.',
@@ -313,14 +313,14 @@ const ITS09_LESSONS = [
             rows: [
               ['1 Spot it', 'Several tickets with the same symptom in a short time, a monitoring alert, or a critical service down', 'Patterns hide in arrival times'],
               ['2 Declare it', 'Make the first ticket the **parent**, set Impact 1 × Urgency 1, **Propose major incident**, call the Service Desk lead', 'Early is better than certain'],
-              ['3 Organise it', 'Link every matching ticket as a **child**; leave unrelated ones alone', 'One ticket carries the work and the updates'],
+              ['3 Organize it', 'Link every matching ticket as a **child**; leave unrelated ones alone', 'One ticket carries the work and the updates'],
               ['4 Evidence', 'Scope (who, where), start time, what’s common, monitoring, the change log, Service health', 'The owning team starts from facts'],
               ['5 Hand it over', 'Assign the parent to the owning group; message any other group that must act', 'Tier 1 rarely fixes a major incident'],
               ['6 Update', 'An additional comment on the parent (it reaches every child): plain words, a workaround, the next update time; then every 30 minutes, even with no change', 'Silence makes people call'],
               ['7 Close it', 'When it’s fixed, verify with a user, resolve the parent (the children close with it), raise a **problem**', 'Incident = restore service; problem = find out why'],
             ],
           } },
-          { p: 'You’ll practise this on floor 4 in the guided lab and on two more outages in the practice tickets.' },
+          { p: 'You’ll practice this on floor 4 in the guided lab and on two more outages in the practice tickets.' },
         ],
         comingUp: 'You’ll run a major incident on floor 4 in the guided lab (Lab 11.1, Part C) and on two more outages in the practice tickets (Lab 11.2).',
       },
@@ -410,7 +410,7 @@ const ITS09_DIAGRAMS = {
 function its09DiagramWords(key) {
   const d = ITS09_DIAGRAMS[key];
   if (key === 'desk') {
-    return `On the left, ${d.attacker.title} ${d.attacker.text}. Three arrows lead from the attacker to ${d.desk.title} (${d.desk.text}), each labelled with what the attacker asks for: ${d.asks.join('; ')}. An arrow leads from ${d.desk.title} to ${d.data.title}. Under the desk, a shield stands between the story and the data: ${d.shield.text}.`;
+    return `On the left, ${d.attacker.title} ${d.attacker.text}. Three arrows lead from the attacker to ${d.desk.title} (${d.desk.text}), each labeled with what the attacker asks for: ${d.asks.join('; ')}. An arrow leads from ${d.desk.title} to ${d.data.title}. Under the desk, a shield stands between the story and the data: ${d.shield.text}.`;
   }
   if (key === 'email') {
     const rows = d.rows.map((r) => `${r.n}, ${r.label}: ${r.text} (${r.under})`).join('; ');
@@ -765,7 +765,7 @@ function its09LessonCard(card) {
   return `<details class="its01-lesson" data-its09-lesson="${esc(card.id)}" data-its09-reading="${esc(String(card.reading))}">
     <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its09Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its09Blocks, its09User, 'its-09')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -813,7 +813,7 @@ const ITS09_CHECKS = {
         choices: ['Write it down for later', 'Stop them, explain you’ll never need it, and use the reset or remote-support flow if one is needed', 'Use it once, then tell them to change it', 'Ask them to email it instead'], answer: 1,
         why: 'Northstar staff never hear, type, read or store anyone’s password (Reading 3, Table 3).',
         ifWrong: ['Writing it down puts a password where someone else can find it.', null, 'Using it, even once, puts a password where someone else can find it.', 'Email puts a password where someone else can find it.'] },
-      { q: 'A colleague finds a USB drive in the car park labelled “Salaries – CONFIDENTIAL”. What’s right?',
+      { q: 'A colleague finds a USB drive in the parking lot labeled “Salaries – CONFIDENTIAL”. What’s right?',
         choices: ['Plug it into a spare PC to see whose it is', 'Hand it to reception’s lost property', 'Don’t plug it in anywhere; put it in an envelope with where and when it was found, and give it to the SOC', 'Throw it away'], answer: 2,
         why: 'Dropped drives with tempting labels are a known way to get malware inside. The SOC examines it safely (Reading 1, Table 5).',
         ifWrong: ['This is exactly what the attacker wants.', 'Lost property loses the evidence and the warning.', null, 'Throwing it away loses the evidence and the warning.'] },
@@ -854,7 +854,7 @@ const ITS09_CHECKS = {
 /* ------------------------------------------------------------- Objective */
 
 // The page objective, shown in the hero.
-const ITS09_OBJECTIVE = 'By the end of this module you can recognize and report a phishing email, a social-engineering attempt or a business email compromise without opening or deleting anything. You can read the signs that an account is no longer only the owner’s. You can run the first five minutes of a security incident: stop, keep the evidence, contain only as KB-0050 says, hand off warmly to Security Operations (SOC) and tell the user. You can run the Service Desk side of a major incident: a parent and its children, Propose major incident, an update every 30 minutes, resolve the parent and raise a problem. Competencies: 8 Security hygiene and escalation (proved) · 3 Ticketing (proved) · 7 Communication (proved) · 9 Triage and escalation (proved) · 1 AD basics (practised) · 4 Identity and sign-in logs (practised).';
+const ITS09_OBJECTIVE = 'By the end of this module you can recognize and report a phishing email, a social-engineering attempt or a business email compromise without opening or deleting anything. You can read the signs that an account is no longer only the owner’s. You can run the first five minutes of a security incident: stop, keep the evidence, contain only as KB-0050 says, hand off warmly to Security Operations (SOC) and tell the user. You can run the Service Desk side of a major incident: a parent and its children, Propose major incident, an update every 30 minutes, resolve the parent and raise a problem. Competencies: 8 Security hygiene and escalation (proved) · 3 Ticketing (proved) · 7 Communication (proved) · 9 Triage and escalation (proved) · 1 AD basics (practiced) · 4 Identity and sign-in logs (practiced).';
 
 /* ----------------------------------------------------------- Page state */
 
@@ -1180,7 +1180,7 @@ function viewItsModuleElevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its09Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p><p class="its09-hero-status" id="its09-status">Your progress: ${itsLabCounterText(user, ITS09_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS09_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p><p class="its09-hero-status" id="its09-status">Your progress: ${itsLabCounterText(user, ITS09_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS09_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its09Learn()}
       ${its09Lab1()}

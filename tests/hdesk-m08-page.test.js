@@ -158,9 +158,9 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its06-shell"/);
-  assert.match(html, /Module 08 · 6 Hours · Week 4/, 'the hero shows Module 08, 360 minutes, week 4');
+  assert.match(html, /Module 8 · 6 Hours · Week 4/, 'the hero shows Module 8, 360 minutes, week 4');
   assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd>/, 'the hero counts the three filed lessons');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // Nothing a student sees names the old number, a VM or CompTIA.
@@ -178,7 +178,7 @@ function testPageContent() {
   assert.doesNotMatch(source, /Module 0?6\b|server VM|CompTIA|220-1201|Windows Server 20\d\d|\?prove=/i);
   // The objective: A+ Core 1 1.3 and 4.2, competencies 1, 4 and 8 proved, 3, 7 and 9 practised.
   assert.match(shown, /A\+ Core 1: 1\.3 mobile device network connectivity and application support · 4\.2 cloud models and SaaS \(reinforced\)/);
-  assert.match(shown, /Competencies: 1 AD\/Entra basics · 4 M365\/Entra admin center · 8 Security hygiene; practised: 3 Ticketing discipline · 7 Communication under pressure · 9 Triage and escalation judgment\./);
+  assert.match(shown, /Competencies: 1 AD\/Entra basics · 4 M365\/Entra admin center · 8 Security hygiene; practiced: 3 Ticketing discipline · 7 Communication under pressure · 9 Triage and escalation judgment\./);
   // Three filed lessons as four reading cards; Lesson 8.3 holds Readings 3 and 4.
   assert.deepEqual([...html.matchAll(/<strong>Lesson (8\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['8.1/1', '8.2/2', '8.3/3', '8.3/4']);
   assert.deepEqual([...html.matchAll(/data-its06-lesson="([^"]+)"/g)].map((m) => m[1]), ['its-06-lesson-01', 'its-06-lesson-02', 'its-06-lesson-03', 'its-06-lesson-03']);
@@ -496,7 +496,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(checkBlock(html, 'learn'), /Learn It knowledge check complete \(/);
+  assert.match(checkBlock(html, 'learn'), /Learn It Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }

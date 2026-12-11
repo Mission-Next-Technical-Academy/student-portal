@@ -210,7 +210,7 @@ function testChat() {
   tab.cmd('w32tm /resync');
   assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','q5')`), 'offered again once the clock is right');
   ask(tab, 'q5'); ask(tab, 'q6');
-  assert.ok(chatCard(tab).includes(tab.run('hdEsc')("I'm in!")), 'after the resync she is in');
+  assert.ok(chatCard(tab).includes(tab.run('hdEsc')("I’m in!")), 'after the resync she is in');
   const events = tab.events('caller_question');
   same(events.map((e) => e.value), ['q5', 'q5', 'q6'], 'each ask is recorded, by id');
   assert.ok(events.every((e) => typeof e.at === 'string' && e.at && e.label), 'with its time and text');
@@ -302,9 +302,9 @@ function testQuickAssistRefused() {
 function testNoToolAdviceInAProveIt() {
   const tab = sim('its-08', 'stu-advice');
   const quick = words(tab.view('helpdesk/remote-support'));
-  ['Win + Ctrl + Q', 'built into Windows', 'must be signed in', 'needs the user\'s desktop', 'reach a PC at the sign-in screen'].forEach((text) => assert.ok(!quick.includes(text), `no "${text}" (Quick Assist)`));
+  ['Win + Ctrl + Q', 'built into Windows', 'must be signed in', 'needs the user’s desktop', 'reach a PC at the sign-in screen'].forEach((text) => assert.ok(!quick.includes(text), `no "${text}" (Quick Assist)`));
   tab.run('hdRemoteQuickAssist()');
-  assert.ok(!words(tab.view('helpdesk/remote-support')).includes('needs the user\'s desktop'), 'the refusal states the fact only');
+  assert.ok(!words(tab.view('helpdesk/remote-support')).includes('needs the user’s desktop'), 'the refusal states the fact only');
   tab.run("hdRemoteSetTool('remote-support')");
   const company = words(tab.view('helpdesk/remote-support'));
   assert.ok(!company.includes('reach a PC at the sign-in screen'), 'no advice before the PC is found');

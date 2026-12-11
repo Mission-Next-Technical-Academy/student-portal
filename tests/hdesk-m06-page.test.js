@@ -127,8 +127,8 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its07-shell"/);
-  assert.match(html, /Module 06 · 2 Hours · Week 3/, 'the hero shows Module 06, 120 minutes, week 3');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.match(html, /Module 6 · 2 Hours · Week 3/, 'the hero shows Module 6, 120 minutes, week 3');
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // No old number, old title, old ticket, lab VM or CompTIA in anything a student sees.
@@ -304,7 +304,7 @@ function testKnowledgeCheck() {
   fresh(user);
   page().view(user, HD);
   const check = copy(run('ITS07_CHECK'));
-  assert.equal(check.title, 'Knowledge check');
+  assert.equal(check.title, 'Knowledge Check');
   assert.equal(check.questions.length, 5);
   assert.match(check.questions[4].q, /escalate to the SOC/, 'spec section 8.1 adds a fifth question on the SOC');
   check.questions.forEach((q, i) => {
@@ -338,7 +338,7 @@ function testKnowledgeCheck() {
   assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k)), [], 'no answers saved');
   assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
   html = view();
-  assert.match(html, /Knowledge check complete/);
+  assert.match(html, /Knowledge Check complete/);
   assert.equal(railRow(html, 'its07-check').ticked, true);
   assert.equal(inserts().length, 0, 'the check saves no attempt');
 
@@ -376,7 +376,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(html, /Knowledge check complete \(/);
+  assert.match(html, /Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).checkCompleted, true);
 }

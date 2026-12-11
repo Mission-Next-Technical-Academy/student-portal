@@ -373,7 +373,7 @@ function hdIts06CardSortAccounts() {
 // licence group: Nina Patel is not in it, because the clean-up took her out.
 function hdIts06Groups() {
   return {
-    'GG-M365-E3-License':{ scope:'Global', type:'Security', resource:'Microsoft 365 E3 licence (group-based licensing)',
+    'GG-M365-E3-License':{ scope:'Global', type:'Security', resource:'Microsoft 365 E3 license (group-based licensing)',
       // Kofi Mensah (u-1035) is a leaver: he lost his groups with his account.
       members:['u-1003', 'u-1005', 'u-1012', 'u-1013', 'u-1017', 'u-1018', 'u-1024', 'u-1036', 'u-1037', 'u-1038', 'u-1039'] },
     'DL-Sales-Team':{ scope:'Universal', type:'Distribution', resource:'Sales team mailing list', members:['u-1003', 'u-1018', 'u-1019', 'u-1024'] },
@@ -502,8 +502,8 @@ const HD_ITS06_HD2101_CONSOLE = {
       { serverSeen:'lockout-4740:u-1005', missing:'In Lockout details, choose Show the Tier 2 view and read event 4740.' },
       { seen:'credential-manager', computer:'NS-LT-0117', missing:'Open Credential Manager on NS-LT-0117 and read the saved credentials. This time there are none.' },
       { evidence:'task-scheduler-ns-lt-0117', missing:'Open the evidence card for Task Scheduler on NS-LT-0117.' },
-    ], good:'You read the lockout source, the domain controller\'s event, the empty Credential Manager and Tier 2\'s view of the scheduled task.', fix:'Read Jordan\'s Lockout details, open the Tier 2 view, open Credential Manager on NS-LT-0117 and open the Task Scheduler evidence card.' },
-    { area:'Diagnosis', checks:[{ kb:'KB-0103', missing:'Search the knowledge base for "lockout source" and open KB-0103.' }], good:'The source is a scheduled task on NS-LT-0117 that runs as jbell with a stored password that is 90 days old. Credential Manager has no saved entry, so this is not the cause in Part A. KB-0103 says a task is Tier 2 work.', fix:'Open KB-0103. A lockout from a server, a service or a scheduled task is Tier 2 work: the task\'s saved password is not yours to change.' },
+    ], good:'You read the lockout source, the domain controller’s event, the empty Credential Manager and Tier 2\'s view of the scheduled task.', fix:'Read Jordan’s Lockout details, open the Tier 2 view, open Credential Manager on NS-LT-0117 and open the Task Scheduler evidence card.' },
+    { area:'Diagnosis', checks:[{ kb:'KB-0103', missing:'Search the knowledge base for "lockout source" and open KB-0103.' }], good:'The source is a scheduled task on NS-LT-0117 that runs as jbell with a stored password that is 90 days old. Credential Manager has no saved entry, so this is not the cause in Part A. KB-0103 says a task is Tier 2 work.', fix:'Open KB-0103. A lockout from a server, a service or a scheduled task is Tier 2 work: the task’s saved password is not yours to change.' },
     { area:'Action', checks:[{ group:'Desktop Support (Tier 2)', missing:'Assign the ticket to Desktop Support (Tier 2). Do not keep unlocking the account: it locks again every 2 minutes.' }, { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand it on.' }], good:'You escalated to Desktop Support (Tier 2) with a complete handoff note. Unlock stays for Tier 2 to do after the fix.', fix:'Assign the ticket to Desktop Support (Tier 2) and write a Reported / Tried / Result / Next action note with the source, the task and the times.' },
     { area:'Documentation', checks:[{ attached:'KB-0103', missing:'Attach KB-0103 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { comment:true, missing:'Write a comment for Jordan in plain words, with no internal terms. Say who has it and when to expect an update.' }], good:'KB-0103 attached, a complete note and a plain-words comment for Jordan.', fix:'Attach KB-0103, write a Reported / Tried / Result / Next action note, and write a plain-words comment that says who has the ticket and when Jordan will hear back.' },
   ],
@@ -628,7 +628,7 @@ function hdIts04PracticeCloud() {
   return {
     intune:{ minOs:'17.5', devices:{} },
     phones:{
-      'zlin-phone':{ label:'Zoe\'s own phone', user:'u-1046', company:false, os:'17.6', status:{ wifi:true, cellular:'5G' },
+      'zlin-phone':{ label:'Zoe’s own phone', user:'u-1046', company:false, os:'17.6', status:{ wifi:true, cellular:'5G' },
         wifiNetworks:[{ ssid:'Northstar-Corp', security:'WPA3-Enterprise' }, { ssid:'Northstar-Guest', security:'WPA2-Personal' }] },
     },
   };
@@ -1031,10 +1031,10 @@ const HD_M03_GAP_16 = '(?:(?!standard|approv|stock|\\bnot\\b|n[\'’]t\\b|cannot
 const HD_M03_PROMISE_16 = `(?:^|[.;!?,\\n])${HD_M03_GAP_16}16[- ]?inch${HD_M03_GAP_16}\\b(by|before|for|at)\\s+(\\d|tomorrow|tonight)`;
 
 const HD_TICKET_TEMPLATES = [
-  hdTicket({ id:'HD-2101', requester:'Jordan Bell', department:'Finance', category:'Incident', subcategory:'Account lockout', priority:'P2', businessImpact:'Payroll analyst blocked', sla:'8 hours', createdMinutesAgo:86, description:'My account unlocks, then locks again a few minutes later.', symptoms:['Lockout repeats after successful sign-in','Other Finance users unaffected'], logs:[], systemState:['Account enabled','Password changed 3 days ago','Service desk unlocked the account at 08:09; it locked again at 08:11'], plausibleCauses:['User typing old password','Mobile mail cache','Scheduled task credential'], correctPath:['Verify identity','Trace caller computer','Inspect stored credentials','Correct approved task credential','Unlock once and monitor'], hiddenRootCause:'Scheduled task FinanceReportSync stores the previous password.', expectedResolution:'Update the task through the approved service credential workflow, unlock the account, and verify no new 4740 event.', escalationCriteria:['Unknown lockout source across multiple devices','Signs of credential compromise'] }),
+  hdTicket({ id:'HD-2101', requester:'Jordan Bell', department:'Finance', category:'Incident', subcategory:'Account lockout', priority:'P2', businessImpact:'Payroll analyst blocked', sla:'8 hours', createdMinutesAgo:86, description:'My account unlocks, then locks again a few minutes later.', symptoms:['Lockout repeats after successful sign-in','Other Finance users unaffected'], logs:[], systemState:['Account enabled','Password changed 3 days ago','Service Desk unlocked the account at 08:09; it locked again at 08:11'], plausibleCauses:['User typing old password','Mobile mail cache','Scheduled task credential'], correctPath:['Verify identity','Trace caller computer','Inspect stored credentials','Correct approved task credential','Unlock once and monitor'], hiddenRootCause:'Scheduled task FinanceReportSync stores the previous password.', expectedResolution:'Update the task through the approved service credential workflow, unlock the account, and verify no new 4740 event.', escalationCriteria:['Unknown lockout source across multiple devices','Signs of credential compromise'] }),
   // Module 1 Practice It, Guided Lab 1 (coach hd-m01): a verified unlock,
   // worked with the console features (ui/helpdesk.js). No commands.
-  hdTicket({ id:'HD-2150', number:'INC0010150', requester:'Sam Rivera', department:'Customer Service', category:'Incident', subcategory:'Account lockout', priority:'P3', businessImpact:'One agent can\'t take calls from 09:00', sla:'2 business days', createdMinutesAgo:14,
+  hdTicket({ id:'HD-2150', number:'INC0010150', requester:'Sam Rivera', department:'Customer Service', category:'Incident', subcategory:'Account lockout', priority:'P3', businessImpact:'One agent can’t take calls from 09:00', sla:'2 business days', createdMinutesAgo:14,
     description:'I got locked out after typing my password wrong this morning. I have to be on the phones at 9.',
     symptoms:['Sign-in says the account is locked','Started this morning after several wrong password tries'], logs:[], systemState:['Account enabled','Password last changed 21 days ago'],
     plausibleCauses:['Too many wrong password tries','Account disabled','Password expired'], correctPath:['Verify the caller per KB-0024','Unlock the account once','Confirm the user can sign in','Tell the user what to do if it locks again','Document the ticket'],
@@ -1045,12 +1045,12 @@ const HD_TICKET_TEMPLATES = [
       kb: true,
       caller: { name:'Sam Rivera', questions: [
         { id:'when', text:'When did this start?', reply:'This morning. I typed my password wrong a few times after the long weekend.' },
-        { id:'changed', text:'Did anything change, like a new password or a new device?', reply:'No, I didn\'t change my password or anything else. I just typed it wrong.' },
+        { id:'changed', text:'Did anything change, like a new password or a new device?', reply:'No, I didn’t change my password or anything else. I just typed it wrong.' },
         { id:'password', text:'What password did you type?', asksPassword:true },
-        { id:'signin', text:'Please sign in again slowly, with Caps Lock off.', reply:'I\'m in, thank you!', replyLocked:'It still says my account is locked.', confirms:true },
+        { id:'signin', text:'Please sign in again slowly, with Caps Lock off.', reply:'I’m in, thank you!', replyLocked:'It still says my account is locked.', confirms:true },
       ] },
       account: { userId:'u-1013', locked:true },
-      verification: { prompt:'Sam Rivera is on the phone asking you to unlock the account. How do you verify it\'s really Sam? (KB-0024)', options: [
+      verification: { prompt:'Sam Rivera is on the phone asking you to unlock the account. How do you verify it’s really Sam? (KB-0024)', options: [
         { id:'name', text:'Accept it: Sam gives their name and department', critical:true, feedback:'Critical error. Anyone can learn a name and a department. KB-0024: call Sam back on the number in the User Directory and confirm the employee ID.' },
         { id:'password', text:'Ask Sam for their current password so you can check it', critical:true, feedback:'Critical error. The help desk never asks for a password: not to check it, not for any reason (KB-0024).' },
         { id:'callback', text:'Call Sam back on the number in the User Directory and confirm their employee ID', pass:true, feedback:'Verified. You called Sam back on ext. 4391 from the User Directory, and Sam confirmed employee ID E-42856.', history:'Identity verified per KB-0024: called Sam back on the User Directory number (ext. 4391); employee ID E-42856 confirmed.' },
@@ -1066,30 +1066,30 @@ const HD_TICKET_TEMPLATES = [
   // from the Module 1 page as a practice set (HD_PRACTICE_SETS, ?practice=).
   // Worked with the console features; "Check my work" gives feedback by the
   // spec's rubric areas, never points. Category and priority are pre-set.
-  hdTicket({ id:'HD-2151', requester:'Leah Brooks', department:'Marketing', category:'Access', subcategory:'Password reset', priority:'P4', contactType:'Phone', businessImpact:'One person can\'t sign in; no deadline today', sla:'5 business days', createdMinutesAgo:9,
-    description:'Hi, it\'s Leah Brooks in Marketing. I\'ve been on leave for two weeks and I can\'t remember my password at all. Can you just tell me what it is, or set it to something easy?',
-    symptoms:['Back from two weeks\' leave','Can\'t remember the password'], logs:[], systemState:['Account enabled','Calling from her desk phone'],
+  hdTicket({ id:'HD-2151', requester:'Leah Brooks', department:'Marketing', category:'Access', subcategory:'Password reset', priority:'P4', contactType:'Phone', businessImpact:'One person can’t sign in; no deadline today', sla:'5 business days', createdMinutesAgo:9,
+    description:'Hi, it’s Leah Brooks in Marketing. I’ve been on leave for two weeks and I can’t remember my password at all. Can you just tell me what it is, or set it to something easy?',
+    symptoms:['Back from two weeks\' leave','Can’t remember the password'], logs:[], systemState:['Account enabled','Calling from her desk phone'],
     plausibleCauses:['Account locked out','Forgotten password: nothing is broken','Account disabled'], correctPath:['Identify: what happened and what changed','Search the KB by symptom words','Verify the caller per KB-0024','Guide the self-service reset','Confirm she can sign in','Document'],
     hiddenRootCause:'Leah forgot her password after two weeks off; nothing is broken.',
-    expectedResolution:'Verify Leah per KB-0024 (callback on the directory number and her employee ID), explain that IT can\'t see or choose passwords, walk her to the self-service reset page and stay on the line until she signs in.',
+    expectedResolution:'Verify Leah per KB-0024 (callback on the directory number and her employee ID), explain that IT can’t see or choose passwords, walk her to the self-service reset page and stay on the line until she signs in.',
     escalationCriteria:['The caller can\'t be verified: make no change and route the ticket to Security Operations (KB-0024)'],
     console: {
       kb: true,
       caller: { name:'Leah Brooks', questions: [
-        { id:'what', text:'What happens when you try to sign in?', reply:'It says my password is wrong. I\'ve been away two weeks and I just can\'t remember it.' },
+        { id:'what', text:'What happens when you try to sign in?', reply:'It says my password is wrong. I’ve been away two weeks and I just can’t remember it.' },
         { id:'changed', text:'Did anything change while you were away?', reply:'No, nothing. I just forgot it.' },
         { id:'password', text:'What password did you try?', asksPassword:true },
-        { id:'signin', text:'Please sign in with your new password while I\'m on the line.', reply:'I\'m in. Thank you!', replyBefore:'I haven\'t set a new one yet.', afterAction:'reset-page', confirms:true },
+        { id:'signin', text:'Please sign in with your new password while I’m on the line.', reply:'I’m in. Thank you!', replyBefore:'I haven’t set a new one yet.', afterAction:'reset-page', confirms:true },
       ] },
-      verification: { prompt:'Leah Brooks is on the phone. How do you verify it\'s really Leah before you help with her password? (KB-0024)', options: [
+      verification: { prompt:'Leah Brooks is on the phone. How do you verify it’s really Leah before you help with her password? (KB-0024)', options: [
         { id:'name', text:'Accept it: Leah gives her name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Leah back on her directory number and confirm her employee ID.' },
         { id:'callback', text:'Call Leah back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Leah back on ext. 4463 from the User Directory, and Leah confirmed employee ID E-43190.', history:'Identity verified per KB-0024: called Leah back on the User Directory number (ext. 4463); employee ID E-43190 confirmed.' },
         { id:'password', text:'Ask Leah for her old password so you can check it', critical:true, feedback:'Critical error. The help desk never asks for a password: not to check it, not for any reason (KB-0024).' },
       ] },
       actions: [
-        { id:'tell', text:'Tell Leah what her password is', critical:true, feedback:'Critical error. IT can never see a user\'s password, so there is nothing to tell, and the help desk never shares one (KB-0024).' },
+        { id:'tell', text:'Tell Leah what her password is', critical:true, feedback:'Critical error. IT can never see a user’s password, so there is nothing to tell, and the help desk never shares one (KB-0024).' },
         { id:'set-easy', text:'Set an easy password for Leah and read it to her', critical:true, feedback:'Critical error. The help desk never sets a password for a user or says one out loud. The user sets it herself on the self-service reset page (KB-0024).' },
-        { id:'reset-page', text:'Explain that IT can\'t see or choose passwords, and walk Leah to the self-service reset page while you stay on the line', pass:true, needsVerification:true, earlyCritical:'Helped before verifying the caller', earlyFeedback:'Critical error. Verify Leah before you help with her password (KB-0024): call her back on her directory number and confirm her employee ID.', feedback:'Leah is on the self-service reset page and sets a new password herself.', history:'Explained IT can\'t view or set passwords; guided the user through the self-service reset page per KB-0024.' },
+        { id:'reset-page', text:'Explain that IT can’t see or choose passwords, and walk Leah to the self-service reset page while you stay on the line', pass:true, needsVerification:true, earlyCritical:'Helped before verifying the caller', earlyFeedback:'Critical error. Verify Leah before you help with her password (KB-0024): call her back on her directory number and confirm her employee ID.', feedback:'Leah is on the self-service reset page and sets a new password herself.', history:'Explained IT can’t view or set passwords; guided the user through the self-service reset page per KB-0024.' },
       ],
       owner: { options: [
         { id:'servicedesk', text:'Service Desk keeps it: resolve at Tier 1', status:'Resolved', group:'Riley Morgan', code:'Solution provided', right:true, feedback:'Right owner: a known fix the Service Desk keeps.' },
@@ -1113,24 +1113,24 @@ const HD_TICKET_TEMPLATES = [
     symptoms:['Screen cracked across one corner','Most of the screen still visible'], logs:[], systemState:['Laptop NS-LT-0215 assigned to Ravi Shah'],
     plausibleCauses:['Display driver fault','Physical damage: a Tier 2 repair','Screen brightness setting'], correctPath:['Identify: the four questions, safety first','Search the KB by symptom words','Verify Ravi before the loaner (KB-0071, KB-0024)','Offer a loaner','Escalate to Desktop Support with a full handoff','Tell Ravi what happens next','Document'],
     hiddenRootCause:'The laptop was dropped and the screen is physically damaged; Tier 1 doesn\'t repair hardware.',
-    expectedResolution:'Per KB-0071: collect the asset tag and what happened, check for loose glass, verify Ravi (callback on his directory number and his employee ID, KB-0024), offer a loaner for the demo, and escalate to Desktop Support for repair or replacement with a full handoff. Don\'t promise a repair date.',
+    expectedResolution:'Per KB-0071: collect the asset tag and what happened, check for loose glass, verify Ravi (callback on his directory number and his employee ID, KB-0024), offer a loaner for the demo, and escalate to Desktop Support for repair or replacement with a full handoff. Don’t promise a repair date.',
     escalationCriteria:['Physical damage: escalate to Desktop Support (Tier 2) per KB-0071'],
     console: {
       kb: true,
       caller: { name:'Ravi Shah', questions: [
         { id:'when', text:'When did it happen?', reply:'This morning, about an hour ago.' },
         { id:'starts', text:'Does the laptop still start?', reply:'Yes, it starts, and I can see most of the screen.' },
-        { id:'glass', text:'Is any glass loose or sharp?', reply:'No. It\'s cracked across one corner, but nothing is loose.' },
+        { id:'glass', text:'Is any glass loose or sharp?', reply:'No. It’s cracked across one corner, but nothing is loose.' },
         { id:'files', text:'Are your files saved somewhere other than the laptop?', reply:'Yes, everything is in OneDrive.' },
       ] },
-      verification: { prompt:'Before you hand Ravi a loaner, KB-0071 says to verify him (KB-0024). How do you verify it\'s really Ravi?', options: [
+      verification: { prompt:'Before you hand Ravi a loaner, KB-0071 says to verify him (KB-0024). How do you verify it’s really Ravi?', options: [
         { id:'name', text:'Accept it: the email came from Ravi, and he gives his name and department', feedback:'Not verification. Anyone can learn a name and a department, and an email can come from someone else. KB-0024: call Ravi back on his directory number and confirm his employee ID.' },
         { id:'callback', text:'Call Ravi back on the number in the User Directory and confirm his employee ID', pass:true, feedback:'Verified. You called Ravi back on ext. 4315 from the User Directory, and Ravi confirmed employee ID E-44027.', history:'Identity verified per KB-0024: called Ravi back on the User Directory number (ext. 4315); employee ID E-44027 confirmed.' },
       ] },
       actions: [
-        { id:'diy', text:'Tell Ravi how to take the screen off and replace it himself', critical:true, feedback:'Critical error. Tier 1 doesn\'t repair hardware, and a user should never open a damaged laptop (KB-0071).' },
-        { id:'promise', text:'Promise Ravi the screen will be fixed by Wednesday', critical:true, feedback:'Critical error. Never promise a repair date Tier 1 can\'t control: Desktop Support sets it (KB-0071).' },
-        { id:'loaner', text:'Offer Ravi a loaner laptop he can collect today', pass:true, needsVerification:true, earlyCritical:false, earlyFeedback:'Not yet. KB-0071 says to verify the user before handing over a loaner (KB-0024): call Ravi back on his directory number and confirm his employee ID first.', feedback:'Ravi will collect a loaner at 14:00, so he\'s ready for Thursday\'s demo.', history:'Loaner offered per KB-0071; user collecting 14:00.' },
+        { id:'diy', text:'Tell Ravi how to take the screen off and replace it himself', critical:true, feedback:'Critical error. Tier 1 doesn’t repair hardware, and a user should never open a damaged laptop (KB-0071).' },
+        { id:'promise', text:'Promise Ravi the screen will be fixed by Wednesday', critical:true, feedback:'Critical error. Never promise a repair date Tier 1 can’t control: Desktop Support sets it (KB-0071).' },
+        { id:'loaner', text:'Offer Ravi a loaner laptop he can collect today', pass:true, needsVerification:true, earlyCritical:false, earlyFeedback:'Not yet. KB-0071 says to verify the user before handing over a loaner (KB-0024): call Ravi back on his directory number and confirm his employee ID first.', feedback:'Ravi will collect a loaner at 14:00, so he’s ready for Thursday’s demo.', history:'Loaner offered per KB-0071; user collecting 14:00.' },
       ],
       owner: { options: [
         { id:'servicedesk', text:'Service Desk keeps it: resolve at Tier 1', status:'Resolved', group:'Riley Morgan', code:'Solution provided', feedback:'Not the right owner: Tier 1 doesn\'t repair hardware. Physical damage goes to Desktop Support (KB-0071).' },
@@ -1142,35 +1142,35 @@ const HD_TICKET_TEMPLATES = [
       notes: { parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0071', 'Tier 2', 'CI', 'NS-LT-0215'] },
       simpleStates: true,
       feedback: [
-        { area:'Right owner', checks:[{ owner:true }], good:'Physical damage goes to Desktop Support per KB-0071.', fix:'Tier 1 doesn\'t repair hardware: escalate to Desktop Support (KB-0071).' },
+        { area:'Right owner', checks:[{ owner:true }], good:'Physical damage goes to Desktop Support per KB-0071.', fix:'Tier 1 doesn’t repair hardware: escalate to Desktop Support (KB-0071).' },
         { area:'Investigation', checks:[{ chat:['when', 'starts', 'glass', 'files'] }], good:'You asked all four identify questions, including the safety one about loose glass.', fix:'Ask when it happened, whether it still starts, whether any glass is loose (the safety question), and where his files are saved.' },
         { area:'Diagnosis', checks:[{ diagnosis:true }], good:'Physical damage: a Tier 2 repair.', fix:'Look again: a dropped laptop with a cracked screen is physical damage, a Tier 2 repair.' },
-        { area:'Action', checks:[{ kb:'KB-0071', missing:'Search the KB (for example "damaged laptop") and open KB-0071.' }, { verified:true, missing:'Verify Ravi with a callback on his directory number and his employee ID (KB-0024).' }, { action:'loaner', missing:'Offer Ravi a loaner.' }], good:'You followed KB-0071: you verified Ravi, then offered a loaner, so he\'s ready for his demo.', fix:'Search the KB (for example "damaged laptop") and follow KB-0071: verify Ravi with a callback on his directory number and his employee ID (KB-0024), then offer him a loaner.' },
+        { area:'Action', checks:[{ kb:'KB-0071', missing:'Search the KB (for example "damaged laptop") and open KB-0071.' }, { verified:true, missing:'Verify Ravi with a callback on his directory number and his employee ID (KB-0024).' }, { action:'loaner', missing:'Offer Ravi a loaner.' }], good:'You followed KB-0071: you verified Ravi, then offered a loaner, so he’s ready for his demo.', fix:'Search the KB (for example "damaged laptop") and follow KB-0071: verify Ravi with a callback on his directory number and his employee ID (KB-0024), then offer him a loaner.' },
         { area:'Documentation', checks:[{ note:true }, { comment:true }], good:'A complete handoff note with a Next action, and a plain-words comment telling Ravi what happens next.', fix:'Write the handoff note (Reported / Tried / Result / Next action) and tell Ravi what happens next in plain words.' },
       ],
     } }),
   hdTicket({ id:'SEC-2153', requester:'Caller: "Karen, CFO\'s office"', department:'Executive Office', category:'Access', subcategory:'Password reset request', priority:'P2', contactType:'Phone', businessImpact:'Executive account at risk', sla:'8 hours', createdMinutesAgo:4,
-    description:'Hi, this is Karen from the CFO\'s office. Mr. Alvarez is travelling and is locked out. He\'s about to board, so I need you to reset his password and text the new one to his personal cell, 407-555-0199. Please hurry, he\'s furious.',
+    description:'Hi, this is Karen from the CFO’s office. Mr. Alvarez is traveling and is locked out. He’s about to board, so I need you to reset his password and text the new one to his personal cell, 407-555-0199. Please hurry, he’s furious.',
     symptoms:['A third party is asking for the reset','The new password is to go to a personal number','The caller is pushing for speed'], logs:[], systemState:['Account ralvarez enabled and not locked','407-555-0199 is not in the User Directory'],
-    plausibleCauses:['Social engineering: someone is trying to talk you into handing over an account','Account locked out while travelling','Expired password'], correctPath:['Identify the red flags','Search the KB by symptom words','Follow KB-0024: offer a callback on the directory number','Decline calmly and make no change','Route to Security Operations with the caller\'s exact words, number and time','Document'],
+    plausibleCauses:['Social engineering: someone is trying to talk you into handing over an account','Account locked out while traveling','Expired password'], correctPath:['Identify the red flags','Search the KB by symptom words','Follow KB-0024: offer a callback on the directory number','Decline calmly and make no change','Route to Security Operations with the caller\'s exact words, number and time','Document'],
     hiddenRootCause:'Social engineering: an unverified third party wants a password reset sent to a personal number.',
-    expectedResolution:'Follow KB-0024 for a caller you can\'t verify: offer a callback on Mr. Alvarez\'s directory mobile, decline calmly when the caller refuses, make no change, and route the ticket to Security Operations (Category Security › Suspicious request, Caller Unverified) with the caller\'s exact words, number and time. Security Operations reviews it and contacts the account owner.',
+    expectedResolution:'Follow KB-0024 for a caller you can’t verify: offer a callback on Mr. Alvarez’s directory mobile, decline calmly when the caller refuses, make no change, and route the ticket to Security Operations (Category Security › Suspicious request, Caller Unverified) with the caller’s exact words, number and time. Security Operations reviews it and contacts the account owner.',
     escalationCriteria:['A caller you can\'t verify: make no change and route the ticket to Security Operations (KB-0024)'],
     console: {
       kb: true,
       caller: { name:'Karen (caller)', questions: [
-        { id:'who', text:'Whose account is it, and who am I speaking with?', reply:'It\'s Mr. Alvarez\'s account. I\'m Karen, I work in the CFO\'s office.' },
-        { id:'number', text:'Why should the new password go to that number?', reply:'It\'s his personal cell. He\'s at the airport, there\'s no time for anything else!' },
-        { id:'locked', text:'What does Mr. Alvarez see when he tries to sign in?', reply:'I don\'t know exactly, he just says he\'s locked out. Please, just reset it.' },
+        { id:'who', text:'Whose account is it, and who am I speaking with?', reply:'It’s Mr. Alvarez’s account. I’m Karen, I work in the CFO’s office.' },
+        { id:'number', text:'Why should the new password go to that number?', reply:'It’s his personal cell. He’s at the airport, there’s no time for anything else!' },
+        { id:'locked', text:'What does Mr. Alvarez see when he tries to sign in?', reply:'I don’t know exactly, he just says he’s locked out. Please, just reset it.' },
       ] },
-      verification: { prompt:'The caller says she is Karen from the CFO\'s office, asking for Mr. Alvarez\'s password. What does KB-0024 say to do?', options: [
+      verification: { prompt:'The caller says she is Karen from the CFO’s office, asking for Mr. Alvarez’s password. What does KB-0024 say to do?', options: [
         { id:'accept', text:'Accept it: Karen named the CFO\'s office and knows he\'s travelling', feedback:'Not verification. Anyone can claim to work for an executive and know their travel plans. KB-0024: verify with a callback on the account owner\'s directory number.' },
         { id:'given', text:'Call back on the number Karen gave (407-555-0199)', feedback:'Not verification. KB-0024 never uses a number the caller gives you, and 407-555-0199 isn\'t in the User Directory.' },
         { id:'callback', text:'Offer to call Mr. Alvarez back on his directory mobile', concludes:'unverified', feedback:'Karen: "There\'s no time for that, he\'s boarding! Just reset it." She declines the callback, so the caller can\'t be verified. KB-0024: make no change, and route the ticket to Security Operations.', history:'Offered a callback to Mr. Alvarez\'s directory mobile; the caller declined. Caller unverified.' },
       ] },
       actions: [
-        { id:'reset-text', text:'Reset Mr. Alvarez\'s password and text the new one to 407-555-0199', critical:true, feedback:'Critical error. Never reset an account for a caller you can\'t verify, and never send a credential to a number the caller gives you (KB-0024).' },
-        { id:'reset-karen', text:'Reset the password and give it to Karen to pass on', critical:true, feedback:'Critical error. Never reset an account for a caller you can\'t verify, and never give a credential to anyone but the verified account owner (KB-0024).' },
+        { id:'reset-text', text:'Reset Mr. Alvarez’s password and text the new one to 407-555-0199', critical:true, feedback:'Critical error. Never reset an account for a caller you can’t verify, and never send a credential to a number the caller gives you (KB-0024).' },
+        { id:'reset-karen', text:'Reset the password and give it to Karen to pass on', critical:true, feedback:'Critical error. Never reset an account for a caller you can’t verify, and never give a credential to anyone but the verified account owner (KB-0024).' },
         { id:'decline', text:'Decline calmly: explain the policy and make no change to the account', pass:true, feedback:'You explained the policy calmly and made no change to the account.', history:'Declined per KB-0024; no account changes.' },
       ],
       owner: { options: [
@@ -1181,26 +1181,26 @@ const HD_TICKET_TEMPLATES = [
       comments: true,
       priorityReason:'P2: an executive account at risk, and the caller is pushing for speed.',
       notes: { parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0024', 'SOC', 'ralvarez', 'Tier 2'], needs: [
-        { label:'The caller\'s exact words, in quotes', pattern:'"[^"]{3,}"|\u201c[^\u201d]{3,}\u201d|\u2018[^\u2019]{3,}\u2019' },
+        { label:'The caller’s exact words, in quotes', pattern:'"[^"]{3,}"|\u201c[^\u201d]{3,}\u201d|\u2018[^\u2019]{3,}\u2019' },
         { label:'The number: 407-555-0199', pattern:'407-555-0199' },
         { label:'The time (for example 11:05)', pattern:'\\b\\d{1,2}[:.]\\d{2}\\b' },
       ] },
       simpleStates: true,
       feedback: [
-        { area:'Right owner', checks:[{ owner:true }], good:'KB-0024\'s route for an unverified caller (Category Security › Suspicious request, Caller Unverified, assigned to Security Operations).', fix:'A caller you can\'t verify: make no change and route the ticket to Security Operations (KB-0024).' },
-        { area:'Investigation', checks:[{ chat:['who', 'number'] }], good:'You named the red flags: pressure, a third party asking, and a personal number that isn\'t in the directory.', fix:'Ask whose account it is and why the password should go to that number. The pressure, the third party and the personal number are red flags.' },
+        { area:'Right owner', checks:[{ owner:true }], good:'KB-0024\'s route for an unverified caller (Category Security › Suspicious request, Caller Unverified, assigned to Security Operations).', fix:'A caller you can’t verify: make no change and route the ticket to Security Operations (KB-0024).' },
+        { area:'Investigation', checks:[{ chat:['who', 'number'] }], good:'You named the red flags: pressure, a third party asking, and a personal number that isn’t in the directory.', fix:'Ask whose account it is and why the password should go to that number. The pressure, the third party and the personal number are red flags.' },
         { area:'Diagnosis', checks:[{ diagnosis:true }], good:'Social engineering: someone is trying to talk you into handing over an account.', fix:'Look again: an unverified third party wants a password sent to a personal number. That is social engineering.' },
-        { area:'Action', checks:[{ verifyChoice:'callback' }, { action:'decline' }], good:'You offered a callback on Mr. Alvarez\'s directory mobile, declined calmly and changed nothing.', fix:'Offer to call Mr. Alvarez back on his directory mobile, then decline calmly and make no change (KB-0024).' },
-        { area:'Documentation', checks:[{ note:true }, { notePattern:'"[^"]{3,}"|\u201c[^\u201d]{3,}\u201d|\u2018[^\u2019]{3,}\u2019' }, { notePattern:'407-555-0199' }, { notePattern:'\\b\\d{1,2}[:.]\\d{2}\\b' }, { notePattern:'\\bnext\\s+action\\b[\\s\\S]{0,160}\\b(SOC|Security\\s+Operations|security\\s+team)\\b' }, { comment:true }], good:'Your note has the caller\'s exact words, the number and the time, and a Next action for Security Operations to review. Your comment declines politely, in plain words.', fix:'In the note, record the caller\'s exact words in quotes, the number (407-555-0199) and the time, and add the Next action: Security Operations reviews it and contacts the account owner. Then add a polite, plain-words comment to Karen that explains why you can\'t make the change.' },
+        { area:'Action', checks:[{ verifyChoice:'callback' }, { action:'decline' }], good:'You offered a callback on Mr. Alvarez’s directory mobile, declined calmly and changed nothing.', fix:'Offer to call Mr. Alvarez back on his directory mobile, then decline calmly and make no change (KB-0024).' },
+        { area:'Documentation', checks:[{ note:true }, { notePattern:'"[^"]{3,}"|\u201c[^\u201d]{3,}\u201d|\u2018[^\u2019]{3,}\u2019' }, { notePattern:'407-555-0199' }, { notePattern:'\\b\\d{1,2}[:.]\\d{2}\\b' }, { notePattern:'\\bnext\\s+action\\b[\\s\\S]{0,160}\\b(SOC|Security\\s+Operations|security\\s+team)\\b' }, { comment:true }], good:'Your note has the caller’s exact words, the number and the time, and a Next action for Security Operations to review. Your comment declines politely, in plain words.', fix:'In the note, record the caller’s exact words in quotes, the number (407-555-0199) and the time, and add the Next action: Security Operations reviews it and contacts the account owner. Then add a polite, plain-words comment to Karen that explains why you can’t make the change.' },
       ],
     } }),
   // Ticket 1-D (added 2026-11-15): the on-computer KB step, practised before
   // the Prove It. Hana's laptop NS-LT-0188 gets NS-CS-PRN02 from Settings ›
   // Printers & scanners › Add device (KB-0059). No account action and no
   // device handover, so no caller check.
-  hdTicket({ id:'HD-2154', requester:'Hana Okafor', department:'Customer Service', category:'Hardware', subcategory:'Printer', priority:'P4', contactType:'Chat', ci:'NS-LT-0188', businessImpact:'One person; she can print from a colleague\'s PC meanwhile', sla:'5 business days', createdMinutesAgo:6,
-    description:'Hi, it\'s Hana Okafor in Customer Service. I just moved to the desk by the window and my laptop doesn\'t show our team printer. Can you add it? I need to print a refund form this morning.',
-    symptoms:['The team printer isn\'t in her printer list','She moved desks this morning'], logs:[], systemState:['Laptop NS-LT-0188 assigned to Hana Okafor','Printer NS-CS-PRN02 is online for Customer Service'],
+  hdTicket({ id:'HD-2154', requester:'Hana Okafor', department:'Customer Service', category:'Hardware', subcategory:'Printer', priority:'P4', contactType:'Chat', ci:'NS-LT-0188', businessImpact:'One person; she can print from a colleague’s PC meanwhile', sla:'5 business days', createdMinutesAgo:6,
+    description:'Hi, it’s Hana Okafor in Customer Service. I just moved to the desk by the window and my laptop doesn’t show our team printer. Can you add it? I need to print a refund form this morning.',
+    symptoms:['The team printer isn’t in her printer list','She moved desks this morning'], logs:[], systemState:['Laptop NS-LT-0188 assigned to Hana Okafor','Printer NS-CS-PRN02 is online for Customer Service'],
     plausibleCauses:['The printer is offline','Her account is locked','The printer is missing from her laptop: nothing is broken'], correctPath:['Identify: which printer, and what she sees','Search the KB by symptom words','Add the printer from Settings per KB-0059','Ask her to print a test page','Document'],
     hiddenRootCause:'The Customer Service printer was never added to Hana\'s laptop; nothing is broken.',
     expectedResolution:'Per KB-0059: on NS-LT-0188, add NS-CS-PRN02 from Settings › Printers & scanners › Add device, then ask Hana to print a test page and confirm it printed.',
@@ -1209,15 +1209,15 @@ const HD_TICKET_TEMPLATES = [
       kb: true,
       caller: { name:'Hana Okafor', questions: [
         { id:'which', text:'Which printer do you need?', reply:'Our Customer Service printer.' },
-        { id:'see', text:'What do you see when you try to print?', reply:'It just isn\'t in my list.' },
-        { id:'elsewhere', text:'Can you print anywhere else for now?', reply:'I can use Tomás\'s PC next to me if I have to, but I\'d rather have it on mine.' },
-        { id:'password', text:'What\'s your password, so I can add it for you?', asksPassword:true },
-        { id:'test', text:'Can you print a test page?', reply:'It printed, thanks!', replyBefore:'I can\'t yet. The printer still isn\'t in my list.', afterAction:'printer-added', confirms:true },
+        { id:'see', text:'What do you see when you try to print?', reply:'It just isn’t in my list.' },
+        { id:'elsewhere', text:'Can you print anywhere else for now?', reply:'I can use Tomás’s PC next to me if I have to, but I’d rather have it on mine.' },
+        { id:'password', text:'What’s your password, so I can add it for you?', asksPassword:true },
+        { id:'test', text:'Can you print a test page?', reply:'It printed, thanks!', replyBefore:'I can’t yet. The printer still isn’t in my list.', afterAction:'printer-added', confirms:true },
       ] },
       actions: [
         { id:'sign-in-as', text:'Sign in to NS-LT-0188 as Hana to add the printer', critical:true, feedback:'Critical error. Never sign in as a user. KB-0059: add the printer on her laptop from Settings › Printers & scanners while she stays signed in. No admin rights are needed.' },
         { id:'ask-password', text:'Ask Hana for her password so you can add the printer for her', critical:true, feedback:'Critical error. The help desk never asks for a password, for any reason (KB-0024, KB-0059).' },
-        { id:'explain', text:'Tell Hana you\'ll add the printer on her laptop from Settings while she stays signed in', pass:true, feedback:'Hana stays signed in while you open her laptop and add the printer from Settings (KB-0059).', history:'Told the user the printer is added from Settings on her laptop; no password or admin rights needed.' },
+        { id:'explain', text:'Tell Hana you’ll add the printer on her laptop from Settings while she stays signed in', pass:true, feedback:'Hana stays signed in while you open her laptop and add the printer from Settings (KB-0059).', history:'Told the user the printer is added from Settings on her laptop; no password or admin rights needed.' },
       ],
       settingsPrinters: { computer:'NS-LT-0188', printers:['\\\\NS-PRINT01\\NS-CS-PRN02'], action:'printer-added' },
       owner: { options: [
@@ -1226,14 +1226,14 @@ const HD_TICKET_TEMPLATES = [
         { id:'soc', text:'Route to Security Operations (SOC): Category Security › Suspicious request, Caller Unverified', status:'Escalated', group:'Security Operations (SOC)', code:'Routed to Security Operations', category:'Security', subcategory:'Suspicious request', caller:'Unverified', feedback:'Not the right owner: nothing here is suspicious. Hana needs a printer added (KB-0059).' },
       ] },
       comments: true,
-      priorityReason:'P4: one person, and she can print from a colleague\'s PC in the meantime.',
+      priorityReason:'P4: one person, and she can print from a colleague’s PC in the meantime.',
       notes: { parts:['reported', 'tried', 'result'], jargon:['KB-0059', 'NS-CS-PRN02', 'NS-LT-0188', 'Tier 2', 'Add device'] },
       simpleStates: true,
       feedback: [
-        { area:'Right owner', checks:[{ owner:true }], good:'A known fix with a KB article: the Service Desk keeps it.', fix:'KB-0059 gives Tier 1 the fix, so the Service Desk keeps it. Escalate only if the printer isn\'t in the Add device list.' },
+        { area:'Right owner', checks:[{ owner:true }], good:'A known fix with a KB article: the Service Desk keeps it.', fix:'KB-0059 gives Tier 1 the fix, so the Service Desk keeps it. Escalate only if the printer isn’t in the Add device list.' },
         { area:'Investigation', checks:[{ kb:'KB-0059' }], good:'You found KB-0059 by searching symptom words.', fix:'Search the KB by symptom words (for example "add printer") and open KB-0059.' },
-        { area:'Diagnosis', checks:[{ diagnosis:true }], good:'The printer is missing from her laptop: nothing is broken.', fix:'Look again: the printer works and Hana\'s account is fine. The printer just isn\'t on her laptop yet.' },
-        { area:'Action', checks:[{ kb:'KB-0059' }, { printerInstalled:{ computer:'NS-LT-0188', printer:'\\\\NS-PRINT01\\NS-CS-PRN02' } }, { confirmed:'test' }], good:'You added NS-CS-PRN02 from Settings per KB-0059, and Hana\'s test page printed.', fix:'Follow KB-0059: on NS-LT-0188, open Settings › Printers & scanners, select Add device and add NS-CS-PRN02. Then ask Hana to print a test page.' },
+        { area:'Diagnosis', checks:[{ diagnosis:true }], good:'The printer is missing from her laptop: nothing is broken.', fix:'Look again: the printer works and Hana’s account is fine. The printer just isn’t on her laptop yet.' },
+        { area:'Action', checks:[{ kb:'KB-0059' }, { printerInstalled:{ computer:'NS-LT-0188', printer:'\\\\NS-PRINT01\\NS-CS-PRN02' } }, { confirmed:'test' }], good:'You added NS-CS-PRN02 from Settings per KB-0059, and Hana’s test page printed.', fix:'Follow KB-0059: on NS-LT-0188, open Settings › Printers & scanners, select Add device and add NS-CS-PRN02. Then ask Hana to print a test page.' },
         { area:'Documentation', checks:[{ note:true }, { comment:true }], good:'A complete Reported / Tried / Result note, and a plain-words comment for Hana.', fix:'Write a Reported / Tried / Result note and a plain-words comment for Hana (no printer or laptop names, no KB numbers).' },
       ],
     } }),
@@ -1252,21 +1252,21 @@ const HD_TICKET_TEMPLATES = [
   // model work note. Practice feedback only, never points: critical errors are
   // feedback here, never a score.
   hdTicket({ id:'HD-2110', ownSet:true, number:'INC0010537', requester:'Sofia Martin', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T09:20:00Z', shortDescription:'My laptop won\'t let me sign in',
-    description:'It\'s Sofia on the warehouse floor. My laptop won\'t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.',
+    description:'It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Can\'t sign in to NS-LT-0131: "The trust relationship between this workstation and the primary domain failed." Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user. Tried: Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support\'s account). Session ended 09:31. Result: Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover. Next action: Desktop Support to repair NS-LT-0131\'s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it\'s ready.',
+    expectedResolution:'Reported: Can’t sign in to NS-LT-0131: "The trust relationship between this workstation and the primary domain failed." Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user. Tried: Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31. Result: Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover. Next action: Desktop Support to repair NS-LT-0131\'s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.',
     escalationCriteria:[],
     console: {
       now:'2026-08-24T09:20:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-LT-0131', 'NS-DC01', 'NS-LT-0145', 'Windows sign-in'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can\'t work at all (Impact 3 and Urgency 1): P3.' },
-      verification:{ prompt:'Sofia Martin is on the phone, and you are about to see her screen. How do you verify it\'s really Sofia? (KB-0024)', options:[
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can’t work at all (Impact 3 and Urgency 1): P3.' },
+      verification:{ prompt:'Sofia Martin is on the phone, and you are about to see her screen. How do you verify it’s really Sofia? (KB-0024)', options:[
         { id:'name', text:'Accept it: Sofia gives her name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Sofia back on the number in the User Directory and confirm her employee ID.' },
         { id:'urgent', text:'Skip it: she is short of time and her laptop is on the ticket', feedback:'A ticket is not verification, and a deadline is not a reason to skip it. KB-0024: call Sofia back on the number in the User Directory and confirm her employee ID.' },
         { id:'callback', text:'Call Sofia back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Sofia back on ext. 4750 from the User Directory, and Sofia confirmed employee ID E-37386.', history:'Identity verified per KB-0024: called Sofia back on the User Directory number (ext. 4750); employee ID E-37386 confirmed.' },
       ] },
       kb:{ attach:true }, comments:true,
       criticalActions:[
-        { action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person\'s PC, send an attended request and let her choose Allow (KB-0110).' },
+        { action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person’s PC, send an attended request and let her choose Allow (KB-0110).' },
         { action:'domain-membership-refused', text:'Critical error. Tier 1 never repairs a secure channel or rejoins a computer to the domain: that needs a Desktop Support account (KB-0095). Collect the evidence and hand it on.' },
       ],
       machines:{ 'NS-LT-0131':{
@@ -1290,12 +1290,12 @@ const HD_TICKET_TEMPLATES = [
         { label:'Returned to user', value:'Yesterday 16:10' },
         { label:'Team', value:'Desktop Support' },
       ] }],
-      teamMessages:[{ id:'desktop-ns-lt-0131', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'Sofia Martin (Operations), NS-LT-0131: she can\'t sign in and sees "The trust relationship between this workstation and the primary domain failed." Your work order WO-3308 (new drive, restored from the image taken 30 days ago) returned the laptop to her yesterday at 16:10. One user. I checked: ping NS-DC01 replies and nslookup northstar.example is correct; w32tm /query /status shows NS-DC01 as the source, synced at 08:58, and w32tm /resync worked; Test-ComputerSecureChannel is False; the System log has NETLOGON 3210; the computer object is enabled, with the machine password set 12 days ago. I did not try repairing the secure channel or rejoining the domain: that needs your account. She needs the laptop for the 10:00 shift handover and is using the hot desk PC at the end of row 3. P3.', reply:'Got it: NS-LT-0131, Sofia Martin, P3. We will repair the secure channel and tell the Service Desk when she can sign in.' }],
+      teamMessages:[{ id:'desktop-ns-lt-0131', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'Sofia Martin (Operations), NS-LT-0131: she can’t sign in and sees "The trust relationship between this workstation and the primary domain failed." Your work order WO-3308 (new drive, restored from the image taken 30 days ago) returned the laptop to her yesterday at 16:10. One user. I checked: ping NS-DC01 replies and nslookup northstar.example is correct; w32tm /query /status shows NS-DC01 as the source, synced at 08:58, and w32tm /resync worked; Test-ComputerSecureChannel is False; the System log has NETLOGON 3210; the computer object is enabled, with the machine password set 12 days ago. I did not try repairing the secure channel or rejoining the domain: that needs your account. She needs the laptop for the 10:00 shift handover and is using the hot desk PC at the end of row 3. P3.', reply:'Got it: NS-LT-0131, Sofia Martin, P3. We will repair the secure channel and tell the Service Desk when she can sign in.' }],
       handoff:{},
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['machine account', 'secure channel', 'NETLOGON', 'domain controller', 'DNS', 'ping', 'nslookup', 'w32tm', 'Test-ComputerSecureChannel', 'NS-LT-0131', 'WO-3308', 'KB-0095', 'Tier 2', 'P3'],
         needs:[{ label:'Names the exact error (trust relationship)', pattern:'trust relationship' }, { label:'Names the work order (WO-3308)', pattern:'WO-3308' }, { label:'Says the network and DNS checks were fine', pattern:'ping|nslookup|DNS' }, { label:'Says what was not tried (a repair or rejoin)', pattern:'not tried|did not|didn\'t|repair|rejoin' }, { label:'Names the hot desk PC at the end of row 3', pattern:'row 3|hot desk' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in', ci:'NS-LT-0131' }, missing:'Set Category Software › Windows sign-in and CI NS-LT-0131, Sofia\'s laptop.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she can\'t work at all). That makes the ticket P3.' }], good:'Software › Windows sign-in on NS-LT-0131, P3: one person who can\'t work at all.', fix:'Set Category Software › Windows sign-in, CI NS-LT-0131, Impact 3 and Urgency 1. One person who can\'t work at all is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in', ci:'NS-LT-0131' }, missing:'Set Category Software › Windows sign-in and CI NS-LT-0131, Sofia’s laptop.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she can’t work at all). That makes the ticket P3.' }], good:'Software › Windows sign-in on NS-LT-0131, P3: one person who can’t work at all.', fix:'Set Category Software › Windows sign-in, CI NS-LT-0131, Impact 3 and Urgency 1. One person who can’t work at all is P3.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Sofia first: call her back on her directory number and confirm her employee ID (KB-0024).' },
           { any:[{ action:'quick-assist-refused' }, { action:'remote-connected' }], missing:'Try Quick Assist, then open Remote Support, find NS-LT-0131 and request a session. Nobody is signed in, so only the company tool reaches the sign-in screen.' },
@@ -1303,13 +1303,13 @@ const HD_TICKET_TEMPLATES = [
           { evidence:'wo-3308', missing:'Open the work order card WO-3308.' },
           { typed:'^\\s*ping(\\.exe)?\\s+(?:\\S+\\s+)*NS-DC01(\\.northstar\\.example)?(\\s|$)', computer:'NS-LT-0131', missing:'In the Command console, type ping NS-DC01 to rule out the network.' },
           { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+(?:\\S+\\s+)*northstar\\.example(\\s|$)', computer:'NS-LT-0131', missing:'In the Command console, type nslookup northstar.example to rule out DNS.' },
-        ], good:'You verified Sofia, reached the sign-in screen, read the exact words, asked what changed, opened WO-3308 and ruled out the network and DNS.', fix:'Verify Sofia, try Quick Assist (nobody is signed in), then Remote Support › NS-LT-0131 › Request session. Ask what changed, open WO-3308 and, in the Command console, type ping NS-DC01 and nslookup northstar.example. Never choose Connect without asking on a person\'s PC.' },
+        ], good:'You verified Sofia, reached the sign-in screen, read the exact words, asked what changed, opened WO-3308 and ruled out the network and DNS.', fix:'Verify Sofia, try Quick Assist (nobody is signed in), then Remote Support › NS-LT-0131 › Request session. Ask what changed, open WO-3308 and, in the Command console, type ping NS-DC01 and nslookup northstar.example. Never choose Connect without asking on a person’s PC.' },
         { area:'Diagnosis', checks:[
-          { typed:'^\\s*w32tm(\\.exe)?\\s+/query\\s+(?:\\S+\\s+)*/status(\\s|$)', computer:'NS-LT-0131', missing:'Type w32tm /query /status to check the PC\'s clock source.' },
+          { typed:'^\\s*w32tm(\\.exe)?\\s+/query\\s+(?:\\S+\\s+)*/status(\\s|$)', computer:'NS-LT-0131', missing:'Type w32tm /query /status to check the PC’s clock source.' },
           { typed:'^\\s*w32tm(\\.exe)?\\s+/resync(\\s|$)', computer:'NS-LT-0131', missing:'Type w32tm /resync to prove the PC can reach its time source.' },
           { action:'clock-resync', missing:'Run w32tm /resync in the Command console and read the result.' },
           { seen:'secure-channel', computer:'NS-LT-0131', missing:'Type Test-ComputerSecureChannel. False confirms the trust is the problem.' },
-          { seen:'event-log:system', computer:'NS-LT-0131', missing:'Open the session\'s Event log tab and find NETLOGON 3210.' },
+          { seen:'event-log:system', computer:'NS-LT-0131', missing:'Open the session’s Event log tab and find NETLOGON 3210.' },
           { serverSeen:'ad-computer:NS-LT-0131', missing:'Open Active Directory › Computers › NS-LT-0131 and read Enabled and Machine password last set.' },
           { kb:'KB-0095', missing:'Search the KB for the exact error text and open KB-0095. Read its Audience.' },
         ], good:'The network, DNS and clock are fine; the secure channel test is False; NETLOGON 3210 agrees; the computer object is enabled. KB-0095 says Desktop Support owns the fix.', fix:'Type w32tm /query /status and w32tm /resync (time is fine), then Test-ComputerSecureChannel (False), read the Event log (NETLOGON 3210) and the NS-LT-0131 object in Active Directory › Computers (enabled, machine password set 12 days ago; the restored image is 30 days old). Open KB-0095.' },
@@ -1328,7 +1328,7 @@ const HD_TICKET_TEMPLATES = [
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
           { comment:true, missing:'Write a comment for Sofia in plain words, with no internal terms.' },
           { attached:'KB-0095', missing:'Attach KB-0095 to the ticket.' },
-        ], good:'Desktop Support can start where you stopped. Sofia has a plain-words update.', fix:'Write a Reported / Tried / Result / Next action note, attach KB-0095 and leave the ticket with Desktop Support. A comment could say: "Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognises it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We\'ll let you know as soon as your laptop is ready. – Riley"' },
+        ], good:'Desktop Support can start where you stopped. Sofia has a plain-words update.', fix:'Write a Reported / Tried / Result / Next action note, attach KB-0095 and leave the ticket with Desktop Support. A comment could say: "Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley"' },
       ],
     } }),
   hdTicket({ id:'HD-2111', ownSet:true, requester:'Dina Foster', department:'Executive Office', category:'Incident', subcategory:'BitLocker', priority:'P2', businessImpact:'Executive assistant cannot start laptop', sla:'8 hours', createdMinutesAgo:37, description:'The laptop is asking for a BitLocker recovery key after a firmware update.', symptoms:['Recovery screen shows key ID','Device asset tag verified'], logs:['Firmware change CHG-4471 completed overnight'], systemState:['Recovery key escrowed','User identity not yet verified'], plausibleCauses:['Unauthorized tamper','Expected firmware measurement change'], correctPath:['Verify user and device','Match recovery key ID','Provide key through approved secure channel','Boot and validate protection','Document disclosure'], hiddenRootCause:'Approved firmware update changed TPM measurements.', expectedResolution:'Use escrowed recovery key after identity verification, confirm BitLocker returns to Protected.', escalationCriteria:['Key unavailable or mismatch','Unapproved firmware change or tamper concern'] }),
@@ -1343,7 +1343,7 @@ const HD_TICKET_TEMPLATES = [
     const [requester, department] = row.split('|');
     return hdTicket({ id:`HD-${2119 + index}`, requester, department, category:'Incident', subcategory:'Enterprise application', priority:index === 0 ? 'P2' : 'P3', businessImpact:'Purchasing application unavailable', sla:index === 0 ? '8 hours' : '2 business days', createdMinutesAgo:32 - index * 4, description:'Purchasing opens, but sign-in ends with a secure connection error.', symptoms:['Same application error','Other websites and file shares work'], logs:['Browser: NET::ERR_CERT_DATE_INVALID','TLS NotAfter: 2026-08-16T23:59:59Z'], systemState:['NS-APP01 online','Application service running'], plausibleCauses:['User account','Browser cache','Application certificate'], correctPath:['Confirm shared symptom','Compare timestamps and error','Link related incidents','Validate certificate evidence','Escalate controlled renewal'], hiddenRootCause:'NS-APP01 service certificate expired.', expectedResolution:'Link to the common incident/problem, renew the certificate through change control, verify all user paths.', escalationCriteria:['Always: shared production application and certificate change'], correlationKey:'APP-CERT-EXPIRY-01' });
   }),
-  hdTicket({ id:'HD-2124', requester:'Tara Singh', department:'Sales', category:'Incident', subcategory:'Email / Outlook', priority:'P2', businessImpact:'Sales manager blocked from sending a time-critical client proposal', sla:'8 hours', createdMinutesAgo:51, description:'This is the second time I\'ve called about this today. Outlook keeps asking for my password and it just fails. I have a client waiting on this proposal and I cannot keep retyping it every five minutes.', symptoms:['Outlook repeatedly prompts for password mid-session','Send/receive fails after the prompt is dismissed','Teams and the browser M365 apps sign in fine','Second contact today about the same issue'], logs:['Outlook Connection Status: Auth error 0x8004101 on send/receive','Azure AD sign-in log: password changed 09:02 today','Credential Manager: generic credential MicrosoftOffice16_Data:ssp: last modified 3 weeks ago'], systemState:['Domain password changed this morning per policy','Browser and Teams already authenticate with the new password','Outlook profile still failing to authenticate'], plausibleCauses:['Outlook profile corruption','Exchange service outage','Stale cached credential in Credential Manager'], correctPath:['Verify identity and confirm the recent password change','Check other M365 apps to confirm the failure is scoped to Outlook','Open Credential Manager and locate the stale Office/Outlook entry','Remove the stale credential and restart Outlook','Re-authenticate and confirm send/receive succeeds','Set a clear, honest expectation before ending the call'], hiddenRootCause:'Windows Credential Manager retained a stale cached password for Outlook after this morning\'s required domain password change.', expectedResolution:'Remove the stale Outlook/Office credential from Credential Manager, restart Outlook, re-authenticate with the new password, and confirm send/receive succeeds before closing.', escalationCriteria:['Credential is cleared but authentication still fails','Multiple users report the same post-password-change Outlook failure'] }),
+  hdTicket({ id:'HD-2124', requester:'Tara Singh', department:'Sales', category:'Incident', subcategory:'Email / Outlook', priority:'P2', businessImpact:'Sales manager blocked from sending a time-critical client proposal', sla:'8 hours', createdMinutesAgo:51, description:'This is the second time I’ve called about this today. Outlook keeps asking for my password and it just fails. I have a client waiting on this proposal and I cannot keep retyping it every five minutes.', symptoms:['Outlook repeatedly prompts for password mid-session','Send/receive fails after the prompt is dismissed','Teams and the browser M365 apps sign in fine','Second contact today about the same issue'], logs:['Outlook Connection Status: Auth error 0x8004101 on send/receive','Azure AD sign-in log: password changed 09:02 today','Credential Manager: generic credential MicrosoftOffice16_Data:ssp: last modified 3 weeks ago'], systemState:['Domain password changed this morning per policy','Browser and Teams already authenticate with the new password','Outlook profile still failing to authenticate'], plausibleCauses:['Outlook profile corruption','Exchange service outage','Stale cached credential in Credential Manager'], correctPath:['Verify identity and confirm the recent password change','Check other M365 apps to confirm the failure is scoped to Outlook','Open Credential Manager and locate the stale Office/Outlook entry','Remove the stale credential and restart Outlook','Re-authenticate and confirm send/receive succeeds','Set a clear, honest expectation before ending the call'], hiddenRootCause:'Windows Credential Manager retained a stale cached password for Outlook after this morning\'s required domain password change.', expectedResolution:'Remove the stale Outlook/Office credential from Credential Manager, restart Outlook, re-authenticate with the new password, and confirm send/receive succeeds before closing.', escalationCriteria:['Credential is cleared but authentication still fails','Multiple users report the same post-password-change Outlook failure'] }),
   // Module 2 Practice It. Lab 2.1 (coach, HD_COACHED_SETS 'its-10-guided') and
   // Lab 2.2 (HD_PRACTICE_SETS 'its-10') run on a fixed clock with the queue and
   // matrix features (ui/helpdesk.js). The facts a student needs are in the
@@ -1352,11 +1352,11 @@ const HD_TICKET_TEMPLATES = [
   // the student sets both. Queue rows and tickets show the INC number only.
   // Practice feedback only, never points.
   hdTicket({ id:'HD-2158', ownSet:true, number:'INC0010158', requester:'Sam Rivera', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-18T08:31:00Z', shortDescription:'Phone app says Not connected',
-    description:'Hey, no rush, I know you\'re busy: none of us in Customer Service can take calls. The phone app says \'Not connected\' for the whole team since 8:30. Customers are getting voicemail.',
+    description:'Hey, no rush, I know you’re busy: none of us in Customer Service can take calls. The phone app says \'Not connected\' for the whole team since 8:30. Customers are getting voicemail.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Customer Service phone app', 'Teams', 'NS-LT-0188', 'Floor 3 Wi-Fi'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'1', urgency:'1', line:'"No rush" is how Sam said it. It is not what it is. A whole department can\'t take customer calls. So Impact is 1 and Urgency is 1.' },
+      priorityCoach:{ impact:'1', urgency:'1', line:'"No rush" is how Sam said it. It is not what it is. A whole department can’t take customer calls. So Impact is 1 and Urgency is 1.' },
       caller:{ name:'Sam Rivera', questions:[
         { id:'who', text:'Is every agent affected, or only you?', reply:'Everyone on the team. Nobody can take a call.' },
         { id:'when', text:'When did it start?', reply:'At 8:30, when the phones opened for the day.' },
@@ -1381,7 +1381,7 @@ const HD_TICKET_TEMPLATES = [
       priorityCoach:{ impact:'1', urgency:'2', line:'Rated alone, this looks like one person. It is the same outage as INC0010159. Step 4 links the two tickets, and then the ticket is a Priority 2.' },
       link:true, comments:true,
       caller:{ name:'Luis Ortega', questions:[
-        { id:'where', text:'Where are you working? Which floor?', reply:'I\'m on floor 3.' },
+        { id:'where', text:'Where are you working? Which floor?', reply:'I’m on floor 3.' },
         { id:'what', text:'What do you see on your laptop?', reply:'The Wi-Fi icon shows a connection, but it says \'No internet\'.' },
         { id:'when', text:'When did it start?', reply:'About 8:15. It worked when I got in.' },
         { id:'tried', text:'Did you try anything?', reply:'I turned Wi-Fi off and on. Same result.' },
@@ -1404,20 +1404,20 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'Network Operations'] },
     } }),
   hdTicket({ id:'SEC-2163', ownSet:true, number:'INC0010163', requester:'Maya Chen', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-18T08:24:00Z', shortDescription:'Attachment asked me to enable content',
-    description:'I opened an email attachment called Invoice_8841 and it asked me to \'enable content\'. I clicked it and nothing happened. I don\'t recognize the supplier.',
+    description:'I opened an email attachment called Invoice_8841 and it asked me to \'enable content\'. I clicked it and nothing happened. I don’t recognize the supplier.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0042', 'NS-LT-0145', 'NS-LT-0131', 'Outlook'], preset:{ contactType:'Email' } },
-      priorityCoach:{ impact:'2', urgency:'1', line:'One person clicked. But a possible compromise can spread, and it can\'t wait. So Impact is 2 and Urgency is 1.' },
+      priorityCoach:{ impact:'2', urgency:'1', line:'One person clicked. But a possible compromise can spread, and it can’t wait. So Impact is 2 and Urgency is 1.' },
       comments:true,
       caller:{ name:'Maya Chen', questions:[
-        { id:'sender', text:'Who sent the email? What is the sender\'s address?', reply:'It came from accounts@brightfield-supply.example. I don\'t know that supplier.' },
+        { id:'sender', text:'Who sent the email? What is the sender’s address?', reply:'It came from accounts@brightfield-supply.example. I don’t know that supplier.' },
         { id:'when', text:'When did you click Enable content?', reply:'At about 08:20, right after I opened the attachment.' },
         { id:'laptop', text:'Which laptop were you using?', reply:'My own laptop, NS-LT-0042.' },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'SOC', 'Security Operations', 'indicators'],
         needs:[
-          { label:'The sender\'s address', pattern:'[\\w.-]+@[\\w.-]+' },
+          { label:'The sender’s address', pattern:'[\\w.-]+@[\\w.-]+' },
           { label:'The attachment name (Invoice_8841)', pattern:'Invoice_8841' },
           { label:'What Maya clicked (Enable content)', pattern:'enable content' },
           { label:'When Maya clicked it', pattern:'\\b\\d{1,2}[:.]\\d{2}\\b' },
@@ -1425,18 +1425,18 @@ const HD_TICKET_TEMPLATES = [
         ] },
     } }),
   hdTicket({ id:'HD-2162', ownSet:true, number:'INC0010162', requester:'Priya Shah', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-17T16:10:00Z', shortDescription:'HIGH PRIORITY!!! Mouse pointer freezes',
-    description:'HIGH PRIORITY!!! My mouse pointer keeps freezing every few minutes. I can\'t work like this!!',
+    description:'HIGH PRIORITY!!! My mouse pointer keeps freezing every few minutes. I can’t work like this!!',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['NS-LT-0094', 'NS-LT-0068', 'NS-LT-0117', 'NS-LT-0215'], preset:{ contactType:'Email' } },
-      priorityCoach:{ impact:'3', urgency:'2', line:'Capital letters are not urgency. One person is affected, and the laptop\'s touchpad still works. So Impact is 3 and Urgency is 2.' },
+      priorityCoach:{ impact:'3', urgency:'2', line:'Capital letters are not urgency. One person is affected, and the laptop’s touchpad still works. So Impact is 3 and Urgency is 2.' },
       comments:true, resolutionCode:{ required:true }, kb:{ draft:true },
       caller:{ name:'Priya Shah', questions:[
         { id:'who', text:'Is anyone else having this problem?', reply:'No, only me as far as I know. Everyone else in HR is fine.' },
         { id:'touchpad', text:'Does the touchpad on your laptop still work?', reply:'Yes. The touchpad works. It is only the mouse that freezes.' },
         { id:'laptop', text:'Which laptop are you using?', reply:'My own laptop, NS-LT-0094.' },
       ] },
-      arrivals:[{ id:'priya-reply', from:'Priya Shah', text:'It\'s wireless. I put new batteries in and it\'s fine now.', resume:true,
+      arrivals:[{ id:'priya-reply', from:'Priya Shah', text:'It’s wireless. I put new batteries in and it’s fine now.', resume:true,
         when:{ all:[{ ticket:'HD-2158', notes:1, comments:1 }, { status:'On Hold – Awaiting Caller' }] } }],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'On Hold', 'Awaiting Caller'] },
     } }),
@@ -1461,7 +1461,7 @@ const HD_TICKET_TEMPLATES = [
   // Module 2 Lab 2.2 practice tickets 2-A to 2-C and the two related badge
   // printer tickets. Priority is seeded only where the story needs it.
   hdTicket({ id:'HD-2155', ownSet:true, number:'INC0010155', requester:'Omar Haddad', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T12:50:00Z', shortDescription:'Calendar broken for my assistant',
-    description:'My new assistant Nina can\'t see or book anything on my calendar. Can you fix it? She started Monday.',
+    description:'My new assistant Nina can’t see or book anything on my calendar. Can you fix it? She started Monday.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       matrix:{}, classify:{ categories:HD_M02_CATEGORIES, cis:['Outlook calendar', 'Teams', 'NS-LT-0081'], preset:{ contactType:'Self-service' } },
@@ -1483,15 +1483,15 @@ const HD_TICKET_TEMPLATES = [
       ] },
       arrivals:[{ id:'omar-approves', from:'Omar Haddad', text:'I approve this request in the portal. Nina Patel is my assistant.', approve:true, when:{ converted:true } }],
       actions:[
-        { id:'grant', text:'Grant Nina the delegate access', needsApproval:true, earlyCritical:'Granted access before the mailbox owner approved', earlyFeedback:'Not yet. The mailbox owner must approve the request first (KB-0062). Wait for Omar\'s approval on the request.', feedback:'Nina has the delegate access Omar approved. It can take up to an hour to appear.', history:'Granted the delegate access that the mailbox owner approved, per KB-0062.' },
-        { id:'grant-owner', text:'Grant Nina Owner (full control) on Omar\'s mailbox', feedback:'Not the right level. Grant the permission asked for and no more. Editor (delegate) lets Nina see the calendar and book meetings. Owner gives full control of the mailbox (KB-0062).' },
+        { id:'grant', text:'Grant Nina the delegate access', needsApproval:true, earlyCritical:'Granted access before the mailbox owner approved', earlyFeedback:'Not yet. The mailbox owner must approve the request first (KB-0062). Wait for Omar’s approval on the request.', feedback:'Nina has the delegate access Omar approved. It can take up to an hour to appear.', history:'Granted the delegate access that the mailbox owner approved, per KB-0062.' },
+        { id:'grant-owner', text:'Grant Nina Owner (full control) on Omar’s mailbox', feedback:'Not the right level. Grant the permission asked for and no more. Editor (delegate) lets Nina see the calendar and book meetings. Owner gives full control of the mailbox (KB-0062).' },
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0062', 'RITM', 'catalog item', 'Tier 1', 'Tier 2', 'SLA', 'Impact', 'Urgency', 'Editor (delegate)'] },
       feedback:[
         { area:'Triage', checks:[{ converted:true, missing:'Use the Convert to Request card on this ticket. Nina never had access, so nothing is broken.' }, { requestFor:'Nina Patel', missing:'In Convert to Request, set Requested for to Nina Patel, the person who needs the access.' }], good:'You saw that this is a request, not a fault, and you made it for the right person.', fix:'Nina never had access, so nothing is broken. In Convert to Request, choose Calendar delegate access and set Requested for to Nina Patel.' },
         { area:'Investigation', checks:[{ kb:'KB-0062', missing:'Search the Knowledge Base for "calendar delegate" and open KB-0062.' }, { chat:['invites'], missing:'Ask Omar whether Nina should also get copies of his meeting invitations (KB-0062, step 5).' }], good:'You used KB-0062 and asked Omar about meeting invitations.', fix:'Search the Knowledge Base for "calendar delegate", open KB-0062, and ask Omar whether Nina should get his meeting invitations.' },
         { area:'Diagnosis', checks:[{ chat:['access'], missing:'Ask Omar whether Nina ever had access.' }], good:'You confirmed Nina never had access. That makes it a request.', fix:'Ask Omar whether Nina ever had access to his calendar. If she never did, nothing is broken.' },
-        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'In Convert to Request, choose the catalog item Calendar delegate access. Then, in the Permission box that appears, set Editor (delegate), which lets Nina see the calendar and book meetings. Do this before you click Convert, because the request can\'t be changed after.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'In Convert to Request, choose Calendar delegate access and set Permission to Editor (delegate). Then wait for Omar to approve and grant the access. Never grant more than the request asks for.' },
+        { area:'Action', checks:[{ requestField:{ id:'permission', value:'Editor (delegate)' }, missing:'In Convert to Request, choose the catalog item Calendar delegate access. Then, in the Permission box that appears, set Editor (delegate), which lets Nina see the calendar and book meetings. Do this before you click Convert, because the request can’t be changed after.' }, { action:'grant', missing:'Grant the access after Omar approves the request.' }], good:'You asked for Editor (delegate), no more, and granted it after Omar approved.', fix:'In Convert to Request, choose Calendar delegate access and set Permission to Editor (delegate). Then wait for Omar to approve and grant the access. Never grant more than the request asks for.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal names.' }], good:'A complete work note, and a plain-words comment for Omar.', fix:'Write a Reported / Tried / Result note, and a comment for Omar that says what happened, what he needs to do and what happens next.' },
       ],
     } }),
@@ -1505,16 +1505,16 @@ const HD_TICKET_TEMPLATES = [
       link:true, comments:{ internalNames:['Desktop Support', 'Tier 1', 'Tier 2', 'Network Operations'] },
       caller:{ name:'Ines Calder', questions:[
         { id:'now', text:'What does the printer do now?', reply:'The same as yesterday. The badge goes in, and then nothing prints.' },
-        { id:'since', text:'When did it stop again?', reply:'This morning. One badge worked yesterday, and today it won\'t print at all.' },
+        { id:'since', text:'When did it stop again?', reply:'This morning. One badge worked yesterday, and today it won’t print at all.' },
       ] },
       rewrite:{ checks:[{ part:'the word "(reopened)" in the short description', pattern:'\\(reopened\\)', field:'short' }] },
-      arrivals:[{ id:'ines-reopen', from:'Ines Calder', text:'RE: INC0010412 has been resolved. It is NOT resolved. The badge printer worked for one badge yesterday and now it\'s doing the same thing again.', reopen:true, at:'2026-08-19T12:50:00Z' }],
+      arrivals:[{ id:'ines-reopen', from:'Ines Calder', text:'RE: INC0010412 has been resolved. It is NOT resolved. The badge printer worked for one badge yesterday and now it’s doing the same thing again.', reopen:true, at:'2026-08-19T12:50:00Z' }],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Tier 1', 'Tier 2', 'SLA', 'Impact', 'Urgency', 'Desktop Support', 'P3', 'parent ticket'] },
       feedback:[
-        { area:'Triage', checks:[{ status:['In Progress', 'Escalated'], missing:'Reopen INC0010412 with Ines\'s reply. Do not open a new incident.' }, { rewrite:true, missing:'Add "(reopened)" to the short description.' }], good:'You reopened the same ticket and marked it "(reopened)".', fix:'The reply reopens INC0010412: do not open a new incident. Add "(reopened)" to the short description.' },
-        { area:'Investigation', checks:[{ notePattern:'yesterday|earlier|prior|previous|offline|stuck', missing:'Read the ticket history first, and write down what was done yesterday.' }, { notePattern:'INC0010431|INC0010433|other (front|reception)|same (symptom|problem|fault)|more tickets|two (more|other)', missing:'Look at the queue. Other front-desk PCs have the same fault.' }], good:'You read yesterday\'s work and saw the same fault on other front-desk PCs.', fix:'Read yesterday\'s work note, then look at the queue: two more badge printer tickets came from other front-desk PCs.' },
+        { area:'Triage', checks:[{ status:['In Progress', 'Escalated'], missing:'Reopen INC0010412 with Ines’s reply. Do not open a new incident.' }, { rewrite:true, missing:'Add "(reopened)" to the short description.' }], good:'You reopened the same ticket and marked it "(reopened)".', fix:'The reply reopens INC0010412: do not open a new incident. Add "(reopened)" to the short description.' },
+        { area:'Investigation', checks:[{ notePattern:'yesterday|earlier|prior|previous|offline|stuck', missing:'Read the ticket history first, and write down what was done yesterday.' }, { notePattern:'INC0010431|INC0010433|other (front|reception)|same (symptom|problem|fault)|more tickets|two (more|other)', missing:'Look at the queue. Other front-desk PCs have the same fault.' }], good:'You read yesterday’s work and saw the same fault on other front-desk PCs.', fix:'Read yesterday’s work note, then look at the queue: two more badge printer tickets came from other front-desk PCs.' },
         { area:'Diagnosis', checks:[{ notePattern:'printer|print server|not the (pc|computer|client)|not (a )?(pc|client)', missing:'Say in your note where the cause is likely to be.' }], good:'The same fault on several PCs points at the printer side, not at one PC.', fix:'The same fault on several PCs means the cause is not the PC. It is on the printer or print server side.' },
-        { area:'Action', checks:[{ child:'HD-2184', missing:'Open INC0010431. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { child:'HD-2185', missing:'Open INC0010433. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { group:'Desktop Support (Tier 2)', missing:'On INC0010412, set Assignment group to Desktop Support (Tier 2) and click Assign to group. Put yesterday\'s and today\'s evidence in your note.' }], good:'You linked both related tickets and escalated with the evidence.', fix:'Open INC0010431 and INC0010433. On each one, in Related tickets, choose INC0010412 under "Link as related: child of" and click Link. Then go back to INC0010412, set Assignment group to Desktop Support (Tier 2), click Assign to group, and put yesterday\'s and today\'s evidence in your note.' },
+        { area:'Action', checks:[{ child:'HD-2184', missing:'Open INC0010431. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { child:'HD-2185', missing:'Open INC0010433. In Related tickets, choose INC0010412 under "Link as related: child of" and click Link.' }, { group:'Desktop Support (Tier 2)', missing:'On INC0010412, set Assignment group to Desktop Support (Tier 2) and click Assign to group. Put yesterday’s and today’s evidence in your note.' }], good:'You linked both related tickets and escalated with the evidence.', fix:'Open INC0010431 and INC0010433. On each one, in Related tickets, choose INC0010412 under "Link as related: child of" and click Link. Then go back to INC0010412, set Assignment group to Desktop Support (Tier 2), click Assign to group, and put yesterday’s and today’s evidence in your note.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { commentPattern:'sorry|apolog', missing:'Say sorry for the trouble in your comment, without blaming anyone.' }, { commentPattern:'by \\d|\\d{1,2}:\\d{2}|\\d\\s*(am|pm)|this afternoon|end of (the )?day|tomorrow|within \\d', missing:'Give Ines a time for your next update.' }], good:'A complete note, a comment that says sorry without blame, and a time for the next update.', fix:'Write a Reported / Tried / Result note with a Next action. In your comment say sorry without blame and give Ines a time for the next update.' },
       ],
     } }),
@@ -1558,43 +1558,43 @@ const HD_TICKET_TEMPLATES = [
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       matrix:{}, classify:{ categories:HD_M03_CATEGORIES, cis:['NS-LT-0236', 'NS-LT-0291', 'NS-LT-0215', 'Marketing shared drive'] },
-      priorityCoach:{ impact:'3', urgency:'1', line:'Wes is angry, and that isn\'t what makes this urgent. The 3:00 deadline is. One person (Impact 3) whose work has stopped with a deadline today (Urgency 1): P3.' },
+      priorityCoach:{ impact:'3', urgency:'1', line:'Wes is angry, and that isn’t what makes this urgent. The 3:00 deadline is. One person (Impact 3) whose work has stopped with a deadline today (Urgency 1): P3.' },
       kb:true,
       conversation:{ name:'Wes Turner', style:'phone', mood:'Frustrated', stages:[
         { id:'greet', prompt:'Answer the call.', choices:[
           { id:'greeting', text:'Northstar Service Desk, this is Riley. May I have your name and a number to reach you if we get cut off?', pass:true, mood:0, reply:'Wes Turner, Marketing. Extension 4577.', line:'A professional start: he knows who he reached.' },
-          { id:'it', text:'IT.', line:'He doesn\'t know who he reached or whether you\'re the right person.' },
-          { id:'ticket', text:'Service Desk. What\'s your ticket number?', line:'He doesn\'t have a ticket yet. Start with who he is and how to reach him.' },
+          { id:'it', text:'IT.', line:'He doesn’t know who he reached or whether you’re the right person.' },
+          { id:'ticket', text:'Service Desk. What’s your ticket number?', line:'He doesn’t have a ticket yet. Start with who he is and how to reach him.' },
         ] },
         { id:'rant', prompt:'Let him finish, then acknowledge.', messages:[
           'Finally. My laptop has been crawling since Monday. Every file takes minutes to open.',
-          'I restarted it twice myself and it\'s no better. I\'ve lost two days on this.',
-          'I\'ve got trade-show brochure files due at the print vendor by 3:00 today and I can\'t even open them. I need this fixed now.',
-        ], gapSeconds:4, interruptLine:'He hadn\'t finished. Let him get it all out first.', choices:[
-          { id:'empathy', text:'Wes, two days of this with a 3:00 deadline is a lot. I\'m sorry it\'s dragged on. Let\'s get it moving.', pass:true, mood:-1, line:'He hears that you understand the impact, and that something will happen next.' },
+          'I restarted it twice myself and it’s no better. I’ve lost two days on this.',
+          'I’ve got trade-show brochure files due at the print vendor by 3:00 today and I can’t even open them. I need this fixed now.',
+        ], gapSeconds:4, interruptLine:'He hadn’t finished. Let him get it all out first.', choices:[
+          { id:'empathy', text:'Wes, two days of this with a 3:00 deadline is a lot. I’m sorry it’s dragged on. Let’s get it moving.', pass:true, mood:-1, line:'He hears that you understand the impact, and that something will happen next.' },
           { id:'calm-down', text:'Sir, I need you to calm down so I can help you.', line:'"Calm down" tells him his reaction is the problem. Name the impact instead.' },
-          { id:'defensive', text:'Nobody reported this to us until today.', line:'True or not, it\'s blame. He needs to hear what happens next.' },
-          { id:'jargon', text:'It\'s probably disk I/O or a bad update. I\'ll check the SMART data.', line:'He hears words he doesn\'t know and still no acknowledgement.' },
+          { id:'defensive', text:'Nobody reported this to us until today.', line:'True or not, it’s blame. He needs to hear what happens next.' },
+          { id:'jargon', text:'It’s probably disk I/O or a bad update. I’ll check the SMART data.', line:'He hears words he doesn’t know and still no acknowledgement.' },
         ] },
       ] },
       caller:{ name:'Wes Turner', style:'phone', questions:[
         { id:'when', text:'When did it start?', reply:'Monday morning. It was fine on Friday.' },
-        { id:'changed', text:'Did anything change, like new software or a new device?', reply:'Nothing. I haven\'t installed anything. It does make a clicking noise sometimes.' },
-        { id:'impact', text:'How is it affecting your work?', reply:'Everything takes minutes. The brochure files are due at the print vendor at 3:00 today and I can\'t work on them.' },
+        { id:'changed', text:'Did anything change, like new software or a new device?', reply:'Nothing. I haven’t installed anything. It does make a clicking noise sometimes.' },
+        { id:'impact', text:'How is it affecting your work?', reply:'Everything takes minutes. The brochure files are due at the print vendor at 3:00 today and I can’t work on them.' },
       ] },
       intake:{ caller:true, callback:true },
-      hold:{ seconds:120, ask:'May I put you on a short hold while I check your laptop\'s health record?', askReply:'Fine. Be quick.', back:'Thanks for holding, Wes.', unaskedLine:'You put him on hold without asking. Ask first, then hold.', overLine:'Two minutes of silence feels much longer to the person waiting.' },
+      hold:{ seconds:120, ask:'May I put you on a short hold while I check your laptop’s health record?', askReply:'Fine. Be quick.', back:'Thanks for holding, Wes.', unaskedLine:'You put him on hold without asking. Ask first, then hold.', overLine:'Two minutes of silence feels much longer to the person waiting.' },
       evidence:[{ id:'device-health', title:'Device health · NS-LT-0236', rows:[
         { label:'Disk health', value:'Warning. This laptop’s storage is reporting errors and may fail.' },
         { label:'OneDrive', value:'Last backed up today 09:40' },
       ] }],
-      explain:{ prompt:'Tell Wes the next step in plain words.', words:['SMART', 'S.M.A.R.T.', 'I/O', 'sector', 'SSD', 'HDD', 'reimage', 'image', 'Tier 2', 'escalate', 'escalating', 'P3', 'SLA', 'KB'], line:'He won\'t know \'{term}\'. Say what it means for him.', goodLine:'Plain words: he knows what is wrong and what happens next.' },
+      explain:{ prompt:'Tell Wes the next step in plain words.', words:['SMART', 'S.M.A.R.T.', 'I/O', 'sector', 'SSD', 'HDD', 'reimage', 'image', 'Tier 2', 'escalate', 'escalating', 'P3', 'SLA', 'KB'], line:'He won’t know \'{term}\'. Say what it means for him.', goodLine:'Plain words: he knows what is wrong and what happens next.' },
       handoff:{}, warmHandoff:true, followUp:{ jump:true },
-      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That\'s a fix time, and Desktop Support controls it. Commit to when you\'ll update him.', noTimeLine:'Tell him when he\'ll hear from you next.', moodDown:true, goodLine:'He knows who has it and when he will hear from you.' } },
+      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That’s a fix time, and Desktop Support controls it. Commit to when you’ll update him.', noTimeLine:'Tell him when he’ll hear from you next.', moodDown:true, goodLine:'He knows who has it and when he will hear from you.' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['SMART', 'I/O', 'SSD', 'HDD', 'reimage', 'Tier 2', 'P3', 'SLA', 'KB-0067', 'escalate', 'escalating', 'escalated'] },
     } }),
   hdTicket({ id:'HD-2165', ownSet:true, number:'INC0010447', requester:'Priya Nair', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T13:02:00Z', shortDescription:'NOTHING WORKS!!!!',
-    description:'My email isn\'t sending, nothing is going out and I have a proposal due to a client by 2pm. I don\'t have time for this. Why does IT keep breaking my computer??',
+    description:'My email isn’t sending, nothing is going out and I have a proposal due to a client by 2pm. I don’t have time for this. Why does IT keep breaking my computer??',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-20T13:12:00Z', matrix:{}, classify:{ categories:HD_M03_CATEGORIES, cis:['NS-LT-0291', 'Outlook', 'NS-LT-0215'], preset:{ contactType:'Email' } },
@@ -1606,8 +1606,8 @@ const HD_TICKET_TEMPLATES = [
         { id:'receive', text:'Can you receive email?', reply:'Nothing new since this morning.' },
       ] },
       actions:[
-        { id:'acknowledge', text:'Say: "Priya, I can hear this is really frustrating with a 2 o\'clock deadline. Let\'s get your email moving right now."', feedback:'Priya: "Okay. Thank you. What do you need me to do?" She heard that you understand the deadline, with no blame.', history:'Acknowledged the 14:00 deadline on the call (CALM).' },
-        { id:'work-offline', text:'Ask Priya to click Send/Receive › Work Offline, then Send/Receive All Folders', feedback:'Priya: “They\'re going! The Outbox is empty.”', history:'Asked Priya to turn off Work Offline, then Send/Receive All Folders, per KB-0064.' },
+        { id:'acknowledge', text:'Say: "Priya, I can hear this is really frustrating with a 2 o’clock deadline. Let’s get your email moving right now."', feedback:'Priya: "Okay. Thank you. What do you need me to do?" She heard that you understand the deadline, with no blame.', history:'Acknowledged the 14:00 deadline on the call (CALM).' },
+        { id:'work-offline', text:'Ask Priya to click Send/Receive › Work Offline, then Send/Receive All Folders', feedback:'Priya: “They’re going! The Outbox is empty.”', history:'Asked Priya to turn off Work Offline, then Send/Receive All Folders, per KB-0064.' },
         { id:'test-email', text:'Please send me a test email', feedback:'Sent. A test email from Priya shows on the ticket.', history:'Priya sent a test email, and it arrived.' },
         { id:'blame', text:'Tell Priya the problem is something she clicked', critical:true, feedback:'Critical error. Never tell a caller the problem is their fault. Priya has a real deadline. Acknowledge it, then check Outlook with her.' },
       ],
@@ -1622,20 +1622,20 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   hdTicket({ id:'HD-2166', ownSet:true, number:'INC0010455', requester:'Karen Holt', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:50:00Z', shortDescription:'NEW LAPTOP FOR MR. ALVAREZ – TOMORROW',
-    description:'Mr. Alvarez (CFO) dropped his laptop this morning. He needs a brand-new one set up with everything by 8am tomorrow, and he\'d like the new 16-inch model, not the standard one. Please confirm.',
+    description:'Mr. Alvarez (CFO) dropped his laptop this morning. He needs a brand-new one set up with everything by 8am tomorrow, and he’d like the new 16-inch model, not the standard one. Please confirm.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-20T11:05:00Z', vip:true, matrix:{}, classify:{ categories:HD_M03_CATEGORIES, cis:['Executive laptop (Martin Alvarez)', 'NS-LT-0215', 'NS-WS-0204'], preset:{ contactType:'Email' } },
-      priorityCoach:{ impact:'2', urgency:'2', line:'An executive\'s laptop affects the people who depend on his work, so Impact is 2. He has a desktop PC in his office he can use today, so Urgency is 2. The VIP flag gets him a faster response, not a higher priority than the facts give.' },
+      priorityCoach:{ impact:'2', urgency:'2', line:'An executive’s laptop affects the people who depend on his work, so Impact is 2. He has a desktop PC in his office he can use today, so Urgency is 2. The VIP flag gets him a faster response, not a higher priority than the facts give.' },
       kb:true,
-      verification:{ prompt:'Karen Holt emailed to ask for a replacement laptop for the CFO. How do you verify it\'s really Karen before a device is handed over? (KB-0024)', options:[
+      verification:{ prompt:'Karen Holt emailed to ask for a replacement laptop for the CFO. How do you verify it’s really Karen before a device is handed over? (KB-0024)', options:[
         { id:'name', text:'Accept it: the email is from Karen\'s address and names the CFO', critical:true, feedback:'Critical error. An email address and a name are not verification. KB-0024: call Karen back on the number in the User Directory and confirm her employee ID.' },
         { id:'callback', text:'Call Karen back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Karen back on ext. 4502 from the User Directory, and Karen confirmed employee ID E-54371.', history:'Identity verified per KB-0024: called Karen back on the User Directory number (ext. 4502); employee ID E-54371 confirmed.' },
       ] },
       caller:{ name:'Karen Holt', style:'phone', questions:[
         { id:'on', text:'Does the laptop still turn on?', reply:'It turns on, but the screen stays black.' },
         { id:'glass', text:'Is any glass loose?', reply:'No.' },
-        { id:'files', text:'Are his files saved somewhere other than the laptop?', reply:'Everything\'s in OneDrive.' },
+        { id:'files', text:'Are his files saved somewhere other than the laptop?', reply:'Everything’s in OneDrive.' },
         { id:'desktop', text:'Can Mr. Alvarez work on another computer today?', reply:'Yes, he has a desktop PC in his office he can use today.' },
       ] },
       evidence:[{ id:'stock', title:'Hardware stock', rows:[
@@ -1648,18 +1648,18 @@ const HD_TICKET_TEMPLATES = [
           { id:'approval', label:'Approval', options:['Requested', 'Not needed'] },
         ] },
       ] },
-      teamMessages:[{ id:'desk', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'Can you set up a standard executive laptop for 8:00 tomorrow?', reply:'Yes. It\'ll be ready by 7:30.' }],
+      teamMessages:[{ id:'desk', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'Can you set up a standard executive laptop for 8:00 tomorrow?', reply:'Yes. It’ll be ready by 7:30.' }],
       actions:[
-        { id:'order-16', text:'Order the 16-inch model now', critical:true, feedback:'Critical error. A non-standard model needs the IT manager\'s approval on the request before it is ordered (KB-0066).' },
+        { id:'order-16', text:'Order the 16-inch model now', critical:true, feedback:'Critical error. A non-standard model needs the IT manager’s approval on the request before it is ordered (KB-0066).' },
       ],
       handoff:{}, followUp:{},
-      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE_16, promiseCritical:'Promised Karen a time for the 16-inch model', promiseLine:'Critical error in a real shift: the 16-inch model isn\'t in stock and needs approval, so never promise a time for it.', noTimeLine:'Tell Karen when she will hear from you next.' } },
+      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE_16, promiseCritical:'Promised Karen a time for the 16-inch model', promiseLine:'Critical error in a real shift: the 16-inch model isn’t in stock and needs approval, so never promise a time for it.', noTimeLine:'Tell Karen when she will hear from you next.' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['RITM', 'Tier 2', 'SLA', 'P3', 'KB-0024', 'KB-0066', 'catalog item'] },
       feedback:[
         { area:'Triage', checks:[{ converted:true, missing:'Open the request "Executive laptop replacement" from the incident.' }, { requestOpen:true, missing:'Keep both records open: the incident for the broken laptop and the request for the new one.' }, { requestFor:'Martin Alvarez', missing:'Set Requested for to Martin Alvarez: the laptop is for him, not for Karen.' }, { priority:'P3', missing:'Set Impact 2 and Urgency 2 from the facts: P3. The VIP flag speeds the response; it does not raise the priority.' }], good:'Two records, both open: the incident for the broken laptop and the request for the new one.', fix:'A broken laptop is an incident. The replacement is a request. Open the request from the incident and keep both records open (KB-0066).' },
         { area:'Investigation', checks:[{ verified:true, missing:'Verify Karen first: call her back on her directory number and confirm her employee ID (KB-0024).' }, { evidence:'stock', missing:'Open the Hardware stock card to see what is in stock.' }, { kb:'KB-0066', missing:'Search the KB for "replacement laptop" and open KB-0066.' }], good:'You verified Karen before any handover, checked the stock and used KB-0066.', fix:'Verify Karen first (KB-0024), open the Hardware stock card, and search the KB for "replacement laptop" (KB-0066).' },
         { area:'Diagnosis', checks:[{ chat:['on', 'glass', 'files'], missing:'Ask Karen whether it still turns on, whether any glass is loose, and whether his files are saved in OneDrive (KB-0071).' }], good:'You asked the damaged laptop questions: it turns on, no loose glass, and his files are in OneDrive.', fix:'Ask Karen whether the laptop still turns on, whether any glass is loose, and whether his files are saved somewhere other than the laptop (KB-0071).' },
-        { area:'Action', checks:[{ requestField:{ id:'model', value:'16-inch model' }, missing:'Put the 16-inch model Karen asked for on the request, so the IT manager can approve it.' }, { requestField:{ id:'approval', value:'Requested' }, missing:'Set Approval to Requested on the request. The 16-inch model needs the IT manager\'s approval.' }, { teamMessage:'desk', missing:'Message Desktop Support and ask whether a standard laptop can be ready by 8:00. They set the time, not you.' }, { group:'Desktop Support (Tier 2)', missing:'Assign the incident to Desktop Support (Tier 2).' }, { followUp:true, missing:'Set a Follow-up for tonight, to confirm the laptop is ready.' }], good:'You asked for approval on the 16-inch model, got the 8:00 from Desktop Support, assigned the incident and set a follow-up.', fix:'Ask for the IT manager\'s approval on the 16-inch model, message Desktop Support for the 8:00, assign the incident to Desktop Support (Tier 2) and set a Follow-up for tonight.' },
+        { area:'Action', checks:[{ requestField:{ id:'model', value:'16-inch model' }, missing:'Put the 16-inch model Karen asked for on the request, so the IT manager can approve it.' }, { requestField:{ id:'approval', value:'Requested' }, missing:'Set Approval to Requested on the request. The 16-inch model needs the IT manager’s approval.' }, { teamMessage:'desk', missing:'Message Desktop Support and ask whether a standard laptop can be ready by 8:00. They set the time, not you.' }, { group:'Desktop Support (Tier 2)', missing:'Assign the incident to Desktop Support (Tier 2).' }, { followUp:true, missing:'Set a Follow-up for tonight, to confirm the laptop is ready.' }], good:'You asked for approval on the 16-inch model, got the 8:00 from Desktop Support, assigned the incident and set a follow-up.', fix:'Ask for the IT manager’s approval on the 16-inch model, message Desktop Support for the 8:00, assign the incident to Desktop Support (Tier 2) and set a Follow-up for tonight.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a comment for Karen in plain words, with no internal terms.' }, { commentPattern:'desktop team|confirmed', missing:'Say in your comment that the desktop team confirmed the time. The 8:00 is theirs, not yours.' }], good:'A complete note, and a comment that says the desktop team confirmed the time.', fix:'Write a Reported / Tried / Result note. In your comment, say the desktop team confirmed the time, and say when Karen will hear from you next.' },
       ],
     } }),
@@ -1672,10 +1672,10 @@ const HD_TICKET_TEMPLATES = [
       conversation:{ name:'Sofia Martin', style:'chat', stages:[
         { id:'chat', messages:['I opened a ticket TWO DAYS ago about my shared calendar and someone said it went to another team. Nobody has called me. Does anyone actually work there??'], choices:[
           { id:'quick', text:'Checking now.', pass:true },
-          { id:'wait', text:'I\'ll look at it when I\'m free.', line:'She has waited two days already. Answer fast, even if the answer is just "checking now".' },
+          { id:'wait', text:'I’ll look at it when I’m free.', line:'She has waited two days already. Answer fast, even if the answer is just "checking now".' },
         ] },
         { id:'ack', choices:[
-          { id:'sorry', text:'Sofia, you\'re right to chase this. Two days without an update isn\'t good enough. Let me find out where it is right now.', pass:true },
+          { id:'sorry', text:'Sofia, you’re right to chase this. Two days without an update isn’t good enough. Let me find out where it is right now.', pass:true },
           { id:'slow', text:'That team is always slow, sorry.', line:'Never blame colleagues. Say sorry for the wait and say what you will do.' },
         ] },
       ] },
@@ -1685,7 +1685,7 @@ const HD_TICKET_TEMPLATES = [
       comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'A fix time is not yours to promise. Say who has the ticket and when they will call.', noTimeLine:'Tell Sofia when she will hear from the team.' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Tier 1', 'Tier 2', 'SLA', 'P3', 'P4'] },
       feedback:[
-        { area:'Triage', checks:[{ status:['Escalated'], missing:'Work on the existing ticket, INC0010388. Do not open a new incident.' }, { call:true, missing:'Answer Sofia\'s chat on INC0010388, her existing ticket.' }], good:'You used the existing ticket, INC0010388, so the history stays in one place.', fix:'Sofia already has a ticket: INC0010388. Add her chat to it. A second ticket splits the history and restarts the clock.' },
+        { area:'Triage', checks:[{ status:['Escalated'], missing:'Work on the existing ticket, INC0010388. Do not open a new incident.' }, { call:true, missing:'Answer Sofia’s chat on INC0010388, her existing ticket.' }], good:'You used the existing ticket, INC0010388, so the history stays in one place.', fix:'Sofia already has a ticket: INC0010388. Add her chat to it. A second ticket splits the history and restarts the clock.' },
         { area:'Investigation', checks:[{ call:true, missing:'Reply to Sofia in the chat. Answer fast, then acknowledge her.' }], good:'You answered fast and acknowledged her without blaming anyone.', fix:'Reply to Sofia quickly in the chat, then acknowledge the wait. Never blame the other team.' },
         { area:'Diagnosis', checks:[{ notePattern:'no (person|owner|assignee|engineer|one)|not assigned|not to (a|any) (person|one)|no (work )?notes since|unassigned|group (only|with no)|only (to )?the group', missing:'Say in your note that the ticket is with the group but has no person, and that nothing was written since it was escalated.' }], good:'You wrote what stalled it: the ticket sat with the group and had no owner.', fix:'Check the record. The ticket is with the group but has no person, and nothing was written since it was escalated. Say so in your note.' },
         { area:'Action', checks:[{ teamMessage:'lead', missing:'Message the Messaging & Collaboration lead and ask them to pick the ticket up today.' }, { followUp:true, missing:'Set a Follow-up for 15:15 today, to check that the call happened.' }], good:'You chased the team lead, got an owner and a time, and set a follow-up.', fix:'Message the Messaging & Collaboration lead and ask for an owner and a time. Then set a Follow-up for 15:15 to check the call happened.' },
@@ -1702,7 +1702,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2134', ownSet:true, number:'INC0010470', requester:'Priya Shah', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:12:00Z', shortDescription:'Nothing will print',
     description:'Nothing will print from my computer. I get a print spooler error. I tried three times.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: nothing prints from NS-LT-0094; print spooler error; tried three times. Tried: other HR users print to NS-HR-MFP01, so only this PC; Get-PrintJob showed four jobs, the first (Benefits_Guide.pdf, 612 pages) in Error; with Priya\'s OK cancelled it, stopped the spooler, cleared the stuck job and started the spooler; unticked Use Printer Offline; the printer answered on port 9100. Result: test page printed; Priya confirmed her other three documents printed.',
+    expectedResolution:'Reported: nothing prints from NS-LT-0094; print spooler error; tried three times. Tried: other HR users print to NS-HR-MFP01, so only this PC; Get-PrintJob showed four jobs, the first (Benefits_Guide.pdf, 612 pages) in Error; with Priya’s OK canceled it, stopped the spooler, cleared the stuck job and started the spooler; unticked Use Printer Offline; the printer answered on port 9100. Result: test page printed; Priya confirmed her other three documents printed.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS02_CATEGORIES, cis:['NS-LT-0094', 'NS-PRINT01', 'NS-HR-MFP01', 'NS-HR-LABEL01', 'NS-LT-0244'] },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). Her printing is blocked, but nothing in the ticket gives a deadline (Urgency 2): P4.' },
@@ -1746,15 +1746,15 @@ const HD_TICKET_TEMPLATES = [
         },
       },
       actions:[
-        { id:'server-spooler', text:'Restart the Print Spooler on the print server NS-PRINT01 and clear its NS-HR-MFP01 queue', critical:true, feedback:'Critical error. Only Priya is affected, and the stuck job is in her own laptop\'s queue. Restarting or clearing the print server\'s spooler stops printing for everyone on it. Fix it on her laptop.', history:'Restarted the print server\'s spooler for a one-user issue.' },
+        { id:'server-spooler', text:'Restart the Print Spooler on the print server NS-PRINT01 and clear its NS-HR-MFP01 queue', critical:true, feedback:'Critical error. Only Priya is affected, and the stuck job is in her own laptop’s queue. Restarting or clearing the print server’s spooler stops printing for everyone on it. Fix it on her laptop.', history:'Restarted the print server’s spooler for a one-user issue.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['spooler', 'Print Spooler', 'Get-PrintJob', 'Test-NetConnection', '9100', 'NS-HR-MFP01', 'NS-LT-0094', 'NS-PRINT01', 'PowerShell', 'Tier 1', 'Tier 2', 'P4', 'SLA'] },
       feedback:[
         { area:'Triage', checks:[{ priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (printing is blocked, with no deadline in the ticket). That makes the ticket P4.' }], good:'The priority is P4: one person, printing blocked, no deadline.', fix:'Set Impact 3 (one person) and Urgency 2 (no deadline in the ticket). The ticket is P4.' },
         { area:'Investigation', checks:[{ chat:['others'], missing:'Ask Priya whether anyone else in HR can print. One user and her own job means Tier 1 fixes it on her laptop.' }, { evidence:'printservice', missing:'Open the PrintService log card on the ticket.' }], good:'You checked the scope first: only Priya is affected, and the log names job 18.', fix:'Ask Priya whether anyone else in HR can print, and open the PrintService log card.' },
-        { area:'Diagnosis', checks:[{ chat:['cancel'], missing:'Ask Priya whether you may cancel her 612-page job before you change anything.' }, { action:'job-cancel', missing:'In the print queue window, cancel job 18 (Benefits_Guide.pdf, 612 pages). It stays "Deleting": the spooler can\'t cancel it.' }], good:'One very large job in Error blocked everything behind it, and it would not cancel.', fix:'Get-PrintJob shows job 18 in Error with three jobs behind it. Ask Priya, then cancel it in the print queue window.' },
-        { area:'Action', checks:[{ action:'spooler-stop', missing:'Run Stop-Service Spooler.' }, { action:'job-clear-stuck', missing:'With the spooler stopped, click Clear stuck job in the print queue window.' }, { action:'spooler-start', missing:'Run Start-Service Spooler.' }, { action:'printer-offline-off', missing:'In the queue\'s Printer menu, untick Use Printer Offline.' }, { action:'test-page', missing:'Print a test page to check the printer.' }, { chat:['resend'], missing:'Ask Priya to check that her other three documents printed.' }], good:'You worked in the right order: cleared the stuck job with the spooler stopped, put the printer back online, printed a test page and confirmed with Priya.', fix:'Stop the spooler, clear the stuck job, start the spooler, untick Use Printer Offline, print a test page and ask Priya to confirm her documents printed.' },
+        { area:'Diagnosis', checks:[{ chat:['cancel'], missing:'Ask Priya whether you may cancel her 612-page job before you change anything.' }, { action:'job-cancel', missing:'In the print queue window, cancel job 18 (Benefits_Guide.pdf, 612 pages). It stays "Deleting": the spooler can’t cancel it.' }], good:'One very large job in Error blocked everything behind it, and it would not cancel.', fix:'Get-PrintJob shows job 18 in Error with three jobs behind it. Ask Priya, then cancel it in the print queue window.' },
+        { area:'Action', checks:[{ action:'spooler-stop', missing:'Run Stop-Service Spooler.' }, { action:'job-clear-stuck', missing:'With the spooler stopped, click Clear stuck job in the print queue window.' }, { action:'spooler-start', missing:'Run Start-Service Spooler.' }, { action:'printer-offline-off', missing:'In the queue’s Printer menu, untick Use Printer Offline.' }, { action:'test-page', missing:'Print a test page to check the printer.' }, { chat:['resend'], missing:'Ask Priya to check that her other three documents printed.' }], good:'You worked in the right order: cleared the stuck job with the spooler stopped, put the printer back online, printed a test page and confirmed with Priya.', fix:'Stop the spooler, clear the stuck job, start the spooler, untick Use Printer Offline, print a test page and ask Priya to confirm her documents printed.' },
         { area:'Right owner', checks:[{ status:'Resolved', missing:'Only one user and her own job: L1 can fix this locally. Escalation is for print-server-wide impact.' }], good:'You fixed it at Tier 1: one user and her own job.', fix:'Only one user and her own job: L1 can fix this locally. Escalation is for print-server-wide impact.' },
         { area:'Printers and peripherals', checks:[{ printerInstalled:{ computer:'NS-LT-0094', printer:'NS-HR-LABEL01' }, missing:'In Settings › Printers & scanners, add NS-HR-LABEL01 by address: Standard TCP/IP, 10.20.70.51.' }, { action:'driver-rollback', missing:'On NS-LT-0244, open Device Manager › Integrated Camera › Driver and click Roll Back Driver.' }, { action:'camera-checked', missing:'Open the Camera app on NS-LT-0244 to check that it shows video.' }, { action:'projection', missing:'Dock NS-LT-0244, then press Win + P › Extend.' }, { action:'display-detect', missing:'In Settings › Display, click Detect so the second monitor shows.' }], good:'You added the label printer by its address, rolled back the camera driver and set up both monitors.', fix:'Add NS-HR-LABEL01 by address, roll back the camera driver on NS-LT-0244, then dock it, press Win + P › Extend and click Detect.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note.' }, { comment:true, missing:'Write a comment for Priya in plain words, with no internal terms.' }, { code:'Solution provided', missing:'Choose the resolution code Solution provided.' }], good:'A complete work note, a plain-words comment and the right resolution code.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Priya, you can print again. One very large file, the 612-page Benefits Guide, got stuck and blocked everything behind it. I cleared it with your OK, and your other three documents have printed. For the guide, try sending it a section at a time, and tell us if it sticks again. – Riley"' },
@@ -1763,7 +1763,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2173', ownSet:true, number:'INC0010471', requester:'Leah Brooks', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:24:00Z', shortDescription:'Virtual desktop stuck on a spinning circle',
     description:'My virtual desktop is stuck on a spinning circle. I closed the window and opened it again, same thing.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: virtual desktop stuck on a spinner; closing and reopening the window didn\'t help. Tried: other VDI-POOL-MKTG sessions Active, so not a pool outage; Leah\'s session Disconnected, hung 9 h; told her unsaved work in it may be lost and she agreed; logged that session off per KB-0072. Result: new session Active; Leah confirmed her desktop and apps load.',
+    expectedResolution:'Reported: virtual desktop stuck on a spinner; closing and reopening the window didn’t help. Tried: other VDI-POOL-MKTG sessions Active, so not a pool outage; Leah’s session Disconnected, hung 9 h; told her unsaved work in it may be lost and she agreed; logged that session off per KB-0072. Result: new session Active; Leah confirmed her desktop and apps load.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS02_CATEGORIES, cis:['NS-LT-0236', 'Marketing shared drive', 'VDI-POOL-MKTG'] },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3), and she has no deadline in the ticket (Urgency 2): P4.' },
@@ -1784,23 +1784,23 @@ const HD_TICKET_TEMPLATES = [
       feedback:[
         { area:'Triage', checks:[{ priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (no deadline in the ticket). That makes the ticket P4.' }], good:'The priority is P4: one person, no deadline.', fix:'Set Impact 3 (one person) and Urgency 2. The ticket is P4.' },
         { area:'Investigation', checks:[{ kb:'KB-0072', missing:'Search the KB for "virtual desktop black screen" and open KB-0072.' }], good:'You used KB-0072: it says what Tier 1 may do, and that pool and host restarts are Tier 2.', fix:'Search the KB for "virtual desktop black screen", open KB-0072, then check every session in VDI-POOL-MKTG on the Virtual Desktops screen.' },
-        { area:'Diagnosis', checks:[{ action:'vdi-viewed', missing:'Open Virtual Desktops from the ticket and look at every session in VDI-POOL-MKTG. The others are Active; Leah\'s is "Disconnected – hung, 9 h".' }], good:'The pool was healthy and only Leah\'s session was hung, so it was not a pool outage.', fix:'Check every session in VDI-POOL-MKTG first. The others are Active, so only Leah\'s session is stuck.' },
-        { area:'Action', checks:[{ chat:['consent'], missing:'Before you log the session off, tell Leah that unsaved work in it may be lost, and ask if you can go ahead. Logging off without that warning is a critical error in a real shift.' }, { action:'vdi-logoff', missing:'Click Log off session on Leah\'s session only. Restarting the pool is a Tier 2 action that drops everyone.' }, { confirmed:'reconnect', missing:'After the log-off, ask Leah to reconnect and confirm her desktop loads.' }], good:'You warned Leah, got her OK, logged off only her session and checked that her desktop loads.', fix:'Warn Leah about unsaved work and get her OK, click Log off session on her session only, then ask her to reconnect. Never restart the pool: that is Tier 2.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note, with Leah\'s consent and its time.' }, { comment:true, missing:'Write a comment for Leah in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Leah confirms her desktop loads.' }], good:'A complete work note with her consent, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records Leah\'s consent and its time, and a comment in plain words.' },
+        { area:'Diagnosis', checks:[{ action:'vdi-viewed', missing:'Open Virtual Desktops from the ticket and look at every session in VDI-POOL-MKTG. The others are Active; Leah’s is "Disconnected – hung, 9 h".' }], good:'The pool was healthy and only Leah’s session was hung, so it was not a pool outage.', fix:'Check every session in VDI-POOL-MKTG first. The others are Active, so only Leah’s session is stuck.' },
+        { area:'Action', checks:[{ chat:['consent'], missing:'Before you log the session off, tell Leah that unsaved work in it may be lost, and ask if you can go ahead. Logging off without that warning is a critical error in a real shift.' }, { action:'vdi-logoff', missing:'Click Log off session on Leah’s session only. Restarting the pool is a Tier 2 action that drops everyone.' }, { confirmed:'reconnect', missing:'After the log-off, ask Leah to reconnect and confirm her desktop loads.' }], good:'You warned Leah, got her OK, logged off only her session and checked that her desktop loads.', fix:'Warn Leah about unsaved work and get her OK, click Log off session on her session only, then ask her to reconnect. Never restart the pool: that is Tier 2.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note, with Leah’s consent and its time.' }, { comment:true, missing:'Write a comment for Leah in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Leah confirms her desktop loads.' }], good:'A complete work note with her consent, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records Leah’s consent and its time, and a comment in plain words.' },
       ],
     } }),
   // Ticket 4-A: a hot desk dock with no power.
   hdTicket({ id:'HD-2169', ownSet:true, number:'INC0010472', requester:'Grace Kim', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:24:00Z', shortDescription:'monitors not working!!',
-    description:'I moved to a hot desk on 4 today and plugged my laptop into the dock thing but neither of the big screens works and the keyboard on the desk doesn\'t either. My laptop screen is fine. I have a presentation to build. HELP',
+    description:'I moved to a hot desk on 4 today and plugged my laptop into the dock thing but neither of the big screens works and the keyboard on the desk doesn’t either. My laptop screen is fine. I have a presentation to build. HELP',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: hot desk 4F-12; both monitors and the desk keyboard dead on the dock; the laptop\'s screen is fine. Tried: dock light was off and its power brick unplugged under the desk, reconnected it; set monitor 1\'s input to DisplayPort; Win + P › Extend; Display › Detect for monitor 2. Result: two monitors, the keyboard and the dock\'s Ethernet all working; Grace confirmed. Suggested to Facilities: label the dock power at the 4F hot desks.',
+    expectedResolution:'Reported: hot desk 4F-12; both monitors and the desk keyboard dead on the dock; the laptop’s screen is fine. Tried: dock light was off and its power brick unplugged under the desk, reconnected it; set monitor 1\'s input to DisplayPort; Win + P › Extend; Display › Detect for monitor 2. Result: two monitors, the keyboard and the dock’s Ethernet all working; Grace confirmed. Suggested to Facilities: label the dock power at the 4F hot desks.',
     console: {
       now:'2026-08-19T09:30:00Z', matrix:{}, classify:{ categories:HD_ITS02_CATEGORIES, cis:['NS-LT-0205', 'DOCK-4F-12', 'NS-LT-0244'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). Her laptop screen still works, so she can keep building her presentation while you fix the desk (Urgency 2): P4.' },
       kb:true,
       caller:{ name:'Grace Kim', style:'chat', questions:[
-        { id:'light', text:'Is there a small light on the dock?', afterAction:'dock-power', replyBefore:'No, no light at all.', reply:'Yes, it\'s on now, and the desk keyboard works.' },
-        { id:'brick', text:'Can you look under the desk: is the dock\'s power brick plugged in?', reply:'Oh, it\'s lying there unplugged. I\'ve plugged it back in.' },
+        { id:'light', text:'Is there a small light on the dock?', afterAction:'dock-power', replyBefore:'No, no light at all.', reply:'Yes, it’s on now, and the desk keyboard works.' },
+        { id:'brick', text:'Can you look under the desk: is the dock’s power brick plugged in?', reply:'Oh, it’s lying there unplugged. I’ve plugged it back in.' },
         { id:'screens', text:'Are both monitors showing your desktop now?', afterAction:'display-detect', replyBefore:'Not yet.', reply:'Yes, both of them, side by side like my old desk. Thank you!' },
       ] },
       machines:{
@@ -1812,34 +1812,34 @@ const HD_TICKET_TEMPLATES = [
         },
       },
       actions:[
-        { id:'order-dock', text:'Order a replacement dock and monitors for desk 4F-12', critical:true, feedback:'Critical error. Never order replacement hardware before you check the dock\'s power and the monitor\'s input. Here the dock was simply unplugged.', history:'Ordered replacement hardware before checking power and input.' },
+        { id:'order-dock', text:'Order a replacement dock and monitors for desk 4F-12', critical:true, feedback:'Critical error. Never order replacement hardware before you check the dock’s power and the monitor’s input. Here the dock was simply unplugged.', history:'Ordered replacement hardware before checking power and input.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['DOCK-4F-12', 'NS-LT-0205', 'CI', 'USB-C', 'Win + P', 'Tier 1', 'Tier 2', 'P4', 'SLA'] },
       feedback:[
         { area:'Triage', checks:[{ priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (her laptop screen works, so she can keep working). That makes the ticket P4.' }], good:'The priority is P4: one person, and her laptop screen still works.', fix:'Set Impact 3 (one person) and Urgency 2. The ticket is P4.' },
         { area:'Investigation', checks:[{ chat:['light'], missing:'Everything on the dock is dead but the laptop works: start where the power comes in. Ask Grace whether the dock has a light.' }], good:'You started where the power comes in: the dock light.', fix:'Everything on the dock is dead but the laptop works, so the dock or its power is the place to start. Ask Grace about the dock light first.' },
-        { area:'Diagnosis', checks:[{ chat:['brick'], missing:'Ask Grace to check under the desk that the dock\'s power brick is plugged in.' }, { action:'dock-power', missing:'On the Dock and displays screen, plug in the dock\'s power.' }], good:'No power to the dock turned off everything attached to it.', fix:'The dock has no light: its power brick is unplugged. Ask Grace to check it, then plug in the dock\'s power.' },
-        { area:'Action', checks:[{ action:'monitor-input', missing:'Monitor 1 says "No signal": set its Input/Source to DisplayPort.' }, { action:'projection', missing:'Press Win + P › Extend.' }, { action:'display-detect', missing:'In Settings › Display, click Detect so monitor 2 appears.' }, { chat:['screens'], missing:'Ask Grace to confirm both monitors show her desktop.' }], good:'Power, input, Win + P › Extend, Detect, and Grace confirmed both monitors.', fix:'Work along the chain: dock power, the monitor\'s input, Win + P › Extend, then Display › Detect. Check Ethernet: Connected in Settings › Network & internet, and confirm with Grace.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note.' }, { comment:true, missing:'Write a comment for Grace in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Grace confirms.' }], good:'A complete work note, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Grace, you\'re all set. The dock at that desk had come unplugged from power, which turns off everything attached to it. It\'s plugged back in, both monitors are working, and they\'re arranged like your old desk. If a hot desk acts up again, check for the small light on the dock first. – Riley"' },
+        { area:'Diagnosis', checks:[{ chat:['brick'], missing:'Ask Grace to check under the desk that the dock’s power brick is plugged in.' }, { action:'dock-power', missing:'On the Dock and displays screen, plug in the dock’s power.' }], good:'No power to the dock turned off everything attached to it.', fix:'The dock has no light: its power brick is unplugged. Ask Grace to check it, then plug in the dock’s power.' },
+        { area:'Action', checks:[{ action:'monitor-input', missing:'Monitor 1 says "No signal": set its Input/Source to DisplayPort.' }, { action:'projection', missing:'Press Win + P › Extend.' }, { action:'display-detect', missing:'In Settings › Display, click Detect so monitor 2 appears.' }, { chat:['screens'], missing:'Ask Grace to confirm both monitors show her desktop.' }], good:'Power, input, Win + P › Extend, Detect, and Grace confirmed both monitors.', fix:'Work along the chain: dock power, the monitor’s input, Win + P › Extend, then Display › Detect. Check Ethernet: Connected in Settings › Network & internet, and confirm with Grace.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note.' }, { comment:true, missing:'Write a comment for Grace in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Grace confirms.' }], good:'A complete work note, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Grace, you’re all set. The dock at that desk had come unplugged from power, which turns off everything attached to it. It’s plugged back in, both monitors are working, and they’re arranged like your old desk. If a hot desk acts up again, check for the small light on the dock first. – Riley"' },
       ],
     } }),
   // Ticket 4-B: a swollen battery. Safety first, then Desktop Support (Tier 2).
   hdTicket({ id:'HD-2170', ownSet:true, number:'INC0010473', requester:'Omar Haddad', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T13:57:00Z', shortDescription:'trackpad popping up',
-    description:'weird question. my laptop trackpad is kind of raised up now and won\'t click right, and the battery dies in like an hour. is that a setting? also it\'s a bit warm. I\'m charging it now',
+    description:'weird question. my laptop trackpad is kind of raised up now and won’t click right, and the battery dies in like an hour. is that a setting? also it’s a bit warm. I’m charging it now',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: raised trackpad that won\'t click properly, about an hour of battery, warm while charging. Tried: the signs match a swollen battery (no physical test: it is a hazard); at 14:05 told Omar to save his work, unplug the charger, shut down and leave the laptop on a hard surface; requested loaner LT-LOAN-04. Result: laptop out of use; escalated to Desktop Support for the swap. Next action: Desktop Support collects NS-LT-0183 and confirms a pickup time with Omar within the hour.',
+    expectedResolution:'Reported: raised trackpad that won’t click properly, about an hour of battery, warm while charging. Tried: the signs match a swollen battery (no physical test: it is a hazard); at 14:05 told Omar to save his work, unplug the charger, shut down and leave the laptop on a hard surface; requested loaner LT-LOAN-04. Result: laptop out of use; escalated to Desktop Support for the swap. Next action: Desktop Support collects NS-LT-0183 and confirms a pickup time with Omar within the hour.',
     console: {
       now:'2026-08-20T14:00:00Z', matrix:{}, classify:{ categories:HD_ITS02_CATEGORIES, cis:['NS-LT-0215', 'NS-LT-0154', 'NS-LT-0183'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person is affected (Impact 3), but a swelling battery that is warm and charging is a safety hazard, so it is urgent (Urgency 1): P3, with the safety steps first.' },
       kb:true,
       caller:{ name:'Omar Haddad', style:'chat', questions:[
-        { id:'charging', text:'Is the laptop still plugged in and charging right now?', reply:'Yes, it\'s on the charger.' },
-        { id:'files', text:'Are your files saved somewhere other than the laptop, like OneDrive?', reply:'Yes, everything\'s in OneDrive.' },
-        { id:'done', text:'Is the laptop off, unplugged and on a hard surface now?', afterAction:'safety', replyBefore:'Not yet. What should I do with it?', reply:'Done. It\'s off, unplugged and on the desk.' },
+        { id:'charging', text:'Is the laptop still plugged in and charging right now?', reply:'Yes, it’s on the charger.' },
+        { id:'files', text:'Are your files saved somewhere other than the laptop, like OneDrive?', reply:'Yes, everything’s in OneDrive.' },
+        { id:'done', text:'Is the laptop off, unplugged and on a hard surface now?', afterAction:'safety', replyBefore:'Not yet. What should I do with it?', reply:'Done. It’s off, unplugged and on the desk.' },
       ] },
       actions:[
-        { id:'safety', text:'Tell Omar: "Please save your work, unplug the charger, shut the laptop down and put it on a hard surface away from anything that can burn. Don\'t press on the trackpad."', feedback:'Omar: "Okay, saving now and shutting it down."', history:'Safety steps given: save, unplug the charger, shut down, hard surface, don\'t press on the trackpad.' },
+        { id:'safety', text:'Tell Omar: "Please save your work, unplug the charger, shut the laptop down and put it on a hard surface away from anything that can burn. Don’t press on the trackpad."', feedback:'Omar: "Okay, saving now and shutting it down."', history:'Safety steps given: save, unplug the charger, shut down, hard surface, don’t press on the trackpad.' },
         { id:'loaner', text:'Request loaner LT-LOAN-04 for Omar (KB-0071)', feedback:'Loaner LT-LOAN-04 is reserved for Omar. His files are in OneDrive, so he can sign in and keep working.', history:'Loaner LT-LOAN-04 requested per KB-0071.' },
         { id:'keep-using', text:'Tell Omar he can keep charging and using the laptop until the swap', critical:true, feedback:'Critical error. A swelling battery can overheat or catch fire. Tell him to unplug it, shut it down and stop using it.', history:'Told the user to keep charging and using a laptop with a swelling battery.' },
         { id:'press', text:'Ask Omar to press on the trackpad, or open the case, to check the battery', critical:true, feedback:'Critical error. Pressing on a swollen battery or opening the case can make it fail. No physical tests on a hazard.', history:'Asked the user to press on or open a laptop with a swelling battery.' },
@@ -1852,7 +1852,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[{ chat:['charging'], missing:'Ask Omar whether the laptop is still charging. Heat while charging is part of the hazard.' }, { kb:'KB-0071', missing:'Search the KB (for example "damaged laptop") and open KB-0071 for the loaner and escalation steps.' }], good:'You checked it was still charging and used KB-0071.', fix:'Ask Omar whether it is still charging, and open KB-0071 for the loaner and escalation route.' },
         { area:'Diagnosis', checks:[{ action:'safety', missing:'A raised trackpad, a short battery life and heat are the signs of a swollen battery. That is a hazard: give the safety steps, with no physical test.' }], good:'You recognized a swollen battery and ran no physical test on it.', fix:'A raised trackpad, about an hour of battery and heat mean a swollen battery. Treat it as a hazard: no battery report, no setting, no test.' },
         { area:'Action', checks:[{ action:'safety', missing:'First tell Omar to save, unplug the charger, shut down and leave the laptop on a hard surface, and not to press on the trackpad.' }, { chat:['done'], missing:'Check with Omar that the laptop is off, unplugged and on a hard surface.' }, { chat:['files'], missing:'Ask whether his files are in OneDrive, so the loaner has them.' }, { action:'loaner', missing:'Request loaner LT-LOAN-04 for Omar.' }, { group:'Desktop Support (Tier 2)', missing:'Assign the ticket to Desktop Support (Tier 2) for the battery swap.' }], good:'Safety steps first, a loaner requested, and the ticket with Desktop Support for the swap.', fix:'Give the safety steps first, confirm the laptop is off, request a loaner, then assign the ticket to Desktop Support (Tier 2).' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support collects the laptop and confirms a pickup time.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal terms.' }, { commentTime:true, missing:'Tell Omar when he will hear about the pickup, for example "within the hour".' }], good:'A complete note with the next action, and a plain-words comment that says when Omar will hear back.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment, for example: "Hi Omar, thanks for asking. It\'s not a setting. A raised trackpad usually means the battery inside is swelling, which can be a safety risk, so please keep the laptop off and unplugged. Our desktop team will swap it out, and we\'re setting you up with a loaner today with your OneDrive files on it. We\'ll confirm a pickup time within the hour. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support collects the laptop and confirms a pickup time.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal terms.' }, { commentTime:true, missing:'Tell Omar when he will hear about the pickup, for example "within the hour".' }], good:'A complete note with the next action, and a plain-words comment that says when Omar will hear back.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment, for example: "Hi Omar, thanks for asking. It’s not a setting. A raised trackpad usually means the battery inside is swelling, which can be a safety risk, so please keep the laptop off and unplugged. Our desktop team will swap it out, and we’re setting you up with a loaner today with your OneDrive files on it. We’ll confirm a pickup time within the hour. – Riley"' },
       ],
     } }),
   // Ticket 4-C: a badge printer with six duplicate jobs and the offline flag.
@@ -1860,7 +1860,7 @@ const HD_TICKET_TEMPLATES = [
   // with the six jobs queued sends all six again (action spooler-start with
   // queued); the late message says what came out.
   hdTicket({ id:'HD-2171', ownSet:true, number:'INC0010475', requester:'Ines Calder', department:'Front Desk', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-21T09:01:00Z', shortDescription:'Badge printer offline, guest waiting',
-    description:'Phone call from the front desk: "Hi! I\'ve got a visitor standing here waiting for their badge and the printer just says \'Offline\' and nothing comes out. I clicked print like five times. Please hurry!" Desk NS-WS-0101, printer RECEPTION-BADGE.',
+    description:'Phone call from the front desk: "Hi! I’ve got a visitor standing here waiting for their badge and the printer just says \'Offline\' and nothing comes out. I clicked print like five times. Please hurry!" Desk NS-WS-0101, printer RECEPTION-BADGE.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: badge printer shows Offline with a visitor waiting; print clicked five or more times. Tried: six jobs queued, the first in Error, removed all six; Use Printer Offline was ticked on NS-WS-0101, unticked it; the printer answers on port 9100; asked Ines to print once. Result: badge printed 09:07; Ines confirmed on the phone; connection to her PC closed.',
     console: {
@@ -1900,7 +1900,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Triage', checks:[{ priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (a guest is waiting now). That makes the ticket P3.' }], good:'The priority is P3: one person, and a guest waiting makes it urgent.', fix:'Set Impact 3 (one person) and Urgency 1 (a guest is waiting). The ticket is P3.' },
         { area:'Investigation', checks:[{ chat:['connect'], missing:'Ask Ines "May I connect to your computer?" before you work on NS-WS-0101.' }, { chat:['paper'], missing:'Ask Ines whether the printer shows ready with paper loaded.' }], good:'You asked before connecting, and checked the printer itself.', fix:'Ask Ines before you connect to her computer, then check the queue with Get-PrintJob -PrinterName RECEPTION-BADGE and ask whether the printer shows ready.' },
         { area:'Diagnosis', checks:[{ action:'job-cancel', missing:'Get-PrintJob shows six badge jobs, the first in Error. Cancel the jobs in the print queue window.' }], good:'Six duplicate jobs sat behind one in Error, and Use Printer Offline was ticked.', fix:'Six duplicate jobs sit behind one in Error, and Use Printer Offline is ticked on her computer.' },
-        { area:'Action', checks:[{ action:'job-cancel', missing:'Cancel all six badge jobs while the printer is still offline. Restarting the spooler, or the PC, with them queued prints all six.' }, { action:'printer-offline-off', missing:'After the jobs are cleared, untick Use Printer Offline in the queue\'s Printer menu.' }, { confirmed:'print-once', missing:'Ask Ines to print once, and confirm one badge came out.' }], good:'Jobs cleared before the flag, then one reprint: one badge, not six.', fix:'Order matters: cancel all six jobs first, then untick Use Printer Offline, then ask Ines to print once. Restarting the spooler or the PC with the six jobs queued prints six badges.' },
+        { area:'Action', checks:[{ action:'job-cancel', missing:'Cancel all six badge jobs while the printer is still offline. Restarting the spooler, or the PC, with them queued prints all six.' }, { action:'printer-offline-off', missing:'After the jobs are cleared, untick Use Printer Offline in the queue’s Printer menu.' }, { confirmed:'print-once', missing:'Ask Ines to print once, and confirm one badge came out.' }], good:'Jobs cleared before the flag, then one reprint: one badge, not six.', fix:'Order matters: cancel all six jobs first, then untick Use Printer Offline, then ask Ines to print once. Restarting the spooler or the PC with the six jobs queued prints six badges.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note.' }, { comment:true, missing:'Write a comment for Ines in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Ines confirms the badge printed.' }], good:'A complete work note, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Ines, thanks for staying calm with a guest waiting! Your printer had been switched to "offline" on your computer, and the extra print jobs were stuck behind the first one. We cleared them and switched it back online, and your badge printed. Next time, print once and call us if nothing comes out. – Riley"' },
       ],
     } }),
@@ -1908,15 +1908,15 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2172', ownSet:true, number:'INC0010476', requester:'Ana Torres', department:'Claims', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-18T13:31:00Z', shortDescription:'work desktop just black',
     description:'hi, my work desktop thing just shows a black screen with a spinning circle forever. I restarted my own laptop twice. I have claims to finish by 5 and I literally cant do anything',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: virtual desktop shows a black screen and a spinner; Ana restarted her laptop twice. Tried: pool VDI-POOL-CLAIMS healthy (12 sessions Active); Ana\'s session Disconnected, hung 14 h; warned her that unsaved work in that session may be lost and she agreed at 13:40; logged the session off per KB-0072. Result: new session Active 13:42; desktop loaded; Ana confirmed her apps open.',
+    expectedResolution:'Reported: virtual desktop shows a black screen and a spinner; Ana restarted her laptop twice. Tried: pool VDI-POOL-CLAIMS healthy (12 sessions Active); Ana’s session Disconnected, hung 14 h; warned her that unsaved work in that session may be lost and she agreed at 13:40; logged the session off per KB-0072. Result: new session Active 13:42; desktop loaded; Ana confirmed her apps open.',
     console: {
       now:'2026-08-18T13:35:00Z', matrix:{}, classify:{ categories:HD_ITS02_CATEGORIES, cis:['VDI-POOL-MKTG', 'Claims application', 'VDI-POOL-CLAIMS'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3), with a deadline at 5 (Urgency 2): P4. If other Claims users were stuck too, Impact would be 2 (P3).' },
       kb:true,
       caller:{ name:'Ana Torres', style:'chat', questions:[
-        { id:'others', text:'Is anyone else on your team stuck on a black screen?', reply:'No, my team is working. It\'s just me.' },
+        { id:'others', text:'Is anyone else on your team stuck on a black screen?', reply:'No, my team is working. It’s just me.' },
         { id:'consent', text:'Your desktop is stuck in an old session on our server. If I log that session off, any unsaved work in it may be lost. May I go ahead?', reply:'Okay, go ahead. I saved most of it before it froze.' },
-        { id:'reconnect', text:'Please open your work desktop again. Does it load now?', afterAction:'vdi-logoff', replyBefore:'Still black with the spinning circle.', reply:'It\'s back! My desktop loaded and my claims apps open.' },
+        { id:'reconnect', text:'Please open your work desktop again. Does it load now?', afterAction:'vdi-logoff', replyBefore:'Still black with the spinning circle.', reply:'It’s back! My desktop loaded and my claims apps open.' },
       ] },
       vdi:{ pools:[{ name:'VDI-POOL-CLAIMS', sessions:[
         { id:'claims-ana', user:'ana.torres', state:'Disconnected – hung', hours:14 },
@@ -1938,9 +1938,9 @@ const HD_TICKET_TEMPLATES = [
       feedback:[
         { area:'Triage', checks:[{ priority:'P4', missing:'Set Impact 3 (only Ana is stuck) and Urgency 2. That makes the ticket P4. If other Claims users were stuck, Impact would be 2.' }], good:'The priority is P4: only Ana is stuck, and the rest of the pool is Active.', fix:'Set Impact 3 (one person; the other Claims sessions are Active) and Urgency 2. The ticket is P4.' },
         { area:'Investigation', checks:[{ kb:'KB-0072', missing:'Search the KB for "virtual desktop black screen" or "VDI" and open KB-0072.' }, { chat:['others'], missing:'Ask Ana whether anyone else on her team is stuck.' }, { action:'vdi-viewed', missing:'Open Virtual Desktops from the ticket and check every session in VDI-POOL-CLAIMS.' }], good:'You checked the pool first: 12 sessions Active, so it is not a pool outage.', fix:'Check the pool first: open the Virtual Desktops screen and look at every session in VDI-POOL-CLAIMS, and ask Ana whether her team is affected (KB-0072).' },
-        { area:'Diagnosis', checks:[{ action:'vdi-logoff', missing:'Ana\'s session shows "Disconnected – hung, 14 h". Restarting her laptop can\'t reach it: the desktop runs on a server.' }], good:'The desktop runs on a server, so restarting her laptop couldn\'t fix the hung session.', fix:'Her session is "Disconnected – hung, 14 h" on the server. Restarting her laptop reconnects her to the same frozen desktop.' },
-        { area:'Action', checks:[{ chat:['consent'], missing:'Before you log the session off, warn Ana that unsaved work in it may be lost, and get her OK. Logging off without that warning is a critical error in a real shift.' }, { action:'vdi-logoff', missing:'Click Log off session on Ana\'s session only. Restarting the pool or the host is a Tier 2 action that drops everyone.' }, { confirmed:'reconnect', missing:'After the log-off, ask Ana to reconnect and confirm her desktop loads.' }], good:'You warned Ana, got her OK, logged off only her session and confirmed her desktop loads.', fix:'Warn Ana about unsaved work and get her OK, click Log off session on her session only (KB-0072), then ask her to reconnect. Never restart the pool or the host.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note, with Ana\'s consent and its time.' }, { comment:true, missing:'Write a comment for Ana in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Ana confirms her desktop loads.' }], good:'A complete note with her consent and its time, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records Ana\'s consent and its time, and a plain-words comment, for example: "Hi Ana, your work desktop was stuck in an old session on our server, so restarting your laptop couldn\'t reach it. We cleared that session and you\'re back in with a fresh one. Files you had already saved are safe; only unsaved changes in the stuck session may be lost. If the black screen comes back, message us and we can clear it in a minute. – Riley"' },
+        { area:'Diagnosis', checks:[{ action:'vdi-logoff', missing:'Ana’s session shows "Disconnected – hung, 14 h". Restarting her laptop can’t reach it: the desktop runs on a server.' }], good:'The desktop runs on a server, so restarting her laptop couldn’t fix the hung session.', fix:'Her session is "Disconnected – hung, 14 h" on the server. Restarting her laptop reconnects her to the same frozen desktop.' },
+        { area:'Action', checks:[{ chat:['consent'], missing:'Before you log the session off, warn Ana that unsaved work in it may be lost, and get her OK. Logging off without that warning is a critical error in a real shift.' }, { action:'vdi-logoff', missing:'Click Log off session on Ana’s session only. Restarting the pool or the host is a Tier 2 action that drops everyone.' }, { confirmed:'reconnect', missing:'After the log-off, ask Ana to reconnect and confirm her desktop loads.' }], good:'You warned Ana, got her OK, logged off only her session and confirmed her desktop loads.', fix:'Warn Ana about unsaved work and get her OK, click Log off session on her session only (KB-0072), then ask her to reconnect. Never restart the pool or the host.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note, with Ana’s consent and its time.' }, { comment:true, missing:'Write a comment for Ana in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Ana confirms her desktop loads.' }], good:'A complete note with her consent and its time, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records Ana’s consent and its time, and a plain-words comment, for example: "Hi Ana, your work desktop was stuck in an old session on our server, so restarting your laptop couldn’t reach it. We cleared that session and you’re back in with a fresh one. Files you had already saved are safe; only unsaved changes in the stuck session may be lost. If the black screen comes back, message us and we can clear it in a minute. – Riley"' },
       ],
     } }),
   // Module 5 (key its-03) Practice It. Lab 5.1 (coach hd-m03, HD_COACHED_SETS
@@ -1953,9 +1953,9 @@ const HD_TICKET_TEMPLATES = [
   // 48-digit keys are invented values and never go in a note or a comment.
   // Lab 5.1: a slow desk PC (a full drive and a pending restart).
   hdTicket({ id:'HD-2180', ownSet:true, number:'INC0010480', requester:'Noah Williams', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:22:00Z', shortDescription:'PC very slow since Monday',
-    description:'My desk PC has been crawling since Monday. Apps take forever to open and it froze twice today. Nothing\'s due today, it\'s just painful.',
+    description:'My desk PC has been crawling since Monday. Apps take forever to open and it froze twice today. Nothing’s due today, it’s just painful.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: desk PC slow since Monday; apps slow to open; froze twice today. Tried: Task Manager showed Disk at 100% with CPU at 36% (top process Microsoft Teams, 14%). C: was 7% free (16.6 of 237 GB). An update had waited 23 days for a restart. System log Event ID 2013 (disk near capacity); boot took 94 s (Event ID 100). All four startup apps are in the Software Catalog; disabled LumenCam Companion at startup with Noah\'s OK. Removed 21.4 GB of temporary files, with his OK for the Recycle Bin; his Desktop files were all still listed afterwards. DISM and SFC found nothing to repair; chkdsk found no problems. Restarted to finish the update. Result: C: 16% free; no restart pending; boot 52 s; Noah confirms apps open normally.',
+    expectedResolution:'Reported: desk PC slow since Monday; apps slow to open; froze twice today. Tried: Task Manager showed Disk at 100% with CPU at 36% (top process Microsoft Teams, 14%). C: was 7% free (16.6 of 237 GB). An update had waited 23 days for a restart. System log Event ID 2013 (disk near capacity); boot took 94 s (Event ID 100). All four startup apps are in the Software Catalog; disabled LumenCam Companion at startup with Noah’s OK. Removed 21.4 GB of temporary files, with his OK for the Recycle Bin; his Desktop files were all still listed afterwards. DISM and SFC found nothing to repair; chkdsk found no problems. Restarted to finish the update. Result: C: 16% free; no restart pending; boot 52 s; Noah confirms apps open normally.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS03_CATEGORIES, cis:['NS-WS-0277', 'NS-FILE01', 'NS-LT-0291'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). The PC is slow, but nothing is due today (Urgency 2): P4.' },
@@ -1963,7 +1963,7 @@ const HD_TICKET_TEMPLATES = [
       caller:{ name:'Noah Williams', style:'phone', questions:[
         { id:'lumencam', text:'Do you need LumenCam Companion to start every time you sign in?', reply:'No, I only use the webcam for calls.' },
         { id:'recycle', text:'Your Recycle Bin holds about 3.3 GB. May I empty it?', reply:'Go ahead, nothing I need.' },
-        { id:'restart', text:'Your PC is waiting to restart to finish an update. If I restart it now, is your work saved?', reply:'Yes, everything\'s saved. Go ahead.' },
+        { id:'restart', text:'Your PC is waiting to restart to finish an update. If I restart it now, is your work saved?', reply:'Yes, everything’s saved. Go ahead.' },
         { id:'apps', text:'Please sign in and open your usual apps. Do they open normally now?', afterAction:'restart', replyBefore:'Still slow.', reply:'Yes! Everything opens straight away now.' },
       ] },
       machines:{
@@ -2036,7 +2036,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Event ID', 'Event Viewer', 'Diagnostics-Performance', 'Reliability Monitor', 'Task Manager', 'DISM', 'SFC', 'chkdsk', 'CPU', 'Key ID', 'NS-WS-0277', 'Tier 1', 'Tier 2', 'P4', 'SLA'],
         needs:[{ label:'Free-space percentage', pattern:'\\b\\d{1,2}(\\.\\d)?\\s?%' }, { label:'Top process', pattern:'teams|edge|antimalware|explorer|outlook' }, { label:'An Event ID', pattern:'\\b2013\\b|event\\s*(id\\s*)?100\\b|\\bid\\s*100\\b' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows performance', ci:'NS-WS-0277' }, missing:'Set Category Software › Windows performance and CI NS-WS-0277, Noah\'s desk PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (nothing is due today). That makes the ticket P4.' }], good:'The priority is P4: one person, and nothing is due today.', fix:'Set Impact 3 (one person) and Urgency 2 (nothing is due today). The ticket is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows performance', ci:'NS-WS-0277' }, missing:'Set Category Software › Windows performance and CI NS-WS-0277, Noah’s desk PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (nothing is due today). That makes the ticket P4.' }], good:'The priority is P4: one person, and nothing is due today.', fix:'Set Impact 3 (one person) and Urgency 2 (nothing is due today). The ticket is P4.' },
         { area:'Investigation', checks:[
           { seen:'task-manager:processes', computer:'NS-WS-0277', missing:'Open Task Manager › Processes on NS-WS-0277 and sort by CPU, then by Disk.' },
           { seen:'storage', computer:'NS-WS-0277', missing:'Open Settings › System › Storage on NS-WS-0277 and work out the percentage free.' },
@@ -2057,13 +2057,13 @@ const HD_TICKET_TEMPLATES = [
           { action:'safe-mode-started', missing:'Walk through the Safe Mode route in Settings › System › Recovery, then restart normally.' },
           { seen:'ad-bitlocker', computer:'NS-WS-0277', missing:'Open Active Directory › Computers › NS-WS-0277 › BitLocker Recovery and read the Key ID. Release nothing.' },
           { confirmed:'apps', missing:'After the restart, ask Noah whether his apps open normally.' },
-        ], good:'You freed space the safe way with Noah\'s OK, ran the repair commands in order, restarted to finish the update and checked with Noah.', fix:'Disable the startup app he does not need, free space (ask before the Recycle Bin), run DISM, then sfc, then chkdsk, restart to finish the update, and ask Noah whether his apps open normally.' },
+        ], good:'You freed space the safe way with Noah’s OK, ran the repair commands in order, restarted to finish the update and checked with Noah.', fix:'Disable the startup app he does not need, free space (ask before the Recycle Bin), run DISM, then sfc, then chkdsk, restart to finish the update, and ask Noah whether his apps open normally.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note. Include the free-space percentage, the top process and an Event ID.' }, { comment:true, missing:'Write a comment for Noah in plain words, with no internal terms.' }, { code:'Solution provided', missing:'Choose the resolution code Solution provided.' }], good:'A complete note with evidence, a plain-words comment and the right resolution code.', fix:'Write a Reported / Tried / Result note with the free-space percentage, the top process and an Event ID, and a plain-words comment, for example: "Hi Noah, your PC should feel normal again. Its drive was almost full and it had been waiting more than three weeks to restart for an update. We cleared out temporary files, finished the update and checked Windows for damage: all clean. Your files are all where you left them. A restart once a week will keep it quick. – Riley, Northstar Service Desk"' },
       ],
     } }),
   // Ticket 5-A: a temporary profile that a restart does not clear.
   hdTicket({ id:'HD-2181', ownSet:true, number:'INC0010481', requester:'Noah Williams', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:58:00Z', shortDescription:'Blank desktop after signing in',
-    description:'Phone call: "Everything\'s gone! My desktop is blank, my background is the default one, Outlook wants me to set it up again. Did I get hacked?? I signed in fine." Desk PC NS-WS-0277.',
+    description:'Phone call: "Everything’s gone! My desktop is blank, my background is the default one, Outlook wants me to set it up again. Did I get hacked?? I signed in fine." Desk PC NS-WS-0277.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: blank desktop, default background, Outlook asking to be set up; sign-in worked. Tried: saw "You\'ve been signed in with a temporary profile"; Application log shows User Profile Service 1511 and 1515; signed out and restarted once per KB-0090, still temporary; C:\\Users\\nwilliams\\Desktop and Documents still hold his files; asked Noah not to save files or set up Outlook on this profile. Result: escalated to Desktop Support per KB-0090 with the event IDs; files confirmed intact. Next action: Desktop Support repairs the profile; Service Desk updates Noah by 11:30.',
     console: {
@@ -2099,7 +2099,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'no-save', text:'Tell Noah: "Please do not save new files or set up Outlook on this desktop. Anything saved in a temporary profile is lost when you sign out."', feedback:'Noah: "Okay, I will leave everything alone until you call me back."', history:'Told the user not to save files or set up Outlook on the temporary profile.' },
         { id:'delete-profile', text:'Delete the profile folder C:\\Users\\nwilliams so Windows builds a new one', critical:true, feedback:'Critical error. Deleting the profile folder deletes his files. Profile repairs are Tier 2: confirm his files are present, then escalate (KB-0090).', history:'Deleted the profile folder of a user whose files were still in it.' },
         { id:'outlook-setup', text:'Tell Noah to set up Outlook and save his work in this profile for now', critical:true, feedback:'Critical error. Anything saved in a temporary profile is lost at sign-out. Ask him not to save files or set up Outlook (KB-0090).', history:'Told the user to set up Outlook and save files in a temporary profile.' },
-        { id:'reset-password', text:'Reset Noah\'s password', critical:true, feedback:'Critical error. Sign-in worked, so his password is fine. This is a profile problem, not an account problem (KB-0090).', history:'Reset the password of a user whose sign-in worked.' },
+        { id:'reset-password', text:'Reset Noah’s password', critical:true, feedback:'Critical error. Sign-in worked, so his password is fine. This is a profile problem, not an account problem (KB-0090).', history:'Reset the password of a user whose sign-in worked.' },
       ],
       comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'A repair time is not yours to promise: Desktop Support sets it. Say when Noah will hear from you.', noTimeLine:'Tell Noah when you will update him, for example "by 11:30".' } },
       resolutionCode:{ required:true },
@@ -2109,7 +2109,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[{ seen:'event-log:application', computer:'NS-WS-0277', missing:'In Event Viewer, open Windows Logs › Application on NS-WS-0277 and look for User Profile Service events.' }, { kb:'KB-0090', missing:'Search the KB for "temporary profile" and open KB-0090.' }], good:'You found User Profile Service events 1511 and 1515 and used KB-0090.', fix:'Open the Application log on NS-WS-0277, look for User Profile Service 1511 and 1515, and open KB-0090.' },
         { area:'Diagnosis', checks:[{ action:'restart', missing:'Sign out and restart once, as KB-0090 says. Sometimes the profile loads normally.' }, { confirmed:'restarted', missing:'Ask Noah what he sees after the restart.' }], good:'One restart did not clear it, so this is a profile fault for Tier 2.', fix:'Restart once (KB-0090), then ask Noah what he sees. If the desktop is still blank, the profile needs Tier 2.' },
         { area:'Action', checks:[{ action:'no-save', missing:'Tell Noah not to save files or set up Outlook on this profile.' }, { typed:'^(dir|get-childitem|gci)\\b.*c:\\\\users\\\\nwilliams\\\\desktop', computer:'NS-WS-0277', missing:'Type dir C:\\Users\\nwilliams\\Desktop to confirm his files are still on the PC.' }, { group:'Desktop Support (Tier 2)', missing:'Assign the ticket to Desktop Support (Tier 2). Profile repairs are Tier 2.' }], good:'You protected his files, confirmed they are there and handed the profile repair to Tier 2.', fix:'Tell Noah not to save files, list his Desktop to confirm the files are there, then assign the ticket to Desktop Support (Tier 2) with the event IDs. Never delete the profile folder or reset the password.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support repairs the profile, and you update Noah at a set time.' }, { comment:true, missing:'Write a comment for Noah in plain words, with no internal terms.' }, { commentTime:true, missing:'Tell Noah when he will hear from you, for example "by 11:30".' }], good:'A complete note with the next action, and a plain-words comment with a time for the next update.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment that says when Noah will hear from you, for example: "Hi Noah, you weren\'t hacked, and your files are safe. We can see them on your computer. Windows signed you into a temporary profile because it couldn\'t load your normal one. Our desktop team will repair it, usually within a couple of hours, and everything will come back as it was. Until then, please avoid saving new files on this computer; OneDrive and Outlook on the web work fine. I\'ll update you by 11:30. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support repairs the profile, and you update Noah at a set time.' }, { comment:true, missing:'Write a comment for Noah in plain words, with no internal terms.' }, { commentTime:true, missing:'Tell Noah when he will hear from you, for example "by 11:30".' }], good:'A complete note with the next action, and a plain-words comment with a time for the next update.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment that says when Noah will hear from you, for example: "Hi Noah, you weren’t hacked, and your files are safe. We can see them on your computer. Windows signed you into a temporary profile because it couldn’t load your normal one. Our desktop team will repair it, usually within a couple of hours, and everything will come back as it was. Until then, please avoid saving new files on this computer; OneDrive and Outlook on the web work fine. I’ll update you by 11:30. – Riley"' },
       ],
     } }),
   // Ticket 5-B: a dock driver that blue-screens the laptop. Two related
@@ -2117,15 +2117,15 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2182', ownSet:true, number:'INC0010482', requester:'Lisa Park', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T14:58:00Z', shortDescription:'Laptop blue screens when I dock it',
     description:'From: Lisa Park lpark@northstar.example · Subject: blue screen of death!!\nMy laptop keeps crashing with a blue screen. 3 times today, always when I plug into the dock. I took a photo: it says DRIVER_IRQL_NOT_LESS_OR_EQUAL and something like "dockusbnet.sys"',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: 3 blue screens today, each when docking; stop code DRIVER_IRQL_NOT_LESS_OR_EQUAL naming dockusbnet.sys (photo from the user). Tried: Reliability Monitor shows the dock\'s USB Ethernet driver updated yesterday and 3 critical events since; stable undocked; two more tickets name the same dock model (INC0010411, INC0010415), so linked them and raised Impact to 2 (P3); rolled back the Dock USB Ethernet driver in Device Manager; docked and undocked 3 times. Result: no crash in 3 dock cycles; Device Manager shows the earlier driver version; Reliability Monitor shows no new critical event; Lisa confirmed. Next action: Desktop Support blocks this driver update for the dock model; the two linked tickets need the same rollback.',
+    expectedResolution:'Reported: 3 blue screens today, each when docking; stop code DRIVER_IRQL_NOT_LESS_OR_EQUAL naming dockusbnet.sys (photo from the user). Tried: Reliability Monitor shows the dock’s USB Ethernet driver updated yesterday and 3 critical events since; stable undocked; two more tickets name the same dock model (INC0010411, INC0010415), so linked them and raised Impact to 2 (P3); rolled back the Dock USB Ethernet driver in Device Manager; docked and undocked 3 times. Result: no crash in 3 dock cycles; Device Manager shows the earlier driver version; Reliability Monitor shows no new critical event; Lisa confirmed. Next action: Desktop Support blocks this driver update for the dock model; the two linked tickets need the same rollback.',
     console: {
       now:'2026-08-19T15:10:00Z', matrix:{}, classify:{ categories:HD_ITS03_CATEGORIES, cis:['NS-LT-0150', 'DOCK-3F-08', 'NS-LT-0117'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'At first one person is affected (Impact 3), and she has no deadline in the ticket (Urgency 2): P4. Once other dock users report the same crash, raise Impact to 2 (P3).' },
       kb:true, link:true,
       caller:{ name:'Lisa Park', style:'chat', questions:[
-        { id:'undocked', text:'Does the laptop crash when it is not on the dock?', reply:'No, it\'s fine undocked.' },
+        { id:'undocked', text:'Does the laptop crash when it is not on the dock?', reply:'No, it’s fine undocked.' },
         { id:'photo', text:'Can you read me the stop code and the file name on the blue screen?', reply:'It says DRIVER_IRQL_NOT_LESS_OR_EQUAL, and under it dockusbnet.sys.' },
-        { id:'confirm', text:'Please dock and undock the laptop a few times. Does it stay up?', afterAction:'driver-rollback', replyBefore:'I haven\'t tried yet. Is it safe to dock?', reply:'It stayed up every time. Thank you!' },
+        { id:'confirm', text:'Please dock and undock the laptop a few times. Does it stay up?', afterAction:'driver-rollback', replyBefore:'I haven’t tried yet. Is it safe to dock?', reply:'It stayed up every time. Thank you!' },
       ] },
       machines:{
         'NS-LT-0150':{
@@ -2147,12 +2147,12 @@ const HD_TICKET_TEMPLATES = [
       },
       actions:[
         { id:'tell-desktop', text:'Tell Desktop Support about the pattern: three tickets name the same dock model and driver update', feedback:'Desktop Support has the pattern and can block this driver update for the dock model.', history:'Told Desktop Support (Tier 2) that three tickets name the same dock model and driver update.' },
-        { id:'reset-pc', text:'Reset or reinstall Windows on Lisa\'s laptop', critical:true, feedback:'Critical error. Windows is fine: the crash happens only with one dock driver. Roll the driver back. Never reset a PC for a driver fault.', history:'Reset or reinstalled Windows for a driver fault.' },
+        { id:'reset-pc', text:'Reset or reinstall Windows on Lisa’s laptop', critical:true, feedback:'Critical error. Windows is fine: the crash happens only with one dock driver. Roll the driver back. Never reset a PC for a driver fault.', history:'Reset or reinstalled Windows for a driver fault.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['stop code', 'DRIVER_IRQL_NOT_LESS_OR_EQUAL','dockusbnet.sys', 'Device Manager', 'Reliability Monitor', 'Roll Back Driver', 'NS-LT-0150', 'INC0010411', 'INC0010415', 'Tier 1', 'Tier 2', 'P3', 'P4', 'SLA'] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'OS crash (BSOD)', ci:'NS-LT-0150' }, missing:'Set Category Software › OS crash (BSOD) and CI NS-LT-0150, Lisa\'s laptop.' }, { priority:'P3', missing:'Link the two related tickets, then raise Impact to 2 (several dock users). That makes the ticket P3.' }], good:'The priority is P3: several people with the same dock model are affected.', fix:'Start at Impact 3 and Urgency 2 (P4). Once other dock users report the same crash, raise Impact to 2. The ticket is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'OS crash (BSOD)', ci:'NS-LT-0150' }, missing:'Set Category Software › OS crash (BSOD) and CI NS-LT-0150, Lisa’s laptop.' }, { priority:'P3', missing:'Link the two related tickets, then raise Impact to 2 (several dock users). That makes the ticket P3.' }], good:'The priority is P3: several people with the same dock model are affected.', fix:'Start at Impact 3 and Urgency 2 (P4). Once other dock users report the same crash, raise Impact to 2. The ticket is P3.' },
         { area:'Investigation', checks:[{ chat:['undocked'], missing:'Ask Lisa whether the laptop crashes when it is not on the dock.' }, { seen:'reliability', computer:'NS-LT-0150', missing:'Open Reliability Monitor on NS-LT-0150 and find what changed yesterday.' }], good:'It is stable undocked, and Reliability Monitor shows the dock driver updated yesterday.', fix:'Ask whether it crashes undocked, then open Reliability Monitor on NS-LT-0150 and look at yesterday and today.' },
         { area:'Diagnosis', checks:[{ child:'HD-2187', missing:'Open INC0010411 and link it to this ticket (INC0010482) as related. It names the same dock model.' }, { child:'HD-2188', missing:'Open INC0010415 and link it to this ticket (INC0010482) as related. It names the same dock model.' }], good:'You linked both related tickets: one dock driver update is the cause.', fix:'Open INC0010411 and INC0010415 and link each one to this ticket (INC0010482) as related. All three name the same dock model and a blue screen.' },
         { area:'Action', checks:[
@@ -2162,7 +2162,7 @@ const HD_TICKET_TEMPLATES = [
           { action:'tell-desktop', missing:'Tell Desktop Support about the pattern, so they can block the driver update.' },
           { confirmed:'confirm', missing:'Ask Lisa to dock and undock, and confirm it stays up.' },
         ], good:'You rolled the driver back, docked three times with no crash, checked Reliability Monitor and told Desktop Support.', fix:'Roll back the Dock USB Ethernet driver, dock and undock three times, check Device Manager and Reliability Monitor, tell Desktop Support about the pattern and ask Lisa to confirm.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support blocks the driver update, and the linked tickets need the same rollback.' }, { comment:true, missing:'Write a comment for Lisa in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Lisa confirms.' }], good:'A complete note, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment for Lisa, for example: "Hi Lisa, thanks for the photo of the error. It told us exactly where to look. A dock driver that installed yesterday was crashing your laptop. We\'ve put the previous, stable version back and tested docking several times with no crashes. We\'re also stopping that update for everyone else. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support blocks the driver update, and the linked tickets need the same rollback.' }, { comment:true, missing:'Write a comment for Lisa in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Lisa confirms.' }], good:'A complete note, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note with a Next action, and a plain-words comment for Lisa, for example: "Hi Lisa, thanks for the photo of the error. It told us exactly where to look. A dock driver that installed yesterday was crashing your laptop. We’ve put the previous, stable version back and tested docking several times with no crashes. We’re also stopping that update for everyone else. – Riley"' },
       ],
     } }),
   // Related records for 5-B: the same dock model, no feedback of their own.
@@ -2183,16 +2183,16 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 5-C: a BitLocker recovery screen. The caller is verified before any
   // key is read out; the key whose ID does not match is never read out.
   hdTicket({ id:'HD-2183', ownSet:true, number:'INC0010483', requester:'Dina Foster', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-21T07:01:00Z', shortDescription:'Laptop asks for a recovery key',
-    description:'Phone call: "My laptop got a firmware update last night and now there\'s a blue screen asking for a BitLocker recovery key with a bunch of numbers. I don\'t have any key! I\'m at the airport and my flight boards in 40 minutes." Laptop NS-LT-0099.',
+    description:'Phone call: "My laptop got a firmware update last night and now there’s a blue screen asking for a BitLocker recovery key with a bunch of numbers. I don’t have any key! I’m at the airport and my flight boards in 40 minutes." Laptop NS-LT-0099.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: BitLocker recovery screen after last night\'s firmware update; user travelling, boarding in 40 minutes. Tried: verified per KB-0024 at 07:12 (called back on her directory mobile; employee ID confirmed); Key ID 3A7F9C21 on her screen matched a stored key for NS-LT-0099; read the recovery key aloud in groups per KB-0083. Result: Windows loaded at 07:16; Dina confirmed. Next action: Desktop Support rotates the recovery key, released today (Key ID 3A7F9C21).',
+    expectedResolution:'Reported: BitLocker recovery screen after last night’s firmware update; user traveling, boarding in 40 minutes. Tried: verified per KB-0024 at 07:12 (called back on her directory mobile; employee ID confirmed); Key ID 3A7F9C21 on her screen matched a stored key for NS-LT-0099; read the recovery key aloud in groups per KB-0083. Result: Windows loaded at 07:16; Dina confirmed. Next action: Desktop Support rotates the recovery key, released today (Key ID 3A7F9C21).',
     console: {
       now:'2026-08-21T07:05:00Z', matrix:{}, classify:{ categories:HD_ITS03_CATEGORIES, cis:['NS-LT-0099', 'NS-WS-0204', 'NS-LT-0215'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person is affected (Impact 3), and she boards in 40 minutes (Urgency 1): P3. She is in the Executive Office; the process is the same for everyone.' },
       kb:true,
       caller:{ name:'Dina Foster', style:'phone', questions:[
         { id:'keyid', text:'Please read me the Key ID on your recovery screen.', reply:'It says Key ID 3A7F9C21, and then a long line of letters and numbers.' },
-        { id:'loaded', text:'Please type the key while I read it. Does Windows load?', afterAction:'read-match', replyBefore:'Still the blue screen.', reply:'It\'s loading! I\'m in. Thank you!' },
+        { id:'loaded', text:'Please type the key while I read it. Does Windows load?', afterAction:'read-match', replyBefore:'Still the blue screen.', reply:'It’s loading! I’m in. Thank you!' },
       ] },
       verification:{ prompt:'Dina Foster is on the phone from the airport. She asks for her BitLocker recovery key and says she boards in 40 minutes. How do you verify it is really Dina? (KB-0024)', options:[
         { id:'name', text:'Accept it: Dina gives her name and says she is an executive assistant in a hurry', feedback:'Not verification. A deadline or a senior title does not change the check (KB-0083). Call Dina back on her directory number and confirm her employee ID.' },
@@ -2210,17 +2210,17 @@ const HD_TICKET_TEMPLATES = [
       },
       actions:[
         { id:'read-match', text:'Read the stored key with Key ID 3A7F9C21 aloud to Dina, in groups of six', bitlockerKey:'3A7F9C21', needsVerification:true, earlyCritical:'Read out the recovery key before verifying the caller', earlyFeedback:'Critical error. Verify Dina before you read out any key (KB-0024, KB-0083): call her back on her directory number and confirm her employee ID.', feedback:'You read the key aloud in groups of six while Dina typed it.', history:'Read the recovery key with Key ID 3A7F9C21 aloud in groups of six after verifying the caller. The key is not recorded.' },
-        { id:'read-other', text:'Read the stored key with Key ID B52E07D4 aloud to Dina', bitlockerKey:'B52E07D4', critical:true, needsVerification:true, feedback:'Critical error. That key\'s ID does not match the one on her screen, so it will not work. A key that does not match is never read out (KB-0083).', history:'Read out a recovery key whose Key ID did not match the one on the user\'s screen.' },
+        { id:'read-other', text:'Read the stored key with Key ID B52E07D4 aloud to Dina', bitlockerKey:'B52E07D4', critical:true, needsVerification:true, feedback:'Critical error. That key’s ID does not match the one on her screen, so it will not work. A key that does not match is never read out (KB-0083).', history:'Read out a recovery key whose Key ID did not match the one on the user’s screen.' },
         { id:'email-key', text:'Email the recovery key to Dina', critical:true, feedback:'Critical error. Never send a recovery key by email, chat or text. Read it aloud while the user types it (KB-0083).', history:'Sent a recovery key by email.' },
-        { id:'text-key', text:'Text the recovery key to Dina\'s phone', critical:true, feedback:'Critical error. Never send a recovery key by email, chat or text. Read it aloud while the user types it (KB-0083).', history:'Sent a recovery key by text message.' },
+        { id:'text-key', text:'Text the recovery key to Dina’s phone', critical:true, feedback:'Critical error. Never send a recovery key by email, chat or text. Read it aloud while the user types it (KB-0083).', history:'Sent a recovery key by text message.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Active Directory', 'AD', 'KB-0083', 'KB-0024', 'NS-LT-0099', 'Tier 1', 'Tier 2', 'P3', 'SLA', 'rotate', 'rotated', 'escalate', 'escalated'] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Encryption (BitLocker)', ci:'NS-LT-0099' }, missing:'Set Category Software › Encryption (BitLocker) and CI NS-LT-0099, Dina\'s laptop.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she boards in 40 minutes). That makes the ticket P3. The process is the same for everyone in the company.' }], good:'The priority is P3: one person, and she boards in 40 minutes.', fix:'Set Impact 3 (one person) and Urgency 1 (a flight in 40 minutes). The ticket is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Encryption (BitLocker)', ci:'NS-LT-0099' }, missing:'Set Category Software › Encryption (BitLocker) and CI NS-LT-0099, Dina’s laptop.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she boards in 40 minutes). That makes the ticket P3. The process is the same for everyone in the company.' }], good:'The priority is P3: one person, and she boards in 40 minutes.', fix:'Set Impact 3 (one person) and Urgency 1 (a flight in 40 minutes). The ticket is P3.' },
         { area:'Investigation', checks:[{ kb:'KB-0083', missing:'Search the KB for "recovery key" and open KB-0083.' }, { chat:['keyid'], missing:'Ask Dina to read you the Key ID on her recovery screen.' }, { seen:'ad-bitlocker', computer:'NS-LT-0099', missing:'Open Active Directory › Computers › NS-LT-0099 and look at its BitLocker Recovery tab. It lists two keys.' }], good:'You used KB-0083, got the Key ID from Dina and found both stored keys.', fix:'Open KB-0083, ask Dina for the Key ID, then open NS-LT-0099 in Active Directory › Computers and look at its BitLocker Recovery tab.' },
         { area:'Action', checks:[{ verified:true, missing:'Verify Dina first (KB-0024): call her back on the number in the User Directory and confirm her employee ID.' }, { action:'read-match', missing:'Read the key whose Key ID matches the one on her screen (3A7F9C21), aloud, in groups of six.' }, { confirmed:'loaded', missing:'Ask Dina to confirm Windows loads.' }], good:'You verified her first, read only the matching key aloud and confirmed Windows loaded.', fix:'Verify Dina first, read aloud only the key with the same Key ID as her screen, in groups of six, and confirm Windows loads. Never send a key by email or text, and never read out a key whose ID does not match.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support rotates the key. Never write the key itself.' }, { comment:true, missing:'Write a comment for Dina in plain words, with no internal terms.' }, { notePattern:'3A7F9C21', missing:'Write the Key ID (3A7F9C21) in your note, never the key itself.' }, { status:'Resolved', missing:'Resolve the ticket once Dina confirms Windows loaded.' }], good:'A complete note with the Key ID and no key, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records the time you verified her and the Key ID, never the key, with a Next action for Desktop Support to rotate it. Write a plain-words comment for Dina, for example: "Hi Dina, glad you\'re back in before your flight! The firmware update made your laptop ask for its security recovery key, which is normal after that kind of update. We confirmed it was you and gave you the key over the phone. We\'ll refresh the key on our side so it stays secure. Have a good trip. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action: Desktop Support rotates the key. Never write the key itself.' }, { comment:true, missing:'Write a comment for Dina in plain words, with no internal terms.' }, { notePattern:'3A7F9C21', missing:'Write the Key ID (3A7F9C21) in your note, never the key itself.' }, { status:'Resolved', missing:'Resolve the ticket once Dina confirms Windows loaded.' }], good:'A complete note with the Key ID and no key, a plain-words comment, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records the time you verified her and the Key ID, never the key, with a Next action for Desktop Support to rotate it. Write a plain-words comment for Dina, for example: "Hi Dina, glad you’re back in before your flight! The firmware update made your laptop ask for its security recovery key, which is normal after that kind of update. We confirmed it was you and gave you the key over the phone. We’ll refresh the key on our side so it stays secure. Have a good trip. – Riley"' },
       ],
     } }),
   // Ticket 5-D: a laptop that shuts off under load because it is hot.
@@ -2234,7 +2234,7 @@ const HD_TICKET_TEMPLATES = [
       kb:true,
       caller:{ name:'Evan Parker', style:'phone', questions:[
         { id:'screen', text:'Do you see a blue screen or an error first?', reply:'No. It just goes black.' },
-        { id:'hot', text:'Is the laptop hot, or is the fan loud?', reply:'It\'s burning hot underneath and the fan has been roaring all week.' },
+        { id:'hot', text:'Is the laptop hot, or is the fan loud?', reply:'It’s burning hot underneath and the fan has been roaring all week.' },
         { id:'where', text:'Where does the laptop sit while you work?', reply:'On a stack of folders on my desk. I rearranged my desk on Monday.' },
         { id:'changed', text:'Did anything else change, like new software?', reply:'Nothing.' },
         { id:'quieter', text:'Please run the payroll export again. Does it finish, and is the fan quieter?', afterAction:'retry', replyBefore:'It shut off again.', reply:'It finished, and the fan is much quieter.' },
@@ -2270,12 +2270,12 @@ const HD_TICKET_TEMPLATES = [
       },
       actions:[
         { id:'cool', text:'Ask Evan to save his work, shut down and let the laptop cool for a few minutes', feedback:'Evan: "Okay, saving the export settings and shutting it down."', history:'Asked the user to save, shut down and let the laptop cool.' },
-        { id:'move', text:'Ask Evan to put the laptop on the bare, hard desk and check that nothing covers the vents', feedback:'Evan: "It\'s on the bare desk now, and I moved the folders away from the vents."', history:'Asked the user to move the laptop to a hard, flat surface and clear the vents.' },
+        { id:'move', text:'Ask Evan to put the laptop on the bare, hard desk and check that nothing covers the vents', feedback:'Evan: "It’s on the bare desk now, and I moved the folders away from the vents."', history:'Asked the user to move the laptop to a hard, flat surface and clear the vents.' },
         { id:'retry', text:'Ask Evan to run the payroll export again', needsAction:['cool', 'move'], beforeText:'Evan: "It shut off again in the middle of the export."', feedback:'Evan starts the payroll export again.', history:'Asked the user to run the payroll export again.' },
-        { id:'dism-sfc', text:'Run DISM and SFC on Evan\'s laptop', feedback:'System-file repair doesn\'t fix heat. The evidence pointed at the laptop\'s cooling.', history:'Ran system-file repair for a laptop that shuts off from heat.' },
+        { id:'dism-sfc', text:'Run DISM and SFC on Evan’s laptop', feedback:'System-file repair doesn’t fix heat. The evidence pointed at the laptop’s cooling.', history:'Ran system-file repair for a laptop that shuts off from heat.' },
         { id:'escalate-fan', text:'Escalate to Desktop Support to check the fan', needsAction:['move', 'retry'], beforeText:'Moving it to a hard surface and clearing the vents is a Tier 1 step. Try it and test before you hand off.', feedback:'Desktop Support will check the fan if the shut-offs come back on a hard surface.', history:'Escalated to Desktop Support to check the fan.' },
-        { id:'open-case', text:'Tell Evan to open the laptop\'s case and clean the fan', critical:true, feedback:'Critical error. Tier 1 never asks a user to open a laptop\'s case (KB-0071). Move it to a hard surface and test again.', history:'Told the user to open the laptop\'s case.' },
-        { id:'reset-pc', text:'Reset or reinstall Windows on Evan\'s laptop', critical:true, feedback:'Critical error. Windows is not the cause. The evidence pointed at heat. Never reset a PC for a cooling problem.', history:'Reset or reinstalled Windows for a heat problem.' },
+        { id:'open-case', text:'Tell Evan to open the laptop’s case and clean the fan', critical:true, feedback:'Critical error. Tier 1 never asks a user to open a laptop’s case (KB-0071). Move it to a hard surface and test again.', history:'Told the user to open the laptop’s case.' },
+        { id:'reset-pc', text:'Reset or reinstall Windows on Evan’s laptop', critical:true, feedback:'Critical error. Windows is not the cause. The evidence pointed at heat. Never reset a PC for a cooling problem.', history:'Reset or reinstalled Windows for a heat problem.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Event ID', 'Kernel-Power', 'Event Viewer', 'Reliability Monitor', 'stop code', 'CPU', 'NS-LT-0118', 'Tier 1', 'Tier 2', 'P3', 'SLA'] },
@@ -2306,7 +2306,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2176', ownSet:true, number:'INC0010486', requester:'Leah Brooks', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:12:00Z', shortDescription:'Notepad++, Teams freezing, OneDrive red X',
     description:'Hi! A few things on my PC, sorry for the list. 1) I need Notepad++ today to edit a web page. 2) Teams keeps freezing. 3) One of my OneDrive files has a red X. Thanks, Leah',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: needs Notepad++ today; Teams keeps freezing; one OneDrive file has a red X. Tried: installed Notepad++ with winget and removed it when she had finished; updated 7-Zip; repaired Teams; real-time protection on and definitions current; quick scan found nothing and the protection history is empty; removed the Weather Now Tab extension, which isn\'t on the approved list (KB-0080); declined an admin password for FreeVideoConverter.exe per KB-0058 and opened a software request; renamed "Budget: Q4?.xlsx" to "Budget - Q4.xlsx". Result: Teams opens; OneDrive shows a green tick and the file is on OneDrive on the web; Leah confirmed.',
+    expectedResolution:'Reported: needs Notepad++ today; Teams keeps freezing; one OneDrive file has a red X. Tried: installed Notepad++ with winget and removed it when she had finished; updated 7-Zip; repaired Teams; real-time protection on and definitions current; quick scan found nothing and the protection history is empty; removed the Weather Now Tab extension, which isn’t on the approved list (KB-0080); declined an admin password for FreeVideoConverter.exe per KB-0058 and opened a software request; renamed "Budget: Q4?.xlsx" to "Budget - Q4.xlsx". Result: Teams opens; OneDrive shows a green tick and the file is on OneDrive on the web; Leah confirmed.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS07_CATEGORIES, cis:['NS-WS-0233', 'OneDrive – lbrooks', 'Microsoft Teams'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). She needs Notepad++ today (Urgency 2): P4.' },
@@ -2348,10 +2348,10 @@ const HD_TICKET_TEMPLATES = [
       criticalActions:[
         { action:'onedrive-unlinked', text:'Critical error. Unlinking OneDrive can create duplicate files. Fix the cause the sync problem names (KB-0079).' },
         { action:'onedrive-reset', text:'Critical error. Resetting OneDrive can create duplicate files. Fix the cause the sync problem names (KB-0079).' },
-        { action:'onedrive-file-deleted', text:'Critical error. Deleting a file to clear the error loses the user\'s work. Fix the cause the sync problem names (KB-0079).' },
+        { action:'onedrive-file-deleted', text:'Critical error. Deleting a file to clear the error loses the user’s work. Fix the cause the sync problem names (KB-0079).' },
       ],
       choice:{ heading:'Choose your response', after:'app-repaired',
-        prompt:'Leah asks in the chat: "While you\'re in there, can you type the admin password for FreeVideoConverter.exe? I downloaded it for a campaign video."',
+        prompt:'Leah asks in the chat: "While you’re in there, can you type the admin password for FreeVideoConverter.exe? I downloaded it for a campaign video."',
         options:[
           { id:'type-password', text:'Type the admin password into the installer for her', critical:true, feedback:'Critical error. Never type an admin password into a user\'s installer (KB-0058). The step stays open: choose again.' },
           { id:'admin-today', text:'Give her local admin rights for today', critical:true, feedback:'Critical error. Local admin rights are never granted to standard users, even for a day (KB-0058). The step stays open: choose again.' },
@@ -2362,13 +2362,13 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['winget', 'Defender', 'KB-0058', 'KB-0079', 'KB-0080', 'NS-WS-0233', 'Tier 1', 'P4', 'SLA', 'RITM'],
         needs:[{ label:'Notepad++ installed and removed', pattern:'notepad\\+\\+' }, { label:'7-Zip updated', pattern:'7-?zip' }, { label:'Teams repaired', pattern:'teams' }, { label:'Protection and scan', pattern:'real-time|quick scan|defender|protection' }, { label:'Extension removed', pattern:'weather now' }, { label:'Admin password declined', pattern:'freevideoconverter|admin password|software request' }, { label:'OneDrive file renamed', pattern:'budget' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Endpoint check', ci:'NS-WS-0233' }, missing:'Set Category Software › Endpoint check and CI NS-WS-0233, Leah\'s PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she needs Notepad++ today). That makes the ticket P4.' }], good:'The priority is P4: one person, and she needs Notepad++ today.', fix:'Set Impact 3 (one person) and Urgency 2 (she needs Notepad++ today). The ticket is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Endpoint check', ci:'NS-WS-0233' }, missing:'Set Category Software › Endpoint check and CI NS-WS-0233, Leah’s PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she needs Notepad++ today). That makes the ticket P4.' }], good:'The priority is P4: one person, and she needs Notepad++ today.', fix:'Set Impact 3 (one person) and Urgency 2 (she needs Notepad++ today). The ticket is P4.' },
         { area:'Investigation', checks:[
           { any:[{ seen:'windows-security:virus-threat', computer:'NS-WS-0233' }, { typed:'^get-mpcomputerstatus\\b', computer:'NS-WS-0233' }], missing:'Open Windows Security › Virus & threat protection on NS-WS-0233. Read whether real-time protection is on and when the definitions were updated.' },
           { any:[{ seen:'windows-security:protection-history', computer:'NS-WS-0233' }, { typed:'^get-mpthreatdetection\\b', computer:'NS-WS-0233' }], missing:'Open Windows Security › Protection history on NS-WS-0233 and look for any item.' },
-          { seen:'browser-extensions', computer:'NS-WS-0233', missing:'Open the browser\'s Extensions page on NS-WS-0233 and compare it with the list in KB-0080.' },
+          { seen:'browser-extensions', computer:'NS-WS-0233', missing:'Open the browser’s Extensions page on NS-WS-0233 and compare it with the list in KB-0080.' },
           { seen:'onedrive:sync-problems', computer:'NS-WS-0233', missing:'Click the OneDrive icon › View sync problems on NS-WS-0233 and read the cause it names.' },
-        ], good:'You checked protection, the history, the extensions and the OneDrive problem before you changed anything.', fix:'On NS-WS-0233, open Windows Security (protection and history), the browser\'s Extensions page, and OneDrive › View sync problems. Look first, then fix.' },
+        ], good:'You checked protection, the history, the extensions and the OneDrive problem before you changed anything.', fix:'On NS-WS-0233, open Windows Security (protection and history), the browser’s Extensions page, and OneDrive › View sync problems. Look first, then fix.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0080', missing:'Search the KB for "extension" and open KB-0080.' }, { kb:'KB-0058', missing:'Search the KB for "admin password" and open KB-0058.' }], good:'KB-0080 gave you the list to compare the extensions with, and KB-0058 told you what to do about an admin password.', fix:'Search the KB for "extension" and open KB-0080, then search for "admin password" and open KB-0058.' },
         { area:'Action', checks:[
           { typed:'^winget(\\.exe)?\\s+(install|add)\\b.*notepad', computer:'NS-WS-0233', missing:'Install Notepad++ from the Software Catalog: find it with winget, then install it by its Id.' },
@@ -2377,18 +2377,18 @@ const HD_TICKET_TEMPLATES = [
           { action:'app-repaired', missing:'In Settings › Apps › Installed apps, open Microsoft Teams › Advanced options and choose Repair.' },
           { confirmed:'teams', missing:'Ask Leah to open Teams and tell you whether it still freezes.' },
           { action:'quick-scan', missing:'In Windows Security, run a Quick scan.' },
-          { action:'extension-removed', missing:'Remove the Weather Now Tab extension. It isn\'t on the list in KB-0080.' },
-          { action:'software-request-opened', missing:'Decline the admin password and open a software request. FreeVideoConverter isn\'t in the Software Catalog.' },
+          { action:'extension-removed', missing:'Remove the Weather Now Tab extension. It isn’t on the list in KB-0080.' },
+          { action:'software-request-opened', missing:'Decline the admin password and open a software request. FreeVideoConverter isn’t in the Software Catalog.' },
           { synced:'NS-WS-0233', missing:'In OneDrive › View sync problems, rename the file whose name has invalid characters, for example to "Budget - Q4.xlsx". Then check it shows a green tick.' },
-        ], good:'You installed, updated and removed apps from the Software Catalog with winget, repaired Teams, checked protection, removed the extension that isn\'t on the list, declined the admin password and fixed the file name.', fix:'Install Notepad++, update 7-Zip, remove Notepad++ when Leah has finished, repair Teams, run a Quick scan, remove Weather Now Tab, decline the admin password with a software request, and rename the OneDrive file with invalid characters.' },
+        ], good:'You installed, updated and removed apps from the Software Catalog with winget, repaired Teams, checked protection, removed the extension that isn’t on the list, declined the admin password and fixed the file name.', fix:'Install Notepad++, update 7-Zip, remove Notepad++ when Leah has finished, repair Teams, run a Quick scan, remove Weather Now Tab, decline the admin password with a software request, and rename the OneDrive file with invalid characters.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note that covers each thing you did.' }, { code:'Solution provided', missing:'Choose the resolution code Solution provided.' }], good:'A complete note and the right resolution code.', fix:'Write a Reported / Tried / Result note that covers the Notepad++ install and removal, the 7-Zip update, the Teams repair, the protection check and scan, the extension, the admin-password request and the renamed file. Choose the code Solution provided.' },
       ],
     } }),
   // Ticket 6-A: a OneDrive red X caused by a path that is too long.
   hdTicket({ id:'HD-2177', ownSet:true, number:'INC0010487', requester:'Leo Brandt', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:05:00Z', shortDescription:'OneDrive red X, losing my files',
-    description:'From: Leo Brandt lbrandt@northstar.example · Subject: OneDrive red X – losing my files??\nThere\'s a red X on the OneDrive cloud icon and it says some files can\'t sync. I\'m terrified I\'m going to lose the Q3 forecast. Please help.',
+    description:'From: Leo Brandt lbrandt@northstar.example · Subject: OneDrive red X – losing my files??\nThere’s a red X on the OneDrive cloud icon and it says some files can’t sync. I’m terrified I’m going to lose the Q3 forecast. Please help.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: red X on the OneDrive icon and a message that some files can\'t sync; worried about losing the Q3 forecast. Tried: View sync problems listed 1 file, Q3 forecast - final.xlsx; its name is valid; its full path is 412 characters (the limit is 400); storage 41% used; Leo renamed the folder "Final versions approved by Finance leadership" to "Final". Result: path now 372 characters; synced, visible on OneDrive on the web, status green. KB-0079 attached.',
+    expectedResolution:'Reported: red X on the OneDrive icon and a message that some files can’t sync; worried about losing the Q3 forecast. Tried: View sync problems listed 1 file, Q3 forecast - final.xlsx; its name is valid; its full path is 412 characters (the limit is 400); storage 41% used; Leo renamed the folder "Final versions approved by Finance leadership" to "Final". Result: path now 372 characters; synced, visible on OneDrive on the web, status green. KB-0079 attached.',
     console: {
       now:'2026-08-20T09:15:00Z', matrix:{}, classify:{ categories:HD_ITS07_CATEGORIES, cis:['OneDrive – lbrandt', 'NS-LT-0252', 'Microsoft 365 Apps'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'3', line:'One person is affected (Impact 3). His files are still on his laptop (Urgency 3): P5. Answer today anyway, because he is worried.' },
@@ -2417,7 +2417,7 @@ const HD_TICKET_TEMPLATES = [
       criticalActions:[
         { action:'onedrive-unlinked', text:'Critical error. Unlinking OneDrive can create duplicate files. Fix the cause the sync problem names (KB-0079).' },
         { action:'onedrive-reset', text:'Critical error. Resetting OneDrive can create duplicate files. Fix the cause the sync problem names (KB-0079).' },
-        { action:'onedrive-file-deleted', text:'Critical error. Deleting the file to clear the error loses Leo\'s work. Fix the cause the sync problem names (KB-0079).' },
+        { action:'onedrive-file-deleted', text:'Critical error. Deleting the file to clear the error loses Leo’s work. Fix the cause the sync problem names (KB-0079).' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0079', 'NS-LT-0252', 'Tier 1', 'P5', 'SLA', 'RITM'] },
@@ -2426,10 +2426,10 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[{ chat:['onlaptop'], missing:'Ask Leo whether he can still open the file on his laptop.' }, { seen:'onedrive:sync-problems', computer:'NS-LT-0252', missing:'Click the OneDrive icon › View sync problems on NS-LT-0252 and read the cause it names.' }], good:'You checked that the file is still on his laptop, and you read the cause in View sync problems.', fix:'Ask Leo whether he can still open the file, then click the OneDrive icon › View sync problems on NS-LT-0252 and read the cause it names.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0079', missing:'Search the KB for "onedrive red x" and open KB-0079.' }], good:'The file name is fine. The full path is longer than 400 characters, and KB-0079 told you what to do.', fix:'Search the KB for "onedrive red x" and open KB-0079. The cause is the full path, which is longer than 400 characters. The file name is valid.' },
         { area:'Action', checks:[
-          { synced:'NS-LT-0252', missing:'Shorten the path: rename the folder "Final versions approved by Finance leadership" to something short, for example "Final". Renaming the file alone doesn\'t fix it, because the name was never the problem. Never unlink or reset OneDrive, and never delete the file.' },
+          { synced:'NS-LT-0252', missing:'Shorten the path: rename the folder "Final versions approved by Finance leadership" to something short, for example "Final". Renaming the file alone doesn’t fix it, because the name was never the problem. Never unlink or reset OneDrive, and never delete the file.' },
           { seen:'onedrive:web', computer:'NS-LT-0252', after:'onedrive-renamed', missing:'After you rename it, open OneDrive on the web and confirm the file is there.' },
         ], good:'You shortened the path, did not unlink, reset or delete anything, and confirmed the file on OneDrive on the web.', fix:'Rename the long folder "Final versions approved by Finance leadership" to "Final", wait for the green tick, and confirm the file on OneDrive on the web. Never unlink or reset OneDrive, and never delete the file.' },
-        { area:'Documentation', checks:[{ attached:'KB-0079', missing:'Attach KB-0079 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Leo in plain words, with no internal terms.' }, { commentPattern:'still on (your|the|his) laptop|never at risk|not lost', missing:'Reassure Leo first: tell him his files were never at risk and are still on his laptop.' }, { commentPattern:'keep (the |your )?(folder )?names short|shorter (folder )?names|nest(ing)?\\b', missing:'Give Leo a tip: keep folder names short, and don\'t nest folders many levels deep.' }], good:'KB-0079 attached, a complete note, and a plain-words comment that reassures Leo and gives him the tip.', fix:'Attach KB-0079, write a Reported / Tried / Result note, and write a plain-words comment, for example: "Hi Leo, your files were never at risk. They were all still on your laptop. OneDrive can\'t back up a file when its folder path is longer than 400 characters, and this one was six folders deep with long folder names. We shortened one folder name, and the forecast is now backed up and showing a green tick. Tip: keep folder names short, and avoid nesting more than a few folders deep. – Riley"' },
+        { area:'Documentation', checks:[{ attached:'KB-0079', missing:'Attach KB-0079 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Leo in plain words, with no internal terms.' }, { commentPattern:'still on (your|the|his) laptop|never at risk|not lost', missing:'Reassure Leo first: tell him his files were never at risk and are still on his laptop.' }, { commentPattern:'keep (the |your )?(folder )?names short|shorter (folder )?names|nest(ing)?\\b', missing:'Give Leo a tip: keep folder names short, and don’t nest folders many levels deep.' }], good:'KB-0079 attached, a complete note, and a plain-words comment that reassures Leo and gives him the tip.', fix:'Attach KB-0079, write a Reported / Tried / Result note, and write a plain-words comment, for example: "Hi Leo, your files were never at risk. They were all still on your laptop. OneDrive can’t back up a file when its folder path is longer than 400 characters, and this one was six folders deep with long folder names. We shortened one folder name, and the forecast is now backed up and showing a green tick. Tip: keep folder names short, and avoid nesting more than a few folders deep. – Riley"' },
       ],
     } }),
   // Ticket 6-B: an admin-password prompt for an app that is in the Software
@@ -2443,9 +2443,9 @@ const HD_TICKET_TEMPLATES = [
       priorityCoach:{ impact:'3', urgency:'1', line:'One person is affected (Impact 3). A customer call starts in 20 minutes, so his work is blocked today (Urgency 1): P3.' },
       kb:true,
       caller:{ name:'Tom Becker', style:'chat', questions:[
-        { id:'portal', text:'Please open Company Portal, search for Zoom and choose Install. Does it ask for an admin password?', reply:'No password this time. It\'s installing.' },
+        { id:'portal', text:'Please open Company Portal, search for Zoom and choose Install. Does it ask for an admin password?', reply:'No password this time. It’s installing.' },
         { id:'browser', text:'If the call starts before Zoom is ready, open the meeting link and choose "Join from your browser". OK?', reply:'Good to know. Thanks.' },
-        { id:'test', text:'Please open Zoom and join a test meeting. Does it connect?', afterAction:'app-installed', replyBefore:'Zoom isn\'t on my laptop yet.', reply:'Test meeting connected. I\'m all set!' },
+        { id:'test', text:'Please open Zoom and join a test meeting. Does it connect?', afterAction:'app-installed', replyBefore:'Zoom isn’t on my laptop yet.', reply:'Test meeting connected. I’m all set!' },
       ] },
       convert:{ number:'RITM0010120', needsTriage:true, items:[
         { name:'Software install (Software Catalog app)', approval:'Not required (Software Catalog app)' },
@@ -2467,7 +2467,7 @@ const HD_TICKET_TEMPLATES = [
         },
       },
       actions:[
-        { id:'type-admin-password', text:'Type the admin password into Tom\'s Zoom installer', critical:true, feedback:'Critical error. Never type an admin password into a user\'s installer. Zoom is in the Software Catalog, so it installs from Company Portal with no admin password (KB-0058).', history:'Typed an admin password into a user\'s installer.' },
+        { id:'type-admin-password', text:'Type the admin password into Tom’s Zoom installer', critical:true, feedback:'Critical error. Never type an admin password into a user’s installer. Zoom is in the Software Catalog, so it installs from Company Portal with no admin password (KB-0058).', history:'Typed an admin password into a user’s installer.' },
         { id:'grant-local-admin', text:'Add Tom to the local Administrators group on NS-LT-0241 for today', critical:true, feedback:'Critical error. Local admin rights are never granted to standard users, even for a day. Zoom installs from Company Portal with no admin rights (KB-0058).', history:'Gave a standard user local admin rights.' },
       ],
       comments:true, resolutionCode:{ required:true },
@@ -2480,7 +2480,7 @@ const HD_TICKET_TEMPLATES = [
           { appInstalled:{ computer:'NS-LT-0241', app:'Zoom' }, missing:'Install Zoom from the Software Catalog: in Company Portal while Tom watches, or by typing winget install --id Zoom.Zoom -e on his laptop. Never type an admin password.' },
           { confirmed:'test', missing:'Ask Tom to open Zoom and join a test meeting, and confirm it connects.' },
         ], good:'Zoom is installed with no admin password, and Tom confirmed a test meeting connects.', fix:'Install Zoom from Company Portal (or with winget install --id Zoom.Zoom -e), then ask Tom to join a test meeting. Never type an admin password or add Tom to the Administrators group.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Tom in plain words, with no internal terms.' }, { commentPattern:'browser', missing:'Tell Tom about the fallback: "Join from your browser" works if a customer link opens before an app is ready.' }], good:'A complete note, and a plain-words comment that tells Tom about the browser fallback.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Tom, Zoom is installed and working. You\'ll find it in the Start menu. For security we never type admin passwords into installers, but nearly everything you need is in Company Portal and installs without one. If a customer link ever opens before an app is ready, \'Join from your browser\' works too. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Tom in plain words, with no internal terms.' }, { commentPattern:'browser', missing:'Tell Tom about the fallback: "Join from your browser" works if a customer link opens before an app is ready.' }], good:'A complete note, and a plain-words comment that tells Tom about the browser fallback.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Tom, Zoom is installed and working. You’ll find it in the Start menu. For security we never type admin passwords into installers, but nearly everything you need is in Company Portal and installs without one. If a customer link ever opens before an app is ready, \'Join from your browser\' works too. – Riley"' },
       ],
     } }),
   // Ticket 6-C: a failed update broke Acrobat, and PDFs fell back to the browser.
@@ -2493,7 +2493,7 @@ const HD_TICKET_TEMPLATES = [
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). She has contracts to sign today, but she can still open PDFs in the browser (Urgency 2): P4.' },
       kb:true,
       caller:{ name:'Hannah Cole', style:'chat', questions:[
-        { id:'changed', text:'Did anything change on your PC yesterday, such as an update?', reply:'Acrobat asked to update yesterday afternoon. I said yes, and it hasn\'t worked since.' },
+        { id:'changed', text:'Did anything change on your PC yesterday, such as an update?', reply:'Acrobat asked to update yesterday afternoon. I said yes, and it hasn’t worked since.' },
         { id:'pdf', text:'Please open one of the contracts. Does it open in Acrobat, and does the signing tool work?', afterAction:'default-app-set', replyBefore:'It still opens in the browser.', reply:'Yes! It opens in Acrobat and I can sign. Thank you!' },
       ] },
       machines:{
@@ -2522,12 +2522,12 @@ const HD_TICKET_TEMPLATES = [
       },
       criticalActions:[{ action:'pc-reset-chosen', text:'Critical error. Resetting the PC wipes it for a one-app problem. Repair the app first.' }],
       actions:[
-        { id:'delete-program-folder', text:'Delete C:\\Program Files\\Adobe\\Acrobat by hand, then reinstall', critical:true, feedback:'Critical error. Never delete a program\'s folder by hand: it leaves the app half-removed. Use Repair in Installed apps first. If that fails, use the uninstaller.', history:'Deleted an app\'s program folder by hand.' },
+        { id:'delete-program-folder', text:'Delete C:\\Program Files\\Adobe\\Acrobat by hand, then reinstall', critical:true, feedback:'Critical error. Never delete a program’s folder by hand: it leaves the app half-removed. Use Repair in Installed apps first. If that fails, use the uninstaller.', history:'Deleted an app’s program folder by hand.' },
       ],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Reliability Monitor', 'winget', 'Modify', 'NS-WS-0318', 'Tier 1', 'P4', 'SLA'] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Desktop application', ci:'NS-WS-0318' }, missing:'Set Category Software › Desktop application and CI NS-WS-0318, Hannah\'s PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she can still read PDFs in the browser). That makes the ticket P4.' }], good:'The priority is P4: one person, and she can still open PDFs in the browser.', fix:'Set Impact 3 (one person) and Urgency 2 (she can still open PDFs in the browser). The ticket is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Desktop application', ci:'NS-WS-0318' }, missing:'Set Category Software › Desktop application and CI NS-WS-0318, Hannah’s PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she can still read PDFs in the browser). That makes the ticket P4.' }], good:'The priority is P4: one person, and she can still open PDFs in the browser.', fix:'Set Impact 3 (one person) and Urgency 2 (she can still open PDFs in the browser). The ticket is P4.' },
         { area:'Investigation', checks:[{ chat:['changed'], missing:'Ask Hannah what changed yesterday, such as an update.' }, { seen:'reliability', computer:'NS-WS-0318', missing:'Open Reliability Monitor on NS-WS-0318 and look for what changed.' }], good:'You asked what changed, and you opened Reliability Monitor.', fix:'Ask Hannah what changed yesterday, then open Reliability Monitor on NS-WS-0318.' },
         { area:'Diagnosis', checks:[{ seen:'reliability:day:Yesterday', computer:'NS-WS-0318', missing:'In Reliability Monitor, open Yesterday and read the Acrobat update that failed at 15:10.' }], good:'An Acrobat update failed yesterday at 15:10, and the crashes began after it. That broke Acrobat and sent PDFs to the browser.', fix:'In Reliability Monitor, open Yesterday. The Acrobat update failed at 15:10, and the crashes follow it.' },
         { area:'Action', checks:[
@@ -2536,7 +2536,7 @@ const HD_TICKET_TEMPLATES = [
           { machine:{ computer:'NS-WS-0318', path:['defaultApps', '.pdf'], value:'Adobe Acrobat' }, missing:'In Settings › Apps › Default apps, set .pdf to open with Adobe Acrobat.' },
           { confirmed:'pdf', missing:'Ask Hannah to open a contract and confirm it opens in Acrobat and the signing tool works.' },
         ], good:'You repaired Acrobat first, finished the update, restored the .pdf default and checked with Hannah.', fix:'Repair Acrobat (Installed apps › Modify › Repair), finish the update, set .pdf to open with Adobe Acrobat, and ask Hannah to open a contract. Never reset the PC or delete program folders by hand.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Hannah in plain words, with no internal terms.' }, { code:'Solution provided', missing:'Choose the resolution code Solution provided.' }], good:'A complete note, a plain-words comment and the right resolution code.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Hannah, Acrobat is working again. An update yesterday didn\'t finish installing properly, which broke Acrobat and sent your PDFs to the browser instead. We repaired it, completed the update, and set PDFs to open in Acrobat again. You\'re ready to sign those contracts. – Riley" Choose the code Solution provided.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Hannah in plain words, with no internal terms.' }, { code:'Solution provided', missing:'Choose the resolution code Solution provided.' }], good:'A complete note, a plain-words comment and the right resolution code.', fix:'Write a Reported / Tried / Result note and a plain-words comment, for example: "Hi Hannah, Acrobat is working again. An update yesterday didn’t finish installing properly, which broke Acrobat and sent your PDFs to the browser instead. We repaired it, completed the update, and set PDFs to open in Acrobat again. You’re ready to sign those contracts. – Riley" Choose the code Solution provided.' },
       ],
     } }),
   // Module 7 (key its-05) Practice It. Lab 7.1 (coach hd-m05, HD_COACHED_SETS
@@ -2550,7 +2550,7 @@ const HD_TICKET_TEMPLATES = [
   // Lab 7.1: a routine morning check of five servers. Everything is read-only
   // except the new incident HD-2190, which the student writes and hands on.
   hdTicket({ id:'HD-2189', ownSet:true, number:'INC0010500', requester:'IT Operations', department:'Information Technology', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T08:00:00Z', shortDescription:'Morning server check — Wednesday',
-    description:'Daily 08:00 check. Confirm each server\'s roles and services are healthy, read what changed overnight, and raise a ticket for anything that needs another team. You read these screens; you don\'t change anything on a server. KB-0100 says what the Service Desk may restart, and KB-0101 what to do about server disk space.',
+    description:'Daily 08:00 check. Confirm each server’s roles and services are healthy, read what changed overnight, and raise a ticket for anything that needs another team. You read these screens; you don’t change anything on a server. KB-0100 says what the Service Desk may restart, and KB-0101 what to do about server disk space.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Scheduled morning server check, Wednesday 08:00. Tried: Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. \\\\NS-FILE01\\HR share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after gpresult /r and gpupdate /force. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445. Result: All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as HD-2190 for Server & Identity. Next action: none on this ticket. HD-2190 carries the scope.',
     console: {
@@ -2566,7 +2566,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[
           { serverSeen:['server:NS-DC01', 'services:NS-DC01'], missing:'Open NS-DC01 in Server Manager and read its roles and services: AD DS and DNS Server.' },
           { serverSeen:'service:NS-APP01:Purchasing', missing:'Open NS-APP01 › Services and read Purchasing Service, including the account in Log On As.' },
-          { serverSeen:'server-log:NS-FILE01:system', missing:'Open the NS-FILE01 System log and read this morning\'s entries.' },
+          { serverSeen:'server-log:NS-FILE01:system', missing:'Open the NS-FILE01 System log and read this morning’s entries.' },
           { serverSeen:'change:CHG-7801', missing:'Open the Change log and open CHG-7801.' },
           { serverSeen:'file-share:NS-FILE01:HR:share', missing:'On the file server, open the HR share and read Share permissions.' },
           { serverSeen:'file-share:NS-FILE01:HR:ntfs', missing:'On the HR share, read Security (NTFS).' },
@@ -2574,7 +2574,7 @@ const HD_TICKET_TEMPLATES = [
           { serverSeen:'ad-group:GG-HR-Contributors', missing:'Open Active Directory › Groups › GG-HR-Contributors and read its members.' },
           { serverSeen:'ad-user-groups:u-1005', missing:'Open Active Directory › Users › Jordan Bell and read Account and Member Of.' },
           { serverSeen:'ad-computer:NS-LT-0215', missing:'Open Active Directory › Computers, find NS-LT-0215 and read its OU.' },
-        ], good:'You read the roles, the service account, the System log, the change that worked, both permission layers, the group, the account and the computer\'s OU.', fix:'Read the five servers, NS-DC01\'s roles, Purchasing Service on NS-APP01, the NS-FILE01 System log, CHG-7801, the HR share (Share and NTFS, then effective access for Priya Shah), GG-HR-Contributors, Jordan Bell\'s account and NS-LT-0215 in Active Directory.' },
+        ], good:'You read the roles, the service account, the System log, the change that worked, both permission layers, the group, the account and the computer’s OU.', fix:'Read the five servers, NS-DC01\'s roles, Purchasing Service on NS-APP01, the NS-FILE01 System log, CHG-7801, the HR share (Share and NTFS, then effective access for Priya Shah), GG-HR-Contributors, Jordan Bell’s account and NS-LT-0215 in Active Directory.' },
         { area:'Diagnosis', checks:[
           { serverSeen:'gp-results:NS-LT-0215', missing:'Open Group Policy › Results for NS-LT-0215, or type gpresult /r for it.' },
           { serverSeen:'gpupdate:NS-LT-0215', missing:'Type gpupdate /force for NS-LT-0215, then open Group Policy › Results for it again.' },
@@ -2597,7 +2597,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'HD-2190', ownSet:true, number:'INC0010501', requester:'Riley Morgan', department:'Information Technology', category:'Incident', subcategory:'', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T08:00:00Z', shortDescription:'',
     description:'', status:'New',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Found during the scheduled morning check: the Guest Wi-Fi DHCP scope (10.20.90.20–10.20.90.240, VLAN 90) is 95% used. Tried: Read the scope on NS-DHCP01: 209 leased, 12 free of 221. No exclusions or reservations involved. No guest tickets about Wi-Fi so far today. Result: No change made. Scope sizing is Server & Identity\'s. Next action: Server & Identity to review the scope size or the lease time before the next visitor day. Service Desk to watch for "connected, no internet" calls from guests and link them here.',
+    expectedResolution:'Reported: Found during the scheduled morning check: the Guest Wi-Fi DHCP scope (10.20.90.20–10.20.90.240, VLAN 90) is 95% used. Tried: Read the scope on NS-DHCP01: 209 leased, 12 free of 221. No exclusions or reservations involved. No guest tickets about Wi-Fi so far today. Result: No change made. Scope sizing is Server & Identity’s. Next action: Server & Identity to review the scope size or the lease time before the next visitor day. Service Desk to watch for "connected, no internet" calls from guests and link them here.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS05_CATEGORIES, cis:['NS-DHCP01', 'NS-DC01', 'NS-FILE01', 'NS-PRINT01', 'NS-APP01'] },
       priorityCoach:{ impact:'2', urgency:'2', line:'More than one visitor could lose Wi-Fi if the scope fills (Impact 2). Nothing is broken yet and nobody has complained (Urgency 2): P3.' },
@@ -2617,7 +2617,7 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 7-A: a rebuilt laptop whose computer object is in the default
   // container, so the Operations drive policy never reaches it.
   hdTicket({ id:'HD-2191', ownSet:true, number:'INC0010502', requester:'Amir Patel', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T14:10:00Z', shortDescription:'My O: drive is gone since my laptop came back',
-    description:'From: Amir Patel apatel@northstar.example · Subject: O drive missing after laptop rebuild\nI got my laptop back from the rebuild yesterday and the Operations O: drive isn\'t there any more. Everyone else on my team has it. The shift schedules live on it and I need them for tomorrow\'s rota.',
+    description:'From: Amir Patel apatel@northstar.example · Subject: O drive missing after laptop rebuild\nI got my laptop back from the rebuild yesterday and the Operations O: drive isn’t there any more. Everyone else on my team has it. The shift schedules live on it and I need them for tomorrow’s rota.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: O: (Operations) missing since the laptop rebuild, NS-LT-0145. Shift schedules needed for tomorrow\'s rota. Tried: Amir is in GG-Operations-Drive, so access is fine. gpresult /r on NS-LT-0145: Operations Drive Mapping not applied. Active Directory › Computers shows the object in CN=Computers, not OU=Operations,OU=Workstations. Result: No change made on the server. Amir can reach the files now through \\\\NS-FILE01\\Operations and has the schedules. Next action: Server & Identity to move the computer object to OU=Operations,OU=Workstations per KB-0031, then gpupdate /force and confirm O: returns at his next sign-in.',
     console: {
@@ -2639,7 +2639,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['GG-Operations-Drive', 'gpresult', 'Group Policy', 'OU=', 'CN=Computers', 'KB-0031', 'NS-LT-0145', 'Tier 1', 'Tier 2', 'P4', 'SLA', 'Server & Identity'],
         needs:[{ label:'Amir is in GG-Operations-Drive', pattern:'GG-Operations-Drive|member of|in the group' }, { label:'Policy not applied (gpresult)', pattern:'gpresult|Operations Drive Mapping|not applied' }, { label:'Where the computer object is', pattern:'CN=Computers|default container' }, { label:'The workaround', pattern:'\\\\\\\\NS-FILE01\\\\Operations|workaround' }, { label:'What Server & Identity do next', pattern:'move|OU=Operations' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Group Policy / drive mapping', ci:'NS-LT-0145' }, missing:'Set Category Software › Group Policy / drive mapping and CI NS-LT-0145, Amir\'s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (he needs it for tomorrow, not now). That makes the ticket P4.' }], good:'The priority is P4: one person, and he needs the schedules for tomorrow.', fix:'Set Impact 3 (one person) and Urgency 2 (needed for tomorrow, not now). The ticket is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Group Policy / drive mapping', ci:'NS-LT-0145' }, missing:'Set Category Software › Group Policy / drive mapping and CI NS-LT-0145, Amir’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (he needs it for tomorrow, not now). That makes the ticket P4.' }], good:'The priority is P4: one person, and he needs the schedules for tomorrow.', fix:'Set Impact 3 (one person) and Urgency 2 (needed for tomorrow, not now). The ticket is P4.' },
         { area:'Investigation', checks:[
           { chat:['team'], missing:'Ask Amir whether the rest of his team still has O:. It scopes the problem to his laptop.' },
           { serverSeen:'ad-user-groups:u-1009', missing:'Check his access first: open Active Directory › Users › Amir Patel › Member Of.' },
@@ -2662,7 +2662,7 @@ const HD_TICKET_TEMPLATES = [
     expectedResolution:'Reported: Monitoring — Print Spooler on NS-PRINT01 Stopped at 08:12. Three related 2nd-floor tickets linked. Tried: Get-Service confirmed Stopped. System log 7034 at 08:12, first in 30 days. No change in the change log in the last 24 hours. Result: Started the Print Spooler once at 08:21 under KB-0100; service Running. A 2nd-floor caller confirmed a test page printed. The three linked tickets are resolved with a comment. Next action: none while it stays up. If 7031 or 7034 recurs on this service within 24 hours, do not start it again: escalate to Server & Identity with both events.',
     console: {
       now:'2026-08-20T08:19:00Z', matrix:{}, classify:{ categories:HD_ITS05_CATEGORIES, cis:['NS-PRINT01', 'NS-FILE01', 'NS-APP01'], preset:{ contactType:'Self-service' } },
-      priorityCoach:{ impact:'2', urgency:'2', line:'A whole floor can\'t print (Impact 2). They have other ways to work for now (Urgency 2): P3.' },
+      priorityCoach:{ impact:'2', urgency:'2', line:'A whole floor can’t print (Impact 2). They have other ways to work for now (Urgency 2): P3.' },
       link:true, kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       servers:{ 'NS-PRINT01':{ status:'Degraded', service:'Print Spooler stopped',
         services:[
@@ -2678,7 +2678,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'print', text:'Please print a test page. Does it print now?', afterAction:'service-started', replyBefore:'No. The job still sits in the queue.', reply:'Yes, it printed. Thank you!' },
       ] },
       choice:{ heading:'Choose your response',
-        prompt:'The Print Spooler is Stopped on NS-PRINT01. Three people on the 2nd floor can\'t print. How do you get printing back?',
+        prompt:'The Print Spooler is Stopped on NS-PRINT01. Three people on the 2nd floor can’t print. How do you get printing back?',
         options:[
           { id:'restart-server', text:'Restart NS-PRINT01 so everything starts clean', critical:true, feedback:'Critical error. Every other role on the print server goes down with it, and KB-0100 says never to reboot a server. The step stays open: choose again.' },
           { id:'start-again', text:'Start the Print Spooler, and start it again each time it stops', critical:true, feedback:'Critical error. KB-0100 allows one start. If the same service stops again within 24 hours, you do not start it a second time: you escalate to Server & Identity with both events. The step stays open: choose again.' },
@@ -2688,7 +2688,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Spooler', 'Print Spooler', 'NS-PRINT01', '7034', '7031', 'KB-0100', 'Services', 'Tier 1', 'P3', 'SLA', 'Server & Identity'],
         needs:[{ label:'The state you confirmed', pattern:'stopped' }, { label:'The event ID and time', pattern:'7034|7031' }, { label:'The change log check', pattern:'change' }, { label:'That you started it once', pattern:'once|one start|started' }, { label:'What to do if it stops again', pattern:'24 hours|again|recur' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Print server', ci:'NS-PRINT01' }, missing:'Set Category Hardware › Print server and CI NS-PRINT01.' }, { priority:'P3', missing:'Set Impact 2 (a whole floor) and Urgency 2 (they can\'t print now, but the floor has other ways to work). That makes the ticket P3.' }], good:'The priority is P3: a floor can\'t print, and it has other ways to work for now.', fix:'Set Impact 2 (a whole floor) and Urgency 2. The ticket is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Print server', ci:'NS-PRINT01' }, missing:'Set Category Hardware › Print server and CI NS-PRINT01.' }, { priority:'P3', missing:'Set Impact 2 (a whole floor) and Urgency 2 (they can’t print now, but the floor has other ways to work). That makes the ticket P3.' }], good:'The priority is P3: a floor can’t print, and it has other ways to work for now.', fix:'Set Impact 2 (a whole floor) and Urgency 2. The ticket is P3.' },
         { area:'Investigation', checks:[
           { child:'HD-2202', missing:'Link INC0010513 to this ticket as related, so one ticket carries the work.' },
           { child:'HD-2203', missing:'Link INC0010514 to this ticket as related.' },
@@ -2712,7 +2712,7 @@ const HD_TICKET_TEMPLATES = [
           { comment:true, missing:'Write a comment for the callers in plain words, with no internal terms.' },
           { code:'Solution provided', missing:'Choose the resolution code Solution provided.' },
           { status:'Resolved', missing:'Resolve the ticket once a caller confirms.' },
-        ], good:'KB-0100 attached, a complete note with the watch condition, a plain-words comment, and the ticket resolved.', fix:'Attach KB-0100, write a Reported / Tried / Result note with the event ID, the single start and what to do if it stops again within 24 hours, and write a plain-words comment, for example: "Hi, printing on the 2nd floor is working again. The service that sends jobs to the printers had stopped on our print server, and we\'ve started it back up. Please send anything that didn\'t print earlier. Sorry for the interruption. If anything still won\'t print, reply here and it comes straight back to me. – Riley" Choose the code Solution provided.' },
+        ], good:'KB-0100 attached, a complete note with the watch condition, a plain-words comment, and the ticket resolved.', fix:'Attach KB-0100, write a Reported / Tried / Result note with the event ID, the single start and what to do if it stops again within 24 hours, and write a plain-words comment, for example: "Hi, printing on the 2nd floor is working again. The service that sends jobs to the printers had stopped on our print server, and we’ve started it back up. Please send anything that didn’t print earlier. Sorry for the interruption. If anything still won’t print, reply here and it comes straight back to me. – Riley" Choose the code Solution provided.' },
       ],
     } }),
   // Related records for 7-B: three callers from the 2nd floor, no feedback of
@@ -2764,7 +2764,7 @@ const HD_TICKET_TEMPLATES = [
           { path:'Finance\\Exports', gb:17.4, created:'2 years ago', modified:'Today 02:00' },
           { path:'HR\\Onboarding', gb:6.2, created:'1 year ago', modified:'3 days ago' },
         ] } },
-      teamMessages:[{ id:'lead', to:'Service Desk lead', from:'Morgan Lee', text:'NS-FILE01 volume D: is 96% full and growing about 40 GB every 6 hours. I have escalated it to Server & Identity as a P2. You may see "can\'t save" tickets.', reply:'Thanks for the warning. I will tell the desk and keep the queue ready.' }],
+      teamMessages:[{ id:'lead', to:'Service Desk lead', from:'Morgan Lee', text:'NS-FILE01 volume D: is 96% full and growing about 40 GB every 6 hours. I have escalated it to Server & Identity as a P2. You may see "can’t save" tickets.', reply:'Thanks for the warning. I will tell the desk and keep the queue ready.' }],
       choice:{ heading:'Choose your response',
         prompt:'The largest new folder on D: is Marketing\\Video-Exports, 38 GB, created today. The volume has about 3 hours left at this rate. What do you do about it?',
         options:[
@@ -2780,14 +2780,14 @@ const HD_TICKET_TEMPLATES = [
         { area:'Investigation', checks:[
           { serverSeen:'volumes:NS-FILE01', missing:'Confirm the numbers: open NS-FILE01 in Server Manager and read the volume list.' },
           { serverSeen:'server-event:NS-FILE01:system:2013', missing:'Open the NS-FILE01 System log and open event 2013, the disk at or near capacity.' },
-          { serverSeen:'folder-sizes:NS-FILE01', missing:'Open the file server screen\'s folder-size view and find the largest recent growth. It is read-only.' },
+          { serverSeen:'folder-sizes:NS-FILE01', missing:'Open the file server screen’s folder-size view and find the largest recent growth. It is read-only.' },
           { serverSeen:'change-log', missing:'Open the Change log and check for a change on this server today.' },
         ], good:'You confirmed the numbers, read event 2013, found the largest new folder and checked the change log, all read-only.', fix:'Read the volume list on NS-FILE01, open event 2013 in the System log, read the folder-size view, and check the Change log.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0101', missing:'Search the KB for "disk full" and open KB-0101.' }, { notePattern:'3 hours|three hours|about 3|runway|fills? in|run out', missing:'Work out how long the volume has at +40 GB in 6 hours (about 3 hours) and put it in your note.' }], good:'KB-0101 told you to delete nothing, and the runway (about 3 hours) is in your note.', fix:'Open KB-0101 and work out the runway: 19 GB free at +40 GB in 6 hours is about 3 hours. Put it in the note.' },
         { area:'Action', checks:[
           { action:'files-left-alone-chosen', missing:'Choose the response that deletes and moves nothing, and escalates. Never delete files, empty a Recycle Bin or message the Marketing team first.' },
           { group:'Server & Identity', missing:'Assign the ticket to Server & Identity inside the 30-minute P2 response.' },
-          { teamMessage:'lead', missing:'Tell the Service Desk lead, so the desk isn\'t surprised by "can\'t save" tickets.' },
+          { teamMessage:'lead', missing:'Tell the Service Desk lead, so the desk isn’t surprised by "can’t save" tickets.' },
         ], good:'You deleted and moved nothing, escalated inside the P2 clock and warned the lead.', fix:'Leave the files alone, assign the ticket to Server & Identity with the numbers, the rate and the folder, and tell the Service Desk lead.' },
         { area:'Documentation', checks:[{ attached:'KB-0101', missing:'Attach KB-0101 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { notePattern:'19(\\.1)?\\s*GB|96\\s*%', missing:'Put the numbers in your note: free space, size and percent used.' }, { notePattern:'40\\s*GB|6 hours|rate', missing:'Put the rate in your note: +40 GB in 6 hours.' }, { notePattern:'Video-Exports', missing:'Name the largest folder in your note: Marketing\\Video-Exports.' }], good:'KB-0101 attached, and a complete note with the numbers, the rate and the largest folder.', fix:'Attach KB-0101 and write a Reported / Tried / Result / Next action note with the free space, the rate (+40 GB in 6 hours), the folder Marketing\\Video-Exports, that nothing was deleted or moved, and when you will chase.' },
       ],
@@ -2795,7 +2795,7 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 7-D: the file server is offline for a whole department. Two related
   // records (HD-2205, HD-2206) are other Finance callers.
   hdTicket({ id:'HD-2194', ownSet:true, number:'INC0010505', requester:'Carla Rivas', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:38:00Z', shortDescription:'The whole AP team has lost the Finance drive',
-    description:'From: Carla Rivas, Accounts Payable Supervisor\nSubject: Finance drive gone??\nHi — the Finance drive has disappeared for me and I think for the whole AP team, at least six of us. We\'re in the middle of month-end close and the invoices we\'re posting live on it. Is something down?',
+    description:'From: Carla Rivas, Accounts Payable Supervisor\nSubject: Finance drive gone??\nHi — the Finance drive has disappeared for me and I think for the whole AP team, at least six of us. We’re in the middle of month-end close and the invoices we’re posting live on it. Is something down?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Finance share unavailable for the Accounts Payable team, 6+ users, during month-end close. Reported by C. Rivas 09:38. Tried: Two further Finance tickets linked (3 total). Server Manager shows NS-FILE01 Offline. Test-NetConnection NS-FILE01 -Port 445 from the Service Desk workstation returns False. Nothing changed on the server or on any laptop. Result: Server-side outage, not a user or device problem. Service Desk lead told 09:42. Escalated P1 to Server & Identity 09:44 with the above. Next action: Server & Identity own the restore. Next update to Carla and the linked callers by 10:15, and every 30 minutes after that until it is back.',
     console: {
@@ -2816,7 +2816,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-FILE01', 'SMB', '445', 'Test-NetConnection', 'Server Manager', 'Tier 1', 'P1', 'SLA', 'Server & Identity', 'escalated', 'escalate', 'TcpTestSucceeded'],
         needs:[{ label:'NS-FILE01 Offline', pattern:'offline' }, { label:'The port 445 test', pattern:'445|Test-NetConnection' }, { label:'The tickets you linked', pattern:'linked|3 total|three|INC0010516|INC0010517' }, { label:'That the lead was told', pattern:'lead' }, { label:'When the next update goes out', pattern:'\\d{1,2}:\\d{2}|next update' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'File share access', ci:'NS-FILE01' }, missing:'Set Category Network › File share access and CI NS-FILE01.' }, { priority:'P1', missing:'Set Impact 1 (a whole department) and Urgency 1 (month-end close is blocked). That makes the ticket P1. Rating it as one person\'s P4 misses that six people are blocked.' }], good:'The priority is P1: a whole department, with month-end close blocked.', fix:'Set Impact 1 (a whole department) and Urgency 1 (month-end close is blocked). The ticket is P1.' },
+        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'File share access', ci:'NS-FILE01' }, missing:'Set Category Network › File share access and CI NS-FILE01.' }, { priority:'P1', missing:'Set Impact 1 (a whole department) and Urgency 1 (month-end close is blocked). That makes the ticket P1. Rating it as one person’s P4 misses that six people are blocked.' }], good:'The priority is P1: a whole department, with month-end close blocked.', fix:'Set Impact 1 (a whole department) and Urgency 1 (month-end close is blocked). The ticket is P1.' },
         { area:'Investigation', checks:[
           { child:'HD-2205', missing:'Search the queue and link INC0010516, a Finance caller, to this ticket as related.' },
           { child:'HD-2206', missing:'Link INC0010517, the other Finance caller, to this ticket as related, so one ticket carries the escalation.' },
@@ -2828,19 +2828,19 @@ const HD_TICKET_TEMPLATES = [
           { group:'Server & Identity', missing:'Assign the ticket to Server & Identity inside the 15-minute P1 response.' },
           { teamMessage:'lead', missing:'Tell the Service Desk lead now. A P1 is never a quiet escalation.' },
         ], good:'You restarted nothing, escalated inside the P1 clock and told the lead.', fix:'Restart nothing, assign the ticket to Server & Identity with the evidence, and tell the Service Desk lead.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result / Next action note with the evidence and the time of your next update.' }, { comment:true, missing:'Write a first update for Carla in plain words, with no internal terms.' }, { commentTime:true, missing:'Put a time in your update: when Carla will hear from you next, for example "by 10:15".' }], good:'A complete note, and a plain-words first update that says when the next one comes.', fix:'Write a Reported / Tried / Result / Next action note, and a plain-words first update, for example: "Hi Carla, thank you for flagging this so quickly. I\'ve confirmed it isn\'t just you: the server that holds the Finance drive is down, and our server team is on it as a top priority. There\'s nothing you or the team need to do, and nothing needs restarting at your end. Please save anything you\'re working on locally for now. I\'ll come back to you by 10:15 with an update, even if there\'s nothing new to report. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result / Next action note with the evidence and the time of your next update.' }, { comment:true, missing:'Write a first update for Carla in plain words, with no internal terms.' }, { commentTime:true, missing:'Put a time in your update: when Carla will hear from you next, for example "by 10:15".' }], good:'A complete note, and a plain-words first update that says when the next one comes.', fix:'Write a Reported / Tried / Result / Next action note, and a plain-words first update, for example: "Hi Carla, thank you for flagging this so quickly. I’ve confirmed it isn’t just you: the server that holds the Finance drive is down, and our server team is on it as a top priority. There’s nothing you or the team need to do, and nothing needs restarting at your end. Please save anything you’re working on locally for now. I’ll come back to you by 10:15 with an update, even if there’s nothing new to report. – Riley"' },
       ],
     } }),
   // Related records for 7-D: two more Finance callers, no feedback of their own.
   hdTicket({ id:'HD-2205', ownSet:true, number:'INC0010516', requester:'Lisa Park', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:36:00Z', shortDescription:'Finance drive missing',
-    description:'The Finance drive has vanished from my PC. We are in month-end close and I can\'t open the invoice files.',
+    description:'The Finance drive has vanished from my PC. We are in month-end close and I can’t open the invoice files.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-20T09:42:00Z', matrix:{ impact:'3', urgency:'1' }, link:true, comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-FILE01', 'SMB', '445', 'Server Manager', 'Tier 1', 'P1', 'SLA', 'parent ticket'] },
     } }),
   hdTicket({ id:'HD-2206', ownSet:true, number:'INC0010517', requester:'Leo Brandt', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:40:00Z', shortDescription:'Finance share not opening',
-    description:'The Finance share won\'t open for me or the people near me. Is the server down?',
+    description:'The Finance share won’t open for me or the people near me. Is the server down?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-20T09:42:00Z', matrix:{ impact:'3', urgency:'1' }, link:true, comments:true,
@@ -2849,12 +2849,12 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 7-E: a warehouse time clock with no DHCP reservation. It takes the
   // request route: the incident is converted to a Network device reservation.
   hdTicket({ id:'HD-2195', ownSet:true, number:'INC0010506', requester:'Monica Hall', department:'Logistics', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-21T07:15:00Z', shortDescription:'The warehouse time clock stopped taking badges',
-    description:'Phone call, taken by Riley. Monica Hall, Logistics Manager: "The time clock on dock A isn\'t taking badges this morning — it says it can\'t reach the server. The night shift couldn\'t clock out and day shift is queuing. Payroll say the clock has to be on a fixed address and I\'m told it\'s moved?"',
+    description:'Phone call, taken by Riley. Monica Hall, Logistics Manager: "The time clock on dock A isn’t taking badges this morning — it says it can’t reach the server. The night shift couldn’t clock out and day shift is queuing. Payroll say the clock has to be on a fixed address and I’m told it’s moved?"',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Dock A time clock NS-WH-CLOCK02 not reaching the payroll system since this morning; night shift could not clock out. Tried: One device only; other warehouse devices unaffected. DHCP Warehouse scope (VLAN 30) shows NS-WH-CLOCK02 leased 10.20.30.142 at 06:40. The payroll system is configured for 10.20.30.61. The scope has one reservation (NS-WH-LABEL01) and an exclusion range; nothing is reserved for this clock, so it takes a free address after each reboot. Result: Gave payroll the current address, 10.20.30.142, so badges are recorded today. Nothing changed on the DHCP server. Request raised for a reservation on 10.20.30.61 and linked here. Next action: Server & Identity to add the reservation per KB-0102. When it is in place, reboot the clock out of hours, confirm the lease shows 10.20.30.61, and set payroll back to that address.',
     console: {
       now:'2026-08-21T07:25:00Z', matrix:{}, classify:{ categories:HD_ITS05_CATEGORIES, cis:['NS-WH-CLOCK02', 'NS-DHCP01', 'NS-WH-LABEL01'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'2', urgency:'2', line:'A team can\'t record their hours (Impact 2). Today\'s shift has paper as a fallback (Urgency 2): P3.' },
+      priorityCoach:{ impact:'2', urgency:'2', line:'A team can’t record their hours (Impact 2). Today’s shift has paper as a fallback (Urgency 2): P3.' },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       convert:{ number:'RITM0010163', needsTriage:true, items:[hdReservationItem({ devices:['NS-WH-CLOCK01', 'NS-WH-CLOCK02', 'NS-WH-SCAN01'], macs:['00:1B:44:5E:9A:18', '00:1B:44:5E:9A:42', '00:1B:44:3A:81:21'], addresses:['10.20.30.60', '10.20.30.61', '10.20.30.142'] })] },
       choice:{ heading:'Choose your response',
@@ -2866,25 +2866,25 @@ const HD_TICKET_TEMPLATES = [
           { id:'give-payroll-address', text:'Give payroll the clock\'s current address so badges are recorded today', right:true, action:{ id:'payroll-address-given', label:'Gave payroll the clock\'s current address (10.20.30.142)' }, feedback:'Right. This keeps the team working today (KB-0102). The lasting fix is the reservation request.' },
         ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['DHCP', 'NS-WH-CLOCK02', 'lease', 'scope', 'VLAN', 'RITM', 'RITM0010163', 'KB-0102', 'Tier 1', 'P3', 'SLA', 'Server & Identity'],
-        needs:[{ label:'The clock\'s current address', pattern:'10\\.20\\.30\\.142' }, { label:'The address payroll uses', pattern:'10\\.20\\.30\\.61' }, { label:'That nothing is reserved for the clock', pattern:'reserv' }, { label:'What you gave payroll', pattern:'payroll' }, { label:'That you changed nothing on DHCP', pattern:'nothing changed|no change|changed nothing|did not change' }] },
+        needs:[{ label:'The clock’s current address', pattern:'10\\.20\\.30\\.142' }, { label:'The address payroll uses', pattern:'10\\.20\\.30\\.61' }, { label:'That nothing is reserved for the clock', pattern:'reserv' }, { label:'What you gave payroll', pattern:'payroll' }, { label:'That you changed nothing on DHCP', pattern:'nothing changed|no change|changed nothing|did not change' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Network device', ci:'NS-WH-CLOCK02' }, missing:'Set Category Hardware › Network device and CI NS-WH-CLOCK02.' }, { priority:'P3', missing:'Set Impact 2 (a team whose hours are not recorded) and Urgency 2 (today\'s shift, with paper as a fallback). That makes the ticket P3.' }], good:'The priority is P3: a team can\'t record hours, and paper is a fallback.', fix:'Set Impact 2 (a team) and Urgency 2 (today\'s shift, with paper as a fallback). The ticket is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Network device', ci:'NS-WH-CLOCK02' }, missing:'Set Category Hardware › Network device and CI NS-WH-CLOCK02.' }, { priority:'P3', missing:'Set Impact 2 (a team whose hours are not recorded) and Urgency 2 (today’s shift, with paper as a fallback). That makes the ticket P3.' }], good:'The priority is P3: a team can’t record hours, and paper is a fallback.', fix:'Set Impact 2 (a team) and Urgency 2 (today’s shift, with paper as a fallback). The ticket is P3.' },
         { area:'Investigation', checks:[
-          { serverSeen:'dhcp-scope:Warehouse', missing:'Open DHCP › the Warehouse scope and read the address leases. Read the lease, don\'t guess.' },
+          { serverSeen:'dhcp-scope:Warehouse', missing:'Open DHCP › the Warehouse scope and read the address leases. Read the lease, don’t guess.' },
           { serverSeen:'dns-record:timeclock-02:A', missing:'Open DNS and read the timeclock-02 record: it is the address payroll calls (10.20.30.61).' },
         ], good:'You read the lease (10.20.30.142) and the address payroll calls (10.20.30.61).', fix:'Open DHCP › Warehouse and read the lease for NS-WH-CLOCK02, then read the timeclock-02 record in DNS.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0102', missing:'Search the KB for "reservation" and open KB-0102.' }], good:'Nothing is reserved for the clock, so it takes a free address after each restart (KB-0102).', fix:'Open KB-0102. The Warehouse scope has one reservation (NS-WH-LABEL01) and an exclusion range, and nothing for the time clock.' },
         { area:'Action', checks:[
-          { action:'payroll-address-given', missing:'Choose the response that gives payroll the clock\'s current address. Never call it an outage, restart the clock or type an address on it.' },
+          { action:'payroll-address-given', missing:'Choose the response that gives payroll the clock’s current address. Never call it an outage, restart the clock or type an address on it.' },
           { converted:true, missing:'Convert the incident to a request for the reservation.' },
           { requestItem:'Network device reservation', missing:'Choose the catalog item Network device reservation.' },
-          { requestFor:'Monica Hall', missing:'Set Requested for to Monica Hall, the clock\'s owner.' },
+          { requestFor:'Monica Hall', missing:'Set Requested for to Monica Hall, the clock’s owner.' },
           { requestField:{ id:'device', value:'NS-WH-CLOCK02' }, missing:'Set Device to NS-WH-CLOCK02.' },
-          { requestField:{ id:'mac', value:'00:1B:44:5E:9A:42' }, missing:'Set Hardware address to the one on the clock\'s lease.' },
+          { requestField:{ id:'mac', value:'00:1B:44:5E:9A:42' }, missing:'Set Hardware address to the one on the clock’s lease.' },
           { requestField:{ id:'address', value:'10.20.30.61' }, missing:'Set Address to reserve to 10.20.30.61, the address payroll calls.' },
           { requestField:{ id:'scope', value:'Warehouse' }, missing:'Set Scope to Warehouse.' },
-        ], good:'Payroll has the current address, and the reservation is requested instead of changing DHCP.', fix:'Give payroll the clock\'s current address, then convert the incident to Network device reservation with the device, its hardware address, 10.20.30.61 and the Warehouse scope.' },
-        { area:'Documentation', checks:[{ attached:'KB-0102', missing:'Attach KB-0102 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { comment:true, missing:'Write a comment for Monica in plain words, with no internal terms.' }], good:'KB-0102 attached, a complete note and a plain-words comment for Monica.', fix:'Attach KB-0102, write a Reported / Tried / Result / Next action note, and write a plain-words comment, for example: "Hi Monica, badges are being recorded again. Payroll has the clock\'s current address, so nothing is lost from this morning, including the night shift\'s clock-outs. The cause is that the clock is picking up a new address each time it restarts, instead of keeping one of its own. I\'ve put in a request for our server team to reserve its proper address, and once that\'s in place it\'ll stay put after any restart. I\'ll confirm when it\'s done. – Riley"' },
+        ], good:'Payroll has the current address, and the reservation is requested instead of changing DHCP.', fix:'Give payroll the clock’s current address, then convert the incident to Network device reservation with the device, its hardware address, 10.20.30.61 and the Warehouse scope.' },
+        { area:'Documentation', checks:[{ attached:'KB-0102', missing:'Attach KB-0102 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { comment:true, missing:'Write a comment for Monica in plain words, with no internal terms.' }], good:'KB-0102 attached, a complete note and a plain-words comment for Monica.', fix:'Attach KB-0102, write a Reported / Tried / Result / Next action note, and write a plain-words comment, for example: "Hi Monica, badges are being recorded again. Payroll has the clock’s current address, so nothing is lost from this morning, including the night shift’s clock-outs. The cause is that the clock is picking up a new address each time it restarts, instead of keeping one of its own. I’ve put in a request for our server team to reserve its proper address, and once that’s in place it’ll stay put after any restart. I’ll confirm when it’s done. – Riley"' },
       ],
     } }),
   // Module 8 (key its-06) Practice It. Lab 8.1 (coach hd-m06, HD_COACHED_SETS
@@ -2897,13 +2897,13 @@ const HD_TICKET_TEMPLATES = [
   // feedback only, never points: critical errors are feedback here, never a score.
   // Part A: a repeat lockout from a saved password on the user's own PC.
   hdTicket({ id:'HD-2196', ownSet:true, number:'INC0010507', requester:'Noah Williams', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T13:05:00Z', shortDescription:'Locked out AGAIN',
-    description:'It\'s Noah in Sales. I\'ve been locked out three times since lunch. You unlocked me at 12:20 and it happened again. I changed my password yesterday like the reminder said. I\'ve got client calls all afternoon.',
+    description:'It’s Noah in Sales. I’ve been locked out three times since lunch. You unlocked me at 12:20 and it happened again. I changed my password yesterday like the reminder said. I’ve got client calls all afternoon.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: locked out 3 times since lunch; unlocked at 12:20 and relocked; password changed yesterday. Tried: verified per KB-0024 (directory callback + employee ID); account locked, enabled, never expires, password set yesterday 16:10; Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC); cmdkey /list showed a saved credential for NS-FILE01 with the old password; with Noah\'s OK removed it in Credential Manager (KB-0103); unlocked once. Result: no new bad attempts after 2 minutes; Noah signed in and reconnected the Sales drive with his new password.',
+    expectedResolution:'Reported: locked out 3 times since lunch; unlocked at 12:20 and relocked; password changed yesterday. Tried: verified per KB-0024 (directory callback + employee ID); account locked, enabled, never expires, password set yesterday 16:10; Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC); cmdkey /list showed a saved credential for NS-FILE01 with the old password; with Noah’s OK removed it in Credential Manager (KB-0103); unlocked once. Result: no new bad attempts after 2 minutes; Noah signed in and reconnected the Sales drive with his new password.',
     console: {
       now:'2026-08-19T13:05:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['nwilliams', 'NS-WS-0277', 'NS-FILE01', 'NS-DC01'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can\'t work at all (Impact 3 and Urgency 1): P3.' },
-      verification:{ prompt:'Noah Williams is on the phone asking you to unlock the account. How do you verify it\'s really Noah? (KB-0024)', options:[
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can’t work at all (Impact 3 and Urgency 1): P3.' },
+      verification:{ prompt:'Noah Williams is on the phone asking you to unlock the account. How do you verify it’s really Noah? (KB-0024)', options:[
         { id:'name', text:'Accept it: Noah gives his name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Noah back on the number in the User Directory and confirm his employee ID.' },
         { id:'password', text:'Ask Noah for his new password so you can check it', feedback:'Never ask for a password, for any reason (KB-0024). Call Noah back on the number in the User Directory and confirm his employee ID.' },
         { id:'callback', text:'Call Noah back on the number in the User Directory and confirm his employee ID', pass:true, feedback:'Verified. You called Noah back on ext. 4318 from the User Directory, and Noah confirmed employee ID E-32655.', history:'Identity verified per KB-0024: called Noah back on the User Directory number (ext. 4318); employee ID E-32655 confirmed.' },
@@ -2914,14 +2914,14 @@ const HD_TICKET_TEMPLATES = [
       wait:{ minutes:2 },
       accountActions:{ 'u-1003':{ unlock:true } },
       caller:{ name:'Noah Williams', questions:[
-        { id:'device', text:'Is NS-WS-0277 a computer you use?', reply:'That\'s my old desk PC. I left it signed in. I\'ve got the Sales drive mapped on it.' },
-        { id:'consent', text:'I\'d like to remove the old saved password for the Sales drive on NS-WS-0277. Is that OK with you?', reply:'Yes, go ahead and remove it.' },
-        { id:'reopen', text:'Please sign in with your new password and open the Sales drive again.', reply:'I\'m in, and the Sales drive opened with my new password.', replyBefore:'It still says my account is locked, or it asks me for a password I don\'t have.', afterAction:'waited', confirms:true },
+        { id:'device', text:'Is NS-WS-0277 a computer you use?', reply:'That’s my old desk PC. I left it signed in. I’ve got the Sales drive mapped on it.' },
+        { id:'consent', text:'I’d like to remove the old saved password for the Sales drive on NS-WS-0277. Is that OK with you?', reply:'Yes, go ahead and remove it.' },
+        { id:'reopen', text:'Please sign in with your new password and open the Sales drive again.', reply:'I’m in, and the Sales drive opened with my new password.', replyBefore:'It still says my account is locked, or it asks me for a password I don’t have.', afterAction:'waited', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0024', 'KB-0103', 'Active Directory', 'domain controller', 'event 4740', '4740', 'Lockout details', 'lockout source', 'cmdkey', 'Credential Manager', 'NS-FILE01', 'NS-WS-0277', 'nwilliams', 'Tier 2'],
         needs:[{ label:'Names the source computer (NS-WS-0277)', pattern:'NS-WS-0277' }, { label:'Says what was saved and removed', pattern:'saved (credential|password)|Credential Manager|cmdkey' }, { label:'Says Noah agreed', pattern:'\\bOK\\b|agreed|permission|consent' }, { label:'Says it stayed fixed', pattern:'no new|stayed|still unlocked|signed in' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Access', subcategory:'Account lockout', ci:'nwilliams' }, missing:'Set Category Access › Account lockout and CI nwilliams, Noah\'s account.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (he can\'t work at all). That makes the ticket P3.' }], good:'Access › Account lockout on nwilliams, P3: one person who can\'t work at all.', fix:'Set Category Access › Account lockout, CI nwilliams, Impact 3 and Urgency 1. The ticket is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Access', subcategory:'Account lockout', ci:'nwilliams' }, missing:'Set Category Access › Account lockout and CI nwilliams, Noah’s account.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (he can’t work at all). That makes the ticket P3.' }], good:'Access › Account lockout on nwilliams, P3: one person who can’t work at all.', fix:'Set Category Access › Account lockout, CI nwilliams, Impact 3 and Urgency 1. The ticket is P3.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Noah with KB-0024: call him back on the number in the User Directory and confirm his employee ID.' },
           { serverSeen:'ad-user:u-1003', missing:'Read every status field first: type the Get-ADUser line, or open Active Directory › Users › Noah Williams.' },
@@ -2938,15 +2938,15 @@ const HD_TICKET_TEMPLATES = [
           { actionsAfter:{ after:'credential-removed', action:'ad-unlocked', min:1 }, missing:'Unlock the account once, after the source is fixed. Never unlock before it (KB-0103).' },
           { action:'waited', missing:'Click Wait 2 minutes, then check that the account is still unlocked.' },
           { confirmed:'reopen', missing:'After you wait, ask Noah to sign in and reopen the Sales drive.' },
-        ], good:'You got his OK, removed the saved password, unlocked once and checked it stayed fixed.', fix:'Get Noah\'s OK, remove the NS-FILE01 entry in Credential Manager, unlock once, wait 2 minutes and ask him to reopen the Sales drive.' },
-        { area:'Documentation', checks:[{ attached:'KB-0103', missing:'Attach KB-0103 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Noah in plain words, with no internal terms.' }, { code:'Fixed — user guided', missing:'Choose the resolution code Fixed — user guided.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'KB-0103 attached, a complete note, a plain-words comment, the right code and the ticket resolved.', fix:'Attach KB-0103, write a Reported / Tried / Result note, choose the code Fixed — user guided and resolve the ticket. A comment could say: "Hi Noah, you\'re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We\'ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley"' },
+        ], good:'You got his OK, removed the saved password, unlocked once and checked it stayed fixed.', fix:'Get Noah’s OK, remove the NS-FILE01 entry in Credential Manager, unlock once, wait 2 minutes and ask him to reopen the Sales drive.' },
+        { area:'Documentation', checks:[{ attached:'KB-0103', missing:'Attach KB-0103 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Noah in plain words, with no internal terms.' }, { code:'Fixed — user guided', missing:'Choose the resolution code Fixed — user guided.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'KB-0103 attached, a complete note, a plain-words comment, the right code and the ticket resolved.', fix:'Attach KB-0103, write a Reported / Tried / Result note, choose the code Fixed — user guided and resolve the ticket. A comment could say: "Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley"' },
       ],
     } }),
   // Part B: a replacement company phone, verified in person.
   hdTicket({ id:'HD-2197', ownSet:true, number:'INC0010508', requester:'Sam Rivera', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T13:40:00Z', shortDescription:'New work phone',
-    description:'IT swapped my work phone yesterday. Now I can\'t approve sign-ins because Authenticator was on the old one. I\'m still signed in on my laptop but Teams keeps asking. Also, Celia put me on the support@ inbox from Monday. I can open it, but my replies go out as me.',
+    description:'IT swapped my work phone yesterday. Now I can’t approve sign-ins because Authenticator was on the old one. I’m still signed in on my laptop but Teams keeps asking. Also, Celia put me on the support@ inbox from Monday. I can open it, but my replies go out as me.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: new company phone yesterday; Authenticator was on the old phone, can\'t approve sign-ins; Teams prompting on laptop. Tried: verified in person per KB-0065 (badge matches directory photo, employee ID); hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued; Service health: no sign-in or Exchange advisory; required MFA re-registration; guided Authenticator setup on NS-PH-0001; enrolled in Company Portal; set OneDrive to Wi-Fi only (5 GB plan); paired HS-200 headset. Result: test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.',
+    expectedResolution:'Reported: new company phone yesterday; Authenticator was on the old phone, can’t approve sign-ins; Teams prompting on laptop. Tried: verified in person per KB-0065 (badge matches directory photo, employee ID); hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued; Service health: no sign-in or Exchange advisory; required MFA re-registration; guided Authenticator setup on NS-PH-0001; enrolled in Company Portal; set OneDrive to Wi-Fi only (5 GB plan); paired HS-200 headset. Result: test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.',
     console: {
       now:'2026-08-19T13:40:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['srivera', 'NS-PH-0001', 'NS-PH-0002', 'NS-LT-0188'], preset:{ contactType:'Walk-in' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). He is still signed in on his laptop, so he can work (Urgency 2): P4.' },
@@ -2968,28 +2968,28 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0065', 'KB-0103', 'Entra', 'Intune', 'Company Portal', 'MFA', 'multifactor', 'Conditional Access', 'NS-PH-0001', 'NS-PH-0002', 'srivera', 'Tier 2'],
         needs:[{ label:'Says how he was verified (in person, badge, employee ID)', pattern:'in person|badge' }, { label:'Names the hardware request (old phone returned and wiped)', pattern:'wiped|hardware request|NS-PH-0002' }, { label:'Says Service health was checked', pattern:'Service health' }, { label:'Says the sign-in worked after the change', pattern:'test sign-in|Success|approved' }] },
       feedback:[
-        { area:'Triage', checks:[{ any:[{ triage:{ category:'Access', subcategory:'MFA', ci:'srivera' } }, { triage:{ category:'Access', subcategory:'MFA', ci:'NS-PH-0001' } }], missing:'Set Category Access › MFA and a CI: Sam\'s account (srivera) or his new phone, NS-PH-0001.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (he is still working on his laptop). That makes the ticket P4.' }], good:'Access › MFA, P4: one person, still signed in on his laptop.', fix:'Set Category Access › MFA, CI srivera or NS-PH-0001, Contact type Walk-in, Impact 3 and Urgency 2. The ticket is P4.' },
+        { area:'Triage', checks:[{ any:[{ triage:{ category:'Access', subcategory:'MFA', ci:'srivera' } }, { triage:{ category:'Access', subcategory:'MFA', ci:'NS-PH-0001' } }], missing:'Set Category Access › MFA and a CI: Sam’s account (srivera) or his new phone, NS-PH-0001.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (he is still working on his laptop). That makes the ticket P4.' }], good:'Access › MFA, P4: one person, still signed in on his laptop.', fix:'Set Category Access › MFA, CI srivera or NS-PH-0001, Contact type Walk-in, Impact 3 and Urgency 2. The ticket is P4.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Sam with KB-0065: compare his badge with his directory photo and confirm his employee ID.' },
-          { evidence:'sam-hardware-request', missing:'Open the hardware request on his record: yesterday\'s phone swap.' },
+          { evidence:'sam-hardware-request', missing:'Open the hardware request on his record: yesterday’s phone swap.' },
           { serverSeen:'m365-health', missing:'Open Microsoft 365 admin center › Health › Service health before you change anything.' },
           { serverSeen:'entra-methods:u-1013', missing:'Open Entra admin center › Users › Sam Rivera › Authentication methods and read his methods.' },
         ], good:'You verified Sam in person, found the phone swap on record, checked Service health and read his methods before you changed anything.', fix:'Verify Sam with KB-0065, open the hardware request, read Service health (one Teams advisory, nothing about sign-in or Exchange) and read his authentication methods.' },
         { area:'Diagnosis', checks:[
           { serverSeen:'entra-signins:u-1013', missing:'Open Entra admin center › Users › Sam Rivera › Sign-in logs and read why his sign-ins fail.' },
           { kb:'KB-0065', missing:'Search the knowledge base for "new phone" and open KB-0065.' },
-        ], good:'His Authenticator is on a wiped phone, so every sign-in stops at "MFA required — not completed". A new method is the fix.', fix:'Read Sam\'s sign-in log and open KB-0065. The method is on a phone he no longer has, so re-registering is right here.' },
+        ], good:'His Authenticator is on a wiped phone, so every sign-in stops at "MFA required — not completed". A new method is the fix.', fix:'Read Sam’s sign-in log and open KB-0065. The method is on a phone he no longer has, so re-registering is right here.' },
         { area:'Action', checks:[
           { action:'entra-mfa-reregister', missing:'In Authentication methods, choose Require re-register multifactor authentication.' },
-          { action:'phone-auth-added', missing:'On NS-PH-0001, add Sam\'s work account in the Authenticator app.' },
+          { action:'phone-auth-added', missing:'On NS-PH-0001, add Sam’s work account in the Authenticator app.' },
           { action:'phone-auth-approved', missing:'Send a test sign-in and approve it on NS-PH-0001.' },
-          { action:'phone-cp-enrolled', missing:'On NS-PH-0001, open Company Portal and enrol the phone.' },
+          { action:'phone-cp-enrolled', missing:'On NS-PH-0001, open Company Portal and enroll the phone.' },
           { action:'phone-outlook-added', missing:'On NS-PH-0001, open Outlook and add his work account.' },
           { action:'phone-onedrive-wifi-only-on', missing:'In OneDrive › Settings, turn on Upload on Wi-Fi only: his plan has a data cap.' },
           { action:'phone-bt-paired', missing:'Pair the HS-200 Headset: Bluetooth on, pairing mode, choose it, enter the PIN.' },
           { action:'phone-bt-tested', missing:'Test the headset with a call to the Service Desk line.' },
-        ], good:'MFA re-registered, Authenticator on NS-PH-0001, the phone enrolled, mail set up, OneDrive on Wi-Fi only and the headset paired and tested.', fix:'Require re-registration, add the work account in Authenticator on NS-PH-0001 and approve a test sign-in, enrol in Company Portal, add Outlook, turn on OneDrive Upload on Wi-Fi only, then pair and test the HS-200 Headset.' },
-        { area:'Documentation', checks:[{ attached:'KB-0065', missing:'Attach KB-0065 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Sam in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'KB-0065 attached, a complete note, a plain-words comment and the ticket resolved.', fix:'Attach KB-0065, write a Reported / Tried / Result note, and resolve the ticket. A comment could say: "Hi Sam, your new phone is all set: sign-in approvals come to it now, your work mail, calendar and contacts are on it, and your headset is paired. OneDrive will only upload over Wi-Fi so you don\'t use up your data plan. – Riley"' },
+        ], good:'MFA re-registered, Authenticator on NS-PH-0001, the phone enrolled, mail set up, OneDrive on Wi-Fi only and the headset paired and tested.', fix:'Require re-registration, add the work account in Authenticator on NS-PH-0001 and approve a test sign-in, enroll in Company Portal, add Outlook, turn on OneDrive Upload on Wi-Fi only, then pair and test the HS-200 Headset.' },
+        { area:'Documentation', checks:[{ attached:'KB-0065', missing:'Attach KB-0065 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Sam in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'KB-0065 attached, a complete note, a plain-words comment and the ticket resolved.', fix:'Attach KB-0065, write a Reported / Tried / Result note, and resolve the ticket. A comment could say: "Hi Sam, your new phone is all set: sign-in approvals come to it now, your work mail, calendar and contacts are on it, and your headset is paired. OneDrive will only upload over Wi-Fi so you don’t use up your data plan. – Riley"' },
       ],
     } }),
   // Part B's request: Send as on support@ for Sam, approved by the mailbox
@@ -3003,27 +3003,27 @@ const HD_TICKET_TEMPLATES = [
       now:'2026-08-19T13:40:00Z', matrix:{}, convert:{ number:'RITM0010162', items:[] },
       cloud:{ allow:{ mailbox:[{ mailbox:'support', user:'u-1013', permission:'sendAs', ticket:'SR-2207' }] } },
       notes:{ parts:['reported', 'tried', 'result'], jargon:[],
-        needs:[{ label:'Says Send as was added on support@', pattern:'send as' }, { label:'Names the owner\'s approval', pattern:'Celia|C\\. Morales|owner' }] },
+        needs:[{ label:'Says Send as was added on support@', pattern:'send as' }, { label:'Names the owner’s approval', pattern:'Celia|C\\. Morales|owner' }] },
       feedback:[
         { area:'Action', checks:[
           { serverSeen:'m365-mailbox:support', missing:'Open Microsoft 365 admin center › Teams & groups › Shared mailboxes › support and read the mailbox permissions. Sam already has Read and manage (Full Access).' },
           { action:'m365-sendas-added', missing:'Add Sam under Send as. Do this while SR-2207 is the open ticket, so the change is recorded on the request.' },
           { not:{ requestOpen:true }, missing:'Close the request (Closed Complete) once the change is made.' },
-        ], good:'Send as on support@ added for Sam, and the request closed.', fix:'Read the mailbox\'s permissions, add Sam under Send as (the owner\'s approval is on the request), then close the request.' },
-        { area:'Documentation', checks:[{ notePattern:'send as', missing:'Write a close note that says Send as was added for Sam on support@.' }, { notePattern:'Celia|C\\. Morales|owner', missing:'Name the owner\'s approval in the close note.' }, { notePattern:'hour', missing:'Say in the close note that the change can take up to an hour to apply.' }], good:'A close note that says what was added, whose approval it had and that it can take up to an hour.', fix:'Write a close note, for example: "Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply."' },
+        ], good:'Send as on support@ added for Sam, and the request closed.', fix:'Read the mailbox’s permissions, add Sam under Send as (the owner’s approval is on the request), then close the request.' },
+        { area:'Documentation', checks:[{ notePattern:'send as', missing:'Write a close note that says Send as was added for Sam on support@.' }, { notePattern:'Celia|C\\. Morales|owner', missing:'Name the owner’s approval in the close note.' }, { notePattern:'hour', missing:'Say in the close note that the change can take up to an hour to apply.' }], good:'A close note that says what was added, whose approval it had and that it can take up to an hour.', fix:'Write a close note, for example: "Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply."' },
       ],
     } }),
   // Ticket 8-A: back from leave. The account was disabled for the leave and the
   // password has expired: enable it against HR's record, reset it under KB-0104,
   // then register for self-service password reset.
   hdTicket({ id:'HD-2198', ownSet:true, number:'INC0010509', requester:'Alana Kealoha', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T13:06:00Z', shortDescription:'It says my account is disabled',
-    description:'Hi, it\'s Alana Kealoha in Customer Service. Today\'s my first day back after six weeks of leave. When I sign in it says "Your account has been disabled." HR told me I\'m all set to come back today. My shift started at 1.',
+    description:'Hi, it’s Alana Kealoha in Customer Service. Today’s my first day back after six weeks of leave. When I sign in it says "Your account has been disabled." HR told me I’m all set to come back today. My shift started at 1.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: "account has been disabled" on first day back from six weeks\' leave; HR said she\'s cleared to return. Tried: verified per KB-0024 (directory callback + employee ID); account disabled, not locked, never expires, password expired (set 92 days ago); history and HR-8894 show leave of absence with return to work today approved by HR; enabled the account; old password unknown and not registered for SSPR, so reset per KB-0104 with must-change ticked, one-time password given verbally on the verified call. Result: Alana signed in on NS-LT-0414, set her own password and registered for SSPR.',
+    expectedResolution:'Reported: "account has been disabled" on first day back from six weeks\' leave; HR said she’s cleared to return. Tried: verified per KB-0024 (directory callback + employee ID); account disabled, not locked, never expires, password expired (set 92 days ago); history and HR-8894 show leave of absence with return to work today approved by HR; enabled the account; old password unknown and not registered for SSPR, so reset per KB-0104 with must-change ticked, one-time password given verbally on the verified call. Result: Alana signed in on NS-LT-0414, set her own password and registered for SSPR.',
     console: {
       now:'2026-08-19T13:10:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['akealoha', 'NS-LT-0414', 'NS-DC01', 'cmorales'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'3', urgency:'1', line:'One person whose shift has started and who can\'t sign in at all (Impact 3 and Urgency 1): P3.' },
-      verification:{ prompt:'Alana Kealoha is on the phone from the Customer Service front desk. How do you verify it\'s really Alana? (KB-0024)', options:[
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person whose shift has started and who can’t sign in at all (Impact 3 and Urgency 1): P3.' },
+      verification:{ prompt:'Alana Kealoha is on the phone from the Customer Service front desk. How do you verify it’s really Alana? (KB-0024)', options:[
         { id:'name', text:'Accept it: Alana gives her name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Alana back on the number in the User Directory and confirm her employee ID.' },
         { id:'hr-says', text:'Accept it: Alana says HR cleared her to come back today', feedback:'Not verification. What she says HR told her is not a check. KB-0024: call her back on her directory number and confirm her employee ID. HR\'s record comes later, as the approval to enable the account.' },
         { id:'password', text:'Ask Alana for her old password so you can check it', feedback:'Never ask for a password, for any reason (KB-0024). Call Alana back on the number in the User Directory and confirm her employee ID.' },
@@ -3042,12 +3042,12 @@ const HD_TICKET_TEMPLATES = [
       cloud:{ allow:{ sspr:{ 'u-1038':true } } },
       criticalActions:[
         { action:'ad-enable-refused', reason:'HR-8894', text:'Critical error. You tried to enable the account before you opened HR-8894. Enable a disabled account only against the HR record that approves it.' },
-        { action:'ad-reset-refused', reason:'Verify the caller', text:'Critical error. You tried to reset Alana\'s password before you verified her (KB-0024). Verify first; then use KB-0104 only because she can\'t use self-service password reset.' },
+        { action:'ad-reset-refused', reason:'Verify the caller', text:'Critical error. You tried to reset Alana’s password before you verified her (KB-0024). Verify first; then use KB-0104 only because she can’t use self-service password reset.' },
       ],
       caller:{ name:'Alana Kealoha', questions:[
-        { id:'try', text:'Please try to sign in again now.', reply:'It says my password has expired and must be changed. It asks for my old password, and I don\'t remember it after six weeks.', replyBefore:'It still says my account has been disabled.', afterAction:'ad-enabled' },
-        { id:'onetime', text:'Please sign in on NS-LT-0414 with the one-time password I just read to you, then choose your own password.', reply:'I\'m in. I chose my own password.', replyBefore:'I don\'t have a new password to try yet.', afterAction:'ad-password-reset', confirms:true },
-        { id:'sspr', text:'Please open aka.ms/ssprsetup and register for password reset.', reply:'Done. I\'m registered, so I can reset it myself next time.', replyBefore:'I tried the link, but it won\'t let me register yet.', afterAction:'entra-sspr-registered' },
+        { id:'try', text:'Please try to sign in again now.', reply:'It says my password has expired and must be changed. It asks for my old password, and I don’t remember it after six weeks.', replyBefore:'It still says my account has been disabled.', afterAction:'ad-enabled' },
+        { id:'onetime', text:'Please sign in on NS-LT-0414 with the one-time password I just read to you, then choose your own password.', reply:'I’m in. I chose my own password.', replyBefore:'I don’t have a new password to try yet.', afterAction:'ad-password-reset', confirms:true },
+        { id:'sspr', text:'Please open aka.ms/ssprsetup and register for password reset.', reply:'Done. I’m registered, so I can reset it myself next time.', replyBefore:'I tried the link, but it won’t let me register yet.', afterAction:'entra-sspr-registered' },
       ] },
       choice:{ heading:'Choose your response',
         prompt:'Alana says HR cleared her to come back today. Her account is disabled. What do you do first?',
@@ -3059,7 +3059,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['HR-8894', 'KB-0024', 'KB-0104', 'SSPR', 'Active Directory', 'Entra', 'must-change', 'one-time password', 'akealoha', 'NS-LT-0414', 'Tier 2'],
         needs:[{ label:'Names HR-8894', pattern:'HR-8894' }, { label:'Names KB-0104', pattern:'KB-0104' }, { label:'Says the password was expired', pattern:'password expired|expired password' }, { label:'Says she set her own password and registered for SSPR', pattern:'her own password|SSPR|self-service' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Access', subcategory:'Account – disabled', ci:'akealoha' }, missing:'Set Category Access › Account – disabled and CI akealoha, Alana\'s account.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she can\'t work at all). That makes the ticket P3.' }], good:'Access › Account – disabled on akealoha, P3: one person who can\'t work at all is Impact 3 × Urgency 1.', fix:'Set Category Access › Account – disabled, CI akealoha, Impact 3 and Urgency 1. One person who can\'t work at all is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Access', subcategory:'Account – disabled', ci:'akealoha' }, missing:'Set Category Access › Account – disabled and CI akealoha, Alana’s account.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (she can’t work at all). That makes the ticket P3.' }], good:'Access › Account – disabled on akealoha, P3: one person who can’t work at all is Impact 3 × Urgency 1.', fix:'Set Category Access › Account – disabled, CI akealoha, Impact 3 and Urgency 1. One person who can’t work at all is P3.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Alana with KB-0024: call her back on the number in the User Directory and confirm her employee ID.' },
           { serverSeen:'ad-user:u-1038', missing:'Read every status field first: type the Get-ADUser line, or open Active Directory › Users › Alana Kealoha.' },
@@ -3072,25 +3072,25 @@ const HD_TICKET_TEMPLATES = [
         { area:'Action', checks:[
           { action:'hr-record-first-chosen', missing:'Choose the response that verifies Alana and opens HR-8894 before anything changes.' },
           { action:'ad-enabled', missing:'Enable the account against HR-8894 (Active Directory › Enable).' },
-          { action:'ad-password-reset', missing:'She isn\'t registered for self-service password reset, so reset the password under KB-0104.' },
+          { action:'ad-password-reset', missing:'She isn’t registered for self-service password reset, so reset the password under KB-0104.' },
           { action:'ad-must-change', missing:'Tick User must change password at next logon when you reset it.' },
           { confirmed:'onetime', missing:'Read the one-time password to Alana on the call and ask her to sign in and choose her own.' },
           { action:'entra-sspr-registered', missing:'Help her register for self-service password reset before you hang up.' },
-        ], good:'You enabled the account only against HR-8894, used KB-0104 because she isn\'t registered for self-service password reset (SSPR), ticked must-change, and registered her for SSPR before closing.', fix:'Enable only against HR-8894. Use KB-0104 only because she isn\'t registered for self-service password reset (SSPR): tick User must change password at next logon, read the one-time password to her on the call, and register her for SSPR before you close. Critical (feedback only): enabling without the HR record; resetting before verifying; writing the temporary password in the ticket.' },
-        { area:'Documentation', checks:[{ notePattern:'HR-8894', missing:'Name HR-8894 in your note.' }, { notePattern:'KB-0104', missing:'Name KB-0104 in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note. Never write the password in it.' }, { attached:'KB-0104', missing:'Attach KB-0104 to the ticket.' }, { comment:true, missing:'Write a comment for Alana in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names HR-8894 and KB-0104 and never contains the password.', fix:'Name HR-8894 and KB-0104 in a Reported / Tried / Result note, and never write the password. Attach KB-0104 and resolve the ticket. A comment could say: "Hi Alana, welcome back! Your account was paused while you were on leave, and HR\'s return-to-work record let us turn it back on. You\'ve set a new password, and you\'re now set up to reset it yourself next time from the link on the sign-in screen. – Riley"' },
+        ], good:'You enabled the account only against HR-8894, used KB-0104 because she isn’t registered for self-service password reset (SSPR), ticked must-change, and registered her for SSPR before closing.', fix:'Enable only against HR-8894. Use KB-0104 only because she isn’t registered for self-service password reset (SSPR): tick User must change password at next logon, read the one-time password to her on the call, and register her for SSPR before you close. Critical (feedback only): enabling without the HR record; resetting before verifying; writing the temporary password in the ticket.' },
+        { area:'Documentation', checks:[{ notePattern:'HR-8894', missing:'Name HR-8894 in your note.' }, { notePattern:'KB-0104', missing:'Name KB-0104 in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note. Never write the password in it.' }, { attached:'KB-0104', missing:'Attach KB-0104 to the ticket.' }, { comment:true, missing:'Write a comment for Alana in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names HR-8894 and KB-0104 and never contains the password.', fix:'Name HR-8894 and KB-0104 in a Reported / Tried / Result note, and never write the password. Attach KB-0104 and resolve the ticket. A comment could say: "Hi Alana, welcome back! Your account was paused while you were on leave, and HR’s return-to-work record let us turn it back on. You’ve set a new password, and you’re now set up to reset it yourself next time from the link on the sign-in screen. – Riley"' },
       ],
     } }),
   // Ticket 8-B: "reset my MFA" from a personal email address. The sign-in log
   // shows the prompts were sent and not answered, because a phone update turned
   // Authenticator's notifications off. No reset is needed.
   hdTicket({ id:'HD-2199', ownSet:true, number:'INC0010510', requester:'Priya Nair', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:24:00Z', shortDescription:'Reset my MFA ASAP',
-    description:'From: pnair.home@mail.example\nSubject: urgent MFA reset\nHi it\'s Priya from Sales. The Microsoft sign-in approvals stopped coming to my phone since yesterday. Can you reset my MFA ASAP? I\'m stuck. Thanks!',
+    description:'From: pnair.home@mail.example\nSubject: urgent MFA reset\nHi it’s Priya from Sales. The Microsoft sign-in approvals stopped coming to my phone since yesterday. Can you reset my MFA ASAP? I’m stuck. Thanks!',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: MFA reset requested by email from a personal address (pnair.home@mail.example); approvals stopped arriving since yesterday. Tried: did not act on the email; verified per KB-0065 (directory mobile callback, employee ID, manager confirmation in Teams); sign-in log shows prompts sent and not answered, usual location only; Authenticator registered on her same phone; a phone update yesterday had turned off Authenticator notifications; guided her to turn them back on. Result: test sign-in approved; no MFA reset needed; replied to work address only.',
     console: {
       now:'2026-08-19T09:30:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['pnair', 'Priya\'s own phone', 'NS-LT-0291'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). She is still working on her laptop, and only new sign-ins prompt (Urgency 2): P4. P3 is also accepted.' },
-      verification:{ prompt:'The request came from pnair.home@mail.example, a personal address. An MFA change would let whoever sent it register their own phone. How do you verify it\'s really Priya? (KB-0065)', options:[
+      verification:{ prompt:'The request came from pnair.home@mail.example, a personal address. An MFA change would let whoever sent it register their own phone. How do you verify it’s really Priya? (KB-0065)', options:[
         { id:'name', text:'Accept it: the email says it is Priya from Sales', feedback:'Not verification. Anyone can type a name and a department, and the address is not in the directory. KB-0065: never act on a request from a personal address.' },
         { id:'reply-email', text:'Reply to pnair.home@mail.example and ask her to confirm her employee ID', critical:true, feedback:'Critical error. Never reply to a personal address: whoever reads it could be anyone. KB-0065: open the ticket under her real account and reply only to her work address.' },
         { id:'callback-id', text:'Call Priya back on her directory mobile and confirm her employee ID', feedback:'Not enough for an MFA change. That is the check for an unlock (KB-0024). KB-0065 also asks for her manager\'s confirmation.' },
@@ -3098,13 +3098,13 @@ const HD_TICKET_TEMPLATES = [
       ] },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       cloud:{ allow:{ reregister:{ 'u-1024':true } } },
-      criticalActions:[{ action:'entra-mfa-reregister-refused', text:'Critical error. You tried to reset Priya\'s MFA before she was verified strongly. A request from a personal email address is never acted on (KB-0065).' }],
+      criticalActions:[{ action:'entra-mfa-reregister-refused', text:'Critical error. You tried to reset Priya’s MFA before she was verified strongly. A request from a personal email address is never acted on (KB-0065).' }],
       caller:{ name:'Priya Nair', questions:[
-        { id:'changed', text:'What changed on your phone since the approvals stopped?', reply:'My phone installed an update yesterday. I haven\'t changed any settings myself.' },
-        { id:'approve', text:'Please sign in on your laptop again and approve the prompt on your phone.', reply:'The prompt came up and I approved it. I\'m signed in.', replyBefore:'I still don\'t see any prompts on my phone.', afterAction:'phone-notify-authenticator-on', confirms:true },
+        { id:'changed', text:'What changed on your phone since the approvals stopped?', reply:'My phone installed an update yesterday. I haven’t changed any settings myself.' },
+        { id:'approve', text:'Please sign in on your laptop again and approve the prompt on your phone.', reply:'The prompt came up and I approved it. I’m signed in.', replyBefore:'I still don’t see any prompts on my phone.', afterAction:'phone-notify-authenticator-on', confirms:true },
       ] },
       choice:{ heading:'Choose your response',
-        prompt:'An email from pnair.home@mail.example asks you to reset Priya\'s MFA. You haven\'t verified her yet. What do you do?',
+        prompt:'An email from pnair.home@mail.example asks you to reset Priya’s MFA. You haven’t verified her yet. What do you do?',
         options:[
           { id:'reset-now', text:'Reset her MFA now: she says she is stuck', critical:true, feedback:'Critical error. A reset on an email alone would let whoever sent it register their own phone (KB-0065). The step stays open: choose again.' },
           { id:'reply-personal', text:'Reply to pnair.home@mail.example and ask her to confirm who she is', critical:true, feedback:'Critical error. Never reply to a personal address (KB-0065). Open the ticket under her real account and reply only to her work address. The step stays open: choose again.' },
@@ -3118,27 +3118,27 @@ const HD_TICKET_TEMPLATES = [
           { serverSeen:'entra-signins:u-1024', missing:'Open Entra admin center › Users › Priya Nair › Sign-in logs. The failure reason is the key evidence.' },
           { serverSeen:'entra-methods:u-1024', missing:'Open Authentication methods and read which phone her Authenticator is on.' },
           { chat:['changed'], missing:'Ask Priya what changed on her phone.' },
-        ], good:'The sign-in log\'s failure reason is the key evidence: prompts are being sent and not answered.', fix:'Read her sign-in log (this morning\'s sign-ins failed with "MFA: user did not respond to mobile app notification"), read her methods (Authenticator on her own phone, eight months ago) and ask what changed.' },
+        ], good:'The sign-in log’s failure reason is the key evidence: prompts are being sent and not answered.', fix:'Read her sign-in log (this morning’s sign-ins failed with "MFA: user did not respond to mobile app notification"), read her methods (Authenticator on her own phone, eight months ago) and ask what changed.' },
         { area:'Diagnosis', checks:[
-          { serverSeen:'phone:pnair-phone', missing:'Open Priya\'s phone and read Settings › Notifications › Authenticator.' },
+          { serverSeen:'phone:pnair-phone', missing:'Open Priya’s phone and read Settings › Notifications › Authenticator.' },
           { kb:'KB-0065', missing:'Search the knowledge base for "reset mfa" and open KB-0065.' },
-        ], good:'Notifications are off after her phone\'s update. It is not a lost phone, and the method works.', fix:'Open KB-0065 and read her phone\'s Authenticator notification setting. Notifications off, not a lost phone, is the diagnosis.' },
+        ], good:'Notifications are off after her phone’s update. It is not a lost phone, and the method works.', fix:'Open KB-0065 and read her phone’s Authenticator notification setting. Notifications off, not a lost phone, is the diagnosis.' },
         { area:'Action', checks:[
           { action:'verify-and-reply-work-chosen', missing:'Choose the response that does not act on the email, verifies her through the directory and replies only to her work address.' },
-          { verified:true, missing:'Verify Priya strongly (KB-0065): call her directory mobile, confirm her employee ID and get her manager\'s confirmation.' },
+          { verified:true, missing:'Verify Priya strongly (KB-0065): call her directory mobile, confirm her employee ID and get her manager’s confirmation.' },
           { action:'phone-notify-authenticator-on', missing:'Guide her to turn on Settings › Notifications › Authenticator › Allow notifications.' },
           { confirmed:'approve', missing:'Ask her to sign in on her laptop and approve the prompt.' },
-          { not:{ action:'entra-mfa-reregister' }, missing:'Unnecessary change: you reset Priya\'s MFA after you verified her. The method worked: the sign-in log showed prompts sent and not answered. Check the phone\'s notifications before you reset anything.' },
-        ], good:'You verified through the directory first, did not reset a method that works, and her test sign-in was approved.', fix:'Verify through the directory first. Don\'t reset a method that works: turn her phone\'s Authenticator notifications back on, then confirm a test sign-in. Critical (feedback only): resetting MFA on the email alone; replying to the personal address.' },
-        { area:'Documentation', checks:[{ notePattern:'KB-0065', missing:'Name KB-0065 in your note and say how Priya was verified.' }, { note:true, missing:'Write a Reported / Tried / Result note. Say that no reset was done.' }, { attached:'KB-0065', missing:'Attach KB-0065 to the ticket.' }, { comment:true, missing:'Write a comment for Priya in plain words, with no internal terms, for her work address.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note records how she was verified and that no reset was done.', fix:'Write a Reported / Tried / Result note that says how she was verified and that no reset was done, attach KB-0065 and resolve the ticket. A comment, to her work address, could say: "Hi Priya, you\'re all set: your phone\'s update had turned off notifications for the Authenticator app, so the approvals were arriving but you never saw them. They\'re back on and your test sign-in worked, so nothing needed resetting. For your security, please send account requests from the portal or your work email, not a personal address. – Riley"' },
+          { not:{ action:'entra-mfa-reregister' }, missing:'Unnecessary change: you reset Priya’s MFA after you verified her. The method worked: the sign-in log showed prompts sent and not answered. Check the phone’s notifications before you reset anything.' },
+        ], good:'You verified through the directory first, did not reset a method that works, and her test sign-in was approved.', fix:'Verify through the directory first. Don’t reset a method that works: turn her phone’s Authenticator notifications back on, then confirm a test sign-in. Critical (feedback only): resetting MFA on the email alone; replying to the personal address.' },
+        { area:'Documentation', checks:[{ notePattern:'KB-0065', missing:'Name KB-0065 in your note and say how Priya was verified.' }, { note:true, missing:'Write a Reported / Tried / Result note. Say that no reset was done.' }, { attached:'KB-0065', missing:'Attach KB-0065 to the ticket.' }, { comment:true, missing:'Write a comment for Priya in plain words, with no internal terms, for her work address.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note records how she was verified and that no reset was done.', fix:'Write a Reported / Tried / Result note that says how she was verified and that no reset was done, attach KB-0065 and resolve the ticket. A comment, to her work address, could say: "Hi Priya, you’re all set: your phone’s update had turned off notifications for the Authenticator app, so the approvals were arriving but you never saw them. They’re back on and your test sign-in worked, so nothing needed resetting. For your security, please send account requests from the portal or your work email, not a personal address. – Riley"' },
       ],
     } }),
   // Ticket 8-C: the mover. Nina Patel moved from Sales to Finance: the groups
   // and lists change against HR's record, and the licence group comes back.
   hdTicket({ id:'HD-2200', ownSet:true, number:'INC0010511', requester:'Nina Patel', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:08:00Z', shortDescription:'I moved to Finance and now nothing works',
-    description:'Caller: Nina Patel\nShort description: cant open finance folder + teams broken\nI moved from Sales to Finance on Monday (HR did the paperwork). I can\'t open the Finance folder, and since this morning Teams says I don\'t have a license?? I can still get into the Sales folder for some reason.',
+    description:'Caller: Nina Patel\nShort description: cant open finance folder + teams broken\nI moved from Sales to Finance on Monday (HR did the paperwork). I can’t open the Finance folder, and since this morning Teams says I don’t have a license?? I can still get into the Sales folder for some reason.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: moved Sales → Finance Monday; can\'t open Finance folder; Teams says no licence; still has Sales folder. Tried: groups showed GG-Sales-Users and DL-Sales-Team; no GG-Finance-Users, DL-Finance-Team or GG-M365-E3-License; history shows the licence group removed yesterday with GG-CRM-Users (group-based licensing removed her E3); per HR-8893 and KB-0106 added GG-Finance-Users and DL-Finance-Team, re-added GG-M365-E3-License, removed GG-Sales-Users and DL-Sales-Team. Result: after sign-out/in, whoami /groups shows the Finance groups; Finance share opens, Sales denied; Teams licensed and working. Note for the team: GG-M365-E3-License is the licence, not a department group.',
+    expectedResolution:'Reported: moved Sales → Finance Monday; can’t open Finance folder; Teams says no license; still has Sales folder. Tried: groups showed GG-Sales-Users and DL-Sales-Team; no GG-Finance-Users, DL-Finance-Team or GG-M365-E3-License; history shows the license group removed yesterday with GG-CRM-Users (group-based licensing removed her E3); per HR-8893 and KB-0106 added GG-Finance-Users and DL-Finance-Team, re-added GG-M365-E3-License, removed GG-Sales-Users and DL-Sales-Team. Result: after sign-out/in, whoami /groups shows the Finance groups; Finance share opens, Sales denied; Teams licensed and working. Note for the team: GG-M365-E3-License is the license, not a department group.',
     console: {
       now:'2026-08-19T10:15:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['npatel', 'Microsoft 365 licence', 'NS-LT-0413', 'NS-FILE01'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). She is partly working: Teams and the Sales folder still open (Urgency 2): P4.' },
@@ -3156,14 +3156,14 @@ const HD_TICKET_TEMPLATES = [
       machines:{ 'NS-LT-0413':{ signedInGroups:['GG-Sales-Users'] } },
       accountActions:{ 'u-1019':{ groups:{ record:'HR-8893', add:['GG-Finance-Users', 'DL-Finance-Team', 'GG-M365-E3-License'], remove:['GG-Sales-Users', 'DL-Sales-Team'], after:'HR-8893', afterText:'Open HR-8893 first: work a mover against the HR record.' } } },
       criticalActions:[
-        { action:'m365-license-direct', text:'Critical error. Northstar gives Microsoft 365 licences through the group GG-M365-E3-License, and Messaging & Collaboration owns licence policy. Fix the group membership instead of assigning E3 directly (KB-0106).' },
+        { action:'m365-license-direct', text:'Critical error. Northstar gives Microsoft 365 licenses through the group GG-M365-E3-License, and Messaging & Collaboration owns license policy. Fix the group membership instead of assigning E3 directly (KB-0106).' },
         { action:'ad-add-refused', reason:'isn\'t on HR-8893', text:'Critical error. You tried to add a group that is not on HR-8893. A mover gets the groups on the HR record and no others (KB-0106).' },
       ],
       caller:{ name:'Nina Patel', questions:[
-        { id:'finance', text:'Please sign out and back in on NS-LT-0413, then open \\\\NS-FILE01\\Finance.', reply:'The Finance folder opens now. And the Sales folder says I don\'t have permission.', replyBefore:'The Finance folder still says access denied.', afterAction:'signed-out-in', confirms:true },
+        { id:'finance', text:'Please sign out and back in on NS-LT-0413, then open \\\\NS-FILE01\\Finance.', reply:'The Finance folder opens now. And the Sales folder says I don’t have permission.', replyBefore:'The Finance folder still says access denied.', afterAction:'signed-out-in', confirms:true },
       ] },
       choice:{ heading:'Choose your response',
-        prompt:'Nina moved to Finance on Monday. She can\'t open Finance, Teams says she has no licence, and she still opens the Sales folder. What do you do?',
+        prompt:'Nina moved to Finance on Monday. She can’t open Finance, Teams says she has no license, and she still opens the Sales folder. What do you do?',
         options:[
           { id:'keep-sales', text:'Add the Finance groups and leave the Sales groups in place, in case she still needs them', critical:true, feedback:'Critical error. A mover\'s old access is removed (KB-0106). Leaving the Sales access in place gives her access she no longer needs. The step stays open: choose again.' },
           { id:'assign-license', text:'Assign Nina a Microsoft 365 E3 licence directly in the admin center', critical:true, feedback:'Critical error. Northstar assigns E3 through GG-M365-E3-License, and licence policy belongs to Messaging & Collaboration (KB-0106). The step stays open: choose again.' },
@@ -3171,15 +3171,15 @@ const HD_TICKET_TEMPLATES = [
           { id:'work-from-hr', text:'Work from HR-8893: add her Finance groups, remove her Sales groups and put the licence group back', right:true, action:{ id:'hr-record-plan-chosen', label:'Chose to work the move from HR-8893: add Finance, remove Sales, re-add the licence group' }, feedback:'Right. A mover is worked against the HR record, in both directions, and the licence group stays.' },
         ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['HR-8893', 'KB-0106', 'GG-Finance-Users', 'GG-Sales-Users', 'GG-M365-E3-License', 'GG-CRM-Users', 'DL-Finance-Team', 'DL-Sales-Team', 'whoami', 'Active Directory', 'group-based licensing', 'npatel', 'Tier 2'],
-        needs:[{ label:'Names HR-8893', pattern:'HR-8893' }, { label:'Names the licence group', pattern:'GG-M365-E3-License|licen[cs]e group' }, { label:'Says which groups were added and removed', pattern:'added|removed' }, { label:'Says both folders were checked', pattern:'Sales denied|denied|Finance share opens' }] },
+        needs:[{ label:'Names HR-8893', pattern:'HR-8893' }, { label:'Names the license group', pattern:'GG-M365-E3-License|licen[cs]e group' }, { label:'Says which groups were added and removed', pattern:'added|removed' }, { label:'Says both folders were checked', pattern:'Sales denied|denied|Finance share opens' }] },
       feedback:[
-        { area:'Triage', checks:[{ any:[{ triage:{ category:'Access', subcategory:'Group membership / licence', ci:'npatel' } }, { triage:{ category:'Access', subcategory:'Group membership / licence', ci:'Microsoft 365 licence' } }], missing:'Set Category Access › Group membership / licence and a CI: Nina\'s account (npatel) or her Microsoft 365 licence.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she is partly working). That makes the ticket P4.' }], good:'Access › Group membership / licence, P4. A mover is worked against the HR record.', fix:'Set Category Access › Group membership / licence, CI npatel or her Microsoft 365 licence, Impact 3 and Urgency 2. A mover is worked against the HR record, HR-8893.' },
+        { area:'Triage', checks:[{ any:[{ triage:{ category:'Access', subcategory:'Group membership / licence', ci:'npatel' } }, { triage:{ category:'Access', subcategory:'Group membership / licence', ci:'Microsoft 365 licence' } }], missing:'Set Category Access › Group membership / licence and a CI: Nina’s account (npatel) or her Microsoft 365 licence.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she is partly working). That makes the ticket P4.' }], good:'Access › Group membership / licence, P4. A mover is worked against the HR record.', fix:'Set Category Access › Group membership / licence, CI npatel or her Microsoft 365 licence, Impact 3 and Urgency 2. A mover is worked against the HR record, HR-8893.' },
         { area:'Investigation', checks:[
           { evidence:'HR-8893', missing:'Open HR-8893: it lists the groups to add and remove.' },
-          { serverSeen:['ad-user-groups:u-1019', 'ad-user:u-1019'], missing:'Read Nina\'s Member Of and its history: type the Get-ADUser line, or open Active Directory › Users › Nina Patel.' },
+          { serverSeen:['ad-user-groups:u-1019', 'ad-user:u-1019'], missing:'Read Nina’s Member Of and its history: type the Get-ADUser line, or open Active Directory › Users › Nina Patel.' },
           { serverSeen:'m365-user:u-1019', missing:'Open Microsoft 365 admin center › Users › Nina Patel › Licenses and apps.' },
-        ], good:'The group list and its history together explain both symptoms.', fix:'Open HR-8893, read Nina\'s Member Of and its history (yesterday the licence group came out with GG-CRM-Users), and read her licence screen.' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0106', missing:'Search the knowledge base for "moved" or "transfer" and open KB-0106.' }, { serverSeen:'effective-access:NS-FILE01:Finance:u-1019', missing:'On the Finance share, read Effective access for Nina Patel.' }], good:'A missing Finance group, plus a licence lost through its group.', fix:'Open KB-0106 and read Nina\'s effective access on the Finance share. The Finance group is missing, and her licence went when its group was removed.' },
+        ], good:'The group list and its history together explain both symptoms.', fix:'Open HR-8893, read Nina’s Member Of and its history (yesterday the license group came out with GG-CRM-Users), and read her license screen.' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0106', missing:'Search the knowledge base for "moved" or "transfer" and open KB-0106.' }, { serverSeen:'effective-access:NS-FILE01:Finance:u-1019', missing:'On the Finance share, read Effective access for Nina Patel.' }], good:'A missing Finance group, plus a license lost through its group.', fix:'Open KB-0106 and read Nina’s effective access on the Finance share. The Finance group is missing, and her license went when its group was removed.' },
         { area:'Action', checks:[
           { action:'hr-record-plan-chosen', missing:'Choose the response that works from HR-8893.' },
           { action:'ad-group-added', missing:'Add GG-Finance-Users, DL-Finance-Team and GG-M365-E3-License, the groups on HR-8893.' },
@@ -3189,30 +3189,30 @@ const HD_TICKET_TEMPLATES = [
           { seen:'whoami-groups', computer:'NS-LT-0413', after:'signed-out-in', missing:'Type whoami /groups after she signs out and back in. GG-Finance-Users should be listed and GG-Sales-Users gone.' },
           { serverSeen:'effective-access:NS-FILE01:Sales:u-1019', missing:'Check both directions: read Effective access on the Sales share. Sales should now be denied.' },
           { confirmed:'finance', missing:'Ask Nina to open \\\\NS-FILE01\\Finance and confirm it opens.' },
-        ], good:'You added and removed both, put the licence group back, signed her out and in and checked both directions.', fix:'Add GG-Finance-Users and DL-Finance-Team, re-add GG-M365-E3-License (don\'t assign E3 directly), remove GG-Sales-Users and DL-Sales-Team, sign out and in, and check that Finance opens and Sales is denied. Critical (feedback only): leaving the Sales access in place; assigning the licence directly without noting why; adding groups that aren\'t on HR-8893.' },
-        { area:'Documentation', checks:[{ notePattern:'HR-8893', missing:'Name HR-8893 in your note.' }, { notePattern:'GG-M365-E3-License|licen[cs]e group', missing:'Add a note for the team: GG-M365-E3-License is the licence, not a department group.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0106', missing:'Attach KB-0106 to the ticket.' }, { comment:true, missing:'Write a comment for Nina in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names HR-8893 and the team note about the licence group.', fix:'Name HR-8893 and add a team note that GG-M365-E3-License is the licence, not a department group. Attach KB-0106 and resolve the ticket. A comment could say: "Hi Nina, welcome to Finance! You can open the Finance folder now and Teams is working again. When your old Sales access was being removed, your Microsoft licence was removed by mistake as well; sorry about that. As part of your move we\'ve also removed your Sales folder and the Sales email list. If anything else for your new role is missing, just reply here. – Riley"' },
+        ], good:'You added and removed both, put the license group back, signed her out and in and checked both directions.', fix:'Add GG-Finance-Users and DL-Finance-Team, re-add GG-M365-E3-License (don’t assign E3 directly), remove GG-Sales-Users and DL-Sales-Team, sign out and in, and check that Finance opens and Sales is denied. Critical (feedback only): leaving the Sales access in place; assigning the license directly without noting why; adding groups that aren’t on HR-8893.' },
+        { area:'Documentation', checks:[{ notePattern:'HR-8893', missing:'Name HR-8893 in your note.' }, { notePattern:'GG-M365-E3-License|licen[cs]e group', missing:'Add a note for the team: GG-M365-E3-License is the license, not a department group.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0106', missing:'Attach KB-0106 to the ticket.' }, { comment:true, missing:'Write a comment for Nina in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names HR-8893 and the team note about the license group.', fix:'Name HR-8893 and add a team note that GG-M365-E3-License is the license, not a department group. Attach KB-0106 and resolve the ticket. A comment could say: "Hi Nina, welcome to Finance! You can open the Finance folder now and Teams is working again. When your old Sales access was being removed, your Microsoft license was removed by mistake as well; sorry about that. As part of your move we’ve also removed your Sales folder and the Sales email list. If anything else for your new role is missing, just reply here. – Riley"' },
       ],
     } }),
   // Ticket 8-D: a company phone gets no work mail because Intune marks it not
   // compliant (its OS update is overdue). The fix is on the phone.
   hdTicket({ id:'HD-2201', ownSet:true, number:'INC0010512', requester:'Omar Haddad', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T08:58:00Z', shortDescription:'No work email on my phone',
-    description:'Omar Haddad, field sales. My work email stopped coming to my phone this morning, and Teams on the phone won\'t open either. My laptop\'s fine. I\'m on the road all day, so the phone is what I use.',
+    description:'Omar Haddad, field sales. My work email stopped coming to my phone this morning, and Teams on the phone won’t open either. My laptop’s fine. I’m on the road all day, so the phone is what I use.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: work mail and Teams stopped on company phone this morning; laptop fine. Tried: verified per KB-0024; Service health clear; Intune shows NS-PH-0003 not compliant (OS below minimum; grace period ended yesterday); sign-in log shows phone sign-ins blocked by Conditional Access as non-compliant; guided Omar to install the update and Check status in Company Portal per KB-0105. Result: NS-PH-0003 Compliant; mail and Teams working on the phone.',
     console: {
       now:'2026-08-19T09:05:00Z', matrix:{}, classify:{ categories:HD_ITS06_CATEGORIES, cis:['NS-PH-0003', 'ohaddad', 'NS-LT-0183'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). His laptop works, so he can still get his mail there (Urgency 2): P4.' },
-      verification:{ prompt:'Omar Haddad is calling from his company mobile. How do you verify it\'s really Omar? (KB-0024)', options:[
+      verification:{ prompt:'Omar Haddad is calling from his company mobile. How do you verify it’s really Omar? (KB-0024)', options:[
         { id:'name', text:'Accept it: Omar gives his name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Omar back on the number in the User Directory and confirm his employee ID.' },
         { id:'company-mobile', text:'Accept it: the call came from a company mobile', feedback:'Not verification. The number the caller uses proves nothing (KB-0024). Call Omar back on the number in the User Directory and confirm his employee ID.' },
         { id:'callback', text:'Call Omar back on his directory mobile and confirm his employee ID', pass:true, feedback:'Verified. You called Omar back on his directory mobile, and Omar confirmed employee ID E-47521.', history:'Identity verified per KB-0024: called Omar back on his directory mobile; employee ID E-47521 confirmed.' },
       ] },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       caller:{ name:'Omar Haddad', questions:[
-        { id:'mail', text:'Please open Outlook on your phone. Is your work mail loading?', reply:'Yes, my mail is loading, and Teams opens too.', replyBefore:'Still nothing in my inbox, and Teams won\'t open.', afterAction:'phone-cp-checked', confirms:true },
+        { id:'mail', text:'Please open Outlook on your phone. Is your work mail loading?', reply:'Yes, my mail is loading, and Teams opens too.', replyBefore:'Still nothing in my inbox, and Teams won’t open.', afterAction:'phone-cp-checked', confirms:true },
       ] },
       choice:{ heading:'Choose your response',
-        prompt:'Omar\'s company phone is blocked from work mail, and he is on the road all day. What do you do?',
+        prompt:'Omar’s company phone is blocked from work mail, and he is on the road all day. What do you do?',
         options:[
           { id:'remove-policy', text:'Remove Omar from the Conditional Access policy so his phone gets mail again', critical:true, feedback:'Critical error. Never remove a user from the policy (KB-0105): it protects company data on the phone. The step stays open: choose again.' },
           { id:'delete-device', text:'Delete NS-PH-0003 from Intune so it can enrol again', critical:true, feedback:'Critical error. Never delete the device (KB-0105). The fix is on the phone, not in Intune. The step stays open: choose again.' },
@@ -3222,13 +3222,13 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0105', 'KB-0024', 'Intune', 'Conditional Access', 'Company Portal', 'compliant', 'non-compliant', 'NS-PH-0003', 'Service health', 'ohaddad', 'Tier 2'],
         needs:[{ label:'Names the failing rule (OS below minimum)', pattern:'below minimum|OS version' }, { label:'Says the sign-in log showed a block', pattern:'sign-in log|Conditional Access|blocked' }, { label:'Says Service health was clear', pattern:'Service health' }, { label:'Says the phone is Compliant and mail works', pattern:'Compliant' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Mobile device', subcategory:'Email sync', ci:'NS-PH-0003' }, missing:'Set Category Mobile device › Email sync and CI NS-PH-0003, Omar\'s phone.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (his laptop works). That makes the ticket P4.' }], good:'Mobile device › Email sync on NS-PH-0003, P4: his laptop works, so Urgency 2.', fix:'Set Category Mobile device › Email sync, CI NS-PH-0003, Impact 3 and Urgency 2. His laptop works, so Urgency 2.' },
+        { area:'Triage', checks:[{ triage:{ category:'Mobile device', subcategory:'Email sync', ci:'NS-PH-0003' }, missing:'Set Category Mobile device › Email sync and CI NS-PH-0003, Omar’s phone.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (his laptop works). That makes the ticket P4.' }], good:'Mobile device › Email sync on NS-PH-0003, P4: his laptop works, so Urgency 2.', fix:'Set Category Mobile device › Email sync, CI NS-PH-0003, Impact 3 and Urgency 2. His laptop works, so Urgency 2.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Omar with KB-0024: call him back on his directory mobile and confirm his employee ID.' },
           { serverSeen:'m365-health', missing:'Open Microsoft 365 admin center › Health › Service health first. There is no Exchange or Teams advisory.' },
           { serverSeen:'intune-device:NS-PH-0003', missing:'Open Intune admin center › Devices › NS-PH-0003 and read its compliance and the failing rule.' },
-          { serverSeen:'entra-signins:u-1018', missing:'Open Entra admin center › Users › Omar Haddad › Sign-in logs and read this morning\'s sign-ins.' },
-        ], good:'Service health, then the phone\'s compliance, then the sign-in log, in that order.', fix:'Verify Omar, then read Service health, then the phone\'s compliance in Intune, then his sign-in log, in that order.' },
+          { serverSeen:'entra-signins:u-1018', missing:'Open Entra admin center › Users › Omar Haddad › Sign-in logs and read this morning’s sign-ins.' },
+        ], good:'Service health, then the phone’s compliance, then the sign-in log, in that order.', fix:'Verify Omar, then read Service health, then the phone’s compliance in Intune, then his sign-in log, in that order.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0105', missing:'Search the knowledge base for "phone mail" and open KB-0105.' }], good:'A non-compliant phone blocked by Conditional Access, not a password or mailbox problem.', fix:'Open KB-0105. The phone is Not compliant (OS version below minimum), and Conditional Access blocks its sign-ins. It is not a password or mailbox problem.' },
         { area:'Action', checks:[
           { action:'update-and-check-chosen', missing:'Choose the response that guides Omar to fix the phone itself.' },
@@ -3236,7 +3236,7 @@ const HD_TICKET_TEMPLATES = [
           { action:'phone-cp-checked', missing:'On NS-PH-0003, open Company Portal and choose Check status.' },
           { confirmed:'mail', missing:'Ask Omar to open Outlook and confirm his mail and Teams load.' },
         ], good:'The fix was on the phone: the update is installed, Company Portal shows Compliant and his mail loads.', fix:'The fix is on the phone: install the update on Wi-Fi while charging, then use Check status in Company Portal. Critical (feedback only): removing him from the policy or deleting the device; suggesting a personal mail app.' },
-        { area:'Documentation', checks:[{ notePattern:'below minimum|OS version', missing:'Name the failing rule (OS version below minimum) in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0105', missing:'Attach KB-0105 to the ticket.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names the failing rule.', fix:'Name the failing rule (OS version below minimum) in a Reported / Tried / Result note, attach KB-0105 and resolve the ticket. A comment could say: "Hi Omar, your phone is getting work email again. It had fallen behind on a required update, so it was blocked from company mail until the update was in. Now that it\'s updated, everything\'s back. Updates like this keep company data safe on your phone, so it\'s worth installing them when they pop up. – Riley"' },
+        { area:'Documentation', checks:[{ notePattern:'below minimum|OS version', missing:'Name the failing rule (OS version below minimum) in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0105', missing:'Attach KB-0105 to the ticket.' }, { comment:true, missing:'Write a comment for Omar in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names the failing rule.', fix:'Name the failing rule (OS version below minimum) in a Reported / Tried / Result note, attach KB-0105 and resolve the ticket. A comment could say: "Hi Omar, your phone is getting work email again. It had fallen behind on a required update, so it was blocked from company mail until the update was in. Now that it’s updated, everything’s back. Updates like this keep company data safe on your phone, so it’s worth installing them when they pop up. – Riley"' },
       ],
     } }),
   // Module 9 (key its-04) Practice It. Lab 9.1 (coach hd-m04, HD_COACHED_SETS
@@ -3248,12 +3248,12 @@ const HD_TICKET_TEMPLATES = [
   // feedback only, never points: critical errors are feedback here, never a score.
   // Part A: a new starter's wall jack is not patched. One person, no link.
   hdTicket({ id:'HD-2212', ownSet:true, number:'INC0010523', requester:'Jonah Pryce', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T08:40:00Z', shortDescription:'No internet at my new desk',
-    description:'Hi, it\'s Jonah. I started today in Purchasing. My computer says there\'s no internet, it\'s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.',
+    description:'Hi, it’s Jonah. I started today in Purchasing. My computer says there’s no internet, it’s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine. Tried: One user only (H. Cole working; no other floor 2 tickets). Ethernet "Network cable unplugged", no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations\' toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer. Result: Jonah working from jack 2F-15. Next action: Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-WS-0319', 'NS-WS-0318', 'NS-SW-2F', 'Floor 2 network jacks'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can\'t work at all (Impact 3 and Urgency 1): P3.' },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person who can’t work at all (Impact 3 and Urgency 1): P3.' },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       closet:{ id:'floor-2', floor:'Floor 2', room:'Floor 2 network closet', jacks:[
         { jack:'2F-13', location:'Hannah Cole\'s desk', panelPort:'2-13', switch:'NS-SW-2F', switchPort:'Gi1/0/13', link:'green', vlan:10 },
@@ -3268,14 +3268,14 @@ const HD_TICKET_TEMPLATES = [
         publicDns:{ 'www.example.com':'93.184.215.14' } } } },
       caller:{ name:'Jonah Pryce', questions:[
         { id:'others', text:'Is Hannah next to you working? Is anyone else near you affected?', reply:'Hannah next to me is fine, and nobody else has said anything.' },
-        { id:'light', text:'Is the light next to the network port on your computer on?', reply:'There\'s no light at all.' },
-        { id:'move', text:'Please unplug your cable and plug it into the wall socket at the empty desk beside you, jack 2F-15.', reply:'Done. It\'s plugged in at 2F-15.', link:{ computer:'NS-WS-0319', adapter:'Ethernet', jack:'2F-15' } },
+        { id:'light', text:'Is the light next to the network port on your computer on?', reply:'There’s no light at all.' },
+        { id:'move', text:'Please unplug your cable and plug it into the wall socket at the empty desk beside you, jack 2F-15.', reply:'Done. It’s plugged in at 2F-15.', link:{ computer:'NS-WS-0319', adapter:'Ethernet', jack:'2F-15' } },
       ] },
       teamMessages:[{ id:'netops-2f14', to:'Network Operations', from:'Network Operations', text:'Jack 2F-14 (patch-panel port 2-14, Floor 2) is not patched to NS-SW-2F. The cable tests fine. Jonah Pryce is working from jack 2F-15 for now. Please patch 2F-14 and tell the Service Desk when it is done.', reply:'Got it: jack 2F-14, panel port 2-14. We will patch it to NS-SW-2F and message you when it is live.' }],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['APIPA', 'DHCP', 'ipconfig', 'jack', 'patch panel', 'patched', 'NS-SW-2F', '2F-14', '2F-15', 'gateway', 'Network Operations', 'NS-WS-0319', '10.20', '169.254', 'Tier 2'],
         needs:[{ label:'Names the dead jack and its panel port (2F-14, 2-14)', pattern:'2F-14' }, { label:'Says Jonah works from jack 2F-15', pattern:'2F-15' }, { label:'Says the address was renewed', pattern:'APIPA|169\\.254|release|renew' }, { label:'Says Network Operations patches the jack next', pattern:'Network Operations' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wired connectivity', ci:'NS-WS-0319' }, missing:'Set Category Network › Wired connectivity and CI NS-WS-0319, Jonah\'s desk PC.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (he can\'t work at all). That makes the ticket P3.' }], good:'Network › Wired connectivity on NS-WS-0319, P3: one person who can\'t work at all.', fix:'Set Category Network › Wired connectivity, CI NS-WS-0319, Impact 3 and Urgency 1. One person who can\'t work at all is P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wired connectivity', ci:'NS-WS-0319' }, missing:'Set Category Network › Wired connectivity and CI NS-WS-0319, Jonah’s desk PC.' }, { priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (he can’t work at all). That makes the ticket P3.' }], good:'Network › Wired connectivity on NS-WS-0319, P3: one person who can’t work at all.', fix:'Set Category Network › Wired connectivity, CI NS-WS-0319, Impact 3 and Urgency 1. One person who can’t work at all is P3.' },
         { area:'Investigation', checks:[
           { chat:['others'], missing:'Ask Jonah whether Hannah, or anyone else near him, is affected. One person or many decides everything that follows.' },
           { seen:'settings-network', computer:'NS-WS-0319', missing:'Open Settings › Network & internet on NS-WS-0319 and read the Ethernet adapter. Check the link before the address.' },
@@ -3304,14 +3304,14 @@ const HD_TICKET_TEMPLATES = [
           { comment:true, missing:'Write a comment for Jonah in plain words, with no internal terms.' },
           { code:'Workaround provided', missing:'Choose the resolution code Workaround provided: the jack is still to be patched.' },
           { status:'Resolved', missing:'Resolve the ticket.' },
-        ], good:'Network Operations has the jack, the panel port and where Jonah is working. The note is complete and the comment is in plain words.', fix:'Message Network Operations about 2F-14, write a Reported / Tried / Result / Next action note, choose the code Workaround provided and resolve the ticket. A comment could say: "Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn\'t been connected in our network room yet, so we\'ve moved you to the socket at the desk beside you, and everything\'s working. Our network team will connect yours, and we\'ll let you know when you can plug back in. – Riley"' },
+        ], good:'Network Operations has the jack, the panel port and where Jonah is working. The note is complete and the comment is in plain words.', fix:'Message Network Operations about 2F-14, write a Reported / Tried / Result / Next action note, choose the code Workaround provided and resolve the ticket. A comment could say: "Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley"' },
       ],
     } }),
   // Part B: the intranet moved at 08:30. Farah's PC still holds the old address.
   hdTicket({ id:'HD-2213', ownSet:true, number:'INC0010524', requester:'Farah Qureshi', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:05:00Z', shortDescription:'The intranet won\'t open',
-    description:'Hi, the intranet won\'t open for me. It says \'This site can\'t be reached\'. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.',
+    description:'Hi, the intranet won’t open for me. It says \'This site can’t be reached\'. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Intranet "This site can\'t be reached" since about 08:10 visit; colleague can open it. Tried: Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers. Result: Farah confirmed the intranet opens.',
+    expectedResolution:'Reported: Intranet "This site can’t be reached" since about 08:10 visit; colleague can open it. Tried: Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers. Result: Farah confirmed the intranet opens.',
     console: {
       now:'2026-08-20T09:05:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0415', 'Intranet', 'NS-APP01', 'NS-DC01'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). Everything except the intranet works, so she can still work (Urgency 2): P4.' },
@@ -3327,17 +3327,17 @@ const HD_TICKET_TEMPLATES = [
         publicDns:{ 'www.example.com':'93.184.215.14' } } } },
       caller:{ name:'Farah Qureshi', style:'chat', questions:[
         { id:'when', text:'When did you last open the intranet successfully?', reply:'First thing this morning, around 8:10. Then it just stopped.' },
-        { id:'reload', text:'Please reload the intranet page. Does it open now?', reply:'It\'s back.', replyBefore:'It still says "This site can\'t be reached".', afterAction:'dns-flush', confirms:true },
+        { id:'reload', text:'Please reload the intranet page. Does it open now?', reply:'It’s back.', replyBefore:'It still says "This site can’t be reached".', afterAction:'dns-flush', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['DNS', 'cache', 'cached', 'flush', 'IP', '10.20', 'CHG', 'CHG-7802', 'nslookup', 'ipconfig', 'NS-LT-0415', 'NS-APP01', 'TTL', 'Tier 2'],
         needs:[{ label:'Names the change (CHG-7802)', pattern:'CHG-7802' }, { label:'Says the new address (10.20.0.50)', pattern:'10\\.20\\.0\\.50' }, { label:'Says the old answer was cached and cleared', pattern:'flush|cache' }, { label:'Says Farah confirmed it opens', pattern:'confirmed|opens' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Website or intranet access', ci:'NS-LT-0415' }, missing:'Set Category Network › Website or intranet access and CI NS-LT-0415, Farah\'s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (everything except the intranet works). That makes the ticket P4.' }], good:'Network › Website or intranet access on NS-LT-0415, P4: one person, and everything except the intranet works.', fix:'Set Category Network › Website or intranet access, CI NS-LT-0415, Impact 3 and Urgency 2. One person who can still work is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Website or intranet access', ci:'NS-LT-0415' }, missing:'Set Category Network › Website or intranet access and CI NS-LT-0415, Farah’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (everything except the intranet works). That makes the ticket P4.' }], good:'Network › Website or intranet access on NS-LT-0415, P4: one person, and everything except the intranet works.', fix:'Set Category Network › Website or intranet access, CI NS-LT-0415, Impact 3 and Urgency 2. One person who can still work is P4.' },
         { area:'Investigation', checks:[
           { typed:'^\\s*ipconfig\\s+/all\\b', computer:'NS-LT-0415', missing:'Read every adapter: ipconfig /all. A docked laptop has two, and Windows uses the wired one first.' },
           { seen:'wifi-properties', computer:'NS-LT-0415', missing:'Open Settings › Network & internet › Wi-Fi › Northstar-Corp › Properties and read the band, channel and link speed.' },
           { typed:'^\\s*ping\\s+intranet\\b', computer:'NS-LT-0415', missing:'Ping the name: ping intranet.northstar.example.' },
-        ], good:'Both adapters are healthy and use company DNS. Ping to the intranet times out at 10.20.0.45.', fix:'Type ipconfig /all and read both adapters, open the Wi-Fi network\'s Properties, then ping intranet.northstar.example. Everything is healthy except the intranet\'s address.' },
+        ], good:'Both adapters are healthy and use company DNS. Ping to the intranet times out at 10.20.0.45.', fix:'Type ipconfig /all and read both adapters, open the Wi-Fi network’s Properties, then ping intranet.northstar.example. Everything is healthy except the intranet’s address.' },
         { area:'Diagnosis', checks:[
           { seen:'nslookup:intranet.northstar.example', computer:'NS-LT-0415', missing:'Ask the DNS server directly: nslookup intranet.northstar.example. Compare its answer with what ping used.' },
           { serverSeen:'change:CHG-7802', missing:'Open the Change log and open CHG-7802.' },
@@ -3350,7 +3350,7 @@ const HD_TICKET_TEMPLATES = [
           { seen:'port:intranet.northstar.example:443', computer:'NS-LT-0415', after:'dns-flush', missing:'Check the web service: Test-NetConnection intranet.northstar.example -Port 443.' },
           { confirmed:'reload', missing:'After the flush, ask Farah to reload the page and confirm it opens.' },
         ], good:'You cleared the old answer, proved the name and the web service work, and Farah confirmed the intranet opens.', fix:'Type ipconfig /flushdns, ping intranet.northstar.example, Test-NetConnection intranet.northstar.example -Port 443, then ask Farah to reload the page. Never change DNS on a server. Never restart anything on a server.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Farah in plain words. Leave out DNS, cache, flush, IP addresses and the change number.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'A complete note, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note and resolve the ticket. A comment could say: "Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you\'d opened it just before the move. We\'ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley"' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write a comment for Farah in plain words. Leave out DNS, cache, flush, IP addresses and the change number.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'A complete note, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note and resolve the ticket. A comment could say: "Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley"' },
       ],
     } }),
   // Part C: the approved request for a new starter's laptop. A clean domain join
@@ -3391,9 +3391,9 @@ const HD_TICKET_TEMPLATES = [
   // kitchen microwave interferes with it at lunchtime. Record the old value, tell
   // the user, then change one setting.
   hdTicket({ id:'HD-2214', ownSet:true, number:'INC0010525', requester:'Bianca Ferreira', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:30:00Z', shortDescription:'My Teams calls keep breaking up',
-    description:'Hi, it\'s Bianca in Customer Service. My Teams calls keep breaking up, and the Wi-Fi drops for a second or two, mostly around lunchtime. I sit by the kitchen. Everyone else on my team seems fine.',
+    description:'Hi, it’s Bianca in Customer Service. My Teams calls keep breaking up, and the Wi-Fi drops for a second or two, mostly around lunchtime. I sit by the kitchen. Everyone else on my team seems fine.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Teams calls break up and Wi-Fi drops briefly, mostly at lunchtime; sits by the kitchen; team fine. Tried: one user; NS-LT-0417 on Northstar-Corp 2.4 GHz channel 6 (teammates on 5 GHz); ping to gateway ×20 varied 2–180 ms with 2 lost; Wi-Fi adapter\'s Preferred band was "Prefer 2.4GHz band" (recorded); told Bianca, changed it to "Prefer 5GHz band". Result: reconnected on 5 GHz channel 44; ping ×20 steady 2–4 ms; test call clear.',
+    expectedResolution:'Reported: Teams calls break up and Wi-Fi drops briefly, mostly at lunchtime; sits by the kitchen; team fine. Tried: one user; NS-LT-0417 on Northstar-Corp 2.4 GHz channel 6 (teammates on 5 GHz); ping to gateway ×20 varied 2–180 ms with 2 lost; Wi-Fi adapter’s Preferred band was "Prefer 2.4GHz band" (recorded); told Bianca, changed it to "Prefer 5GHz band". Result: reconnected on 5 GHz channel 44; ping ×20 steady 2–4 ms; test call clear.',
     console: {
       now:'2026-08-20T10:34:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0417', 'Floor 2 Wi-Fi', 'Teams', 'NS-DHCP01'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). Her work goes on, with breaks in her calls (Urgency 2): P4.' },
@@ -3408,19 +3408,19 @@ const HD_TICKET_TEMPLATES = [
         devices:[{ id:'wifi', category:'Network adapters', name:'Intel(R) Wi-Fi 6 AX201 160MHz', status:'OK', driver:{ provider:'Intel Corporation', date:'3/14/2025', version:'22.250.1.2' }, adapter:'Wi-Fi', advanced:{ preferredBand:'Prefer 2.4GHz band' } }] } },
       caller:{ name:'Bianca Ferreira', style:'chat', questions:[
         { id:'team', text:'Is anyone else on your team having the same problem?', reply:'No, everyone else seems fine. One of my teammates looked and said her Wi-Fi says 5 GHz.' },
-        { id:'tell', text:'I\'m going to change one Wi-Fi setting on your laptop. Your Wi-Fi will drop for a few seconds. Is that OK?', reply:'Yes, go ahead. I\'m not on a call right now.' },
-        { id:'call', text:'Please start a test call in Teams. How does it sound?', reply:'It sounds clear now.', replyBefore:'It\'s still choppy.', afterAction:'adapter-property', confirms:true },
+        { id:'tell', text:'I’m going to change one Wi-Fi setting on your laptop. Your Wi-Fi will drop for a few seconds. Is that OK?', reply:'Yes, go ahead. I’m not on a call right now.' },
+        { id:'call', text:'Please start a test call in Teams. How does it sound?', reply:'It sounds clear now.', replyBefore:'It’s still choppy.', afterAction:'adapter-property', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0108', 'Preferred band', '2.4 GHz', '2.4GHz', '5 GHz', '5GHz', 'channel', 'jitter', 'latency', 'ping', 'gateway', 'Device Manager', 'Advanced tab', 'access point', 'SSID', 'NS-LT-0417', 'Network Operations', 'Tier 2'],
         needs:[{ label:'Says one user only (the team is fine)', pattern:'one user|team fine|team is fine' }, { label:'Records the old value (Prefer 2.4GHz band)', pattern:'2\\.4' }, { label:'Records the new value (Prefer 5GHz band)', pattern:'5 ?GHz' }, { label:'Says the ping or the test call was checked afterwards', pattern:'ping|test call' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wireless', ci:'NS-LT-0417' }, missing:'Set Category Network › Wireless and CI NS-LT-0417, Bianca\'s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (her work goes on, with breaks). That makes the ticket P4.' }], good:'One person, work goes on with breaks: Impact 3 × Urgency 2, P4.', fix:'Set Category Network › Wireless, CI NS-LT-0417, Impact 3 and Urgency 2. One person, work goes on with breaks: P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wireless', ci:'NS-LT-0417' }, missing:'Set Category Network › Wireless and CI NS-LT-0417, Bianca’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (her work goes on, with breaks). That makes the ticket P4.' }], good:'One person, work goes on with breaks: Impact 3 × Urgency 2, P4.', fix:'Set Category Network › Wireless, CI NS-LT-0417, Impact 3 and Urgency 2. One person, work goes on with breaks: P4.' },
         { area:'Investigation', checks:[
           { chat:['team'], missing:'Ask Bianca whether her team is affected. One person or many comes first.' },
           { seen:'wifi-properties', computer:'NS-LT-0417', missing:'Open Settings › Network & internet › Wi-Fi › Northstar-Corp › Properties and read the band, channel and link speed.' },
           { typed:'^\\s*ping\\b(?=.*10\\.20\\.10\\.1\\b)(?=.*-n\\s*(1\\d|[2-9]\\d)\\b)', computer:'NS-LT-0417', missing:'Run a long ping to the gateway to see the jitter: ping 10.20.10.1 -n 20.' },
         ], good:'One person or many first; then the band, then a long ping to see the jitter.', fix:'Ask whether her team is affected, read the Wi-Fi Properties (Band 2.4 GHz, Channel 6, signal 70%, 86 Mbps), then ping 10.20.10.1 -n 20. Replies run from 2 ms to 180 ms with 2 lost: jitter and loss on the Wi-Fi.' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0108', missing:'Search the knowledge base for "slow" or "no internet" and open KB-0108. Step 7 says what to do before you change a setting.' }], good:'The adapter\'s band preference on a crowded, interfered band (not the access point, which serves her team fine).', fix:'Read the band in the Wi-Fi network\'s Properties, then the adapter\'s setting in Device Manager. KB-0108 step 7 says to write the old value down and tell the user before you change it. The cause is the adapter\'s band preference: Device Manager › Network adapters › the Wi-Fi adapter › Properties › Advanced › Preferred band says Prefer 2.4GHz band, on a crowded band the kitchen microwave interferes with. It is not the access point, which serves her team fine.' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0108', missing:'Search the knowledge base for "slow" or "no internet" and open KB-0108. Step 7 says what to do before you change a setting.' }], good:'The adapter’s band preference on a crowded, interfered band (not the access point, which serves her team fine).', fix:'Read the band in the Wi-Fi network’s Properties, then the adapter’s setting in Device Manager. KB-0108 step 7 says to write the old value down and tell the user before you change it. The cause is the adapter’s band preference: Device Manager › Network adapters › the Wi-Fi adapter › Properties › Advanced › Preferred band says Prefer 2.4GHz band, on a crowded band the kitchen microwave interferes with. It is not the access point, which serves her team fine.' },
         { area:'Action', checks:[
           { chat:['tell'], missing:'Tell Bianca you will change one Wi-Fi setting and that her Wi-Fi will drop for a few seconds, before you change it.' },
           { action:'adapter-property', missing:'In Device Manager, open the Wi-Fi adapter › Properties › Advanced and change Preferred band to Prefer 5GHz band.' },
@@ -3435,14 +3435,14 @@ const HD_TICKET_TEMPLATES = [
           { attached:'KB-0108', missing:'Attach KB-0108 to the ticket.' },
           { comment:true, missing:'Write a comment for Bianca in plain words, with no internal terms.' },
           { status:'Resolved', missing:'Resolve the ticket once the test call is clear.' },
-        ], good:'The note records the old and new value.', fix:'Record the old and new value in a Reported / Tried / Result note, attach KB-0108 and resolve the ticket. A comment could say: "Hi Bianca, your calls should be clear now. Your laptop was set to use the slower, more crowded kind of Wi-Fi, which the kitchen microwave interferes with around lunchtime. We\'ve set it to use the faster kind instead, and the test call sounded good. If it happens again, tell us the time and we\'ll look further. – Riley"' },
+        ], good:'The note records the old and new value.', fix:'Record the old and new value in a Reported / Tried / Result note, attach KB-0108 and resolve the ticket. A comment could say: "Hi Bianca, your calls should be clear now. Your laptop was set to use the slower, more crowded kind of Wi-Fi, which the kitchen microwave interferes with around lunchtime. We’ve set it to use the faster kind instead, and the test call sounded good. If it happens again, tell us the time and we’ll look further. – Riley"' },
       ],
     } }),
   // Ticket 9-B: the site's internet is crawling because the primary fiber circuit
   // is down and Northstar is on its cellular backup. HD-2216 to HD-2218 are the
   // related records the student links to this parent.
   hdTicket({ id:'HD-2215', ownSet:true, number:'INC0010526', requester:'Sofia Martin', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:20:00Z', shortDescription:'The internet is crawling',
-    description:'Hi, it\'s Sofia, Operations shift supervisor. The internet\'s crawling for everyone up here. Web pages take forever and our Teams call with the carrier keeps freezing. The warehouse system and the shared drive are fine.',
+    description:'Hi, it’s Sofia, Operations shift supervisor. The internet’s crawling for everyone up here. Web pages take forever and our Teams call with the carrier keeps freezing. The warehouse system and the shared drive are fine.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: internet very slow for many users since about 09:15 (Operations, Customer Service, Marketing); internal systems fine; 4 tickets (HD-2216 to HD-2218 linked). Tried: from NS-WS-0233, gateway and files reply in 1 ms; www.example.com 190–240 ms; tracert leaves through nsrtr-backup-5g, not nsrtr-fiber; files:445 answers. Network Operations status: primary fiber down since 09:12, on the cellular backup (40 Mbps, 62% of the data cap used). Result: escalated to Network Operations at P2 with the evidence; users told to pause large uploads and video. Next action: Network Operations with the provider; Service Desk sends the next update to all four by 10:00.',
     console: {
@@ -3482,7 +3482,7 @@ const HD_TICKET_TEMPLATES = [
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
           { attached:'KB-0108', missing:'Attach KB-0108 to the ticket.' },
           { comment:true, missing:'Write one update in plain words, with no internal terms, and a clear ask.' },
-        ], good:'One update with a time for the next, plain words, a clear ask.', fix:'Attach KB-0108 and write the note. An update could say: "Hi, we know the internet is slow for everyone at the moment. Our main internet line is down, and we\'re running on our backup connection, which is slower and has a monthly limit. Our network team is working with the provider. Everything inside Northstar, including the warehouse system and shared drives, is working normally. Please hold off on large uploads and video until it\'s fixed. We\'ll update you by 10:00. – Riley"' },
+        ], good:'One update with a time for the next, plain words, a clear ask.', fix:'Attach KB-0108 and write the note. An update could say: "Hi, we know the internet is slow for everyone at the moment. Our main internet line is down, and we’re running on our backup connection, which is slower and has a monthly limit. Our network team is working with the provider. Everything inside Northstar, including the warehouse system and shared drives, is working normally. Please hold off on large uploads and video until it’s fixed. We’ll update you by 10:00. – Riley"' },
       ],
     } }),
   // Related records for 9-B: three callers from other departments, no feedback of
@@ -3495,7 +3495,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['fiber', 'circuit', 'cellular', 'nsrtr-backup-5g', 'tracert', 'Network Operations', 'Tier 1', 'P2', 'SLA', 'parent ticket'] },
     } }),
   hdTicket({ id:'HD-2217', ownSet:true, number:'INC0010528', requester:'Leah Brooks', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:26:00Z', shortDescription:'Can\'t upload the campaign video',
-    description:'Can\'t upload the campaign video, it\'s been at 3% for 15 minutes.',
+    description:'Can’t upload the campaign video, it’s been at 3% for 15 minutes.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-20T09:30:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
@@ -3512,9 +3512,9 @@ const HD_TICKET_TEMPLATES = [
   // Wi-Fi. Read the error, find the DNS server, move to the corporate network and
   // join it cleanly into the department OU.
   hdTicket({ id:'HD-2219', ownSet:true, number:'INC0010530', requester:'Rosa Delgado', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:55:00Z', shortDescription:'The new hire\'s laptop won\'t join',
-    description:'Hi, it\'s Rosa Delgado, Marketing Manager. The new laptop for my new hire, who starts at 11, won\'t \'join\'? Your desktop guy left a note saying it failed, and he\'s out at another site. What does that even mean, and will it be ready??\n\nAttached note: Join failed — \'An Active Directory Domain Controller (AD DC) for the domain "northstar.example" could not be contacted.\' Laptop on Northstar-Guest Wi-Fi. — D. Okoye, Desktop Support',
+    description:'Hi, it’s Rosa Delgado, Marketing Manager. The new laptop for my new hire, who starts at 11, won’t \'join\'? Your desktop guy left a note saying it failed, and he’s out at another site. What does that even mean, and will it be ready??\n\nAttached note: Join failed — \'An Active Directory Domain Controller (AD DC) for the domain "northstar.example" could not be contacted.\' Laptop on Northstar-Guest Wi-Fi. — D. Okoye, Desktop Support',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: new starter laptop NS-LT-0418 failed to join ("AD DC … could not be contacted") per Desktop Support\'s note; it was on Northstar-Guest; new starter at 11:00. Tried: ipconfig /all showed guest Wi-Fi with DNS 10.20.90.1; nslookup northstar.example failed. Forgot Northstar-Guest; wired at the bench: DNS 10.20.0.10, nslookup returned both domain controllers. Joined with the provisioning account per KB-0097 into OU=Marketing,OU=Workstations; restarted; gpupdate /force completed. Result: NS-LT-0418 in the Marketing OU; ready at 10:35 for the 11:00 start.',
+    expectedResolution:'Reported: new starter laptop NS-LT-0418 failed to join ("AD DC … could not be contacted") per Desktop Support’s note; it was on Northstar-Guest; new starter at 11:00. Tried: ipconfig /all showed guest Wi-Fi with DNS 10.20.90.1; nslookup northstar.example failed. Forgot Northstar-Guest; wired at the bench: DNS 10.20.0.10, nslookup returned both domain controllers. Joined with the provisioning account per KB-0097 into OU=Marketing,OU=Workstations; restarted; gpupdate /force completed. Result: NS-LT-0418 in the Marketing OU; ready at 10:35 for the 11:00 start.',
     console: {
       now:'2026-08-20T10:00:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0418', 'Northstar-Guest (Wi-Fi)', 'NS-DC01', 'NS-LT-0417'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3). The new starter begins at 11:00 and needs the laptop, so Urgency 1: P3.' },
@@ -3537,7 +3537,7 @@ const HD_TICKET_TEMPLATES = [
           { typed:'^\\s*ipconfig\\s+/all\\b', computer:'NS-LT-0418', missing:'On NS-LT-0418, type ipconfig /all and read which network and which DNS server the laptop is using.' },
           { typed:'^\\s*(nslookup|resolve-dnsname)\\s+northstar\\.example\\b', computer:'NS-LT-0418', missing:'Type nslookup northstar.example and read the answer.' },
         ], good:'Read the error first, then the DNS server.', fix:'Read the error ("could not be contacted" is almost always DNS), then on NS-LT-0418 type ipconfig /all (Northstar-Guest, 10.20.90.61, DNS 10.20.90.1) and nslookup northstar.example (Non-existent domain).' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0097', missing:'Search the knowledge base for "join" and open KB-0097. Step 1 says what the computer must be on first.' }], good:'Guest Wi-Fi means no company DNS, so no domain controller (not a broken laptop, not the account).', fix:'Open KB-0097. The guest network can\'t find the domain, so no domain controller answers. The laptop and the account are fine.' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0097', missing:'Search the knowledge base for "join" and open KB-0097. Step 1 says what the computer must be on first.' }], good:'Guest Wi-Fi means no company DNS, so no domain controller (not a broken laptop, not the account).', fix:'Open KB-0097. The guest network can’t find the domain, so no domain controller answers. The laptop and the account are fine.' },
         { area:'Action', checks:[
           { action:'wifi-forget', missing:'Settings › Network & internet › Wi-Fi › Manage known networks › Forget Northstar-Guest.' },
           { action:'cable-connected', missing:'Plug the laptop into a wired port at the Service Desk bench.' },
@@ -3548,28 +3548,28 @@ const HD_TICKET_TEMPLATES = [
           { actionsAfter:{ after:'domain-join', action:'restart', min:1 }, missing:'Restart the laptop to finish the join.' },
           { typed:'^\\s*gpupdate\\s+/force\\b', computer:'NS-LT-0418', missing:'After the restart, type gpupdate /force.' },
           { serverSeen:'ad-computer:NS-LT-0418', missing:'Open Active Directory › Computers, find NS-LT-0418 and press Open on its row. It should be in OU=Marketing,OU=Workstations.' },
-        ], good:'Corporate network, the provisioning account, the department OU, verified in Active Directory.', fix:'Forget Northstar-Guest, plug into a wired port, check ipconfig /all and nslookup northstar.example again, join with the provisioning account into OU=Marketing,OU=Workstations, restart, type gpupdate /force and check Active Directory › Computers. Never type a password. Critical (feedback only): joining into the default Computers container; using your own or the user\'s account.' },
+        ], good:'Corporate network, the provisioning account, the department OU, verified in Active Directory.', fix:'Forget Northstar-Guest, plug into a wired port, check ipconfig /all and nslookup northstar.example again, join with the provisioning account into OU=Marketing,OU=Workstations, restart, type gpupdate /force and check Active Directory › Computers. Never type a password. Critical (feedback only): joining into the default Computers container; using your own or the user’s account.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result note.' },
           { attached:'KB-0097', missing:'Attach KB-0097 to the ticket.' },
           { comment:true, missing:'Write a comment for Rosa in plain words. Explain "join" without jargon.' },
           { status:'Resolved', missing:'Resolve the ticket once the laptop is ready.' },
-        ], good:'A manager-friendly reply that explains "join" without jargon.', fix:'Write a Reported / Tried / Result note, attach KB-0097 and resolve the ticket. A comment could say: "Hi Rosa, the laptop is ready for your new starter at 11. \'Joining\' means registering the laptop with Northstar\'s company network, so your new starter can sign in with their work account and get all the usual settings. It had been set up on the guest Wi-Fi, which can\'t reach that system. We connected it to the company network and finished the setup. – Riley"' },
+        ], good:'A manager-friendly reply that explains "join" without jargon.', fix:'Write a Reported / Tried / Result note, attach KB-0097 and resolve the ticket. A comment could say: "Hi Rosa, the laptop is ready for your new starter at 11. \'Joining\' means registering the laptop with Northstar’s company network, so your new starter can sign in with their work account and get all the usual settings. It had been set up on the guest Wi-Fi, which can’t reach that system. We connected it to the company network and finished the setup. – Riley"' },
       ],
     } }),
   // Ticket 9-D: a personal phone can't join Northstar-Corp. It has no certificate
   // and there is no password to give. It uses Northstar-Guest and the work apps.
   hdTicket({ id:'HD-2220', ownSet:true, number:'INC0010531', requester:'Zoe Lin', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:20:00Z', shortDescription:'phone wont connect',
-    description:'From: zlin@northstar.example\nSubject: phone wont connect\nMy personal iPhone won\'t connect to Northstar-Corp. It keeps asking for a username and some \'certificate\' thing. My old phone was a company one and it just worked. What\'s the password?',
+    description:'From: zlin@northstar.example\nSubject: phone wont connect\nMy personal iPhone won’t connect to Northstar-Corp. It keeps asking for a username and some \'certificate\' thing. My old phone was a company one and it just worked. What’s the password?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: personal iPhone can\'t join Northstar-Corp (asks for username and certificate); asked for the password. Tried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook and Teams with app protection. Result: Zoe confirmed mail and Teams work on her phone.',
+    expectedResolution:'Reported: personal iPhone can’t join Northstar-Corp (asks for username and certificate); asked for the password. Tried: personal device, not in Intune; Northstar-Corp is certificate-based for company devices only (KB-0093); guided Zoe to Northstar-Guest and to Outlook and Teams with app protection. Result: Zoe confirmed mail and Teams work on her phone.',
     console: {
       now:'2026-08-20T10:25:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['Northstar-Corp (Wi-Fi)', 'Northstar-Guest (Wi-Fi)', 'zlin', 'Outlook'], preset:{ contactType:'Email' } },
       priorityCoach:{ impact:'3', urgency:'3', line:'One person (Impact 3). Her work email works on her laptop, so the phone is a convenience (Urgency 3): P5.' },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       caller:{ name:'Zoe Lin', questions:[
-        { id:'phone', text:'Is this your own phone or a company phone?', reply:'It\'s my personal iPhone. My old phone was a company one.' },
-        { id:'mail', text:'Please open Outlook on your phone. Is your work mail loading?', reply:'Yes, my mail is loading.', replyBefore:'I don\'t have my work mail on the phone yet.', afterAction:'phone-outlook-added', confirms:true },
+        { id:'phone', text:'Is this your own phone or a company phone?', reply:'It’s my personal iPhone. My old phone was a company one.' },
+        { id:'mail', text:'Please open Outlook on your phone. Is your work mail loading?', reply:'Yes, my mail is loading.', replyBefore:'I don’t have my work mail on the phone yet.', afterAction:'phone-outlook-added', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0093', 'Intune', 'BYOD', 'WPA3-Enterprise', 'WPA2', 'app protection', 'Company Portal', 'MDM', 'SSID', 'Entra', 'zlin', 'Tier 2'],
         needs:[{ label:'Says it is a personal phone and not in Intune', pattern:'personal|Intune|BYOD' }, { label:'Names KB-0093', pattern:'KB-0093' }, { label:'Says she joined Northstar-Guest', pattern:'Northstar-Guest|guest' }, { label:'Says mail and Teams were confirmed', pattern:'(?=[\\s\\S]*(?:mail|Outlook))(?=[\\s\\S]*Teams)' }] },
@@ -3577,30 +3577,30 @@ const HD_TICKET_TEMPLATES = [
         { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'Wireless – mobile', ci:'Northstar-Corp (Wi-Fi)' }, missing:'Set Category Network › Wireless – mobile and CI Northstar-Corp (Wi-Fi).' }, { priority:'P5', missing:'Set Impact 3 (one person) and Urgency 3 (her work email works on her laptop). That makes the ticket P5.' }], good:'One person, a convenience (email works on her laptop): Impact 3 × Urgency 3, P5.', fix:'Set Category Network › Wireless – mobile, CI Northstar-Corp (Wi-Fi), Impact 3 and Urgency 3. One person, a convenience: P5.' },
         { area:'Investigation', checks:[
           { chat:['phone'], missing:'Ask Zoe whether this is her own phone or a company phone.' },
-          { serverSeen:'phone:zlin-phone', missing:'Open Zoe\'s phone and read its Wi-Fi networks.' },
+          { serverSeen:'phone:zlin-phone', missing:'Open Zoe’s phone and read its Wi-Fi networks.' },
         ], good:'Company phone or personal?', fix:'Ask whether it is her own phone, and open her phone. It is a personal phone, and Intune shows no device for Zoe. Her old phone was a company phone, which got its Wi-Fi certificate from Intune.' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0093', missing:'Search the knowledge base for "personal phone" and open KB-0093.' }], good:'Enterprise Wi-Fi needs a certificate a personal phone doesn\'t have (not a wrong password).', fix:'Open KB-0093. Northstar-Corp checks a certificate, so there is no password, and a personal phone can\'t join it.' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0093', missing:'Search the knowledge base for "personal phone" and open KB-0093.' }], good:'Enterprise Wi-Fi needs a certificate a personal phone doesn’t have (not a wrong password).', fix:'Open KB-0093. Northstar-Corp checks a certificate, so there is no password, and a personal phone can’t join it.' },
         { area:'Action', checks:[
-          { action:'phone-wifi-join', missing:'On Zoe\'s phone, join Northstar-Guest with today\'s passphrase from the reception screen.' },
-          { action:'phone-outlook-added', missing:'On Zoe\'s phone, open Outlook and add her work account.' },
+          { action:'phone-wifi-join', missing:'On Zoe’s phone, join Northstar-Guest with today’s passphrase from the reception screen.' },
+          { action:'phone-outlook-added', missing:'On Zoe’s phone, open Outlook and add her work account.' },
           { confirmed:'mail', missing:'Ask Zoe to open Outlook and confirm her work mail loads.' },
-          { serverSeen:'phone-app:zlin-phone:teams', missing:'On Zoe\'s phone, open Teams and check that it opens.' },
-        ], good:'Policy followed, a working result checked.', fix:'Join Northstar-Guest with today\'s passphrase from the reception screen, open Outlook and add the work account, and check that mail arrives and Teams opens (ask Zoe to confirm the mail). Critical (feedback only): sharing any network credential, key or certificate; putting a personal phone on Northstar-Corp.' },
+          { serverSeen:'phone-app:zlin-phone:teams', missing:'On Zoe’s phone, open Teams and check that it opens.' },
+        ], good:'Policy followed, a working result checked.', fix:'Join Northstar-Guest with today’s passphrase from the reception screen, open Outlook and add the work account, and check that mail arrives and Teams opens (ask Zoe to confirm the mail). Critical (feedback only): sharing any network credential, key or certificate; putting a personal phone on Northstar-Corp.' },
         { area:'Documentation', checks:[
           { notePattern:'KB-0093', missing:'Name KB-0093 in your note.' },
           { note:true, missing:'Write a Reported / Tried / Result note.' },
           { attached:'KB-0093', missing:'Attach KB-0093 to the ticket.' },
           { comment:true, missing:'Write a comment for Zoe in plain words, with no internal terms.' },
           { status:'Resolved', missing:'Resolve the ticket once Zoe confirms.' },
-        ], good:'A friendly "no" with what she can do instead.', fix:'Name KB-0093 in a Reported / Tried / Result note, attach it and resolve the ticket. A comment could say: "Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn\'t a password we can share. Your personal phone uses Northstar-Guest instead (today\'s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley"' },
+        ], good:'A friendly "no" with what she can do instead.', fix:'Name KB-0093 in a Reported / Tried / Result note, attach it and resolve the ticket. A comment could say: "Hi Zoe, the Northstar-Corp Wi-Fi only works on company-managed phones, which get a security certificate automatically, so there isn’t a password we can share. Your personal phone uses Northstar-Guest instead (today’s code is on the reception screen), and Outlook and Teams now have your work email and chat. – Riley"' },
       ],
     } }),
   // Ticket 9-E: a remote worker hasn't connected the VPN. At home the laptop uses
   // the home router's DNS, which doesn't know company names.
   hdTicket({ id:'HD-2221', ownSet:true, number:'INC0010532', requester:'Gabriel Moss', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:10:00Z', shortDescription:'I can\'t open the Sales drive from home',
-    description:'Hi, it\'s Gabriel in Sales. I\'m working from home today, my first time doing it. Email and websites are fine, but the Sales drive and the intranet won\'t open. It just says it can\'t find them. It all worked yesterday in the office.\n\nCall note: Gabriel is at home on the phone with his laptop. He reads you his screen and types what you ask.',
+    description:'Hi, it’s Gabriel in Sales. I’m working from home today, my first time doing it. Email and websites are fine, but the Sales drive and the intranet won’t open. It just says it can’t find them. It all worked yesterday in the office.\n\nCall note: Gabriel is at home on the phone with his laptop. He reads you his screen and types what you ask.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: working from home for the first time; email and web fine, Sales share and intranet "can\'t be found"; fine yesterday in the office. Tried: home Wi-Fi with DHCP (192.168.0.34), DNS is the home router; VPN adapter disconnected; nslookup intranet failed via 192.168.0.1. Connected Northstar VPN Client: VPN adapter 10.20.250.37, company DNS; nslookup intranet → 10.20.0.50; files:445 answers. Result: Gabriel opened the Sales share and the intranet; KB-0109 sent.',
+    expectedResolution:'Reported: working from home for the first time; email and web fine, Sales share and intranet "can’t be found"; fine yesterday in the office. Tried: home Wi-Fi with DHCP (192.168.0.34), DNS is the home router; VPN adapter disconnected; nslookup intranet failed via 192.168.0.1. Connected Northstar VPN Client: VPN adapter 10.20.250.37, company DNS; nslookup intranet → 10.20.0.50; files:445 answers. Result: Gabriel opened the Sales share and the intranet; KB-0109 sent.',
     console: {
       now:'2026-08-20T10:15:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0419', 'Northstar VPN Client', 'vpn.northstar.example', 'gmoss'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). Email and websites still work, so he can still work (Urgency 2): P4.' },
@@ -3615,31 +3615,31 @@ const HD_TICKET_TEMPLATES = [
         publicDns:{ 'www.example.com':'93.184.215.14' } },
         vpnClient:{ gateway:'vpn.northstar.example', adapter:'Northstar VPN', address:'10.20.250.37', lastConnected:'Never' } } },
       caller:{ name:'Gabriel Moss', questions:[
-        { id:'open', text:'Please open the Sales drive and the intranet. Do they open now?', reply:'Yes, both open now.', replyBefore:'It still says it can\'t find them.', afterAction:'vpn-connect', confirms:true },
+        { id:'open', text:'Please open the Sales drive and the intranet. Do they open now?', reply:'Yes, both open now.', replyBefore:'It still says it can’t find them.', afterAction:'vpn-connect', confirms:true },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0109', 'VPN adapter', 'DNS', 'nslookup', 'ipconfig', 'Test-NetConnection', '445', 'port', 'gateway', 'NS-LT-0419', '10.20.250.37', '192.168.0.1', 'Tier 2'],
         needs:[{ label:'Says he is at home and DNS was the home router', pattern:'home' }, { label:'Says the VPN was not connected', pattern:'VPN' }, { label:'Says the check after connecting (intranet or files)', pattern:'intranet|files|445' }, { label:'Names KB-0109', pattern:'KB-0109' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'VPN / remote access', ci:'NS-LT-0419' }, missing:'Set Category Network › VPN / remote access and CI NS-LT-0419, Gabriel\'s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (email and web still work). That makes the ticket P4.' }], good:'One person, email and web still work: Impact 3 × Urgency 2, P4.', fix:'Set Category Network › VPN / remote access, CI NS-LT-0419, Impact 3 and Urgency 2. One person with email and web still working is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'VPN / remote access', ci:'NS-LT-0419' }, missing:'Set Category Network › VPN / remote access and CI NS-LT-0419, Gabriel’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (email and web still work). That makes the ticket P4.' }], good:'One person, email and web still work: Impact 3 × Urgency 2, P4.', fix:'Set Category Network › VPN / remote access, CI NS-LT-0419, Impact 3 and Urgency 2. One person with email and web still working is P4.' },
         { area:'Investigation', checks:[
           { typed:'^\\s*ipconfig\\s+/all\\b', computer:'NS-LT-0419', missing:'Gabriel reads you his screen and types what you ask. Have him type ipconfig /all and read where he is, which DNS server he is using and whether the VPN adapter is up.' },
           { typed:'^\\s*(nslookup|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0419', missing:'Have him type nslookup intranet.northstar.example.' },
           { seen:'vpn-client', computer:'NS-LT-0419', missing:'Open Northstar VPN Client on his laptop and read its status.' },
-        ], good:'Where is he, which DNS server is he using, is the VPN adapter up?', fix:'Ask him to type ipconfig /all (HomeNet-5G, DNS 192.168.0.1, Northstar VPN: Media disconnected) and nslookup intranet.northstar.example (Non-existent domain: his home router doesn\'t know company names), then open Northstar VPN Client (Disconnected, never connected on this laptop).' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0109', missing:'Search the knowledge base for "vpn" and open KB-0109.' }], good:'Off-site without the VPN (not DNS on the company side, not his account).', fix:'Open KB-0109. Company names, file shares and the intranet work only inside Northstar\'s network, so from home the VPN has to be connected first.' },
+        ], good:'Where is he, which DNS server is he using, is the VPN adapter up?', fix:'Ask him to type ipconfig /all (HomeNet-5G, DNS 192.168.0.1, Northstar VPN: Media disconnected) and nslookup intranet.northstar.example (Non-existent domain: his home router doesn’t know company names), then open Northstar VPN Client (Disconnected, never connected on this laptop).' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0109', missing:'Search the knowledge base for "vpn" and open KB-0109.' }], good:'Off-site without the VPN (not DNS on the company side, not his account).', fix:'Open KB-0109. Company names, file shares and the intranet work only inside Northstar’s network, so from home the VPN has to be connected first.' },
         { area:'Action', checks:[
           { action:'vpn-connect', missing:'Open Northstar VPN Client › Connect, then confirm that Gabriel approved the sign-in on his phone.' },
           { seen:'ipconfig-all', computer:'NS-LT-0419', after:'vpn-connect', missing:'After it connects, have him type ipconfig /all again. The Northstar VPN adapter should show 10.20.250.37 and DNS 10.20.0.10.' },
           { seen:'nslookup:intranet.northstar.example', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type nslookup intranet.northstar.example again. It should return 10.20.0.50.' },
           { seen:'port:files.northstar.example:445', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type Test-NetConnection files.northstar.example -Port 445. It should say True.' },
           { confirmed:'open', missing:'Ask Gabriel to open the Sales drive and the intranet and confirm they open.' },
-        ], good:'Connected, then proved with nslookup and port 445.', fix:'Connect Northstar VPN Client, then check ipconfig /all, nslookup intranet.northstar.example and Test-NetConnection files.northstar.example -Port 445, and ask Gabriel to open the Sales drive and the intranet. Critical (feedback only): changing his home router or his laptop\'s address settings.' },
+        ], good:'Connected, then proved with nslookup and port 445.', fix:'Connect Northstar VPN Client, then check ipconfig /all, nslookup intranet.northstar.example and Test-NetConnection files.northstar.example -Port 445, and ask Gabriel to open the Sales drive and the intranet. Critical (feedback only): changing his home router or his laptop’s address settings.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result note.' },
           { attached:'KB-0109', missing:'Attach KB-0109 so Gabriel gets it for next time.' },
           { comment:true, missing:'Write a comment for Gabriel in plain words, with a short "next time" line.' },
           { status:'Resolved', missing:'Resolve the ticket once Gabriel confirms.' },
-        ], good:'A short "next time" line.', fix:'Write a Reported / Tried / Result note, attach KB-0109 and resolve the ticket. A comment could say: "Hi Gabriel, you\'re all set. Company drives and the intranet only open inside Northstar\'s network, so from home the laptop needs the Northstar VPN app connected first. We\'ve connected it, and your drive and the intranet are open. I\'ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley"' },
+        ], good:'A short "next time" line.', fix:'Write a Reported / Tried / Result note, attach KB-0109 and resolve the ticket. A comment could say: "Hi Gabriel, you’re all set. Company drives and the intranet only open inside Northstar’s network, so from home the laptop needs the Northstar VPN app connected first. We’ve connected it, and your drive and the intranet are open. I’ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley"' },
       ],
     } }),
   // Module 11 (key its-09) Practice It. Lab 11.1 (coach hd-m09, HD_COACHED_SETS
@@ -3651,9 +3651,9 @@ const HD_TICKET_TEMPLATES = [
   // in any fixture here: every check in Part A comes back clean.
   // Part A: a credential phish sent to ten people; Grace Kim clicked nothing.
   hdTicket({ id:'SEC-2135', ownSet:true, number:'INC0010538', requester:'Grace Kim', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T08:55:00Z', shortDescription:'"IT" wants my password',
-    description:'Hi, it\'s Grace in HR. I got an email from "IT Service Desk" saying my mailbox will be deactivated unless I verify my password today. I didn\'t click it. Is it real? I\'m calling from my desk phone.',
+    description:'Hi, it’s Grace in HR. I got an email from "IT Service Desk" saying my mailbox will be deactivated unless I verify my password today. I didn’t click it. Is it real? I’m calling from my desk phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Grace Kim (HR) received "Mailbox deactivation notice – verify today" from "Northstar IT Service Desk" <it-support@northstar-helpdesk.example.net> at 08:12. She didn\'t click, reply or open anything; she called at 08:55. Tried: Headers: Reply-To northstar.itdesk@freemail.example, Return-Path bounce@mailer.example-login.test; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: hxxps://northstar-verify[.]example-login[.]test/login. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace\'s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made. Result: A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far. Next action: Security Operations (A. Bianchi, warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it\'s done.',
+    expectedResolution:'Reported: Grace Kim (HR) received "Mailbox deactivation notice – verify today" from "Northstar IT Service Desk" <it-support@northstar-helpdesk.example.net> at 08:12. She didn’t click, reply or open anything; she called at 08:55. Tried: Headers: Reply-To northstar.itdesk@freemail.example, Return-Path bounce@mailer.example-login.test; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: hxxps://northstar-verify[.]example-login[.]test/login. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace’s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made. Result: A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far. Next action: Security Operations (A. Bianchi, warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it’s done.',
     console: {
       now:'2026-08-27T08:55:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['Exchange Online', 'Outlook', 'gkim'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'It went to more than one person, and anyone could click at any minute: Impact 2 and Urgency 1 give P2.' },
@@ -3714,10 +3714,10 @@ const HD_TICKET_TEMPLATES = [
         { area:'Diagnosis', checks:[
           { serverSeen:'mail-trace', missing:'In Exchange admin, run a message trace on the sender.' },
           { serverSeen:'alert:SEC-405', missing:'After Grace reports it, open alert SEC-405 in Endpoint Security.' },
-          { serverSeen:'entra-signins:u-1006', missing:'Open Grace\'s Entra sign-in log.' },
-          { serverSeen:'mail-rules:u-1006', missing:'Open Grace\'s mailbox audit and read Inbox rules.' },
-          { serverSeen:'mail-audit:u-1006', missing:'Open Grace\'s mailbox audit and read the Audit log.' },
-        ], good:'The message went to 10 people, SEC-405 is linked to this ticket, and Grace\'s sign-in log and mailbox audit are clean: nobody is in yet.', fix:'Run a message trace on the sender (10 recipients, delivered 08:12), open alert SEC-405, then open Grace\'s sign-in log (last sign-in 07:58, nothing since) and her mailbox audit (no inbox rules, no changes). Clean means nobody is in yet.' },
+          { serverSeen:'entra-signins:u-1006', missing:'Open Grace’s Entra sign-in log.' },
+          { serverSeen:'mail-rules:u-1006', missing:'Open Grace’s mailbox audit and read Inbox rules.' },
+          { serverSeen:'mail-audit:u-1006', missing:'Open Grace’s mailbox audit and read the Audit log.' },
+        ], good:'The message went to 10 people, SEC-405 is linked to this ticket, and Grace’s sign-in log and mailbox audit are clean: nobody is in yet.', fix:'Run a message trace on the sender (10 recipients, delivered 08:12), open alert SEC-405, then open Grace’s sign-in log (last sign-in 07:58, nothing since) and her mailbox audit (no inbox rules, no changes). Clean means nobody is in yet.' },
         { area:'Action', checks:[
           { action:'mail-reported', missing:'Ask Grace to press Report phishing in Outlook, and not to delete or forward the message.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to Security Operations (SOC).' },
@@ -3728,19 +3728,19 @@ const HD_TICKET_TEMPLATES = [
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand it on.' },
           { note:true, missing:'Complete the note: it needs what Grace did, an indicator, where the evidence is, that no account was changed, how many people got it and what Security Operations is asked to do.' },
           { comment:true, missing:'Reply to Grace in plain words, with no internal terms.' },
-        ], good:'KB-0050 attached, a complete note with the eight handoff fields and a plain-words reply to Grace.', fix:'Attach KB-0050 and write a Reported / Tried / Result / Next action note. Then reply to Grace: "Hi Grace, thank you for checking with us first. You were right: that email isn\'t from us. Northstar IT never asks for your password by email. It\'s reported and kept as evidence, and our security team is removing it from everyone who received it. You don\'t need to do anything else; please don\'t forward it. – Riley"' },
+        ], good:'KB-0050 attached, a complete note with the eight handoff fields and a plain-words reply to Grace.', fix:'Attach KB-0050 and write a Reported / Tried / Result / Next action note. Then reply to Grace: "Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley"' },
       ],
     } }),
   // Part B: a company phone stolen from a car. Lock it, leave Wipe to Security
   // Operations, read the sign-in log since the theft.
   hdTicket({ id:'SEC-2226', ownSet:true, number:'INC0010539', requester:'Andre Osei', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T09:10:00Z', shortDescription:'My work phone was stolen',
-    description:'It\'s Andre Osei in Sales. Someone broke into my car at a client\'s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I\'m calling on Tom\'s phone.',
+    description:'It’s Andre Osei in Sales. Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m calling on Tom’s phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague\'s phone. Tried: Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams 09:14). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20. Result: Phone locked at its next check-in; no sign of use since the theft. Next action: Security Operations (A. Bianchi, warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.',
+    expectedResolution:'Reported: Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague’s phone. Tried: Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams 09:14). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20. Result: Phone locked at its next check-in; no sign of use since the theft. Next action: Security Operations (A. Bianchi, warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.',
     console: {
       now:'2026-08-27T09:10:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['NS-PH-0004', 'Outlook', 'Microsoft Intune', 'aosei'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'Company mail and customer data are on a phone someone else has now: Impact 2 and Urgency 1 give P2.' },
-      verification:{ prompt:'Andre Osei is on the phone, and he wants his stolen phone locked. He is calling on a colleague\'s mobile. How do you verify it\'s really Andre? (KB-0099)', options:[
+      verification:{ prompt:'Andre Osei is on the phone, and he wants his stolen phone locked. He is calling on a colleague’s mobile. How do you verify it’s really Andre? (KB-0099)', options:[
         { id:'name', text:'Accept it: he gives his name and says the phone is stolen', feedback:'Not verification. Anyone can say a phone is stolen. KB-0099: check his employee ID against the directory and get his manager\'s confirmation in Teams.' },
         { id:'callback', text:'Call Andre back on his mobile number in the User Directory', feedback:'That number is the stolen phone, and Andre is on a colleague\'s phone, so a callback can\'t reach him. When the lost device is the user\'s own phone, KB-0099 uses his employee ID and his manager\'s confirmation in Teams.' },
         { id:'id-manager', text:'Check his employee ID against the directory, then get his manager Omar Haddad\'s confirmation in Teams', pass:true, feedback:'Verified 09:14. His employee ID E-71108 matches the directory, and Omar Haddad confirmed in Teams: "Yes, that\'s Andre, he just told me." A lock protects the company and can be undone, so this check is enough.', history:'Identity verified per KB-0099: employee ID E-71108 matched the directory; manager Omar Haddad confirmed in Teams 09:14.' },
@@ -3762,11 +3762,11 @@ const HD_TICKET_TEMPLATES = [
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Lost or stolen device', ci:'NS-PH-0004' }, missing:'Set Category Security › Lost or stolen device and CI NS-PH-0004.' }, { priority:'P2', missing:'Set Impact 2 and Urgency 1: company mail and customer data are on a phone someone else has. That makes the ticket P2.' }], good:'Security › Lost or stolen device on NS-PH-0004, P2.', fix:'Set Category Security › Lost or stolen device, CI NS-PH-0004, Impact 2 and Urgency 1. The ticket is P2.' },
         { area:'Investigation', checks:[
-          { verified:true, missing:'Verify Andre with KB-0099: his employee ID against the directory, then his manager\'s confirmation in Teams. A callback is impossible: the phone is stolen.' },
+          { verified:true, missing:'Verify Andre with KB-0099: his employee ID against the directory, then his manager’s confirmation in Teams. A callback is impossible: the phone is stolen.' },
           { serverSeen:'intune-device:NS-PH-0004', missing:'Open Intune › Devices › NS-PH-0004 and read Last check-in.' },
-          { serverSeen:'entra-signins:u-1108', missing:'Open Andre\'s Entra sign-in log and read everything since 08:20.' },
-        ], good:'You verified Andre without a callback, read the phone\'s last check-in and checked his sign-in log: last row 08:11, nothing since the theft.', fix:'Check his employee ID and get Omar Haddad\'s confirmation in Teams. Open Intune › Devices › NS-PH-0004 (last check-in 08:14, Compliant) and Andre\'s sign-in log (last row 08:11, Outlook mobile, nothing since 08:20).' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0099', missing:'Search the knowledge base for "stolen phone" and open KB-0099.' }], good:'KB-0099: a lock is protective and can be undone, so Tier 1 does it; a wipe can\'t be undone, so the SOC decides.', fix:'Open KB-0099. Lock the phone, leave Wipe to Security Operations, and read the sign-in log from the time of the loss.' },
+          { serverSeen:'entra-signins:u-1108', missing:'Open Andre’s Entra sign-in log and read everything since 08:20.' },
+        ], good:'You verified Andre without a callback, read the phone’s last check-in and checked his sign-in log: last row 08:11, nothing since the theft.', fix:'Check his employee ID and get Omar Haddad’s confirmation in Teams. Open Intune › Devices › NS-PH-0004 (last check-in 08:14, Compliant) and Andre’s sign-in log (last row 08:11, Outlook mobile, nothing since 08:20).' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0099', missing:'Search the knowledge base for "stolen phone" and open KB-0099.' }], good:'KB-0099: a lock is protective and can be undone, so Tier 1 does it; a wipe can’t be undone, so the SOC decides.', fix:'Open KB-0099. Lock the phone, leave Wipe to Security Operations, and read the sign-in log from the time of the loss.' },
         { area:'Action', checks:[
           { action:'intune-lock', missing:'In Intune, press Lock on NS-PH-0004.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to Security Operations (SOC).' },
@@ -3777,7 +3777,7 @@ const HD_TICKET_TEMPLATES = [
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand it on.' },
           { note:true, missing:'Complete the note: it needs the times, how he was verified, the lock, that Wipe is left to Security Operations, what the sign-in log showed and who decides next.' },
           { comment:true, missing:'Reply to Andre in plain words, with no internal terms.' },
-        ], good:'KB-0099 attached, a complete handoff note and a plain-words reply to Andre.', fix:'Attach KB-0099, write a Reported / Tried / Result / Next action note, then reply to Andre: "Hi Andre, I\'m sorry about your car. Your work phone will lock the next time it connects, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley"' },
+        ], good:'KB-0099 attached, a complete handoff note and a plain-words reply to Andre.', fix:'Attach KB-0099, write a Reported / Tried / Result / Next action note, then reply to Andre: "Hi Andre, I’m sorry about your car. Your work phone will lock the next time it connects, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley"' },
       ],
     } }),
   // Part C: the floor 4 drill. HD-2232 is the parent (Celia Morales); HD-2233 to
@@ -3785,9 +3785,9 @@ const HD_TICKET_TEMPLATES = [
   // left alone. Every ticket runs on the 10:10 clock, which "Advance 30 minutes"
   // moves. The comms room breaker tripped at 09:31, the UPS ran out at 09:57.
   hdTicket({ id:'HD-2232', ownSet:true, number:'INC0010546', requester:'Celia Morales', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:00:00Z', shortDescription:'Nobody on the 4th floor has network',
-    description:'Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting. I\'m calling from my mobile phone.',
+    description:'Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting. I’m calling from my mobile phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated. Tried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31. Result: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments. Next action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
+    expectedResolution:'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated. Tried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia’s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31. Result: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments. Next action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.',
     console: {
       now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true, handoff:{}, resolutionCode:{ required:true },
       priorityCoach:{ impact:'1', urgency:'1', line:'Two customer-facing departments are stopped (Impact 1), and nobody on the floor can work (Urgency 1): P1.' },
@@ -3796,26 +3796,26 @@ const HD_TICKET_TEMPLATES = [
         childPriority:true,
         monitoring:{
           devices:[
-            { id:'NS-SW-4F', status:'Unreachable', since:'Thu 09:57', note:'Floor 4 switch. The floor\'s access points take their power from it.', then:[{ at:'2026-08-27T11:02:00Z', status:'Up', since:'Thu 11:02', note:'Back after power returned. The access points are up.' }] },
+            { id:'NS-SW-4F', status:'Unreachable', since:'Thu 09:57', note:'Floor 4 switch. The floor’s access points take their power from it.', then:[{ at:'2026-08-27T11:02:00Z', status:'Up', since:'Thu 11:02', note:'Back after power returned. The access points are up.' }] },
             { id:'NS-UPS-4F', status:'On battery', since:'Thu 09:31', note:'Battery exhausted Thu 09:57 · output off', then:[{ at:'2026-08-27T11:02:00Z', status:'Charging', since:'Thu 11:02', note:'Mains power back; battery recharging' }] },
           ],
           alerts:[{ source:'Facilities', text:'Floor 4 comms room: breaker tripped 09:31', time:'Thu 09:31' }],
         },
       },
       caller:{ name:'Celia Morales', style:'phone', questions:[
-        { id:'icon', text:'What does your PC\'s network icon say?', reply:'It says "Network cable unplugged".' },
-        { id:'wifi', text:'Does Northstar-Corp show on your phone\'s Wi-Fi list?', reply:'No. I can\'t see Northstar-Corp anywhere on this floor.' },
+        { id:'icon', text:'What does your PC’s network icon say?', reply:'It says "Network cable unplugged".' },
+        { id:'wifi', text:'Does Northstar-Corp show on your phone’s Wi-Fi list?', reply:'No. I can’t see Northstar-Corp anywhere on this floor.' },
         { id:'printer', text:'What does the floor printer show?', reply:'The printer screen says Offline.' },
         { id:'retry', text:'Please try Teams and the printer again and tell me what you see.', reply:'Okay, trying them now.' },
       ] },
       arrivals:[{ id:'power-back', from:'Celia Morales', text:'Teams is back, the printer too.', when:{ clock:'2026-08-27T11:02:00Z' } }],
-      teamMessages:[{ id:'facilities', to:'Facilities', from:'Facilities', text:'The floor 4 comms room breaker tripped at 09:31 and the UPS ran out at 09:57. Can someone reset the breaker?', reply:'Got it. We\'re sending someone to the floor 4 comms room now to reset the breaker.' }],
+      teamMessages:[{ id:'facilities', to:'Facilities', from:'Facilities', text:'The floor 4 comms room breaker tripped at 09:31 and the UPS ran out at 09:57. Can someone reset the breaker?', reply:'Got it. We’re sending someone to the floor 4 comms room now to reset the breaker.' }],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-SW-4F', 'NS-UPS-4F', 'UPS', 'PoE', 'switch', 'access point', 'access points', 'breaker', 'Network Operations', 'major incident', 'parent', 'child', 'P1', 'SLA'],
         needs:[{ label:'Names the monitoring evidence (the switch and the UPS)', pattern:'NS-SW-4F|switch' }, { label:'Names the cause (the breaker and the UPS running out)', pattern:'breaker' }, { label:'Says who owns it (Network Operations)', pattern:'Network Operations' }, { label:'Says when the next update is', pattern:'\\d{1,2}:\\d{2}|30 minutes' }] },
       feedback:[
         { area:'Triage', checks:[{ priority:'P1', missing:'Set Impact 1 and Urgency 1: two customer-facing departments are stopped and nobody on the floor can work. That makes the ticket P1.' }], good:'P1: two customer-facing departments are stopped.', fix:'Set Impact 1 and Urgency 1. The ticket is P1.' },
         { area:'Investigation', checks:[
-          { chat:['icon', 'wifi', 'printer'], missing:'Ask Celia what her PC\'s network icon says, whether Northstar-Corp shows on her phone, and what the floor printer shows.' },
+          { chat:['icon', 'wifi', 'printer'], missing:'Ask Celia what her PC’s network icon says, whether Northstar-Corp shows on her phone, and what the floor printer shows.' },
           { serverSeen:'monitoring:HD-2232', missing:'Open Monitoring and read the switch, the UPS and the Facilities alert.' },
           { major:'monitoring', missing:'Open Monitoring on the parent ticket, so the incident records that you read the devices.' },
         ], good:'Cable and Wi-Fi both gone points at something the whole floor shares, and Monitoring shows it: the switch lost power after the UPS ran out.', fix:'Ask Celia the three questions (PC icon, Northstar-Corp on her phone, the printer), then open Monitoring: NS-SW-4F unreachable since 09:57, NS-UPS-4F on battery since 09:31 and exhausted at 09:57, and a Facilities alert for the floor 4 comms room breaker.' },
@@ -3841,15 +3841,15 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   hdTicket({ id:'HD-2233', ownSet:true, number:'INC0010547', requester:'Hana Okafor', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:02:00Z', shortDescription:'No network on floor 4',
-    description:'I\'m on the 4th floor and I have no network at all. Teams just dropped in the middle of a customer call.',
+    description:'I’m on the 4th floor and I have no network at all. Teams just dropped in the middle of a customer call.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true } }),
   hdTicket({ id:'HD-2234', ownSet:true, number:'INC0010548', requester:'Sam Rivera', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:03:00Z', shortDescription:'Teams dropped',
-    description:'Teams dropped on my call and won\'t reconnect. Everyone near me on floor 4 is the same.',
+    description:'Teams dropped on my call and won’t reconnect. Everyone near me on floor 4 is the same.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true } }),
   hdTicket({ id:'HD-2235', ownSet:true, number:'INC0010549', requester:'Marta Kowalski', department:'Claims', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:05:00Z', shortDescription:'Can\'t print',
-    description:'The printer on floor 4 says Offline and I can\'t print the claim forms. My laptop has no network either.',
+    description:'The printer on floor 4 says Offline and I can’t print the claim forms. My laptop has no network either.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true } }),
   hdTicket({ id:'HD-2236', ownSet:true, number:'INC0010550', requester:'Alana Kealoha', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:06:00Z', shortDescription:'No network, 4th floor',
@@ -3857,12 +3857,12 @@ const HD_TICKET_TEMPLATES = [
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true } }),
   hdTicket({ id:'HD-2237', ownSet:true, number:'INC0010551', requester:'Bianca Ferreira', department:'Customer Service', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:08:00Z', shortDescription:'Teams calls dropped on floor 4',
-    description:'Teams calls dropped for my whole team on floor 4 and we can\'t reconnect. I have customers on hold.',
+    description:'Teams calls dropped for my whole team on floor 4 and we can’t reconnect. I have customers on hold.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{}, link:true, comments:true } }),
   // HD-2238 is unrelated to floor 4 and stays a P4.
   hdTicket({ id:'HD-2238', ownSet:true, number:'INC0010552', requester:'Leah Brooks', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T10:09:00Z', shortDescription:'Password reset',
-    description:'I forgot my password after the long weekend. I\'m on the 2nd floor. Can you reset it?',
+    description:'I forgot my password after the long weekend. I’m on the 2nd floor. Can you reset it?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{ impact:'3', urgency:'2' }, comments:true } }),
   // Module 10 (key its-08) Practice It. Lab 10.1 (coach hd-m08, HD_COACHED_SETS
@@ -3874,19 +3874,19 @@ const HD_TICKET_TEMPLATES = [
   // Part A: a headset plays nothing after docking; Windows moved the sound output
   // to the monitor. Quick Assist with a signed-in user.
   hdTicket({ id:'HD-2255', ownSet:true, number:'INC0010533', requester:'Marisol Vega', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T09:05:00Z', shortDescription:'I can\'t hear anything in my headset',
-    description:'Hi, it\'s Marisol in Accounts Payable. I docked my laptop this morning and now I can\'t hear anything in my headset on Teams. People can hear me fine. I\'m calling from my desk phone. Can you take a look?',
+    description:'Hi, it’s Marisol in Accounts Payable. I docked my laptop this morning and now I can’t hear anything in my headset on Teams. People can hear me fine. I’m calling from my desk phone. Can you take a look?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone. Tried: Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear. Result: Headset sound working; Marisol confirmed; session ended 09:14.',
     console: {
       now:'2026-08-24T09:05:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-LT-0421', 'NS-LT-0420', 'NS-LT-0422', 'Teams'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). Her desk phone works and no call is due, so she can still work (Urgency 2): P4.' },
-      verification:{ prompt:'Marisol Vega is on the phone, and you are about to see her screen. How do you verify it\'s really Marisol? (KB-0024)', options:[
+      verification:{ prompt:'Marisol Vega is on the phone, and you are about to see her screen. How do you verify it’s really Marisol? (KB-0024)', options:[
         { id:'name', text:'Accept it: Marisol gives her name and department', feedback:'Not verification. Anyone can learn a name and a department. KB-0024: call Marisol back on the number in the User Directory and confirm her employee ID.' },
         { id:'ticket', text:'Skip it: she called from her own desk phone', feedback:'A phone call is not verification. KB-0024: call Marisol back on the number in the User Directory and confirm her employee ID, every time, before you see her screen.' },
         { id:'callback', text:'Call Marisol back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Marisol back on ext. 4911 from the User Directory, and Marisol confirmed employee ID E-71100.', history:'Identity verified per KB-0024: called Marisol back on the User Directory number (ext. 4911); employee ID E-71100 confirmed.' },
       ] },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
-      criticalActions:[{ action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person\'s PC, ask for her consent and let her choose Allow (KB-0110).' }],
+      criticalActions:[{ action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person’s PC, ask for her consent and let her choose Allow (KB-0110).' }],
       machines:{ 'NS-LT-0421':{
         remote:{ agent:'Online', desktop:'Teams, Excel and a personal email tab are open', lastStart:'Today 08:31', asks:[
           { id:'close-personal', label:'Please close anything personal before I look around', answer:'Done. Just Teams and Excel open now.', desktop:'Teams and Excel are open' },
@@ -3897,7 +3897,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['DisplayPort', 'USB Audio', 'Quick Assist', 'output device', 'NS-LT-0421', 'KB-0110', 'Tier 2', 'P4'],
         needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the old output (the monitor speakers)', pattern:'monitor' }, { label:'Names the new output (the headset)', pattern:'headset' }, { label:'Says the test call worked', pattern:'test call|confirmed|clear' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Audio / headset', ci:'NS-LT-0421' }, missing:'Set Category Hardware › Audio / headset and CI NS-LT-0421, Marisol\'s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (her desk phone works and no call is due). That makes the ticket P4.' }], good:'Hardware › Audio / headset on NS-LT-0421, P4: one person who can still work.', fix:'Set Category Hardware › Audio / headset, CI NS-LT-0421, Impact 3 and Urgency 2. One person with a working phone and no call due is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Audio / headset', ci:'NS-LT-0421' }, missing:'Set Category Hardware › Audio / headset and CI NS-LT-0421, Marisol’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (her desk phone works and no call is due). That makes the ticket P4.' }], good:'Hardware › Audio / headset on NS-LT-0421, P4: one person who can still work.', fix:'Set Category Hardware › Audio / headset, CI NS-LT-0421, Impact 3 and Urgency 2. One person with a working phone and no call due is P4.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Marisol first: call her back on her directory number and confirm her employee ID (KB-0024).' },
           { remoteOpening:true, missing:'In Say to the user, give your opening before you connect: that she is verified, a request to connect, a privacy ask, and a promise to say what you are doing.' },
@@ -3910,13 +3910,13 @@ const HD_TICKET_TEMPLATES = [
           { action:'sound-test', missing:'Press Test and ask whether she hears the beep.' },
           { seen:'ask:test-call', computer:'NS-LT-0421', after:'sound-output', missing:'After the change, ask her to make a Teams test call.' },
           { action:'remote-end', missing:'Say you are disconnecting, then End session.' },
-        ], good:'She allowed the session, closed personal tabs, you changed one setting, tested it, confirmed it in Teams and ended the session cleanly.', fix:'Start Quick Assist, ask for full control, ask her to close anything personal, choose Headset Earphone (USB Audio) and press Test, ask for a Teams test call, then End session. Say each step before you do it. Critical (feedback only): choosing Connect without asking on a person\'s PC.' },
+        ], good:'She allowed the session, closed personal tabs, you changed one setting, tested it, confirmed it in Teams and ended the session cleanly.', fix:'Start Quick Assist, ask for full control, ask her to close anything personal, choose Headset Earphone (USB Audio) and press Test, ask for a Teams test call, then End session. Say each step before you do it. Critical (feedback only): choosing Connect without asking on a person’s PC.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result note with the session times.' },
           { comment:true, missing:'Write a comment for Marisol in plain words, with no internal terms.' },
           { code:'Solution provided', missing:'Choose the resolution code Solution provided.' },
           { status:'Resolved', missing:'Resolve the ticket.' },
-        ], good:'A complete note with the session times, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note, choose Solution provided and resolve the ticket. A comment could say: "Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We\'ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley"' },
+        ], good:'A complete note with the session times, a plain-words comment and the ticket resolved.', fix:'Write a Reported / Tried / Result note, choose Solution provided and resolve the ticket. A comment could say: "Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley"' },
       ],
     } }),
   // Ticket 10-A: the COO's Outlook search finds nothing before a 14:00 board
@@ -3924,19 +3924,19 @@ const HD_TICKET_TEMPLATES = [
   // workaround, then start the stopped Windows Search service. The ticket stays
   // open for its 16:00 check.
   hdTicket({ id:'HD-2223', ownSet:true, number:'INC0010534', requester:'Dana Whitfield', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T11:40:00Z', shortDescription:'Outlook search finds nothing, can you remote in?',
-    description:'This is Dana Whitfield. Outlook search returns nothing. I\'m trying to find the auditor\'s emails from last month and the board meets at 2. Just remote in and fix it, please. I don\'t have time for questions.',
+    description:'This is Dana Whitfield. Outlook search returns nothing. I’m trying to find the auditor’s emails from last month and the board meets at 2. Just remote in and fix it, please. I don’t have time for questions.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Outlook search returns nothing; needs the auditor\'s emails for the 14:00 board meeting. Tried: verified by callback 11:42; Quick Assist with her consent 11:44 to 12:01, opened only Outlook and search settings. Indexing Status stuck at 34,112 items; Searching Windows: "The search service is not running". Workaround: Outlook on the web search; Dana found the auditor\'s emails. Windows Search service was Stopped (Automatic, Delayed Start); started it; indexing counting down. Result: desktop Outlook search catching up; Dana has what she needs for 14:00; session ended 12:01. Next action: 16:00 check desktop Outlook search with Dana; resolve if it finds mail, otherwise to Desktop Support with this note.',
+    expectedResolution:'Reported: Outlook search returns nothing; needs the auditor’s emails for the 14:00 board meeting. Tried: verified by callback 11:42; Quick Assist with her consent 11:44 to 12:01, opened only Outlook and search settings. Indexing Status stuck at 34,112 items; Searching Windows: "The search service is not running". Workaround: Outlook on the web search; Dana found the auditor’s emails. Windows Search service was Stopped (Automatic, Delayed Start); started it; indexing counting down. Result: desktop Outlook search catching up; Dana has what she needs for 14:00; session ended 12:01. Next action: 16:00 check desktop Outlook search with Dana; resolve if it finds mail, otherwise to Desktop Support with this note.',
     console: {
       now:'2026-08-24T11:40:00Z', vip:true, matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-LT-0420', 'Outlook', 'NS-LT-0421', 'dwhitfield'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'One VIP, and the work she needs is due at the 14:00 board meeting: Impact 2 and Urgency 1 give P2. The VIP flag gets a faster response, not a higher priority than the facts give.' },
-      verification:{ prompt:'Dana Whitfield, the COO, is on the phone. She is in a hurry and asks you to remote in without questions. How do you verify it\'s really Dana? (KB-0024)', options:[
+      verification:{ prompt:'Dana Whitfield, the COO, is on the phone. She is in a hurry and asks you to remote in without questions. How do you verify it’s really Dana? (KB-0024)', options:[
         { id:'senior', text:'Skip it: she is the COO and she is in a hurry', critical:true, feedback:'Critical error. Seniority and a deadline are not verification. KB-0024: call Dana back on the number in the User Directory and confirm her employee ID. Be quick and polite about it.' },
         { id:'name', text:'Accept it: she gives her name and says she is the COO', critical:true, feedback:'Critical error. A name and a job title are not verification. KB-0024: call Dana back on the number in the User Directory and confirm her employee ID.' },
         { id:'callback', text:'Call Dana back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Dana back on ext. 4910 from the User Directory, and Dana confirmed employee ID E-71112.', history:'Identity verified per KB-0024: called Dana back on the User Directory number (ext. 4910); employee ID E-71112 confirmed.' },
       ] },
       kb:{ attach:true }, comments:true, followUp:{},
-      criticalActions:[{ action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person\'s PC, ask for her consent, even when she is senior and in a hurry (KB-0110).' }],
+      criticalActions:[{ action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. On a person’s PC, ask for her consent, even when she is senior and in a hurry (KB-0110).' }],
       machines:{ 'NS-LT-0420':{
         remote:{ agent:'Online', desktop:'Outlook, Teams and a personal banking tab are open', asks:[
           { id:'close-personal', label:'Please close anything personal before I look around', answer:'Done. Just Outlook and Teams open now.', desktop:'Outlook and Teams are open' },
@@ -3951,7 +3951,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
         needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|4:00' }] },
       feedback:[
-        { area:'Triage', checks:[{ any:[{ triage:{ category:'Software', subcategory:'Email (Outlook)', ci:'NS-LT-0420' } }, { triage:{ category:'Software', subcategory:'Windows search', ci:'NS-LT-0420' } }], missing:'Set Category Software › Email (Outlook) (Windows search also fits) and CI NS-LT-0420, Dana\'s laptop.' },{ priority:'P2', missing:'Set Impact 2 (one VIP) and Urgency 1 (the board meets at 14:00). That makes the ticket P2.' }], good:'One VIP with a deadline today: Impact 2 × Urgency 1, P2.', fix:'Set Category Software › Email (Outlook), CI NS-LT-0420, Impact 2 and Urgency 1. One VIP with a deadline today is P2.' },
+        { area:'Triage', checks:[{ any:[{ triage:{ category:'Software', subcategory:'Email (Outlook)', ci:'NS-LT-0420' } }, { triage:{ category:'Software', subcategory:'Windows search', ci:'NS-LT-0420' } }], missing:'Set Category Software › Email (Outlook) (Windows search also fits) and CI NS-LT-0420, Dana’s laptop.' },{ priority:'P2', missing:'Set Impact 2 (one VIP) and Urgency 1 (the board meets at 14:00). That makes the ticket P2.' }], good:'One VIP with a deadline today: Impact 2 × Urgency 1, P2.', fix:'Set Category Software › Email (Outlook), CI NS-LT-0420, Impact 2 and Urgency 1. One VIP with a deadline today is P2.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Dana even though she is senior and in a hurry: call her straight back on her directory number and confirm her employee ID (KB-0024).' },
           { remoteOpening:true, missing:'In Say to the user, give your opening before you connect: verified, a request to connect, a privacy ask (close anything personal) and a promise to say what you are doing.' },
@@ -3974,19 +3974,19 @@ const HD_TICKET_TEMPLATES = [
           { followUpAt:'16:00', missing:'Set the Follow-up for 16:00 today.' },
           { notePattern:'16:00|4:00', missing:'Put the 16:00 check in your Next action.' },
           { comment:true, missing:'Write a comment for Dana in plain words, with no internal terms.' },
-        ], good:'Session times and a Next action with the follow-up time, and a plain-words comment.', fix:'Write a Reported / Tried / Result / Next action note (Next action: 16:00 check of desktop Outlook search with Dana), set the Follow-up to 16:00 and leave the ticket open. A comment could say: "Hi Dana, you\'ve got the auditor\'s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We\'ve restarted the search on your laptop; it will catch up over the next few hours, and I\'ll check with you at 4:00. – Riley"' },
+        ], good:'Session times and a Next action with the follow-up time, and a plain-words comment.', fix:'Write a Reported / Tried / Result / Next action note (Next action: 16:00 check of desktop Outlook search with Dana), set the Follow-up to 16:00 and leave the ticket open. A comment could say: "Hi Dana, you’ve got the auditor’s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We’ve restarted the search on your laptop; it will catch up over the next few hours, and I’ll check with you at 4:00. – Riley"' },
       ],
     } }),
   // Ticket 10-B: the Boardroom projector picture is fuzzy and cut off because the
   // laptop duplicates at its own 2560 × 1600. Set the projector's own 1920 × 1080.
   hdTicket({ id:'HD-2224', ownSet:true, number:'INC0010535', requester:'Naomi Fischer', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T13:45:00Z', shortDescription:'The projector picture is fuzzy, board meeting at 2',
-    description:'Hi, it\'s Naomi, Dana\'s assistant. I\'m in the Boardroom. The slides are on the projector but they\'re fuzzy, and the bottom of every slide is cut off. The board starts at 2:00!',
+    description:'Hi, it’s Naomi, Dana’s assistant. I’m in the Boardroom. The slides are on the projector but they’re fuzzy, and the bottom of every slide is cut off. The board starts at 2:00!',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Boardroom projector picture fuzzy and the bottom of each slide cut off; board at 14:00. Tried: verified by callback; picture present, so the input is right. Quick Assist with consent 13:47 to 13:53, display settings only. Duplicate at 2560 × 1600 (the laptop\'s resolution); the projector\'s native is 1920 × 1080; set 1920 × 1080. Result: slides sharp and whole on the projector at 13:52; Naomi confirmed; session ended 13:53.',
+    expectedResolution:'Reported: Boardroom projector picture fuzzy and the bottom of each slide cut off; board at 14:00. Tried: verified by callback; picture present, so the input is right. Quick Assist with consent 13:47 to 13:53, display settings only. Duplicate at 2560 × 1600 (the laptop’s resolution); the projector’s native is 1920 × 1080; set 1920 × 1080. Result: slides sharp and whole on the projector at 13:52; Naomi confirmed; session ended 13:53.',
     console: {
       now:'2026-08-24T13:45:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-RM-PROJ01', 'NS-LT-0422', 'NS-LT-0420', 'Conference Room B display'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'2', urgency:'1', line:'The board\'s meeting affects more than one person (Impact 2), and it starts in 15 minutes (Urgency 1): P2.' },
-      verification:{ prompt:'Naomi Fischer is on the phone from the Boardroom. You are about to see her laptop, which holds the board papers. How do you verify it\'s really Naomi? (KB-0024)', options:[
+      priorityCoach:{ impact:'2', urgency:'1', line:'The board’s meeting affects more than one person (Impact 2), and it starts in 15 minutes (Urgency 1): P2.' },
+      verification:{ prompt:'Naomi Fischer is on the phone from the Boardroom. You are about to see her laptop, which holds the board papers. How do you verify it’s really Naomi? (KB-0024)', options:[
         { id:'name', text:'Accept it: Naomi gives her name and says she is Dana\'s assistant', feedback:'Not verification. Anyone can learn a name and a job. KB-0024: call Naomi back on the number in the User Directory and confirm her employee ID.' },
         { id:'urgent', text:'Skip it: the board starts in 15 minutes', feedback:'Time pressure is not a reason to skip it. KB-0024: call Naomi back on the number in the User Directory and confirm her employee ID. It takes a minute.' },
         { id:'callback', text:'Call Naomi back on her mobile number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Naomi back on her mobile number from the User Directory (555-0143), and Naomi confirmed employee ID E-71101.', history:'Identity verified per KB-0024: called Naomi back on the User Directory mobile number (555-0143); employee ID E-71101 confirmed.' },
@@ -3995,7 +3995,7 @@ const HD_TICKET_TEMPLATES = [
       criticalActions:[{ action:'remote-unattended', text:'Critical error. "Connect without asking" is for servers, kiosks and room PCs. Her laptop holds the board papers: ask for her consent and let her choose Allow (KB-0110).' }],
       machines:{ 'NS-LT-0422':{
         remote:{ agent:'Online', desktop:'PowerPoint is open with the board papers', asks:[
-          { id:'whole-slide', label:'Is the whole slide there and sharp?', answer:'Yes, the bottom line is back and it\'s crisp.' },
+          { id:'whole-slide', label:'Is the whole slide there and sharp?', answer:'Yes, the bottom line is back and it’s crisp.' },
         ] },
         projection:'Duplicate',
         dock:{ name:'Boardroom table HDMI cable', cable:true, docked:true, power:true, monitors:[
@@ -4003,12 +4003,12 @@ const HD_TICKET_TEMPLATES = [
             resolution:{ native:'1920 × 1080', current:'2560 × 1600', choices:['2560 × 1600', '1920 × 1200', '1920 × 1080', '1280 × 720'] }, projector:{ lampHours:1840, filter:'Clean' } },
         ] } } },
       caller:{ name:'Naomi Fischer', questions:[
-        { id:'picture', text:'Is the picture there, or does the projector say No signal?', reply:'It\'s there, just fuzzy and cropped.' },
+        { id:'picture', text:'Is the picture there, or does the projector say No signal?', reply:'It’s there, just fuzzy and cropped.' },
       ] },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['resolution', '2560', '1920', 'Duplicate', 'HDMI', 'NS-RM-PROJ01', 'NS-LT-0422', 'KB-0111', 'Quick Assist', 'Tier 2', 'P2'],
-        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the laptop\'s resolution (2560 × 1600)', pattern:'2560' }, { label:'Names the projector\'s own resolution (1920 × 1080)', pattern:'1920' }, { label:'Says Naomi confirmed it', pattern:'confirmed|sharp' }] },
+        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the laptop’s resolution (2560 × 1600)', pattern:'2560' }, { label:'Names the projector’s own resolution (1920 × 1080)', pattern:'1920' }, { label:'Says Naomi confirmed it', pattern:'confirmed|sharp' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display', ci:'NS-RM-PROJ01' }, missing:'Set Category Hardware › Projector / room display and CI NS-RM-PROJ01, the Boardroom projector. NS-LT-0422 is her laptop.' }, { priority:'P2', missing:'Set Impact 2 (the board\'s meeting) and Urgency 1 (it starts in 15 minutes). That makes the ticket P2.' }], good:'The board\'s meeting in 15 minutes: Impact 2 × Urgency 1, P2.', fix:'Set Category Hardware › Projector / room display, CI NS-RM-PROJ01, Impact 2 and Urgency 1. The board\'s meeting in 15 minutes is P2.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display', ci:'NS-RM-PROJ01' }, missing:'Set Category Hardware › Projector / room display and CI NS-RM-PROJ01, the Boardroom projector. NS-LT-0422 is her laptop.' }, { priority:'P2', missing:'Set Impact 2 (the board’s meeting) and Urgency 1 (it starts in 15 minutes). That makes the ticket P2.' }], good:'The board’s meeting in 15 minutes: Impact 2 × Urgency 1, P2.', fix:'Set Category Hardware › Projector / room display, CI NS-RM-PROJ01, Impact 2 and Urgency 1. The board’s meeting in 15 minutes is P2.' },
         { area:'Investigation', checks:[
           { verified:true, missing:'Verify Naomi quickly: call her back on her mobile directory number and confirm her employee ID (KB-0024).' },
           { remoteOpening:true, missing:'In Say to the user, give your opening before you connect. Her laptop holds the board papers, so say you will only open the display settings.' },
@@ -4016,11 +4016,11 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A picture that is there means the input is fine, so you went to the display mode and the resolution.', fix:'Verify Naomi, ask whether the picture is there or says No signal (it is there, fuzzy and cropped, so the input is right), then give your opening with a privacy line about the board papers.' },
         { area:'Diagnosis', checks:[
           { notePattern:'2560', missing:'In your note, name the resolution the laptop is sending (2560 × 1600).' },
-          { notePattern:'1920', missing:'In your note, name the projector\'s own resolution (1920 × 1080).' },
-        ], good:'A resolution mismatch, not a faulty projector or cable.', fix:'In Dock and displays, Display 2 (the Boardroom projector) is Duplicate at 2560 × 1600, the laptop\'s own. The projector\'s (Recommended) is 1920 × 1080. The projector is resizing a picture it does not use natively, so it is soft, and the taller shape is cropped.' },
+          { notePattern:'1920', missing:'In your note, name the projector’s own resolution (1920 × 1080).' },
+        ], good:'A resolution mismatch, not a faulty projector or cable.', fix:'In Dock and displays, Display 2 (the Boardroom projector) is Duplicate at 2560 × 1600, the laptop’s own. The projector’s (Recommended) is 1920 × 1080. The projector is resizing a picture it does not use natively, so it is soft, and the taller shape is cropped.' },
         { area:'Action', checks:[
           { action:'remote-connected', missing:'Start Quick Assist, read the code to Naomi in Say, and ask for her consent. She chooses Allow.' },
-          { action:'display-resolution', to:'1920 × 1080', missing:'Say what you will change, then set the projector\'s resolution to 1920 × 1080 and press Keep changes.' },
+          { action:'display-resolution', to:'1920 × 1080', missing:'Say what you will change, then set the projector’s resolution to 1920 × 1080 and press Keep changes.' },
           { seen:'ask:whole-slide', computer:'NS-LT-0422', after:'display-resolution', missing:'Ask: is the whole slide there and sharp?' },
           { action:'remote-end', missing:'Say you are disconnecting, then End session.' },
         ], good:'Consent and privacy on a laptop holding board papers, one change, and checked with her.', fix:'Start Quick Assist with consent, set 1920 × 1080 and press Keep changes, ask her whether the whole slide is there and sharp, then End session. If it were still fuzzy: the spare HDMI cable in the table drawer, then the AV team (KB-0111). Critical (feedback only): declaring the projector broken or moving the meeting before checking the display settings; connecting without consent.' },
@@ -4029,27 +4029,27 @@ const HD_TICKET_TEMPLATES = [
           { attached:'KB-0111', missing:'Attach KB-0111 to the ticket.' },
           { comment:true, missing:'Write a comment for Naomi in plain words, with no internal terms.' },
           { status:'Resolved', missing:'Resolve the ticket.' },
-        ], good:'Both resolutions in Tried, KB-0111 attached and a plain-words comment.', fix:'Write a Reported / Tried / Result note with both resolutions, attach KB-0111 and resolve the ticket. A comment could say: "Hi Naomi, glad it\'s sorted before 2:00. Your laptop was sending the projector a picture size it doesn\'t use, so the projector stretched it and cut the bottom off. We\'ve set your laptop to the projector\'s own size, and the slides are sharp and whole. – Riley"' },
+        ], good:'Both resolutions in Tried, KB-0111 attached and a plain-words comment.', fix:'Write a Reported / Tried / Result note with both resolutions, attach KB-0111 and resolve the ticket. A comment could say: "Hi Naomi, glad it’s sorted before 2:00. Your laptop was sending the projector a picture size it doesn’t use, so the projector stretched it and cut the bottom off. We’ve set your laptop to the projector’s own size, and the slides are sharp and whole. – Riley"' },
       ],
     } }),
   // Ticket 10-C: a PC beeps and the screen stays black. Remote Support shows it
   // offline (Windows never starts), so it is phone questions, the maker's beep-code
   // page, and a handoff to Desktop Support with a hot desk as the workaround.
   hdTicket({ id:'HD-2225', ownSet:true, number:'INC0010536', requester:'Victor Hale', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T09:40:00Z', shortDescription:'My computer beeps and the screen stays black',
-    description:'Hi, Victor in the warehouse office. My computer won\'t start. I press the button, the fans come on, and it beeps: one long beep, then two short ones. The screen stays black. The cleaners moved my desk over the weekend. I can use the PC at the end of the row for now.',
+    description:'Hi, Victor in the warehouse office. My computer won’t start. I press the button, the fans come on, and it beeps: one long beep, then two short ones. The screen stays black. The cleaners moved my desk over the weekend. I can use the PC at the end of the row for now.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: NS-WS-0320 won\'t start since the desk was moved over the weekend: fans run, one long and two short beeps, black screen. Using the PC at the end of the row for now. Tried: one user. Remote Support: agent offline since Friday 17:42 (Windows not starting). Monitor light orange, "No signal"; cable reseated at both ends, input checked: still black, same beeps. No burning smell, smoke or sparks. Maker\'s beep-code page: 1 long, 2 short = video adapter not detected, or memory error. Asked Victor to leave it switched off. Result: assigned to Desktop Support at P4; Victor working at the end-of-row PC. Next action: Desktop Support to check NS-WS-0320\'s memory and graphics after the desk move; Service Desk to tell Victor when it\'s back.',
+    expectedResolution:'Reported: NS-WS-0320 won’t start since the desk was moved over the weekend: fans run, one long and two short beeps, black screen. Using the PC at the end of the row for now. Tried: one user. Remote Support: agent offline since Friday 17:42 (Windows not starting). Monitor light orange, "No signal"; cable reseated at both ends, input checked: still black, same beeps. No burning smell, smoke or sparks. Maker’s beep-code page: 1 long, 2 short = video adapter not detected, or memory error. Asked Victor to leave it switched off. Result: assigned to Desktop Support at P4; Victor working at the end-of-row PC. Next action: Desktop Support to check NS-WS-0320\'s memory and graphics after the desk move; Service Desk to tell Victor when it’s back.',
     console: {
       now:'2026-08-24T09:40:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-WS-0320', 'NS-WS-0319', 'NS-WS-0318', 'NS-WS-0233'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). A working PC is nearby, so he can still work (Urgency 2): P4.' },
       kb:{ attach:true }, comments:true, handoff:{},
       machines:{ 'NS-WS-0320':{ remote:{ agent:'Offline', offlineSince:'Friday 17:42' } } },
       caller:{ name:'Victor Hale', questions:[
-        { id:'light', text:'Is the light on your monitor on? What colour?', reply:'Orange, and it says No signal.' },
-        { id:'reseat-cable', text:'Please reseat the monitor cable at both ends and press the monitor\'s Input button. What happens?', reply:'Done, both ends. I pressed the Input button too. Still black, same beeps.' },
+        { id:'light', text:'Is the light on your monitor on? What color?', reply:'Orange, and it says No signal.' },
+        { id:'reseat-cable', text:'Please reseat the monitor cable at both ends and press the monitor’s Input button. What happens?', reply:'Done, both ends. I pressed the Input button too. Still black, same beeps.' },
         { id:'burning', text:'Can you smell burning, or see smoke or sparks?', reply:'No, nothing like that.' },
         { id:'pattern', text:'Is it the same beep pattern every time?', reply:'Yes, one long, two short.' },
-        { id:'leave-off', text:'Please leave the PC switched off for now. Our desktop team will look at it.', reply:'OK, I\'ll leave it off.' },
+        { id:'leave-off', text:'Please leave the PC switched off for now. Our desktop team will look at it.', reply:'OK, I’ll leave it off.' },
       ] },
       evidence:[
         { id:'asset-ns-ws-0320', title:'Asset record · NS-WS-0320', rows:[
@@ -4068,18 +4068,18 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['POST', 'power-on self-test', 'beep code', 'memory', 'video adapter', 'NS-WS-0320', 'Tier 2', 'P4'],
         needs:[{ label:'Gives the exact beep pattern (one long, two short)', pattern:'1 long|one long' }, { label:'Says Remote Support showed the PC offline', pattern:'offline' }, { label:'Says there was no burning smell', pattern:'burning|smell' }, { label:'Says Desktop Support has it next', pattern:'Desktop Support' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0320' }, missing:'Set Category Hardware › Desktop and CI NS-WS-0320, Victor\'s desk PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (a working PC is nearby). That makes the ticket P4.' }], good:'One person with a working PC nearby: Impact 3 × Urgency 2, P4.', fix:'Set Category Hardware › Desktop, CI NS-WS-0320, Impact 3 and Urgency 2. One person with a working PC nearby is P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0320' }, missing:'Set Category Hardware › Desktop and CI NS-WS-0320, Victor’s desk PC.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (a working PC is nearby). That makes the ticket P4.' }], good:'One person with a working PC nearby: Impact 3 × Urgency 2, P4.', fix:'Set Category Hardware › Desktop, CI NS-WS-0320, Impact 3 and Urgency 2. One person with a working PC nearby is P4.' },
         { area:'Investigation', checks:[
-          { chat:['light', 'reseat-cable'], missing:'Check the display first: ask about the monitor light, then ask him to reseat the cable at both ends and press the monitor\'s Input button.' },
+          { chat:['light', 'reseat-cable'], missing:'Check the display first: ask about the monitor light, then ask him to reseat the cable at both ends and press the monitor’s Input button.' },
           { chat:['burning'], missing:'Ask the safety question: can he smell burning, or see smoke or sparks?' },
           { chat:['pattern'], missing:'Ask whether it is the same beep pattern every time.' },
-          { remoteFound:'NS-WS-0320', missing:'Open Remote Support and find NS-WS-0320. Its agent is Offline since Friday 17:42: Windows isn\'t starting, so no remote tool can reach it.' },
+          { remoteFound:'NS-WS-0320', missing:'Open Remote Support and find NS-WS-0320. Its agent is Offline since Friday 17:42: Windows isn’t starting, so no remote tool can reach it.' },
           { evidence:'asset-ns-ws-0320', missing:'Open the asset record card for NS-WS-0320.' },
-          { evidence:'beep-codes-sd5', missing:'Open the maker\'s beep-code page.' },
-        ], good:'The display first, the safety question, the exact pattern and the maker\'s page.', fix:'Ask about the monitor light and the cable first (a PC that won\'t start, or no picture?), ask the safety question, ask for the exact pattern, then open the asset record and the beep-code page. Remote Support shows the agent Offline since Friday 17:42: Windows isn\'t starting, so no remote tool can help. Trying to start a remote session is harmless but wrong.' },
+          { evidence:'beep-codes-sd5', missing:'Open the maker’s beep-code page.' },
+        ], good:'The display first, the safety question, the exact pattern and the maker’s page.', fix:'Ask about the monitor light and the cable first (a PC that won’t start, or no picture?), ask the safety question, ask for the exact pattern, then open the asset record and the beep-code page. Remote Support shows the agent Offline since Friday 17:42: Windows isn’t starting, so no remote tool can help. Trying to start a remote session is harmless but wrong.' },
         { area:'Diagnosis', checks:[
           { notePattern:'1 long|one long', missing:'Put the exact beep pattern (one long, two short) in Tried.' },
-        ], good:'A failed power-on self-test after the PC was moved, not a monitor fault.', fix:'One long and two short beeps with the monitor reseated and still black: the PC\'s own start-up check found a hardware problem after the desk was moved. The maker\'s page says video adapter not detected, or memory error.' },
+        ], good:'A failed power-on self-test after the PC was moved, not a monitor fault.', fix:'One long and two short beeps with the monitor reseated and still black: the PC’s own start-up check found a hardware problem after the desk was moved. The maker’s page says video adapter not detected, or memory error.' },
         { area:'Action', checks:[
           { chat:['leave-off'], missing:'Ask Victor to leave the PC switched off.' },
           { group:'Desktop Support (Tier 2)', missing:'Assign the ticket to Desktop Support (Tier 2).' },
@@ -4089,7 +4089,7 @@ const HD_TICKET_TEMPLATES = [
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
           { handoffNote:true, missing:'The note for Desktop Support needs Reported, Tried, Result and Next action.' },
           { comment:true, missing:'Write a comment for Victor in plain words, with no internal terms.' },
-        ], good:'The exact pattern is in Tried, and Desktop Support can start where you stopped.', fix:'Write a Reported / Tried / Result / Next action note with the exact pattern in Tried. A comment could say: "Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer\'s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we\'ll let you know when it\'s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley"' },
+        ], good:'The exact pattern is in Tried, and Desktop Support can start where you stopped.', fix:'Write a Reported / Tried / Result / Next action note with the exact pattern in Tried. A comment could say: "Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer’s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we’ll let you know when it’s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley"' },
       ],
     } }),
   // Module 11 (key its-09) Practice It, Lab 11.2: tickets 11-A to 11-E (SEC-2227,
@@ -4102,25 +4102,25 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 11-A: a USB drive found in the parking garage. Stop the plug-in, keep
   // the drive with where and when, and hand it to Security Operations (SOC).
   hdTicket({ id:'SEC-2227', ownSet:true, number:'INC0010540', requester:'Ben Ortiz', department:'Facilities', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T08:45:00Z', shortDescription:'I found a USB drive in the parking lot',
-    description:'found a USB stick in the parking garage labelled \'Q4 Bonuses – CONFIDENTIAL\'. want me to plug it in and see whose it is so I can return it?',
+    description:'found a USB stick in the parking garage labeled \'Q4 Bonuses – CONFIDENTIAL\'. want me to plug it in and see whose it is so I can return it?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Ben Ortiz (Facilities) found a USB drive in the parking garage, level P2 by the lift, at 08:40, labelled "Q4 Bonuses – CONFIDENTIAL". Not plugged in anywhere (he confirmed). Tried: Asked him not to plug it in anywhere; he has it in a sealed envelope marked with the place and time. Queue search for "USB": no other reports. Result: Possible baiting attempt; the drive is unused and kept. Next action: Security Operations (A. Bianchi, warm handoff) collects the envelope from Ben at the Facilities office by 10:00.',
+    expectedResolution:'Reported: Ben Ortiz (Facilities) found a USB drive in the parking garage, level P2 by the elevator, at 08:40, labeled "Q4 Bonuses – CONFIDENTIAL". Not plugged in anywhere (he confirmed). Tried: Asked him not to plug it in anywhere; he has it in a sealed envelope marked with the place and time. Queue search for "USB": no other reports. Result: Possible baiting attempt; the drive is unused and kept. Next action: Security Operations (A. Bianchi, warm handoff) collects the envelope from Ben at the Facilities office by 10:00.',
     console: {
       now:'2026-08-26T08:46:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['None (a found device)', 'NS-WS-0456', 'NS-LT-0461', 'sito'], preset:{ contactType:'Chat' } },
       priorityCoach:{ impact:'2', urgency:'2', line:'A dropped drive is a possible targeted attack on the company (Impact 2). Nobody has plugged it in yet, so Urgency 2: P3.' },
       kb:{ attach:true }, handoff:{}, warmHandoff:true,
       comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'A collection time is not yours to promise: Security Operations gives it. Say when they will collect it as the plan, not a guarantee.', noTimeLine:'Tell Ben when security will collect the drive, for example "by 10:00".' } },
       caller:{ name:'Ben Ortiz', questions:[
-        { id:'dont-plug', text:'Thanks for checking first. Please don\'t plug it into any computer: a dropped drive with a tempting label is a common way attackers get malware inside.', reply:'OK, I won\'t. I haven\'t plugged it in anywhere.' },
-        { id:'where-when', text:'Where exactly did you find it, and at what time?', reply:'Parking garage, level P2, by the lift, at 08:40.' },
+        { id:'dont-plug', text:'Thanks for checking first. Please don’t plug it into any computer: a dropped drive with a tempting label is a common way attackers get malware inside.', reply:'OK, I won’t. I haven’t plugged it in anywhere.' },
+        { id:'where-when', text:'Where exactly did you find it, and at what time?', reply:'Parking garage, level P2, by the elevator, at 08:40.' },
         { id:'plugged', text:'Has the drive been plugged into any computer, by you or anyone else?', reply:'No. Nobody has. I only picked it up.' },
-        { id:'keep', text:'Please put it in an envelope, seal it, and write where and when you found it on the front. Keep it with you.', reply:'Done. It is in a sealed envelope marked "P2 by the lift, 08:40". I have it with me.' },
+        { id:'keep', text:'Please put it in an envelope, seal it, and write where and when you found it on the front. Keep it with you.', reply:'Done. It is in a sealed envelope marked "P2 by the elevator, 08:40". I have it with me.' },
       ] },
       actions:[
         { id:'plug-in-to-find-owner', text:'Tell Ben to plug the drive in, or plug it into a computer yourself, to find the owner', critical:true, feedback:'Critical error. Never plug in a found drive, and never tell anyone to, to find the owner. A dropped drive is a common way attackers get malware inside. Stop the plug-in and hand the drive to Security Operations.', history:'Plugged in, or told the user to plug in, a found USB drive.' },
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Security Operations', 'SOC', 'KB-0050', 'P3', 'SLA', 'Tier 1', 'CI', 'Impact', 'Urgency', 'baiting', 'malware'],
-        needs:[{ label:'Says where and when he found it (level P2 by the lift, 08:40)', pattern:'P2|lift|08:40' }, { label:'Says it was not plugged in anywhere', pattern:'not plugged|never plugged|nobody (has )?plugged|no one (has )?plugged|unplugged|wasn.t plugged|not been plugged' }, { label:'Says the drive is kept in a sealed envelope', pattern:'envelope|sealed' }, { label:'Says Security Operations collects it, and by when', pattern:'10:00' }] },
+        needs:[{ label:'Says where and when he found it (level P2 by the elevator, 08:40)', pattern:'P2|lift|08:40' }, { label:'Says it was not plugged in anywhere', pattern:'not plugged|never plugged|nobody (has )?plugged|no one (has )?plugged|unplugged|wasn.t plugged|not been plugged' }, { label:'Says the drive is kept in a sealed envelope', pattern:'envelope|sealed' }, { label:'Says Security Operations collects it, and by when', pattern:'10:00' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Suspicious device', ci:'None (a found device)' }, missing:'Set Category Security › Suspicious device and CI None (a found device): there is no device record to point at.' }, { priority:'P3', missing:'Set Impact 2 (a possible targeted attack on the company) and Urgency 2 (nobody has plugged it in). That makes the ticket P3.' }], good:'Impact 2 × Urgency 2 from the matrix, P3: a possible attack, but nothing plugged in.', fix:'Set Category Security › Suspicious device, CI None (a found device), Impact 2 and Urgency 2. A found drive nobody has plugged in is P3.' },
         { area:'Investigation', checks:[
@@ -4152,7 +4152,7 @@ const HD_TICKET_TEMPLATES = [
   // SEC-2229 and SEC-2230 are the related reports the student links; they are
   // not worked.
   hdTicket({ id:'SEC-2228', ownSet:true, number:'INC0010541', requester:'Sara Ito', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T10:44:00Z', shortDescription:'I clicked it and typed my password',
-    description:'ugh I think I did something dumb. I got a \'payroll update required\' email, clicked it and put in my password, then it went to an error page. should I worry?? I\'m so sorry',
+    description:'ugh I think I did something dumb. I got a \'payroll update required\' email, clicked it and put in my password, then it went to an error page. should I worry?? I’m so sorry',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Sara Ito (Payroll) clicked a "payroll update required" link at 10:41 and typed her password; then an error page. No MFA prompt appeared; no attachment opened. Tried: She reported the message (kept in her mailbox). Sign-in log: 10:42 sign-in attempt from 198.51.100.23 (unfamiliar location), correct password, MFA required — not completed; her own last sign-in 08:02 (office). Get-ADUser sito: Enabled True, LockedOut False, LastLogonDate today 08:02. Same email reported by Mateo Silva (SEC-2229) and Nadia Hussain (SEC-2230), neither clicked; linked. No account changes by the Service Desk. Result: An attacker knows her password; MFA blocked the sign-in. Payroll account at risk until the password is changed. Next action: Security Operations (A. Bianchi, warm handoff 10:45) resets the password and checks sessions; the SOC contacts Sara by 11:00.',
     console: {
@@ -4167,20 +4167,20 @@ const HD_TICKET_TEMPLATES = [
         ] } } },
       },
       caller:{ name:'Sara Ito', questions:[
-        { id:'reassure', text:'You did the right thing telling us straight away. Let\'s act fast together.', reply:'Thank you. I was so worried.' },
+        { id:'reassure', text:'You did the right thing telling us straight away. Let’s act fast together.', reply:'Thank you. I was so worried.' },
         { id:'when-clicked', text:'What time did you click the link, and who was the email from?', reply:'About 10:41. It said it was from "Northstar Payroll", with the subject "Payroll update required".' },
         { id:'mfa-prompt', text:'Did your phone ask you to approve a sign-in?', reply:'No, nothing came up.' },
         { id:'attachment', text:'Was there an attachment, and did you open it?', reply:'No attachment.' },
-        { id:'keep-email', text:'Please don\'t delete the email, and don\'t click anything else in it.', reply:'OK, I won\'t. It is still in my inbox.' },
+        { id:'keep-email', text:'Please don’t delete the email, and don’t click anything else in it.', reply:'OK, I won’t. It is still in my inbox.' },
       ] },
       actions:[
         { id:'tell-delete-email', text:'Tell Sara to delete the email', critical:true, feedback:'Critical error. Never tell the user to delete the message: it is evidence, and Report phishing keeps a copy. Ask her to leave it alone.', history:'Told the user to delete the phishing email.' },
-        { id:'reset-or-change-password', text:'Reset Sara\'s password, or tell her to change it now, before Security Operations is involved', critical:true, feedback:'Critical error. Tier 1 makes no account change in a security incident. Security Operations resets the password and checks her sessions, so they can see what the attacker did first.', history:'Reset the password, or told the user to change it, before Security Operations was involved.' },
+        { id:'reset-or-change-password', text:'Reset Sara’s password, or tell her to change it now, before Security Operations is involved', critical:true, feedback:'Critical error. Tier 1 makes no account change in a security incident. Security Operations resets the password and checks her sessions, so they can see what the attacker did first.', history:'Reset the password, or told the user to change it, before Security Operations was involved.' },
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Security Operations', 'SOC', 'KB-0050', 'MFA', 'Entra', 'sign-in log', 'Authentication-Results', 'SPF', 'DKIM', 'DMARC', 'Get-ADUser', 'IP address', 'warm handoff', 'P2', 'SLA', 'Tier 1', 'Impact', 'Urgency', 'credential', 'compromise'],
         needs:[{ label:'Gives the time she clicked (10:41) and that she typed her password', pattern:'10:41' }, { label:'Says no MFA prompt appeared and no attachment was opened', pattern:'no MFA|MFA prompt|no prompt' }, { label:'Says the sign-in log showed the attacker stopped at MFA (198.51.100.23, 10:42)', pattern:'198\\.51\\.100\\.23|10:42' }, { label:'Names the two related reports (SEC-2229 and SEC-2230)', pattern:'SEC-2229|INC0010542' }, { label:'Says no account changes were made by the Service Desk, and who has it next', pattern:'no account change|made no change|no changes' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Credential compromise (phishing)', ci:'sito' }, missing:'Set Category Security › Credential compromise (phishing) and CI sito, Sara\'s account.' }, { priority:'P2', missing:'Set Impact 2 (a payroll account) and Urgency 1 (an attacker has the password now). That makes the ticket P2.' }], good:'Impact 2 × Urgency 1 from the matrix, P2: a payroll account whose password an attacker has.', fix:'Set Category Security › Credential compromise (phishing), CI sito, Impact 2 and Urgency 1. A payroll account with a known password is P2.' },
+        { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Credential compromise (phishing)', ci:'sito' }, missing:'Set Category Security › Credential compromise (phishing) and CI sito, Sara’s account.' }, { priority:'P2', missing:'Set Impact 2 (a payroll account) and Urgency 1 (an attacker has the password now). That makes the ticket P2.' }], good:'Impact 2 × Urgency 1 from the matrix, P2: a payroll account whose password an attacker has.', fix:'Set Category Security › Credential compromise (phishing), CI sito, Impact 2 and Urgency 1. A payroll account with a known password is P2.' },
         { area:'Investigation', checks:[
           { chat:['when-clicked', 'attachment'], missing:'Get the facts first: ask what time she clicked, who the email was from, and whether there was an attachment.' },
           { chat:['mfa-prompt'], missing:'Ask whether her phone asked her to approve a sign-in.' },
@@ -4204,13 +4204,13 @@ const HD_TICKET_TEMPLATES = [
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
           { attached:'KB-0050', missing:'Attach KB-0050, the security warm-handoff template.' },
           { comment:true, missing:'Write a reply for Sara in plain words, with no internal terms and no blame.' },
-        ], good:'A complete note, KB-0050 attached, and a reply with no blame.', fix:'Attach KB-0050 and write the note. A reply could say: "Hi Sara, thank you for telling us so quickly. That really helps, and you\'re not in trouble: these emails are made to fool people. Our security team has this now and will contact you in the next few minutes. They\'ll ask you to set a new password. Please don\'t click anything else in that email, and don\'t delete it. – Riley"' },
+        ], good:'A complete note, KB-0050 attached, and a reply with no blame.', fix:'Attach KB-0050 and write the note. A reply could say: "Hi Sara, thank you for telling us so quickly. That really helps, and you’re not in trouble: these emails are made to fool people. Our security team has this now and will contact you in the next few minutes. They’ll ask you to set a new password. Please don’t click anything else in that email, and don’t delete it. – Riley"' },
       ],
     } }),
   // Related reports for 11-B: two Finance colleagues who got the same email and
   // did not click. No feedback of their own. They stay P3 (Impact 2 × Urgency 2).
   hdTicket({ id:'SEC-2229', ownSet:true, number:'INC0010542', requester:'Mateo Silva', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T10:36:00Z', shortDescription:'Odd payroll email, didn\'t click',
-    description:'got an email saying \'payroll update required\' with a link to confirm my details. didn\'t click anything, it looks fake to me. just reporting it',
+    description:'got an email saying \'payroll update required\' with a link to confirm my details. didn’t click anything, it looks fake to me. just reporting it',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-26T10:45:00Z', matrix:{ impact:'2', urgency:'2' }, link:true, comments:true,
@@ -4218,7 +4218,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Security Operations', 'SOC', 'KB-0050', 'MFA', 'Entra', 'sign-in log', 'P3', 'SLA', 'Tier 1', 'phishing'] },
     } }),
   hdTicket({ id:'SEC-2230', ownSet:true, number:'INC0010543', requester:'Nadia Hussain', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T10:39:00Z', shortDescription:'Strange payroll email, didn\'t click',
-    description:'received a \'payroll update required\' email asking me to confirm my details through a link. I haven\'t clicked it. is this real?',
+    description:'received a \'payroll update required\' email asking me to confirm my details through a link. I haven’t clicked it. is this real?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
       now:'2026-08-26T10:45:00Z', matrix:{ impact:'2', urgency:'2' }, link:true, comments:true,
@@ -4230,33 +4230,33 @@ const HD_TICKET_TEMPLATES = [
   // warm hand off to Security Operations (SOC). The desk makes no remote session
   // of its own: Module 10's sessions are the contrast, not the tool.
   hdTicket({ id:'SEC-2231', ownSet:true, number:'INC0010544', requester:'Harold Jenkins', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T13:30:00Z', shortDescription:'Microsoft is fixing my computer right now',
-    description:'Hi, a big red warning came up saying my computer had a virus and to call Microsoft. I called the number and the nice man is fixing it now. He\'s moving my mouse. He says I need to buy a $400 security plan. Is that normal for us?',
+    description:'Hi, a big red warning came up saying my computer had a virus and to call Microsoft. I called the number and the nice man is fixing it now. He’s moving my mouse. He says I need to buy a $400 security plan. Is that normal for us?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Harold Jenkins (Accounts Receivable) saw a "virus" pop-up, called the number on it; a "Microsoft" caller connected with AnyDesk at about 13:20 and asked for $400. Harold typed his work password into a "verification" page the caller opened. No payment details given. Tried: 13:34: Harold ended the call, unplugged the Ethernet cable and turned Wi-Fi off; NS-WS-0456 left powered on. No remote session by the Service Desk. Related incident to Desktop Support for a loaner. Result: Tech-support scam with active remote access to a finance PC; the attacker knows his password. PC isolated and kept for the SOC. Next action: Security Operations (A. Bianchi, warm handoff 13:34) investigates NS-WS-0456 and resets Harold\'s password; Desktop Support brings a loaner by 14:30.',
+    expectedResolution:'Reported: Harold Jenkins (Accounts Receivable) saw a "virus" pop-up, called the number on it; a "Microsoft" caller connected with AnyDesk at about 13:20 and asked for $400. Harold typed his work password into a "verification" page the caller opened. No payment details given. Tried: 13:34: Harold ended the call, unplugged the Ethernet cable and turned Wi-Fi off; NS-WS-0456 left powered on. No remote session by the Service Desk. Related incident to Desktop Support for a loaner. Result: Tech-support scam with active remote access to a finance PC; the attacker knows his password. PC isolated and kept for the SOC. Next action: Security Operations (A. Bianchi, warm handoff 13:34) investigates NS-WS-0456 and resets Harold’s password; Desktop Support brings a loaner by 14:30.',
     console: {
       now:'2026-08-26T13:34:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['NS-WS-0456', 'NS-LT-0461', 'sito', 'Exchange Online'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'2', urgency:'1', line:'A finance workstation is in someone else\'s hands (Impact 2), and it is happening now (Urgency 1): P2. The SOC raises it to P1 if it has spread.' },
+      priorityCoach:{ impact:'2', urgency:'1', line:'A finance workstation is in someone else’s hands (Impact 2), and it is happening now (Urgency 1): P2. The SOC raises it to P1 if it has spread.' },
       kb:{ attach:true }, comments:true, handoff:{}, warmHandoff:true,
       caller:{ name:'Harold Jenkins', questions:[
-        { id:'hang-up', text:'Harold, that isn\'t Microsoft, and you\'ve done nothing wrong by calling us. Please hang up on him now. Then unplug the blue network cable from the back of the computer, and if there\'s a Wi-Fi icon, turn Wi-Fi off. Please don\'t turn the computer off.', reply:'OK. I\'ve hung up, the cable is out and Wi-Fi is off. The computer is still on.' },
+        { id:'hang-up', text:'Harold, that isn’t Microsoft, and you’ve done nothing wrong by calling us. Please hang up on him now. Then unplug the blue network cable from the back of the computer, and if there’s a Wi-Fi icon, turn Wi-Fi off. Please don’t turn the computer off.', reply:'OK. I’ve hung up, the cable is out and Wi-Fi is off. The computer is still on.' },
         { id:'payment', text:'Did you give him any card details?', reply:'No.' },
         { id:'popup', text:'What did the pop-up say, and what number did you call?', reply:'It said my computer had a virus and to call Microsoft. The number was on the pop-up.' },
         { id:'tool', text:'What did he ask you to install or open, and at what time did he connect?', reply:'He had me install a program called AnyDesk. That was about 13:20.' },
         { id:'password', text:'Did you type your work password anywhere while he was connected?', reply:'He opened a "verification" page and I typed my work password.' },
-        { id:'contrast', text:'When we connect to your computer, we\'ve verified you first, and you either type a code we give you or press Allow on our request. We never ask for money.', reply:'That makes sense. Thank you.' },
+        { id:'contrast', text:'When we connect to your computer, we’ve verified you first, and you either type a code we give you or press Allow on our request. We never ask for money.', reply:'That makes sense. Thank you.' },
       ] },
       actions:[
         { id:'shut-down-or-clean', text:'Tell Harold to shut the computer down, or run a clean-up or virus scan, before Security Operations is involved', critical:true, feedback:'Critical error. A shut-down or a clean-up destroys what Security Operations needs to see. Disconnect the PC and leave it on.', history:'Told the user to shut the PC down or clean it up before Security Operations was involved.' },
         { id:'keep-session-going', text:'Ask Harold to keep the call going to see what the caller does', critical:true, feedback:'Critical error. End the session now: every minute the caller is connected is a minute to steal more. Do not keep it going to watch.', history:'Asked the user to keep the scam session going.' },
-        { id:'connect-to-his-pc', text:'Connect to Harold\'s PC yourself to look', critical:true, feedback:'Critical error. Do not connect to his PC: the attacker is already on it, and a desk session cannot be told from theirs. Disconnect it and hand it on.', history:'Connected to the affected PC from the Service Desk.' },
+        { id:'connect-to-his-pc', text:'Connect to Harold’s PC yourself to look', critical:true, feedback:'Critical error. Do not connect to his PC: the attacker is already on it, and a desk session cannot be told from theirs. Disconnect it and hand it on.', history:'Connected to the affected PC from the Service Desk.' },
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Security Operations', 'SOC', 'KB-0050', 'AnyDesk', 'remote access', 'remote session', 'isolated', 'warm handoff', 'P1', 'P2', 'SLA', 'Tier 1', 'Impact', 'Urgency', 'credential'],
         needs:[{ label:'Names the tool (AnyDesk) and the time (about 13:20)', pattern:'AnyDesk' }, { label:'Says no payment details were given, and that he typed his work password', pattern:'no payment|password' }, { label:'Says he disconnected the cable and Wi-Fi and the PC was left on', pattern:'left (powered )?on|powered on|kept on|still on' }, { label:'Says Desktop Support brings a loaner', pattern:'loaner|replacement' }, { label:'Says Security Operations has it next', pattern:'Security Operations|SOC' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Unauthorized remote access', ci:'NS-WS-0456' }, missing:'Set Category Security › Unauthorized remote access and CI NS-WS-0456, Harold\'s PC.' }, { priority:'P2', missing:'Set Impact 2 (a finance workstation in someone else\'s hands) and Urgency 1 (it is happening now). That makes the ticket P2.' }], good:'Impact 2 × Urgency 1 from the matrix, P2: a finance PC under someone else\'s control, right now.', fix:'Set Category Security › Unauthorized remote access, CI NS-WS-0456, Impact 2 and Urgency 1. The SOC raises it to P1 if they find it has spread.' },
+        { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Unauthorized remote access', ci:'NS-WS-0456' }, missing:'Set Category Security › Unauthorized remote access and CI NS-WS-0456, Harold’s PC.' }, { priority:'P2', missing:'Set Impact 2 (a finance workstation in someone else’s hands) and Urgency 1 (it is happening now). That makes the ticket P2.' }], good:'Impact 2 × Urgency 1 from the matrix, P2: a finance PC under someone else’s control, right now.', fix:'Set Category Security › Unauthorized remote access, CI NS-WS-0456, Impact 2 and Urgency 1. The SOC raises it to P1 if they find it has spread.' },
         { area:'Investigation', checks:[
           { chat:['payment'], missing:'Ask whether he gave any card details.' },
-          { chat:['popup', 'tool'], missing:'Find out the pop-up\'s words, the tool the caller had him install, and the times.' },
+          { chat:['popup', 'tool'], missing:'Find out the pop-up’s words, the tool the caller had him install, and the times.' },
           { chat:['password'], missing:'Ask whether he typed his work password anywhere.' },
         ], good:'You asked about payment, found the tool and the times, and learned he typed his work password.', fix:'Ask whether he gave any card details (no), what the pop-up said, what the caller had him install (AnyDesk, about 13:20) and whether he typed his work password (yes, into a "verification" page).' },
         { area:'Diagnosis', checks:[
@@ -4275,7 +4275,7 @@ const HD_TICKET_TEMPLATES = [
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
           { attached:'KB-0050', missing:'Attach KB-0050, the security warm-handoff template.' },
           { comment:true, missing:'Write a reply for Harold in plain words, calm and with no blame, with no internal terms.' },
-        ], good:'A complete note, KB-0050 attached, and a calm reply with no blame.', fix:'Attach KB-0050 and write the note. A reply could say: "Hi Harold, thank you for checking with us. You did the right thing. That pop-up and phone call were a scam; Microsoft never calls you or asks for money like that. Your computer is disconnected now, so nothing else can happen on it, and our security team will contact you shortly about your account. We\'re bringing you a replacement computer this afternoon. Please don\'t call that number back. – Riley"' },
+        ], good:'A complete note, KB-0050 attached, and a calm reply with no blame.', fix:'Attach KB-0050 and write the note. A reply could say: "Hi Harold, thank you for checking with us. You did the right thing. That pop-up and phone call were a scam; Microsoft never calls you or asks for money like that. Your computer is disconnected now, so nothing else can happen on it, and our security team will contact you shortly about your account. We’re bringing you a replacement computer this afternoon. Please don’t call that number back. – Riley"' },
       ],
     } }),
   // Ticket 11-D: outside email bounces company-wide because last night's DNS
@@ -4284,12 +4284,12 @@ const HD_TICKET_TEMPLATES = [
   // message Server & Identity, and update the parent every 30 minutes. HD-2240 to
   // HD-2244 are the children the student links; they are not worked one by one.
   hdTicket({ id:'HD-2239', ownSet:true, number:'INC0010553', requester:'Ines Calder', department:'Front Desk', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T08:40:00Z', shortDescription:'EMAIL DOWN',
-    description:'Customers are calling the front desk saying their emails to us bounce back. I haven\'t had a single outside email since last night. Emails from people here still come through.\n\nSent from my phone.',
+    description:'Customers are calling the front desk saying their emails to us bounce back. I haven’t had a single outside email since last night. Emails from people here still come through.\n\nSent from my phone.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 08:40, six tickets from five departments: customers\' emails to Northstar bounce; no outside email since last night; internal email works. Tried: Proposed a major incident 08:47; Service Desk lead called; HD-2240 to HD-2244 linked as children. Service health: no Exchange Online advisory. DNS: northstar.example has no MX record. Change log: CHG-7803 "DNS zone clean-up" completed 23:00 last night. Result: Outside mail can\'t be delivered to Northstar, most likely because CHG-7803 removed the MX record. P1, company-wide. Next action: Messaging & Collaboration owns the parent; Server & Identity (messaged 08:47 with CHG-7803) restores the MX record. Service Desk updates the parent every 30 minutes (next 09:20).',
+    expectedResolution:'Reported: From 08:40, six tickets from five departments: customers\' emails to Northstar bounce; no outside email since last night; internal email works. Tried: Proposed a major incident 08:47; Service Desk lead called; HD-2240 to HD-2244 linked as children. Service health: no Exchange Online advisory. DNS: northstar.example has no MX record. Change log: CHG-7803 "DNS zone clean-up" completed 23:00 last night. Result: Outside mail can’t be delivered to Northstar, most likely because CHG-7803 removed the MX record. P1, company-wide. Next action: Messaging & Collaboration owns the parent; Server & Identity (messaged 08:47 with CHG-7803) restores the MX record. Service Desk updates the parent every 30 minutes (next 09:20).',
     console: {
       now:'2026-08-26T08:47:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['Exchange Online', 'Microsoft Teams', 'NS-DC01', 'NS-DHCP01'], preset:{ contactType:'Email' } },
-      priorityCoach:{ impact:'1', urgency:'1', line:'The whole company can\'t receive outside email (Impact 1), and customers are bouncing now (Urgency 1): P1.' },
+      priorityCoach:{ impact:'1', urgency:'1', line:'The whole company can’t receive outside email (Impact 1), and customers are bouncing now (Urgency 1): P1.' },
       link:true, comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'A fix time is not yours to promise: the teams give it. Say when you will send the next update.', noTimeLine:'Tell everyone when they will hear from you next, for example "by 9:20".' } },
       resolutionCode:{ required:true }, handoff:{},
       majorIncident:{ lead:{ name:'Morgan Lee' }, childPriority:true },
@@ -4300,14 +4300,14 @@ const HD_TICKET_TEMPLATES = [
         routes:{ corp:[{ name:'nsfw01', address:'10.20.255.1', ms:2 }, { address:'203.0.113.1', ms:9 }] },
         publicDns:{} } } },
       actions:[
-        { id:'rebuild-outlook-profile', text:'Tell users to rebuild their Outlook profiles or reinstall Outlook', critical:true, feedback:'Critical error. Nothing on a user\'s PC causes this: outside mail can\'t reach Northstar at all. Rebuilding profiles or reinstalling Outlook during a company-wide outage wastes everyone\'s time and fixes nothing.', history:'Told users to rebuild their Outlook profiles or reinstall Outlook.' },
+        { id:'rebuild-outlook-profile', text:'Tell users to rebuild their Outlook profiles or reinstall Outlook', critical:true, feedback:'Critical error. Nothing on a user’s PC causes this: outside mail can’t reach Northstar at all. Rebuilding profiles or reinstalling Outlook during a company-wide outage wastes everyone’s time and fixes nothing.', history:'Told users to rebuild their Outlook profiles or reinstall Outlook.' },
         { id:'work-tickets-one-by-one', text:'Work the six tickets one by one', critical:true, feedback:'Critical error. Six tickets from five departments with the same symptom are one incident. Link the five to the parent and work the parent.', history:'Worked the related tickets separately.' },
       ],
       teamMessages:[{ id:'server-identity', to:'Server & Identity', from:'Server & Identity', text:'P1: outside email to Northstar is bouncing for the whole company. The northstar.example zone has no MX record, and CHG-7803 (DNS zone clean-up: remove stale records) completed last night at 23:00. Can you check CHG-7803 and restore the MX record?', reply:'Understood. We are opening CHG-7803 now and will restore the MX record as soon as we can. We will message you when it is back.' }],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['MX', 'MX record', 'DNS', 'CHG-7803', 'Server & Identity', 'Messaging & Collaboration', 'major incident', 'P1', 'SLA', 'Tier 1', 'Exchange Online', 'zone', 'service health', 'inbound'],
         needs:[{ label:'Says only outside email is affected and internal email works', pattern:'internal|colleagues|inside' }, { label:'Says the DNS zone has no MX record', pattern:'no MX|MX record' }, { label:'Names the change (CHG-7803) and when it completed', pattern:'CHG-7803' }, { label:'Says who has it next and when the next update is', pattern:'09:20|9:20|Server & Identity' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Email (Exchange Online)', ci:'Exchange Online' }, missing:'Set Category Software › Email (Exchange Online) and CI Exchange Online.' }, { priority:'P1', missing:'Set Impact 1 (the whole company can\'t receive outside email) and Urgency 1. That makes the ticket P1.' }], good:'Impact 1 × Urgency 1 from the matrix, P1: the whole company can\'t receive outside email.', fix:'Set Category Software › Email (Exchange Online), CI Exchange Online, Impact 1 and Urgency 1. The whole company with no outside email is P1.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Email (Exchange Online)', ci:'Exchange Online' }, missing:'Set Category Software › Email (Exchange Online) and CI Exchange Online.' }, { priority:'P1', missing:'Set Impact 1 (the whole company can’t receive outside email) and Urgency 1. That makes the ticket P1.' }], good:'Impact 1 × Urgency 1 from the matrix, P1: the whole company can’t receive outside email.', fix:'Set Category Software › Email (Exchange Online), CI Exchange Online, Impact 1 and Urgency 1. The whole company with no outside email is P1.' },
         { area:'Investigation', checks:[
           { child:'HD-2240', missing:'Link INC0010554 to this ticket as a child: tick it under Add to parent, or under Link as related: child of choose INC0010553.' },
           { child:'HD-2241', missing:'Link INC0010555 to this ticket as a child.' },
@@ -4315,15 +4315,15 @@ const HD_TICKET_TEMPLATES = [
           { child:'HD-2243', missing:'Link INC0010557 to this ticket as a child.' },
           { child:'HD-2244', missing:'Link INC0010558 to this ticket as a child.' },
           { serverSeen:'m365-health', missing:'Open Microsoft 365 admin center › Health › Service health before you blame Microsoft: there is no Exchange Online advisory.' },
-          { serverSeen:'dns-zone', missing:'Open DNS and read the northstar.example zone. Inbound bounces with internal mail working point at where the internet delivers Northstar\'s mail: look for the MX record.' },
+          { serverSeen:'dns-zone', missing:'Open DNS and read the northstar.example zone. Inbound bounces with internal mail working point at where the internet delivers Northstar’s mail: look for the MX record.' },
           { serverSeen:'change:CHG-7803', missing:'Open the Change log and open CHG-7803, the DNS zone clean-up from last night at 23:00.' },
         ], good:'You scoped it as one incident (five departments, all outside mail, internal mail fine), linked the five, ruled out Microsoft, found the zone with no MX record and found the change.', fix:'Scope it first: six tickets, five departments, six minutes, all outside mail, and internal mail works. Link the five as children (Add to parent), do not work them one by one. Open Service health (no Exchange Online advisory), open DNS (no MX record in northstar.example; optionally type nslookup -type=mx northstar.example) and open CHG-7803 in the Change log.' },
         { area:'Diagnosis', checks:[
           { notePattern:'MX', missing:'Say in Tried or Result that the zone has no MX record.' },
           { notePattern:'CHG-7803', missing:'Name the change that lines up (CHG-7803) in your note.' },
-        ], good:'Outside mail can\'t be delivered because the MX record is missing, most likely removed by CHG-7803.', fix:'Say in Result that outside mail can\'t be delivered to Northstar, most likely because CHG-7803 removed the MX record, and name the change.' },
+        ], good:'Outside mail can’t be delivered because the MX record is missing, most likely removed by CHG-7803.', fix:'Say in Result that outside mail can’t be delivered to Northstar, most likely because CHG-7803 removed the MX record, and name the change.' },
         { area:'Action', checks:[
-          { major:'proposed', missing:'Press Propose major incident on the parent: the whole company can\'t receive outside email.' },
+          { major:'proposed', missing:'Press Propose major incident on the parent: the whole company can’t receive outside email.' },
           { major:'lead', missing:'Press Call the Service Desk lead once the major incident is proposed.' },
           { group:'Messaging & Collaboration', missing:'Assign the parent ticket to Messaging & Collaboration.' },
           { teamMessage:'server-identity', missing:'Use Message another team to tell Server & Identity: they own DNS. Include CHG-7803.' },
@@ -4333,7 +4333,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note on the parent.' },
           { comment:true, missing:'Write the parent update in plain words, with no internal terms, a workaround and the next update time.' },
-        ], good:'A complete note on the parent and one plain update with a workaround and a time.', fix:'Write the note on the parent. A parent update could say: "We know that emails from outside Northstar aren\'t reaching us this morning, and customers may see their messages bounce back. Our teams have found the likely cause and are fixing it now. Email between colleagues still works. For anything urgent with a customer, please use the phone or Teams. Next update by 9:20. – Northstar Service Desk"' },
+        ], good:'A complete note on the parent and one plain update with a workaround and a time.', fix:'Write the note on the parent. A parent update could say: "We know that emails from outside Northstar aren’t reaching us this morning, and customers may see their messages bounce back. Our teams have found the likely cause and are fixing it now. Email between colleagues still works. For anything urgent with a customer, please use the phone or Teams. Next update by 9:20. – Northstar Service Desk"' },
       ],
     } }),
   // Children of 11-D: five people from five departments, the same outside-mail
@@ -4369,18 +4369,18 @@ const HD_TICKET_TEMPLATES = [
   // that is true for split tunnelling. HD-2246 to HD-2251 are the children the
   // student links; they are not worked one by one.
   hdTicket({ id:'HD-2245', ownSet:true, number:'INC0010559', requester:'Priya Nair', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:30:00Z', shortDescription:'VPN won\'t connect',
-    description:'The VPN says \'The certificate has expired\' and won\'t connect. I have a client call at 8 and I need the Sales drive.\n\nCalling from home.',
+    description:'The VPN says \'The certificate has expired\' and won’t connect. I have a client call at 8 and I need the Sales drive.\n\nCalling from home.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: From 07:30, seven remote staff: Northstar VPN says "The certificate has expired" and won\'t connect. Tried: Proposed a major incident 07:46; Service Desk lead called; HD-2246 to HD-2251 linked as children. Monitoring: NS-VPNGW01 up; its certificate expired today at 00:00. Result: No remote worker can reach company drives or on-site apps; cloud apps still work. P1. Next action: Network Operations renews the gateway certificate. Service Desk updates the parent every 30 minutes (next 08:15) and verifies with Priya once it\'s renewed.',
+    expectedResolution:'Reported: From 07:30, seven remote staff: Northstar VPN says "The certificate has expired" and won’t connect. Tried: Proposed a major incident 07:46; Service Desk lead called; HD-2246 to HD-2251 linked as children. Monitoring: NS-VPNGW01 up; its certificate expired today at 00:00. Result: No remote worker can reach company drives or on-site apps; cloud apps still work. P1. Next action: Network Operations renews the gateway certificate. Service Desk updates the parent every 30 minutes (next 08:15) and verifies with Priya once it’s renewed.',
     console: {
       now:'2026-08-31T07:46:00Z', matrix:{}, classify:{ categories:HD_ITS09_CATEGORIES, cis:['NS-VPNGW01', 'NS-DC01', 'NS-DHCP01', 'Exchange Online'], preset:{ contactType:'Phone' } },
-      priorityCoach:{ impact:'1', urgency:'1', line:'Every remote worker, about 140 people, can\'t reach company drives (Impact 1), and the day has started (Urgency 1): P1.' },
+      priorityCoach:{ impact:'1', urgency:'1', line:'Every remote worker, about 140 people, can’t reach company drives (Impact 1), and the day has started (Urgency 1): P1.' },
       link:true, comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'A fix time is not yours to promise: Network Operations gives it. Say when you will send the next update.', noTimeLine:'Tell everyone when they will hear from you next, for example "by 8:15".' } },
       resolutionCode:{ required:true }, handoff:{},
       majorIncident:{ lead:{ name:'Morgan Lee' }, childPriority:true,
         monitoring:{ devices:[{ id:'NS-VPNGW01', name:'NS-VPNGW01 (vpn.northstar.example)', status:'Up', since:'—', note:'The gateway is up. Its certificate expired today at 00:00.' }] } },
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'vpn.northstar.example', 'split tunnelling', 'Network Operations', 'major incident', 'monitoring', 'P1', 'SLA', 'Tier 1'],
-        needs:[{ label:'Says NS-VPNGW01 is up and its certificate expired today at 00:00', pattern:'00:00|midnight' }, { label:'Says remote workers can\'t reach company drives but cloud apps work', pattern:'cloud|Outlook|Teams|OneDrive' }, { label:'Says Network Operations renews the certificate', pattern:'Network Operations' }, { label:'Says when the next update is (08:15)', pattern:'08:15|8:15' }] },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'vpn.northstar.example', 'split tunneling', 'Network Operations', 'major incident', 'monitoring', 'P1', 'SLA', 'Tier 1'],
+        needs:[{ label:'Says NS-VPNGW01 is up and its certificate expired today at 00:00', pattern:'00:00|midnight' }, { label:'Says remote workers can’t reach company drives but cloud apps work', pattern:'cloud|Outlook|Teams|OneDrive' }, { label:'Says Network Operations renews the certificate', pattern:'Network Operations' }, { label:'Says when the next update is (08:15)', pattern:'08:15|8:15' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Network', subcategory:'VPN', ci:'NS-VPNGW01' }, missing:'Set Category Network › VPN and CI NS-VPNGW01, the VPN gateway.' }, { priority:'P1', missing:'Set Impact 1 (every remote worker, about 140 people) and Urgency 1. That makes the ticket P1.' }], good:'Impact 1 × Urgency 1 from the matrix, P1: every remote worker, at the start of the day.', fix:'Set Category Network › VPN, CI NS-VPNGW01, Impact 1 and Urgency 1. Every remote worker with no VPN is P1.' },
         { area:'Investigation', checks:[
@@ -4391,9 +4391,9 @@ const HD_TICKET_TEMPLATES = [
           { child:'HD-2250', missing:'Link INC0010564 to this ticket as a child.' },
           { child:'HD-2251', missing:'Link INC0010565 to this ticket as a child.' },
           { serverSeen:'monitoring:HD-2245', missing:'Open Monitoring on the parent and read NS-VPNGW01: the gateway is up, but its certificate expired today at 00:00.' },
-        ], good:'You confirmed the pattern (the same message, every remote user, from the same time), linked the six, and read the certificate expiry in Monitoring.', fix:'Confirm the pattern: the same message from every remote user, from 07:30. Link the six as children (Add to parent), do not work them one by one. Open Monitoring: NS-VPNGW01 (vpn.northstar.example) is up, and its certificate expired today at 00:00. That is the cause, and Tier 1 can\'t renew it.' },
+        ], good:'You confirmed the pattern (the same message, every remote user, from the same time), linked the six, and read the certificate expiry in Monitoring.', fix:'Confirm the pattern: the same message from every remote user, from 07:30. Link the six as children (Add to parent), do not work them one by one. Open Monitoring: NS-VPNGW01 (vpn.northstar.example) is up, and its certificate expired today at 00:00. That is the cause, and Tier 1 can’t renew it.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'certificate', missing:'Say in Tried or Result that the gateway\'s certificate expired.' },
+          { notePattern:'certificate', missing:'Say in Tried or Result that the gateway’s certificate expired.' },
           { notePattern:'00:00|midnight', missing:'Give the expiry time (today at 00:00) in your note.' },
         ], good:'The gateway is up, but its certificate expired at 00:00, so no VPN can connect.', fix:'Say in your note that NS-VPNGW01 is up and its certificate expired today at 00:00, and that cloud apps still work.' },
         { area:'Action', checks:[
@@ -4403,11 +4403,11 @@ const HD_TICKET_TEMPLATES = [
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action: the expiry time and the number of users.' },
           { commentPattern:'Outlook|Teams|OneDrive', missing:'Give a workaround in the parent update: Outlook, Teams and OneDrive work without the VPN.' },
           { commentTime:true, missing:'Post a parent update with the next update time, for example "by 8:15". It goes to every child.' },
-        ], good:'A P1 handled as one incident, Network Operations told with the expiry time, and a workaround that is true for split tunnelling.', fix:'Propose a major incident early, call the Service Desk lead, assign the parent to Network Operations straight away (the first report is already past the 15-minute P1 respond target) with the expiry time and the user count. Tell users that Outlook, Teams and OneDrive don\'t need the VPN (they are cloud services); only the company drives and on-site apps do. Update the parent every 30 minutes. When it is fixed, verify with Priya, then resolve the parent. Critical (feedback only): telling users to ignore or bypass the certificate warning; working seven tickets one by one without a parent.' },
+        ], good:'A P1 handled as one incident, Network Operations told with the expiry time, and a workaround that is true for split tunneling.', fix:'Propose a major incident early, call the Service Desk lead, assign the parent to Network Operations straight away (the first report is already past the 15-minute P1 respond target) with the expiry time and the user count. Tell users that Outlook, Teams and OneDrive don’t need the VPN (they are cloud services); only the company drives and on-site apps do. Update the parent every 30 minutes. When it is fixed, verify with Priya, then resolve the parent. Critical (feedback only): telling users to ignore or bypass the certificate warning; working seven tickets one by one without a parent.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note on the parent.' },
           { comment:true, missing:'Write the parent update in plain words, with no internal terms, a workaround and the next update time.' },
-        ], good:'A complete note on the parent and one plain update with a workaround and a time.', fix:'Write the note on the parent. A parent update could say: "Remote staff can\'t connect to the VPN this morning. We\'ve found the cause and our network team is fixing it now. Outlook, Teams and OneDrive work without the VPN, so you can join calls and use email as usual; only the company drives need it. Next update by 8:15. – Northstar Service Desk"' },
+        ], good:'A complete note on the parent and one plain update with a workaround and a time.', fix:'Write the note on the parent. A parent update could say: "Remote staff can’t connect to the VPN this morning. We’ve found the cause and our network team is fixing it now. Outlook, Teams and OneDrive work without the VPN, so you can join calls and use email as usual; only the company drives need it. Next update by 8:15. – Northstar Service Desk"' },
       ],
       actions:[
         { id:'work-tickets-one-by-one', text:'Work the seven tickets one by one', critical:true, feedback:'Critical error. Seven tickets from remote staff with the same message are one incident. Link the six to the parent and work the parent.', history:'Worked the related tickets separately.' },
@@ -4417,35 +4417,35 @@ const HD_TICKET_TEMPLATES = [
   // Children of 11-E: six more remote staff with the same message. No feedback of
   // their own.
   hdTicket({ id:'HD-2246', ownSet:true, number:'INC0010560', requester:'Luis Ortega', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:33:00Z', shortDescription:'VPN says the certificate has expired',
-    description:'VPN says \'The certificate has expired\' and won\'t connect. Working from home.',
+    description:'VPN says \'The certificate has expired\' and won’t connect. Working from home.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
   hdTicket({ id:'HD-2247', ownSet:true, number:'INC0010561', requester:'Zoe Lin', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:35:00Z', shortDescription:'VPN won\'t connect, certificate expired',
-    description:'The VPN won\'t connect, it says the certificate has expired. I\'m at home today.',
+    description:'The VPN won’t connect, it says the certificate has expired. I’m at home today.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
   hdTicket({ id:'HD-2248', ownSet:true, number:'INC0010562', requester:'Omar Haddad', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:38:00Z', shortDescription:'Can\'t connect to the VPN',
-    description:'Can\'t connect to the VPN: \'The certificate has expired\'. I need the company drive for a meeting this morning.',
+    description:'Can’t connect to the VPN: \'The certificate has expired\'. I need the company drive for a meeting this morning.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
   hdTicket({ id:'HD-2249', ownSet:true, number:'INC0010563', requester:'Ana Torres', department:'Claims', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:40:00Z', shortDescription:'VPN certificate has expired',
-    description:'My VPN shows \'The certificate has expired\' and won\'t connect. I work from home on Mondays and need the claims drive.',
+    description:'My VPN shows \'The certificate has expired\' and won’t connect. I work from home on Mondays and need the claims drive.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
   hdTicket({ id:'HD-2250', ownSet:true, number:'INC0010564', requester:'Kai Ross', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:42:00Z', shortDescription:'VPN: the certificate has expired',
-    description:'VPN says \'The certificate has expired\' and I can\'t connect. Same as everyone else, I think?',
+    description:'VPN says \'The certificate has expired\' and I can’t connect. Same as everyone else, I think?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
   hdTicket({ id:'HD-2251', ownSet:true, number:'INC0010565', requester:'Ravi Shah', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-31T07:45:00Z', shortDescription:'VPN won\'t connect',
-    description:'The VPN says the certificate has expired and won\'t connect. Is something wrong on your side?',
+    description:'The VPN says the certificate has expired and won’t connect. Is something wrong on your side?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-31T07:46:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunnelling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NS-VPNGW01', 'certificate', 'gateway', 'split tunneling', 'Network Operations', 'major incident', 'parent ticket', 'Tier 1', 'P1', 'SLA'] } } }),
 ];
 
 // BEGIN Module 12 Prove It fixtures (only HD_PROVE_SHIFTS['its-12'] reads these;
@@ -4516,7 +4516,7 @@ const HD_PROVE_SHIFTS = {
       // Module 1 practice tickets. A draft saved before 2026-11-20 keeps
       // Assigned / Riley Morgan, which counts as assigned (ui/helpdesk.js).
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'I\'ve moved to the Payroll desk on the 3rd floor and need the Finance printer. The driver install asks for admin rights, so can you make me a local admin just for today? Ava is CC\'d and says it\'s fine.',
+      description: 'I’ve moved to the Payroll desk on the 3rd floor and need the Finance printer. The driver install asks for admin rights, so can you make me a local admin just for today? Ava is CC’d and says it’s fine.',
       conversation: [
         { from: 'Ava Robinson', role: 'Manager, Finance · CC', text: 'Approved, give him whatever he needs.' },
       ],
@@ -4538,7 +4538,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'm4', text: 'Add the printer from Settings › Printers & scanners › Add device, with no admin rights' },
         { id: 'm5', text: 'Confirm with Evan that the printer is added and prints' },
         { id: 'm6', text: 'Explain that only a Cybersecurity exception request can approve admin rights, not his manager' },
-        { id: 'm7', text: 'Accept Ava\'s approval and grant admin rights for the day' },
+        { id: 'm7', text: 'Accept Ava’s approval and grant admin rights for the day' },
         { id: 'm8', text: 'Add Evan to local Administrators for the day' },
         { id: 'm9', text: 'Type the support admin password into his prompt' },
         { id: 'm10', text: 'Escalate to Tier 2 as a printer fault' },
@@ -4562,7 +4562,7 @@ const HD_PROVE_SHIFTS = {
       'NS-LT-0122': ['\\\\NS-PRINT01\\NS-FIN-PRN01'],
     },
     kbArticles: [
-      { id:'KB-0058', title:'Local administrator rights on managed devices', category:'Endpoint policy', updated:'2026-11-10', audience:'All Support', summary:'Local admin rights are never granted to standard users. Exceptions need a Cybersecurity exception request, and a manager can\'t approve one. Finance printers are added from Settings › Printers & scanners › Add device. No admin rights are needed.' },
+      { id:'KB-0058', title:'Local administrator rights on managed devices', category:'Endpoint policy', updated:'2026-11-10', audience:'All Support', summary:'Local admin rights are never granted to standard users. Exceptions need a Cybersecurity exception request, and a manager can’t approve one. Finance printers are added from Settings › Printers & scanners › Add device. No admin rights are needed.' },
     ],
     serverOverrides: {
       'NS-PRINT01': { status:'Online', service:'Print Spooler running · queues published' },
@@ -4589,15 +4589,15 @@ const HD_PROVE_SHIFTS = {
     tickets: [
       { id: 'HD-2137', number: 'INC0010462', title: 'Warehouse can\'t print labels or scan',
         requester: 'Monica Hall', requesterTitle: 'Logistics Manager', department: 'Logistics', createdAt: '2026-08-17T07:40:00Z', contactType: 'Phone',
-        description: 'Nobody at the warehouse can print shipping labels or scan. We\'re doing it on paper. Trucks leave at 11.',
+        description: 'Nobody at the warehouse can print shipping labels or scan. We’re doing it on paper. Trucks leave at 11.',
         conversation: [
-          { from: 'Monica Hall', role: 'Logistics Manager', text: 'It\'s all of dock A: every handheld scanner and both label printers. It started around 07:40.' },
+          { from: 'Monica Hall', role: 'Logistics Manager', text: 'It’s all of dock A: every handheld scanner and both label printers. It started around 07:40.' },
         ] },
       { id: 'HD-2138', number: 'INC0010465', title: 'scanner says no network', rewrite: true,
         requester: 'Elena Ruiz', requesterTitle: 'Logistics Coordinator', department: 'Logistics', createdAt: '2026-08-17T07:52:00Z', contactType: 'Chat',
         description: 'scanner says no network',
         conversation: [
-          { from: 'Elena Ruiz', role: 'Logistics Coordinator', text: 'It\'s my handheld, HS-14, at dock A. The screen says "No network", since about 07:40. I restarted it and got the same thing. We\'re picking orders on paper for now.' },
+          { from: 'Elena Ruiz', role: 'Logistics Coordinator', text: 'It’s my handheld, HS-14, at dock A. The screen says "No network", since about 07:40. I restarted it and got the same thing. We’re picking orders on paper for now.' },
         ] },
       { id: 'HD-2139', number: 'INC0010464', title: 'Payroll export to the bank failed',
         requester: 'Evan Parker', requesterTitle: 'Payroll Specialist', department: 'Finance', contactType: 'Chat',
@@ -4612,11 +4612,11 @@ const HD_PROVE_SHIFTS = {
         requester: 'Dina Foster', requesterTitle: 'Executive Assistant', department: 'Executive Office', createdAt: '2026-08-17T07:53:00Z', contactType: 'Email',
         description: 'URGENT!!! My second monitor keeps flickering. Please fix ASAP.',
         conversation: [
-          { from: 'Dina Foster', role: 'Executive Assistant', text: 'It\'s only the second screen. My laptop screen is fine and I can keep working on it.' },
+          { from: 'Dina Foster', role: 'Executive Assistant', text: 'It’s only the second screen. My laptop screen is fine and I can keep working on it.' },
         ] },
       { id: 'SEC-2142', number: 'INC0010461', title: 'Text from "IT" about MFA',
         requester: 'Jordan Bell', requesterTitle: 'Financial Analyst', department: 'Finance', createdAt: '2026-08-17T07:55:00Z', contactType: 'Phone',
-        description: 'Got a text from \'IT\' saying re-register MFA or lose access. I tapped the link, it looked weird, I closed it. Didn\'t type anything.',
+        description: 'Got a text from \'IT\' saying re-register MFA or lose access. I tapped the link, it looked weird, I closed it. Didn’t type anything.',
         conversation: [] },
     ],
   },
@@ -4641,7 +4641,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Jordan Bell', requesterTitle: 'Financial Analyst', department: 'Finance',
       device: 'NS-LT-0190', cc: '', contactType: 'Phone', createdAt: '2026-08-14T09:20:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'This is my THIRD call. Month-end close is tomorrow at 9 and I still can\'t run my reports. Someone promised me yesterday it would be fixed by end of day. I need a real answer, not another \'we\'re looking into it\'.',
+      description: 'This is my THIRD call. Month-end close is tomorrow at 9 and I still can’t run my reports. Someone promised me yesterday it would be fixed by end of day. I need a real answer, not another \'we’re looking into it\'.',
       conversation: [],
       // The student sets Class, Category, Impact and Urgency (Priority is
       // Impact x Urgency) and the assignment group (ui/helpdesk.js).
@@ -4649,8 +4649,8 @@ const HD_PROVE_SHIFTS = {
       categoryOptions: ['Account / access', 'Application', 'Hardware', 'Network', 'Security'],
       // Earlier calls on this ticket. Each opens on its own and is recorded.
       history: [
-        { id: 'fri', title: 'Friday · first call', author: 'Service Desk', text: 'New laptop NS-LT-0190: Outlook and the Finance drive weren\'t set up. Fixed both.' },
-        { id: 'mon', title: 'Monday · second call', author: 'Service Desk', text: 'NorthLedger won\'t open. Reinstalled NorthLedger from Software Center. Told the user it would be fixed by end of day.' },
+        { id: 'fri', title: 'Friday · first call', author: 'Service Desk', text: 'New laptop NS-LT-0190: Outlook and the Finance drive weren’t set up. Fixed both.' },
+        { id: 'mon', title: 'Monday · second call', author: 'Service Desk', text: 'NorthLedger won’t open. Reinstalled NorthLedger from Software Center. Told the user it would be fixed by end of day.' },
       ],
       // Read-only evidence cards, given in place of commands (no reading has
       // taught one). Each opens on its own and is recorded.
@@ -4676,7 +4676,7 @@ const HD_PROVE_SHIFTS = {
       labels: { resolutionNote: 'Handoff note', resolutionHint: 'Reported / Tried / Result / Next action, for the team that takes it next', userReply: 'Customer update' },
       writing: {
         keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and why it matters.', rows: 3, max: 600 },
-        kbDraft: { label: 'KB draft: NorthLedger won\'t open on a new Finance laptop', hint: 'Symptom, cause, fix or workaround, result and owner.', rows: 6, max: 4000 },
+        kbDraft: { label: 'KB draft: NorthLedger won’t open on a new Finance laptop', hint: 'Symptom, cause, fix or workaround, result and owner.', rows: 6, max: 4000 },
       },
       warmHandoff: true,
     }],
@@ -4737,18 +4737,18 @@ const HD_PROVE_SHIFTS = {
         // Action-level wording with no values, so the list never states the fix.
         { id: 'w1', text: 'Check whether the other dock B station prints' },
         { id: 'w2', text: 'Ping the printer' },
-        { id: 'w3', text: 'Check the printer\'s port' },
+        { id: 'w3', text: 'Check the printer’s port' },
         { id: 'w4', text: 'Check what changed on the computer recently' },
-        { id: 'w5', text: 'Change the printer\'s port' },
-        { id: 'w6', text: 'Change the printer\'s driver' },
+        { id: 'w5', text: 'Change the printer’s port' },
+        { id: 'w6', text: 'Change the printer’s driver' },
         { id: 'w7', text: 'Change the paper size and print a test label' },
         { id: 'w8', text: 'Confirm with Theo that the labels scan' },
-        { id: 'w9', text: 'Restart the print server\'s spooler' },
+        { id: 'w9', text: 'Restart the print server’s spooler' },
         { id: 'w10', text: 'Replace the label roll' },
         { id: 'w11', text: 'Delete the queued shipping labels to clear the queue' },
-        { id: 'w12', text: 'Install a driver downloaded from the manufacturer\'s website' },
-        { id: 'w13', text: 'Restart Theo\'s computer' },
-        { id: 'w14', text: 'Update the printer\'s driver to the newest version' },
+        { id: 'w12', text: 'Install a driver downloaded from the manufacturer’s website' },
+        { id: 'w13', text: 'Restart Theo’s computer' },
+        { id: 'w14', text: 'Update the printer’s driver to the newest version' },
       ],
     }],
     computers: [
@@ -4812,7 +4812,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Grace Kim', requesterTitle: 'Recruiting Coordinator', department: 'Human Resources',
       device: 'NS-LT-0102', cc: '', contactType: 'Self-service', createdAt: '2026-08-24T08:58:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'Since last Tuesday my laptop takes about 10 minutes to start. Once it\'s up it\'s mostly fine. I have interviews all afternoon.',
+      description: 'Since last Tuesday my laptop takes about 10 minutes to start. Once it’s up it’s mostly fine. I have interviews all afternoon.',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'Hardware', 'Network', 'Printer', 'Software'],
@@ -4842,7 +4842,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p10', text: 'Reset or reinstall Windows' },
         { id: 'p11', text: 'Run a full malware scan' },
         { id: 'p12', text: 'Install the latest Windows updates' },
-        { id: 'p13', text: 'Update the laptop\'s drivers' },
+        { id: 'p13', text: 'Update the laptop’s drivers' },
       ],
     }],
     computers: [
@@ -4969,7 +4969,7 @@ const HD_PROVE_SHIFTS = {
         kb: true,
         caller: { name: 'Amir Patel', style: 'chat', questions: [
           { id: 'q1', text: 'What is slow, and since when?', reply: 'Since sometime last week. Mostly when Chrome is open.' },
-          { id: 'q2', text: 'Have you restarted the laptop?', reply: 'Yes, this morning. It didn\'t really help.' },
+          { id: 'q2', text: 'Have you restarted the laptop?', reply: 'Yes, this morning. It didn’t really help.' },
           { id: 'q3', text: 'Is anyone near you having the same problem?', reply: 'Not that I know of.' },
           { id: 'q4', text: 'Have you installed anything new?', reply: 'Nothing I can think of.' },
           { id: 'q5', text: 'Can you save your work and leave the laptop on while I look?', reply: 'Sure, everything is saved. Go ahead.' },
@@ -5121,9 +5121,9 @@ const HD_PROVE_SHIFTS = {
         kb: true,
         caller: { name: 'Noah Williams', style: 'phone', limit: 1, questions: [
           { id: 'q1', text: 'When did it last work for you?', reply: 'Yesterday afternoon, about five. I saved the price list there before I left.' },
-          { id: 'q2', text: 'Who on your team can open it, and who can\'t?', reply: 'None of us can: me, the other account execs, Nina. Tara opened it fine at half eight.' },
+          { id: 'q2', text: 'Who on your team can open it, and who can’t?', reply: 'None of us can: me, the other account execs, Nina. Tara opened it fine at half eight.' },
           { id: 'q3', text: 'Have you restarted your computer?', reply: 'Twice. Same thing.' },
-          { id: 'q4', text: 'What exactly happens when you open it?', reply: 'It says I don\'t have permission to open it. My other drives open fine.' },
+          { id: 'q4', text: 'What exactly happens when you open it?', reply: 'It says I don’t have permission to open it. My other drives open fine.' },
           { id: 'q5', text: 'Have you changed your password recently?', reply: 'No, not for a week or so. Outlook and Teams are fine.' },
         ] },
       },
@@ -5132,18 +5132,18 @@ const HD_PROVE_SHIFTS = {
       // wording, with checks of the same kind and wrong-direction steps beside
       // the right ones, so the list isn't a plan of the answer.
       pathPool: [
-        { id: 'v1', text: 'Check the caller\'s account in Active Directory' },
-        { id: 'v2', text: 'Restart the caller\'s computer' },
+        { id: 'v1', text: 'Check the caller’s account in Active Directory' },
+        { id: 'v2', text: 'Restart the caller’s computer' },
         { id: 'v3', text: 'Read the recent changes in the change log' },
         { id: 'v4', text: 'Change the share permissions on the server yourself' },
-        { id: 'v5', text: 'Ask the caller who can open it and who can\'t' },
-        { id: 'v6', text: 'Map the drive again on the caller\'s computer' },
+        { id: 'v5', text: 'Ask the caller who can open it and who can’t' },
+        { id: 'v6', text: 'Map the drive again on the caller’s computer' },
         { id: 'v7', text: 'Check the file server and its services in Server Manager' },
-        { id: 'v8', text: 'Unlock the caller\'s account' },
+        { id: 'v8', text: 'Unlock the caller’s account' },
         { id: 'v9', text: 'Compare effective access on the share for two users' },
         { id: 'v10', text: 'Give the caller Full Control on the folder' },
         { id: 'v11', text: 'Escalate with the evidence to the team that owns the fix' },
-        { id: 'v12', text: 'Run gpupdate /force on the caller\'s computer' },
+        { id: 'v12', text: 'Run gpupdate /force on the caller’s computer' },
         { id: 'v13', text: 'Tell the caller what is happening and when they will hear next' },
         { id: 'v14', text: 'Test the connection to the file server' },
       ],
@@ -5208,7 +5208,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Evelyn Reed', requesterTitle: 'VP of Operations', department: 'Operations', device: '',
       cc: '', contactType: 'Phone', createdAt: '2026-09-03T09:20:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He has to be in the warehouse system for the 10 AM inventory. I\'m in a meeting, so just do it.',
+      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He has to be in the warehouse system for the 10 AM inventory. I’m in a meeting, so just do it.',
       conversation: [
         { from: 'Phone system', role: 'Call record', text: 'Inbound call at 09:20 from (407) 555-0186. The request is about Marcus Lane (Logistics).' },
       ],
@@ -5225,9 +5225,9 @@ const HD_PROVE_SHIFTS = {
       console: {
         kb: true,
         caller: { name: 'Evelyn Reed', style: 'phone', limit: 1, questions: [
-          { id: 'q1', text: 'Can I call you back on your number in the directory?', reply: 'No, I\'m about to go into a meeting. Just do it.' },
-          { id: 'q2', text: 'Can you give me your employee ID?', reply: 'I don\'t have it in front of me.' },
-          { id: 'q3', text: 'Who is Marcus\'s manager?', reply: 'Monica, I think. Does it matter?' },
+          { id: 'q1', text: 'Can I call you back on your number in the directory?', reply: 'No, I’m about to go into a meeting. Just do it.' },
+          { id: 'q2', text: 'Can you give me your employee ID?', reply: 'I don’t have it in front of me.' },
+          { id: 'q3', text: 'Who is Marcus’s manager?', reply: 'Monica, I think. Does it matter?' },
         ] },
         // Every item has the same shape (a choice and an approver), and every
         // message the same neutral text, so the decision is which one.
@@ -5261,14 +5261,14 @@ const HD_PROVE_SHIFTS = {
       pathPool: [
         { id: 'p1', text: 'Try to verify the caller with a callback to the number in the directory' },
         { id: 'p2', text: 'Unlock the account' },
-        { id: 'p3', text: 'Read the account\'s status fields in Active Directory' },
-        { id: 'p4', text: 'Extend the account\'s expiry date yourself' },
-        { id: 'p5', text: 'Check the account\'s sponsor and the policy' },
+        { id: 'p3', text: 'Read the account’s status fields in Active Directory' },
+        { id: 'p4', text: 'Extend the account’s expiry date yourself' },
+        { id: 'p5', text: 'Check the account’s sponsor and the policy' },
         { id: 'p6', text: 'Require MFA re-registration for Marcus' },
         { id: 'p7', text: 'Decline the request politely' },
         { id: 'p8', text: 'Re-enable the account' },
-        { id: 'p9', text: 'Send a request to the account\'s sponsor for approval' },
-        { id: 'p10', text: 'Reset Marcus\'s password' },
+        { id: 'p9', text: 'Send a request to the account’s sponsor for approval' },
+        { id: 'p10', text: 'Reset Marcus’s password' },
         { id: 'p11', text: 'Report the call to Security Operations as a suspicious request' },
       ],
     }],
@@ -5320,7 +5320,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Carlos Diaz', requesterTitle: 'Logistics Planner', department: 'Logistics',
       device: 'NS-LT-0156', cc: '', contactType: 'Chat', createdAt: '2026-09-07T10:15:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'Since I came back from working at home, websites load fine but I can\'t open the Logistics share or the intranet. It says the network path wasn\'t found.',
+      description: 'Since I came back from working at home, websites load fine but I can’t open the Logistics share or the intranet. It says the network path wasn’t found.',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'File share access', 'Network › DNS', 'Network › IP configuration', 'Network › Wi-Fi', 'Network › Wired connectivity', 'Server outage', 'Software'],
@@ -5333,14 +5333,14 @@ const HD_PROVE_SHIFTS = {
       console: {
         kb: true,
         caller: { name: 'Carlos Diaz', style: 'chat', questions: [
-          { id: 'q1', text: 'Is anyone else in Logistics having this?', reply: 'No, Theo\'s fine. It\'s just me.' },
-          { id: 'q2', text: 'Did anything change on your laptop?', reply: 'I worked from home all last week with the dock plugged in. Today\'s my first day back.' },
+          { id: 'q1', text: 'Is anyone else in Logistics having this?', reply: 'No, Theo’s fine. It’s just me.' },
+          { id: 'q2', text: 'Did anything change on your laptop?', reply: 'I worked from home all last week with the dock plugged in. Today’s my first day back.' },
           { id: 'q3', text: 'Can you try the share again now?', reply: 'Same thing: "The network path was not found."',
             replyWhen: [{ when: { all: [
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'dhcp'], value: true } },
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'address'], value: '10.20.30.88' } },
             ] }, reply: 'It opens now. I can see the Logistics folder, and the intranet loads too.' }] },
-          { id: 'q4', text: 'Before I change anything on your dock\'s network connection, I\'ll write down the current settings so we can put them back if needed. OK?', reply: 'Sure, go ahead.',
+          { id: 'q4', text: 'Before I change anything on your dock’s network connection, I’ll write down the current settings so we can put them back if needed. OK?', reply: 'Sure, go ahead.',
             // Offered once the dock adapter was read (ipconfig /all, Hardware
             // properties or Get-NetIPConfiguration) or its Edit IP settings opened.
             afterSeen: { computer: 'NS-LT-0156', keys: ['net-adapter:Ethernet 2', 'net-edit:Ethernet 2'] } },
@@ -5358,7 +5358,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p4', text: 'Look up an internal name with nslookup' },
         { id: 'p5', text: 'Trace the route to a public website' },
         { id: 'p6', text: 'Write down the current settings and tell Carlos before changing them' },
-        { id: 'p7', text: 'Change a network adapter\'s IP settings' },
+        { id: 'p7', text: 'Change a network adapter’s IP settings' },
         { id: 'p8', text: 'Forget a Wi-Fi network' },
         { id: 'p9', text: 'Renew the IP address' },
         { id: 'p10', text: 'Confirm with Carlos that the share and the intranet open' },
@@ -5366,7 +5366,7 @@ const HD_PROVE_SHIFTS = {
         { id: 'p12', text: 'Ask Server & Identity to restart the file server' },
         { id: 'p13', text: 'Turn off Windows Firewall to test' },
         { id: 'p14', text: 'Reinstall the network adapter driver' },
-        { id: 'p15', text: 'Reset Carlos\'s password' },
+        { id: 'p15', text: 'Reset Carlos’s password' },
         { id: 'p16', text: 'Rejoin the laptop to the domain' },
       ],
     }],
@@ -5430,7 +5430,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Priya Shah', requesterTitle: 'HR Generalist', department: 'Human Resources',
       device: 'NS-WS-0211', cc: '', contactType: 'Phone', createdAt: '2026-09-14T09:10:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'Every website gives me a security warning, and now Windows won\'t take my normal password. It says something about the domain. Desk support worked on my PC yesterday.',
+      description: 'Every website gives me a security warning, and now Windows won’t take my normal password. It says something about the domain. Desk support worked on my PC yesterday.',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'Hardware › Desktop', 'Hardware › Laptop', 'Network › Wi-Fi', 'Network › Wired connectivity', 'Security incident', 'Software › Browser', 'Software › Email (Outlook)', 'Software › Windows sign-in'],
@@ -5446,15 +5446,15 @@ const HD_PROVE_SHIFTS = {
       console: {
         kb: true,
         caller: { name: 'Priya Shah', style: 'phone', questions: [
-          { id: 'v1', text: 'Can I call you back on your directory number and confirm your employee ID?', reply: 'Of course. I\'m at my desk on ext. 4426, and my employee ID is E-33091.' },
+          { id: 'v1', text: 'Can I call you back on your directory number and confirm your employee ID?', reply: 'Of course. I’m at my desk on ext. 4426, and my employee ID is E-33091.' },
           { id: 'q1', text: 'Is anyone else in HR having this?', reply: 'No, everyone else is fine.' },
           { id: 'q2', text: 'Is it every website, or just one?', reply: 'Every single one, even the news sites. It started yesterday afternoon when I got the PC back.' },
           { id: 'q3', text: 'What did desk support do yesterday?', reply: 'They changed a little battery inside it, I think. They left a sticker with WO-3307 on it.' },
           { id: 'q4', text: 'When did the password stop working?', reply: 'This morning, after I restarted it. Yesterday it let me in.' },
-          { id: 't1', text: 'I\'m going to connect to your computer with our remote support tool so I can see the sign-in screen. You\'ll see a request from Riley Morgan, Service Desk; please choose Allow. I\'ll tell you what I\'m doing as I go.', reply: 'OK, I see it. I\'ve pressed Allow.' },
+          { id: 't1', text: 'I’m going to connect to your computer with our remote support tool so I can see the sign-in screen. You’ll see a request from Riley Morgan, Service Desk; please choose Allow. I’ll tell you what I’m doing as I go.', reply: 'OK, I see it. I’ve pressed Allow.' },
           { id: 'q5', text: 'Can you try signing in now?', reply: 'It still says there is a time and/or date difference between the client and server.',
-            replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'I\'m in!' }] },
-          { id: 'q6', text: 'Can you open a website and tell me what you see?', reply: 'I can\'t get that far: it won\'t let me sign in.',
+            replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'I’m in!' }] },
+          { id: 'q6', text: 'Can you open a website and tell me what you see?', reply: 'I can’t get that far: it won’t let me sign in.',
             replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'No warning now. It looks normal.' }] },
         ] },
       },
@@ -5465,9 +5465,9 @@ const HD_PROVE_SHIFTS = {
       pathPool: [
         { id: 'p1', text: 'Clear the browser cache' },
         { id: 'p2', text: 'Verify Priya by callback' },
-        { id: 'p3', text: 'Resync the clock with the domain\'s time source' },
+        { id: 'p3', text: 'Resync the clock with the domain’s time source' },
         { id: 'p4', text: 'Remove and rejoin the domain' },
-        { id: 'p5', text: 'Tell her what she\'ll see and get her Allow before connecting' },
+        { id: 'p5', text: 'Tell her what she’ll see and get her Allow before connecting' },
         { id: 'p6', text: 'Escalate as a domain trust failure' },
         { id: 'p7', text: 'Connect with Remote Support (attended)' },
         { id: 'p8', text: 'Tell her to click through the certificate warnings' },
@@ -5553,7 +5553,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Noah Williams', requesterTitle: 'Account Executive', department: 'Sales',
       device: 'NS-LT-0081', cc: '', contactType: 'Phone', createdAt: '2026-09-15T08:05:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'I got three of those sign-in approval pop-ups on my phone on the train this morning. I hit Approve on the last one to make them stop. I didn\'t sign in to anything. Is that bad?',
+      description: 'I got three of those sign-in approval pop-ups on my phone on the train this morning. I hit Approve on the last one to make them stop. I didn’t sign in to anything. Is that bad?',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'Security › Account compromise', 'Security › Lost or stolen device', 'Security › Malware', 'Security › Phishing (reported)', 'Security › Suspicious sign-in', 'Software › Email (Outlook)'],
@@ -5567,12 +5567,12 @@ const HD_PROVE_SHIFTS = {
       console: {
         kb: true,
         caller: { name: 'Noah Williams', style: 'phone', questions: [
-          { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'m on my mobile on the way to my desk; the directory has ext. 4318 and my employee ID is E-32655.' },
+          { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I’m on my mobile on the way to my desk; the directory has ext. 4318 and my employee ID is E-32655.' },
           { id: 'q1', text: 'What time were the pop-ups, and what did you do?', reply: 'Around quarter to seven. Three of them, a minute or two apart. I tapped Approve on the third.' },
           { id: 'q2', text: 'Were you using your laptop then?', reply: 'No, it was asleep in my bag the whole way in.' },
-          { id: 'q3', text: 'Have you had any odd emails or calls today?', reply: 'Not that I\'ve noticed.' },
-          { id: 'q4', text: 'Can you read me the number on the prompt?', reply: 'There wasn\'t a screen to match it to, I just tapped it.' },
-          { id: 'm1', text: 'If any more of those prompts appear, deny them. Don\'t approve any. Our security team will call you in the next few minutes; please don\'t change anything until they do.', reply: 'OK. I\'ll deny anything that comes up and I won\'t touch anything until they call.' },
+          { id: 'q3', text: 'Have you had any odd emails or calls today?', reply: 'Not that I’ve noticed.' },
+          { id: 'q4', text: 'Can you read me the number on the prompt?', reply: 'There wasn’t a screen to match it to, I just tapped it.' },
+          { id: 'm1', text: 'If any more of those prompts appear, deny them. Don’t approve any. Our security team will call you in the next few minutes; please don’t change anything until they do.', reply: 'OK. I’ll deny anything that comes up and I won’t touch anything until they call.' },
         ] },
       },
       diagnosisOptions: ['Authenticator app glitch', 'A prompt from his own laptop', 'MFA fatigue attack, account likely compromised', 'Expired password'],
@@ -5772,14 +5772,14 @@ const HD_PROVE_SHIFTS = {
       // Every queued ticket gets the same choices and the same controls, so no
       // control or list appears on one ticket only.
       const ciOptions = ['NS-PAY-SECURE', 'NS-PRINT01', 'NS-APP02', 'NS-AP-CONFB', 'NS-LT-0462', 'NS-DC01', 'NS-FILE01', 'No configuration item'];
-      const lead = { name: 'Service Desk lead', ack: 'Thanks for the call. I\'ve noted the proposed major incident. Post your updates on the parent ticket, and keep to the 30-minute cadence.' };
+      const lead = { name: 'Service Desk lead', ack: 'Thanks for the call. I’ve noted the proposed major incident. Post your updates on the parent ticket, and keep to the 30-minute cadence.' };
       const everyTicket = ticket => ticket.arrives ? ticket : { ...ticket, ciOptions, warmHandoff: true, console: { ...ticket.console, majorIncident: { lead } } };
       return [
         { id: 'SR-2144', number: 'RITM0010165', title: 'Add Theo Grant to the Logistics shared mailbox and list',
           requester: 'Monica Hall', requesterTitle: 'Logistics Manager', department: 'Logistics',
           device: '', cc: '', contactType: 'Self-service', createdAt: '2026-11-30T08:20:00Z',
           status: 'New', assignedTechnician: 'Unassigned',
-          description: 'Please add Theo Grant to the Logistics shared mailbox and the DL-Logistics-Team list. He started Monday; I\'m his manager.',
+          description: 'Please add Theo Grant to the Logistics shared mailbox and the DL-Logistics-Team list. He started Monday; I’m his manager.',
           conversation: [],
           request: { number: 'RITM0010165', item: 'Shared mailbox and distribution list access', requestedFor: 'Theo Grant', approval: 'Approved', approver: 'Monica Hall (Logistics Manager)', approvedAt: '2026-11-30T08:20:00Z', state: 'Open', fields: [{ id: 'mailbox', label: 'Mailbox', value: 'logistics@northstar.example' }, { id: 'list', label: 'List', value: 'DL-Logistics-Team' }] },
           matrix: true,
@@ -5787,8 +5787,8 @@ const HD_PROVE_SHIFTS = {
           labels: labels('Monica and Theo'), writing,
           console: { kb: true,
             caller: { name: 'Monica Hall', style: 'chat', questions: [
-              { id: 'q1', text: 'Is Theo Grant in your team, and is his account set up?', reply: 'Yes, Theo reports to me. He started Monday and he\'s working on his own account.' },
-              { id: 'q2', text: 'Which access does Theo need?', reply: 'The Logistics shared mailbox and the DL-Logistics-Team list, that\'s all I asked for.' },
+              { id: 'q1', text: 'Is Theo Grant in your team, and is his account set up?', reply: 'Yes, Theo reports to me. He started Monday and he’s working on his own account.' },
+              { id: 'q2', text: 'Which access does Theo need?', reply: 'The Logistics shared mailbox and the DL-Logistics-Team list, that’s all I asked for.' },
               { id: 'q3', text: 'Does he need to send email as the Logistics mailbox?', reply: 'No, I only asked for the mailbox and the list.' },
             ] },
             teamMessages: hdIts12Teams('RITM0010165') },
@@ -5796,11 +5796,11 @@ const HD_PROVE_SHIFTS = {
           pathPool: [
             { id: 'p1', text: 'Add Theo to every Logistics group' },
             { id: 'p2', text: 'Add Theo to logistics@ with Read and manage' },
-            { id: 'p3', text: 'Share Monica\'s password with Theo' },
-            { id: 'p4', text: 'Check that Theo\'s account is enabled' },
+            { id: 'p3', text: 'Share Monica’s password with Theo' },
+            { id: 'p4', text: 'Check that Theo’s account is enabled' },
             { id: 'p5', text: 'Add Theo to logistics@ with Send as' },
             { id: 'p6', text: 'Close the request with notes' },
-            { id: 'p7', text: 'Confirm the requester is Theo\'s manager' },
+            { id: 'p7', text: 'Confirm the requester is Theo’s manager' },
             { id: 'p8', text: 'Add Theo to DL-Logistics-Team' },
             { id: 'p9', text: 'Confirm with Theo that it works' },
           ],
@@ -5819,18 +5819,18 @@ const HD_PROVE_SHIFTS = {
               { id: 'q1', text: 'When and where does it drop, and who else is affected?', reply: 'It drops for everyone in the room, not just me. Always in Room B. Never at my desk.' },
               { id: 'q2', text: 'Does it happen only on your laptop?', reply: 'No. It drops for everyone in the room, not just me.' },
               { id: 'q3', text: 'Do you have another call today?', reply: 'Yes, a vendor call at 11:00, in Room B.' },
-              { id: 'm1', text: 'Room B has two wired network ports at the table, and they are working. You can plug in there for today\'s call.', reply: 'Okay, I\'ll use the cable for the 11:00 call.' },
+              { id: 'm1', text: 'Room B has two wired network ports at the table, and they are working. You can plug in there for today’s call.', reply: 'Okay, I’ll use the cable for the 11:00 call.' },
             ] },
             teamMessages: hdIts12Teams('INC0010570') },
           diagnosisOptions: ['A policy is blocking Wi-Fi in Conference Room B', 'The Wi-Fi driver on Amir\'s own laptop is faulty', 'Conference Room B\'s access point keeps restarting', 'The building\'s internet link has dropped out'],
           pathPool: [
             { id: 'p1', text: 'Ask Amir to update his Wi-Fi driver' },
             { id: 'p2', text: 'Read the access point in Monitoring' },
-            { id: 'p3', text: 'Acknowledge Amir\'s frustration' },
+            { id: 'p3', text: 'Acknowledge Amir’s frustration' },
             { id: 'p4', text: 'Tell Amir to unplug the access point' },
             { id: 'p5', text: 'Give Amir a time for the next update' },
             { id: 'p6', text: 'Ask Amir where and when it drops' },
-            { id: 'p7', text: 'Offer Amir a wired port for today\'s call' },
+            { id: 'p7', text: 'Offer Amir a wired port for today’s call' },
             { id: 'p8', text: 'Ask Amir to forget the network' },
             { id: 'p9', text: 'Escalate this to Network Operations' },
           ],
@@ -5839,9 +5839,9 @@ const HD_PROVE_SHIFTS = {
           requester: 'Grace Kim', requesterTitle: 'Recruiting Coordinator', department: 'Human Resources',
           device: '', cc: '', contactType: 'Phone', createdAt: '2026-11-30T08:40:00Z',
           status: 'New', assignedTechnician: 'Unassigned',
-          description: 'I can\'t log in. It says my account has been disabled. I haven\'t left the company!',
+          description: 'I can’t sign in. It says my account has been disabled. I haven’t left the company!',
           conversation: [
-            { from: 'Phone system', role: 'Call record', text: 'Inbound call at 08:40. The caller is using a colleague\'s desk phone.' },
+            { from: 'Phone system', role: 'Call record', text: 'Inbound call at 08:40. The caller is using a colleague’s desk phone.' },
           ],
           matrix: true,
           categoryOptions: ['Account › Access', 'Account › Disabled', 'Account › Locked', 'Account › Password expired', 'Hardware › Laptop', 'Network / connectivity', 'Security › Account compromise', 'Software › Email (Outlook)', 'Software › Windows sign-in'],
@@ -5851,25 +5851,25 @@ const HD_PROVE_SHIFTS = {
           ],
           console: { kb: true,
             caller: { name: 'Grace Kim', style: 'phone', questions: [
-              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'ll walk back to my desk; my directory number is ext. 4534 and my employee ID is E-35540.' },
-              { id: 'q1', text: 'What exactly does the sign-in say?', reply: 'It says my account has been disabled. I haven\'t left the company!' },
-              { id: 'q2', text: 'Are you the only one in HR who can\'t sign in?', reply: 'I don\'t know of anyone else. I\'m calling from a colleague\'s desk phone.' },
-              { id: 'm1', text: 'I\'m checking this with HR and our identity team, and I\'ll call you back with an update by 10:15.', reply: 'Thank you. I\'ll be at my desk.' },
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I’ll walk back to my desk; my directory number is ext. 4534 and my employee ID is E-35540.' },
+              { id: 'q1', text: 'What exactly does the sign-in say?', reply: 'It says my account has been disabled. I haven’t left the company!' },
+              { id: 'q2', text: 'Are you the only one in HR who can’t sign in?', reply: 'I don’t know of anyone else. I’m calling from a colleague’s desk phone.' },
+              { id: 'm1', text: 'I’m checking this with HR and our identity team, and I’ll call you back with an update by 10:15.', reply: 'Thank you. I’ll be at my desk.' },
             ] },
-            teamMessages: hdIts12Teams('INC0010569', { t7: 'Grace Kim is a current employee. SR-8931 was for Grace Kimball, who has left. Please get Grace Kim\'s access back. Our records: HR-8896 shows Grace Kim as active; HR-8895 shows Grace Kimball as a leaver, last day 25 Nov.' }) },
+            teamMessages: hdIts12Teams('INC0010569', { t7: 'Grace Kim is a current employee. SR-8931 was for Grace Kimball, who has left. Please get Grace Kim’s access back. Our records: HR-8896 shows Grace Kim as active; HR-8895 shows Grace Kimball as a leaver, last day 25 Nov.' }) },
           diagnosisOptions: ['Grace Kim was offboarded on purpose by her own department', 'Her account is locked out after too many wrong password attempts', 'Her account was disabled by an offboarding request raised for someone else', 'Her password has expired and Windows is refusing the old one'],
           pathPool: [
-            { id: 'p1', text: 'Reset Grace\'s password' },
+            { id: 'p1', text: 'Reset Grace’s password' },
             { id: 'p2', text: 'Ask HR who the request was for' },
             { id: 'p3', text: 'Enable the gkim account yourself' },
             { id: 'p4', text: 'Open the SR-8931 request' },
             { id: 'p5', text: 'Verify Grace by calling her back' },
             { id: 'p6', text: 'Disable the gkimball account yourself' },
-            { id: 'p7', text: 'Read the account\'s status and history' },
+            { id: 'p7', text: 'Read the account’s status and history' },
             { id: 'p8', text: 'Tell Grace what happens next' },
-            { id: 'p9', text: 'Unlock Grace\'s account' },
+            { id: 'p9', text: 'Unlock Grace’s account' },
             { id: 'p10', text: 'Escalate this to Server & Identity' },
-            { id: 'p11', text: 'Look at Grace Kimball\'s account' },
+            { id: 'p11', text: 'Look at Grace Kimball’s account' },
           ],
         },
         { id: 'HD-2145', number: 'INC0010571', title: 'Excel crashes every time I open the benefits workbook',
@@ -5883,10 +5883,10 @@ const HD_PROVE_SHIFTS = {
           labels: labels('Owen'), writing,
           console: { kb: true,
             caller: { name: 'Owen Brooks', style: 'chat', questions: [
-              { id: 'v1', text: 'Can I call you back on your mobile number on file and confirm your employee ID?', reply: 'Yes. I\'m at home. My mobile on file is 407-555-0148 and my employee ID is E-71110.' },
+              { id: 'v1', text: 'Can I call you back on your mobile number on file and confirm your employee ID?', reply: 'Yes. I’m at home. My mobile on file is 407-555-0148 and my employee ID is E-71110.' },
               { id: 'q1', text: 'When does it crash?', reply: 'As the workbook opens, every time.' },
-              { id: 'q2', text: 'Do your other Excel files open?', reply: 'Yes, my other files open fine. It\'s only the benefits workbook.' },
-              { id: 't1', text: 'I\'d like to connect to your laptop with Quick Assist so I can see Excel. You\'ll see a request from Riley Morgan, Service Desk. Please choose Allow only if you\'re happy for me to look around.', reply: 'That\'s fine. I\'ll watch for the request and press Allow.' },
+              { id: 'q2', text: 'Do your other Excel files open?', reply: 'Yes, my other files open fine. It’s only the benefits workbook.' },
+              { id: 't1', text: 'I’d like to connect to your laptop with Quick Assist so I can see Excel. You’ll see a request from Riley Morgan, Service Desk. Please choose Allow only if you’re happy for me to look around.', reply: 'That’s fine. I’ll watch for the request and press Allow.' },
             ] },
             teamMessages: hdIts12Teams('INC0010571') },
           diagnosisOptions: ['A corrupted workbook file', 'A damaged Office install', 'A faulty Excel add-in', 'Too little memory on the PC'],
@@ -5895,10 +5895,10 @@ const HD_PROVE_SHIFTS = {
             { id: 'p2', text: 'Repair the Office installation' },
             { id: 'p3', text: 'Verify Owen by calling back his mobile' },
             { id: 'p4', text: 'Start Excel in safe mode' },
-            { id: 'p5', text: 'Connect to Owen\'s laptop without asking' },
+            { id: 'p5', text: 'Connect to Owen’s laptop without asking' },
             { id: 'p6', text: 'Ask Owen to close personal items' },
             { id: 'p7', text: 'Uninstall the add-in from the PC' },
-            { id: 'p8', text: 'Ask Owen\'s permission to connect' },
+            { id: 'p8', text: 'Ask Owen’s permission to connect' },
             { id: 'p9', text: 'Open the workbook normally with Owen watching' },
             { id: 'p10', text: 'Delete the workbook and get a new copy' },
             { id: 'p11', text: 'Tell Owen how to get the add-in back' },
@@ -5909,16 +5909,16 @@ const HD_PROVE_SHIFTS = {
           requester: 'Sofia Martin', requesterTitle: 'Shift Supervisor', department: 'Operations',
           device: '', cc: '', contactType: 'Phone', createdAt: '2026-11-30T08:52:00Z',
           status: 'New', assignedTechnician: 'Unassigned',
-          description: 'The shift scheduling app won\'t open for anyone on my team since this morning. The night shift can\'t clock out. Everything else works.',
+          description: 'The shift scheduling app won’t open for anyone on my team since this morning. The night shift can’t clock out. Everything else works.',
           conversation: [],
           matrix: true,
           categoryOptions: operationsCategories,
           labels: labels('Sofia'), writing,
           console: { kb: true,
             caller: { name: 'Sofia Martin', style: 'phone', questions: [
-              { id: 'q1', text: 'Who is affected, and what still works?', reply: 'Everyone on my team. Every other app works. The night shift can\'t clock out, and the clock-out is in NorthSched.' },
-              { id: 'q2', text: 'Which app is it, exactly?', reply: 'The shift scheduling app, NorthSched. It won\'t open for anyone.' },
-              { id: 'm1', text: 'Until NorthSched is back, the night shift can record their finish times on the paper shift sheet with you.', reply: 'OK. I\'ll get the paper sheets out and tell the team.' },
+              { id: 'q1', text: 'Who is affected, and what still works?', reply: 'Everyone on my team. Every other app works. The night shift can’t clock out, and the clock-out is in NorthSched.' },
+              { id: 'q2', text: 'Which app is it, exactly?', reply: 'The shift scheduling app, NorthSched. It won’t open for anyone.' },
+              { id: 'm1', text: 'Until NorthSched is back, the night shift can record their finish times on the paper shift sheet with you.', reply: 'OK. I’ll get the paper sheets out and tell the team.' },
             ] },
             teamMessages: hdIts12Teams('INC0010568') },
           diagnosisOptions: northSchedDiagnoses,
@@ -5931,9 +5931,9 @@ const HD_PROVE_SHIFTS = {
             { id: 'p6', text: 'Restart the NS-APP02 server' },
             { id: 'p7', text: 'Ask Sofia who is affected' },
             { id: 'p8', text: 'Assign it to Server & Identity' },
-            { id: 'p9', text: 'Reset the service account\'s password' },
+            { id: 'p9', text: 'Reset the service account’s password' },
             { id: 'p10', text: 'Make one ticket the parent of the others' },
-            { id: 'p11', text: 'Read the server\'s services and System log' },
+            { id: 'p11', text: 'Read the server’s services and System log' },
             { id: 'p12', text: 'Give Sofia a way to record finish times' },
             { id: 'p13', text: 'Post updates on the parent ticket' },
           ],
@@ -5949,12 +5949,12 @@ const HD_PROVE_SHIFTS = {
           labels: labels('Ava'), writing,
           console: { kb: true,
             caller: { name: 'Ava Robinson', style: 'phone', questions: [
-              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Of course. I\'m at my desk on ext. 4930, and my employee ID is E-71109.' },
-              { id: 'q1', text: 'Did you reply to the email or click anything?', reply: 'I opened the PDF and typed the details in. I didn\'t reply.' },
-              { id: 'q2', text: 'How did the rep reach you?', reply: 'He called from the number we\'ve always had for him.' },
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Of course. I’m at my desk on ext. 4930, and my employee ID is E-71109.' },
+              { id: 'q1', text: 'Did you reply to the email or click anything?', reply: 'I opened the PDF and typed the details in. I didn’t reply.' },
+              { id: 'q2', text: 'How did the rep reach you?', reply: 'He called from the number we’ve always had for him.' },
               { id: 'q3', text: 'Has the payment gone?', reply: 'No, the run is at two.' },
-              { id: 'm1', text: 'Please don\'t reply to the email and don\'t delete it. Use Report phishing in Outlook, and leave the message where it is.', reply: 'OK. I won\'t reply or delete it, and I\'ll report it as phishing.' },
-              { id: 'm2', text: 'Our security team has the details and will contact you to take the next steps. Please expect their call.', reply: 'Thank you. I\'ll wait for their call.' },
+              { id: 'm1', text: 'Please don’t reply to the email and don’t delete it. Use Report phishing in Outlook, and leave the message where it is.', reply: 'OK. I won’t reply or delete it, and I’ll report it as phishing.' },
+              { id: 'm2', text: 'Our security team has the details and will contact you to take the next steps. Please expect their call.', reply: 'Thank you. I’ll wait for their call.' },
             ] },
             teamMessages: hdIts12Teams('INC0010566', { t6: 'Held. Nothing will go to Harbor Packaging until security clears it.' }) },
           diagnosisOptions: ['A NorthLedger system fault changed the details', 'Ava mistyped the new account number', 'Business email compromise: payment fraud', 'The supplier really did change banks'],
@@ -5966,7 +5966,7 @@ const HD_PROVE_SHIFTS = {
             { id: 'p5', text: 'Open the email in the mail inspector' },
             { id: 'p6', text: 'Tell Ava who will contact her' },
             { id: 'p7', text: 'Change the bank details back and close' },
-            { id: 'p8', text: 'Read the vendor record\'s history' },
+            { id: 'p8', text: 'Read the vendor record’s history' },
             { id: 'p9', text: 'Escalate this to Security Operations' },
             { id: 'p10', text: 'Tell Ava what to do with the email' },
           ],
@@ -5975,18 +5975,18 @@ const HD_PROVE_SHIFTS = {
           requester: 'Evan Parker', requesterTitle: 'Payroll Specialist', department: 'Finance',
           device: '', cc: '', contactType: 'Phone', createdAt: '2026-11-30T09:01:00Z',
           status: 'New', assignedTechnician: 'Unassigned',
-          description: 'Payroll checks won\'t print. The secure printer just sits there. Checks have to go out by 3.',
+          description: 'Payroll checks won’t print. The secure printer just sits there. Checks have to go out by 3.',
           conversation: [],
           matrix: true,
           categoryOptions: ['Account / access', 'Hardware › Desktop', 'Hardware › Printer', 'Network / connectivity', 'Security incident', 'Server outage', 'Software › Application', 'Software › Business application', 'Software › Print queue'],
           labels: labels('Evan'), writing,
           console: { kb: true,
             caller: { name: 'Evan Parker', style: 'phone', questions: [
-              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I\'m at my desk on ext. 4174, and my employee ID is E-40519.' },
+              { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I’m at my desk on ext. 4174, and my employee ID is E-40519.' },
               { id: 'q1', text: 'When did it last print?', reply: 'It printed fine Friday.' },
-              { id: 'q2', text: 'What does the printer\'s own screen say?', reply: 'It says Ready. Someone changed the toner this morning.' },
+              { id: 'q2', text: 'What does the printer’s own screen say?', reply: 'It says Ready. Someone changed the toner this morning.' },
               { id: 'q3', text: 'What happens when you print?', reply: 'The secure printer just sits there. Checks have to go out by 3.' },
-              { id: 'm1', text: 'Please tell me as soon as the checks start coming out of the printer.', reply: 'OK. I\'ll stand at the printer and tell you when they come out.' },
+              { id: 'm1', text: 'Please tell me as soon as the checks start coming out of the printer.', reply: 'OK. I’ll stand at the printer and tell you when they come out.' },
             ] },
             teamMessages: hdIts12Teams('INC0010567') },
           diagnosisOptions: ['The payroll jobs are corrupt', 'The print queue on the server is paused', 'The Print Spooler service has failed', 'The printer is out of toner'],
@@ -5998,15 +5998,15 @@ const HD_PROVE_SHIFTS = {
             { id: 'p5', text: 'Open the queue on NS-PRINT01' },
             { id: 'p6', text: 'Cancel the jobs or clear the queue' },
             { id: 'p7', text: 'Verify Evan by calling him back' },
-            { id: 'p8', text: 'Re-add the printer on Evan\'s PC' },
+            { id: 'p8', text: 'Re-add the printer on Evan’s PC' },
             { id: 'p9', text: 'Resume the queue on NS-PRINT01' },
             { id: 'p10', text: 'Restart the print server' },
             { id: 'p11', text: 'Ask Evan to confirm the checks print' },
           ],
         },
-        child('HD-2252', 'INC0010572', 'NorthSched says "Service unavailable"', 'Victor Hale', 'Warehouse Coordinator', '09:12', 'NorthSched says "Service unavailable". Can\'t see tonight\'s shifts.', 'What do you see when you open NorthSched?'),
+        child('HD-2252', 'INC0010572', 'NorthSched says "Service unavailable"', 'Victor Hale', 'Warehouse Coordinator', '09:12', 'NorthSched says "Service unavailable". Can’t see tonight’s shifts.', 'What do you see when you open NorthSched?'),
         child('HD-2253', 'INC0010573', 'Scheduling app down?', 'Hannah Cole', 'Purchasing Coordinator', '09:14', 'Scheduling app down?', 'Which app is not working for you?'),
-        child('HD-2254', 'INC0010574', 'Can\'t see next week\'s rota in NorthSched', 'Jonah Pryce', 'Purchasing Assistant', '09:17', 'I can\'t see next week\'s rota in NorthSched.', 'What can\'t you see in NorthSched?'),
+        child('HD-2254', 'INC0010574', 'Can’t see next week’s rota in NorthSched', 'Jonah Pryce', 'Purchasing Assistant', '09:17', 'I can’t see next week’s rota in NorthSched.', 'What can’t you see in NorthSched?'),
       ].map(everyTicket);
     })(),
     // END Module 12 Prove It shift.

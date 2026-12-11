@@ -29,7 +29,7 @@ const TEST_TICKET = {
     kb: true,
     caller: { name: 'Maya Chen', questions: [
       { id: 'when', text: 'When did it start?', reply: 'This morning, after the long weekend.' },
-      { id: 'signin', text: 'Please sign in slowly with Caps Lock off.', reply: 'I\'m in, thank you!', replyLocked: 'It still says my account is locked.' },
+      { id: 'signin', text: 'Please sign in slowly with Caps Lock off.', reply: 'I’m in, thank you!', replyLocked: 'It still says my account is locked.' },
       { id: 'pw', text: 'What password did you type?', asksPassword: true },
     ] },
     account: { userId: 'u-1001', locked: true },
@@ -292,7 +292,7 @@ function testCallerChat() {
   assert.match(tab.open(), /hdChatAsk\('HD-9150','signin'\)/);
   tab.run("hdChatAsk('HD-9150', 'signin')");
   html = tab.open();
-  assert.match(html, /I&#39;m in, thank you!|I'm in, thank you!/);
+  assert.match(html, /I&#39;m in, thank you!|I’m in, thank you!/);
   assert.doesNotMatch(html, /hdChatAsk\('HD-9150','signin'\)/);
   // Asking for a password is refused, as the shell refuses one.
   tab.run("hdChatAsk('HD-9150', 'pw')");

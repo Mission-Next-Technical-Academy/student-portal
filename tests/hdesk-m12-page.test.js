@@ -142,8 +142,8 @@ function testPageContent() {
   assert.match(html, /Lesson 12\.1 · Capstone preparation/);
   const r1 = readingCard(html, 1);
   const r2 = readingCard(html, 2);
-  assert.match(r1, /Lesson 12\.1 · Reading 1 · A\+ domain 5\.0 review: from symptom to first action/);
-  assert.match(r2, /Lesson 12\.1 · Reading 2 · How the capstone works/);
+  assert.match(r1, /Lesson 12\.1 · Reading 1 · A\+ Domain 5\.0 Review: From Symptom to First Action/);
+  assert.match(r2, /Lesson 12\.1 · Reading 2 · How the Capstone Works/);
   assert.ok(r1.includes(`Lesson 12.1 (Readings 1 and 2 together): ${run('formatInstructionalMinutes(30)')}`), 'the cards show the lesson’s 30 minutes');
   assert.equal((r1.match(/data-its-reading="its-12-reading-1"/g) || []).length, 1, 'Reading 1 has its Mark as done');
   assert.equal((r2.match(/data-its-reading="its-12-reading-2"/g) || []).length, 1, 'Reading 2 has its Mark as done');

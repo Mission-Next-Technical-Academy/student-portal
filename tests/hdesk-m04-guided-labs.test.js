@@ -349,7 +349,7 @@ function testLab42(local) {
   // V6: note, comment, resolved.
   tab.note(LEAH, LEAH_NOTE);
   tab.comment(LEAH, LEAH_COMMENT);
-  assert.doesNotMatch(tab.lastToast(), /won't know/, 'the comment has no flagged term');
+  assert.doesNotMatch(tab.lastToast(), /won’t know/, 'the comment has no flagged term');
   at(tab, 11, 'V6 waits for Resolved');
   tab.resolve(LEAH, 'Logged off the hung session; Leah confirmed her desktop loads.');
   assert.equal(tab.ticket(LEAH).status, 'Resolved');
@@ -474,7 +474,7 @@ function testLab43() {
   tab.open(PRIYA);
   tab.note(PRIYA, PRIYA_NOTE);
   tab.comment(PRIYA, PRIYA_COMMENT);
-  assert.doesNotMatch(tab.lastToast(), /won't know/, 'the model comment has no flagged term');
+  assert.doesNotMatch(tab.lastToast(), /won’t know/, 'the model comment has no flagged term');
   at(tab, 10, 'C4 waits for Resolved');
   tab.resolve(PRIYA, 'Cleared the stuck job, put the printer online, test page and three documents printed.');
   assert.equal(tab.ticket(PRIYA).status, 'Resolved');

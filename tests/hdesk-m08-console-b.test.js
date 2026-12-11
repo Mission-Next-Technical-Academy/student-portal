@@ -123,30 +123,30 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '58703b7d24bcaa6d76043cf2010dba6bb80f29d95af8a1269554457f2c2d716b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '75e0c03c168befcd74b7c0b876e966ef5b7f29ad3d76533e7a5ee0037a535455', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-10': { tickets: 'bf8c8be2db4c757433e48baacffd536ac7452dd975643c4c963e1ab6dafea189', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-11': { tickets: '6b681198b6b6179326dcf328fae8911b83e90ed93132cfe80acba812a7e71dc9', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-02': { tickets: '7fa0a90730505ec8e7ea7e6a5f6d0d7b60d4884141a7cce57af33b1537fe4471', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-03': { tickets: '21c1125823be726d5d56e97e991db64baf62c38b2151e33b64ee9a6f2c6d5c2f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
-  'practice:its-07': { tickets: 'f516aa0d3bb17159eb437c974f5faa218b3657f87743077125964788c415157b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-05': { tickets: '4cded8f5c9d82aef4d69284755d0c9d52e567599068c87f7815fe27d4afd93d2', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
-  'coached:its-10-guided': { tickets: '4909f5e18adac7f47eca843f0890a3aff442af19477c88c974c31350efa518ec', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-11-guided': { tickets: '87fff11bc0ae7cc7776ea52c5e01a6412e2cb72ebc2dbe45c6e7b57c550f5a78', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  shared: { tickets: '5f30b327992e67cbdfe6941fa249ff2e9acc521acb4b95ba7ae5938a33e933fd', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-01': { tickets: '39e1324b4b4474871c94fce01930d06ed7250cf45308a5295816aa42e2602ebc', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-10': { tickets: '0a4203bff5b51e7cdbb54605be8056c50066a37172bfdcaaace8d913ddb4ff2f', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-11': { tickets: 'bfe48f3318f3c02d078e2bee5f25f419c69ebd2a955a95bd04e4a96f59fc74ec', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-02': { tickets: '7d50fb6b1e68ff2401e8b8f587b1a956e75ad3c966253dd0621e19a324f5b328', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-03': { tickets: '3e947d49a28de68b7f7bccc926d8e0ac66b5b689472216f31c634f74b305ca7c', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
+  'practice:its-07': { tickets: 'd98537b011b2544e36a8ef3997b43433d05167f67c331966e39881d963584434', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-05': { tickets: '3d2d6c02810d39759efe143329546186b828b4ae3246df129bf4e31a17d73f63', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  'coached:its-10-guided': { tickets: '07819bc6192ac98667a8ba7df48fa1b3b1b5a23ee15e5161438265b1e781c0ec', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-11-guided': { tickets: '598fa6aa59318b4eaf1b8083807fc3b38795716593fc297917a198a7afad1ba6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: '5a523d4c2b43958bc4fe9013a491152f76afe2ea318b214058ec9a1a612849c9', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
   'coached:its-02-server': { tickets: '6c20ef25ebb719fac011b39e4466f8262cc10c4c3684aab5878ac712e80c993c', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-03-guided': { tickets: '97a4a338228a6c30d922159651984488e235010b45be7f253df49ec28e956d9e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-03-guided': { tickets: '54430540a15a0ecf06d5461d89d27dd8626a5b666358b4177195fba98147f2eb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-07-guided': { tickets: 'e3b2e5df445d7c5e2bfa588637da5e7c63c34bb823419ccd5fe32d03b433dc97', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-05-guided': { tickets: '0ca39637b81fdfaba2dc6ff3a3d73d58d1eeedfc03a1cc2dd56cc064a9f3c48e', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  'coached:its-05-guided': { tickets: 'e11c96e3f6136efd9b9e4956c7501ca039f55e1f8493d06245acfef998ec28ff', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
-  'prove:its-01': { tickets: '5cbd17e851ea5e8c08e28a0c8c097adaadfdb8c74e416cb58f03efab04548144', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'a8adacc2a7dd8874ed7fa0d025dd9ce781e69136c2444377a367cbecf4f66549', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '59dfef03d334341bd40de60502dd9e96530006761f38dc5f4b0e47c599d75f59', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
-  'prove:its-02': { tickets: '700430190fd100459e45f8e4fabdf0292b15c20a782a339c604e988dde25554d', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '7d1aea10da9054269bd2f8286c3fbc73e46d616a3086c49bb0daf5b7de039f9a', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-01': { tickets: 'f73b076df769d72669a97cdddebcbd9ff1598376f5c75bc3d1fc2a462a6db2c2', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
+  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  'prove:its-11': { tickets: 'c402c4e75db47d6426e3598a9c3a3157c598538c95f50ae1b46dd06eb71a4d24', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  'prove:its-02': { tickets: '35b289f580556341a540318dc156670f91fc2f2b4cc26b7438781da304630504', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
+  'prove:its-03': { tickets: '884006a64c6fa0f8aae56055523b5cfb9f051a49b3177b9661f2a562906dfc32', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
   'prove:its-07': { tickets: '3cfaf2bad47d2cbcfe966eee19937042545f6676be11095bb13bcf7d579a361f', screens: '665463bc401b0e4dcf5dfb919bf81a846e3a6ef402a3373b18de3a47690f4ecc' },
-  'prove:its-05': { tickets: '07eb7726e6dc6f3bdd7d3500e09472a12c4729054023001fab97fa7576e71f16', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
+  'prove:its-05': { tickets: '3b800abb51cff3c3aa1faa72db976c0aa7e72a38ea73fff30c3363a040ef0cb1', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];
 

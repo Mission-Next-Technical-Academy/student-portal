@@ -28,7 +28,7 @@ const ITS03_LESSONS = [
       'Name the Mac tool that does the same job as Task Manager, Event Viewer and Disk Management',
     ],
     blocks: [
-      { h: 'Reading 1 · Your Windows toolbox' },
+      { h: 'Reading 1 · Your Windows Toolbox' },
       { p: 'Most Windows tickets start in the same few places. Learn where they are and how to open each one fast.' },
       { table: {
         caption: 'The Windows support tools',
@@ -45,7 +45,7 @@ const ITS03_LESSONS = [
           ['Command Prompt / PowerShell (right-click › Run as administrator)', '`cd` changes folder, `dir` (or `Get-ChildItem`) lists it; elevated = admin rights, needed for repairs'],
         ],
       } },
-      { h5: 'Account or profile?' },
+      { h5: 'Account or Profile?' },
       { p: 'The **account** is the sign-in: your username and password. The **profile** (`C:\\Users\\name`) holds the desktop, documents and settings.' },
       { p: '“I can sign in, but my desktop is empty and my settings were reset” is a profile problem, not an account problem. If you also see the message “You’ve been signed in with a temporary profile,” you can be sure of it.' },
       { diagram: 'profile' },
@@ -69,8 +69,8 @@ const ITS03_LESSONS = [
       'List the four steps for releasing a BitLocker recovery key, and what you never do',
     ],
     blocks: [
-      { h: 'Reading 2 · Slow machines, blue screens and the repair ladder' },
-      { h5: '“Everything is slow”: check in this order' },
+      { h: 'Reading 2 · Slow Machines, Blue Screens and the Repair Ladder' },
+      { h5: '“Everything is slow”: Check in This Order' },
       { ol: [
         'Task Manager: what’s using CPU, memory or disk right now?',
         'Startup apps.',
@@ -90,7 +90,7 @@ const ITS03_LESSONS = [
       ] },
       { p: 'Check Settings › Apps › Installed apps against the catalog too. It lists every app with the date it was installed, so you can see what changed when the problem started.' },
       { p: 'Uninstall asks you to confirm, then removes the app and its startup entry.' },
-      { h5: 'The repair ladder, lightest first' },
+      { h5: 'The Repair Ladder, Lightest First' },
       { ol: [
         'Restart.',
         'Safe Mode (minimal drivers). It tells you whether a third-party driver or app is the cause.',
@@ -101,23 +101,23 @@ const ITS03_LESSONS = [
         'Reset this PC (keep my files). This is a Tier 2 decision.',
       ] },
       { diagram: 'ladder' },
-      { h5: 'Blue screens, boot errors and overheating' },
+      { h5: 'Blue Screens, Boot Errors and Overheating' },
       { p: 'A blue screen (BSOD) shows a stop code, such as `DRIVER_IRQL_NOT_LESS_OR_EQUAL`, that names a `.sys` file (a driver). Search the code and ask what changed.' },
       { p: '“No boot device found” means the drive isn’t detected or the boot order is wrong. After a PC has been moved, check that the drive’s cables are seated and that the BIOS/UEFI boot order lists the drive first.' },
       { p: 'A drive that clicks, or S.M.A.R.T. warnings (the drive’s own health checks), mean the drive is failing. Back up the user’s data first; the drive can be replaced, the data can’t.' },
       { p: 'Random shutdowns under load suggest overheating (check vents and Event ID 41). Ask where the laptop sits: a soft surface, or anything against the vents, traps heat.' },
       { p: 'Tier 1 moves it to a hard, flat surface and tests again. Tier 1 never asks a user to open the case.' },
-      { h: 'Reading 3 · Storage, updates and BitLocker recovery' },
-      { h5: 'Free up space safely' },
+      { h: 'Reading 3 · Storage, Updates and BitLocker Recovery' },
+      { h5: 'Free Up Space Safely' },
       { p: 'Settings › System › Storage shows what’s using space.' },
       { ul: [
         'Storage Sense and Disk Cleanup remove temporary files.',
         'Large personal files can move to OneDrive (Files On-Demand keeps them in the cloud).',
         'Never delete a user’s files without their consent.',
       ] },
-      { h5: 'Updates and restarts' },
+      { h5: 'Updates and Restarts' },
       { p: 'Settings › Windows Update shows pending updates and “Restart required”. A machine that hasn’t restarted in weeks is often slow and unprotected.' },
-      { h5: 'BitLocker recovery' },
+      { h5: 'BitLocker Recovery' },
       { p: 'BitLocker encrypts the drive. After some firmware, hardware or boot changes it asks for a 48-digit recovery key.' },
       { p: 'Tier 1 may give the key only after both of these checks:' },
       { ul: [
@@ -434,7 +434,7 @@ function its03LessonCard(lesson) {
   return `<details class="its01-lesson" data-its03-lesson="${esc(lesson.id)}">
     <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(lesson.blocks, its03Blocks, its03User, 'its-03')}
       ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
@@ -760,7 +760,7 @@ function viewItsModuleFivePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its03Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p><p class="its03-hero-status" id="its03-status">Your progress: ${itsLabCounterText(user, ITS03_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p><p class="its03-hero-status" id="its03-status">Your progress: ${itsLabCounterText(user, ITS03_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its03Learn()}
       ${its03Checks()}

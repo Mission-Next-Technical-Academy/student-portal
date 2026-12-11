@@ -84,13 +84,13 @@ const shown = (html) => html.replace(/<[^>]*>/g, ' ');
 
 // The spec's model notes (8.5) and customer texts (section 7; 4-C opens "Hi Ines").
 const A_NOTE = 'Reported: hot desk 4F-12; both monitors and the desk keyboard dead on the dock; the laptop\'s screen is fine.\nTried: dock light was off and its power brick unplugged under the desk, reconnected it; set monitor 1\'s input to DisplayPort; Win + P › Extend; Display › Detect for monitor 2.\nResult: two monitors, the keyboard and the dock\'s Ethernet all working; Grace confirmed. Suggested to Facilities: label the dock power at the 4F hot desks.';
-const A_COMMENT = 'Hi Grace, you\'re all set. The dock at that desk had come unplugged from power, which turns off everything attached to it. It\'s plugged back in, both monitors are working, and they\'re arranged like your old desk. If a hot desk acts up again, check for the small light on the dock first. – Riley';
+const A_COMMENT = 'Hi Grace, you’re all set. The dock at that desk had come unplugged from power, which turns off everything attached to it. It’s plugged back in, both monitors are working, and they’re arranged like your old desk. If a hot desk acts up again, check for the small light on the dock first. – Riley';
 const B_NOTE = 'Reported: raised trackpad that won\'t click properly, about an hour of battery, warm while charging.\nTried: the signs match a swollen battery (no physical test: it is a hazard); at 14:05 told Omar to save his work, unplug the charger, shut down and leave the laptop on a hard surface; requested loaner LT-LOAN-04.\nResult: laptop out of use; escalated to Desktop Support for the swap.\nNext action: Desktop Support collects NS-LT-0183 and confirms a pickup time with Omar within the hour.';
-const B_COMMENT = 'Hi Omar, thanks for asking. It\'s not a setting. A raised trackpad usually means the battery inside is swelling, which can be a safety risk, so please keep the laptop off and unplugged. Our desktop team will swap it out, and we\'re setting you up with a loaner today with your OneDrive files on it. We\'ll confirm a pickup time within the hour. – Riley';
+const B_COMMENT = 'Hi Omar, thanks for asking. It’s not a setting. A raised trackpad usually means the battery inside is swelling, which can be a safety risk, so please keep the laptop off and unplugged. Our desktop team will swap it out, and we’re setting you up with a loaner today with your OneDrive files on it. We’ll confirm a pickup time within the hour. – Riley';
 const C_NOTE = 'Reported: badge printer shows Offline with a visitor waiting; print clicked five or more times.\nTried: six jobs queued, the first in Error, removed all six; Use Printer Offline was ticked on NS-WS-0101, unticked it; the printer answers on port 9100; asked Ines to print once.\nResult: badge printed 09:07; Ines confirmed on the phone; connection to her PC closed.';
 const C_COMMENT = 'Hi Ines, thanks for staying calm with a guest waiting! Your printer had been switched to "offline" on your computer, and the extra print jobs were stuck behind the first one. We cleared them and switched it back online, and your badge printed. Next time, print once and call us if nothing comes out. – Riley';
 const D_NOTE = 'Reported: virtual desktop shows a black screen and a spinner; Ana restarted her laptop twice.\nTried: pool VDI-POOL-CLAIMS healthy (12 sessions Active); Ana\'s session Disconnected, hung 14 h; warned her that unsaved work in that session may be lost and she agreed at 13:40; logged the session off per KB-0072.\nResult: new session Active 13:42; desktop loaded; Ana confirmed her apps open.';
-const D_COMMENT = 'Hi Ana, your work desktop was stuck in an old session on our server, so restarting your laptop couldn\'t reach it. We cleared that session and you\'re back in with a fresh one. Files you had already saved are safe; only unsaved changes in the stuck session may be lost. If the black screen comes back, message us and we can clear it in a minute. – Riley';
+const D_COMMENT = 'Hi Ana, your work desktop was stuck in an old session on our server, so restarting your laptop couldn’t reach it. We cleared that session and you’re back in with a fresh one. Files you had already saved are safe; only unsaved changes in the stuck session may be lost. If the black screen comes back, message us and we can clear it in a minute. – Riley';
 
 function testSetOpensOnItsOwnClocks() {
   const tab = sim();
@@ -167,7 +167,7 @@ function work4B(tab) {
   // Safety first: the steps, then the check that the laptop is off.
   tab.run(`hdConsoleAction('${id}', 'safety')`);
   tab.ask(id, 'done', 'files');
-  assert.match(tab.open(id), /Done\. It's off, unplugged and on the desk\./);
+  assert.match(tab.open(id), /Done\. It’s off, unplugged and on the desk\./);
   tab.kb(id, 'damaged laptop', 'KB-0071');
   tab.run(`hdConsoleAction('${id}', 'loaner')`);
   tab.run(`hdMatrixAssignGroup('${id}', ${JSON.stringify(DESK2)})`);
@@ -287,7 +287,7 @@ function work4D(tab) {
   tab.ask(id, 'consent');
   tab.run("hdVdiLogOff('VDI-POOL-CLAIMS', 'claims-ana')");
   tab.ask(id, 'reconnect');
-  assert.match(tab.open(id), /It's back! My desktop loaded/);
+  assert.match(tab.open(id), /It’s back! My desktop loaded/);
   tab.note(id, D_NOTE);
   tab.comment(id, D_COMMENT);
   tab.resolve(id, 'Logged off the hung session with Ana\'s OK; her desktop loads.');

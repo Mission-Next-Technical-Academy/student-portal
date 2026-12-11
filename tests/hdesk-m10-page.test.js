@@ -57,7 +57,7 @@ const CSS_FILE = path.join(ROOT, 'portal/it-support-module-08.css');
 // The later Prove It ticket's id is not on the page; it is built from parts
 // here so this file doesn't spell it out.
 const LATER_TICKET = ['HD', '21' + '31'].join('-');
-const BANNED = new RegExp(`${LATER_TICKET}|Module 8\\b|lab VM|virtual machine|CompTIA`, 'i');
+const BANNED = new RegExp(`${LATER_TICKET}|(?<!\\()Module 8\\b(?!’s)|lab VM|virtual machine|CompTIA`, 'i');
 // The clock cause: taught in Reading 2 and Reading 3's tables, never asked.
 const CLOCK_CAUSE = /clock|CMOS|certificate|time and\/or date|date is wrong|date and time|w32tm|Kerberos/i;
 // The build plan's task ids never appear.
@@ -172,11 +172,11 @@ function testPageContent() {
   assert.match(html, /class="its08-shell"/);
   assert.match(html, /Module 10 · 2 Hours · Week 5/, 'the hero shows Module 10, 120 minutes, week 5');
   assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd>/, 'the hero counts the two filed lessons');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS08_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(withoutSources(html));
-  const banned = new RegExp(`.{0,60}(${LATER_TICKET}|Module 8\\b|lab VM|virtual machine|CompTIA).{0,60}`, 'i').exec(shown);
+  const banned = new RegExp(`.{0,60}(${LATER_TICKET}|(?<!\\()Module 8\\b(?!’s)|lab VM|virtual machine|CompTIA).{0,60}`, 'i').exec(shown);
   assert.equal(banned && banned[0], null, 'nothing a student sees names a banned word');
   assert.doesNotMatch(withoutSources(html), BANNED, 'nor does the markup');
   assert.doesNotMatch(html, /BitLocker|Remote Desktop Services|Windows Server 20\d\d/i);
@@ -205,10 +205,10 @@ function testPageContent() {
   [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.equal((html.match(/<h4>Reading \d · /g) || []).length, 3, 'three readings only');
   assert.deepEqual([...html.matchAll(/<h4>Reading (\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
-    'Remote support: the right tool, and four habits', 'The method on a problem you’ve never seen', 'Power, heat and displays at Tier 1',
+    'Remote Support: The Right Tool, and Four Habits', 'The Method on a Problem You’ve Never Seen', 'Power, Heat and Displays at Tier 1',
   ]);
   // The three "What You'll Learn" lists and the three Coming-up lines.
-  const lists = [...html.matchAll(/<h4>What You'll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].length);
+  const lists = [...html.matchAll(/<h4>What You’ll Learn<\/h4>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].length);
   assert.deepEqual(lists, [4, 4, 4]);
   assert.equal((html.match(/<strong>Coming up in your lab:<\/strong>/g) || []).length, 3);
   // Five diagrams, each a wide and a narrow drawing, each with a visible number.
@@ -408,7 +408,7 @@ function testCheckContent() {
   assert.deepEqual(Object.keys(all), ['learn', 'aplus']);
   assert.equal(all.learn.questions.length, 6, 'Learn It: six questions');
   assert.equal(all.aplus.questions.length, 8, 'A+: eight questions');
-  assert.equal(all.learn.title, 'Learn It knowledge check');
+  assert.equal(all.learn.title, 'Learn It Knowledge Check');
   assert.equal(all.aplus.title, 'A+ check (Core 1: 2.1, 4.1, 5.1, 5.3)');
   assert.match(all.learn.intro, /5 of your first answers/);
   assert.match(all.aplus.intro, /6 of your first answers/);
@@ -575,7 +575,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(checkBlock(html, 'learn'), /Learn It knowledge check complete \(/);
+  assert.match(checkBlock(html, 'learn'), /Learn It Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }

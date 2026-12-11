@@ -247,7 +247,7 @@ async function testModuleOneClearedStorage() {
   assert.equal(statusLine(html, LAB12), `Lab 1.1: Complete · ${DAY}`);
   assert.equal(counter(html, 'its01-status'), '3 labs · 1 practice complete · 0 passed');
   assert.match(section(html, 'its01-lab-1-2'), /Review the walkthrough/);
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the Module 1 hero counts Lessons 1.1 to 1.4, the practice labs and the Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the Module 1 hero counts Lessons 1.1 to 1.4, the practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS01_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.equal(railRow(html, 'its01-lab-1-2').ticked, true);

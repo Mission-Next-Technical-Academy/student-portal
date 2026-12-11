@@ -173,7 +173,7 @@ function test3B() {
   assert.deepEqual(fix.feedback(id).critical, []);
   assert.deepEqual(tab.feedback(id).critical, [], 'the model work has none');
   // Everyday words CALM teaches are not jargon.
-  assert.doesNotMatch(says('Hi Karen, I understand the urgency and the impact. I will update you by 4:00.'), /won't know/);
+  assert.doesNotMatch(says('Hi Karen, I understand the urgency and the impact. I will update you by 4:00.'), /won’t know/);
 }
 
 function work3C(tab) {
