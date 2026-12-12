@@ -65,10 +65,11 @@ function statusLine(html, labKey) {
   assert.ok(match, `a status line for ${labKey}`);
   return match[1];
 }
-function railRow(html, scrollId) {
-  const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>([\\s\\S]*?)</a>`).exec(html);
-  assert.ok(match, `a rail row for ${scrollId}`);
-  return { ticked: match[1].includes('mnav-chip-complete'), locked: match[1].includes('mnav-chip-locked'), text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
+// A step's row in the Module 2 home's step groups (which replaced the rail).
+function homeRow(html, target) {
+  const match = new RegExp(`<a class="its10-row is-(\\w+)" href="[^"]*" data-its10-go="${target}">([\\s\\S]*?)</a>`).exec(html);
+  assert.ok(match, `a step row for ${target}`);
+  return { ticked: match[1] === 'done', look: match[1], text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
 }
 const section = (html, id) => {
   const start = html.indexOf(`id="${id}"`);
@@ -102,7 +103,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its10-shell"/);
   assert.match(html, /Module 2 · /, 'the hero shows Module 2');
-  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.match(html, /0\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/, 'the header boxes count Learn It, Practice It and Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
   Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.doesNotMatch(words(html), /Module 10|Module 0?10\b|shift pilot|Overview tab/i, 'no old number or plan label a student sees');
@@ -144,10 +145,8 @@ function testLabCardsAndRail() {
   assert.match(prove, /\?prove=its-10&amp;student=/, 'the Prove It card opens the queue shift');
   assert.match(prove, /Start the Prove It/);
   assert.doesNotMatch(prove, /Opens soon/);
-  assert.equal(railRow(html, 'its10-prove-it').locked, false);
   assert.match(guided, /Practice: not graded/, 'Lab 2.1 says it is not graded');
-  assert.equal(railRow(html, 'its10-check').locked, false, 'the check is never locked');
-  assert.equal(railRow(html, 'its10-practice-tickets').locked, false, 'the practice tickets are never locked');
+  ['its10-checks', 'its10-practice-tickets', 'its10-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
 
   // Lab 2.1 is Practice It: a saved attempt is never "waiting for
   // instructor review".
@@ -158,6 +157,52 @@ function testLabCardsAndRail() {
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
   assert.doesNotMatch(section(page().view(proved, HD), 'its10-prove-it'), /\?prove=/, 'a submitted Prove It opens nothing');
+}
+
+/* ----------------------------------------------------------------- home */
+
+function testHome() {
+  const user = hdUser();
+  user.remoteVerifiedModuleProgress = { 'its-01': true };
+  user.firstName = 'Synthetic';
+  fresh(user);
+  run(`itsReadingsState`)(user, 'its-10').readings['its-10-reading-1'] = '2026-12-12T12:00:00Z';
+  run('saveModuleEngagement')(user, { openedModules: [], completedLabs: [] });
+  const state = run('itsReadingsState')(user, 'its-10');
+  run('LabRuntime').saveCaseState('its-10-readings-v1', 'its-10', user, { ...state, readings: { 'its-10-reading-1': '2026-12-12T12:00:00Z' } });
+  const html = page().view(user, HD);
+  assert.match(html, /<span aria-current="page">Module 2<\/span>/);
+  assert.match(html, />Ticketing, Service Management and SLAs<\/h1>/);
+  assert.match(html, /1\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/);
+  assert.match(html, /1 of 7 steps done · about 2 hours 30 minutes left/);
+  assert.match(html, /<h3>2\.2 · Impact, Urgency, Priority and SLAs<\/h3>\s*<p>about 30 minutes<\/p>/);
+  assert.match(html, /aria-label="Step 2\.2, Learn It: Impact and SLAs, Up Next"/);
+  assert.equal(homeRow(html, 'its10-reading-1').look, 'done');
+  assert.equal(homeRow(html, 'its10-reading-2').look, 'next');
+  assert.equal(homeRow(html, 'its10-reading-3').look, 'todo');
+  assert.deepEqual([...html.matchAll(/data-its10-group="(\w+)" aria-expanded="(\w+)"/g)].map((m) => [m[1], m[2]]),
+    [['learn', 'true'], ['practice', 'false'], ['prove', 'false']], 'only the section in progress starts open');
+  [1, 2, 3].forEach((n) => assert.ok(html.includes(`id="its10-reading-${n}"`), `reading ${n} has a scroll target`));
+  // Your Modules: Module 1 passed and linked, Module 3 named and not a link.
+  assert.match(html, /1 of 12 passed/);
+  assert.match(html, /<a class="its10-mod is-passed" href="#\/program\/it-support\/module\/1">/);
+  assert.match(html, /<span class="its10-mod"><span class="its10-mod-num">3<\/span>[\s\S]{0,200}Opens after Module 2 Prove It/);
+  assert.equal((html.match(/class="its10-mod-num"/g) || []).length, 12);
+  assert.doesNotMatch(html, /href="#\/program\/it-support\/module\/3"/);
+
+  // Prove It: waiting is not passed; returned is Up Next; only an approval at or above the pass mark passes.
+  const proveRow = (attempt) => {
+    const u = hdUser({ [PROVE]: attempt });
+    fresh(u);
+    const view = page().view(u, HD);
+    return { view, row: homeRow(view, 'its10-prove-it') };
+  };
+  assert.match(proveRow(submitted()).row.text, /In Review/);
+  assert.match(proveRow(submitted()).view, /0\/1 Passed/);
+  assert.match(proveRow({ ...submitted(), redoRequested: true }).row.text, /Returned/);
+  const reviewed = { ...submitted(), reviewedAt: '2026-11-20T15:00:00Z' };
+  assert.match(proveRow(reviewed).view, /1\/1 Passed/);
+  assert.match(proveRow({ ...reviewed, belowPass: true }).view, /0\/1 Passed/);
 }
 
 /* -------------------------------------------------------- knowledge check */
@@ -201,7 +246,7 @@ function testKnowledgeCheck() {
   assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
   html = view();
   assert.match(html, /Knowledge Check complete/);
-  assert.equal(railRow(html, 'its10-check').ticked, true);
+  assert.equal(homeRow(html, 'its10-checks').ticked, true);
   assert.match(html, /Hide my answers/, 'right after finishing, the answers stay open');
 
   // A reload (another student on the page, then this one again): the check
@@ -214,7 +259,7 @@ function testKnowledgeCheck() {
   assert.match(html, /Show my answers/);
   assert.match(html, /Right, but not counted/, 'question 1 still shows that its first pick was wrong');
   assert.match(html, /is-wrong/);
-  assert.equal(railRow(html, 'its10-check').ticked, true);
+  assert.equal(homeRow(html, 'its10-checks').ticked, true);
   run('its10AnswersOpen = true');
   assert.doesNotMatch(view(), /<div id="its10-check-answers" hidden>/);
 
@@ -273,7 +318,7 @@ async function testKnowledgeCheckSaveEdges() {
   const failedHtml = view(failing);
   assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
   assert.match(failedHtml, /Your result didn’t save/);
-  assert.equal(railRow(failedHtml, 'its10-check').ticked, false);
+  assert.equal(homeRow(failedHtml, 'its10-checks').ticked, false);
   ctx.persistModuleCaseState = realPersist;
 }
 
@@ -339,7 +384,7 @@ async function testPracticeSave() {
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-10', nonce: 'p-1', saved: true }, origin: SIM }]);
   let html = page().view(user, HD);
   assert.equal(statusLine(html, PRACTICE), `Lab 2.2: Complete · ${DAY}`);
-  assert.equal(railRow(html, 'its10-practice-tickets').ticked, true);
+  assert.equal(homeRow(html, 'its10-practice-tickets').ticked, true);
   // Again: answered as saved, nothing inserted.
   await page().onMessage(practiceMessage(source, { nonce: 'p-2' }));
   assert.equal(inserts().length, 1);
@@ -419,7 +464,7 @@ function testStepFourKeepsPageInPlace() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

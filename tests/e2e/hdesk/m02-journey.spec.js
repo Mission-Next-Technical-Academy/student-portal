@@ -57,7 +57,12 @@ const IN = (id, loc, opts) => soft(loc, `IN ${id} :: ${loc}`).toBeVisible(opts);
 const MODULE_URL = './#/program/it-support/module/2';
 const PROGRAM_URL = './#/program/it-support';
 const TRACK_URL = './#/admin/track/HDESK';
-const backLink = (p) => btn(p, 'Back to Modules').or(p.getByRole('link', { name: 'Back to Modules' })).first();
+// Module 2 has no Back to Modules link: the account menu's Curriculum Home does that.
+const accountButton = (p) => p.getByRole('button', { name: /^Menu for / });
+async function toProgram(p) {
+  await accountButton(p).click();
+  await p.getByRole('link', { name: 'Curriculum Home' }).click();
+}
 
 async function seeAll(check, id, page, items) {
   for (const s of list(items)) await check(id, txt(page, s));
@@ -188,18 +193,19 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await moduleLinks.nth(at).click();
   await expect(page).toHaveURL(/#\/program\/it-support\/module\/2$/);
 
-  // A2.04-A2.07: top bar, hero, rail.
-  await seeAll(ST, 'A2.04', page, ['Back to Modules', 'Message Instructor']);
-  await ST('A2.04', page.getByLabel(/^Signed in as /).first());
-  await seeAll(ST, 'A2.05', page, ['Module 02 · 3 Hours 30 Minutes · Week 1', 'Ticketing, Service Management & SLAs', '3 labs · 0 practice complete · 0 passed']);
-  if (!(await txt(page, 'Module progress').isVisible())) await btn(page, 'Toggle navigation').click();
-  await seeAll(ST, 'A2.06', page, ['Module progress', 'Review', 'Readings', 'Knowledge check', 'Lab 2.1 · Guided Lab', 'Lab 2.2 · Practice Tickets', 'Assessment Lab', 'Sources & Further Reading']);
-  for (const group of ['Practice It', 'Prove It']) {
-    const open = btn(page, `Expand ${group}`);
-    if (await open.count()) await open.click();
+  // A2.04-A2.07: top bar, header card, progress and step groups.
+  await ST('A2.04', accountButton(page));
+  await accountButton(page).click();
+  await seeAll(ST, 'A2.04', page, ['Module Home', 'Curriculum Home', 'Message Instructor', 'Sign Out']);
+  await page.keyboard.press('Escape');
+  await seeAll(ST, 'A2.05', page, ['Module 2 · 3 Hours 30 Minutes · Week 1', 'Ticketing, Service Management and SLAs', '0/2 Done', '0/1 Passed']);
+  await seeAll(ST, 'A2.06', page, ['Your Progress', 'Your Modules', 'Up Next', 'Sources & Further Reading']);
+  for (const group of [/^Practice It/, /^Prove It/]) {
+    const header = btn(page, group);
+    if ((await header.getAttribute('aria-expanded')) === 'false') await header.click();
   }
-  for (const name of [/Lab 2\.2 · Practice Tickets/, /Assessment Lab/, /Knowledge check/]) {
-    await page.getByRole('link', { name }).first().click();
+  for (const name of [/2\.4 · Knowledge Check/, /2\.6 · Practice Tickets/, /2\.7 · Assessment Lab/]) {
+    await page.getByRole('link', { name }).click();
   }
 
   // A2.08-A2.10: the three lab sections before any lab is done.
@@ -357,7 +363,7 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   // Step 11: finish.
   await btn(coach, 'Finish').click();
   await page.bringToFront();
-  await seeAll(ST, 'A2.68', page, [/Lab 2\.1: Complete · /, '3 labs · 1 practice complete · 0 passed'], { timeout: 30000 });
+  await seeAll(ST, 'A2.68', page, [/Lab 2\.1: Complete · /, '1/2 Done'], { timeout: 30000 });
   const [review] = await Promise.all([
     page.waitForEvent('popup'),
     page.getByRole('link', { name: 'Review the walkthrough' }).click()
@@ -472,8 +478,8 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await ST('A2.87', txt(practice, 'Practice complete (not graded).'), { timeout: 30000 });
   await page.bringToFront();
   await ST('A2.88', txt(page, /Lab 2\.2: Complete · /));
-  await ST('A2.88', txt(page, '3 labs · 2 practice complete · 0 passed'));
-  await backLink(page).click();
+  await ST('A2.88', txt(page, '2/2 Done'));
+  await toProgram(page);
   await seeAll(ST, 'A2.89', page, ['Practice Submitted', 'Continue Module']);
 
   // A2.90-A2.101: Prove It, first (weak) attempt.
@@ -528,8 +534,8 @@ test('student: Learn It, Lab 2.1, Lab 2.2 and first Prove It submit (ST A2.01-A2
   await page.bringToFront();
   await ST('A2.102', txt(page, /Prove It submitted .*, waiting for instructor review/), { timeout: 30000 });
   await soft(page.getByRole('link', { name: 'Start the Prove It' }), 'ST A2.102 start link is gone').toHaveCount(0);
-  await ST('A2.102', txt(page, '3 labs · 2 practice complete · 1 waiting for review · 0 passed'));
-  await backLink(page).click();
+  await ST('A2.102', txt(page, '0/1 Passed'));
+  await toProgram(page);
   await seeAll(ST, 'A2.103', page, ['Submitted for Faculty Review', 'Continue Module', '1 of 1 required lab submitted', 'Prove It: Queue Shift: waiting on your instructor.', 'The next module unlocks as soon as your instructor approves the remaining lab.', 'Locked']);
 });
 
@@ -644,14 +650,14 @@ test('student: read the return, redo the Prove It and resubmit (ST A2.105-A2.112
   const s = A.student;
   await page.goto(MODULE_URL);
   await ST('A2.105', txt(page, /Prove It returned for revision/), { timeout: 30000 });
-  await seeAll(ST, 'A2.105', page, ['Returned for revision: Prove It: Queue Shift', 'Reopen the Prove It', 'You can resubmit once for each return.', '3 labs · 2 practice complete · 0 passed · 1 returned']);
+  await seeAll(ST, 'A2.105', page, ['Returned for revision: Prove It: Queue Shift', 'Reopen the Prove It', 'You can resubmit once for each return.', '0/1 Passed', 'Returned']);
   await page.getByRole('button', { name: 'See your marked lab' }).or(page.getByRole('link', { name: 'See your marked lab' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A2.106', dialog, { timeout: 30000 });
   await seeAll(ST, 'A2.106', dialog, ['Prove It: Queue Shift: Returned for revision', s.returnedScoreLine, s.returnedTriage, "Your instructor's feedback"]);
   if (!state.returnedWithoutNote) await ST('A2.106', txt(dialog, A.instructor.returnNote));
   await btn(dialog, 'Close').click();
-  await backLink(page).click();
+  await toProgram(page);
   await seeAll(ST, 'A2.107', page, ['Returned for Revision', 'Continue Module', 'Prove It: Queue Shift returned for revision.', 'Locked']);
 
   await page.goto(MODULE_URL);
@@ -750,13 +756,13 @@ test('student: read the pass and open Module 3 (ST A2.114-A2.118)', async ({ stu
   const s = A.student;
   await page.goto(MODULE_URL);
   await ST('A2.114', txt(page, s.passedStatus), { timeout: 30000 });
-  await seeAll(ST, 'A2.114', page, ['See your score and feedback', '3 labs · 2 practice complete · 1 passed', 'Passed', '100%']);
+  await seeAll(ST, 'A2.114', page, ['See your score and feedback', '1/1 Passed', 'Passed', '100%']);
   await page.getByRole('button', { name: 'See your score and feedback' }).or(page.getByRole('link', { name: 'See your score and feedback' })).first().click();
   const dialog = page.getByRole('dialog', { name: 'Your marked lab' });
   await ST('A2.115', dialog, { timeout: 30000 });
   await seeAll(ST, 'A2.115', dialog, ['Prove It: Queue Shift: Passed', s.passedScoreLine, ...s.passedLines, "Your instructor's feedback", A.instructor.approveNote]);
   await btn(dialog, 'Close').click();
-  await backLink(page).click();
+  await toProgram(page);
   await seeAll(ST, 'A2.116', page, ['Passed', 'Prove It: Queue Shift passed.', 'You passed this module. Open it to review your work.', 'Review Module', s.moduleProgress]);
   await ST('A2.116', page.getByRole('status', { name: /Module Passed: all required labs passed and reviewed by your instructor/ }).first());
 

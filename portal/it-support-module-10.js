@@ -604,7 +604,10 @@ function its10Table(table) {
 
 function its10Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) {
+      const reading = itsReadingNumberOf(block);
+      return `<h4${reading ? ` id="its10-reading-${reading}"` : ''}>${esc(block.h)}</h4>`;
+    }
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its10Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its10Text(item)}</li>`).join('')}</ul>`;
@@ -663,7 +666,7 @@ const ITS10_CHECK = {
 
 /* ------------------------------------------------------- Objective, sources */
 
-// The weekly objective, shown in the hero.
+// The weekly objective, shown in the header card.
 const ITS10_OBJECTIVE = 'By the end of this module you can log, categorize and prioritize any ticket with Impact × Urgency, keep it inside its SLA, and tell an incident from a request. You can move a ticket through its states correctly, write work notes and customer comments to the Northstar standard, and find, attach and draft knowledge base articles.';
 
 const ITS10_SOURCES = [
@@ -675,7 +678,7 @@ const ITS10_SOURCES = [
 // Saved to the student's account (module_progress.case_state): the
 // knowledge check's "complete" and its time, the student's own picks on that
 // check (so a reload shows them again), and whether the walkthrough was
-// started. Never a score: the check is not graded and gates only the rail tick.
+// started. Never a score: the check is not graded and gates only its step's tick.
 // The capstone gate reads checkCompleted, so its name and meaning stay as they are.
 const ITS10_STATE_ID = 'its10-page-v1';
 // Students see the guided lab as Lab 2.1; its key is older than that
@@ -683,7 +686,6 @@ const ITS10_STATE_ID = 'its10-page-v1';
 const ITS10_LAB1_KEY = 'lab-its-10-priority-queue';
 const ITS10_PRACTICE_KEY = 'lab-its-10-practice-tickets';
 const ITS10_PROVE_KEY = 'lab-its-10-prove-it';
-const ITS10_LAB_KEYS = [ITS10_LAB1_KEY, ITS10_PRACTICE_KEY, ITS10_PROVE_KEY];
 const ITS10_COACH_ID = 'hd-m10';
 const ITS10_LAB1_START = 'Start Lab 2.1 walkthrough';
 
@@ -696,7 +698,7 @@ let its10State = null;
 // The readings' "Mark as done" keys are its-10-reading-<n> (itsReadingKey).
 const ITS10_READING_NUMBERS = itsReadingNumbersIn(ITS10_LESSONS.flatMap((lesson) => lesson.blocks));
 let its10User = null;
-itsReadingsRegister('its-10', () => its10User, () => its10RefreshRail());
+itsReadingsRegister('its-10', () => its10User, () => its10RefreshHome());
 
 function its10Load(user) {
   // Check answers live in page memory while the page is open: a different
@@ -964,37 +966,219 @@ function its10Sources() {
   </div>`;
 }
 
-/* The rail. The readings, the three labs and the knowledge check count
- * toward the module's percent (shown only; it saves nothing); Sources
- * doesn't. The check comes last in the list, so it never locks a lab
- * (moduleNavStatuses locks only rows after an unfinished one), and
- * neverLocked keeps it open while Lab 2.1 isn't done. */
-function its10NavSections(user) {
-  return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-10', ITS10_READING_NUMBERS), nonBlocking: true, scrollId: 'its10-lessons' },
-    { id: 'queue-shift', title: 'Queue shift walkthrough', navTitle: 'Lab 2.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS10_LAB1_KEY]), scrollId: 'its10-lab-2-1' },
-    // Counts toward the percent, but never locked: the practice tickets can
-    // be opened at any time.
-    { id: 'unguided', title: 'Lab 2.2 · Practice Tickets', navTitle: 'Lab 2.2 · Practice Tickets', type: 'lab', phase: 'practice', neverLocked: true, ...itsLabRail(user, [ITS10_PRACTICE_KEY]), scrollId: 'its10-practice-tickets' },
-    // Named so the platform's generic Assessment Lab box isn't added
-    // (normalizeModuleStages).
-    { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS10_PROVE_KEY]), scrollId: 'its10-prove-it' },
-    { id: 'learn-check', title: 'Knowledge Check', type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its10CheckCompleted(), scrollId: 'its10-check' },
-    { id: 'sources', title: 'Sources & Further Reading', type: 'read', isComplete: null, scrollId: 'its10-sources', gated: false, supplemental: true },
-  ];
+/* ------------------------------------------------------ Module 2 home */
+
+/* Header card, path, progress card and step groups. They replaced the left
+ * rail on this page only (2026-12-12). Display only: they read saved work and
+ * save nothing, and nothing here locks a step.
+ * "about" is the page's time estimate in minutes (not the key "minutes",
+ * which bin/its-curriculum-check.js reads as a lesson). They add up to the
+ * module's filed 210: Reading 1 60, Readings 2 and 3 with the check 75,
+ * the labs 75. */
+const ITS10_SECTIONS = [
+  { id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' },
+  { id: 'practice', title: 'Practice It', icon: 'ri-tools-line', verb: 'Done' },
+  { id: 'prove', title: 'Prove It', icon: 'ri-award-line', verb: 'Passed' },
+];
+const ITS10_STEPS = [
+  { num: '2.1', section: 'learn', icon: 'ri-book-open-line', reading: 1, target: 'its10-reading-1', short: 'A Ticket’s Life', title: 'A Ticket’s Life in ServiceNow', about: 60 },
+  { num: '2.2', section: 'learn', icon: 'ri-book-open-line', reading: 2, target: 'its10-reading-2', short: 'Impact and SLAs', title: 'Impact, Urgency, Priority and SLAs', about: 30 },
+  { num: '2.3', section: 'learn', icon: 'ri-book-open-line', reading: 3, target: 'its10-reading-3', short: 'Notes and KB', title: 'Writing for Two Audiences and Using the Knowledge Base', about: 30 },
+  { num: '2.4', section: 'learn', icon: 'ri-question-line', target: 'its10-checks', short: 'Knowledge Check', title: 'Knowledge Check', about: 15 },
+  { num: '2.5', section: 'practice', icon: 'ri-tools-line', labKey: ITS10_LAB1_KEY, target: 'its10-lab-2-1', short: 'Guided Lab', title: 'Guided Lab', about: 35 },
+  { num: '2.6', section: 'practice', icon: 'ri-tools-line', labKey: ITS10_PRACTICE_KEY, target: 'its10-practice-tickets', short: 'Practice Tickets', title: 'Practice Tickets', about: 20 },
+  { num: '2.7', section: 'prove', icon: 'ri-award-line', labKey: ITS10_PROVE_KEY, target: 'its10-prove-it', short: 'Queue Shift', title: 'Assessment Lab', about: 20 },
+];
+const ITS10_STATUS_LABELS = { done: 'Done', next: 'Up Next', todo: 'Not Started', review: 'In Review', returned: 'Returned' };
+
+// Which groups the student opened or closed, until another student signs in.
+let its10Open = {};
+let its10OpenUser = null;
+
+// 'done', 'review' (submitted, waiting for the instructor), 'returned' or 'todo'.
+function its10StepState(user, step) {
+  if (step.reading) return itsReadingDate(user, 'its-10', step.reading) ? 'done' : 'todo';
+  if (!step.labKey) return its10CheckCompleted() ? 'done' : 'todo';
+  const status = itsLabStatus(user, step.labKey);
+  // An approval below the pass mark is not a pass.
+  if (status === 'passed' && (itsLabAttempt(user, step.labKey) || {}).belowPass) return 'review';
+  if (status === 'passed' || status === 'practice') return 'done';
+  return status === 'waiting' ? 'review' : status === 'returned' ? 'returned' : 'todo';
 }
-function its10Rail(user) {
-  return moduleProgressShell(its10NavSections(user), { moduleKey: 'its10', stageKey: 'its-10' });
+
+// The seven steps with their state. The first one not started or returned is
+// marked next; "next" is separate from the state, so a returned lab still
+// reads Returned.
+function its10Steps(user) {
+  const steps = ITS10_STEPS.map((step) => ({ ...step, state: its10StepState(user, step) }));
+  const next = steps.find((step) => step.state === 'returned') || steps.find((step) => step.state === 'todo');
+  steps.forEach((step) => {
+    step.isNext = step === next;
+    step.label = ITS10_STATUS_LABELS[step.isNext && step.state === 'todo' ? 'next' : step.state];
+    step.look = step.state === 'done' ? 'done' : step.isNext || step.state === 'returned' ? 'next' : step.state === 'review' ? 'review' : 'todo';
+  });
+  return steps;
+}
+
+function its10StepLink(step, className, inner, label) {
+  return `<a class="${className}" href="#/program/it-support/module/2" data-its10-go="${step.target}"${label ? ` aria-label="${esc(label)}"` : ''}>${inner}</a>`;
+}
+
+const its10Title = (title) => String(title).replace(/ & /g, ' and ');
+
+function its10Boxes(steps) {
+  return ITS10_SECTIONS.map((section) => {
+    const own = steps.filter((step) => step.section === section.id);
+    const done = own.filter((step) => step.state === 'done').length;
+    return `<div class="its10-box"><span class="its10-box-name">${section.title}</span><strong>${done}/${own.length} ${section.verb}</strong><span class="its10-bar" aria-hidden="true"><span style="width:${Math.round((done / own.length) * 100)}%"></span></span></div>`;
+  }).join('');
+}
+
+function its10Path(steps) {
+  const heads = ITS10_SECTIONS.map((section) => {
+    const own = steps.filter((step) => step.section === section.id);
+    const done = own.every((step) => step.state === 'done');
+    return `<span class="its10-path-head is-${section.id}${done ? ' is-done' : ''}" aria-hidden="true">${section.title}</span>`;
+  }).join('');
+  const nodes = steps.map((step, i) => {
+    const section = ITS10_SECTIONS.find((entry) => entry.id === step.section);
+    const first = i > 0 && steps[i - 1].section !== step.section;
+    const inner = `<span class="its10-circle" aria-hidden="true">${step.state === 'done' ? '<i class="ri-check-line"></i>' : step.num}</span><span class="its10-node-label" aria-hidden="true">${esc(step.short)}</span>`;
+    return `<li class="its10-node is-${step.look}${first ? ' is-first' : ''}">${its10StepLink(step, 'its10-node-link', inner, `Step ${step.num}, ${section.title}: ${step.short}, ${step.label}`)}</li>`;
+  }).join('');
+  return `<div class="its10-path-heads">${heads}</div><ol class="its10-nodes">${nodes}</ol>`;
+}
+
+function its10TimeLeft(total) {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return `about ${[hours ? `${hours} hour${hours === 1 ? '' : 's'}` : '', minutes ? `${minutes} minutes` : ''].filter(Boolean).join(' ')} left`;
+}
+
+function its10UpNext(steps) {
+  const next = steps.find((step) => step.isNext);
+  const message = '<button type="button" class="its10-stuck" data-its10-message><i class="ri-message-3-line" aria-hidden="true"></i> Stuck? Message Instructor</button>';
+  if (next) {
+    return `<div class="its10-next">
+      <div><span class="its10-pill"><i class="ri-play-fill" aria-hidden="true"></i> Up Next</span>
+        <h3>${next.num} · ${esc(next.title)}</h3>
+        <p>${next.state === 'returned' ? 'Returned by your instructor. ' : ''}about ${next.about} minutes</p></div>
+      <div class="its10-next-actions">${its10StepLink(next, 'its10-continue', 'Continue <i class="ri-arrow-right-line" aria-hidden="true"></i>')}${message}</div>
+    </div>`;
+  }
+  const waiting = steps.find((step) => step.state === 'review');
+  return `<div class="its10-next is-waiting">
+    <div><h3>${waiting ? 'Waiting for Your Instructor' : 'All Steps Done'}</h3>
+      <p>${waiting ? `${waiting.num} · ${esc(waiting.title)} is submitted.` : 'You finished every step in Module 2.'}</p></div>
+    <div class="its10-next-actions">${message}</div>
+  </div>`;
+}
+
+function its10Progress(steps) {
+  const done = steps.filter((step) => step.state === 'done').length;
+  const percent = Math.round((done / steps.length) * 100);
+  const all = done === steps.length;
+  const left = steps.filter((step) => step.state === 'todo' || step.state === 'returned').reduce((sum, step) => sum + step.about, 0);
+  return `<div class="its10-progress-row">
+      <div class="its10-ring${all ? ' is-done' : ''}" role="img" aria-label="Module 2 progress: ${percent} percent">
+        <svg viewBox="0 0 150 150" aria-hidden="true"><circle class="its10-ring-track" cx="75" cy="75" r="60"></circle>${done ? `<circle class="its10-ring-arc" cx="75" cy="75" r="60" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 75 75)"></circle>` : ''}</svg>
+        <span aria-hidden="true">${all ? '<i class="ri-check-line"></i>' : `${percent}%`}</span>
+      </div>
+      <div><h2 id="its10-progress-title">Your Progress</h2><p>${done} of ${steps.length} steps done${left ? ` · ${its10TimeLeft(left)}` : ''}</p></div>
+    </div>
+    ${its10UpNext(steps)}`;
+}
+
+function its10Groups(steps) {
+  return ITS10_SECTIONS.map((section) => {
+    const own = steps.filter((step) => step.section === section.id);
+    const done = own.filter((step) => step.state === 'done').length;
+    const has = (value) => own.some((step) => step.state === value);
+    const active = own.some((step) => step.isNext) || has('returned');
+    const state = done === own.length ? 'done' : active ? 'next' : has('review') ? 'review' : done ? 'next' : 'todo';
+    const label = has('returned') ? 'Returned' : { done: 'Done', next: 'In Progress', review: 'In Review', todo: 'Not Started' }[state];
+    const open = its10Open[section.id] ?? own.some((step) => step.isNext);
+    const rows = own.map((step) => `<li>${its10StepLink(step, `its10-row is-${step.look}`, `<span class="its10-row-icon" aria-hidden="true"><i class="${step.icon}"></i></span><span class="its10-row-title">${step.num} · ${esc(step.title)}</span><span class="its10-chip">${step.label}</span>`)}</li>`).join('');
+    return `<div class="its10-group is-${state}">
+      <h2><button type="button" class="its10-group-head" data-its10-group="${section.id}" aria-expanded="${open}" aria-controls="its10-group-${section.id}">
+        <i class="${section.icon}" aria-hidden="true"></i><span class="its10-group-name">${section.title}</span>
+        <span class="its10-group-count">${done} of ${own.length} done</span>
+        <span class="its10-chip">${label}</span>
+        <span class="its10-chevron" aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span>
+      </button></h2>
+      <div id="its10-group-${section.id}"${open ? '' : ' hidden'}><ul class="its10-rows">${rows}</ul></div>
+    </div>`;
+  }).join('');
+}
+
+// "Your Modules": all 12 in display order, with the real pass and unlock rules.
+function its10ModuleList(user, program) {
+  const keys = (program.weekGroups || []).flatMap((week) => week.modules || []);
+  const passed = (key) => moduleCompletion(program, key, user).complete;
+  // The curriculum page's words: Help Desk overrides some of the shared ones.
+  const stateLabel = (state) => (program.stateLabels || {})[state] || STATE_STYLES[state].label;
+  const items = keys.map((key) => {
+    const module = program.modules[key];
+    const done = passed(key);
+    const current = key === 'its-10';
+    const open = current || (module.status !== 'draft' && hasModuleAccess(user, program.slug, key));
+    let status = done ? 'Passed <span aria-hidden="true">✓</span>' : '';
+    if (!status && current) {
+      const { state } = moduleCardState(program, key, user, true);
+      status = state === 'awaiting_approval' || state === 'needs_redo' ? stateLabel(state) : 'In Progress';
+    }
+    if (!status && !open) {
+      const unmet = keys.filter((other) => program.modules[other].number < module.number && !passed(other));
+      status = unmet.length === 1 && unmet[0] === 'its-10' && !module.isCapstone && isModuleEntitled(user, program.slug, key) ? 'Opens after Module 2 Prove It' : 'Locked';
+    }
+    if (!status) status = stateLabel(moduleCardState(program, key, user, true).state);
+    const inner = `<span class="its10-mod-num">${module.number}</span><span><span class="its10-mod-title">${esc(its10Title(module.title))}</span><span class="its10-mod-status">${status}</span></span>`;
+    const cls = `its10-mod${done ? ' is-passed' : ''}${current ? ' is-current' : ''}`;
+    return `<li>${open ? `<a class="${cls}" href="#/program/${esc(program.slug)}/module/${module.number}"${current ? ' aria-current="page"' : ''}>${inner}</a>` : `<span class="${cls}">${inner}</span>`}</li>`;
+  }).join('');
+  return `<div class="its10-modlist-head"><strong>Your Modules</strong><span>${keys.filter(passed).length} of ${keys.length} passed</span></div><ul>${items}</ul>`;
+}
+
+function its10Home(user, program) {
+  if (its10OpenUser !== user.userId) { its10OpenUser = user.userId; its10Open = {}; }
+  const module = program.modules['its-10'];
+  const steps = its10Steps(user);
+  return `<nav class="its10-crumbs" aria-label="Breadcrumb"><ol>
+        <li><a href="#/portal">My Programs</a></li>
+        <li><a href="#/program/${esc(program.slug)}">IT Help Desk</a></li>
+        <li><span aria-current="page">Module 2</span></li>
+      </ol></nav>
+
+      <section class="its10-header" aria-labelledby="its10-title">
+        <div class="its10-header-top">
+          <p class="its10-eyebrow">Module 2 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p>
+          <h1 id="its10-title">${esc(its10Title(module.title))}</h1>
+          <p class="its10-lede">${esc(ITS10_OBJECTIVE)}</p>
+          <div class="its10-header-row">
+            <div class="its10-boxes" data-its10-boxes>${its10Boxes(steps)}</div>
+            <div class="its10-modules">
+              <button type="button" class="its10-modules-button" data-menu-toggle aria-expanded="false" aria-controls="its10-modlist"><i class="ri-menu-2-line" aria-hidden="true"></i> Your Modules <i class="ri-arrow-down-s-line" aria-hidden="true"></i></button>
+              <div id="its10-modlist" data-menu-panel role="region" aria-label="Your modules" class="hidden its10-modlist">
+                ${its10ModuleList(user, program)}
+                <button type="button" class="its10-modlist-close">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="its10-path" aria-label="Module 2 path" data-its10-path>${its10Path(steps)}</nav>
+      </section>
+
+      <section class="its10-card its10-progress" aria-labelledby="its10-progress-title" data-its10-progress>${its10Progress(steps)}</section>
+
+      <section class="its10-groups" aria-label="Module steps" data-its10-groups>${its10Groups(steps)}</section>`;
 }
 
 function viewItsModuleTen(user, program) {
   its10Load(user);
-  const module = program.modules['its-10'];
   return `<div class="its10-shell">
-    ${moduleTopbar(user, program)}
-    ${its10Rail(user)}
+    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 })}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its10-title"><div><p class="its01-kicker">Module 2 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 1</p><h1 id="its10-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS10_OBJECTIVE)}</p><p class="its10-hero-status">Your progress: <span id="its10-status">${itsLabCounterText(user, ITS10_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      ${its10Home(user, program)}
 
       ${its10Learn()}
       ${its10Checks()}
@@ -1009,27 +1193,22 @@ function viewItsModuleTen(user, program) {
 
 /* ----------------------------------------------------------- Re-renders */
 
-// Updates the rail's rows and percent in place, so its open groups, drawer
-// and listeners stay as they are.
-function its10RefreshRail() {
-  const rail = document.querySelector('.its10-shell [data-mquick-nav-rail]');
-  if (!rail || !its10User) return;
-  const holder = document.createElement('div');
-  holder.innerHTML = its10Rail(its10User);
-  const fresh = holder.querySelector('[data-mquick-nav-rail]');
-  if (!fresh) return;
-  const percent = rail.querySelector('.munified-percent');
-  const freshPercent = fresh.querySelector('.munified-percent');
-  if (percent && freshPercent) percent.textContent = freshPercent.textContent;
-  fresh.querySelectorAll('a.munified-row').forEach((row) => {
-    const old = rail.querySelector(`a.munified-row[href="${row.getAttribute('href')}"]`);
-    if (!old) return;
-    old.className = row.className;
-    ['aria-disabled', 'data-mnav-locked-reason', 'data-mnav-locked-target'].forEach((name) => {
-      if (row.hasAttribute(name)) old.setAttribute(name, row.getAttribute(name)); else old.removeAttribute(name);
-    });
-    old.innerHTML = row.innerHTML;
-  });
+// A full redraw after a lab save, keeping scroll and open lessons. The shared
+// scroll restore needs the left rail, which this page doesn't have.
+function its10Rerender() {
+  return render({ silent: true, preserveView: true });
+}
+
+// Redraws the parts of the Module 2 home that follow saved work, in place:
+// open lessons, the module list's button and focus elsewhere stay as they are.
+function its10RefreshHome() {
+  const boxes = document.querySelector('.its10-shell [data-its10-boxes]');
+  if (!boxes || !its10User) return;
+  const steps = its10Steps(its10User);
+  boxes.innerHTML = its10Boxes(steps);
+  document.querySelector('.its10-shell [data-its10-path]').innerHTML = its10Path(steps);
+  document.querySelector('.its10-shell [data-its10-progress]').innerHTML = its10Progress(steps);
+  document.querySelector('.its10-shell [data-its10-groups]').innerHTML = its10Groups(steps);
 }
 
 function its10RenderCheck(focusIndex) {
@@ -1039,7 +1218,7 @@ function its10RenderCheck(focusIndex) {
     const target = document.getElementById(`its10-check-q${focusIndex}-feedback`);
     if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
   }
-  its10RefreshRail();
+  its10RefreshHome();
 }
 
 /* -------------------------------------------------------------- Actions */
@@ -1124,6 +1303,31 @@ function wireItsModuleTenLab() {
   const shell = document.querySelector('.its10-shell');
   if (!shell || !its10State) return;
   shell.addEventListener('click', (event) => {
+    const go = event.target.closest('[data-its10-go]');
+    if (go) {
+      event.preventDefault();
+      const target = document.getElementById(go.dataset.its10Go);
+      if (!target) return;
+      revealCourseCardTarget(target);
+      const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    const group = event.target.closest('[data-its10-group]');
+    if (group) {
+      const open = group.getAttribute('aria-expanded') !== 'true';
+      its10Open[group.dataset.its10Group] = open;
+      group.setAttribute('aria-expanded', String(open));
+      document.getElementById(group.getAttribute('aria-controls')).hidden = !open;
+      return;
+    }
+    const message = event.target.closest('[data-its10-message]');
+    if (message) {
+      openInstructorMessagePane(message);
+      return;
+    }
     const answer = event.target.closest('[data-its10-answer]');
     if (answer) {
       if (!answer.disabled) its10Answer(Number(answer.dataset.q), Number(answer.dataset.choice));
@@ -1204,7 +1408,7 @@ async function its10ReceiveCoachCompletion(event) {
   itsConfirmCoachReceipt(event, received);
 
   if (!document.querySelector('.its10-shell')) return;
-  render();
+  its10Rerender();
   const section = document.getElementById('its10-lab-2-1');
   if (section) section.scrollIntoView({ block: 'start' });
 }
@@ -1264,7 +1468,7 @@ async function its10ReceivePracticeCompletion(event) {
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-10', ITS10_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
   its10User = user;
-  if (document.querySelector('.its10-shell')) render();
+  if (document.querySelector('.its10-shell')) its10Rerender();
 }
 
 // The student's saved Lab 2.2 record, read from the database: the attempt
@@ -1289,7 +1493,7 @@ async function its10SavedPracticeAttempt(user) {
 
 // A Prove It message changed the attempt: show it if this page is open.
 function its10ProveChanged() {
-  if (document.querySelector('.its10-shell')) render();
+  if (document.querySelector('.its10-shell')) its10Rerender();
 }
 
 function its10OnMessage(event) {
