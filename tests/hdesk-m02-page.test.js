@@ -205,6 +205,20 @@ function testHome() {
   assert.match(proveRow({ ...reviewed, belowPass: true }).view, /0\/1 Passed/);
 }
 
+// The page has no rail to restore the scroll, so a redraw after a lab save must keep it.
+async function testRedrawKeepsScroll() {
+  const calls = [];
+  const quiet = ctx.render;
+  ctx.render = (options) => calls.push(copy(options || {}));
+  try {
+    fresh(hdUser());
+    run('its10ProveChanged')();
+  } finally {
+    ctx.render = quiet;
+  }
+  assert.deepEqual(calls, [{ silent: true, preserveView: true }]);
+}
+
 /* -------------------------------------------------------- knowledge check */
 
 function testKnowledgeCheck() {
@@ -464,7 +478,7 @@ function testStepFourKeepsPageInPlace() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testRedrawKeepsScroll, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
