@@ -1,4 +1,4 @@
-**2026-12-12 (Megan; PR “Help Desk: redesign the Module 2 home page”; Help Desk `portal/it-support-module-10.js` and `.css`; shared `portal/app.js`, `portal/index.html` (`?v=` bumps), `tests/shared-header-menu.test.js` — please review those):**
+**2026-12-12 (Megan; PR #260 "Help Desk: redesign the Module 2 home page"; Help Desk `portal/it-support-module-10.js` and `.css`; shared `portal/app.js`, `portal/index.html` (`?v=` bumps), `tests/shared-header-menu.test.js` — please review those):**
 Help Desk Module 2's home page is redesigned: a new top bar, breadcrumb, header card, step path, progress card and step groups replace the left rail on that page only. No other page changes its look.
 - **`moduleTopbar()`:** new opt-in `options.variant: 'hdesk-v2'` (with `moduleNumber`), used only by Module 2. The default bar's HTML is unchanged.
 - **Header menus:** a click outside now closes only the menu it is outside of. Before, it closed every open menu, so on a page with two menus the one just opened closed again. Pages with one menu behave as before.
