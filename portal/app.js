@@ -1369,7 +1369,7 @@ function adminLabAttemptsGuidance(rows) {
   const official = rows.find((row) => labTakesOfficialGrade(row.lab_key));
   const helpDesk = rows.length > 0 && rows.every((row) => row.track_code === 'HDESK');
   const effect = helpDesk
-    ? "returning an attempt locks the student's other modules until they resubmit"
+    ? "returning an attempt locks the student’s other modules until they resubmit"
     : 'your approval is what unlocks the next module';
   if (!official) return `The score is the system's pregrade; ${effect}.`;
   const mark = Number(official.pass_threshold);
@@ -6989,6 +6989,7 @@ function moduleCard(program, key, user) {
   const m = program.modules[key];
   // Locked is DERIVED here, never stored. PLATFORM_ARCHITECTURE.md §4.3.
   const unlocked = hasModuleAccess(user, program.slug, key);
+  const failedToResubmit = helpDeskFailedModules(program, user);
   const completion = moduleCompletion(program, key, user);
   const openRedo = (user.openLabRedosByModuleKey || {})[key];
   const labs = programLabs(program).filter((lab) => lab.module === key && lab.optional !== true);
@@ -7151,8 +7152,8 @@ function moduleCard(program, key, user) {
                               : '<p class="text-gray-600 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
                           </div>`
                      : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
-                       ? (helpDeskFailedModules(program, user).length
-                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">${esc(helpDeskResubmitText(helpDeskFailedModules(program, user)))}</p>`
+                       ? (failedToResubmit.length
+                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">${esc(helpDeskResubmitText(failedToResubmit))}</p>`
                           : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Submit the previous module’s Prove It to unlock this one.</p>`)
                      : isModuleEntitled(user, program.slug, key)
                        ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
@@ -7500,7 +7501,7 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
         <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
           <i class="ri-lock-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You are not enrolled in this program' : failed.length ? 'Resubmit first' : helpDesk ? 'Submit the previous module first' : 'Complete the previous module first'}</h1>
+        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You are not enrolled in this program' : failed.length ? 'Resubmit First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the previous module first'}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
         <p class="text-gray-600 text-base mb-8">
           ${failed.length
