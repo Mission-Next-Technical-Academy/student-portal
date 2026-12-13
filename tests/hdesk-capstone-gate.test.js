@@ -68,7 +68,7 @@ function testUnlockOnSubmit() {
   assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
   assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
   assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
-  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true } }), 'it-support', two), true, 'an admin override clears it');
+  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
 }
 
 function testSocUnchanged() {

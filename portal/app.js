@@ -825,6 +825,8 @@ function helpDeskProveStates(program, moduleKey, user) {
 }
 
 function helpDeskSubmitted(program, moduleKey, user) {
+  // An admin override (verified) counts, even over a returned attempt.
+  if ((user.remoteVerifiedModuleProgress || {})[moduleKey] === true) return true;
   const states = helpDeskProveStates(program, moduleKey, user);
   return states.length > 0 && states.every((state) => state === 'waiting' || state === 'passed');
 }
@@ -5266,7 +5268,7 @@ function truthfulLabLine(lab) {
 
 // The per-lab panel under the card summary. Only promises the next module
 // unlocks on approval once every required lab is in.
-function truthfulLabStatusPanel(card) {
+function truthfulLabStatusPanel(card, { capstone = false } = {}) {
   // Completed modules keep the panel so the student can reopen a marked lab.
   const showFor = ['needs_redo', 'awaiting_approval', 'in_progress', 'complete'];
   if (!showFor.includes(card.state) || !card.required) return '';
@@ -5284,7 +5286,7 @@ function truthfulLabStatusPanel(card) {
     : card.submitted < card.required
       ? 'The next module unlocks once every required lab is submitted.'
       : card.waiting
-        ? 'You can keep going while your instructor reviews. The capstone opens after every module is approved.'
+        ? (capstone ? 'Your instructor is reviewing your work.' : 'You can keep going while your instructor reviews. The capstone opens after every module is approved.')
         : card.state === 'complete'
           ? 'You passed this module. Open it to review your work.'
           : 'Every required lab is approved. Open the module to finish its remaining steps.';
@@ -7035,7 +7037,7 @@ function moduleCard(program, key, user) {
         </div>
         <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-base leading-snug mb-2">${esc(m.title)}</h3>
         <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(m.summary)}</p>
-        ${truthful ? truthfulLabStatusPanel(truthful) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
+        ${truthful ? truthfulLabStatusPanel(truthful, { capstone: !!m.isCapstone }) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
           <p class="text-xs font-semibold text-red-700 flex items-center gap-1.5"><i class="ri-error-warning-line" aria-hidden="true"></i>Redo requested: ${esc(openRedo.labTitle)}</p>
           <p class="mt-1 text-xs text-red-700/90">${openRedo.feedback.length ? `Your instructor left ${openRedo.feedback.length} note${openRedo.feedback.length === 1 ? '' : 's'}.` : 'Your instructor sent this back.'} ${markedLabLinkHtml(openRedo.labKey)}</p>
         </div>` : ''}
@@ -7507,7 +7509,7 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
           ${failed.length
             ? esc(helpDeskResubmitText(failed))
             : moduleLocked && helpDesk
-            ? 'You’ll be able to open this module once you submit the Prove It for the one before it.'
+            ? 'You’ll be able to open this module once you submit the Prove It for the one before it. The capstone opens after every module is approved.'
             : moduleLocked
             ? 'You\'ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
@@ -8624,7 +8626,10 @@ function describeLearnerLiveChange(previous, next, user = null) {
     // The Help Desk capstone stays locked until the whole gate is clear (what is
     // left in Modules 1 to 11), so finishing the module before it does not open it.
     const stillLocked = following && isCapstoneGateModule(where.program.slug, following) && !capstoneGateIsOpen(user);
-    lines.push(following && !stillLocked ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
+    // Help Desk modules open on submit, so only the capstone opens on approval.
+    const opensNow = following && !stillLocked
+      && (where.program.slug !== 'it-support' || isCapstoneGateModule(where.program.slug, following));
+    lines.push(opensNow ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
   });
   const hadMessages = new Set((previous && previous.facultyMessages) || []);
   if (((next && next.facultyMessages) || []).some((id) => !hadMessages.has(id))) lines.push('You have a new message from your instructor.');
