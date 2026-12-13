@@ -458,18 +458,20 @@ async function testHistoryReadsOnlyForOfficialGradeLabs() {
 // before official grades; it must not change for a tab without one.
 function testLabAttemptsInstructions() {
   const unchanged = "Each pill is a module phase's latest attempt — click one to open it. The score is the system's pregrade; your approval is what unlocks the next module.";
+  // 2026-12-13: on a Help Desk tab, approval no longer unlocks; a return locks.
+  const helpDeskText = unchanged.replace('your approval is what unlocks the next module', "returning an attempt locks the student's other modules until they resubmit");
   const panel = prun('adminLabAttemptsPanel');
   const soc = { id: 's', user_id: 'u', student_id: '9900000002-SOCAN', track_code: 'SOCAN', lab_key: 'lab-identity-investigation', score: 90, pass_threshold: 70, completed_at: '2026-10-30T10:00:00Z' };
   const helpDesk = { ...soc, id: 'h', track_code: 'HDESK', lab_key: 'lab-its-02-vm-build' };
   assert.ok(panel().includes(`Nothing awaiting review. ${unchanged}`), 'no attempts');
   assert.ok(panel({ pendingRows: [soc] }).includes(`1 awaiting your review.</strong> ${unchanged}`), 'SOC');
-  assert.ok(panel({ gradedRows: [helpDesk] }).includes(unchanged), 'another Help Desk lab');
+  assert.ok(panel({ gradedRows: [helpDesk] }).includes(helpDeskText), 'another Help Desk lab');
   assert.doesNotMatch(panel({ pendingRows: [soc] }), /official-grade|grading sheet/);
 
   const official = row({ pass_threshold: '70.00' });
   const mixed = panel({ pendingRows: [official], gradedRows: [helpDesk] });
   assert.match(mixed, /your grade on the grading sheet is the official score, and Approve is only available at 70 or more with no critical error\./);
-  assert.match(mixed, /On every other lab, the score is the system's pregrade; your approval is what unlocks the next module\./);
+  assert.match(mixed, /On every other lab, the score is the system's pregrade; returning an attempt locks the student's other modules until they resubmit\./);
   assert.doesNotMatch(mixed, /click one to open it\. The score is the system's pregrade/, 'the old sentence no longer speaks for every lab');
   assert.match(panel({ gradedRows: [row({ pass_threshold: 75 })] }), /available at 75 or more/, 'the mark comes from the attempt, not this file');
 }

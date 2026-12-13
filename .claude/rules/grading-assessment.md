@@ -39,7 +39,7 @@ Read that standard in full before a new or materially changed Prove It.
 - Await the save before showing "sent to faculty" or marking complete.
 - On load, reconcile cached submit latches with the server's latest attempt.
 - A below-pass Prove It enters review as `submitted`.
-- Approving a below-pass attempt must never unlock the next module.
+- Approving a below-pass attempt must never unlock the next module. Help Desk (2026-12-13): the next module opens on submit and a returned Prove It locks the others; see the lab standard.
 - Never build a module-specific workaround for a shared write bug.
 - Inspect every `recordLabAttempt()` caller before changing shared submission logic.
 

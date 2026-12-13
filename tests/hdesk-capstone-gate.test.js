@@ -55,6 +55,22 @@ function testAccess() {
   assert.equal(access(hdUser({ loaded: true, items: [] }, { remoteVerifiedModuleProgress: { 'its-01': true } }), 'it-support', 'its-10'), true, 'and opens when it is');
 }
 
+// 2026-12-13: submitting opens the next module; a returned Prove It locks the rest.
+function testUnlockOnSubmit() {
+  const access = run('hasModuleAccess');
+  const [one, two] = ['its-01', 'its-10'];
+  const lab = (key) => run('moduleRequiredLabKeys')(HD, key, hdUser())[0];
+  const sent = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
+  const returned = { ...sent, reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true };
+  const user = (attempts, extra) => hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: attempts, ...extra });
+  assert.equal(access(user({ [lab(one)]: sent }), 'it-support', two), true, 'submitted opens the next module');
+  const failed = user({ [lab(one)]: sent, [lab(two)]: returned });
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
+  assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
+  assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
+  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true } }), 'it-support', two), true, 'an admin override clears it');
+}
+
 function testSocUnchanged() {
   const soc = program('soc-analyst');
   const user = {
@@ -245,7 +261,7 @@ function testLabsAreSaveTargets() {
   proveModules.forEach((moduleKey) => assert.ok(catalogue.some(([key, module]) => key === `lab-${moduleKey}-prove-it` && module === moduleKey), `lab-${moduleKey}-prove-it exists`));
 }
 
-const tests = [testAccess, testSocUnchanged, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
   testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
 (async () => {
   for (const test of tests) {
