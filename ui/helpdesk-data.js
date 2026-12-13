@@ -767,7 +767,7 @@ const HD_PRACTICE_SETS = {
   'its-01': { title:'Module 1 practice tickets', tickets:['HD-2151', 'HD-2152', 'SEC-2153', 'HD-2154'] },
   // Module 2 Lab 2.2: Wednesday 13:00 on a fixed clock that "Next day" moves.
   'its-10': { title:'Module 2 practice tickets', tickets:['HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'], complete:['HD-2155', 'HD-2156', 'HD-2157'], now:'2026-08-19T13:00:00Z', queue:true, queueList:'mine',
-    intro:{ title:'Lab 2.2 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
+    intro:{ title:'Lab 2.6 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
     nextDay:{ unlock:[{ ticket:'HD-2155', done:['converted', 'resolved', 'escalated'] }, { ticket:'HD-2156', done:['resolved', 'escalated'] }, { ticket:'HD-2157', attempts:2 }] } },
   // Module 3 Lab 3.2: each ticket runs on its own clock (console.now), so the
   // set has none. HD-2165 counts as done when it is Resolved; the other two
@@ -846,7 +846,7 @@ const HD_PRACTICE_SETS = {
 // the coach (not from a course page link). The work order groups are a
 // practice answer for the guided lab, not a Prove It key.
 const HD_COACHED_SETS = {
-  'its-10-guided': { title:'Lab 2.1 · Guided Lab: Queue Shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
+  'its-10-guided': { title:'Lab 2.5 · Guided Lab: Queue Shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
     workOrder:{ tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], groups:[['HD-2158'], ['HD-2159', 'HD-2160', 'SEC-2163'], ['HD-2162'], ['SR-2161']] } },
   // Module 3 Lab 3.1: one live call on a fixed clock (Wednesday 10:10).
   'its-11-guided': { title:'Lab 3.1 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },

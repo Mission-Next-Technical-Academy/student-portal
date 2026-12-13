@@ -2,10 +2,10 @@
  * Fictional org, tickets, and policy text; no real systems are involved.
  *
  * This file holds the Learn It content and the code that draws it:
- *   - Lesson 2.1: Reading 1, a ticket's fields and states, with the fields
+ *   - Lesson 2.1: Reading 2.1, a ticket's fields and states, with the fields
  *     table, the states line and a diagram of the states.
- *   - Lesson 2.2: Reading 2 (Impact, Urgency, Priority and SLAs, with the
- *     matrix table, the SLA table and a diagram) and Reading 3 (writing for
+ *   - Lesson 2.2: Reading 2.2 (Impact, Urgency, Priority and SLAs, with the
+ *     matrix table, the SLA table and a diagram) and Reading 2.3 (writing for
  *     two audiences, assignment groups, the knowledge base, with a diagram).
  *   - The knowledge check: five questions with a "why" line for a right
  *     answer and an "if wrong" line for each wrong one. A program check, not
@@ -54,7 +54,7 @@ const ITS10_LESSONS = [
         ],
       } },
       { h5: 'States: Whose Move Is It?' },
-      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2 explains.' },
+      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2.2 explains.' },
       { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed.' },
       { ul: [
         '**Canceled** is for duplicates or tickets opened by mistake.',
@@ -70,7 +70,7 @@ const ITS10_LESSONS = [
       { note: { title: 'Escalated in the Simulator', text: 'The simulator shows Escalated for a ticket you hand to another group. In real ServiceNow the ticket stays In Progress under the new assignment group.' } },
       { diagram: 'states' },
     ],
-    comingUp: 'Set the category, the configuration item and the contact type, and move tickets through their states in the guided queue shift (Lab 2.1).',
+    comingUp: 'Set the category, the configuration item and the contact type, and move tickets through their states in the guided queue shift (Lab 2.5).',
   },
   {
     id: 'its-10-lesson-02', number: '2.2', icon: 'ri-alarm-warning-line',
@@ -246,7 +246,7 @@ const ITS10_LESSONS = [
       { p: 'Link related tickets, so a pattern is visible to everyone.' },
       { diagram: 'audiences' },
     ],
-    comingUp: 'Work a practice queue in the IT Service Desk simulator (Lab 2.1, the guided queue shift): set Impact and Urgency, convert a request, write for both audiences, and attach and draft KB articles.',
+    comingUp: 'Work a practice queue in the IT Service Desk simulator (Lab 2.5, the guided queue shift): set Impact and Urgency, convert a request, write for both audiences, and attach and draft KB articles.',
   },
 ];
 
@@ -606,7 +606,10 @@ function its10Blocks(blocks) {
   return blocks.map((block) => {
     if (block.h) {
       const reading = itsReadingNumberOf(block);
-      return `<h4${reading ? ` id="its10-reading-${reading}"` : ''}>${esc(block.h)}</h4>`;
+      // Students see the step numbers (Reading 2.1 to 2.3). The data keeps
+      // 'Reading 1', which names the saved done mark.
+      const heading = reading ? block.h.replace(/^Reading /, 'Reading 2.') : block.h;
+      return `<h4${reading ? ` id="its10-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
     }
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its10Text(block.p)}</p>`;
@@ -643,23 +646,23 @@ const ITS10_CHECK = {
   questions: [
     { q: 'A technician closes a ticket with the note “fixed.” What is missing?',
       choices: ['An asset tag', 'What was reported, what was tried and the result', 'A change approval', 'The caller’s manager'], answer: 1,
-      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Reading 3).',
+      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Reading 2.3).',
       ifWrong: ['An asset tag says which device it is; it belongs in the Configuration item field and doesn’t say what was done.', null, 'Most tickets need no change approval; the gap here is in the note itself.', 'A manager only appears in a note when an approval was needed.'] },
     { q: 'Which field routes work to the right team?',
       choices: ['Short description', 'Assignment group', 'Contact type', 'Resolution code'], answer: 1,
-      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Reading 1).',
+      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Reading 2.1).',
       ifWrong: ['The short description tells a reader what the ticket is about; it doesn’t send it anywhere.', null, 'Contact type records how the user reached you: phone, email, chat.', 'The resolution code is chosen at the end, to say how the ticket was closed.'] },
     { q: 'A user asks for new software. How should it be logged?',
       choices: ['Incident', 'Problem', 'Requested item from the catalog', 'Change failure'], answer: 2,
-      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Reading 1).',
+      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Reading 2.1).',
       ifWrong: ['An incident is something that used to work and now doesn’t; nothing is broken here.', 'A problem record is a separate record used to find the cause behind repeated incidents. Nothing here repeats, and one user is asking for something new.', null, 'Nothing was changed and nothing failed.'] },
     { q: 'A ticket is waiting on the user’s reply. Which state pauses the SLA?',
       choices: ['In Progress', 'On Hold – Awaiting Caller', 'On Hold – Awaiting Vendor', 'Resolved'], answer: 1,
-      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Reading 1 and the SLA table).',
+      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Reading 2.1 and the SLA table).',
       ifWrong: ['In Progress means it’s your move, so the clock runs.', null, 'Waiting on a vendor doesn’t pause Northstar’s clock; only waiting on the caller does.', 'Resolved isn’t a waiting state: the work is done and confirmed.'] },
     { q: 'One user has a deadline in an hour, and a workaround is available. Which priority does the matrix give for Impact 3 × Urgency 1?',
       choices: ['P1', 'P2', 'P3', 'P4'], answer: 2,
-      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Reading 2).',
+      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Reading 2.2).',
       ifWrong: ['P1 and P2 need wider impact: a site, a department, a team or a critical role.', 'P1 and P2 need wider impact: a site, a department, a team or a critical role.', null, 'P4 is what Urgency 2 would give; a deadline in an hour is Urgency 1.'] },
   ],
 };
@@ -681,13 +684,13 @@ const ITS10_SOURCES = [
 // started. Never a score: the check is not graded and gates only its step's tick.
 // The capstone gate reads checkCompleted, so its name and meaning stay as they are.
 const ITS10_STATE_ID = 'its10-page-v1';
-// Students see the guided lab as Lab 2.1; its key is older than that
-// numbering. Module 2 completes on its Prove It; Lab 2.1 is Practice It.
+// Students see the guided lab as Lab 2.5; its key is older than that
+// numbering. Module 2 completes on its Prove It; Lab 2.5 is Practice It.
 const ITS10_LAB1_KEY = 'lab-its-10-priority-queue';
 const ITS10_PRACTICE_KEY = 'lab-its-10-practice-tickets';
 const ITS10_PROVE_KEY = 'lab-its-10-prove-it';
 const ITS10_COACH_ID = 'hd-m10';
-const ITS10_LAB1_START = 'Start Lab 2.1 walkthrough';
+const ITS10_LAB1_START = 'Start Lab 2.5 walkthrough';
 
 const ITS10_DEFAULT_STATE = {
   checkCompleted: false, checkCompletedAt: null, checkPicks: null,
@@ -880,7 +883,7 @@ function its10Check() {
 function its10Learn() {
   return `<section class="its01-section" id="its10-lessons" aria-labelledby="its10-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 2.1, Readings 2 and 3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
+    <p class="its01-instruction">Two lessons hold the three readings: Reading 2.1 in Lesson 2.1, Readings 2.2 and 2.3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${ITS10_LESSONS.map(its10LessonCard).join('')}</div>
   </section>`;
 }
@@ -893,7 +896,7 @@ function its10Checks() {
   </section>`;
 }
 
-// Lab 2.1: the hd-m10 coach on the practice queue in the IT Service Desk
+// Lab 2.5: the hd-m10 coach on the practice queue in the IT Service Desk
 // simulator (ui/helpdesk-coaches.js). Since 2026-11-20 Module 2 completes on
 // its Prove It (course_module_labs, 20261120213000), so this lab is
 // Practice It: not graded, no score.
@@ -907,12 +910,12 @@ function its10Lab1() {
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS10_LAB1_START }[button.mode]}
     </a>
     ${itsWalkthroughNoticeHtml(its10User, ITS10_COACH_ID, [ITS10_LAB1_KEY], ITS10_LAB1_START)}
-    ${itsLabStatusHtml(its10User, ITS10_LAB1_KEY, { label: 'Lab 2.1', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
+    ${itsLabStatusHtml(its10User, ITS10_LAB1_KEY, { label: 'Lab 2.5', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
     ${itsRedoNoticeHtml(its10User, [{ key: ITS10_LAB1_KEY, action: 'Run the walkthrough again to resubmit this lab.' }])}
   </section>`;
 }
 
-// Lab 2.2, Module 2's unguided tickets (2-A to 2-C), not graded: the
+// Lab 2.6, Module 2's unguided tickets (2-A to 2-C), not graded: the
 // simulator opens just these tickets in their own saved shift
 // (?practice=its-10, ui/helpdesk.js), with feedback but no score. Opened
 // with an opener, so once all three are closed the simulator can report it
@@ -925,11 +928,11 @@ function its10PracticeTickets() {
   return `<section class="its01-section its01-lab-section" id="its10-practice-tickets" aria-labelledby="its10-practice-tickets-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its10-practice-tickets-title">${esc(itsLabTitle(ITS10_PRACTICE_KEY))}</h2></div></div>
     <p class="its01-instruction">Three tickets to work on your own: Omar Haddad says his new assistant can’t use his calendar, Ines Calder writes back that the badge printer is still broken, and Marcus Lee hasn’t answered since Monday. Decide what each ticket really is, follow the knowledge base and Northstar policy, and keep each SLA honest. Press Check my work on a ticket for feedback.</p>
-    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all three tickets: resolve or escalate each one. The simulator then tells this page, and your account records that you completed Lab 2.2.</p>
+    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all three tickets: resolve or escalate each one. The simulator then tells this page, and your account records that you completed Lab 2.6.</p>
     <a class="itsw-evidence-button" data-its10-practice-launch href="${esc(its10PracticeTicketsHref(its10User))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets
     </a>
-    ${itsLabStatusHtml(its10User, ITS10_PRACTICE_KEY, { label: 'Lab 2.2', prefix: 'its01', pendingText: 'Finish all three tickets: resolve or escalate each one.' })}
+    ${itsLabStatusHtml(its10User, ITS10_PRACTICE_KEY, { label: 'Lab 2.6', prefix: 'its01', pendingText: 'Finish all three tickets: resolve or escalate each one.' })}
   </section>`;
 }
 
@@ -944,7 +947,7 @@ function its10Prove() {
   return `<section class="its01-section its01-lab-section" id="its10-prove-it" aria-labelledby="its10-prove-it-title">
     <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its10-prove-it-title">${esc(itsLabTitle(ITS10_PROVE_KEY))}</h2></div></div>
     <p class="its01-instruction">Work a new ticket queue on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set Impact, Urgency and Class on every ticket, link tickets about one outage, put the queue in work order, give your reasons and rewrite one weak ticket. Plan on about 20 minutes. Your instructor reviews your work.</p>
-    ${itsLabRail(user, [ITS10_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 2.1, the guided lab, first: it prepares you for this.</p>'}
+    ${itsLabRail(user, [ITS10_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 2.5, the guided lab, first: it prepares you for this.</p>'}
     ${itsLabSubmitted(user, ITS10_PROVE_KEY) ? '' : `<a class="itsw-evidence-button" data-its10-prove-launch href="${esc(itsProveLaunchHref('its-10', user))}" target="_blank" rel="opener">
       <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the Prove It' : 'Start the Prove It'}
     </a>`}
@@ -973,7 +976,7 @@ function its10Sources() {
  * save nothing, and nothing here locks a step.
  * "about" is the page's time estimate in minutes (not the key "minutes",
  * which bin/its-curriculum-check.js reads as a lesson). They add up to the
- * module's filed 210: Reading 1 60, Readings 2 and 3 with the check 75,
+ * module's filed 210: Reading 2.1 60, Readings 2.2 and 2.3 with the check 75,
  * the labs 75. */
 const ITS10_SECTIONS = [
   { id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' },
@@ -1362,9 +1365,9 @@ function wireItsModuleTenLab() {
   });
 }
 
-/* ------------------------------------------- Lab 2.1 and Lab 2.2 saves */
+/* ------------------------------------------- Lab 2.5 and Lab 2.6 saves */
 
-// Lab 2.1's finished work: the coach's last work step, read from the cleaned
+// Lab 2.5's finished work: the coach's last work step, read from the cleaned
 // snapshot (itsCleanCoachWork): the mouse ticket HD-2162 resolved, with its
 // knowledge draft in Review. The coach shows Finish only after that step, but
 // a reopened ticket or an old tab could still send a message.
@@ -1393,7 +1396,7 @@ async function its10ReceiveCoachCompletion(event) {
   }
   itsIncompleteWalkthroughs.delete(coachKey);
 
-  // Submit first: Lab 2.1 counts as complete only once the portal has its
+  // Submit first: Lab 2.5 counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
   const received = await itsSubmitWalkthroughLabs(user, 'its-10', [ITS10_LAB1_KEY], work);
   its10User = user;
@@ -1413,7 +1416,7 @@ async function its10ReceiveCoachCompletion(event) {
   if (section) section.scrollIntoView({ block: 'start' });
 }
 
-// Lab 2.2's completion: the simulator's practice set says its three tickets
+// Lab 2.6's completion: the simulator's practice set says its three tickets
 // are closed (ui/helpdesk.js hdPracticeReport; the set's `complete` list in
 // ui/helpdesk-data.js). Saved once, as a lab attempt with no score and no
 // answers: completion, its time and the ticket ids. Every message gets an
@@ -1471,7 +1474,7 @@ async function its10ReceivePracticeCompletion(event) {
   if (document.querySelector('.its10-shell')) its10Rerender();
 }
 
-// The student's saved Lab 2.2 record, read from the database: the attempt
+// The student's saved Lab 2.6 record, read from the database: the attempt
 // (in the shape latestLabAttemptByKey holds), false when there is none, or
 // null when the read failed. A superseded or returned record doesn't count.
 async function its10SavedPracticeAttempt(user) {
@@ -1482,11 +1485,11 @@ async function its10SavedPracticeAttempt(user) {
       .eq('user_id', user.userId).eq('lab_key', ITS10_PRACTICE_KEY)
       .not('completed_at', 'is', null)
       .order('completed_at', { ascending: false });
-    if (error) { console.error('Lab 2.2 completion read failed', error); return null; }
+    if (error) { console.error('Lab 2.6 completion read failed', error); return null; }
     const row = Array.isArray(data) ? data.find((entry) => entry && !entry.superseded_at && entry.redo_requested !== true) : null;
     return row ? { completedAt: row.completed_at, reviewedAt: row.reviewed_at || null, redoRequested: row.redo_requested === true, supersededAt: row.superseded_at || null } : false;
   } catch (error) {
-    console.error('Lab 2.2 completion read threw', error);
+    console.error('Lab 2.6 completion read threw', error);
     return null;
   }
 }

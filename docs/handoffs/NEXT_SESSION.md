@@ -2,6 +2,8 @@
 Help Desk Module 2's home page is redesigned: a new top bar, breadcrumb, header card, step path, progress card and step groups replace the left rail on that page only. No other page changes its look.
 - **`moduleTopbar()`:** new opt-in `options.variant: 'hdesk-v2'` (with `moduleNumber`), used only by Module 2. The default bar's HTML is unchanged.
 - **Header menus:** a click outside now closes only the menu it is outside of. Before, it closed every open menu, so on a page with two menus the one just opened closed again. Pages with one menu behave as before.
+- **Module 2 numbers:** students now see Reading 2.1 to 2.3, Lab 2.5 and Lab 2.6 (before: Reading 1 to 3, Lab 2.1 and 2.2). Display text only, in `portal/data.js`, `portal/admin-sheets/hdesk.js` and `ui/helpdesk-data.js`; lab keys and reading keys did not change. Older documents use the old numbers.
+- **Verified by:** `bin/ci-check.sh`, and hosted staging checks of the home page before the renumbering. The Module 2 end-to-end journey was not run.
 - **No migration.**
 
 **2026-12-09 (Megan; PR #257 "Brand colors, buttons and fonts on M360"; M360 `portal/m360/**`, `portal/m360-preview.css`, `portal/m360-demo-refinements.css`, `portal/m360-entry.js`; shared `portal/index.html` (`?v=` bump for `m360-entry.js`) — please review):**
