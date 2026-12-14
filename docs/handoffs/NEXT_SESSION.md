@@ -4,6 +4,14 @@ Help Desk only: submitting a module’s Prove It now opens the next module. A re
 - **Browser only:** the server does not check module order (except the capstone), so there is no migration.
 - **Verified by:** `bin/ci-check.sh` with new tests. Hosted staging at 1,280 and 1,512 px: submit opens the next module, a return locks the others, resubmit reopens them. The SOC message was not checked there.
 
+**2026-12-12 (Megan; PR #260 "Help Desk: redesign the Module 2 home page"; Help Desk `portal/it-support-module-10.js` and `.css`; shared `portal/app.js`, `portal/index.html` (`?v=` bumps), `tests/shared-header-menu.test.js` — please review those):**
+Help Desk Module 2's home page is redesigned: a new top bar, breadcrumb, header card, step path, progress card and step groups replace the left rail on that page only. No other page changes its look.
+- **`moduleTopbar()`:** new opt-in `options.variant: 'hdesk-v2'` (with `moduleNumber`), used only by Module 2. The default bar's HTML is unchanged.
+- **Header menus:** a click outside now closes only the menu it is outside of. Before, it closed every open menu, so on a page with two menus the one just opened closed again. Pages with one menu behave as before.
+- **Module 2 numbers:** students now see Reading 2.1 to 2.3, Lab 2.5 and Lab 2.6 (before: Reading 1 to 3, Lab 2.1 and 2.2). Display text only, in `portal/data.js`, `portal/admin-sheets/hdesk.js` and `ui/helpdesk-data.js`; lab keys and reading keys did not change. Older documents use the old numbers.
+- **Verified by:** `bin/ci-check.sh`, and hosted staging checks of the home page before the renumbering. The Module 2 end-to-end journey was not run.
+- **No migration.**
+
 **2026-12-09 (Megan; PR #257 "Brand colors, buttons and fonts on M360"; M360 `portal/m360/**`, `portal/m360-preview.css`, `portal/m360-demo-refinements.css`, `portal/m360-entry.js`; shared `portal/index.html` (`?v=` bump for `m360-entry.js`) — please review):**
 M360 pages, the My Programs page drawn by `portal/m360-entry.js` (every student sees that page) and its M360 card (only students on an eligible track with an active enrollment, per `ensureEntry()`) now use the Brand Book v4.1 colors and fonts. Colors, fonts and label sizes only: no M360 grading, saves, navigation, review states or portfolio records changed.
 - **Buttons:** M360 primary buttons and the "Open M360 →" button are white on Mission Blue. Orange stays on bars, dots and borders. Labels under 12 px are now 12 px.

@@ -75,6 +75,12 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
   && (c.payload.case_state || {})[stateId(moduleKey)]);
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
+  // Module 2 has no rail: its three reading rows stand in for the Readings row.
+  if (scrollId === 'its10-lessons') {
+    const rows = [...html.matchAll(/<a class="its10-row is-(\w+)" href="[^"]*" data-its10-go="its10-reading-\d">/g)];
+    assert.equal(rows.length, 3, 'three reading rows');
+    return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
+  }
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>`).exec(html);
   assert.ok(match, `a rail row for ${scrollId}`);
   return { ticked: match[1].includes('mnav-chip-complete'), locked: match[1].includes('mnav-chip-locked') };
