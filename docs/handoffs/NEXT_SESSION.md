@@ -1,3 +1,9 @@
+**2026-12-13 (Megan; PR #261 "Help Desk: open the next module when the Prove It is submitted"; shared `portal/app.js`, `portal/index.html` (`?v=` bump), `tests/`, `CLAUDE.md`, the lab standard and grading rule — please review those):**
+Help Desk only: submitting a module’s Prove It now opens the next module. A returned Prove It locks every other Help Desk module until the student resubmits. Pablo’s decision.
+- **`hasModuleAccess()`:** new Help Desk branch. SOC, AI/ML and Electrical behave as before. The capstone gate, completion and hours did not change.
+- **Browser only:** the server does not check module order (except the capstone), so there is no migration.
+- **Verified by:** `bin/ci-check.sh` with new tests. Hosted staging at 1,280 and 1,512 px: submit opens the next module, a return locks the others, resubmit reopens them. The SOC message was not checked there.
+
 **2026-12-12 (Megan; PR #260 "Help Desk: redesign the Module 2 home page"; Help Desk `portal/it-support-module-10.js` and `.css`; shared `portal/app.js`, `portal/index.html` (`?v=` bumps), `tests/shared-header-menu.test.js` — please review those):**
 Help Desk Module 2's home page is redesigned: a new top bar, breadcrumb, header card, step path, progress card and step groups replace the left rail on that page only. No other page changes its look.
 - **`moduleTopbar()`:** new opt-in `options.variant: 'hdesk-v2'` (with `moduleNumber`), used only by Module 2. The default bar's HTML is unchanged.

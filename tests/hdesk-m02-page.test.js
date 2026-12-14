@@ -219,6 +219,18 @@ async function testRedrawKeepsScroll() {
   assert.deepEqual(calls, [{ silent: true, preserveView: true }]);
 }
 
+// 2026-12-14: a submitted Prove It opens the next module, so Module 1 waiting on
+// its grade must not change what the list says about Module 3.
+function testModuleListAfterSubmit() {
+  const sent = { completedAt: '2026-12-14T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
+  const user = hdUser();
+  const lab = (key) => run('moduleRequiredLabKeys')(run("PROGRAMS.find((p) => p.slug === 'it-support')"), key, user)[0];
+  user.latestLabAttemptByKey = { [lab('its-01')]: sent };
+  assert.match(run('its10ModuleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /Opens after Module 2 Prove It/);
+  user.latestLabAttemptByKey[lab('its-10')] = sent;
+  assert.match(run('its10ModuleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /href="#\/program\/it-support\/module\/3"/);
+}
+
 /* -------------------------------------------------------- knowledge check */
 
 function testKnowledgeCheck() {
@@ -478,7 +490,7 @@ function testStepFourKeepsPageInPlace() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testRedrawKeepsScroll, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testModuleListAfterSubmit, testRedrawKeepsScroll, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

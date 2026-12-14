@@ -1131,7 +1131,8 @@ function its10ModuleList(user, program) {
       status = state === 'awaiting_approval' || state === 'needs_redo' ? stateLabel(state) : 'In Progress';
     }
     if (!status && !open) {
-      const unmet = keys.filter((other) => program.modules[other].number < module.number && !passed(other));
+      // A submitted Prove It no longer holds the next module back.
+      const unmet = keys.filter((other) => program.modules[other].number < module.number && !passed(other) && !helpDeskSubmitted(program, other, user));
       status = unmet.length === 1 && unmet[0] === 'its-10' && !module.isCapstone && isModuleEntitled(user, program.slug, key) ? 'Opens after Module 2 Prove It' : 'Locked';
     }
     if (!status) status = stateLabel(moduleCardState(program, key, user, true).state);
