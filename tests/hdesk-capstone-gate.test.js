@@ -67,6 +67,11 @@ function testUnlockOnSubmit() {
   const failed = user({ [lab(one)]: sent, [lab(two)]: returned });
   assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
   assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
+  const capstoneBack = { [lab('its-12')]: returned };
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user(capstoneBack), 'it-support', key)), ['its-12'], 'a returned capstone stays open alone');
+  const gateShut = { capstoneGate: { loaded: true, items: [item()] } };
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user({ ...capstoneBack, [lab(one)]: returned }, gateShut), 'it-support', key)), [one], 'with earlier work also returned, only that work opens');
+  assert.equal(access(user(capstoneBack, gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
   assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
   assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
 }

@@ -832,10 +832,13 @@ function helpDeskSubmitted(program, moduleKey, user) {
 }
 
 // The modules the student has to resubmit. An admin override (verified) clears one.
+// A returned capstone counts only while its gate is open: if earlier work was also
+// returned, the server refuses a capstone submit until that work is approved.
 function helpDeskFailedModules(program, user) {
   if (!program || program.slug !== 'it-support') return [];
   return Object.values(program.modules)
     .filter((module) => (user.remoteVerifiedModuleProgress || {})[module.key] !== true
+      && (!module.isCapstone || capstoneGateIsOpen(user))
       && helpDeskProveStates(program, module.key, user).includes('returned'))
     .sort((a, b) => a.number - b.number);
 }
