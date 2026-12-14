@@ -811,19 +811,59 @@ function capstoneGateListHtml(items, { links = true } = {}) {
     </ul>`;
 }
 
+/* Help Desk unlock rule (owner decision 2026-12-13): submitting a module's
+ * Prove It opens the next module; a returned one locks every other module until
+ * it is resubmitted. The capstone keeps its own gate. Completion is unchanged. */
+function helpDeskProveStates(program, moduleKey, user) {
+  return moduleRequiredLabKeys(program, moduleKey, user).map((labKey) => {
+    const attempt = (user.latestLabAttemptByKey || {})[labKey];
+    const status = requiredLabStatus(attempt);
+    // An older approval below the pass mark counts as failed too. Official-grade
+    // labs carry the instructor's score, so their approval always passed.
+    return status === 'passed' && attempt.belowPass && !labTakesOfficialGrade(labKey) ? 'returned' : status;
+  });
+}
+
+function helpDeskSubmitted(program, moduleKey, user) {
+  // An admin override (verified) counts, even over a returned attempt.
+  if ((user.remoteVerifiedModuleProgress || {})[moduleKey] === true) return true;
+  const states = helpDeskProveStates(program, moduleKey, user);
+  return states.length > 0 && states.every((state) => state === 'waiting' || state === 'passed');
+}
+
+// The modules the student has to resubmit. An admin override (verified) clears one.
+// A returned capstone counts only while its gate is open: if earlier work was also
+// returned, the server refuses a capstone submit until that work is approved.
+function helpDeskFailedModules(program, user) {
+  if (!program || program.slug !== 'it-support') return [];
+  return Object.values(program.modules)
+    .filter((module) => (user.remoteVerifiedModuleProgress || {})[module.key] !== true
+      && (!module.isCapstone || capstoneGateIsOpen(user))
+      && helpDeskProveStates(program, module.key, user).includes('returned'))
+    .sort((a, b) => a.number - b.number);
+}
+
+function helpDeskResubmitText(failed) {
+  return `Resubmit your Module ${failed.map((module) => module.number).join(' and ')} work to open your other modules.`;
+}
+
 function hasModuleAccess(user, slug, moduleKey) {
   if (!isModuleEntitled(user, slug, moduleKey)) return false;
 
   const program = PROGRAMS.find((p) => p.slug === slug);
   if (!program || !program.modules) return true;
   const module = program.modules[moduleKey];
-  if (!module || module.number <= 1) return true;
+  if (!module) return true;
+  const failed = helpDeskFailedModules(program, user);
+  if (failed.length) return failed.some((item) => item.key === moduleKey);
+  if (module.number <= 1) return true;
   // Help Desk capstone: the server's list decides (it covers every earlier
   // module and counts an admin override as met).
   if (isCapstoneGateModule(slug, module)) return capstoneGateIsOpen(user);
   return Object.values(program.modules)
     .filter((item) => item.number < module.number)
-    .every((item) => moduleCompletion(program, item.key, user).complete);
+    .every((item) => moduleCompletion(program, item.key, user).complete
+      || (slug === 'it-support' && helpDeskSubmitted(program, item.key, user)));
 }
 
 const MODULE_ENGAGEMENT_PREFIX = 'mnt-portal.module-engagement.v1';
@@ -1332,9 +1372,13 @@ let adminOpenAttemptPanel = null; // reopened after a decision re-renders the ta
 // only when it does. A tab with no official-grade lab keeps its wording as it was.
 function adminLabAttemptsGuidance(rows) {
   const official = rows.find((row) => labTakesOfficialGrade(row.lab_key));
-  if (!official) return "The score is the system's pregrade; your approval is what unlocks the next module.";
+  const helpDesk = rows.length > 0 && rows.every((row) => row.track_code === 'HDESK');
+  const effect = helpDesk
+    ? "returning an attempt locks the student’s other modules until they resubmit"
+    : 'your approval is what unlocks the next module';
+  if (!official) return `The score is the system's pregrade; ${effect}.`;
   const mark = Number(official.pass_threshold);
-  return `On an official-grade lab, your grade on the grading sheet is the official score, and Approve is only available at ${mark ? `${mark} or more` : 'the pass mark or more'} with no critical error. On every other lab, the score is the system's pregrade; your approval is what unlocks the next module.`;
+  return `On an official-grade lab, your grade on the grading sheet is the official score, and Approve is only available at ${mark ? `${mark} or more` : 'the pass mark or more'} with no critical error. On every other lab, the score is the system's pregrade; ${effect}.`;
 }
 
 function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRows = [], autogradedRows = [], legacyRows = [], openRedoRows = [] } = {}) {
@@ -5227,7 +5271,7 @@ function truthfulLabLine(lab) {
 
 // The per-lab panel under the card summary. Only promises the next module
 // unlocks on approval once every required lab is in.
-function truthfulLabStatusPanel(card) {
+function truthfulLabStatusPanel(card, { capstone = false } = {}) {
   // Completed modules keep the panel so the student can reopen a marked lab.
   const showFor = ['needs_redo', 'awaiting_approval', 'in_progress', 'complete'];
   if (!showFor.includes(card.state) || !card.required) return '';
@@ -5241,11 +5285,11 @@ function truthfulLabStatusPanel(card) {
         ? { box: 'border-green-200 bg-green-50', text: 'text-green-800', icon: 'ri-checkbox-circle-line' }
         : { box: 'border-gray-200 bg-gray-50', text: 'text-gray-700', icon: 'ri-flask-line' };
   const footer = card.state === 'needs_redo'
-    ? 'See your marked lab for your instructor’s notes on each section, then open the module to resubmit.'
+    ? 'See your marked lab for your instructor’s notes on each section, then open the module to resubmit. Your other modules stay locked until you do.'
     : card.submitted < card.required
-      ? 'The next module unlocks once every required lab is submitted and approved.'
+      ? 'The next module unlocks once every required lab is submitted.'
       : card.waiting
-        ? `The next module unlocks as soon as your instructor approves the remaining lab${card.waiting === 1 ? '' : 's'}.`
+        ? (capstone ? 'Your instructor is reviewing your work.' : 'You can keep going while your instructor reviews. The capstone opens after every module is approved.')
         : card.state === 'complete'
           ? 'You passed this module. Open it to review your work.'
           : 'Every required lab is approved. Open the module to finish its remaining steps.';
@@ -6950,6 +6994,7 @@ function moduleCard(program, key, user) {
   const m = program.modules[key];
   // Locked is DERIVED here, never stored. PLATFORM_ARCHITECTURE.md §4.3.
   const unlocked = hasModuleAccess(user, program.slug, key);
+  const failedToResubmit = helpDeskFailedModules(program, user);
   const completion = moduleCompletion(program, key, user);
   const openRedo = (user.openLabRedosByModuleKey || {})[key];
   const labs = programLabs(program).filter((lab) => lab.module === key && lab.optional !== true);
@@ -6995,7 +7040,7 @@ function moduleCard(program, key, user) {
         </div>
         <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-base leading-snug mb-2">${esc(m.title)}</h3>
         <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(m.summary)}</p>
-        ${truthful ? truthfulLabStatusPanel(truthful) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
+        ${truthful ? truthfulLabStatusPanel(truthful, { capstone: !!m.isCapstone }) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
           <p class="text-xs font-semibold text-red-700 flex items-center gap-1.5"><i class="ri-error-warning-line" aria-hidden="true"></i>Redo requested: ${esc(openRedo.labTitle)}</p>
           <p class="mt-1 text-xs text-red-700/90">${openRedo.feedback.length ? `Your instructor left ${openRedo.feedback.length} note${openRedo.feedback.length === 1 ? '' : 's'}.` : 'Your instructor sent this back.'} ${markedLabLinkHtml(openRedo.labKey)}</p>
         </div>` : ''}
@@ -7111,6 +7156,10 @@ function moduleCard(program, key, user) {
                               ? capstoneGateListHtml(user.capstoneGate.items)
                               : '<p class="text-gray-600 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
                           </div>`
+                     : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
+                       ? (failedToResubmit.length
+                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">${esc(helpDeskResubmitText(failedToResubmit))}</p>`
+                          : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Submit the previous module’s Prove It to unlock this one.</p>`)
                      : isModuleEntitled(user, program.slug, key)
                        ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
                           <p class="text-gray-600 text-sm">
@@ -7447,6 +7496,8 @@ function viewInDevelopment(user, program) {
 
 function viewNoAccess(user, program, reason = 'not_enrolled') {
   const moduleLocked = reason === 'module_locked';
+  const failed = moduleLocked ? helpDeskFailedModules(program, user) : [];
+  const helpDesk = !!program && program.slug === 'it-support';
   return `
   ${header(user)}
   <main class="pt-16">
@@ -7455,10 +7506,14 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
         <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
           <i class="ri-lock-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${moduleLocked ? 'Complete the previous module first' : 'You are not enrolled in this program'}</h1>
+        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You are not enrolled in this program' : failed.length ? 'Resubmit First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the previous module first'}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
         <p class="text-gray-600 text-base mb-8">
-          ${moduleLocked
+          ${failed.length
+            ? esc(helpDeskResubmitText(failed))
+            : moduleLocked && helpDesk
+            ? 'You’ll be able to open this module once you submit the Prove It for the one before it. The capstone opens after every module is approved.'
+            : moduleLocked
             ? 'You\'ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
         </p>
@@ -8574,7 +8629,10 @@ function describeLearnerLiveChange(previous, next, user = null) {
     // The Help Desk capstone stays locked until the whole gate is clear (what is
     // left in Modules 1 to 11), so finishing the module before it does not open it.
     const stillLocked = following && isCapstoneGateModule(where.program.slug, following) && !capstoneGateIsOpen(user);
-    lines.push(following && !stillLocked ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
+    // Help Desk modules open on submit, so only the capstone opens on approval.
+    const opensNow = following && !stillLocked
+      && (where.program.slug !== 'it-support' || isCapstoneGateModule(where.program.slug, following));
+    lines.push(opensNow ? `Module ${following.number} is now open.` : `${where.label} is complete.`);
   });
   const hadMessages = new Set((previous && previous.facultyMessages) || []);
   if (((next && next.facultyMessages) || []).some((id) => !hadMessages.has(id))) lines.push('You have a new message from your instructor.');

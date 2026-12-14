@@ -186,7 +186,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.deepEqual([c.state, c.label], ['in_progress', 'In Progress']);
   assert.match(c.panel, /1 of 2 required labs submitted/);
   assert.deepEqual(c.lines, [['waiting', `${TITLE_1}: waiting on your instructor.`], ['not_submitted', `${TITLE_2}: not submitted yet.`]]);
-  assert.match(c.panel, /The next module unlocks once every required lab is submitted and approved\./);
+  assert.match(c.panel, /The next module unlocks once every required lab is submitted\./);
   assert.doesNotMatch(c.panel, /as soon as/);
 }
 
@@ -195,7 +195,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   const c = card(hdUser2({ latestLabAttemptByKey: { [LAB_1]: finished(), [LAB_2]: finished() } }));
   assert.deepEqual([c.state, c.label], ['awaiting_approval', 'Submitted for Faculty Review']);
   assert.match(c.panel, /2 of 2 required labs submitted/);
-  assert.match(c.panel, /The next module unlocks as soon as your instructor approves the remaining labs\./);
+  assert.match(c.panel, /You can keep going while your instructor reviews\./);
 }
 
 // One approved, one waiting: still Submitted for Faculty Review; singular promise.
@@ -203,7 +203,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   const c = card(hdUser2({ latestLabAttemptByKey: { [LAB_1]: approved(), [LAB_2]: finished() } }));
   assert.equal(c.state, 'awaiting_approval');
   assert.deepEqual(c.lines, [['passed', `${TITLE_1} passed.`], ['waiting', `${TITLE_2}: waiting on your instructor.`]]);
-  assert.match(c.panel, /approves the remaining lab\./);
+  assert.match(c.panel, /You can keep going while your instructor reviews\./);
 }
 
 // A superseded latest attempt does not count as submitted.

@@ -141,6 +141,12 @@ there instead of reimplementing them in individual modules.
   gate intact. A below-pass Prove It can enter instructor review using the
   `submitted` state, but approval of that attempt must not unlock the next
   module.
+- Help Desk exception (2026-12-13, Pablo's decision): submitting a module's
+  Prove It opens the next module without waiting for review. A returned Prove
+  It (the grading screen does not approve a failing score) locks every other
+  Help Desk module until the student resubmits. An admin override clears it.
+  Module completion, hours and the capstone gate still require instructor
+  approval. SOC and the other programs keep the approval gate.
 - Cover the shared writer's below-pass, passing, and failed-write behavior in
   tests, plus each changed module's rollback/reconciliation behavior. Include
   both SOC and Help Desk callers when changing shared submission logic.
