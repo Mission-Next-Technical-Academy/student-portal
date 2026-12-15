@@ -106,7 +106,7 @@ console.log('instructor-help tests passed');
   const order = steps.map((s) => s.id);
   assert.ok(order.indexOf('job') < order.indexOf('queue') && order.indexOf('queue') < order.indexOf('open-one') && order.indexOf('open-one') < order.indexOf('decide') && order.indexOf('decide') < order.indexOf('stuck') && order.indexOf('stuck') < order.indexOf('messages') && order.indexOf('messages') < order.indexOf('roster') && order.indexOf('roster') < order.indexOf('help') && order.indexOf('help') < order.indexOf('guide'), 'instructor job order');
   const stuck = steps.find((s) => s.id === 'stuck').body;
-  assert.match(stuck, /moves to the next module when you approve their Prove It/); assert.match(stuck, /send it back with a clear note/i); assert.match(stuck, /message them/i);
+  assert.match(stuck, /moves to the next module after meeting the requirements and receiving your Prove It approval/); assert.match(stuck, /send it back with a clear note/i); assert.match(stuck, /message them/i);
   assert.ok(!/admin|unlock|override|skip|re-enrol|reset/i.test(stuck), 'the tour offers no unlock or admin-override path');
   assert.ok(!/unlock|override|skip a module/i.test(JSON.stringify(topics) + stepText(instructor)), 'no unlock/override wording anywhere in the help');
   // The card is the student tour's card: same classes, same positioning function.

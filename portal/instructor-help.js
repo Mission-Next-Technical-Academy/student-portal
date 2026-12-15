@@ -102,7 +102,7 @@ const InstructorHelp = (() => {
       // Modules are gated on purpose (Florida CIE supervised evaluation): no unlock or override path is offered or mentioned here.
       id: 'stuck', roles: ['instructor', 'admin'], has: ['[data-admin-tab="grading"]'],
       title: 'When a student is stuck',
-      body: "A student moves to the next module when you approve their Prove It. If they're stuck, review it promptly: approve it, or send it back with a clear note on what to fix, and message them if they need help.",
+      body: "A student moves to the next module after meeting the requirements and receiving your Prove It approval. If they're stuck, review it promptly: approve it, or send it back with a clear note on what to fix, and message them if they need help.",
     },
     {
       id: 'messages', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-admin-tab="messages"]'], target: ['[data-admin-tab="messages"]'],
