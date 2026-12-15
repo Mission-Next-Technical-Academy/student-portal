@@ -137,6 +137,40 @@ async function main() {
   assert.doesNotMatch(ctx.caseRecordActions(spec), /m01-before-submit-note/);
   assert.match(ctx.caseRecordActions({ ...spec, beforeSubmitNote: 'Check first.' }), /<p class="m01-before-submit-note"[^>]*>Check first\.<\/p>/);
   assert.doesNotMatch(ctx.caseRecordActions({ ...spec, submitted: true, beforeSubmitNote: 'Check first.' }), /Check first/);
+
+  // A learner who completed the original questions must not be regraded
+  // against the rewritten ones when those reuse the same question/option ids.
+  S().lessonWork['1'] = { checked: true, answers: { 'l1-q1': 'b', 'l1-q2': 'b', 'l1-q3': 'c', 'l1-q4': 'c' } };
+  assert.equal(ctx.moduleOneLessonComplete(lesson), true, 'original perfect answers still pass without remote evidence');
+  assert.match(lessonHtml(), /Which of these scenarios best demonstrates a threat to confidentiality/);
+  assert.match(lessonHtml(), /questions you started earlier/);
+  assert.doesNotMatch(lessonHtml(), /Not complete yet/);
+  assert.equal(ctx.moduleOneLessonRetry(1), false, 'original passed work cannot be reset');
+
+  // An old partially answered lesson retains its original question set even
+  // after Try again removes the answers and after a reload of the saved state.
+  S().lessonWork['2'] = { checked: true, answers: { 'l2-q1': 'c' } };
+  assert.equal(ctx.moduleOneLessonRetry(2), true);
+  assert.equal(ctx.moduleOneLessonWork(2).questionVersion, 1);
+  assert.deepEqual({ ...ctx.moduleOneLessonWork(2).answers }, {});
+  const savedOldWork = JSON.parse(JSON.stringify(S()));
+  const legacyReloadUser = mkUser({ 'soc-01': { 'm01-first-soc-alert-v2': savedOldWork } });
+  ctx.moduleOneLoad(legacyReloadUser);
+  assert.equal(ctx.moduleOneLessonWork(2).questionVersion, 1);
+  assert.match(ctx.moduleOneLessons(lab).split('data-m01-lesson="2"')[1].split('</details>')[0], /questions you started earlier/);
+  S().lessonWork['4'] = { checked: false, answers: { 'l4-q1': 'b' } };
+  const resetOld = await ctx.moduleOneResetQuestions();
+  assert.equal(resetOld.ok, true);
+  assert.equal(ctx.moduleOneLessonWork(4).questionVersion, 1, 'reset does not reinterpret an old lesson as new');
+  assert.deepEqual({ ...ctx.moduleOneLessonWork(4).answers }, {});
+
+  // Untouched lessons use the new questions and retain that version after the
+  // first answer, instead of mistaking new saved work for an old lesson.
+  S().lessonWork['3'] = {};
+  const newQuestion = lab.lessons[2].knowledgeCheck.questions[0];
+  ctx.moduleOneLessonSetAnswer(3, newQuestion.id, newQuestion.correctId);
+  assert.equal(ctx.moduleOneLessonWork(3).questionVersion, 2);
+  assert.match(ctx.moduleOneLessons(lab).split('data-m01-lesson="3"')[1].split('</details>')[0], new RegExp(newQuestion.prompt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   console.log('m01 lesson re-check: passed');
 }
 
