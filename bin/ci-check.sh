@@ -222,6 +222,9 @@ node tests/hdesk-evidence-upload.test.js
 node tests/lab-attempt-evidence-panel.test.js
 node tests/soc-m12-capstone-risks.test.js
 
+echo '== SOC M07 + M09 lesson content =='
+node tests/soc-m07-m09-lesson-content.test.js
+
 echo '== Simulator route render and navigation =='
 node bin/render_all.js
 
