@@ -181,6 +181,9 @@ node tests/m01-lesson-recheck.test.js
 echo '== SOC M01 lesson content =='
 node tests/soc-m01-lesson-content.test.js
 
+echo '== SOC M10/M11 lesson reading =='
+node tests/soc-m10-m11-lesson-reading.test.js
+
 echo '== Ticket missing-list live refresh =='
 node tests/case-record-live-panel.test.js
 
