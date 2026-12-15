@@ -1140,6 +1140,7 @@ function moduleSevenCaseTicket() {
     ...spec,
     missing: caseRecordMissing(cr, spec),
     reviewStatus: moduleSevenProveItReviewStatus(),
+    beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
     redoRequested: moduleSevenProveItRedoRequested(),
     redoHtml: moduleSevenProveItRedoFeedback(),
     showMissing: moduleSevenProveItShowMissing,

@@ -958,6 +958,7 @@ function moduleNineArtifact() {
       ...moduleNineProveItSpec(),
       missing: performance.missing,
       reviewStatus: moduleNineProveItReviewStatus(),
+      beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
       redoRequested: moduleNineProveItRedoRequested(),
       redoHtml: moduleNineProveItRedoFeedback(),
       showMissing: moduleNineProveItShowMissing,

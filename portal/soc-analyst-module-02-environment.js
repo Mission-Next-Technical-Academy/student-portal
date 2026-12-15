@@ -714,19 +714,11 @@
       panelId: 'm02e-practice-review',
       practiceSubmitted: false,
       reviewStatus: proveItReviewStatus(),
+      beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
       redoRequested: proveItRedoRequested(),
       redoHtml: proveItRedoFeedback(),
       showMissing: state.practice.showMissing === true,
-    })}${cr.submitted && proveItReviewStatus() !== 'not-passed' ? '<button type="button" class="m01-reset" data-m02e-restart-practice>Restart Assessment Lab</button>' : ''}`;
-  }
-
-  function restartPracticeLab() {
-    state.practice.caseRecord = { ...CASE_DEFAULT, findings: {}, actionHistory: [] };
-    state.practice.complete = false; state.practice.showMissing = false;
-    state.practice.guideStep = 0; state.practice.guideDocked = false; state.practice.tab = 'itsm';
-    state.practice.selected = { type: 'event', id: 'evt-john-hr-denied' };
-    state.practice.opened = [];
-    save(); renderScope('practice');
+    })}`;
   }
 
   // ---------------------------------------------------------- Assessment Lab
@@ -875,9 +867,6 @@
       const tab = button.dataset.m02eTab;
       if (tab) { const [scope, tabId] = tab.split(':'); setTab(scope, tabId); return; }
       if (button.hasAttribute('data-m02e-submit-practice')) { submitProve(); return; }
-      if (button.hasAttribute('data-m02e-restart-practice')) {
-        restartPracticeLab(); return;
-      }
       if (button.hasAttribute('data-m02e-guide-open')) {
         if (!state.learn.guideUnlocked && !learnComplete() && !state.learn.guideCompleted) return;
         state.learn.guideStep = 0;
