@@ -99,10 +99,10 @@ const InstructorHelp = (() => {
       body: "Approve it if the work is good, or send it back with a note so the student can redo it. Your approval is the student's official grade.",
     },
     {
-      // Plain statement of the permissions matrix: what an instructor can do, and what only an admin can.
+      // Modules are gated on purpose (Florida CIE supervised evaluation): no unlock or override path is offered or mentioned here.
       id: 'stuck', roles: ['instructor', 'admin'], has: ['[data-admin-tab="grading"]'],
       title: 'When a student is stuck',
-      body: 'You can approve their work, send it back for redo with a note, or message them. Unlocking a module, re-enrolling and resets are admin-only, so ask an admin.',
+      body: "A student moves to the next module when you approve their Prove It. If they're stuck, review it promptly: approve it, or send it back with a clear note on what to fix, and message them if they need help.",
     },
     {
       id: 'messages', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-admin-tab="messages"]'], target: ['[data-admin-tab="messages"]'],
