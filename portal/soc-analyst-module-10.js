@@ -1019,10 +1019,11 @@ function moduleTenCaseTicket() {
     submitAttr: 'data-m10-submit-case',
     panelId: 'm10-case-panel',
     reviewStatus: moduleTenCaseReviewStatus(),
+    beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
     redoRequested: moduleTenCaseRedoRequested(),
     redoHtml: moduleTenCaseRedoFeedback(),
     showMissing: moduleTenAssessmentState.showMissing === true,
-    lockedMessage: 'Module 10 completion stays pending until your instructor approves the submission.',
+    lockedMessage: 'Your ticket is waiting for instructor review. You cannot change it while it is under review. If your instructor sends it back, update and resubmit it.',
   })}`;
 }
 

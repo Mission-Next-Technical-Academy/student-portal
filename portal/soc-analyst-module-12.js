@@ -328,7 +328,8 @@ function moduleTwelveTicketView() {
     saveAttr: 'data-m12-save-case', submitAttr: 'data-m12-submit-case',
     panelId: 'm12-case-panel', compactRequirements: true,
     reviewStatus: caseRecordAttemptStatus(moduleTwelveUser?.latestLabAttemptByKey?.[MODULE_TWELVE_CATALOG_KEY]),
-    lockedMessage: 'Your incident ticket and range actions are recorded for faculty review.',
+    beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
+    lockedMessage: 'Your incident ticket and range actions are waiting for instructor review. You cannot change the submitted ticket while it is under review. If your instructor sends it back, update and resubmit it.',
   })}`;
 }
 

@@ -1188,6 +1188,7 @@ function moduleFiveCaseTicket() {
     redoRequested: moduleFiveProveItRedoRequested(),
     redoHtml: moduleFiveProveItRedoFeedback(),
     reviewStatus: moduleFiveProveItReviewStatus(),
+    beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
     lockedMessage: 'Module 6 stays locked until your instructor approves the submission.',
   });
 }

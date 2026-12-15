@@ -1206,6 +1206,7 @@ function moduleSixArtifact() {
       redoRequested: moduleSixProveItRedoRequested(),
       redoHtml: moduleSixProveItRedoFeedback(),
       reviewStatus: moduleSixProveItReviewStatus(),
+      beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
       lockedMessage: 'The Assessment Lab stays locked until your instructor approves the submission.',
     })}
   </section>`;
@@ -1630,6 +1631,7 @@ function moduleSixCaseTicket() {
     redoRequested: moduleSixIndependentRedoRequested(),
     redoHtml: moduleSixIndependentRedoFeedback(),
     reviewStatus: moduleSixIndependentReviewStatus(),
+    beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
     lockedMessage: 'Module 7 stays locked until your instructor approves the submission.',
   })}`;
 }

@@ -973,7 +973,7 @@ function moduleElevenAssessmentLabPanel() {
   return `<section class="m11-external-lab" id="m11-assessment-lab-panel">
     <p class="m11-panel-instruction">Complete the shift assessment in the Operations and Reporting tabs, then submit for faculty review. Imported practice is listed separately under Optional Labs.</p>
     ${redo ? `<p role="status"><strong>Returned for remediation.</strong> Review your instructor's feedback, update the Operations and Reporting tabs, then resubmit.</p>${moduleElevenCaseRedoFeedback()}` : ''}
-    ${submitted ? `<p role="status">${graded ? 'Lab graded' : notPassed ? `<strong>Reviewed — not passed yet.</strong> ${CASE_RECORD_NOT_PASSED_BODY}` : 'Submitted for faculty review'}</p>${graded || notPassed ? caseRecordGradedFeedbackHtml() : ''}` : `<p><button type="button" data-m11-submit-score>${redo ? 'Resubmit shift assessment' : 'Submit shift assessment'}</button></p>`}
+    ${submitted ? `<p role="status">${graded ? 'Lab graded' : notPassed ? `<strong>Reviewed — not passed yet.</strong> ${CASE_RECORD_NOT_PASSED_BODY}` : 'Submitted for faculty review. Your instructor will review your work; if it is sent back, update and resubmit it.'}</p>${graded || notPassed ? caseRecordGradedFeedbackHtml() : ''}` : `<p>Check your work before submitting. Your instructor will review your submission.</p><p><button type="button" data-m11-submit-score>${redo ? 'Resubmit shift assessment' : 'Submit shift assessment'}</button></p>`}
   </section>`;
 }
 

@@ -1168,6 +1168,7 @@ function moduleFourArtifact() {
       redoRequested: moduleFourProveItRedoRequested(),
       redoHtml: moduleFourProveItRedoFeedback(),
       reviewStatus: moduleFourProveItReviewStatus(),
+      beforeSubmitNote: "Check your answers first. Once you submit, you can't change the ticket until your instructor reviews it.",
       lockedMessage: 'Module 5 stays locked until your instructor approves the submission.',
     })}
   </section>`;
