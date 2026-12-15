@@ -176,6 +176,9 @@ node tests/below-pass-prove-it.test.js
 echo '== M01 UAT fixes =='
 node tests/m01-uat-fixes.test.js
 
+echo '== SOC M10/M11 lesson reading =='
+node tests/soc-m10-m11-lesson-reading.test.js
+
 echo '== Ticket missing-list live refresh =='
 node tests/case-record-live-panel.test.js
 
