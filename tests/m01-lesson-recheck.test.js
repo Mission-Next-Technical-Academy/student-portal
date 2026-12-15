@@ -26,8 +26,23 @@ async function main() {
   assert.match(lessonHtml(), /Check answers/);
   assert.doesNotMatch(lessonHtml(), /Try again/);
 
+  // The first answer and its version are written together to the local cache.
+  // A failed server save followed by reload must still use the new questions.
+  const firstQuestion = questions[0];
+  ctx.moduleOneLessonSetAnswer(1, firstQuestion.id, wrongOf(firstQuestion));
+  const runtime = vm.runInContext('LabRuntime', ctx);
+  const cachedFirst = runtime.load('m01-first-soc-alert-v2', user, {});
+  assert.equal(cachedFirst.lessonWork['1'].questionVersion, 2);
+  assert.equal(cachedFirst.lessonWork['1'].answers[firstQuestion.id], wrongOf(firstQuestion));
+  await runtime.flushAllCaseStateWrites();
+  assert.equal(vm.runInContext('moduleOneLessonSaveFailed', ctx), true, 'failed first save is reported');
+  ctx.moduleOneLoad(mkUser({ 'soc-01': { 'm01-first-soc-alert-v2': staleServerCopy } }));
+  assert.equal(ctx.moduleOneLessonWork(1).questionVersion, 2, 'new question version survives failed-save reload');
+  assert.equal(ctx.moduleOneLessonWork(1).answers[firstQuestion.id], wrongOf(firstQuestion));
+  assert.ok(lessonHtml().includes(firstQuestion.prompt), 'reload retains the rewritten question');
+
   // Wrong -> Check.
-  questions.forEach((q) => ctx.moduleOneLessonSetAnswer(1, q.id, wrongOf(q)));
+  questions.slice(1).forEach((q) => ctx.moduleOneLessonSetAnswer(1, q.id, wrongOf(q)));
   ctx.moduleOneLessonCheck(1);
   assert.equal(ctx.moduleOneLessonComplete(lesson), false);
   assert.match(lessonHtml(), /Check again/);
