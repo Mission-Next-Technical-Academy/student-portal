@@ -8703,6 +8703,7 @@ function portalLiveBusy() {
   if (busy) return busy;
   // The orientation tour is open: never redraw the page under it, on any step (click steps are not modal).
   if (typeof AcademyOrientation !== 'undefined' && AcademyOrientation.isOpen()) return 'viewing';
+  if (typeof InstructorHelp !== 'undefined' && InstructorHelp.isOpen()) return 'viewing';
   return document.querySelector('#app [aria-expanded="true"]') ? 'viewing' : null;
 }
 
@@ -9178,6 +9179,7 @@ async function render(options = {}) {
     const wiredRows = normalizedTrackData ? normalizedTrackData.rosterRows : filterByTrack(dashboardRows, activeTrackCode);
     const wiredActiveStudents = normalizedTrackData ? normalizedTrackData.detailStudents : filterByTrack(activeStudents, activeTrackCode);
     wireAdmin(wiredRows, wiredActiveStudents, cheatingFlagsByUserId, gradingQueueRows, facultyMessageRows);
+    if (typeof InstructorHelp !== 'undefined') InstructorHelp.mount(user, activeTrackCode); // tour + "?" help (instructor-help.js)
     app.setAttribute('aria-busy', 'false');
     if (liveView) LiveRefresh.restoreView(app, window, liveView);
     else window.scrollTo(0, 0);

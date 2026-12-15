@@ -141,6 +141,7 @@ node tests/hdesk-sim-nav.test.js
 node tests/hdesk-m01-orientation.test.js
 node tests/welcome-first-name.test.js
 node tests/orientation-tour.test.js
+node tests/instructor-help.test.js
 node tests/modal-overlays.test.js
 node tests/hdesk-m01-checks.test.js
 node tests/hdesk-m01-practice-lab.test.js
