@@ -1180,3 +1180,11 @@ button[data-m11-submit-score]:hover, button[data-m11-submit-score]:focus-visible
 .acct-chip-id { white-space: nowrap; }
 .acct-chip .acct-chip-name { display: block; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; line-height: 1.2; }
 @media (max-width: 1023px) { .acct-chip-id { font-size: 12px; white-space: normal; } .acct-chip .acct-chip-name { font-size: 12px; max-width: 9rem; } }
+
+.m01-quiz-feedback.is-pending { background: #eff6ff; border-left: 3px solid #3b82f6; color: #1e3a8a; }
+.m01-quiz-feedback.is-pending i { color: #3b82f6; }
+.m01-quiz-feedback.is-pending span { color: #1e3a8a; }
+.m01-lesson-check-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.m01-lesson-retry-btn { background: #fff; }
+.m01-lesson-save-note { margin: 10px 0 0; padding: 9px 12px; color: #92400e; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.m01-lesson-save-note[hidden] { display: none; }

@@ -317,6 +317,80 @@ function moduleOneLoad(user) {
   return moduleOneState;
 }
 
+// Saves lesson answers and reports a failed server write (the browser copy is
+// kept either way) so a learner is never left thinking a lost save counted.
+let moduleOneLessonSaveFailed = false;
+
+function moduleOneLessonRecord(lessonNumber) {
+  const key = String(lessonNumber);
+  if (!moduleOneState.lessonWork[key]) moduleOneState.lessonWork[key] = {};
+  return moduleOneState.lessonWork[key];
+}
+
+function moduleOneLessonSetAnswer(lessonNumber, questionId, value) {
+  const work = moduleOneLessonRecord(lessonNumber);
+  if (!work.answers) work.answers = {};
+  work.answers[questionId] = value;
+  moduleOneSaveLessonWork();
+}
+
+function moduleOneLessonCheck(lessonNumber) {
+  const work = moduleOneLessonRecord(lessonNumber);
+  work.checked = true;
+  work.checkedAnswers = { ...(work.answers || {}) };
+  work.open = true;
+  moduleOneSaveLessonWork();
+}
+
+// Try again: clears this lesson's draft and last check, but only while the
+// lesson does not count yet. A passed lesson is never reopened or cleared.
+function moduleOneLessonRetry(lessonNumber) {
+  const lesson = MODULE_ONE_ALERT_ORIENTATION.lessons.find((item) => String(item.number) === String(lessonNumber));
+  if (!lesson || moduleOneLessonComplete(lesson)) return false;
+  const work = moduleOneLessonRecord(lessonNumber);
+  work.answers = {};
+  work.checked = false;
+  delete work.checkedAnswers;
+  work.open = true;
+  moduleOneSaveLessonWork();
+  return true;
+}
+function moduleOneSaveLessonWork() {
+  if (!moduleOneUser || !moduleOneState) return;
+  LabRuntime.saveCaseState(MODULE_ONE_LAB_ID, 'soc-01', moduleOneUser, moduleOneState, {
+    onResult: (ok) => {
+      moduleOneLessonSaveFailed = ok === false;
+      document.querySelectorAll('[data-m01-save-note]').forEach((el) => { el.hidden = !moduleOneLessonSaveFailed; });
+    },
+  });
+  moduleOneSyncDetailBeacon();
+}
+
+// Radio change: update just that question in place (no re-render, so focus
+// and scroll stay put) and mark the old verdict as stale.
+function moduleOneShowLessonChange(lessonNumber, questionId) {
+  const work = moduleOneState.lessonWork[lessonNumber] || {};
+  if (work.checked !== true) return;
+  const lessonEl = document.querySelector('[data-m01-lesson="' + lessonNumber + '"]');
+  const lesson = MODULE_ONE_ALERT_ORIENTATION.lessons.find((item) => String(item.number) === String(lessonNumber));
+  if (!lessonEl || !lesson) return;
+  const selected = (work.answers || {})[questionId];
+  const input = lessonEl.querySelector('input[data-m01-lq-question="' + questionId + '"][value="' + selected + '"]');
+  const box = input && input.closest('.m01-quiz-question');
+  if (box) {
+    let fb = box.querySelector('.m01-quiz-feedback');
+    if (!fb) { fb = document.createElement('div'); box.appendChild(fb); }
+    const same = moduleOneLessonScoredAnswers(work)[questionId] === selected;
+    if (same) { fb.remove(); } else {
+      fb.className = 'm01-quiz-feedback is-pending';
+      fb.setAttribute('role', 'status');
+      fb.textContent = 'Changed, not checked yet. Press Check again to see if this answer is right.';
+    }
+  }
+  const summary = lessonEl.querySelector('.m01-quiz-summary');
+  if (summary) summary.innerHTML = 'You changed an answer. <strong>Press Check again</strong> to update your score.';
+}
+
 function moduleOneSyncDetailBeacon() {
   if (!moduleOneUser || !moduleOneState) return;
   const lessonsComplete = (MODULE_ONE_ALERT_ORIENTATION.lessons || []).every((lesson) => {
@@ -491,11 +565,18 @@ function moduleOneLessons(lab) {
                 const selectedAnswer = (work.answers || {})[question.id];
                 const answerObj = selectedAnswer ? question.options.find((o) => o.id === selectedAnswer) : null;
                 const isCorrect = selectedAnswer === question.correctId;
+                const scored = moduleOneLessonScoredAnswers(work);
+                const changedSinceCheck = work.checked === true && scored[question.id] !== selectedAnswer;
                 return `
                   <div class="m01-quiz-question">
                     <p><strong>${esc(question.prompt)}</strong></p>
                     ${moduleOneLessonQuizOptions(lesson.number, question)}
-                    ${work.checked ? `
+                    ${changedSinceCheck ? `
+                      <div class="m01-quiz-feedback is-pending" role="status">
+                        <i class="ri-edit-line" aria-hidden="true"></i>
+                        <span>${selectedAnswer ? 'Changed, not checked yet. Press Check again to see if this answer is right.' : 'No answer selected. Choose one, then press Check again.'}</span>
+                      </div>
+                    ` : work.checked ? `
                       <div class="m01-quiz-feedback ${isCorrect ? 'is-correct' : 'is-incorrect'}">
                         ${isCorrect ? `
                           <i class="ri-check-circle-fill" aria-hidden="true"></i>
@@ -512,13 +593,20 @@ function moduleOneLessons(lab) {
               ${work.checked ? (() => {
                 // Say plainly whether the lesson now counts (80% to pass).
                 const total = lesson.knowledgeCheck.questions.length;
-                const right = lesson.knowledgeCheck.questions.filter((q) => (work.answers || {})[q.id] === q.correctId).length;
+                const scoredAnswers = moduleOneLessonScoredAnswers(work);
+                const right = lesson.knowledgeCheck.questions.filter((q) => scoredAnswers[q.id] === q.correctId).length;
                 const needed = Math.ceil(total * 0.8);
+                const dirty = lesson.knowledgeCheck.questions.some((q) => scoredAnswers[q.id] !== (work.answers || {})[q.id]);
+                if (dirty) return `<p class="m01-quiz-summary">You changed an answer. <strong>Press Check again</strong> to update your score (last check: ${right} of ${total} correct).</p>`;
                 return right >= needed
                   ? `<p class="m01-quiz-summary">${right} of ${total} correct · <strong>Lesson complete</strong></p>`
-                  : `<p class="m01-quiz-summary">${right} of ${total} correct · <strong>Not complete yet:</strong> you need ${needed} of ${total}. Change the answers marked in red, then check again.</p>`;
+                  : `<p class="m01-quiz-summary">${right} of ${total} correct · <strong>Not complete yet:</strong> you need ${needed} of ${total}. Change the answers marked in red, then press Check again.</p>`;
               })() : ''}
-              <button type="button" class="m01-lesson-check-btn" data-m01-lesson-check="${lesson.number}">Check answers</button>
+              <div class="m01-lesson-check-actions">
+                <button type="button" class="m01-lesson-check-btn" data-m01-lesson-check="${lesson.number}">${work.checked ? 'Check again' : 'Check answers'}</button>
+                ${work.checked && !isComplete ? `<button type="button" class="m01-lesson-check-btn m01-lesson-retry-btn" data-m01-lesson-retry="${lesson.number}">Try again</button>` : ''}
+              </div>
+              <p class="m01-lesson-save-note" role="alert" data-m01-save-note ${moduleOneLessonSaveFailed ? '' : 'hidden'}>Your answers could not be saved to your account yet. They are kept in this browser; stay on this page and try again.</p>
             </div>
           ` : ''}
         </div>
@@ -569,10 +657,16 @@ function moduleOneLessonQuizOptions(lessonNumber, question) {
   </div>`;
 }
 
+// The answers the learner last pressed "Check answers" on. A radio changed
+// after that is a draft until it is checked again, so it is never scored.
+function moduleOneLessonScoredAnswers(work) {
+  return (work.checkedAnswers && typeof work.checkedAnswers === 'object') ? work.checkedAnswers : (work.answers || {});
+}
+
 function moduleOneLessonScorePassed(lesson, work) {
   const questions = lesson.knowledgeCheck?.questions || [];
   if (!questions.length) return true;
-  const answers = work.answers || {};
+  const answers = moduleOneLessonScoredAnswers(work);
   const correct = questions.filter((q) => answers[q.id] === q.correctId).length;
   return (correct / questions.length) >= 0.8;
 }
@@ -725,6 +819,7 @@ function moduleOneProveItSubmissionPanel() {
     missing: moduleOneProveItPerformance().missing,
     submitted: moduleOneState.lab2.submitted,
     reviewStatus: moduleOneProveItReviewStatus(),
+    lockedMessage: 'Waiting for your instructor\u2019s review. You can\u2019t change it while it\u2019s being reviewed. If your instructor sends it back, you can edit and resubmit. Module 2 opens when it\u2019s approved.',
     redoRequested: moduleOneProveItRedoRequested(),
     redoHtml: moduleOneProveItSaveFailedHtml() + moduleOneProveItRedoFeedback(),
     showMissing: moduleOneProveItShowMissing,
@@ -1022,6 +1117,7 @@ function moduleOneCaseConsolePane() {
       : 'Step 3: Set severity and disposition, write your work note, then update or submit the ticket.';
   const phoneNote = scenario.evidence.find((item) => item.id === 'confirmation');
   const guideDocked = moduleOneState.guidedGuideDocked || moduleOneState.consoleCompleted;
+  const guidedLocked = moduleOneState.consoleCompleted && !moduleOneState.guidedReopened;
   return `${guideDocked ? '' : guide}<div class="m01-console" aria-labelledby="m01cc-console-title">
     <header class="m01-console-header">
       <span class="m01-console-badge">Security Operations</span>
@@ -1050,12 +1146,14 @@ function moduleOneCaseConsolePane() {
       </section>
       <section class="m01-console-pane m01-console-ticket" aria-label="ITSM incident ticket">
         <p class="m01-console-pane-title">ITSM Incident Ticket</p>
-        <form id="m01-practice-form" class="m01-ticket-form">${moduleOneTicketFields(state, { caseId: scenario.caseId || scenario.id, incidentIds: scenario.incidentId, severityOptions: lab.priorityOptions, dispositionOptions: lab.verdictOptions, disabled: moduleOneState.consoleCompleted })}
-          ${moduleOneState.consoleCompleted ? '' : '<div class="m01-ticket-actions"><button type="button" class="m01-reset" data-m01-practice-save>Update Ticket</button><button type="button" class="m01-submit" data-m01-practice-check>Submit Lab</button></div>'}
+        <form id="m01-practice-form" class="m01-ticket-form">${moduleOneTicketFields(state, { caseId: scenario.caseId || scenario.id, incidentIds: scenario.incidentId, severityOptions: lab.priorityOptions, dispositionOptions: lab.verdictOptions, disabled: guidedLocked })}
+          ${guidedLocked ? '' : '<div class="m01-ticket-actions"><button type="button" class="m01-reset" data-m01-practice-save>Update Ticket</button><button type="button" class="m01-submit" data-m01-practice-check>Submit Lab</button></div>'}
         </form>
-        ${moduleOneState.consoleCompleted
-          ? caseRecordPanel({ panelId: 'm01-practice-submission', submitted: true, practiceSubmitted: true })
-          : moduleOneRefreshGuidedTodo()
+        ${guidedLocked
+          ? `${caseRecordPanel({ panelId: 'm01-practice-submission', submitted: true, practiceSubmitted: true })}<div class="m01-ticket-actions"><button type="button" class="m01-reset" data-m01-practice-retry>Retry the Guided Lab</button></div><p class="m01-help">Your Guided Lab stays complete. Retry only reopens the ticket so you can edit it and submit again.</p>`
+          : moduleOneState.consoleCompleted && moduleOneState.guidedReopened
+            ? `${moduleOneRefreshGuidedTodo() ? `<div class="m01cc-feedback is-error" id="m01cc-feedback" tabindex="-1" role="alert">${esc(moduleOneState.validationError)}</div>` : ''}<p class="m01-help" role="status">Ticket reopened. Your Guided Lab is still complete. Edit the ticket, then press Submit Lab to save your changes.</p>`
+            : moduleOneRefreshGuidedTodo()
             ? `<div class="m01cc-feedback is-error" id="m01cc-feedback" tabindex="-1" role="alert">${esc(moduleOneState.validationError)}</div>`
             : ''}
       </section>
@@ -1551,12 +1649,22 @@ function wireModuleOneCaseConsole() {
       moduleOneSave(); rerender(); return;
     }
 
+    if (event.target.closest('[data-m01-practice-retry]')) {
+      // Reopen editing only. consoleCompleted/completed stay true, so the lab
+      // and every unlock that depends on it are untouched.
+      moduleOneState.guidedReopened = true;
+      moduleOneState.practice.actionHistory.push({ action: 'Reopened Guided Lab ticket', at: new Date().toISOString() });
+      moduleOneSave(); rerender();
+      return;
+    }
+
     if (event.target.closest('[data-m01-practice-check]')) {
       const practice = moduleOneState.practice;
       const todo = moduleOneGuidedTodo();
       const missing = todo.length > 0;
       moduleOneState.validationError = missing ? `${MODULE_ONE_GUIDED_TODO_PREFIX}${todo.join(', ')}.` : '';
       if (!missing) {
+        moduleOneState.guidedReopened = false;
         moduleOneState.completed = true;
         moduleOneState.consoleCompleted = true;
         moduleOneState.guidedGuideDocked = true;
@@ -2035,27 +2143,26 @@ function wireModuleOneLab() {
       if (input.dataset.m01LqLesson) {
         const lessonNumber = String(input.dataset.m01LqLesson);
         const questionId = input.dataset.m01LqQuestion;
-        if (!moduleOneState.lessonWork[lessonNumber]) {
-          moduleOneState.lessonWork[lessonNumber] = {};
-        }
-        if (!moduleOneState.lessonWork[lessonNumber].answers) {
-          moduleOneState.lessonWork[lessonNumber].answers = {};
-        }
-        moduleOneState.lessonWork[lessonNumber].answers[questionId] = input.value;
-        moduleOneSave();
+        moduleOneLessonSetAnswer(lessonNumber, questionId, input.value);
+        moduleOneShowLessonChange(lessonNumber, questionId);
       }
     });
 
     lessonsRoot.addEventListener('click', async (event) => {
+      const retryBtn = event.target.closest('[data-m01-lesson-retry]');
+      if (retryBtn) {
+        const lessonNumber = String(retryBtn.dataset.m01LessonRetry);
+        // moduleOneLessonRetry() refuses a lesson that already counts.
+        moduleOneLessonRetry(lessonNumber);
+        await render();
+        const lessonEl = document.querySelector('[data-m01-lesson="' + lessonNumber + '"]');
+        if (lessonEl) lessonEl.open = true;
+        return;
+      }
       const checkBtn = event.target.closest('[data-m01-lesson-check]');
       if (checkBtn) {
         const lessonNumber = String(checkBtn.dataset.m01LessonCheck);
-        if (!moduleOneState.lessonWork[lessonNumber]) {
-          moduleOneState.lessonWork[lessonNumber] = {};
-        }
-        moduleOneState.lessonWork[lessonNumber].checked = true;
-        moduleOneState.lessonWork[lessonNumber].open = true;
-        moduleOneSave();
+        moduleOneLessonCheck(lessonNumber);
         moduleOneSyncCompletion();
         // render() is async, rebuilds the page and closes every lesson card
         // (collapseCourseCardsByDefault): wait for it, reopen this lesson and
