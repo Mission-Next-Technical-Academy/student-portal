@@ -1188,3 +1188,18 @@ button[data-m11-submit-score]:hover, button[data-m11-submit-score]:focus-visible
 .m01-lesson-retry-btn { background: #fff; }
 .m01-lesson-save-note { margin: 10px 0 0; padding: 9px 12px; color: #92400e; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: 12px; font-weight: 600; }
 .m01-lesson-save-note[hidden] { display: none; }
+
+.m01-reset-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 14px; }
+.m01-reset-bar .m01-lesson-check-btn:disabled { opacity: .55; cursor: not-allowed; }
+.m01-reset-hint { color: #475569; font-size: 13px; }
+.m01-reset-note { flex-basis: 100%; margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.m01-reset-note.is-ok { color: #166534; background: #f0fdf4; border-left: 3px solid #10b981; }
+.m01-reset-note.is-error { color: #92400e; background: #fffbeb; border-left: 3px solid #f59e0b; }
+.m01-reset-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .55); }
+.m01-reset-dialog { width: 100%; max-width: 30rem; padding: 22px; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(15, 23, 42, .3); }
+.m01-reset-dialog h3 { margin: 0 0 8px; color: #0f172a; font-size: 18px; }
+.m01-reset-dialog p { margin: 0 0 16px; color: #334155; font-size: 14px; line-height: 1.5; }
+.m01-reset-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.m01-before-submit-note { margin: 12px 0 0; color: #475569; font-size: 13px; font-weight: 600; }
+.m01-steps-list { margin: -10px 0 20px; padding-left: 22px; }
+.m01-answer-from-lesson { margin: 0 0 10px; font-weight: 600; }

@@ -17,43 +17,6 @@ const MODULE_ONE_DEPARTMENT_BOUNCE_THRESHOLD = 40;
 // answer key for 'lab-soc-escalation' is loaded under this version.
 const MODULE_ONE_PROVE_RUBRIC_VERSION = 'soc-m01-prove-v1';
 
-/* Module-level assessment bank. selectQuizQuestions() returns wrappers shaped
- * { conceptId, conceptTitle, question, shuffledOptions, correctIndex } — the
- * question fields are deliberately read from entry.question and options from
- * entry.shuffledOptions below. */
-const MODULE_ONE_QUIZ_BANKS = [
-  {
-    conceptId: 'soc-protection', conceptTitle: 'What a SOC protects', questions: [
-      { id: 'm01-q-protect-1', prompt: 'A SOC analyst receives a signal that a customer-data store was accessed from an unmanaged device. Which question should anchor the first review?', options: [{ id: 'a', text: 'What evidence shows who accessed it, what they did, and whether the access was expected?' }, { id: 'b', text: 'Which team can close the alert fastest?' }, { id: 'c', text: 'Can the device be deleted immediately?' }, { id: 'd', text: 'Was the event generated during office hours?' }], correctId: 'a', feedbackCorrect: 'Correct. Start with identity, activity, expectation, and impact evidence before choosing a response.', feedbackIncorrect: 'Begin with evidence about who acted, what happened, whether it was expected, and what could be affected.' },
-      { id: 'm01-q-protect-2', prompt: 'Which statement best describes confidentiality, integrity, and availability in a SOC context?', options: [{ id: 'a', text: 'They describe protecting information from improper disclosure, improper change, and loss of access.' }, { id: 'b', text: 'They are three names for the incident queue.' }, { id: 'c', text: 'They only apply to physical security.' }, { id: 'd', text: 'They mean every alert must be treated as a breach.' }], correctId: 'a', feedbackCorrect: 'Correct. CIA frames the security property that may be at risk and helps analysts explain impact.', feedbackIncorrect: 'CIA means confidentiality, integrity, and availability: disclosure, change, and access are the three protection concerns.' },
-    ],
-  },
-  {
-    conceptId: 'soc-vocabulary', conceptTitle: 'Events, alerts, and incidents', questions: [
-      { id: 'm01-q-vocab-1', prompt: 'A login record shows one successful authentication. What is it before additional correlation?', options: [{ id: 'a', text: 'An event: a recorded activity that may or may not matter.' }, { id: 'b', text: 'A confirmed incident.' }, { id: 'c', text: 'A response action.' }, { id: 'd', text: 'A case closure.' }], correctId: 'a', feedbackCorrect: 'Correct. An event is a recorded occurrence; context may later turn it into an alert or incident.', feedbackIncorrect: 'A single recorded occurrence is an event. Analysts add context before deciding whether it deserves an alert or incident.' },
-      { id: 'm01-q-vocab-2', prompt: 'Several correlated signals indicate an account takeover and potential data access. What makes this an incident candidate?', options: [{ id: 'a', text: 'The combined evidence suggests a security-impacting situation that needs coordinated handling.' }, { id: 'b', text: 'Every event automatically becomes an incident.' }, { id: 'c', text: 'The alert has a red icon.' }, { id: 'd', text: 'The analyst has not yet reviewed the evidence.' }], correctId: 'a', feedbackCorrect: 'Correct. An incident is a coordinated security situation supported by evidence, scope, and impact.', feedbackIncorrect: 'An incident candidate needs correlated evidence that points to security impact or required coordinated response.' },
-    ],
-  },
-  {
-    conceptId: 'soc-triage', conceptTitle: 'Evidence-first triage', questions: [
-      { id: 'm01-q-triage-1', prompt: 'What is the best next step after an alert arrives with a suspicious hostname but no other context?', options: [{ id: 'a', text: 'Enrich it with identity, endpoint, network, and timing evidence before assigning a final disposition.' }, { id: 'b', text: 'Escalate it as confirmed compromise immediately.' }, { id: 'c', text: 'Dismiss it because one hostname is never useful.' }, { id: 'd', text: 'Take a disruptive action to preserve evidence.' }], correctId: 'a', feedbackCorrect: 'Correct. Enrichment converts a weak signal into a bounded evidence-based decision.', feedbackIncorrect: 'A hostname alone is weak. Add independent context before deciding severity, scope, or response.' },
-      { id: 'm01-q-triage-2', prompt: 'Which triage note is strongest?', options: [{ id: 'a', text: 'It names the observed facts, uncertainty, affected scope, decision, owner, and next verification step.' }, { id: 'b', text: 'Looks bad; investigate more.' }, { id: 'c', text: 'Closed because the alert was old.' }, { id: 'd', text: 'Probably malicious; no evidence attached.' }], correctId: 'a', feedbackCorrect: 'Correct. A useful note lets another analyst reproduce the reasoning and continue the work.', feedbackIncorrect: 'A defensible note records facts, uncertainty, scope, decision, ownership, and a verifiable next step.' },
-    ],
-  },
-  {
-    conceptId: 'soc-escalation', conceptTitle: 'Severity, priority, and boundaries', questions: [
-      { id: 'm01-q-escalate-1', prompt: 'A high-severity alert affects one test device, while a medium-severity identity signal affects a production administrator. What should influence priority most?', options: [{ id: 'a', text: 'Context such as affected asset, exposure, confidence, scope, and response urgency—not severity alone.' }, { id: 'b', text: 'The alert with the highest numeric label every time.' }, { id: 'c', text: 'Which case has the shortest title.' }, { id: 'd', text: 'The order in which alerts arrived, regardless of impact.' }], correctId: 'a', feedbackCorrect: 'Correct. Priority is a contextual decision that combines severity with impact, confidence, exposure, and time sensitivity.', feedbackIncorrect: 'Severity is an input, not the whole decision. Use asset, scope, confidence, exposure, and urgency.' },
-      { id: 'm01-q-escalate-2', prompt: 'When should a new analyst escalate?', options: [{ id: 'a', text: 'When evidence, impact, uncertainty, or required action exceeds their role boundary or playbook authority.' }, { id: 'b', text: 'Only after taking every response action themselves.' }, { id: 'c', text: 'Whenever a record contains an IP address.' }, { id: 'd', text: 'Never; escalation means the analyst failed.' }], correctId: 'a', feedbackCorrect: 'Correct. Escalation is a controlled handoff when the evidence or authority boundary calls for another owner.', feedbackIncorrect: 'Escalate when the evidence, impact, uncertainty, or action exceeds your assigned authority or playbook.' },
-    ],
-  },
-  {
-    conceptId: 'soc-lifecycle', conceptTitle: 'Response lifecycle', questions: [
-      { id: 'm01-q-lifecycle-1', prompt: 'Where does alert triage fit most directly in the response lifecycle?', options: [{ id: 'a', text: 'Detect and analyze: establish whether the signal represents a security situation and what scope is supported.' }, { id: 'b', text: 'Recovery only, after all systems are restored.' }, { id: 'c', text: 'Lessons learned only.' }, { id: 'd', text: 'It does not fit a lifecycle.' }], correctId: 'a', feedbackCorrect: 'Correct. Triage is primarily detect-and-analyze work that informs containment and later phases.', feedbackIncorrect: 'Triage belongs mainly to detect and analyze, where analysts validate signals and define supported scope.' },
-      { id: 'm01-q-lifecycle-2', prompt: 'What is the best reason to document a verification step before closing a case?', options: [{ id: 'a', text: 'Closure should be based on evidence that the risk is addressed or bounded, not just that an action was attempted.' }, { id: 'b', text: 'Documentation replaces technical validation.' }, { id: 'c', text: 'A case can only close when every alert is deleted.' }, { id: 'd', text: 'Verification is only for auditors and never helps responders.' }], correctId: 'a', feedbackCorrect: 'Correct. Verification makes closure accountable and gives the next analyst a reproducible basis for trust.', feedbackIncorrect: 'An attempted action is not proof of risk reduction. Record how the result will be checked before closure.' },
-    ],
-  },
-];
-
 const MODULE_ONE_SOURCES = [
   { title: 'Computer Security Incident Handling Guide (SP 800-61 Rev. 3)', org: 'NIST', url: 'https://csrc.nist.gov/pubs/sp/800/61/r3/final', note: 'Incident response preparation, detection, analysis, response, and improvement.' },
   { title: 'Cybersecurity Framework 2.0', org: 'NIST', url: 'https://www.nist.gov/cyberframework', note: 'A common vocabulary for managing cybersecurity risk and outcomes.' },
@@ -110,12 +73,6 @@ let moduleOneState = null;
 let moduleOneLearnView = null;
 let moduleOneUser = null;
 let moduleOneJustCorrect = '';
-let moduleOneQuizState = null;
-// True once the learner explicitly asks to retake a knowledge check that
-// this browser has no real local answers for but that reads complete from a
-// remote/admin source (see moduleOneQuizPanel()). Reset on every fresh load
-// so it never carries over to a different account/session.
-let moduleOneQuizForceRetake = false;
 // Set when Submit Lab is pressed with items still missing, so the list is
 // called out rather than the button silently refusing.
 let moduleOneProveItShowMissing = false;
@@ -288,21 +245,6 @@ function moduleOneLoad(user) {
   // coarse lab-only check. Do not manufacture the missing lesson, quiz, or
   // Lab 2 evidence from that record: the page must never show work complete
   // merely because another layer has a stale summary badge.
-  if (!moduleOneQuizState || moduleOneQuizState.userKey !== user.email) {
-    moduleOneQuizForceRetake = false;
-    const savedQuiz = moduleOneState.quiz;
-    const selection = savedQuiz.selectedQuestions?.length
-      ? { selectedQuestions: savedQuiz.selectedQuestions, questionsByAnswer: savedQuiz.questionsByAnswer || {} }
-      : selectQuizQuestions(MODULE_ONE_QUIZ_BANKS, { previousQuestionIds: [], shuffleOptions: true });
-    moduleOneQuizState = {
-      userKey: user.email,
-      selectedQuestions: selection.selectedQuestions,
-      questionsByAnswer: selection.questionsByAnswer,
-      answers: savedQuiz.answers || {},
-      scored: Boolean(savedQuiz.scored), attempts: Number(savedQuiz.attempts || 0), score: Number(savedQuiz.score || 0),
-      bestScore: Number(savedQuiz.bestScore || 0), feedback: savedQuiz.feedback || [], passed: Boolean(savedQuiz.passed),
-    };
-  }
   const coachComplete = new URLSearchParams(location.search).get('coachComplete');
   if (coachComplete === 'm01-setup') {
     moduleOneState.workspaceSetupComplete = true;
@@ -355,6 +297,113 @@ function moduleOneLessonRetry(lessonNumber) {
   moduleOneSaveLessonWork();
   return true;
 }
+// Reset questions: clears the answers and last check of every lesson that does
+// not count yet. Passed lessons, server evidence, the open/closed state of each
+// lesson and the Learn It deck position are never touched. Resolves
+// { ok, count } only after the save settles; a failed write puts the answers back.
+let moduleOneResetNote = null;
+
+function moduleOneLessonsResettable() {
+  return (MODULE_ONE_ALERT_ORIENTATION.lessons || []).filter((lesson) => {
+    if (moduleOneLessonComplete(lesson)) return false;
+    const work = (moduleOneState?.lessonWork || {})[String(lesson.number)] || {};
+    return work.checked === true || Object.keys(work.answers || {}).length > 0;
+  });
+}
+
+function moduleOneResetQuestions() {
+  const targets = moduleOneLessonsResettable();
+  if (!targets.length || !moduleOneUser || !moduleOneState) return Promise.resolve({ ok: true, count: 0 });
+  const snapshot = targets.map((lesson) => {
+    const work = moduleOneLessonRecord(lesson.number);
+    return { lesson, work, before: { answers: work.answers, checked: work.checked, checkedAnswers: work.checkedAnswers } };
+  });
+  snapshot.forEach(({ work }) => { work.answers = {}; work.checked = false; delete work.checkedAnswers; });
+  return new Promise((resolve) => {
+    LabRuntime.saveCaseState(MODULE_ONE_LAB_ID, 'soc-01', moduleOneUser, moduleOneState, {
+      onResult: (ok) => {
+        if (ok === true) { resolve({ ok: true, count: targets.length }); return; }
+        snapshot.forEach(({ work, before }) => {
+          if (before.answers === undefined) delete work.answers; else work.answers = before.answers;
+          work.checked = before.checked;
+          if (before.checkedAnswers === undefined) delete work.checkedAnswers; else work.checkedAnswers = before.checkedAnswers;
+        });
+        moduleOneSave();
+        resolve({ ok: false, count: targets.length });
+      },
+    });
+    moduleOneSyncDetailBeacon();
+  });
+}
+
+function moduleOneResetBar() {
+  return `<div class="m01-reset-bar" id="m01-reset-bar">${moduleOneResetBarInner()}</div>`;
+}
+
+// Answering a question updates the page in place (no re-render), so the bar
+// is refreshed too: the button must enable as soon as there is something to reset.
+function moduleOneRefreshResetBar() {
+  const bar = document.getElementById('m01-reset-bar');
+  if (bar) bar.innerHTML = moduleOneResetBarInner();
+}
+
+function moduleOneResetBarInner() {
+  const count = moduleOneLessonsResettable().length;
+  const note = moduleOneResetNote
+    ? `<p class="m01-reset-note ${moduleOneResetNote.ok ? 'is-ok' : 'is-error'}" role="${moduleOneResetNote.ok ? 'status' : 'alert'}">${esc(moduleOneResetNote.text)}</p>`
+    : '';
+  return `<button type="button" class="m01-lesson-check-btn m01-lesson-retry-btn" id="m01-reset-questions" ${count ? '' : 'disabled'}>Reset questions</button>
+    <span class="m01-reset-hint">${count
+      ? `Clears your answers in the ${count} lesson${count === 1 ? '' : 's'} not completed yet. Completed lessons and the Learn It slides stay as they are.`
+      : 'Nothing to reset: no unfinished lesson has answers yet.'}</span>
+    ${note}`;
+}
+
+// Confirmation uses MntModal (focus trap, Escape, page behind inert), not window.confirm.
+function moduleOneConfirmReset(trigger) {
+  const count = moduleOneLessonsResettable().length;
+  if (!count) return;
+  document.getElementById('m01-reset-dialog')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'm01-reset-dialog';
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m01-reset-title">
+    <h3 id="m01-reset-title">Reset your lesson answers?</h3>
+    <p>This clears your answers in the ${count} lesson${count === 1 ? '' : 's'} you have not completed yet, so you can answer them again. Lessons you already completed and your place in the Learn It slides stay exactly as they are.</p>
+    <div class="m01-reset-actions">
+      <button type="button" class="m01-lesson-check-btn" data-m01-reset-confirm>Reset questions</button>
+      <button type="button" class="m01-lesson-check-btn m01-lesson-retry-btn" data-m01-reset-cancel>Cancel</button>
+    </div>
+  </div>`;
+  let layer = null;
+  const close = () => {
+    backdrop.remove();
+    if (layer) layer.close(false);
+    if (trigger && trigger.isConnected && typeof trigger.focus === 'function') trigger.focus();
+  };
+  backdrop.addEventListener('click', async (event) => {
+    if (event.target === backdrop || event.target.closest('[data-m01-reset-cancel]')) { close(); return; }
+    if (!event.target.closest('[data-m01-reset-confirm]')) return;
+    const openLessons = Array.from(document.querySelectorAll('[data-m01-lesson]')).filter((el) => el.open).map((el) => el.dataset.m01Lesson);
+    const confirmBtn = backdrop.querySelector('[data-m01-reset-confirm]');
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Saving...';
+    const result = await moduleOneResetQuestions();
+    moduleOneResetNote = result.ok
+      ? { ok: true, text: `Questions reset. ${result.count} lesson${result.count === 1 ? '' : 's'} cleared; answer them again whenever you are ready.` }
+      : { ok: false, text: 'Could not reset your questions because the save failed. Your earlier answers are back as they were. Check your connection and try again.' };
+    backdrop.remove();
+    if (layer) layer.close(false);
+    await render();
+    // render() folds every lesson card; put back the ones the learner had open.
+    openLessons.forEach((n) => { const el = document.querySelector('[data-m01-lesson="' + n + '"]'); if (el) el.open = true; });
+    document.getElementById('m01-reset-questions')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m01-reset-cancel]'), restoreFocus: null });
+  else backdrop.querySelector('[data-m01-reset-cancel]').focus();
+}
+
 function moduleOneSaveLessonWork() {
   if (!moduleOneUser || !moduleOneState) return;
   LabRuntime.saveCaseState(MODULE_ONE_LAB_ID, 'soc-01', moduleOneUser, moduleOneState, {
@@ -561,6 +610,7 @@ function moduleOneLessons(lab) {
           ${lesson.knowledgeCheck ? `
             <div class="m01-lesson-check">
               <h4>Knowledge check</h4>
+              <p class="m01-help m01-answer-from-lesson">Answer from the lesson above.</p>
               ${lesson.knowledgeCheck.questions.map((question) => {
                 const selectedAnswer = (work.answers || {})[question.id];
                 const answerObj = selectedAnswer ? question.options.find((o) => o.id === selectedAnswer) : null;
@@ -688,12 +738,6 @@ function moduleOneProgress() {
     moduleOneState?.lab2 && (moduleOneState.lab2.reviewedEvidence?.some((id) => id !== 'owner') || moduleOneState.lab2.intake
       || moduleOneState.lab2.priority || moduleOneState.lab2.containment || moduleOneState.lab2.verdict),
   );
-  // verified first, matching guidedLabComplete/assessmentLabComplete above —
-  // the server-verified record (which includes any admin completion
-  // override) is more authoritative than the coarse evidence-key fallback.
-  const knowledgeCheckComplete = verified
-    || Boolean(moduleOneQuizState?.passed)
-    || moduleOneUser?.remoteModuleEvidence?.['soc-01']?.['knowledge-check'] === true;
   const complete = verified || (lessonsComplete === lessonsTotal && guidedLabComplete && assessmentLabComplete);
   return {
     lessonsTotal,
@@ -702,7 +746,6 @@ function moduleOneProgress() {
     guidedLabStarted,
     assessmentLabComplete,
     assessmentLabStarted,
-    knowledgeCheckComplete,
     complete,
     remoteRecord: verified,
   };
@@ -1161,41 +1204,6 @@ function moduleOneCaseConsolePane() {
   </div>`;
 }
 
-function moduleOneQuizQuestion(entry, index) {
-  // Real selectQuizQuestions() wrapper: { conceptId, conceptTitle, question,
-  // shuffledOptions, correctIndex }. Do not read prompt/options from entry.
-  const question = entry.question;
-  const answer = moduleOneQuizState?.answers?.[question.id];
-  return `<fieldset class="m01-quiz-question" data-m01-module-question="${esc(question.id)}">
-    <legend><span>${index + 1}</span> ${esc(entry.conceptTitle)}: ${esc(question.prompt)}</legend>
-    <div class="m01-quiz-options">${entry.shuffledOptions.map((option) => `<label><input type="radio" name="m01-module-q-${esc(question.id)}" value="${esc(option.id)}" data-m01-module-answer ${answer === option.id ? 'checked' : ''} /><span>${esc(option.text)}</span></label>`).join('')}</div>
-  </fieldset>`;
-}
-
-function moduleOneQuizPanel() {
-  const selected = moduleOneQuizState?.selectedQuestions || [];
-  if (!selected.length) return `<form class="m01-module-quiz" id="m01-quiz-form" novalidate><div id="m01-quiz-feedback" role="status">Loading knowledge check…</div></form>`;
-  const answered = Object.keys(moduleOneQuizState.answers || {}).length;
-  // A module can read complete (server-verified, or an admin completion
-  // override) without this browser ever holding the real answer set — a
-  // different device did the work, or the completion was set by an admin
-  // backfill/override rather than the real submit flow. Showing the fresh
-  // interactive form in that case looks exactly like an unstarted quiz
-  // ("0/5 answered") even though the nav rail and every other module surface
-  // already say complete — never fabricate answers into the form to match;
-  // show a verified summary instead until the learner explicitly retakes it.
-  const verifiedElsewhere = !moduleOneQuizState.scored && answered === 0 && (
-    moduleOneRemoteComplete()
-    || moduleOneUser?.remoteModuleDetail?.['soc-01']?.quizPassed === true
-    || moduleOneUser?.remoteModuleEvidence?.['soc-01']?.['knowledge-check'] === true
-  );
-  if (verifiedElsewhere && !moduleOneQuizForceRetake) {
-    return `<form class="m01-module-quiz" id="m01-quiz-form" novalidate><section class="m01-score is-pass" id="m01-quiz-feedback" tabindex="-1" aria-live="polite"><p class="m01-kicker">Module knowledge check</p><h3>Already verified complete</h3><p>This knowledge check is recorded as passed on your account. It is never re-answered automatically on a new device or browser, so nothing is shown here that wasn't actually submitted.</p><button type="button" data-m01-quiz-retake>Retake this knowledge check</button></section></form>`;
-  }
-  const feedback = moduleOneQuizState.scored ? `<section class="m01-score ${moduleOneQuizState.passed ? 'is-pass' : 'is-remediate'}" id="m01-quiz-feedback" tabindex="-1" aria-live="polite"><p class="m01-kicker">Attempt ${moduleOneQuizState.attempts} · best ${moduleOneQuizState.bestScore}/100</p><h3>${moduleOneQuizState.score}/100 — ${moduleOneQuizState.passed ? 'Knowledge verified' : 'Review the coaching and retry'}</h3><ul>${(moduleOneQuizState.feedback || []).map((item) => `<li><strong>${item.correct ? 'Correct' : 'Review'} · ${esc(item.questionId)}</strong><p>${esc(item.message)}</p></li>`).join('')}</ul>${!moduleOneQuizState.passed ? '<button type="button" class="m01-quiz-retry" data-m01-quiz-retry>Try different questions</button>' : ''}</section>` : `<div id="m01-quiz-feedback" role="status">${answered}/${selected.length} answered. Submit when ready.</div>`;
-  return `<form class="m01-module-quiz" id="m01-quiz-form" novalidate><div class="m01-panel-heading"><div><p class="m01-kicker">Module knowledge check</p><h3 id="m01-quiz-title">Classify, triage, and communicate</h3></div><span>${answered}/${selected.length} answered</span></div>${selected.map(moduleOneQuizQuestion).join('')}<button type="submit" ${answered < selected.length ? 'disabled' : ''}>Check my answers</button>${feedback}</form>`;
-}
-
 // Prove It: a fresh case (NST-2407 / a.chen / LAP-442), same case-console
 // interface family as Practice It, minimal guidance — the option lists below
 // carry no `.help` text in the data, and evidence is read plainly rather
@@ -1242,7 +1250,7 @@ function moduleOneProveItCaseConsolePane() {
           userOptions: scenario.entityRoster.users.map((entry) => ({ id: entry.id, text: entry.id })),
           deviceOptions: scenario.entityRoster.devices.map((entry) => ({ id: entry.id, text: entry.id })),
           departmentOptions: lab.departmentOptions })}
-          ${caseRecordActions({ submitted, reviewStatus, saveAttr: 'data-m01-save-proveit', submitAttr: 'data-m01-submit-proveit', panelId: 'm01-review-submission', hasMissing: requirements.length > 0 })}
+          ${caseRecordActions({ submitted, reviewStatus, saveAttr: 'data-m01-save-proveit', submitAttr: 'data-m01-submit-proveit', panelId: 'm01-review-submission', hasMissing: requirements.length > 0, beforeSubmitNote: 'Check your answers first. Once you submit, you can\u2019t change them until your instructor reviews it.' })}
         </form>
         ${moduleOneProveItSubmissionPanel()}
       </section>
@@ -1417,7 +1425,8 @@ function viewModuleOne(user, program) {
         <div class="m01-section-body" id="m01-foundations-body" ${openFor('foundations') ? '' : 'hidden'}>
           ${moduleOneLearnIt()}
           <details class="learn-it-deep-dive mf-deep-dive" ${progress.lessonsComplete < progress.lessonsTotal ? 'open' : ''}><summary>Required · ${progress.lessonsTotal} foundation lessons (${progress.lessonsComplete} of ${progress.lessonsTotal} complete)</summary>
-          <p class="m01-instruction">Do these after Learn It, in order. Open each lesson, read it, and answer its check questions: Module 1 is complete only when all ${progress.lessonsTotal} are done.</p>
+          <p class="m01-instruction">Do these in order. Module 1 is complete only when all ${progress.lessonsTotal} lessons are done.</p>
+          <ol class="m01-instruction m01-steps-list"><li>Flip through the Learn It slides.</li><li>Open each lesson and read it.</li><li>Answer its questions.</li></ol>
           <div class="m01-tool-translation">
             <strong>Tool translation</strong>
             <dl>
@@ -1427,6 +1436,7 @@ function viewModuleOne(user, program) {
             </dl>
             <p>Products organize facts; the analyst decides what those facts support. Refer back to these terms as you work through the lessons.</p>
           </div>
+          ${moduleOneResetBar()}
           ${moduleOneLessons(lab)}
           ${moduleOneReferences(lab)}
           </details>
@@ -1494,78 +1504,6 @@ function moduleOneRenderDynamic(focusId) {
   root.innerHTML = moduleOneLabDynamic();
   moduleOneJustCorrect = '';
   if (focusId) requestAnimationFrame(() => document.getElementById(focusId)?.focus());
-}
-
-function moduleOneSaveQuiz() {
-  if (!moduleOneState || !moduleOneQuizState) return;
-  moduleOneState.quiz = {
-    selectedQuestions: moduleOneQuizState.selectedQuestions,
-    questionsByAnswer: moduleOneQuizState.questionsByAnswer,
-    answers: moduleOneQuizState.answers,
-    scored: moduleOneQuizState.scored,
-    attempts: moduleOneQuizState.attempts,
-    score: moduleOneQuizState.score,
-    bestScore: moduleOneQuizState.bestScore,
-    feedback: moduleOneQuizState.feedback,
-    passed: moduleOneQuizState.passed,
-  };
-  moduleOneSave();
-}
-
-function moduleOneRenderQuiz(focusId) {
-  const form = document.getElementById('m01-quiz-form');
-  if (!form) return;
-  // The persistent form is the render target. The nested form returned by
-  // moduleOneQuizPanel() is never inserted; this preserves its listeners.
-  form.innerHTML = moduleOneQuizPanel().replace(/^<form[^>]*>|<\/form>$/g, '');
-  if (focusId) requestAnimationFrame(() => document.getElementById(focusId)?.focus());
-}
-
-function wireModuleOneQuiz() {
-  const form = document.getElementById('m01-quiz-form');
-  if (!form || !moduleOneQuizState) return;
-  form.addEventListener('change', (event) => {
-    const input = event.target.closest('[data-m01-module-answer]');
-    if (!input) return;
-    const questionId = input.closest('[data-m01-module-question]')?.dataset.m01ModuleQuestion;
-    if (!questionId) return;
-    moduleOneQuizState.answers[questionId] = input.value;
-    moduleOneSaveQuiz();
-    moduleOneRenderQuiz();
-  });
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const result = scoreQuizAttempt(moduleOneQuizState.selectedQuestions, moduleOneQuizState.questionsByAnswer, moduleOneQuizState.answers);
-    moduleOneQuizState.attempts += 1;
-    moduleOneQuizState.score = result.score;
-    moduleOneQuizState.bestScore = Math.max(moduleOneQuizState.bestScore || 0, result.score);
-    moduleOneQuizState.feedback = result.feedback;
-    moduleOneQuizState.scored = true;
-    moduleOneQuizState.passed = result.score >= 70;
-    moduleOneSaveQuiz();
-    moduleOneSyncCompletion();
-    moduleOneRenderQuiz('m01-quiz-feedback');
-  });
-  form.addEventListener('click', (event) => {
-    if (event.target.closest('[data-m01-quiz-retake]')) {
-      event.preventDefault();
-      moduleOneQuizForceRetake = true;
-      moduleOneRenderQuiz('m01-quiz-title');
-      return;
-    }
-    if (!event.target.closest('[data-m01-quiz-retry]')) return;
-    event.preventDefault();
-    const previousQuestionIds = moduleOneQuizState.selectedQuestions.map((entry) => entry.question.id);
-    const selection = selectQuizQuestions(MODULE_ONE_QUIZ_BANKS, { previousQuestionIds, shuffleOptions: true });
-    moduleOneQuizState.selectedQuestions = selection.selectedQuestions;
-    moduleOneQuizState.questionsByAnswer = selection.questionsByAnswer;
-    moduleOneQuizState.answers = {};
-    moduleOneQuizState.scored = false;
-    moduleOneQuizState.passed = false;
-    moduleOneQuizState.score = 0;
-    moduleOneSaveQuiz();
-    moduleOneRenderQuiz('m01-quiz-title');
-  });
 }
 
 // Case console wiring (docs/specs/MODULE_01_CASE_CONSOLE_SPEC.md). Scoped to its own
@@ -1801,7 +1739,6 @@ function wireModuleOneLab() {
       reviewToggle.setAttribute('aria-pressed', String(moduleOneReviewMode));
     });
   }
-  wireModuleOneQuiz();
   const learnRoot = document.querySelector('.m01-shell');
   if (learnRoot) window.LearnItCards?.wire(learnRoot, { prefix: 'm01', onStep: (step) => { moduleOneState.learnItStep = step; moduleOneLearnView = null; moduleOneSave(); const deck = document.getElementById('m01-learn-it'); if (deck) deck.outerHTML = moduleOneLearnIt(); }, onView: (index) => { moduleOneLearnView = index; const deck = document.getElementById('m01-learn-it'); if (deck) deck.outerHTML = moduleOneLearnIt(); } });
   document.querySelectorAll('[data-m01-section-toggle]').forEach((sectionToggle) => {
@@ -2125,6 +2062,12 @@ function wireModuleOneLab() {
   // and is discarded and recreated on every render() — unlike `document`,
   // which persists, so a listener attached there would double up every time
   // wireModuleOneLab() runs again (it runs after every render()).
+  document.getElementById('m01-reset-bar')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('#m01-reset-questions');
+    if (!btn || btn.disabled) return;
+    moduleOneResetNote = null;
+    moduleOneConfirmReset(btn);
+  });
   document.querySelectorAll('[data-m01-lesson]').forEach((lessonDetails) => {
     lessonDetails.addEventListener('toggle', () => {
       const lessonNumber = String(lessonDetails.dataset.m01Lesson);
@@ -2145,6 +2088,7 @@ function wireModuleOneLab() {
         const questionId = input.dataset.m01LqQuestion;
         moduleOneLessonSetAnswer(lessonNumber, questionId, input.value);
         moduleOneShowLessonChange(lessonNumber, questionId);
+        moduleOneRefreshResetBar();
       }
     });
 

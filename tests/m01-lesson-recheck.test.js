@@ -90,6 +90,53 @@ async function main() {
   S().lab2.submitted = true;
   assert.match(ctx.moduleOneProveItSubmissionPanel(), /Waiting for your instructor.s review/);
   assert.match(ctx.moduleOneProveItSubmissionPanel(), /Module 2 opens when it.s approved/);
+
+  // A4: Reset questions clears unpassed lessons only; passed lessons, deck and open state stay.
+  S().learnItStep = 4;
+  const l3 = lab.lessons[2];
+  l3.knowledgeCheck.questions.forEach((q) => ctx.moduleOneLessonSetAnswer(3, q.id, wrongOf(q)));
+  ctx.moduleOneLessonCheck(3);
+  ctx.moduleOneLessonWork(3).open = true;
+  assert.equal(ctx.moduleOneLessonsResettable().length, 1, 'only the unpassed lesson 3');
+  assert.match(ctx.moduleOneResetBar(), /id="m01-reset-questions" >/, 'button enabled when a lesson has unpassed answers');
+  ctx.supabaseResponder = () => ({ data: null, error: { code: '500', message: 'down' } });
+  let failed = await ctx.moduleOneResetQuestions();
+  assert.equal(failed.ok, false);
+  assert.ok(Object.keys(ctx.moduleOneLessonWork(3).answers).length > 0, 'failed write rolls back');
+  assert.equal(ctx.moduleOneLessonWork(3).checked, true);
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  const done = await ctx.moduleOneResetQuestions();
+  assert.deepEqual({ ok: done.ok, count: done.count }, { ok: true, count: 1 });
+  assert.deepEqual({ ...ctx.moduleOneLessonWork(3).answers }, {});
+  assert.equal(ctx.moduleOneLessonWork(3).checked, false);
+  assert.equal(ctx.moduleOneLessonWork(3).open, true, 'open state kept');
+  assert.equal(ctx.moduleOneLessonComplete(lesson), true, 'passed lesson stays passed');
+  assert.equal(ctx.moduleOneLessonWork(1).checked, true);
+  assert.equal(S().learnItStep, 4, 'Learn It deck untouched');
+  // Server evidence is never cleared and counts as passed.
+  ctx.moduleOneUser = undefined;
+  const evUser = mkUser({});
+  evUser.remoteModuleEvidence = { 'soc-01': { 'lesson-5': true } };
+  ctx.moduleOneLoad(evUser);
+  ctx.moduleOneLessonSetAnswer(5, lab.lessons[4].knowledgeCheck.questions[0].id, 'x');
+  assert.ok(!ctx.moduleOneLessonsResettable().some((l) => l.number === 5), 'evidence-passed lesson not resettable');
+  await ctx.moduleOneResetQuestions();
+  assert.equal(evUser.remoteModuleEvidence['soc-01']['lesson-5'], true);
+  // Nothing to reset: disabled and says so.
+  assert.equal(ctx.moduleOneLessonsResettable().length, 0);
+  assert.match(ctx.moduleOneResetBar(), /disabled/);
+  assert.match(ctx.moduleOneResetBar(), /Nothing to reset/);
+  // Reload keeps the reset.
+  const reloadUser = mkUser({ 'soc-01': { 'm01-first-soc-alert-v2': JSON.parse(JSON.stringify(S())) } });
+  reloadUser.remoteModuleEvidence = evUser.remoteModuleEvidence;
+  ctx.moduleOneLoad(reloadUser);
+  assert.equal(ctx.moduleOneLessonsResettable().length, 0);
+  assert.equal(S().learnItStep, 4);
+  // Before-submit line: optional, only before submitting, off by default (shared helper).
+  const spec = { saveAttr: 'a', submitAttr: 'b', panelId: 'p', hasMissing: false };
+  assert.doesNotMatch(ctx.caseRecordActions(spec), /m01-before-submit-note/);
+  assert.match(ctx.caseRecordActions({ ...spec, beforeSubmitNote: 'Check first.' }), /<p class="m01-before-submit-note"[^>]*>Check first\.<\/p>/);
+  assert.doesNotMatch(ctx.caseRecordActions({ ...spec, submitted: true, beforeSubmitNote: 'Check first.' }), /Check first/);
   console.log('m01 lesson re-check: passed');
 }
 
