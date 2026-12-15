@@ -883,7 +883,7 @@ function moduleSixLoad(user) {
 }
 
 function moduleSixSave() {
-  if (moduleSixUser && moduleSixState) LabRuntime.saveCaseState(MODULE_SIX_LAB_ID, 'soc-06', moduleSixUser, moduleSixState);
+  if (moduleSixUser && moduleSixState) LabRuntime.saveCaseState(MODULE_SIX_LAB_ID, 'soc-06', moduleSixUser, moduleSixState, SocKnowledgeCheck.saveOptions());
 }
 
 function moduleSixGetSections() {
@@ -945,13 +945,24 @@ function moduleSixLessonLoops(activeLesson = 1) {
     return `<details class="m06-lesson mf-lesson" ${lesson.number === Number(activeLesson) ? 'open' : ''} data-m06-lesson="${lesson.number}">
       <summary><span class="m06-lesson-number mf-lesson-number">${String(lesson.number).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lesson.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lesson.title)}</strong><small>${complete ? 'Complete' : 'Scenario → theory → check → applied task'}</small></span>${complete ? '<span class="mf-lesson-done" aria-label="Lesson complete"><i class="ri-check-line" aria-hidden="true"></i></span>' : ''}<i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary>
       <div class="m06-lesson-body mf-lesson-body"><div class="m06-lesson-scenario"><p class="m06-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></div><div class="m06-lesson-theory"><p class="m06-kicker">Theory</p><p>${esc(lesson.theory)}</p></div>
-      <div class="m06-lesson-check"><h4>Knowledge check</h4>${lesson.questions.map((question) => { const selected = work.answers?.[question.id]; const answered = selected !== undefined; return `<fieldset><legend>${esc(question.prompt)}</legend>${question.options.map((option, index) => `<label><input type="radio" name="m06-lesson-${lesson.number}-${question.id}" data-m06-lesson-answer data-lesson="${lesson.number}" data-question="${esc(question.id)}" value="${index}" ${selected === index ? 'checked' : ''} /><span>${esc(option)}</span></label>`).join('')}${answered ? `<p class="m06-lesson-feedback ${selected === question.correct ? 'is-pass' : 'is-remediate'}" role="status">${esc(selected === question.correct ? question.good : question.bad)}</p>` : ''}</fieldset>`; }).join('')}</div>
+      <div class="m06-lesson-check"><h4>Knowledge check</h4>${lesson.questions.map((question) => { const selected = work.answers?.[question.id]; const answered = selected !== undefined; return `<fieldset><legend>${esc(question.prompt)}</legend>${question.options.map((option, index) => `<label><input type="radio" name="m06-lesson-${lesson.number}-${question.id}" data-m06-lesson-answer data-lesson="${lesson.number}" data-question="${esc(question.id)}" value="${index}" ${selected === index ? 'checked' : ''} /><span>${esc(option)}</span></label>`).join('')}${answered ? `<p class="m06-lesson-feedback ${selected === question.correct ? 'is-pass' : 'is-remediate'}" role="status">${esc(selected === question.correct ? question.good : question.bad)}</p>` : ''}</fieldset>`; }).join('')}${moduleSixLessonRetryHtml(lesson, work)}</div>
       <div class="m06-lesson-task"><p class="m06-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea data-m06-lesson-task="${lesson.number}" rows="3" maxlength="600" placeholder="Apply the idea to this hunt…">${esc(work.taskText || '')}</textarea><button type="button" data-m06-lesson-submit="${lesson.number}">${complete ? 'Completed' : 'Mark task complete'}</button></div></div></details>`;
   }).join('')}</div>`;
 }
 
 function moduleSixReplaceLessonLoops(list, activeLesson) {
   if (list) list.outerHTML = moduleSixLessonLoops(activeLesson);
+}
+
+// Try again: clears this lesson's answers while its check is not passed (every answer correct)
+// and the lesson is not complete. The feedback here is live, so there is no Check button.
+function moduleSixLessonCheckPassed(lesson, work) {
+  return lesson.questions.every((question) => work.answers?.[question.id] === question.correct);
+}
+
+function moduleSixLessonRetryHtml(lesson, work) {
+  const anyAnswer = lesson.questions.some((question) => work.answers?.[question.id] !== undefined);
+  return SocKnowledgeCheck.actionsHtml(work, { lessonId: String(lesson.number), showCheck: false, checkClass: 'm06-lesson-retry', canRetry: anyAnswer && !moduleSixLessonCheckPassed(lesson, work) && !work.taskDone });
 }
 
 function moduleSixQuizQuestion(selected, index) {
@@ -1991,6 +2002,17 @@ function wireModuleSix() {
     }
   });
   shell.addEventListener('click', (event) => {
+    const retryLesson = event.target.closest('[data-soc-kc-retry]');
+    if (retryLesson) {
+      const number = retryLesson.dataset.socKcRetry;
+      const lesson = MODULE_SIX_LESSONS.find((item) => item.number === Number(number));
+      const work = moduleSixLessonWork(number);
+      if (lesson && moduleSixState.lessonWork[String(number)] && SocKnowledgeCheck.retry(work, moduleSixLessonCheckPassed(lesson, work) || work.taskDone === true)) {
+        moduleSixSave();
+        moduleSixReplaceLessonLoops(shell.querySelector('#m06-lessons'), number);
+      }
+      return;
+    }
     const submitLesson = event.target.closest('[data-m06-lesson-submit]');
     if (submitLesson) {
       const number = submitLesson.dataset.m06LessonSubmit;

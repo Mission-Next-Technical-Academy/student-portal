@@ -623,7 +623,7 @@ function moduleEightLoad(user) {
 }
 
 function moduleEightSave() {
-  if (moduleEightUser && moduleEightState) LabRuntime.saveCaseState(MODULE_EIGHT_LAB_ID, 'soc-08', moduleEightUser, moduleEightState);
+  if (moduleEightUser && moduleEightState) LabRuntime.saveCaseState(MODULE_EIGHT_LAB_ID, 'soc-08', moduleEightUser, moduleEightState, SocKnowledgeCheck.saveOptions());
 }
 
 function moduleEightGuidedSave() {
@@ -643,10 +643,17 @@ function moduleEightConcepts() {
     <div class="m08-risk-model" aria-label="Contextual exposure prioritization model"><strong>Practical risk order</strong><span>Validate</span><i class="ri-arrow-right-line" aria-hidden="true"></i><span>Exploitability</span><i class="ri-add-line" aria-hidden="true"></i><span>Exposure</span><i class="ri-add-line" aria-hidden="true"></i><span>Business impact</span><i class="ri-subtract-line" aria-hidden="true"></i><span>Effective controls</span></div>`;
 }
 
+// The knowledge check counts as passed when the last Check had every answer right.
+function moduleEightLessonCheckPassed(lesson, work) {
+  return SocKnowledgeCheck.hasCheck(work) && lesson.questions.every((question, index) => Number(work.checkedAnswers[index]) === question.correct);
+}
+
 function moduleEightLessonLoop(lesson, index) {
   const work = moduleEightState.lessonWork[lesson.id] || { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
-  const feedback = work.feedback?.length ? `<p class="m08-lesson-feedback ${work.checked ? 'is-pass' : 'is-hint'}" role="status">${esc(work.feedback.join(' '))}</p>` : '';
-  return `<details class="m08-lesson-loop mf-lesson" ${work.taskComplete ? '' : 'open'}><summary><span class="m08-lesson-number mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lesson.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lesson.title)}</strong><small>${lesson.minutes} minutes · ${work.taskComplete ? 'Complete — reopen to review' : 'Scenario → theory → check → applied task'}</small></span>${work.taskComplete ? '<span class="mf-lesson-done" aria-label="Lesson complete"><i class="ri-check-line" aria-hidden="true"></i></span>' : ''}<i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary><div class="m08-lesson-loop-body mf-lesson-body"><section><p class="m08-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></section><section><p class="m08-kicker">Theory</p><p>${esc(lesson.theory)}</p></section><section><p class="m08-kicker">Knowledge check</p>${lesson.questions.map((question, qIndex) => `<fieldset class="m08-lesson-question"><legend>${qIndex + 1}. ${esc(question.prompt)}</legend>${question.options.map((option, optionIndex) => `<label><input type="radio" name="m08-lesson-${esc(lesson.id)}-${qIndex}" value="${optionIndex}" data-m08-lesson-answer data-lesson-id="${esc(lesson.id)}" data-question-index="${qIndex}" ${Number(work.answers?.[qIndex]) === optionIndex ? 'checked' : ''}><span>${esc(option)}</span></label>`).join('')}</fieldset>`).join('')}<button type="button" class="m08-lesson-check" data-m08-lesson-check="${esc(lesson.id)}">Check this lesson</button>${feedback}</section><section><p class="m08-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea rows="3" maxlength="500" data-m08-lesson-task="${esc(lesson.id)}" placeholder="Write a short analyst response…">${esc(work.task || '')}</textarea><button type="button" class="m08-lesson-task-button" data-m08-lesson-task-submit="${esc(lesson.id)}">${work.taskComplete ? 'Task saved' : 'Save applied task'}</button></section></div></details>`;
+  const kcKeys = SocKnowledgeCheck.indexKeys(lesson.questions);
+  const kcPassed = moduleEightLessonCheckPassed(lesson, work);
+  const feedback = SocKnowledgeCheck.summaryHtml(work, lesson.id, kcKeys, { passed: kcPassed, noticeClass: 'm08-lesson-feedback', noticePassed: work.checked === true });
+  return `<details class="m08-lesson-loop mf-lesson" ${work.taskComplete ? '' : 'open'}><summary><span class="m08-lesson-number mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lesson.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lesson.title)}</strong><small>${lesson.minutes} minutes · ${work.taskComplete ? 'Complete — reopen to review' : 'Scenario → theory → check → applied task'}</small></span>${work.taskComplete ? '<span class="mf-lesson-done" aria-label="Lesson complete"><i class="ri-check-line" aria-hidden="true"></i></span>' : ''}<i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary><div class="m08-lesson-loop-body mf-lesson-body"><section><p class="m08-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></section><section><p class="m08-kicker">Theory</p><p>${esc(lesson.theory)}</p></section><section><p class="m08-kicker">Knowledge check</p>${lesson.questions.map((question, qIndex) => `<fieldset class="m08-lesson-question"><legend>${qIndex + 1}. ${esc(question.prompt)}</legend>${question.options.map((option, optionIndex) => `<label><input type="radio" name="m08-lesson-${esc(lesson.id)}-${qIndex}" value="${optionIndex}" data-m08-lesson-answer data-lesson-id="${esc(lesson.id)}" data-question-index="${qIndex}" ${Number(work.answers?.[qIndex]) === optionIndex ? 'checked' : ''}><span>${esc(option)}</span></label>`).join('')}${SocKnowledgeCheck.slotHtml(work, lesson.id, String(qIndex))}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: lesson.id, checkAttr: 'data-m08-lesson-check="' + esc(lesson.id) + '"', checkClass: 'm08-lesson-check', firstLabel: 'Check this lesson', canRetry: SocKnowledgeCheck.hasCheck(work) && !kcPassed && !work.taskComplete })}${feedback}</section><section><p class="m08-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea rows="3" maxlength="500" data-m08-lesson-task="${esc(lesson.id)}" placeholder="Write a short analyst response…">${esc(work.task || '')}</textarea><button type="button" class="m08-lesson-task-button" data-m08-lesson-task-submit="${esc(lesson.id)}">${work.taskComplete ? 'Task saved' : 'Save applied task'}</button></section></div></details>`;
 }
 
 function moduleEightLessonLoopsView() {
@@ -1363,10 +1370,22 @@ function wireModuleEightLab() {
       const work = moduleEightState.lessonWork[lesson.id] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
       const correct = lesson.questions.filter((question, index) => Number(work.answers[index]) === question.correct).length;
       work.checked = true;
-      work.feedback = lesson.questions.map((question, index) => Number(work.answers[index]) === question.correct ? question.good : question.bad);
-      work.feedback.unshift(`${correct}/${lesson.questions.length} correct. ${correct === lesson.questions.length ? 'Now complete the applied task.' : 'Review the feedback and retry the choices.'}`);
+      SocKnowledgeCheck.record(work, lesson.questions.map((question, index) => {
+        const right = Number(work.answers[index]) === question.correct;
+        return { key: String(index), ok: right, text: right ? question.good : question.bad };
+      }), `${correct}/${lesson.questions.length} correct. ${correct === lesson.questions.length ? 'Now complete the applied task.' : 'Change the answers marked in red, then press Check again.'}`);
       moduleEightSave();
       moduleEightRender('m08-lessons');
+      return;
+    }
+    const lessonRetry = event.target.closest('[data-soc-kc-retry]');
+    if (lessonRetry) {
+      const lesson = MODULE_EIGHT_LESSON_LOOPS.find((item) => item.id === lessonRetry.dataset.socKcRetry);
+      const work = lesson && moduleEightState.lessonWork[lesson.id];
+      if (work && SocKnowledgeCheck.retry(work, moduleEightLessonCheckPassed(lesson, work) || work.taskComplete === true)) {
+        moduleEightSave();
+        moduleEightRender('m08-lessons');
+      }
       return;
     }
     const lessonTaskButton = event.target.closest('[data-m08-lesson-task-submit]');
@@ -1420,6 +1439,8 @@ function wireModuleEightLab() {
       work.answers[input.dataset.questionIndex] = Number(input.value);
       work.checked = false;
       moduleEightSave();
+      const lessonDef = MODULE_EIGHT_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
+      if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: moduleEightLessonCheckPassed(lessonDef, work), noticeClass: 'm08-lesson-feedback', noticePassed: false });
       return;
     }
     // Only the ITSM ticket form writes ticket fields (the Exposure forms reuse names like status/notes).

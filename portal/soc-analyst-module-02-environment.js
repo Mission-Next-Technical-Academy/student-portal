@@ -205,7 +205,7 @@
   let learnView = null; // idea picked from the card strip; null follows the current step
 
   const DEFAULT = {
-    learn: { walkthroughVersion: 3, deckVersion: 1, guideFlowVersion: 1, step: 0, guideStep: -1, guideUnlocked: false, guideCompleted: false, tab: 'map', selected: { type: 'device', id: 'wk17' }, opened: [], knowledgeAnswers: {}, knowledgeScored: false },
+    learn: { walkthroughVersion: 3, deckVersion: 1, guideFlowVersion: 1, step: 0, guideStep: -1, guideUnlocked: false, guideCompleted: false, tab: 'map', selected: { type: 'device', id: 'wk17' }, opened: [], knowledgeAnswers: {}, knowledgeScored: false, knowledgeCheck: {} },
     practice: { guideVersion: 1, tab: 'itsm', selected: { type: 'event', id: 'evt-john-hr-denied' }, opened: [], guideStep: 0, guideDocked: false, caseRecord: { ...CASE_DEFAULT }, complete: false },
     prove: { notes: '', submitted: false, attempts: 0, feedback: [], lastSubmittedAt: '', showMissing: false, caseRecord: { status: '', affectedUser: '', affectedDevice: '', severity: '', disposition: '', escalation: '', escalateTo: '', notes: '', findings: {}, submitted: false, actionHistory: [] } },
     completed: false,
@@ -370,7 +370,7 @@
     state.labProgress = state.labProgress && typeof state.labProgress === 'object' ? state.labProgress : {};
     if (typeof markModuleContentOpened === 'function') markModuleContentOpened(u, 'soc-analyst', 'soc-02');
   }
-  function save() { LabRuntime.saveCaseState(LAB_ID, 'soc-02', user, state); }
+  function save() { LabRuntime.saveCaseState(LAB_ID, 'soc-02', user, state, SocKnowledgeCheck.saveOptions()); }
 
   function selectedEvent(scope) {
     const sel = state[scope].selected;
@@ -688,12 +688,58 @@
     </details>`;
   }
 
+  // The check as the shared SocKnowledgeCheck helper sees it. The last check's
+  // snapshot lives in state.learn.knowledgeCheck; answers stay in knowledgeAnswers.
+  const KNOWLEDGE_KEYS = KNOWLEDGE_QUESTIONS.map((q) => q.id);
+  function knowledgeResults(answers) {
+    return KNOWLEDGE_QUESTIONS.map((q) => ({ key: q.id, ok: answers[q.id] === q.correct, text: answers[q.id] === q.correct ? q.correctMsg : q.incorrectMsg }));
+  }
+  function knowledgeSummary(answers) {
+    const right = KNOWLEDGE_QUESTIONS.filter((q) => answers[q.id] === q.correct).length;
+    return `${right}/${KNOWLEDGE_QUESTIONS.length} correct.${right === KNOWLEDGE_QUESTIONS.length ? '' : ' Change the answers marked in red, then press Check again.'}`;
+  }
+  function knowledgeWork() {
+    const answers = state.learn.knowledgeAnswers;
+    const work = { answers, ...(state.learn.knowledgeCheck || {}), feedback: [] };
+    // Saved before the per-question snapshot existed: treat the scored answers as the last check.
+    if (state.learn.knowledgeScored && !SocKnowledgeCheck.hasCheck(work)) SocKnowledgeCheck.record(work, knowledgeResults(answers), knowledgeSummary(answers));
+    return work;
+  }
+  function knowledgePassed(work) {
+    return SocKnowledgeCheck.hasCheck(work) && KNOWLEDGE_QUESTIONS.every((q) => work.checkedAnswers[q.id] === q.correct);
+  }
+  function knowledgeOpts(work) { return { passed: knowledgePassed(work) }; }
+  function knowledgeRecordCheck() {
+    const work = { answers: state.learn.knowledgeAnswers };
+    SocKnowledgeCheck.record(work, knowledgeResults(work.answers), knowledgeSummary(work.answers));
+    state.learn.knowledgeCheck = { checkedAnswers: work.checkedAnswers, qFeedback: work.qFeedback, checkSummary: work.checkSummary };
+    state.learn.knowledgeScored = true;
+  }
+  function knowledgeRetry() {
+    if (knowledgePassed(knowledgeWork())) return false;
+    state.learn.knowledgeAnswers = {};
+    state.learn.knowledgeCheck = {};
+    state.learn.knowledgeScored = false;
+    return true;
+  }
+  // A radio changed: update that question and the counts in place (keeps keyboard focus).
+  function knowledgeChanged() {
+    const panel = document.getElementById('m02e-knowledge');
+    if (!panel) return;
+    const work = knowledgeWork();
+    SocKnowledgeCheck.refresh(panel, 'm02', work, KNOWLEDGE_KEYS, knowledgeOpts(work));
+    const answered = Object.keys(state.learn.knowledgeAnswers).length;
+    const count = panel.querySelector('.m02e-panel-heading > span');
+    if (count) count.textContent = `${answered}/${KNOWLEDGE_QUESTIONS.length} answered`;
+    const submit = panel.querySelector('[data-m02e-knowledge-submit]');
+    if (submit) submit.disabled = answered < KNOWLEDGE_QUESTIONS.length;
+  }
+
   function knowledgePanel() {
     const answers = state.learn.knowledgeAnswers;
     const answered = Object.keys(answers).length;
-    const scored = state.learn.knowledgeScored;
-    const correctCount = scored ? KNOWLEDGE_QUESTIONS.filter((q) => answers[q.id] === q.correct).length : 0;
-    return `<div class="m02e-knowledge" id="m02e-knowledge"><div class="m02e-panel-heading"><div><p class="m02e-label">OPTIONAL · KNOWLEDGE CHECK</p><h3>Turn analyst observations into defensible findings</h3></div><span>${answered}/${KNOWLEDGE_QUESTIONS.length} answered</span></div>${KNOWLEDGE_QUESTIONS.map((q, i) => `<fieldset class="m02e-knowledge-question"><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((opt) => `<label><input type="radio" name="m02e-knowledge-${esc(q.id)}" value="${esc(opt.id)}" data-m02e-knowledge-answer data-question-id="${esc(q.id)}" ${answers[q.id] === opt.id ? 'checked' : ''}> ${esc(opt.text)}</label>`).join('')}${scored ? `<p class="m02e-knowledge-feedback ${answers[q.id] === q.correct ? 'is-correct' : 'is-incorrect'}">${answers[q.id] === q.correct ? esc(q.correctMsg) : esc(q.incorrectMsg)}</p>` : ''}</fieldset>`).join('')}<button class="m02e-primary" type="button" data-m02e-knowledge-submit ${answered < KNOWLEDGE_QUESTIONS.length ? 'disabled' : ''}>Check my answers</button>${scored ? `<p class="m02e-knowledge-score">${correctCount}/${KNOWLEDGE_QUESTIONS.length} correct.</p>` : ''}</div>`;
+    const work = knowledgeWork();
+    return `<div class="m02e-knowledge" id="m02e-knowledge"><div class="m02e-panel-heading"><div><p class="m02e-label">OPTIONAL · KNOWLEDGE CHECK</p><h3>Turn analyst observations into defensible findings</h3></div><span>${answered}/${KNOWLEDGE_QUESTIONS.length} answered</span></div>${KNOWLEDGE_QUESTIONS.map((q, i) => `<fieldset class="m02e-knowledge-question"><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((opt) => `<label><input type="radio" name="m02e-knowledge-${esc(q.id)}" value="${esc(opt.id)}" data-m02e-knowledge-answer data-question-id="${esc(q.id)}" ${answers[q.id] === opt.id ? 'checked' : ''}> ${esc(opt.text)}</label>`).join('')}${SocKnowledgeCheck.slotHtml(work, 'm02', q.id)}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: 'm02', checkAttr: `data-m02e-knowledge-submit ${answered < KNOWLEDGE_QUESTIONS.length ? 'disabled' : ''}`, checkClass: 'm02e-primary', firstLabel: 'Check my answers', canRetry: SocKnowledgeCheck.hasCheck(work) && !knowledgePassed(work) })}${SocKnowledgeCheck.summaryHtml(work, 'm02', KNOWLEDGE_KEYS, knowledgeOpts(work))}</div>`;
   }
 
   // ---------------------------------------------------------- Assessment Lab
@@ -899,7 +945,8 @@
         if (state.learn.guideCompleted) renderScope('practice');
         return;
       }
-      if (button.hasAttribute('data-m02e-knowledge-submit')) { state.learn.knowledgeScored = true; save(); renderScope('learn'); return; }
+      if (button.hasAttribute('data-m02e-knowledge-submit')) { knowledgeRecordCheck(); save(); renderScope('learn'); return; }
+      if (button.hasAttribute('data-soc-kc-retry')) { if (knowledgeRetry()) { save(); renderScope('learn'); } return; }
       if (button.hasAttribute('data-m02e-save-practice')) {
         state.practice.caseRecord.actionHistory.push({ action: 'Updated ticket', at: new Date().toISOString() });
         save(); renderScope('practice'); return;
@@ -908,7 +955,7 @@
 
     root.onchange = (ev) => {
       const t = ev.target;
-      if (t.matches('[data-m02e-knowledge-answer]')) { state.learn.knowledgeAnswers[t.dataset.questionId] = t.value; state.learn.knowledgeScored = false; save(); renderScope('learn'); return; }
+      if (t.matches('[data-m02e-knowledge-answer]')) { state.learn.knowledgeAnswers[t.dataset.questionId] = t.value; save(); knowledgeChanged(); return; }
       const form = ev.target.closest('#m02e-practice-form');
       const cr = state.practice.caseRecord;
       if (form && t.name && caseRecordApply(cr, t.name, t.value)) {

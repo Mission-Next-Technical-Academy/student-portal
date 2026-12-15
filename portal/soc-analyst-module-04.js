@@ -828,7 +828,7 @@ function moduleFourGetQuickNavItems() {
 }
 
 function moduleFourSave() {
-  if (moduleFourUser && moduleFourState) SocM04AssessmentState.save(moduleFourUser, moduleFourState, SocM04AssessmentData);
+  if (moduleFourUser && moduleFourState) SocM04AssessmentState.save(moduleFourUser, moduleFourState, SocM04AssessmentData, SocKnowledgeCheck.saveOptions());
 }
 
 function moduleFourLearnIt() {
@@ -843,10 +843,11 @@ function moduleFourVideoScript() {
 
 function moduleFourLessonLoop(lesson, index) {
   const work = moduleFourState.lessonWork[lesson.id] || { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
-  const feedback = work.feedback?.length ? `<p class="m04-lesson-feedback ${work.checked ? 'is-pass' : 'is-hint'}" role="status">${esc(work.feedback.join(' '))}</p>` : '';
+  const kcKeys = SocKnowledgeCheck.indexKeys(lesson.questions);
+  const feedback = SocKnowledgeCheck.summaryHtml(work, lesson.id, kcKeys, { passed: work.checked === true, noticeClass: 'm04-lesson-feedback', noticePassed: work.checked === true });
   return `<details class="m04-lesson-loop mf-lesson" ${work.taskComplete ? '' : 'open'}>
     <summary><span class="m04-lesson-number mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lesson.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lesson.title)}</strong><small>${work.taskComplete ? 'Complete — reopen to review' : 'Scenario → theory → check → applied task'}</small></span>${work.taskComplete ? '<span class="mf-lesson-done" aria-label="Lesson complete"><i class="ri-check-line" aria-hidden="true"></i></span>' : ''}<i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary>
-    <div class="m04-lesson-loop-body mf-lesson-body"><section><p class="m04-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></section><section><p class="m04-kicker">Theory</p><p>${esc(lesson.theory)}</p></section><section><p class="m04-kicker">Knowledge check</p>${lesson.questions.map((question, qIndex) => `<fieldset class="m04-lesson-question"><legend>${qIndex + 1}. ${esc(question.prompt)}</legend>${question.options.map((option, optionIndex) => `<label><input type="radio" name="m04-lesson-${esc(lesson.id)}-${qIndex}" value="${optionIndex}" data-m04-lesson-answer data-lesson-id="${esc(lesson.id)}" data-question-index="${qIndex}" ${Number(work.answers?.[qIndex]) === optionIndex ? 'checked' : ''}><span>${esc(option)}</span></label>`).join('')}</fieldset>`).join('')}<button type="button" class="m04-lesson-check" data-m04-lesson-check="${esc(lesson.id)}">Check this lesson</button>${feedback}</section><section><p class="m04-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea rows="3" maxlength="500" data-m04-lesson-task="${esc(lesson.id)}" placeholder="Write a short analyst response…">${esc(work.task || '')}</textarea><button type="button" class="m04-lesson-task-button" data-m04-lesson-task-submit="${esc(lesson.id)}">${work.taskComplete ? 'Task saved' : 'Save applied task'}</button></section></div>
+    <div class="m04-lesson-loop-body mf-lesson-body"><section><p class="m04-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></section><section><p class="m04-kicker">Theory</p><p>${esc(lesson.theory)}</p></section><section><p class="m04-kicker">Knowledge check</p>${lesson.questions.map((question, qIndex) => `<fieldset class="m04-lesson-question"><legend>${qIndex + 1}. ${esc(question.prompt)}</legend>${question.options.map((option, optionIndex) => `<label><input type="radio" name="m04-lesson-${esc(lesson.id)}-${qIndex}" value="${optionIndex}" data-m04-lesson-answer data-lesson-id="${esc(lesson.id)}" data-question-index="${qIndex}" ${Number(work.answers?.[qIndex]) === optionIndex ? 'checked' : ''}><span>${esc(option)}</span></label>`).join('')}${SocKnowledgeCheck.slotHtml(work, lesson.id, String(qIndex))}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: lesson.id, checkAttr: 'data-m04-lesson-check="' + esc(lesson.id) + '"', checkClass: 'm04-lesson-check', firstLabel: 'Check this lesson', canRetry: SocKnowledgeCheck.hasCheck(work) && work.checked !== true && !work.taskComplete })}${feedback}</section><section><p class="m04-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea rows="3" maxlength="500" data-m04-lesson-task="${esc(lesson.id)}" placeholder="Write a short analyst response…">${esc(work.task || '')}</textarea><button type="button" class="m04-lesson-task-button" data-m04-lesson-task-submit="${esc(lesson.id)}">${work.taskComplete ? 'Task saved' : 'Save applied task'}</button></section></div>
   </details>`;
 }
 
@@ -2017,6 +2018,8 @@ function wireModuleFourLessons() {
     const work = moduleFourState.lessonWork[input.dataset.lessonId] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.answers[input.dataset.questionIndex] = Number(input.value);
     moduleFourSave();
+    const lessonDef = MODULE_FOUR_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
+    if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: work.checked === true, noticeClass: 'm04-lesson-feedback', noticePassed: work.checked === true });
   });
   root.addEventListener('input', (event) => {
     const field = event.target.closest('[data-m04-lesson-task]');
@@ -2034,10 +2037,21 @@ function wireModuleFourLessons() {
       else {
         const correct = lesson.questions.filter((question, index) => work.answers[index] === question.correct).length;
         work.checked = correct === lesson.questions.length;
-        work.feedback = lesson.questions.map((question, index) => `Q${index + 1}: ${work.answers[index] === question.correct ? question.feedbackCorrect : question.feedbackIncorrect}`);
+        SocKnowledgeCheck.record(work, lesson.questions.map((question, index) => ({ key: String(index), ok: work.answers[index] === question.correct, text: work.answers[index] === question.correct ? question.feedbackCorrect : question.feedbackIncorrect })), work.checked ? `${correct}/${lesson.questions.length} correct. Now complete the applied task.` : `${correct}/${lesson.questions.length} correct. Change the answers marked in red, then press Check again.`);
       }
       moduleFourSave();
       check.closest('details').outerHTML = moduleFourLessonLoop(lesson, MODULE_FOUR_LESSON_LOOPS.indexOf(lesson));
+      return;
+    }
+    const retryButton = event.target.closest('[data-soc-kc-retry]');
+    if (retryButton) {
+      const lesson = MODULE_FOUR_LESSON_LOOPS.find((item) => item.id === retryButton.dataset.socKcRetry);
+      const work = lesson && moduleFourState.lessonWork[lesson.id];
+      if (work && SocKnowledgeCheck.retry(work, work.checked === true || work.taskComplete === true)) {
+        moduleFourSave();
+        const details = retryButton.closest('details');
+        if (details) details.outerHTML = moduleFourLessonLoop(lesson, MODULE_FOUR_LESSON_LOOPS.indexOf(lesson));
+      }
       return;
     }
     const button = event.target.closest('[data-m04-lesson-task-submit]');
