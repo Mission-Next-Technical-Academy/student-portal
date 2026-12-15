@@ -461,6 +461,19 @@ function moduleOneLessonCompanion(lesson, lab) {
   return '';
 }
 
+// Lesson reading extras (2026-12-15): optional key terms, and a "Read more"
+// link to the lab.officialReferences entry whose id the lesson names.
+function moduleOneLessonKeyTerms(lesson) {
+  if (!Array.isArray(lesson.keyTerms) || !lesson.keyTerms.length) return '';
+  return `<div class="m01-key-terms"><p class="m01-key-terms-label">Key terms</p><dl>${lesson.keyTerms.map((item) => `<div><dt>${esc(item.term)}</dt><dd>${esc(item.definition)}</dd></div>`).join('')}</dl></div>`;
+}
+
+function moduleOneLessonReadMore(lesson, lab) {
+  const reference = (lab.officialReferences || []).find((item) => item.id && item.id === lesson.readMore);
+  if (!reference) return '';
+  return `<p class="m01-read-more"><a href="${esc(reference.url)}" target="_blank" rel="noopener">Read more: ${esc(reference.label)} <i class="ri-external-link-line" aria-hidden="true"></i></a></p>`;
+}
+
 function moduleOneLessons(lab) {
   return `<div class="m01-lesson-grid" id="m01-lessons">
     ${lab.lessons.map((lesson) => {
@@ -476,7 +489,8 @@ function moduleOneLessons(lab) {
           <i class="ri-arrow-down-s-line m01-lesson-chevron" aria-hidden="true"></i>
         </summary>
         <div class="m01-lesson-body">
-          <p>${esc(lesson.detail)}</p>
+          ${String(lesson.detail).split(/\n\s*\n/).map((para) => `<p class="m01-lesson-para">${esc(para)}</p>`).join('')}
+          ${moduleOneLessonKeyTerms(lesson)}
           <p class="m01-takeaway"><strong>Remember:</strong> ${esc(lesson.takeaway)}</p>
           ${lesson.example ? `
             <div class="m01-lesson-example">
@@ -484,6 +498,7 @@ function moduleOneLessons(lab) {
               <p>${esc(lesson.example.scenario)}</p>
             </div>
           ` : ''}
+          ${moduleOneLessonReadMore(lesson, lab)}
           ${lesson.knowledgeCheck ? `
             <div class="m01-lesson-check">
               <h4>Knowledge check</h4>
