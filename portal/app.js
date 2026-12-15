@@ -8305,11 +8305,11 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            <td class="px-6 py-4 text-sm text-gray-600">${row.capstone_overall_score !== null && row.capstone_overall_score !== undefined ? row.capstone_overall_score.toFixed(2) : '—'}</td>
                            <td class="px-6 py-4 text-sm text-gray-600">${row.last_active !== null ? new Date(row.last_active).toLocaleDateString() : '—'}</td>
                            <td class="px-6 py-4 text-sm">
-                             <label class="inline-flex items-center gap-2 cursor-pointer">
+                             ${instructorDashboard ? `<span class="text-xs font-semibold text-gray-600">${esc(row.adminStateLabel)}</span>` : `<label class="inline-flex items-center gap-2 cursor-pointer">
                                <input type="checkbox" class="sr-only peer" data-admin-enrollment="${esc(row.student_id)}" ${row.enrolled !== false ? 'checked' : ''} aria-label="Enrollment for ${esc(row.student_id)}" />
                                <span class="relative w-10 h-5 rounded-full bg-gray-300 peer-checked:bg-[#22c55e] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:bg-white after:rounded-full after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
                                <span class="text-xs font-semibold text-gray-600">${esc(row.adminStateLabel)}</span>
-                             </label>
+                             </label>`}
                              ${row.enrolled !== false && row.enrollmentDate
                                ? `<div class="ml-12 text-xs text-gray-600 mt-1">Since ${new Date(row.enrollmentDate).toLocaleDateString()}</div>`
                                : (row.enrolled === false && row.withdrawalDate

@@ -61,6 +61,12 @@ const InstructorHelp = (() => {
        guideButton  adds an "Open the Instructor Guide" button to the card. */
   const SOC_STEPS = [
     {
+      // Mirrors the student tour's opening card: greeting, what this is, how long it takes.
+      id: 'welcome', roles: ['instructor', 'admin'], has: ['main h1'], cta: 'Begin Tour', eyebrow: (u) => (u && u.firstName ? `Welcome, ${u.firstName}, to your` : 'Welcome to your'),
+      title: 'Course Dashboard',
+      body: "Here is a quick tour of what you do on this page. It takes about 2 minutes.",
+    },
+    {
       id: 'job', roles: ['instructor', 'admin'], has: ['main h1'],
       title: 'Your main job',
       body: 'Your main job: review submitted Prove It labs. Approve them, or send them back with a note.',
@@ -72,8 +78,8 @@ const InstructorHelp = (() => {
     },
     {
       id: 'open-queue', roles: ['instructor', 'admin'], tab: 'progress', click: true, has: ['[data-admin-tab="grading"]'], target: ['[data-admin-tab="grading"]'],
-      title: 'Try it: open Lab Attempts',
-      body: 'A Prove It is the graded lab a student submits for your review. Select Lab Attempts to see what is waiting.',
+      title: 'open Lab Attempts',
+      body: 'Prove It = the graded lab a student submits for your review. Select Lab Attempts to see what is waiting.',
     },
     {
       id: 'queue', roles: ['instructor', 'admin'], tab: 'grading', has: ['#admin-tab-panel-grading h2'], target: ['[data-grading-student]', '#admin-tab-panel-grading'],
@@ -84,7 +90,7 @@ const InstructorHelp = (() => {
     },
     {
       id: 'open-one', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-attempt-chip]'], target: ['[data-attempt-chip]'],
-      title: 'Try it: open a submission',
+      title: 'open a submission',
       body: "Select a pill to read the student's work next to what the answer key expects.",
     },
     {
@@ -93,8 +99,14 @@ const InstructorHelp = (() => {
       body: "Approve it if the work is good, or send it back with a note so the student can redo it. Your approval is the student's official grade.",
     },
     {
+      // Plain statement of the permissions matrix: what an instructor can do, and what only an admin can.
+      id: 'stuck', roles: ['instructor', 'admin'], has: ['[data-admin-tab="grading"]'],
+      title: 'When a student is stuck',
+      body: 'You can approve their work, send it back for redo with a note, or message them. Unlocking a module, re-enrolling and resets are admin-only, so ask an admin.',
+    },
+    {
       id: 'messages', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-admin-tab="messages"]'], target: ['[data-admin-tab="messages"]'],
-      title: 'Try it: open Messages',
+      title: 'open Messages',
       body: 'Students write to you here. Select Messages, then reply under their message.',
     },
     {
@@ -107,23 +119,28 @@ const InstructorHelp = (() => {
     {
       id: 'roster', roles: ['instructor', 'admin'], tab: 'progress', has: ['#admin-tab-panel-progress'], target: [['[data-admin-progress-detail]', 'article'], '#admin-tab-panel-progress'],
       title: 'Your students',
-      body: 'One card for each student in your course, and only your course. A dimmed card is a student who was disenrolled.',
+      body: 'One card for each student in your course, and only your course. A dimmed card is a student who has left the course.',
       hasContent: ['#program-roster-title'],
       emptyBody: 'No students yet. When students join your course, they appear here.',
     },
     {
       id: 'detail', roles: ['instructor', 'admin'], tab: 'progress', click: true, has: ['[data-admin-progress-detail]'], target: ['[data-admin-progress-detail]'],
-      title: 'Try it: see one student',
+      title: 'see one student',
       body: "Select View details to see that student's progress module by module.",
     },
     {
+      id: 'help', roles: ['instructor', 'admin'], tab: 'progress', has: ['.mnt-ih-help'], target: ['.mnt-ih-help'],
+      title: 'Help on every section',
+      body: 'Press the ? next to a heading to see what that section shows and what you can do there.',
+    },
+    {
       id: 'guide', roles: ['instructor', 'admin'], tab: 'messages', click: true, has: [GUIDE_TAB], target: [GUIDE_TAB],
-      title: 'Try it: open the Instructor Guide',
+      title: 'open the Instructor Guide',
       body: 'It tells you what to say each day and what a passing Prove It looks like. Select it to take a look.',
     },
     {
       id: 'done', roles: ['instructor', 'admin'], has: ['main h1'], final: true, guideButton: true,
-      title: "You're set",
+      title: "You're all set",
       body: "You're set. Press ? on any section for help, or Take the tour to see this again.",
     },
   ];
@@ -358,12 +375,13 @@ const InstructorHelp = (() => {
     card.setAttribute('aria-labelledby', 'mnt-ih-title');
     card.innerHTML = `
       <p class="mnt-orient-count">Step ${index + 1} of ${tour.steps.length}</p>
+      ${step.eyebrow ? `<p class="mnt-orient-eyebrow">${esc(typeof step.eyebrow === 'function' ? step.eyebrow(tour.user) : step.eyebrow)}</p>` : ''}
       <h2 class="mnt-orient-title" id="mnt-ih-title">${esc(step.title)}</h2>
       <p class="mnt-orient-body">${esc(body)}</p>
       ${tryIt ? '<p class="mnt-orient-hint"><i class="ri-cursor-line" aria-hidden="true"></i> Click the highlighted control to continue</p>' : ''}
       <div class="mnt-orient-actions">
         <div class="mnt-orient-actions-main">
-          ${tryIt ? '' : `<button type="button" class="mnt-orient-next" data-ih-next>${last ? 'Done' : 'Next'}</button>`}
+          ${tryIt ? '' : `<button type="button" class="mnt-orient-next" data-ih-next>${step.cta || (last ? 'Done' : 'Next')}</button>`}
           ${step.guideButton && exists(GUIDE_TAB) ? '<button type="button" class="mnt-orient-back" data-ih-guide>Open the Instructor Guide</button>' : ''}
           ${index > 0 ? '<button type="button" class="mnt-orient-back" data-ih-back>Back</button>' : ''}
         </div>
