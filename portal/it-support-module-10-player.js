@@ -685,11 +685,11 @@ const ITS10_PARTS = {
       },
       {
         name: 'Step 2 · Attach', story: '1 result: KB0019452 · Outlook can’t send: error 0x800CCC0E. You follow its steps, and Anika’s email sends.', q: 'The article fixed it. What do you do on the incident?', answer: 1,
-        options: [['Submit a KB draft', 'An article already covers this. A draft is for something new.'], ['Attach knowledge', 'Attached. The next technician sees which article fixed it.'], ['Resolve it with nothing linked', 'Link the article that helped, so a pattern is visible.']],
+        options: [['Submit a KB draft', 'An article already covers this. A draft is for something new.'], ['Attach Knowledge', 'Attached. The next technician sees which article fixed it.'], ['Resolve it with nothing linked', 'Link the article that helped, so a pattern is visible.']],
       },
       {
         name: 'Step 3 · A new problem', ticket: 'INC0019533 “OneDrive stuck on “Sync pending” – 1 user – HR”', story: 'You searched “OneDrive Sync pending” and “OneDrive storage full”: 0 results. You found the cause (storage full), freed up space, and sync finished.', q: 'Nothing in the KB covers this. What do you do?', answer: 2,
-        options: [['Attach knowledge', 'There’s no article to attach.'], ['Nothing: it’s fixed', 'The next person with this problem would start from zero.'], ['Submit a KB draft for review', 'Here’s the draft you send, with all five parts.']],
+        options: [['Attach Knowledge', 'There’s no article to attach.'], ['Nothing: it’s fixed', 'The next person with this problem would start from zero.'], ['Submit a KB draft for review', 'Here’s the draft you send, with all five parts.']],
       },
     ];
     const right = steps.map((step, i) => its10Ui(`walk${i}`) === String(step.answer));

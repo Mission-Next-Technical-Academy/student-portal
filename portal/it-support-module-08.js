@@ -88,7 +88,7 @@ const ITS08_LESSONS = [
             '**Verify, then ask.** Verify the caller first (KB-0024), then ask: “May I connect to your computer to look at this? You’ll see everything I do.” A ticket is not consent.',
             '**Respect privacy.** Ask them to close anything personal, such as email, banking or chats, and open only what the problem needs.',
             '**Narrate.** “I’m opening your sound settings now to see where Windows is sending the audio.” It builds trust, and people often add the clue you need when they hear what you’re checking.',
-            '**Close cleanly.** Confirm the fix with them, say you’re disconnecting, choose End session, and write the start and end times in your work note.',
+            '**Close cleanly.** Confirm the fix with them, say you’re disconnecting, choose End Session, and write the start and end times in your work note.',
           ] },
           { p: 'Never ask anyone for a password during a session; if a sign-in is needed, the user types it.' },
           { table: {
@@ -293,7 +293,7 @@ const ITS08_DIAGRAMS = {
       { title: 'Privacy', text: 'close anything personal' },
       { title: 'Narrate', text: 'say what you open and why' },
       { title: 'Check with them', text: 'does it work for you?' },
-      { title: 'End and log', text: 'End session; start and end times in the note' },
+      { title: 'End and log', text: 'End Session; start and end times in the note' },
     ],
     note: 'No Allow, no session.',
   },
@@ -1033,7 +1033,7 @@ function its08Lab1() {
   const button = itsWalkthroughButton(its08User, [ITS08_LAB1_KEY]);
   return `<section class="its01-section its01-lab-section" id="its08-lab-10-1" aria-labelledby="its08-lab-10-1-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its08-lab-10-1-title">${esc(itsLabTitle(ITS08_LAB1_KEY))}</h2></div></div>
-    <p class="its01-instruction">${its08Text('In the IT Service Desk simulator you run two remote sessions. Part A is HD-2255: a user’s headset plays nothing since she docked this morning. You run the whole session with Quick Assist: verify her, ask, take her consent, protect her privacy, narrate, fix where Windows sends the sound, test it with her, then end the session and log it. Part B is HD-2110: a laptop is stuck at the sign-in screen after Desktop Support restored it from an older image. You reach it with Remote Support, rule out the network and the clock one at a time, check the computer’s trust and its record in Active Directory, and escalate to Desktop Support with a handoff. The last step checks which remote ports a server allows. A coach guides you through each step.')}</p>
+    <p class="its01-instruction">${its08Text('In the IT Service Desk simulator you run two remote sessions. Part A is INC0010533: a user’s headset plays nothing since she docked this morning. You run the whole session with Quick Assist: verify her, ask, take her consent, protect her privacy, narrate, fix where Windows sends the sound, test it with her, then end the session and log it. Part B is INC0010537: a laptop is stuck at the sign-in screen after Desktop Support restored it from an older image. You reach it with Remote Support, rule out the network and the clock one at a time, check the computer’s trust and its record in Active Directory, and escalate to Desktop Support with a handoff. The last step checks which remote ports a server allows. A coach guides you through each step.')}</p>
     <p class="its01-instruction">The coach names the goal of each typed step; open Show me the command if you need it. Practice: not graded. Feedback only, no score.</p>
     <p class="its01-instruction" data-its08-lab-minutes>Time: ${formatInstructionalMinutes(its08LabMinutes(ITS08_LAB1_KEY))}</p>
     <a class="itsw-evidence-button" data-its08-console-launch href="${esc(itsCoachLaunchHref(ITS08_COACH_ID, its08User))}" target="_blank" rel="opener">

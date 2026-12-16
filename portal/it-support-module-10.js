@@ -234,7 +234,7 @@ const ITS10_LESSONS = [
       { h5: 'Using the Knowledge Base' },
       { ul: [
         'Search the KB before you solve, using symptom words and exact error codes.',
-        'When an article helps, use Attach knowledge on the incident.',
+        'When an article helps, use Attach Knowledge on the incident.',
         'When you fix something new, submit a KB draft for review.',
       ] },
       { p: 'A KB draft has five parts:' },
@@ -305,7 +305,7 @@ const ITS10_DIAGRAMS = {
     ],
     steps: [
       { title: 'Search the KB first' },
-      { title: 'Attach knowledge when an article helps' },
+      { title: 'Attach Knowledge when an article helps' },
       { title: 'Fixed something new? Create a KB draft for review' },
     ],
   },

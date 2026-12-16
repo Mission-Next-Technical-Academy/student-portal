@@ -168,7 +168,7 @@ const PINNED = {
   'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '76131a1c3624cc2f62322a5049ddcd8f575148bf9693e2f3e624f68836615271', commands: '3831cb0884fe12c9aa73627a65296eaf1591413cde1b2b1e937e6ae6173c3c67' },
   'coached:its-07-guided': { tickets: 'f66312c7db71dcc839cebff4ae66801379ec2ae087ae50812d26b8bc96196e49', screens: 'c4ec034c14be79b35a8a784e004fc8ad0777f00934d82c2d3592b9bcde6b8c3c', commands: '2202072ce19387203999a8618457b4794cea31c115b3d04ce513196b4ce3698f' },
   'coached:its-05-guided': { tickets: '56f0f21b239d2c89093619b29e16787d272bd84b40fad4b914dcd50dfebc5269', screens: 'ac42afadee96e32c186562a0c87d03ca1134f169213244909f0cda6a4290a799', commands: '576490ecd826088f284d8a0d974501513608720f5417f5bb4e7e397f4e22a458' },
-  'coached:its-06-guided': { tickets: '7f6741e6310de27fc65266523fefdb2f7fa140eb3fe35165282c40df9c43226f', screens: '16a51ed14041a5a8a1980bcdbd2b3013b4d3dbea0bcdb2932ca66a4c99f9cb38', commands: 'b441a933f9d9b897c2c09aae42ecfa41f8ade4b6300e3d0996c347398be38070' },
+  'coached:its-06-guided': { tickets: 'b23b250dcdb7b9b141385bd765fbc8ee865dda3aa8c3c80b4ffc59d9aa4222a5', screens: '16a51ed14041a5a8a1980bcdbd2b3013b4d3dbea0bcdb2932ca66a4c99f9cb38', commands: 'b441a933f9d9b897c2c09aae42ecfa41f8ade4b6300e3d0996c347398be38070' },
   'coached:its-06-extension': { tickets: '011250942aa7d96ac0475546fc47176ffa20ab54065c85a7f8efa567c631de5f', screens: '142d7dc46603c8471edeae22f1fd67805d8e2404d11720164080781e40ac1fcb', commands: '090acf667af0215fd37ec76f1d2226321730ddff98380c3cc9a8948f6b48b1ae' },
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.

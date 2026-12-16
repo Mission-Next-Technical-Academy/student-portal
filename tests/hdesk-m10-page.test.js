@@ -345,7 +345,7 @@ function testLabCardsAndRail() {
   assert.match(guided, /Lab 10\.1 · Guided Lab: two remote sessions/);
   assert.match(guided, /data-its08-console-launch href="[^"]*\?coach=hd-m08&amp;restart=1&amp;student=/, 'Lab 10.1 launches the hd-m08 coach');
   assert.match(guided, /Start Lab 10\.1 walkthrough/);
-  assert.match(guided, /Part A is HD-2255[\s\S]*Part B is HD-2110/);
+  assert.match(guided, /Part A is INC0010533[\s\S]*Part B is INC0010537/);
   assert.match(guided, /Quick Assist[\s\S]*Remote Support/);
   assert.match(guided, /A coach guides you through each step\./, 'no step count');
   assert.match(guided, /Show me the command/);

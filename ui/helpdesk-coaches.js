@@ -1188,8 +1188,8 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
         title: 'Triage the Morning Check',
-        instruction: 'Open <strong>Morning server check — Wednesday</strong> (HD-2189). Set <strong>Category</strong> Server › Scheduled check, <strong>Configuration item</strong> NS-DC01, <strong>Impact</strong> 3 and <strong>Urgency</strong> 3. Assign it to yourself. The contact type is already Self-service.',
-        body: 'Why: planned work is still work, and it is still triaged. This is your first P5. Everything in this lab is read-only. The only record you create is HD-2190. Success looks like: the priority calculates P5 Planning, the ticket is yours, and the SLA bar shows a 2-business-day respond target.',
+        instruction: 'Open <strong>Morning server check — Wednesday</strong> (INC0010500). Set <strong>Category</strong> Server › Scheduled check, <strong>Configuration item</strong> NS-DC01, <strong>Impact</strong> 3 and <strong>Urgency</strong> 3. Assign it to yourself. The contact type is already Self-service.',
+        body: 'Why: planned work is still work, and it is still triaged. This is your first P5. Everything in this lab is read-only. The only record you create is INC0010501. Success looks like: the priority calculates P5 Planning, the ticket is yours, and the SLA bar shows a 2-business-day respond target.',
         waitLabel: 'Next Step: Triaged as P5',
         check: () => {
           const t = hd2Ticket(HD5_ID);
@@ -1278,7 +1278,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'Check That Policy Reached the Laptop',
-        instruction: 'Go back to HD-2189 and press <strong>Open NS-LT-0215</strong>, so PowerShell runs on that laptop. Then open <strong>PowerShell</strong> and ask the laptop which policies reached it. <details><summary>Show me the command</summary><code>gpresult /r</code></details>',
+        instruction: 'Go back to INC0010500 and press <strong>Open NS-LT-0215</strong>, so PowerShell runs on that laptop. Then open <strong>PowerShell</strong> and ask the laptop which policies reached it. <details><summary>Show me the command</summary><code>gpresult /r</code></details>',
         body: 'Why: this is the one command that answers “did the policy actually reach this machine?” This step asks for the typed line. Running it on another laptop doesn’t count. Success looks like: Applied: Default Domain Policy and Workstation Security Baseline. Denied: nothing.',
         waitLabel: 'Next Step: Gpresult Run on NS-LT-0215',
         check: () => hd5Typed(hd5Gpresult) && hd5Seen('gp-results:NS-LT-0215'),
@@ -1320,17 +1320,17 @@
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-raise-card], .hd-rewrite, select[data-hd-field="impact"], select[data-hd-field="urgency"], #hd-assignment-group, #hd-note-input',
-        title: 'Raise HD-2190 for the Guest Wi-Fi Scope',
-        instruction: 'On HD-2189, press <strong>Raise a Related Incident</strong>. Do this before you resolve HD-2189. HD-2190 opens. Write its short description and description, then press <strong>Save and Check</strong>. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 2. Set <strong>Assignment group</strong> to <strong>Server &amp; Identity</strong> and press <strong>Assign to Group</strong>. Write a work note with Reported:, Tried:, Result: and Next action:. Say plainly in it that you changed nothing.',
+        title: 'Raise INC0010501 for the Guest Wi-Fi Scope',
+        instruction: 'On INC0010500, press <strong>Raise a Related Incident</strong>. Do this before you resolve INC0010500. INC0010501 opens. Write its short description and description, then press <strong>Save and Check</strong>. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 2. Set <strong>Assignment group</strong> to <strong>Server &amp; Identity</strong> and press <strong>Assign to Group</strong>. Write a work note with Reported:, Tried:, Result: and Next action:. Say plainly in it that you changed nothing.',
         body: 'Why: you found something that isn’t yours to fix. Raising it properly is the job. Scope sizing belongs to Server &amp; Identity. Success looks like: the short description names the scope (Guest Wi-Fi) and the percentage (95%), and the short description or the description names the risk. Save and Check lists any part you left out. Priority calculates P3. The note has Reported, Tried, Result and Next action, and says you changed nothing. This is the only record you create in the lab.',
-        waitLabel: 'Next Step: HD-2190 Raised, Filled in and Assigned',
+        waitLabel: 'Next Step: INC0010501 Raised, Filled in and Assigned',
         check: hd5RaisedDone,
       },
       {
         route: '#/helpdesk/tickets', target: 'tr[onclick*="HD-2189"], #hd-note-input, #hd-resolution-code',
-        title: 'Write HD-2189’s Note and Resolve It',
-        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Tickets</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name HD-2190. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at HD-2190. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as HD-2190 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. HD-2190 carries the scope.',
+        title: 'Write INC0010500’s Note and Resolve It',
+        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Tickets</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name INC0010501. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at INC0010501. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as INC0010501 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. INC0010501 carries the scope.',
         waitLabel: 'Next Step: Noted and Resolved',
         check: () => hd2Rule(HD5_ID, { note: true }) && hd5NoteNamesRaised()
           && hd2Rule(HD5_ID, { code: 'Solution provided' }) && hd2Rule(HD5_ID, { status: 'Resolved' }),
@@ -1433,7 +1433,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part A: Triage Noah’s Lockout',
-        instruction: 'Open <strong>Locked out AGAIN</strong> (HD-2196) from <strong>Tickets</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>Locked out AGAIN</strong> (INC0010507) from <strong>Tickets</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: one person who can’t work at all. The matrix gives P3. Success looks like: the priority shows P3.',
         waitLabel: 'Next Step: Triaged as P3',
         check: () => hd6Opened(HD6_A) && hd2Triaged(HD6_A, 'Access', 'Account lockout', 'nwilliams', 'P3'),
@@ -1461,7 +1461,7 @@
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-lockout="u-1003"], [data-hd-ad-user]',
         title: 'Open Lockout Details',
-        instruction: 'In <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Lockout details</strong>. The <strong>Show the Tier 2 View</strong> button is optional. It opens the event 4740 card that Tier 2 reads. If you opened another ticket, open HD-2196 again first: the lookup counts for the ticket that is open.',
+        instruction: 'In <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Lockout details</strong>. The <strong>Show the Tier 2 View</strong> button is optional. It opens the event 4740 card that Tier 2 reads. If you opened another ticket, open INC0010507 again first: the lookup counts for the ticket that is open.',
         body: 'Why: a lockout that keeps coming back has a source. Lockout details reads it from the domain controller. Success looks like: Lockouts today 3, and the last lockout source is NS-WS-0277. The Tier 2 view shows the same computer in event 4740.',
         waitLabel: 'Next Step: Lockout Source Found',
         check: () => hd2Rule(HD6_A, { serverSeen: 'ad-lockout:u-1003' }),
@@ -1469,7 +1469,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
         title: 'Ask Noah About NS-WS-0277',
-        instruction: 'In the chat on HD-2196, ask Noah: <strong>Is NS-WS-0277 a computer you use?</strong>',
+        instruction: 'In the chat on INC0010507, ask Noah: <strong>Is NS-WS-0277 a computer you use?</strong>',
         body: 'Why: check what changed, which is the method. His password changed yesterday. Success looks like: Noah says it’s his old desk PC, and he left it signed in with the Sales drive mapped. Your theory: a saved password on that PC still has the old one.',
         waitLabel: 'Next Step: Noah’s Old Desk PC',
         // By the question's id: the consent question also names NS-WS-0277.
@@ -1478,7 +1478,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'List the Saved Credentials on NS-WS-0277',
-        instruction: 'On HD-2196, press <strong>Open NS-WS-0277</strong>. That is the Windows desktop, signed in as Noah. Open <strong>PowerShell</strong> there and list the saved Windows credentials. <details><summary>Show me the command</summary><code>cmdkey /list</code></details>',
+        instruction: 'On INC0010507, press <strong>Open NS-WS-0277</strong>. That is the Windows desktop, signed in as Noah. Open <strong>PowerShell</strong> there and list the saved Windows credentials. <details><summary>Show me the command</summary><code>cmdkey /list</code></details>',
         body: 'Why: this lists saved Windows credentials without showing any password. This step asks for the typed line. Success looks like: <code>Target: Domain:target=NS-FILE01</code>, Type Domain Password, User <code>NORTHSTAR\\nwilliams</code>.',
         waitLabel: 'Next Step: Cmdkey /list Run on NS-WS-0277',
         check: () => hd6Typed(HD6_PC, (cmd) => /^cmdkey(\.exe)?\s+\/list\b/i.test(cmd)),
@@ -1494,7 +1494,7 @@
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-acct="unlock"], [data-hd-ad-user]',
         title: 'Unlock Noah Once',
-        instruction: 'On HD-2196, search the knowledge base for <strong>keeps locking</strong> and open <strong>KB-0103</strong>. Then, in <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Unlock</strong>, once. The same fix in a command (optional): <code>Unlock-ADAccount nwilliams</code>',
+        instruction: 'On INC0010507, search the knowledge base for <strong>keeps locking</strong> and open <strong>KB-0103</strong>. Then, in <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Unlock</strong>, once. The same fix in a command (optional): <code>Unlock-ADAccount nwilliams</code>',
         body: 'Why: unlock only after the source is fixed (KB-0103). Unlocking first would let the old password lock him again. Success looks like: Locked out shows No.',
         waitLabel: 'Next Step: KB-0103 Read, Noah Unlocked',
         check: () => hd2Rule(HD6_A, { kb: 'KB-0103' }) && hd2Rule(HD6_A, { actionsAfter: { after: 'credential-removed', action: 'ad-unlocked' } }) && hd6Unlocked('u-1003'),
@@ -1502,17 +1502,17 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-wait-card], [data-hd-wait], .hd-chat',
         title: 'Make Sure It Stays Fixed',
-        instruction: 'On HD-2196, press <strong>Wait 2 minutes</strong>. Then check again: Noah’s pane, <strong>Lockout details</strong> or <code>Get-ADUser</code> all work. Ask Noah to sign in and open the Sales drive with his new password.',
+        instruction: 'On INC0010507, press <strong>Wait 2 minutes</strong>. Then check again: Noah’s pane, <strong>Lockout details</strong> or <code>Get-ADUser</code> all work. Ask Noah to sign in and open the Sales drive with his new password.',
         body: 'Why: make sure the fix holds. Success looks like: Noah is still unlocked with no new lockout. He signs in and reopens the Sales drive with his new password.',
         waitLabel: 'Next Step: Still Unlocked, Noah Confirms',
         check: () => hd2Rule(HD6_A, { actionsAfter: { after: 'ad-unlocked', action: 'waited' } }) && hd6Unlocked('u-1003') && hd6Confirmed(HD6_A),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the Note and Customer Note, Then Resolve HD-2196',
-        instruction: '<strong>Attach KB-0103</strong> to HD-2196. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
-        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the customer note is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model comment: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley',
-        waitLabel: 'Next Step: HD-2196 Noted and Resolved',
+        title: 'Write the Note and Customer Note, Then Resolve INC0010507',
+        instruction: '<strong>Attach KB-0103</strong> to INC0010507. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
+        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the customer note is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model customer note: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. We’re closing this ticket now; call us if you’re locked out again. – Riley',
+        waitLabel: 'Next Step: INC0010507 Noted and Resolved',
         check: () => hd2Rule(HD6_A, { attached: 'KB-0103' }) && hd2Rule(HD6_A, { note: true }) && hd2Rule(HD6_A, { comment: true })
           && (hd2Rule(HD6_A, { code: HD6_CODE }) || hd2Rule(HD6_A, { code: 'Solution provided' })) && hd2Rule(HD6_A, { status: 'Resolved' }),
       },
@@ -1520,15 +1520,15 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"], [data-hd-request]',
         title: 'Part B: Triage Sam’s New Phone',
-        instruction: 'Sam Rivera in Customer Service walks up to the Service Desk with his badge. Open <strong>New work phone</strong> (HD-2197). Set <strong>Category</strong> Access › MFA and <strong>Configuration item</strong> Sam’s account (srivera) or his phone NS-PH-0001. Set <strong>Contact type</strong> Walk-in, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Also open the linked request <strong>SR-2207</strong> (RITM0010162, Shared mailbox access).',
-        body: 'Why: one person, still working on his laptop. Success looks like: HD-2197 shows P4. The request shows no SLA bar, because a request has no priority.',
+        instruction: 'Sam Rivera in Customer Service walks up to the Service Desk with his badge. Open <strong>New work phone</strong> (INC0010508). Set <strong>Category</strong> Access › MFA and <strong>Configuration item</strong> Sam’s account (srivera) or his phone NS-PH-0001. Set <strong>Contact type</strong> Walk-in, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Also open the linked request <strong>RITM0010162</strong> (Shared mailbox access).',
+        body: 'Why: one person, still working on his laptop. Success looks like: INC0010508 shows P4. The request shows no SLA bar, because a request has no priority.',
         waitLabel: 'Next Step: Triaged as P4',
         check: hd6TriagedB,
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-verify, [data-hd-evidence], .hd-chat',
         title: 'Verify Sam in Person with KB-0065',
-        instruction: 'On HD-2197, open <strong>KB-0065</strong>. Compare Sam’s badge with his directory photo and confirm his employee ID. Then open the hardware request on his record: <strong>Hardware request (yesterday): phone swap</strong>.',
+        instruction: 'On INC0010508, open <strong>KB-0065</strong>. Compare Sam’s badge with his directory photo and confirm his employee ID. Then open the hardware request on his record: <strong>Hardware request (yesterday): phone swap</strong>.',
         body: 'Why: an MFA change needs the strongest check, and in person with a matching badge is the strongest. Success looks like: Sam is verified in person. The swap is on record: old phone NS-PH-0002 returned and wiped, new phone NS-PH-0001 issued.',
         waitLabel: 'Next Step: Sam Verified, Swap on Record',
         check: () => hd2Rule(HD6_B, { verified: true }) && hd2Rule(HD6_B, { evidence: 'sam-hardware-request' }),
@@ -1606,7 +1606,7 @@
       {
         route: '#/helpdesk/m365-admin', target: '[data-hd-cloud-tab="mailboxes"], [data-hd-mailbox="support"], [data-hd-mailbox-add], [data-hd-send-as], [data-hd-full-access]',
         title: 'Add Send as on Support@',
-        instruction: 'Open <strong>SR-2207</strong> and read the approval from the mailbox owner, Celia Morales. In the <strong>Microsoft 365 Admin Center</strong>, open <strong>Shared mailboxes › support</strong>. Read <strong>Read and manage (Full Access)</strong>: Sam is already there. Then add Sam under <strong>Send as</strong>.',
+        instruction: 'Open <strong>RITM0010162</strong> and read the approval from the mailbox owner, Celia Morales. In the <strong>Microsoft 365 Admin Center</strong>, open <strong>Shared mailboxes › support</strong>. Read <strong>Read and manage (Full Access)</strong>: Sam is already there. Then add Sam under <strong>Send as</strong>.',
         body: 'Why: Full Access opens a mailbox. Send as sends from it (KB-0107). The owner’s approval is on the request. Success looks like: Sam is listed under Send as. The screen says it can take up to an hour.',
         waitLabel: 'Next Step: Send as Added',
         check: () => hd2Rule(HD6_R, { serverSeen: 'm365-mailbox:support' }) && hd6BDid('m365-sendas-added'),
@@ -1614,8 +1614,8 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code, [data-hd-request]',
         title: 'Close Both Records',
-        instruction: 'On <strong>HD-2197</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Sam in plain words. Resolve the ticket. On <strong>SR-2207</strong>, write a close note with the same three parts. Then press <strong>Close the Request (Closed Complete)</strong>.',
-        body: 'Why: each record says what was done for it. Success looks like: both have Reported, Tried and Result, HD-2197 is Resolved and the request is closed. A model note for HD-2197:<br><strong>Reported:</strong> new company phone yesterday; Authenticator was on the old phone, so he can’t approve sign-ins; Teams prompting on his laptop.<br><strong>Tried:</strong> verified in person per KB-0065 (badge matches directory photo, employee ID). The hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued. Service health: no sign-in or Exchange advisory. Required MFA re-registration. Guided Authenticator setup on NS-PH-0001. Enrolled in Company Portal. Set OneDrive to Wi-Fi only (5 GB plan). Paired the HS-200 headset.<br><strong>Result:</strong> test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.<br>A model close note for SR-2207: Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply.',
+        instruction: 'On <strong>INC0010508</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Sam in plain words. Resolve the ticket. On <strong>RITM0010162</strong>, write a close note with the same three parts. Then press <strong>Close the Request (Closed Complete)</strong>.',
+        body: 'Why: each record says what was done for it. Success looks like: both have Reported, Tried and Result, INC0010508 is Resolved and the request is closed. A model note for INC0010508:<br><strong>Reported:</strong> new company phone yesterday; Authenticator was on the old phone, so he can’t approve sign-ins; Teams prompting on his laptop.<br><strong>Tried:</strong> verified in person per KB-0065 (badge matches directory photo, employee ID). The hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued. Service health: no sign-in or Exchange advisory. Required MFA re-registration. Guided Authenticator setup on NS-PH-0001. Enrolled in Company Portal. Set OneDrive to Wi-Fi only (5 GB plan). Paired the HS-200 headset.<br><strong>Result:</strong> test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.<br>A model close note for RITM0010162: Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply.',
         waitLabel: 'Next Step: Both Records Closed',
         check: () => hd2Rule(HD6_B, { attached: 'KB-0065' }) && hd2Rule(HD6_B, { note: true }) && hd2Rule(HD6_B, { comment: true }) && hd2Rule(HD6_B, { status: 'Resolved' })
           && hd2Rule(HD6_R, { note: true }) && hd6RequestClosed(),
@@ -1768,7 +1768,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part A: Triage Jonah’s Call',
-        instruction: 'Phone call, 08:40. Jonah Pryce says: “Hi, it’s Jonah. I started today in Purchasing. My computer says there’s no internet, it’s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.” Triage <strong>No internet at my new desk</strong> (HD-2212): <strong>Category</strong> Network › Wired connectivity, <strong>Configuration item</strong> NS-WS-0319, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        instruction: 'Phone call, 08:40. Jonah Pryce says: “Hi, it’s Jonah. I started today in Purchasing. My computer says there’s no internet, it’s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.” Triage <strong>No internet at my new desk</strong> (INC0010523): <strong>Category</strong> Network › Wired connectivity, <strong>Configuration item</strong> NS-WS-0319, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: One person who can’t work at all: the matrix gives P3. Success looks like: Priority shows <strong>P3</strong>.',
         waitLabel: 'Next Step: Triaged as P3',
         check: () => hd4Opened(HD4_A) && hd2Triaged(HD4_A, 'Network', 'Wired connectivity', HD4_PC_A, 'P3'),
@@ -1776,7 +1776,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
         title: 'Checklist Question 1: One Person or Many?',
-        instruction: 'Find out whether this is one person or many. In the chat on HD-2212, ask Jonah about Hannah, and search the queue for floor 2 tickets.',
+        instruction: 'Find out whether this is one person or many. In the chat on INC0010523, ask Jonah about Hannah, and search the queue for floor 2 tickets.',
         body: 'Why: One-or-many decides everything that follows. Success looks like: Hannah Cole (NS-WS-0318) is working; no other floor 2 tickets. <strong>One person</strong>.',
         waitLabel: 'Next Step: One Person, Not Many',
         check: () => hd2Rule(HD4_A, { chat: ['others'] }),
@@ -1784,7 +1784,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], [data-hd-tools="settings-network"], .hd-chat',
         title: 'Look at the Link First',
-        instruction: 'Look at the network link on Jonah’s PC. On HD-2212, press <strong>Open NS-WS-0319</strong>, then open <strong>Settings › Network &amp; internet</strong>. Then ask Jonah whether the light next to the network port is on. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-WS-0319: <code>Get-NetAdapter</code></details>',
+        instruction: 'Look at the network link on Jonah’s PC. On INC0010523, press <strong>Open NS-WS-0319</strong>, then open <strong>Settings › Network &amp; internet</strong>. Then ask Jonah whether the light next to the network port is on. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-WS-0319: <code>Get-NetAdapter</code></details>',
         body: 'Why: Physical first. No link means a cable, jack or switch-port problem, not an address problem. Success looks like: <strong>Ethernet: Network cable unplugged.</strong> Jonah: “There’s no light at all”.',
         waitLabel: 'Next Step: No Link, No Light',
         check: () => hd2Rule(HD4_A, { seen: 'settings-network', computer: HD4_PC_A }) && hd2Rule(HD4_A, { chat: ['light'] }),
@@ -1792,7 +1792,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-closet-card], [data-hd-closet-open], [data-hd-evidence="jack-2f14"]',
         title: 'Read the Network Closet',
-        instruction: 'Open the <strong>Network closet</strong> card for floor 2 on HD-2212. Find jack <strong>2F-14</strong> and jack <strong>2F-15</strong> (the empty desk beside him). Then go back to the ticket and open Network Operations’ evidence card for 2F-14.',
+        instruction: 'Open the <strong>Network closet</strong> card for floor 2 on INC0010523. Find jack <strong>2F-14</strong> and jack <strong>2F-15</strong> (the empty desk beside him). Then go back to the ticket and open Network Operations’ evidence card for 2F-14.',
         body: 'Why: The closet is Network Operations’ room. You read it to know where the fault is and who fixes it. Success looks like: 2F-14 → patch-panel port 2-14 → <strong>Not patched</strong>. 2F-15 → port 2-15 → NS-SW-2F Gi1/0/15, <strong>link light green</strong>, VLAN 10. The evidence card: “Toner probe: 2F-14 is panel port 2-14. Cable tester: pass, wires 1–8. Not patched to the switch”.',
         waitLabel: 'Next Step: Closet and Evidence Card Read',
         check: () => hd2Rule(HD4_A, { serverSeen: 'closet:floor-2' }) && hd2Rule(HD4_A, { evidence: 'jack-2f14' }),
@@ -1800,7 +1800,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
         title: 'Move Jonah to a Known-good Jack',
-        instruction: 'In the chat on HD-2212, ask Jonah to move his cable from 2F-14 to <strong>2F-15</strong>.',
+        instruction: 'In the chat on INC0010523, ask Jonah to move his cable from 2F-14 to <strong>2F-15</strong>.',
         body: 'Why: A known-good jack proves the PC and its cable are fine. Success looks like: Settings: <strong>Ethernet: Connected, 1.0 Gbps</strong>.',
         waitLabel: 'Next Step: Cable Moved to 2F-15',
         check: () => hd2Rule(HD4_A, { action: 'cable-connected' }),
@@ -1853,9 +1853,9 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-team-messages, #hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Hand 2F-14 to Network Operations, Then Close the Ticket',
-        instruction: 'On HD-2212, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>customer note</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
-        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model comment: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
-        waitLabel: 'Next Step: HD-2212 Messaged, Noted and Resolved',
+        instruction: 'On INC0010523, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>customer note</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
+        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model customer note: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
+        waitLabel: 'Next Step: INC0010523 Messaged, Noted and Resolved',
         check: () => hd2Rule(HD4_A, { teamMessage: 'netops-2f14' }) && hd2Rule(HD4_A, { note: true }) && hd2Rule(HD4_A, { comment: true })
           && hd2Rule(HD4_A, { code: 'Workaround provided' }) && hd2Rule(HD4_A, { status: 'Resolved' }),
       },
@@ -1863,15 +1863,15 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: Triage Farah’s Chat',
-        instruction: 'Open <strong>The intranet won’t open</strong> (HD-2213) from <strong>Tickets</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
+        instruction: 'Open <strong>The intranet won’t open</strong> (INC0010524) from <strong>Tickets</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
         body: 'Why: One person; everything except the intranet works. Success looks like: Priority shows <strong>P4</strong>.',
-        waitLabel: 'Next Step: HD-2213 Opened, Triaged as P4',
+        waitLabel: 'Next Step: INC0010524 Opened, Triaged as P4',
         check: () => hd4Opened(HD4_B) && hd2Triaged(HD4_B, 'Network', 'Website or intranet access', HD4_PC_B, 'P4'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'Read Every Adapter on the Laptop',
-        instruction: 'On HD-2213, press <strong>Open NS-LT-0415</strong>, open <strong>PowerShell</strong> there and read every adapter on the laptop. <details><summary>Show me the command</summary><code>ipconfig /all</code></details>',
+        instruction: 'On INC0010524, press <strong>Open NS-LT-0415</strong>, open <strong>PowerShell</strong> there and read every adapter on the laptop. <details><summary>Show me the command</summary><code>ipconfig /all</code></details>',
         body: 'Why: Read <strong>every</strong> adapter. A docked laptop has two, and Windows uses the wired one first. Success looks like: <strong>Ethernet 2 (Dock USB Ethernet):</strong> DHCP Yes, 10.20.10.177, gateway 10.20.10.1, DNS 10.20.0.10/11. <strong>Wi-Fi:</strong> Northstar-Corp, DHCP Yes, 10.20.10.178, same gateway and DNS. Both healthy.',
         waitLabel: 'Next Step: Both Adapters Read on NS-LT-0415',
         check: () => hd2Rule(HD4_B, { typed: '^ipconfig(\\.exe)?\\s+/all(\\s|$)', computer: HD4_PC_B }),
@@ -1903,7 +1903,7 @@
       {
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail], [data-hd-dns]',
         title: 'Find the Change That Lines Up',
-        instruction: 'Open the <strong>Change Log</strong> and open <strong>CHG-7802</strong>. Then open the <strong>DNS</strong> screen and read the <code>intranet</code> record. If you opened another record, open HD-2213 again first: the lookup counts for the ticket that is open.',
+        instruction: 'Open the <strong>Change Log</strong> and open <strong>CHG-7802</strong>. Then open the <strong>DNS</strong> screen and read the <code>intranet</code> record. If you opened another record, open INC0010524 again first: the lookup counts for the ticket that is open.',
         body: 'Why: A change that lines up with the symptom is the fastest evidence there is (Module 7). Success looks like: CHG-7802, today <strong>08:30</strong>: “Move the intranet to NS-APP01; DNS A record intranet → 10.20.0.50 (was 10.20.0.45)”, J. Keller, Completed. DNS: <code>intranet</code> A 10.20.0.50, TTL 3600. Farah opened it at 08:10, before the move, so her PC kept the old answer for up to an hour.',
         waitLabel: 'Next Step: CHG-7802 and the Intranet Record Read',
         // The DNS screen's own key (dns-zone) keeps the nslookup step from
@@ -1916,7 +1916,7 @@
         title: 'Clear the Old Answer, Then Prove It Works',
         // A getter, so the note shows once the student has flushed. Feedback
         // only: the step passes either way.
-        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
+        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on INC0010524, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
         body: 'Why: Clear the old answer, then prove the name and the web service both work. Success looks like: <code>Successfully flushed the DNS Resolver Cache.</code> · ping <code>[10.20.0.50]</code> replies · <strong>TcpTestSucceeded : True</strong> · Farah: “It’s back”.',
         waitLabel: 'Next Step: Cache Cleared, Intranet Answers, Farah Confirms',
         check: () => hd2Rule(HD4_B, { action: 'dns-flush' })
@@ -1926,25 +1926,25 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the Note and the Plain-language Reply, Then Resolve',
-        instruction: 'On HD-2213, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
-        body: 'Why: The customer note is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the customer note. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model comment: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley',
-        waitLabel: 'Next Step: HD-2213 Noted and Resolved',
+        title: 'Write the Note and the Customer Note, Then Resolve',
+        instruction: 'On INC0010524, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
+        body: 'Why: The customer note is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the customer note. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model customer note: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. We’re closing your ticket now. – Riley',
+        waitLabel: 'Next Step: INC0010524 Noted and Resolved',
         check: () => hd2Rule(HD4_B, { note: true }) && hd2Rule(HD4_B, { comment: true }) && hd2Rule(HD4_B, { status: 'Resolved' }),
       },
       /* ---- Part C: SR-2222, a new starter's laptop for Kenji Watanabe ---- */
       {
         route: '#/helpdesk/ticket', target: '[data-hd-request], .hd-kb-search, .hd-related-knowledge, [data-hd-kb-attach]',
         title: 'Part C: Read the Request and KB-0097',
-        instruction: 'Open <strong>RITM0010164</strong> (SR-2222) from <strong>Tickets</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
+        instruction: 'Open <strong>RITM0010164</strong> from <strong>Tickets</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
         body: 'Why: A request is planned work, and its approval is what lets you do it (Module 2). Success looks like: Requested by Monica Hall · Approved · Requested for Kenji Watanabe · <strong>no SLA bar</strong>.',
-        waitLabel: 'Next Step: SR-2222 Opened, KB-0097 Read and Attached',
+        waitLabel: 'Next Step: RITM0010164 Opened, KB-0097 Read and Attached',
         check: () => hd4Opened(HD4_R) && hd2Rule(HD4_R, { kb: 'KB-0097' }) && hd2Rule(HD4_R, { attached: 'KB-0097' }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
         title: 'Check the Bench Laptop Can Find the Domain',
-        instruction: 'On SR-2222, press <strong>Open NS-LT-0416</strong> (wired, at the bench) and open <strong>PowerShell</strong> there. Read the laptop’s network settings, then ask the DNS server where the domain’s controllers are. <details><summary>Show me the command</summary><code>ipconfig /all</code>, then <code>nslookup northstar.example</code> (or <code>Resolve-DnsName northstar.example</code>)</details>',
+        instruction: 'On RITM0010164, press <strong>Open NS-LT-0416</strong> (wired, at the bench) and open <strong>PowerShell</strong> there. Read the laptop’s network settings, then ask the DNS server where the domain’s controllers are. <details><summary>Show me the command</summary><code>ipconfig /all</code>, then <code>nslookup northstar.example</code> (or <code>Resolve-DnsName northstar.example</code>)</details>',
         body: 'Why: A join needs company DNS first: it’s how the laptop finds a domain controller. Success looks like: Ethernet: DHCP Yes, 10.20.10.203, DNS <strong>10.20.0.10</strong> and 10.20.0.11. <code>northstar.example</code> → <strong>10.20.0.10, 10.20.0.11</strong> (the domain controllers).',
         waitLabel: 'Next Step: Settings and Domain Controllers Read',
         check: () => hd2Rule(HD4_R, { typed: '^ipconfig(\\.exe)?\\s+/all(\\s|$)', computer: HD4_PC_R })
@@ -1961,7 +1961,7 @@
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, [data-hd-ad-computer], #hd-note-input',
         title: 'Check the Policies Arrived and the Object Is in the Right Place, Then Close the Request',
-        instruction: 'On NS-LT-0416, bring in the company’s policies. <details><summary>Show me the command</summary><code>gpupdate /force</code></details> Then open <strong>Active Directory › Computers</strong>, find <strong>NS-LT-0416</strong> and press <strong>Open</strong> on its row. Then, on SR-2222, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, and close the request (<strong>Closed Complete</strong>). If you opened another record, open SR-2222 again first: the lookup counts for the ticket that is open.',
+        instruction: 'On NS-LT-0416, bring in the company’s policies. <details><summary>Show me the command</summary><code>gpupdate /force</code></details> Then open <strong>Active Directory › Computers</strong>, find <strong>NS-LT-0416</strong> and press <strong>Open</strong> on its row. Then, on RITM0010164, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, and close the request (<strong>Closed Complete</strong>). If you opened another record, open RITM0010164 again first: the lookup counts for the ticket that is open.',
         body: 'Why: Prove the policies arrived and the object is where it should be. Success looks like: <code>Computer Policy update has completed successfully.</code> · NS-LT-0416 in <strong>OU=Logistics,OU=Workstations</strong> · RITM <strong>Closed Complete</strong>. A model note: Reported: approved new starter laptop setup for K. Watanabe (Logistics), starts tomorrow. Tried: NS-LT-0416 wired on the build bench, DHCP, company DNS; nslookup northstar.example returned both domain controllers; joined northstar.example with the provisioning account per KB-0097 into OU=Logistics,OU=Workstations; restarted; gpupdate /force completed. Result: NS-LT-0416 in OU=Logistics,OU=Workstations; ready for Kenji tomorrow.',
         waitLabel: 'Next Step: Policies Applied, Object Found, Request Closed',
         check: () => hd4Run(HD4_R, HD4_PC_R, '^gpupdate(\\.exe)?\\s+/force(\\s|$)', 'gpupdate', 'restart')
@@ -2108,9 +2108,9 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the Note and the Plain-language Reply, Then Resolve',
+        title: 'Write the Note and the Customer Note, Then Resolve',
         instruction: 'On INC0010533, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>customer note</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model comment: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley',
+        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model customer note: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. We’re closing your ticket now. – Riley',
         waitLabel: 'Next Step: INC0010533 Noted and Resolved',
         check: () => hd2Rule(HD8_A, { note: true }) && hd2Rule(HD8_A, { comment: true })
           && hd2Rule(HD8_A, { code: 'Solution provided' }) && hd2Rule(HD8_A, { status: 'Resolved' }),
@@ -2119,9 +2119,9 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: Triage Sofia’s Call',
-        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (HD-2110) from <strong>Tickets</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (INC0010537) from <strong>Tickets</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: One person who can’t work: P3. Success looks like: Priority shows <strong>P3</strong>.',
-        waitLabel: 'Next Step: HD-2110 Opened, Triaged as P3',
+        waitLabel: 'Next Step: INC0010537 Opened, Triaged as P3',
         check: () => hd8Opened(HD8_B) && hd2Triaged(HD8_B, 'Software', 'Windows sign-in', HD8_PC_B, 'P3'),
       },
       {
@@ -2145,7 +2145,7 @@
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-asks], [data-hd-remote-ask], [data-hd-evidence="wo-3308"], .hd-evidence',
         title: 'Read the Words, Ask What Changed, Find the Scope',
-        instruction: 'Read the sign-in screen’s exact words. Use <strong>Ask the user</strong> to ask what changed, then go back to HD-2110 and open the work order <strong>WO-3308</strong>. Search the queue for the same error.',
+        instruction: 'Read the sign-in screen’s exact words. Use <strong>Ask the user</strong> to ask what changed, then go back to INC0010537 and open the work order <strong>WO-3308</strong>. Search the queue for the same error.',
         body: 'Why: Evidence before action: the words, what changed and the scope. Success looks like: “The trust relationship between this workstation and the primary domain failed.” WO-3308: “Drive replaced; NS-LT-0131 restored from the image taken 30 days ago; returned to user yesterday 16:10.” No other tickets: <strong>one user</strong>.',
         waitLabel: 'Next Step: What Changed Asked, WO-3308 Read',
         check: () => hd2Rule(HD8_B, { seen: 'ask:what-changed', computer: HD8_PC_B }) && hd2Rule(HD8_B, { evidence: 'wo-3308' }),
@@ -2187,7 +2187,7 @@
       {
         route: '#/helpdesk/knowledge-base', target: '.hd-kb-search, .hd-related-knowledge, [data-hd-kb-open="KB-0095"]',
         title: 'Find KB-0095 and Read Its Audience',
-        instruction: 'Search the knowledge base for the exact error text and open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to HD-2110.',
+        instruction: 'Search the knowledge base for the exact error text and open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to INC0010537.',
         body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095: <strong>Audience: Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
         waitLabel: 'Next Step: KB-0095 Read and Attached',
         check: () => hd2Rule(HD8_B, { kb: 'KB-0095' }) && hd2Rule(HD8_B, { attached: 'KB-0095' }),
@@ -2195,7 +2195,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-team-messages, [data-hd-team]',
         title: 'Message Desktop Support',
-        instruction: 'On HD-2110, use <strong>Message another team</strong> and choose <strong>Desktop Support</strong>. Write the handoff: the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why (no repair or rejoin: that is Desktop Support’s account), and the 10:00 handover.',
+        instruction: 'On INC0010537, use <strong>Message another team</strong> and choose <strong>Desktop Support</strong>. Write the handoff: the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why (no repair or rejoin: that is Desktop Support’s account), and the 10:00 handover.',
         body: 'Why: Stop and escalate: the fix needs an account you don’t have (Table 3). Success looks like: The handoff names the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why, and the 10:00 handover.',
         waitLabel: 'Next Step: Desktop Support Messaged',
         check: () => hd2Rule(HD8_B, { teamMessage: 'desktop-ns-lt-0131' }),
@@ -2211,9 +2211,9 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-assignment-group, [data-hd-field="assignmentGroup"]',
         title: 'Write the Handoff Note and Assign to Desktop Support',
-        instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>customer note</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
-        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
-        waitLabel: 'Next Step: HD-2110 Noted and Assigned to Desktop Support',
+        instruction: 'On INC0010537, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>customer note</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
+        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model customer note: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
+        waitLabel: 'Next Step: INC0010537 Noted and Assigned to Desktop Support',
         nudge: "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.",
         check:() => hd2Rule(HD8_B, { group: 'Desktop Support (Tier 2)' }) && hd2Rule(HD8_B, { comment: true })
           && (hd2Rule(HD8_B, { handoffNote: true }) || hd2Rule(HD8_B, { note: true })) && !hd2Rule(HD8_B, { status: 'Resolved' }),
@@ -2324,7 +2324,7 @@
         instruction: 'Write a work note: what you checked, what you found, what you’re about to do.',
         body: opts.noteBody,
         waitLabel: 'Next Step: Note Added',
-        nudge: 'Type a note and click Add work note.',
+        nudge: 'Type a note and click Add Work Note.',
         check: () => typeof hdCurrentTicket === 'function' && hdCurrentTicket() && hdCurrentTicket().id === ticketId && hdCurrentTicket().notes.length > 0,
       },
       {
@@ -2501,7 +2501,7 @@
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Reply to Grace',
         instruction: 'Reply to Grace with a <strong>customer note</strong> in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
-        body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model reply: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
+        body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model customer note: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
         waitLabel: 'Next Step: Reply Posted',
         check: () => hd2Rule(HD9_A, { comment: true }),
       },
@@ -2862,7 +2862,7 @@
         // before then (ui/coach.js shows Finish on the last step).
         title: 'Finish the Lab',
         instruction: 'Queue worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your work counts once your course page confirms it saved it: your triage, work order, notes, comments, link, rewrite and knowledge draft. There is no score.',
+        body: 'Your work counts once your course page confirms it saved it: your triage, work order, notes, customer notes, link, rewrite and knowledge draft. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/2', 'hd-m10') },
       },
     ],

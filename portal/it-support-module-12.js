@@ -151,7 +151,7 @@ const ITS12_LESSON = {
           '**Resolution:** 1. Ask the user which file shows the red X. 2. Move it to a shorter folder path, or shorten a long folder name. 3. Wait for OneDrive to sync.',
           '**Verification:** The file shows a green tick, and the user can open it on the web.',
           '**Audience:** Service Desk (Tier 1).',
-          '**Related tickets:** HD-2177.',
+          '**Related tickets:** INC0010487.',
         ] },
         { p: '**An example after-action review** (from a practice shift, not the capstone):' },
         { quote: [

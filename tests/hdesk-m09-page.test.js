@@ -350,7 +350,7 @@ function testLabCardsAndRail() {
   assert.match(guided, /Lab 9\.1 · Guided Lab: the connectivity checklist/);
   assert.match(guided, /data-its04-console-launch href="[^"]*\?coach=hd-m04&amp;restart=1&amp;student=/, 'Lab 9.1 launches the hd-m04 coach');
   assert.match(guided, /Start Lab 9\.1 walkthrough/);
-  assert.match(guided, /HD-2212[\s\S]*HD-2213[\s\S]*SR-2222 \(RITM0010164\)/);
+  assert.match(guided, /INC0010523[\s\S]*INC0010524[\s\S]*RITM0010164/);
   assert.match(guided, /Part A[\s\S]*Part B[\s\S]*Part C/);
   assert.match(guided, /Jonah Pryce[\s\S]*Farah Qureshi[\s\S]*Kenji Watanabe/);
   assert.match(guided, /A coach guides you through each step\./, 'no step count');
