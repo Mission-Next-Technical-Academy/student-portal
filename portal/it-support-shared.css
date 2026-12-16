@@ -31,8 +31,8 @@
 .itsw-evidence-status .itsw-evidence-file { min-width: 0; overflow-wrap: anywhere; }
 .itsw-evidence-status time { display: block; margin-top: 2px; color: #5E6B76; font-size: 12px; }
 /* White on Electric Blue is 3.87:1, so the label has to stay large text (19 px bold). */
-.itsw-evidence-button { width: fit-content; margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; color: #fff; background: var(--its-accent); border-radius: 9px; font-size: 19px; line-height: 1.35; font-weight: 700; cursor: pointer; }
-.itsw-evidence-button:hover, .itsw-evidence-button:focus-within { background: var(--its-navy); }
+.itsw-evidence-button { width: fit-content; margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; color: #fff; background: var(--its-navy); border-radius: 9px; font-size: 19px; line-height: 1.35; font-weight: 700; cursor: pointer; }
+.itsw-evidence-button:hover, .itsw-evidence-button:focus-within { background: var(--its-navy-deep); }
 .itsw-evidence-button input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .itsw-evidence-error { margin: 10px 0 0; display: flex; align-items: flex-start; gap: 6px; color: #b91c1c; font: 12px/1.5 var(--mn-font-body); overflow-wrap: anywhere; }
 .itsw-uploaded { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--its-navy); font: 12px/1.5 var(--mn-font-body); }

@@ -5943,26 +5943,33 @@ function wireMissionNextLabGating(root, bucket, onChange) {
  * attribute the main header() button uses), so no extra wiring is needed
  * per module. */
 /* Opt-in bar (options.variant 'hdesk-v2'), used only by Help Desk Module 2:
- * the full logo and one account button whose menu reuses wireHeaderMenus().
+ * the full logo (the M mark on phones), the student's name, an account menu
+ * button that reuses wireHeaderMenus(), and its own Sign Out button.
  * Styled in it-support-module-10.css. */
 function moduleTopbarHdeskV2(user, program, moduleNumber) {
   const name = accountNameText(user);
   const id = user.username || user.name || 'Student';
+  const words = name.split(/\s+/).filter(Boolean);
+  const initials = words.length ? (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() : '';
   return `
   <header class="hdv2-topbar">
     <div class="hdv2-topbar-row">
       <img src="assets/logo.png" alt="Mission Next Technical Academy" class="hdv2-logo" />
+      <img src="assets/mark.png" alt="Mission Next Technical Academy" class="hdv2-mark" />
       <div class="hdv2-account">
-        <button type="button" class="hdv2-account-button" data-menu-toggle aria-expanded="false" aria-controls="mnt-topbar-menu" aria-label="Menu for ${esc(name ? `${name}, ${id}` : id)}">
-          <span class="hdv2-account-who"><strong>${esc(name || id)}</strong>${name ? `<span>${esc(id)}</span>` : ''}</span>
-          <i class="ri-menu-line" aria-hidden="true"></i>
-        </button>
-        <div id="mnt-topbar-menu" data-menu-panel role="region" aria-label="Account menu" class="hidden hdv2-menu">
-          <a href="#/program/${esc(program.slug)}/module/${Number(moduleNumber)}" class="hdv2-menu-item"><i class="ri-home-4-line" aria-hidden="true"></i> Module Home</a>
-          <a href="#/program/${esc(program.slug)}" class="hdv2-menu-item"><i class="ri-list-check" aria-hidden="true"></i> Curriculum Home</a>
-          <button type="button" data-message-instructor class="hdv2-menu-item"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
-          <button type="button" data-action="signout" class="hdv2-signout">Sign Out</button>
+        <p class="hdv2-account-who"><strong>${esc(name || id)}</strong>${name ? `<span>${esc(id)}</span>` : ''}</p>
+        <div class="hdv2-menu-wrap">
+          <button type="button" class="hdv2-account-button" data-menu-toggle aria-expanded="false" aria-controls="mnt-topbar-menu" aria-label="Account menu for ${esc(name || id)}">
+            <span class="hdv2-avatar" aria-hidden="true">${initials ? esc(initials) : '<i class="ri-user-line"></i>'}</span>
+            <i class="ri-arrow-down-s-line hdv2-chevron" aria-hidden="true"></i>
+          </button>
+          <div id="mnt-topbar-menu" data-menu-panel role="region" aria-label="Account menu" class="hidden hdv2-menu">
+            <a href="#/program/${esc(program.slug)}/module/${Number(moduleNumber)}" class="hdv2-menu-item"><i class="ri-home-4-line" aria-hidden="true"></i> Module Home</a>
+            <a href="#/program/${esc(program.slug)}" class="hdv2-menu-item"><i class="ri-list-check" aria-hidden="true"></i> Curriculum Home</a>
+            <button type="button" data-message-instructor class="hdv2-menu-item"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
+          </div>
         </div>
+        <button type="button" data-action="signout" class="hdv2-signout">Sign Out</button>
       </div>
     </div>
   </header>`;
