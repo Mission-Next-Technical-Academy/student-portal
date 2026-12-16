@@ -11,6 +11,8 @@
  *     answer and an "if wrong" line for each wrong one. A program check, not
  *     an A+ objective; it is not graded.
  *
+ * The readings are shown one page at a time by it-support-module-10-player.js.
+ *
  * Block types (its10Blocks): h (sub-heading), h5 (a smaller heading under
  * it), p, ul, ol, note ({ title, text }), table ({ caption, head, rows }) and
  * diagram (a key of ITS10_DIAGRAMS). In p, ul and ol text, **...** is
@@ -35,7 +37,7 @@ const ITS10_LESSONS = [
       { h5: 'The Fields You Fill In' },
       { p: 'Every ticket you work has these fields. Fill in each one.' },
       { table: {
-        caption: 'Incident Form Fields You Fill in on Every Ticket',
+        caption: 'Incident Form Fields You Fill In on Every Ticket',
         head: ['Field', 'What it means', 'Rule in this course'],
         rows: [
           ['Number', 'Auto-generated ID, e.g. INC0010231', 'Quote it in every customer message'],
@@ -43,8 +45,8 @@ const ITS10_LESSONS = [
           ['Category / Subcategory', 'What kind of problem it is (Hardware > Monitor)', 'Pick the symptom’s category, then correct it once you know the cause'],
           ['Configuration item (CI)', 'The device or service affected (NS-LT-0122, Outlook)', 'Always set it; it links the ticket to the asset'],
           ['Contact type', 'Phone, Email, Self-service, Walk-in, Chat', 'Match how the user reached you'],
-          ['Impact', 'How much of the business is affected: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
-          ['Urgency', 'How soon the business needs it fixed: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
+          ['Impact', 'How much of the business is affected: 1 High, 2 Medium, 3 Low', 'See the Priority Matrix in Lesson 2.2'],
+          ['Urgency', 'How soon the business needs it fixed: 1 High, 2 Medium, 3 Low', 'See the Priority Matrix in Lesson 2.2'],
           ['Priority', 'Calculated from Impact × Urgency (you don’t type it)', 'Re-check it whenever the facts change'],
           ['Assignment group / Assigned to', 'The team and person who own it now', 'Never leave an open ticket unowned'],
           ['Short description', 'One line a stranger can scan', 'Symptom + who/what + where: “Outlook can’t send – 1 user – Sales”'],
@@ -54,7 +56,7 @@ const ITS10_LESSONS = [
         ],
       } },
       { h5: 'States: Whose Move Is It?' },
-      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2.2 explains.' },
+      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Lesson 2.2 explains.' },
       { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed.' },
       { ul: [
         '**Canceled** is for duplicates or tickets opened by mistake.',
@@ -85,7 +87,7 @@ const ITS10_LESSONS = [
       { ul: [
         'The **impact** of a ticket is how much of the business is affected: one person, a team, a site.',
         'The **urgency** is how soon the business needs it fixed: a deadline in an hour, or next week.',
-        'ServiceNow works out the **priority** from the two, using the matrix below.',
+        'ServiceNow works out the **priority** from the two, using the matrix on the next page.',
       ] },
       { p: 'Priority never comes from how loud the caller is.' },
       { p: 'Watch for two traps:' },
@@ -201,12 +203,12 @@ const ITS10_LESSONS = [
         '**Result** (what happened and how you confirmed it)',
       ] },
       { p: 'When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
-      { p: 'Every customer comment has four parts:' },
+      { p: 'Every customer note has four parts:' },
       { ol: [
-        'It greets the customer by name.',
-        'It says what happened, in plain words.',
-        'It says what they need to do, if anything.',
-        'It says what happens next.',
+        'Greet the customer by name.',
+        'State what happened, in plain words.',
+        'State what they need to do, if anything.',
+        'Tell them what happens next.',
       ] },
       { h5: 'Who Owns What: Assignment Groups' },
       { p: 'The Assignment group field sends the ticket to the team that owns that kind of work.' },
@@ -606,9 +608,9 @@ function its10Blocks(blocks) {
   return blocks.map((block) => {
     if (block.h) {
       const reading = itsReadingNumberOf(block);
-      // Students see the step numbers (Reading 2.1 to 2.3). The data keeps
+      // Students see the step numbers (Lesson 2.1 to 2.3). The data keeps
       // 'Reading 1', which names the saved done mark.
-      const heading = reading ? block.h.replace(/^Reading /, 'Reading 2.') : block.h;
+      const heading = reading ? block.h.replace(/^Reading /, 'Lesson 2.') : block.h;
       return `<h4${reading ? ` id="its10-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
     }
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
@@ -622,18 +624,6 @@ function its10Blocks(blocks) {
   }).join('');
 }
 
-function its10LessonCard(lesson) {
-  return `<details class="its01-lesson" data-its10-lesson="${esc(lesson.id)}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
-    <div class="its01-lesson-body">
-      <h4>What You’ll Learn</h4>
-      <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${itsBlocksWithReadings(lesson.blocks, its10Blocks, its10User, 'its-10')}
-      ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
-    </div>
-  </details>`;
-}
-
 /* ------------------------------------------------------ Knowledge check */
 
 /* A program check, not an A+ objective and not graded. Same shape as one
@@ -642,27 +632,27 @@ function its10LessonCard(lesson) {
  * right answer. */
 const ITS10_CHECK = {
   title: 'Knowledge Check',
-  intro: 'Five questions on the two lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
+  intro: 'Five questions on the three lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
   questions: [
     { q: 'A technician closes a ticket with the note “fixed.” What is missing?',
       choices: ['An asset tag', 'What was reported, what was tried and the result', 'A change approval', 'The caller’s manager'], answer: 1,
-      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Reading 2.3).',
+      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Lesson 2.3).',
       ifWrong: ['An asset tag says which device it is; it belongs in the Configuration item field and doesn’t say what was done.', null, 'Most tickets need no change approval; the gap here is in the note itself.', 'A manager only appears in a note when an approval was needed.'] },
     { q: 'Which field routes work to the right team?',
       choices: ['Short description', 'Assignment group', 'Contact type', 'Resolution code'], answer: 1,
-      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Reading 2.1).',
+      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Lesson 2.1).',
       ifWrong: ['The short description tells a reader what the ticket is about; it doesn’t send it anywhere.', null, 'Contact type records how the user reached you: phone, email, chat.', 'The resolution code is chosen at the end, to say how the ticket was closed.'] },
     { q: 'A user asks for new software. How should it be logged?',
       choices: ['Incident', 'Problem', 'Requested item from the catalog', 'Change failure'], answer: 2,
-      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Reading 2.1).',
+      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Lesson 2.1).',
       ifWrong: ['An incident is something that used to work and now doesn’t; nothing is broken here.', 'A problem record is a separate record used to find the cause behind repeated incidents. Nothing here repeats, and one user is asking for something new.', null, 'Nothing was changed and nothing failed.'] },
     { q: 'A ticket is waiting on the user’s reply. Which state pauses the SLA?',
       choices: ['In Progress', 'On Hold – Awaiting Caller', 'On Hold – Awaiting Vendor', 'Resolved'], answer: 1,
-      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Reading 2.1 and the SLA table).',
+      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Lesson 2.1 and the SLA table).',
       ifWrong: ['In Progress means it’s your move, so the clock runs.', null, 'Waiting on a vendor doesn’t pause Northstar’s clock; only waiting on the caller does.', 'Resolved isn’t a waiting state: the work is done and confirmed.'] },
     { q: 'One user has a deadline in an hour, and a workaround is available. Which priority does the matrix give for Impact 3 × Urgency 1?',
       choices: ['P1', 'P2', 'P3', 'P4'], answer: 2,
-      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Reading 2.2).',
+      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Lesson 2.2).',
       ifWrong: ['P1 and P2 need wider impact: a site, a department, a team or a critical role.', 'P1 and P2 need wider impact: a site, a department, a team or a critical role.', null, 'P4 is what Urgency 2 would give; a deadline in an hour is Urgency 1.'] },
   ],
 };
@@ -718,9 +708,11 @@ function its10Load(user) {
     its10CheckSaving = false;
     its10CheckSaveFailed = false;
     its10CheckSaveSeq += 1;
+    its10PlayerReset();
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
+  if (userChanged) { its10ForgetOthers(); its10Resume(); }
   if (userChanged) its10CheckConfirmed = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt || null, picks: its10State.checkPicks || null };
   if (userChanged && its10State.checkCompleted === true) {
     const saved = its10ReadSavedPicks(its10State);
@@ -879,14 +871,6 @@ function its10Check() {
 }
 
 /* ------------------------------------------------------------- Sections */
-
-function its10Learn() {
-  return `<section class="its01-section" id="its10-lessons" aria-labelledby="its10-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 2.1 in Lesson 2.1, Readings 2.2 and 2.3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
-    <div class="its01-lesson-grid">${ITS10_LESSONS.map(its10LessonCard).join('')}</div>
-  </section>`;
-}
 
 function its10Checks() {
   return `<section class="its01-section" id="its10-checks" aria-labelledby="its10-checks-title">
@@ -1089,6 +1073,7 @@ function its10Progress(steps) {
       </div>
       <div><h2 id="its10-progress-title">Your Progress</h2><p>${done} of ${steps.length} steps done${left ? ` · ${its10TimeLeft(left)}` : ''}</p></div>
     </div>
+    ${Object.values(its10PlayerSaves).includes('failed') ? '<p class="its10-save-failed" role="alert">A lesson didn’t save, so it is not marked done yet. Open it and go to its last page to try again.</p>' : ''}
     ${its10UpNext(steps)}`;
 }
 
@@ -1179,12 +1164,19 @@ function its10Home(user, program) {
 
 function viewItsModuleTen(user, program) {
   its10Load(user);
+  const topbar = moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 });
+  // An open reading (it-support-module-10-player.js) takes the whole page.
+  if (its10Player) {
+    return `<div class="its10-shell">
+    ${topbar}
+    <main class="its01-main" data-its10-main>${its10PlayerHtml(program)}</main>
+  </div>`;
+  }
   return `<div class="its10-shell">
-    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 })}
+    ${topbar}
     <main class="its01-main">
       ${its10Home(user, program)}
 
-      ${its10Learn()}
       ${its10Checks()}
       ${its10Lab1()}
       ${its10PracticeTickets()}
@@ -1307,9 +1299,12 @@ function wireItsModuleTenLab() {
   const shell = document.querySelector('.its10-shell');
   if (!shell || !its10State) return;
   shell.addEventListener('click', (event) => {
+    if (its10PlayerClick(event)) return;
     const go = event.target.closest('[data-its10-go]');
     if (go) {
       event.preventDefault();
+      const reading = /^its10-reading-(\d)$/.exec(go.dataset.its10Go);
+      if (reading) { its10PlayerShow(Number(reading[1])); return; }
       const target = document.getElementById(go.dataset.its10Go);
       if (!target) return;
       revealCourseCardTarget(target);
