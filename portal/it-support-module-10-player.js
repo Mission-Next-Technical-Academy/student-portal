@@ -74,7 +74,7 @@ const ITS10_PLAYER = {
         answer: 0,
         options: [
           ['Canceled', 'Canceled is for duplicates or tickets opened by mistake.'],
-          ['Resolved', 'Resolved means a fix was done and confirmed.'],
+          ['Resolved', 'Resolved means the fix is done and confirmed, or the no-response policy has run its course.'],
           ['On Hold', 'On Hold means you’re waiting on someone.'],
         ],
       },
@@ -83,9 +83,9 @@ const ITS10_PLAYER = {
           q: 'In this course, when do you set a ticket to Resolved?',
           answer: 1,
           options: [
-            ['As soon as you send the fix', 'Sending a fix isn’t enough on its own. Check what Resolved means in this course.'],
-            ['When the fix is done and confirmed', 'In this course, Resolved means the fix is done and confirmed.'],
-            ['After 3 business days', 'Three business days is when a Resolved ticket auto-closes.'],
+            ['As soon as you send the fix to the caller, even if nobody has confirmed it', 'Sending a fix isn’t enough on its own. Check what Resolved means in this course.'],
+            ['When the fix is done and confirmed, or the no-response policy has run its course', 'Resolved means the fix is done and confirmed, or the caller never answered after the policy’s contact attempts.'],
+            ['After 3 business days, whether or not anything was fixed', 'Three business days is when a Resolved ticket auto-closes.'],
           ],
         },
       ],
@@ -717,8 +717,7 @@ function its10PageBlocks(page, blocks) {
   }).join('');
 }
 
-// Same behavior as the Knowledge Check's picks: a wrong pick says why and the
-// student tries again. Not graded and not saved.
+// A wrong pick says why (never the right answer) and the student tries again. Not graded and not saved.
 function its10PageCheck(reading, index) {
   const questions = its10PageQuestions(reading, index);
   const body = questions.map((check, q) => {
@@ -919,6 +918,7 @@ function its10PlayerClick(event) {
   if (next) {
     const step = ITS10_STEPS.find((entry) => entry.num === next.dataset.its10Next);
     if (step.reading) its10PlayerShow(step.reading);
+    else if (ITS10_SCREENS[step.target]) its10PlayerShow(null).then(() => its10ScreenShow(ITS10_SCREENS[step.target]));
     else {
       its10PlayerShow(null).then(() => {
         const target = document.getElementById(step.target);
