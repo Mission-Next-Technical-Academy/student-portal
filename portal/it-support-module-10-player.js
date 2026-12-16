@@ -747,8 +747,9 @@ function its10PlayerSave(reading) {
     if (!its10User || its10User.userId !== user.userId) return;
     if (ok) delete its10PlayerSaves[reading];
     else its10PlayerSaves[reading] = 'failed';
-    if (its10Player) its10PlayerDraw(undefined, 'done');
-    else its10RefreshHome();
+    // Another reading may be open by now: leave it alone.
+    if (!its10Player) its10RefreshHome();
+    else if (its10Player.reading === reading) its10PlayerDraw(undefined, 'done');
   });
 }
 
