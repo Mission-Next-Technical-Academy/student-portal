@@ -477,6 +477,8 @@ function its10Resume() {
 
 async function its10PlayerPop(event) {
   if (window.location.hash !== '#/program/it-support/module/2' || !its10User) return;
+  // Signed out: the player is off screen, and Back must not store its place again.
+  if (its10Player && !document.querySelector('.its10-shell')) return;
   const entry = its10Entry(event.state);
   if (its10Unwinding) {
     if (entry) history.go(-(entry.page + 1));
