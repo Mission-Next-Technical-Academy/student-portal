@@ -1,4 +1,4 @@
-**2026-12-16 (Megan; PR "Help Desk: shared Learn It engine, Module 2 first"; shared `portal/lab-runtime.js`, `portal/index.html` (`?v=` bumps), `bin/ci-check.sh`, `tests/case-state-unload-recovery.test.js` — FYI, no SOC change):**
+**2026-12-16 (Megan; PR #275 "Help Desk: shared Learn It engine, Module 2 first"; shared `portal/lab-runtime.js`, `portal/index.html` (`?v=` bumps), `bin/ci-check.sh`, `tests/case-state-unload-recovery.test.js` — FYI, no SOC change):**
 `LabRuntime` gains two additions that change nothing for existing callers.
 - **`isCaseStateUnsynced(labId, user)`:** new, read-only. True while this browser's last case-state save for the lab has not been confirmed by the server.
 - **`loadCaseState(labId, moduleKey, user, defaults, options)`:** new optional fifth argument. `options.onResult(ok)` hears the result when the load sends the cached copy to the server again; a load that sends nothing never calls it. No caller passed a fifth argument before, so SOC labs behave as before.
