@@ -465,6 +465,8 @@ function its10Entry(state = typeof history === 'undefined' ? null : history.stat
 function its10Push(reading, from, to) {
   if (typeof history === 'undefined' || !history.pushState) return;
   const who = LabRuntime.anonymousStudentId(its10User);
+  // Otherwise the browser puts Back where the student had scrolled, below the shorter page.
+  history.scrollRestoration = 'manual';
   for (let page = from; page <= to; page += 1) history.pushState({ its10: { who, reading, page } }, '');
 }
 
@@ -475,10 +477,16 @@ function its10Resume() {
   if (entry) its10Player = { reading: entry.reading, page: Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading))) };
 }
 
+// Signed out: drop the lesson held in memory, so Back stores nothing and the
+// next sign-in starts on Module Home.
+function its10PlayerForget() {
+  its10PlayerReset();
+  its10User = null;
+  its10CheckAnswersUser = null;
+}
+
 async function its10PlayerPop(event) {
   if (window.location.hash !== '#/program/it-support/module/2' || !its10User) return;
-  // Signed out: the player is off screen, and Back must not store its place again.
-  if (its10Player && !document.querySelector('.its10-shell')) return;
   const entry = its10Entry(event.state);
   if (its10Unwinding) {
     if (entry) history.go(-(entry.page + 1));
@@ -503,6 +511,7 @@ async function its10PlayerPop(event) {
   its10Player = null;
   if (entry) { its10Unwinding = true; history.go(-(entry.page + 1)); }
   await its10Rerender();
+  if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
 }
 
 /* ---------------------------------------------------- Interactive parts */
@@ -947,6 +956,10 @@ function its10PlayerClick(event) {
 }
 
 if (typeof window !== 'undefined' && window.addEventListener) {
+  // Sign Out, the idle timeout and an expired login all end in SIGNED_OUT.
+  if (typeof mntSupabase !== 'undefined' && mntSupabase.auth && typeof mntSupabase.auth.onAuthStateChange === 'function') {
+    mntSupabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') its10PlayerForget(); });
+  }
   window.addEventListener('popstate', its10PlayerPop);
   // Leaving the module closes the reading, so coming back starts on Home.
   window.addEventListener('hashchange', () => {

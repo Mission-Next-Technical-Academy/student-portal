@@ -230,12 +230,11 @@ async function testPlaceAndBack() {
   // Sign Out removes it, and Back on the sign-in screen doesn't write it back.
   run('its10PlayerGo')(2);
   LabRuntime.clearStudentLocalState(u);
-  run('var keptDocument = document');
-  run('document = { querySelector: () => null, getElementById: () => null, querySelectorAll: () => [] }');
+  run('its10PlayerForget()');
   history.go(-1);
   await ctx.popped;
   assert.equal(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)), null, 'Back after Sign Out stores nothing');
-  run('document = keptDocument');
+  assert.equal(run('its10Player'), null, 'the same student signs back in to Module Home');
   run('its10PlayerReset(); its10CheckAnswersUser = null');
   history.go(-2);
   view(u);
