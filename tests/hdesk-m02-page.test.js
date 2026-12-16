@@ -24,6 +24,8 @@ const { loadPortal } = require('./portal-vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
+// Module 2's page memory and player live in the shared Help Desk engine.
+run("var M2 = HdeskLearn.get('its-10')");
 ctx.render = () => {};
 let signedIn = null;
 ctx.currentUser = async () => signedIn;
@@ -68,7 +70,7 @@ function statusLine(html, labKey) {
 }
 // A step's row in the Module 2 home's step groups (which replaced the rail).
 function homeRow(html, target) {
-  const match = new RegExp(`<a class="its10-row is-(\\w+)" href="[^"]*" data-its10-go="${target}">([\\s\\S]*?)</a>`).exec(html);
+  const match = new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${target}">([\\s\\S]*?)</a>`).exec(html);
   assert.ok(match, `a step row for ${target}`);
   return { ticked: match[1] === 'done', look: match[1], text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
 }
@@ -102,7 +104,7 @@ function testPageContent() {
   const user = hdUser();
   fresh(user);
   const html = page().view(user, HD);
-  assert.match(html, /class="its10-shell"/);
+  assert.match(html, /class="hdl-shell its10-shell"/);
   assert.match(html, /Module 2 · /, 'the hero shows Module 2');
   assert.match(html, /0\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/, 'the header boxes count Learn It, Practice It and Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
@@ -111,10 +113,10 @@ function testPageContent() {
   // The readings are now one page at a time (hdesk-m02-player.test.js checks the
   // block coverage); every page together is the reading text a student can see.
   const all = [1, 2, 3].flatMap((reading) => run(`ITS10_PLAYER[${reading}]`).map((_, i) => {
-    run(`its10Player = { reading: ${reading}, page: ${i} }`);
-    return run('its10PlayerHtml')(HD);
+    run(`M2.player = { reading: ${reading}, page: ${i} }`);
+    return run('M2.playerHtml')(HD);
   })).join('');
-  run('its10Player = null');
+  run('M2.player = null');
   assert.doesNotMatch(words(all), /Module 10|Module 0?10\b|shift pilot|Overview tab/i);
   assert.doesNotMatch(words(all), /payroll|flickering/i, 'Reading 2 uses its own examples');
   Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(all.split(`<figcaption>${esc(d.caption)}</figcaption>`).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
@@ -175,13 +177,13 @@ function testHome() {
   assert.equal(homeRow(html, 'its10-reading-1').look, 'done');
   assert.equal(homeRow(html, 'its10-reading-2').look, 'next');
   assert.equal(homeRow(html, 'its10-reading-3').look, 'todo');
-  assert.deepEqual([...html.matchAll(/data-its10-group="(\w+)" aria-expanded="(\w+)"/g)].map((m) => [m[1], m[2]]),
+  assert.deepEqual([...html.matchAll(/data-hdl-group="(\w+)" aria-expanded="(\w+)"/g)].map((m) => [m[1], m[2]]),
     [['learn', 'true'], ['practice', 'false'], ['prove', 'false']], 'only the section in progress starts open');
   // Your Modules: Module 1 passed and linked, Module 3 named and not a link.
   assert.match(html, /1 of 12 passed/);
-  assert.match(html, /<a class="its10-mod is-passed" href="#\/program\/it-support\/module\/1">/);
-  assert.match(html, /<span class="its10-mod"><span class="its10-mod-num">3<\/span>[\s\S]{0,200}Opens after Module 2 Prove It/);
-  assert.equal((html.match(/class="its10-mod-num"/g) || []).length, 12);
+  assert.match(html, /<a class="hdl-mod is-passed" href="#\/program\/it-support\/module\/1">/);
+  assert.match(html, /<span class="hdl-mod"><span class="hdl-mod-num">3<\/span>[\s\S]{0,200}Opens after Module 2 Prove It/);
+  assert.equal((html.match(/class="hdl-mod-num"/g) || []).length, 12);
   assert.doesNotMatch(html, /href="#\/program\/it-support\/module\/3"/);
 
   // Prove It: waiting is not passed; returned is Up Next; only an approval at or above the pass mark passes.
@@ -220,9 +222,9 @@ function testModuleListAfterSubmit() {
   const user = hdUser();
   const lab = (key) => run('moduleRequiredLabKeys')(run("PROGRAMS.find((p) => p.slug === 'it-support')"), key, user)[0];
   user.latestLabAttemptByKey = { [lab('its-01')]: sent };
-  assert.match(run('its10ModuleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /Opens after Module 2 Prove It/);
+  assert.match(run('M2.moduleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /Opens after Module 2 Prove It/);
   user.latestLabAttemptByKey[lab('its-10')] = sent;
-  assert.match(run('its10ModuleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /href="#\/program\/it-support\/module\/3"/);
+  assert.match(run('M2.moduleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /href="#\/program\/it-support\/module\/3"/);
 }
 
 /* ------------------------------------------------- 2.4 and 2.7 screens */
@@ -230,9 +232,9 @@ function testModuleListAfterSubmit() {
 // A screen as the student sees it: 2.4 ('check') or 2.7 ('prove').
 function onScreen(user, name) {
   page().view(user, HD);
-  run(`its10Screen = '${name}'`);
+  run(`M2.screen = '${name}'`);
   const html = page().view(user, HD);
-  run('its10Screen = null');
+  run('M2.screen = null');
   return html;
 }
 
@@ -249,8 +251,8 @@ function testProveScreen() {
     'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
     'Work Lab 2.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
   // Start opens the simulator exactly as before.
-  assert.match(card, /<a class="its10-continue" data-its10-prove-launch href="[^"]*\?prove=its-10&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
-  assert.match(card, /<a class="its10-back" href="#\/program\/it-support\/module\/2">Not Yet<\/a>/);
+  assert.match(card, /<a class="hdl-continue" data-hdl-prove-launch href="[^"]*\?prove=its-10&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
+  assert.match(card, /<a class="hdl-back" href="#\/program\/it-support\/module\/2">Not Yet<\/a>/);
   // The ticket count is the simulator's Prove It set.
   const data = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
   const set = data.slice(data.indexOf("title: 'Prove It: Queue Shift'"));
@@ -297,7 +299,7 @@ function testKnowledgeCheckData() {
   assert.equal(check.questions[3].ifWrong[2], 'Waiting on a vendor doesn’t pause Northstar’s clock.');
   assert.equal(check.questions[4].ifWrong[3], 'P4 would need a lower urgency than a deadline in an hour.');
   // Older saves can hold several picks on a question: the first is the answer.
-  const read = run('its10ReadSavedPicks');
+  const read = run('M2.readSavedPicks');
   const right = check.questions.map((q) => q.answer);
   const wrong = (i) => (right[i] + 1) % 4;
   assert.deepEqual(copy(read({ checkPicks: { 0: [wrong(0), right[0]], 1: [right[1]], 2: [right[2]], 3: [right[3]], 4: [right[4]] } })).answers[0], wrong(0));
@@ -310,11 +312,11 @@ const flushSaves = async () => { LabRuntime.flushAllCaseStateWrites(); await set
 
 // Answers every question (one choice each) and submits.
 function sitCheck(choices) {
-  const act = run('its10CheckAction');
+  const act = run('M2.checkAction');
   act('start');
-  choices.forEach((choice, i) => { run('its10CheckChoose')(choice); act(i < choices.length - 1 ? 'next' : 'submit'); });
+  choices.forEach((choice, i) => { run('M2.checkChoose')(choice); act(i < choices.length - 1 ? 'next' : 'submit'); });
 }
-const resultCards = (html) => html.split('<li class="its10-result ').slice(1).map((card) => card.slice(0, card.indexOf('</li>')));
+const resultCards = (html) => html.split('<li class="hdl-result ').slice(1).map((card) => card.slice(0, card.indexOf('</li>')));
 
 async function testKnowledgeCheck() {
   const user = hdUser();
@@ -322,7 +324,7 @@ async function testKnowledgeCheck() {
   const check = copy(run('ITS10_CHECK'));
   const right = check.questions.map((q) => q.answer);
   const wrong = (i) => (right[i] + 1) % 4;
-  const act = run('its10CheckAction');
+  const act = run('M2.checkAction');
   const screen = () => onScreen(user, 'check');
 
   // Intro: the title, the AI box and Start, nothing else.
@@ -330,7 +332,7 @@ async function testKnowledgeCheck() {
   assert.match(html, /<span aria-current="page">2\.4<\/span>/);
   assert.match(html, />2\.4 · Knowledge Check<\/h1>/);
   assert.match(html, /Answer without the assistance of AI\. No AI tools for knowledge checks\./);
-  assert.match(html, /data-its10-quiz="start"[^>]*>Start</);
+  assert.match(html, /data-hdl-quiz="start"[^>]*>Start</);
   assert.doesNotMatch(html, /not graded|first answer|Question 1 of 5/i);
 
   // A question: a radio group, Next locked until a pick, no feedback after it.
@@ -339,18 +341,18 @@ async function testKnowledgeCheck() {
   assert.match(html, /Question 1 of 5/);
   assert.match(html, /role="radiogroup"/);
   assert.equal((html.match(/role="radio"/g) || []).length, 4);
-  assert.match(html, /data-its10-quiz="next"[^>]*disabled/);
-  run('its10CheckChoose')(wrong(0));
+  assert.match(html, /data-hdl-quiz="next"[^>]*disabled/);
+  run('M2.checkChoose')(wrong(0));
   html = screen();
   assert.match(html, /aria-checked="true"/);
-  assert.doesNotMatch(html, /data-its10-quiz="next"[^>]*disabled/);
+  assert.doesNotMatch(html, /data-hdl-quiz="next"[^>]*disabled/);
   assert.doesNotMatch(html, /Correct|Incorrect|Not quite/);
   assert.ok(!html.includes(esc(check.questions[0].ifWrong[wrong(0)])) && !html.includes(esc(check.questions[0].why)), 'no explanation while answering');
   // The answer can change until Submit; the last button is Submit.
-  run('its10CheckChoose')(right[0]);
+  run('M2.checkChoose')(right[0]);
   assert.equal((screen().match(/aria-checked="true"/g) || []).length, 1);
   [1, 2, 3].forEach(() => act('next'));
-  assert.equal(run('its10CheckAt'), 1, 'Next waits for a pick');
+  assert.equal(run('M2.checks.check.at'), 1, 'Next waits for a pick');
 
   // 3 of 5: results, no save, Retake and Review Lessons.
   sitCheck([wrong(0), wrong(1), right[2], right[3], right[4]]);
@@ -359,7 +361,7 @@ async function testKnowledgeCheck() {
   assert.match(html, /3 of 5 correct/);
   assert.match(html, /You need 70%\. Review the lessons, then retake it\./);
   assert.doesNotMatch(html, /CONGRATULATIONS|Next: 2\.5/);
-  assert.match(html, /<a class="its10-continue" href="#\/program\/it-support\/module\/2"[^>]*>Review Lessons<\/a>/);
+  assert.match(html, /<a class="hdl-continue" href="#\/program\/it-support\/module\/2"[^>]*>Review Lessons<\/a>/);
   assert.match(html, /Retake the Check/);
   const cards = resultCards(html);
   assert.equal(cards.length, 5, 'all five results at once');
@@ -375,7 +377,7 @@ async function testKnowledgeCheck() {
 
   // Retake, 4 of 5: CONGRATULATIONS, Saving… until the account confirms, then Done.
   act('retake');
-  assert.equal(run('its10CheckAt'), 0, 'a retake starts at Question 1');
+  assert.equal(run('M2.checks.check.at'), 0, 'a retake starts at Question 1');
   assert.doesNotMatch(screen(), /aria-checked="true"/, 'a retake clears the answers');
   sitCheck([wrong(0), right[1], right[2], right[3], right[4]]);
   html = screen();
@@ -418,9 +420,9 @@ async function testKnowledgeCheck() {
   other.userId = 'user-m02page-reload';
   other.email = 'm02page-reload@test.invalid';
   page().view(other, HD);
-  assert.equal(run('its10CheckAt'), 'intro', 'another student starts fresh');
+  assert.equal(run('M2.checks.check.at'), 'intro', 'another student starts fresh');
   page().view(user, HD);
-  assert.equal(run('its10CheckAt'), 'results');
+  assert.equal(run('M2.checks.check.at'), 'results');
   assert.match(screen(), />100%</);
 }
 
@@ -440,7 +442,7 @@ async function testKnowledgeCheckSaveEdges() {
     const html = onScreen(failing, 'check');
     assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
     assert.match(html, /Your result didn’t save, so 2\.4 is not marked done yet/);
-    assert.match(html, /data-its10-quiz="retry"/);
+    assert.match(html, /data-hdl-quiz="retry"/);
     assert.match(html, />100%</, 'the results stay on screen');
     assert.doesNotMatch(html, /Saved\.|Next: 2\.5/);
     assert.equal(homeRow(page().view(failing, HD), 'its10-checks').ticked, false);
@@ -448,7 +450,7 @@ async function testKnowledgeCheckSaveEdges() {
     ctx.persistModuleCaseState = realPersist;
   }
   // Try Again saves it.
-  run('its10CheckAction')('retry');
+  run('M2.checkAction')('retry');
   await flushSaves();
   assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, true);
   assert.match(onScreen(failing, 'check'), /Saved\. 2\.4 counts as done/);
