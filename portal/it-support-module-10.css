@@ -85,18 +85,26 @@
 /* Top bar. */
 .hdv2-topbar { position: sticky; top: 0; z-index: 60; background: #fff; box-shadow: 0 0 14px rgba(58,63,69,.10); }
 .hdv2-topbar-row { max-width: 1400px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.hdv2-logo { width: 220px; max-width: 48vw; height: auto; }
-.hdv2-account { position: relative; flex: 0 1 auto; min-width: 0; }
-.hdv2-account-button { display: flex; align-items: center; gap: 12px; max-width: 100%; min-height: 48px; padding: 4px 12px; text-align: left; background: #fff; border: 2px solid var(--mn-mission-blue); border-radius: 12px; cursor: pointer; }
-.hdv2-account-who { display: block; min-width: 0; }
+/* The logo image has clear padding (the visible logo is ~77 % of its width): at 288 px it shows
+   about 222 px, the brand minimum of 220. The negative margin lines the visible logo up with the page edge. */
+.hdv2-logo { width: 288px; height: auto; margin-left: -33px; flex: none; }
+.hdv2-mark { display: none; width: 40px; height: auto; flex: none; }
+.hdv2-account { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.hdv2-account-who { margin: 0; min-width: 0; text-align: right; }
 .hdv2-account-who strong, .hdv2-account-who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .hdv2-account-who strong { font-size: 18px; line-height: 1.25; color: var(--mn-mission-blue-dark); }
 .hdv2-account-who span { font-size: 14px; color: var(--its10-muted); }
-.hdv2-account-button i { flex: none; font-size: 22px; color: var(--mn-mission-blue-dark); }
+.hdv2-menu-wrap { position: relative; flex: none; }
+.hdv2-account-button { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 8px 4px 4px; background: #fff; border: 2px solid var(--its10-rule); border-radius: 999px; cursor: pointer; }
+.hdv2-account-button:hover { background: var(--mn-light-slate); }
+.hdv2-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--mn-mission-blue); color: #fff; font: 700 16px var(--mn-font-heading); }
+.hdv2-avatar i { font-size: 22px; }
+.hdv2-chevron { font-size: 24px; color: var(--mn-mission-blue); transition: transform .15s ease; }
+.hdv2-account-button[aria-expanded="true"] .hdv2-chevron { transform: rotate(180deg); }
 .hdv2-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 270px; max-width: 85vw; padding: 8px; background: #fff; border-radius: 16px; box-shadow: 0 0 24px rgba(58,63,69,.18); }
-.hdv2-menu-item { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; color: var(--mn-mission-blue-dark); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.hdv2-menu-item { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; color: var(--mn-mission-blue-dark); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
 .hdv2-menu-item:hover { background: #f2f6fa; transform: translateX(2px); }
-.hdv2-signout { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 12px; background: var(--mn-mission-blue); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.hdv2-signout { flex: none; min-height: 52px; padding: 0 20px; border-radius: 12px; background: var(--mn-mission-blue); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
 .hdv2-signout:hover { background: var(--mn-mission-blue-dark); }
 
 /* Breadcrumb. */
@@ -217,7 +225,7 @@ a.its10-mod:hover { transform: translateX(2px); border-color: var(--its10-rule);
 
 .its10-continue, .its10-row, .hdv2-menu-item, a.its10-mod { transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease; }
 @media (prefers-reduced-motion: reduce) {
-  .its10-continue, .its10-row, .hdv2-menu-item, a.its10-mod { transition: none; }
+  .its10-continue, .its10-row, .hdv2-menu-item, a.its10-mod, .hdv2-chevron { transition: none; }
   .its10-continue:hover, .its10-row:hover, .hdv2-menu-item:hover, a.its10-mod:hover { transform: none; }
 }
 
@@ -227,12 +235,13 @@ a.its10-mod:hover { transform: translateX(2px); border-color: var(--its10-rule);
 .its10-shell .hdv2-account-button[aria-expanded="true"] { filter: none; }
 
 @media (max-width: 760px) {
-  .hdv2-topbar-row { padding: 8px 16px; }
-  /* A narrower logo leaves room for the whole account button on a phone. */
-  .hdv2-logo { width: 140px; flex: none; }
-  .hdv2-account-button { gap: 8px; padding: 4px 8px; }
+  .hdv2-topbar-row { padding: 8px 16px; gap: 12px; }
+  /* The full logo can't fit at its 220 px minimum on a phone: show the approved M mark instead. */
+  .hdv2-logo { display: none; }
+  .hdv2-mark { display: block; }
+  .hdv2-account { gap: 8px; }
   .hdv2-account-who strong { font-size: 16px; }
-  .hdv2-account-who span { font-size: 12px; }
+  .hdv2-signout { padding: 0 16px; }
   /* Icon, name and chevron on one line; the count and chip below. */
   .its10-group-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 8px; }
   .its10-group-name { font-size: 16px; letter-spacing: 1px; }
