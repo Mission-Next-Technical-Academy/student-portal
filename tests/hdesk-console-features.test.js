@@ -22,7 +22,7 @@ const TEST_TICKET = {
   id: 'HD-9150', requester: 'Maya Chen', department: 'Operations', category: 'Incident', subcategory: 'Account lockout',
   priority: 'P3', businessImpact: 'One user', sla: '2 business days', createdMinutesAgo: 20,
   description: 'Locked out after typing my password wrong this morning.',
-  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the caller', 'Unlock'],
+  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the Caller', 'Unlock'],
   hiddenRootCause: 'Wrong password typed too many times.', expectedResolution: 'Verify, unlock, confirm sign-in.',
   escalationCriteria: ['Lockout returns within a day'],
   console: {
@@ -94,7 +94,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
   return tab;
 }
 
-const NEW_MARKERS = /hd-chat|hd-kb-search|hd-verify|hd-account|hd-comments|hd-resolution-code|hd-priority-preset|hd-note-needs|hd-computer|Your note needs|Caller chat|Additional comments|Resolution code/;
+const NEW_MARKERS = /hd-chat|hd-kb-search|hd-verify|hd-account|hd-comments|hd-resolution-code|hd-priority-preset|hd-note-needs|hd-computer|Your note needs|Caller chat|Customer notes|Resolution code/;
 
 function testExistingTicketsTurnNothingOn() {
   const tab = sim({ withTest: false });
@@ -308,9 +308,9 @@ function testCallerChat() {
 
 function testCustomerCommentsStaySeparate() {
   const tab = sim();
-  assert.match(tab.open(), /Additional comments \(customer-visible\)/);
+  assert.match(tab.open(), /Customer notes \(Additional comments in ServiceNow\)/);
   assert.equal(tab.comment('HD-9150', 'Hi Maya, your account was locked after a few wrong tries. It\'s unlocked now.'), true);
-  assert.equal(tab.lastToast(), 'Customer comment added.');
+  assert.equal(tab.lastToast(), 'Customer note added.');
   assert.equal(tab.ticket().customerComments.length, 1);
   assert.equal(tab.ticket().notes.length, 0, 'a comment is not a work note');
   tab.note('HD-9150', 'Reported: locked out. Checked: verified by callback. Done: unlocked account. Result: signed in fine.');
@@ -318,7 +318,7 @@ function testCustomerCommentsStaySeparate() {
   assert.equal(tab.ticket().customerComments.length, 1, 'a work note is not a comment');
   // Jargon: the ticket's own list, whole words, any case.
   tab.comment('HD-9150', 'Your BADPWDCOUNT hit the limit on ns-dc01, see KB step 3.');
-  assert.equal(tab.lastToast(), 'Comment added. The customer won\'t know these words: badPwdCount, NS-DC01, KB step 3. Say it in plain words.');
+  assert.equal(tab.lastToast(), 'Customer note added. The customer won\'t know these words: badPwdCount, NS-DC01, KB step 3. Say it in plain words.');
   assert.deepEqual([...tab.run("hdJargonFound('A badPwdCounter and NS-DC012', ['badPwdCount', 'NS-DC01'])")], [], 'whole words only');
   assert.deepEqual([...tab.run("hdConsoleProgress('HD-9150').lastCommentJargon")], ['badPwdCount', 'NS-DC01', 'KB step 3']);
   assert.equal(tab.comment('HD-9150', '   '), false);
@@ -402,7 +402,7 @@ function testPasswordRefusalsInEveryTextField() {
   assert.equal(tab.run('hdM01Investigation().passwordTyped'), false, 'the shell flag is separate');
   // A comment, and a note on the console ticket.
   assert.equal(tab.comment('HD-9150', 'Hi Maya, your new password is Welcome2026.'), false);
-  assert.match(tab.lastToast(), /Remove it from the customer comment/);
+  assert.match(tab.lastToast(), /Remove it from the customer note/);
   assert.equal(tab.note('HD-9150', 'Reported: locked out. Done: pw = Autumn99'), false);
   assert.equal(tab.ticket().notes.length, 0);
   assert.equal(tab.ticket().customerComments, undefined);

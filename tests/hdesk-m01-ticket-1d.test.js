@@ -160,7 +160,7 @@ function testWorkedCorrectly() {
   assert.equal(tab.note(ID, HANA_NOTE), true);
   assert.match(tab.toasts.at(-1), /Note added: Reported, Tried and Result are all there\./);
   assert.equal(tab.comment(ID, HANA_COMMENT), true);
-  assert.equal(tab.toasts.at(-1), 'Customer comment added.', 'plain words: no jargon flagged');
+  assert.equal(tab.toasts.at(-1), 'Customer note added.', 'plain words: no jargon flagged');
   tab.own(ID, 'servicedesk');
   const ticket = tab.ticket();
   assert.deepEqual([ticket.status, ticket.assignedTechnician, ticket.closureCode, ticket.resolution], ['Resolved', 'Riley Morgan', 'Solution provided', HANA_NOTE]);

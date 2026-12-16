@@ -246,7 +246,7 @@ function testWindowsSecurity() {
   assert.match(tab.tab('TEST-WS-71', 'windows-security', 'virus-threat'), /data-hd-last-scan>Just now · No current threats\.</);
   // Don't allow, then Remove; the list empties and history reads Removed.
   html = tab.tab('TEST-WS-71', 'windows-security', 'allowed-threats');
-  assert.match(html, /data-hd-threat-unallow onclick="hdWinThreatSet\('TEST-WS-71','T-100','unallow'\)">Don't allow</);
+  assert.match(html, /data-hd-threat-unallow onclick="hdWinThreatSet\('TEST-WS-71','T-100','unallow'\)">Don't Allow</);
   tab.run("hdWinThreatSet('TEST-WS-71','T-100','remove')");
   assert.deepEqual(tab.actions('HD-9701'), ['quick-scan'], 'Remove waits for Don\'t allow');
   tab.run("hdWinThreatSet('TEST-WS-71','T-100','unallow')");

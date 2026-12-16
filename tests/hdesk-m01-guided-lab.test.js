@@ -266,7 +266,7 @@ function testWalkthroughEndToEnd() {
   tab.advance();
   assert.equal(step(tab), 7, 'a comment without the repeat line waits');
   tab.comment(MODEL_COMMENT);
-  assert.equal(tab.toasts.at(-1), 'Customer comment added.');
+  assert.equal(tab.toasts.at(-1), 'Customer note added.');
   tab.advance();
   assert.equal(step(tab), 8);
   tab.note(MODEL_NOTE);
@@ -295,7 +295,7 @@ function testWalkthroughEndToEnd() {
 function testUnlockDisabledUntilAPassingChoice() {
   const tab = sim(launchUrl());
   tab.run("hdSelectTicket('HD-2150')");
-  const disabled = /<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:\.55;cursor:not-allowed">Unlock account<\/button><p id="hd-unlock-why" class="muted">Verify the caller first \(KB-0024\)\.<\/p>/;
+  const disabled = /<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:\.55;cursor:not-allowed">Unlock Account<\/button><p id="hd-unlock-why" class="muted">Verify the caller first \(KB-0024\)\.<\/p>/;
   assert.match(tab.open(), disabled, 'disabled before any choice');
   // Even called directly, or from Active Directory, the unlock is refused.
   tab.run("hdConsoleUnlock('HD-2150')");
@@ -323,7 +323,7 @@ function testUnlockDisabledUntilAPassingChoice() {
   tab.verify('callback');
   html = tab.open();
   assert.doesNotMatch(html, /hd-unlock-why/);
-  assert.match(html, /onclick="hdConsoleUnlock\('HD-2150'\)">Unlock account/);
+  assert.match(html, /onclick="hdConsoleUnlock\('HD-2150'\)">Unlock Account/);
   tab.run("hdConsoleUnlock('HD-2150')");
   assert.equal(tab.run("hdUserById('u-1013').locked"), false);
   progress = tab.progress();
@@ -349,7 +349,7 @@ function testPasswordRefusedInChatCommentAndNote() {
   assert.doesNotMatch(tab.open(), /onclick="hdChatAsk\('HD-2150','password'\)"/, 'asked once, gone');
 
   assert.equal(tab.comment('Hi Sam, your new password: Test2026x'), false);
-  assert.match(tab.toasts.at(-1), /Remove it from the customer comment/);
+  assert.match(tab.toasts.at(-1), /Remove it from the customer note/);
   assert.equal(tab.note('Reported: locked out. Tried: pw: Test2026y. Result: unlocked.'), false);
   assert.match(tab.toasts.at(-1), /Remove it from the work note/);
   assert.equal(tab.run('hdComments(hdTicketById(\'HD-2150\')).length'), 0);

@@ -110,7 +110,7 @@ function testLockedCard() {
   assert.match(shown, /Locked/);
   assert.match(shown, /The capstone opens when every part of Modules 1 to 11 is complete\./);
   assert.match(shown, /What’s left \(6\)|What's left \(6\)/);
-  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 4 · Lesson 4.3 · Mark as done'));
   assert.ok(shown.includes('Module 7 · A+ check · Pass at 70%'));
   assert.ok(shown.includes('Module 9 · Lab 9.2 · Practice tickets · Submit'));
   assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
@@ -120,7 +120,7 @@ function testLockedCard() {
   const order = ['Module 2 ·', 'Module 4 ·', 'Module 7 ·', 'Module 9 ·', 'Module 10 ·', 'Module 11 ·'].map((start) => shown.indexOf(start));
   assert.deepEqual(order.slice().sort((a, b) => a - b), order, 'lines are in module order');
   // Each line is a link to its module's page.
-  assert.match(html, /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Reading 2 · Mark as done<\/a>/);
+  assert.match(html, /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Lesson 4.3 · Mark as done<\/a>/);
   assert.match(html, /<a href="#\/program\/it-support\/module\/11"[^>]*>Module 11 · Prove It · Not passed yet<\/a>/);
   assert.ok(!/Complete the previous module to unlock this one/.test(shown), 'not the generic line');
   assert.ok(!html.includes('data-module-primary-action'), 'no Start button while locked');
@@ -176,7 +176,7 @@ function testAdminPanel() {
   const items = [item(), item({ module_number: 10, kind: 'prove', item_key: 'lab-its-08-prove-it', label: 'Prove It', action: null, sort: 10300, status: 'waiting' })];
   const shown = text(render({ loaded: true, items }));
   assert.match(shown, /Capstone gate/);
-  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 4 · Lesson 4.3 · Mark as done'));
   assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
   assert.match(shown, /What’s left \(2\)|What's left \(2\)/);
   const html = render({ loaded: true, items });

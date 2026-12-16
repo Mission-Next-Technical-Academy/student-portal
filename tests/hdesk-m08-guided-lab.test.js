@@ -666,7 +666,7 @@ function testLookupsCountOnTheirTicket() {
   const lab = startLab();
   assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.1 starts with HD-2196 open');
   const steps = lab.coach('hd-m06').steps;
-  const health = steps.findIndex((step) => step.title === 'Check Microsoft’s service health first');
+  const health = steps.findIndex((step) => step.title === 'Check Microsoft’s Service Health First');
   assert.ok(health > 0);
   lab.open(R);
   lab.run("hdM365Tab('health')");

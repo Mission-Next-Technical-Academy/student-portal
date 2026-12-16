@@ -141,12 +141,12 @@ const ITS11_LESSONS = [
       } },
       { h5: 'Keep the User Informed' },
       { p: 'Update the user when you escalate: who has it, what happens next, and when they’ll hear again. An honest “still working on it; next update by 3:00” builds more trust than silence.' },
-      { p: 'Every customer comment does four things:' },
+      { p: 'Every customer note (Additional comments in ServiceNow) has four parts:' },
       { ol: [
-        'It acknowledges the person.',
-        'It says what happened, in plain words.',
-        'It says what they need to do, if anything.',
-        'It says what happens next.',
+        'Greet the customer by name.',
+        'State what happened, in plain words.',
+        'State what they need to do, if anything.',
+        'Tell them what happens next.',
       ] },
       { diagram: 'escalate' },
       { h5: 'Ticket Class' },
@@ -458,7 +458,7 @@ function its11Table(table) {
 
 function its11Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(3, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its11Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its11Text(item)}</li>`).join('')}</ul>`;
@@ -472,7 +472,7 @@ function its11Blocks(blocks) {
 
 function its11LessonCard(lesson) {
   return `<details class="its01-lesson" data-its11-lesson="${esc(lesson.id)}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>${esc(itsLessonCardLabel(3, lesson))} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
@@ -494,19 +494,19 @@ const ITS11_CHECK = {
   questions: [
     { q: 'A caller is shouting about a missed deadline. What should you do first?',
       choices: ['Tell them to calm down', 'Let them finish, then acknowledge the impact', 'Put them on hold', 'Transfer to a supervisor'], answer: 1,
-      why: 'CALM starts with your own calm and letting them finish, then naming the impact. People settle once they know they’ve been heard (Reading 1).',
+      why: 'CALM starts with your own calm and letting them finish, then naming the impact. People settle once they know they’ve been heard (Lesson 3.1).',
       ifWrong: ['Telling a stressed person to calm down says their reaction is the problem, and it makes things worse.', null, 'A hold before they’ve finished feels like being cut off, and you always ask before a hold.', 'A stressed caller isn’t a reason to escalate. This call is yours to handle.'] },
     { q: 'Which is the best plain-language version of “Your DHCP lease expired”?',
       choices: ['“The DHCP server is down”', '“Your computer lost its network address for a moment; I’ve fixed it”', '“It’s a layer-3 issue”', '“It’s your router.”'], answer: 1,
-      why: 'The user needs the effect and to hear that it’s fixed, in words they already use (Reading 1’s table).',
+      why: 'The user needs the effect and to hear that it’s fixed, in words they already use (Lesson 3.1’s table).',
       ifWrong: ['This keeps the jargon and changes the facts.', null, 'This is more jargon, not less.', 'This is plain, but it blames their equipment and isn’t what happened.'] },
     { q: 'When is a warm handoff expected?',
       choices: ['Every ticket', 'Urgent and security tickets', 'Only requests', 'Never'], answer: 1,
-      why: 'A call or chat to the next team, plus the note, makes sure an urgent or security ticket is picked up now and not when someone next checks the queue (Reading 3).',
+      why: 'A call or chat to the next team, plus the note, makes sure an urgent or security ticket is picked up now and not when someone next checks the queue (Lesson 3.3).',
       ifWrong: ['Routine tickets go by plain reassignment with a good note, and calling for each one slows both teams.', null, 'The kind of record doesn’t decide it. Urgency and security do.', 'For urgent and security tickets, a warm handoff is expected.'] },
     { q: 'A ticket you escalated has had no update for two days and the user is chasing. What do you do?',
       choices: ['Open a new ticket', 'Tell the user the other team is slow', 'Chase the owning team, then give the user a specific update and follow up yourself', 'Close the ticket'], answer: 2,
-      why: 'You still own the user’s experience after you escalate. Chase the team that has it, give the user a specific update, and check that it happened (Reading 3).',
+      why: 'You still own the user’s experience after you escalate. Chase the team that has it, give the user a specific update, and check that it happened (Lesson 3.3).',
       ifWrong: ['A new ticket splits the history and restarts the clock, and the first ticket is still open.', 'This blames colleagues and gives the user nothing to act on.', null, 'Closing the ticket is wrong because the problem isn’t fixed.'] },
   ],
 };
@@ -694,8 +694,8 @@ function its11Check() {
 
 function its11Learn() {
   return `<section class="its01-section" id="its11-lessons" aria-labelledby="its11-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its11-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 3.1, Readings 2 and 3 in Lesson 3.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its11-lessons-title">Three Lessons</h2></div></div>
+    <p class="its01-instruction">Open each lesson for its text, the reference tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${ITS11_LESSONS.map(its11LessonCard).join('')}</div>
   </section>`;
 }
@@ -787,7 +787,7 @@ function its11Sources() {
  * neverLocked keeps it open while Lab 3.1 isn't done. */
 function its11NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-11', ITS11_READING_NUMBERS), nonBlocking: true, scrollId: 'its11-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-11', ITS11_READING_NUMBERS), nonBlocking: true, scrollId: 'its11-lessons' },
     { id: 'guided-call', title: 'Guided call walkthrough', navTitle: 'Lab 3.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS11_LAB1_KEY]), scrollId: 'its11-lab-3-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -810,7 +810,7 @@ function viewItsModuleThreePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its11Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 3 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p><p class="its11-hero-status">Your progress: <span id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its11-title"><div><p class="its01-kicker">Module 3 · ${formatInstructionalMinutes(module.durationMinutes)} · Week 2</p><h1 id="its11-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS11_OBJECTIVE)}</p><p class="its11-hero-status">Your progress: <span id="its11-status">${itsLabCounterText(user, ITS11_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>3</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its11Learn()}
       ${its11Checks()}
