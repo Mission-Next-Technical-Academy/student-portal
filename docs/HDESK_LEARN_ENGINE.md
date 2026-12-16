@@ -149,6 +149,10 @@ link, by a saved place, by a history entry and by Back. Home shows the message
 and a button to the start step. The lock reads saved state only. Admins and
 instructors are never locked.
 
+The lock closes the engine's steps only. Links the module draws itself (in
+`after`, such as lab launch buttons) are not closed: the module must check
+`module.locked(step)` for those.
+
 ## Shared parts
 
 A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,

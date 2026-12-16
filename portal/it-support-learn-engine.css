@@ -56,7 +56,7 @@
 .hdl-shell .its01-main > .its01-section { margin-top: 0; }
 .hdl-shell p { text-wrap: pretty; }
 .hdl-shell h1, .hdl-shell h2, .hdl-shell h3 { text-wrap: balance; }
-.hdl-shell [id^="hdl-reading-"] { scroll-margin-top: 88px; }
+.hdl-shell h4[id*="-reading-"] { scroll-margin-top: 88px; }
 .hdl-crumbs ol, .hdl-nodes, .hdl-rows, .hdl-modlist ul { list-style: none; margin: 0; padding: 0; }
 
 /* Top bar. */
@@ -265,7 +265,7 @@ a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
 .hdl-shell .hdl-page p, .hdl-shell .hdl-page li, .hdl-shell .hdl-page ul, .hdl-shell .hdl-page ol, .hdl-shell .hdl-page h4, .hdl-shell .hdl-page h5 { color: var(--mn-steel-gray); }
 .hdl-shell .hdl-page h2 { margin: 0 0 16px; color: var(--mn-mission-blue-dark); font-family: var(--mn-font-heading); font-size: 28px; font-weight: 700; line-height: 1.25; }
 .hdl-shell .hdl-page h2[data-hdl-page-title] { scroll-margin-top: 120px; }
-.hdl-shell .hdl-save-failed { margin: 16px 0 0; color: #b42318; font-weight: 700; }
+.hdl-shell .hdl-save-failed { margin: 16px 0 0; color: var(--hdl-red); font-weight: 700; }
 .hdl-shell .hdl-page .hdl-page-eyebrow { margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .hdl-shell .hdl-page .its10-table th, .hdl-shell .hdl-page .its10-table caption { color: var(--mn-theme-text, #172d42); }
 .hdl-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -291,7 +291,7 @@ a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
 .hdl-find.is-seen:not([aria-pressed="true"]) { border-color: var(--hdl-green); background: var(--hdl-green-wash); color: var(--hdl-green-dark); }
 .hdl-find small { font-size: 16px; }
 .hdl-ticket { padding: 16px; border: 1px solid var(--hdl-rule); border-left: 6px solid var(--hdl-green); border-radius: 16px; }
-.hdl-ticket.is-bad { border-left-color: #b42318; }
+.hdl-ticket.is-bad { border-left-color: var(--hdl-red); }
 .hdl-ticket dl { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 .hdl-ticket dt { font-weight: 700; }
 .hdl-ticket dd { margin: 0; }
@@ -312,7 +312,7 @@ a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
 .hdl-lines li { padding: 4px 12px; border-left: 4px solid transparent; }
 .hdl-lines li.is-lit { border-left-color: var(--mn-signal-orange); background: #ffe3d3; }
 .hdl-matrix td { padding: 4px; }
-.hdl-p { width: 100%; min-height: 44px; padding: 8px; border: 2px solid transparent; border-radius: 8px; color: #123754; font-size: 16px; font-weight: 700; cursor: pointer; }
+.hdl-p { width: 100%; min-height: 44px; padding: 8px; border: 2px solid transparent; border-radius: 8px; color: var(--mn-mission-blue-dark); font-size: 16px; font-weight: 700; cursor: pointer; }
 .hdl-p-1 { background: #fde2d6; } .hdl-p-2 { background: #ffe9dc; } .hdl-p-3 { background: #fff4ec; } .hdl-p-4 { background: #eef4fb; } .hdl-p-5 { background: #f5f8fb; }
 .hdl-p[aria-pressed="true"] { border-color: var(--mn-mission-blue); }
 .hdl-timer { font-weight: 700; }

@@ -1388,6 +1388,7 @@ ${options.after ? options.after() : ''}
 
     // Closes the screen, then opens the step after it.
     async function showOnHome(step) {
+      if (locked(step)) { showLock(); return; }
       if (step.reading !== undefined) { await screenShow(null); show(step.reading); return; }
       if (screenOf(step)) { screenShow(screenOf(step)); return; }
       await screenShow(null);
@@ -1548,7 +1549,7 @@ ${options.after ? options.after() : ''}
     Object.assign(m, {
       load, view, wire, reset, forget, refresh, locked, stepOfReading, reading, pageQuestions, pageRight, pageOpen, keep, recall, resume,
       pop, show, save, pick, go, draw, focusTitle, playerHtml, playerClick, kit,
-      stepsOf, moduleList, home, refreshHome, rerender,
+      stepsOf, moduleList, home, refreshHome, rerender, showOnHome,
       screenShow, screenPop, screenDraw, screenEntry, checkAction, checkChoose, checkCompleted, readSavedPicks, picksDiffer,
     });
     return m;

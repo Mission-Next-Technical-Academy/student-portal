@@ -247,6 +247,10 @@ async function testLock() {
   await M.pop({ state: { its99: { who: LabRuntime.anonymousStudentId(u), reading: '2b', page: 0, n: 5 } } });
   assert.equal(M.player, null, 'nor does Back or Forward');
   ctx.history.state = null;
+  // Next after a lesson or check never opens a closed step either.
+  await M.showOnHome(M.stepsOf(u)[3]);
+  assert.equal(M.screen, null, 'Next never opens a closed check');
+  assert.match(view(u), /role="alert"/);
   // Start Here itself opens.
   await M.show('start');
   assert.equal(M.player && M.player.reading, 'start');
