@@ -188,6 +188,15 @@ function fakeHistory() {
   return api;
 }
 
+function testTitleScrollsIntoView() {
+  const calls = [];
+  ctx.testTitle = { blur: () => calls.push('blur'), focus: (o) => calls.push(`focus ${o.preventScroll}`) };
+  run('var keptDocument = document; document = { querySelector: () => testTitle }');
+  run('its10PlayerFocusTitle()');
+  run('document = keptDocument');
+  assert.deepEqual(calls, ['blur', 'focus false']);
+}
+
 async function testPlaceAndBack() {
   const u = user('place');
   fresh(u);
@@ -266,6 +275,7 @@ async function testPlaceAndBack() {
   await testGatingAndSave();
   await testFailedSave();
   testNewStudentStartsFresh();
+  testTitleScrollsIntoView();
   await testPlaceAndBack();
   console.log('hdesk-m02-player tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

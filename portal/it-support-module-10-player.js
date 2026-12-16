@@ -834,7 +834,10 @@ function its10PlayerDraw(focusKey, livePart) {
 
 function its10PlayerFocusTitle() {
   const title = document.querySelector('.its10-shell [data-its10-page-title]');
-  if (title) title.focus({ preventScroll: false });
+  if (!title) return;
+  // The redraw may have focused it without scrolling, and focusing it again does nothing.
+  title.blur();
+  title.focus({ preventScroll: false });
 }
 
 // Opens a reading at its first page, or (null) goes back to Module 2 Home.
