@@ -77,7 +77,7 @@ const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].m
 function railRow(html, scrollId) {
   // Module 2 has no rail: its three reading rows stand in for the Readings row.
   if (scrollId === 'its10-lessons') {
-    const rows = [...html.matchAll(/<a class="its10-row is-(\w+)" href="[^"]*" data-its10-go="its10-reading-\d">/g)];
+    const rows = [...html.matchAll(/<a class="hdl-row is-(\w+)" href="[^"]*" data-hdl-go="its10-reading-\d">/g)];
     assert.equal(rows.length, 3, 'three reading rows');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }

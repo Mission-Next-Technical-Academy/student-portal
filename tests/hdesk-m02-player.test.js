@@ -15,6 +15,8 @@ const { loadPortal } = require('./portal-vm');
 
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
+// Module 2's page memory and player live in the shared Help Desk engine.
+run("var M2 = HdeskLearn.get('its-10')");
 ctx.render = () => {};
 const HD = run(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 const LabRuntime = run('LabRuntime');
@@ -31,14 +33,14 @@ async function flush() {
   for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
 }
 const view = (u) => run(`MODULE_LABS['it-support/2']`).view(u, HD);
-const open = (reading, page = 0) => run(`its10Player = { reading: ${reading}, page: ${page} }`);
-const pick = (choice, question = 0) => run('its10PlayerPick')(question, choice);
+const open = (reading, page = 0) => run(`M2.player = { reading: ${reading}, page: ${page} }`);
+const pick = (choice, question = 0) => run('M2.pick')(question, choice);
 const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-10', n);
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
   ctx.supabaseResponder = responder;
-  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); its10PlayerReset()');
+  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M2.reset()');
   view(u);
 }
 function answerAll(reading) {
@@ -47,7 +49,7 @@ function answerAll(reading) {
 
 function testCoverage() {
   [1, 2, 3].forEach((reading) => {
-    const { blocks } = run('its10PlayerReading')(reading);
+    const { blocks } = run('M2.reading')(reading);
     assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
     const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
     assert.equal([...shown].sort((a, b) => a - b).join(), Array.from(blocks, (_, i) => i).join(), `reading ${reading}: every block once`);
@@ -75,7 +77,7 @@ function testEveryPageDraws() {
   assert.match(view(user('draw')), /Caller 2/);
   open(2, 6);
   const rewrite = view(user('draw'));
-  assert.match(rewrite, /its10-ticket is-good[\s\S]*Outlook can’t send – 1 user – Sales/);
+  assert.match(rewrite, /hdl-ticket is-good[\s\S]*Outlook can’t send – 1 user – Sales/);
   assert.match(rewrite, /0 of 8 found/);
 }
 
@@ -85,8 +87,8 @@ async function testGatingAndSave() {
   open(1);
   let html = view(u);
   assert.match(html, /0 of 4 Complete/);
-  assert.match(html, /data-its10-page="1" data-k="forward" disabled/);
-  assert.match(html, /data-its10-page="1" data-k="page:1" disabled/);
+  assert.match(html, /data-hdl-page="1" data-k="forward" disabled/);
+  assert.match(html, /data-hdl-page="1" data-k="page:1" disabled/);
   pick(0);
   html = view(u);
   assert.match(html, /Not quite\./);
@@ -97,7 +99,7 @@ async function testGatingAndSave() {
   assert.match(view(u), /data-k="forward" disabled/, 'one of two questions right is not enough');
   assert.match(view(u), /0 of 4 Complete/);
   pick(player[1][0].more[0].answer, 1);
-  assert.match(view(u), /Correct\.[\s\S]*data-its10-page="1" data-k="forward">Next Page/);
+  assert.match(view(u), /Correct\.[\s\S]*data-hdl-page="1" data-k="forward">Next Page/);
   assert.equal(dateOf(u, 1), '', 'one page is not the reading');
 
   answerAll(1);
@@ -108,12 +110,12 @@ async function testGatingAndSave() {
   assert.match(saved, /^\d{4}-/);
   assert.match(view(u), /You Finished the Lesson[\s\S]*All 8 checks answered[\s\S]*Next: 2\.2 · /);
   // Answering again keeps the first date.
-  run('its10PlayerPicks = {}');
+  run('M2.picks = {}');
   answerAll(1);
   await flush();
   assert.equal(dateOf(u, 1), saved);
   // A done reading has every page open, and no Done card until its last check is right again.
-  run('its10PlayerPicks = {}');
+  run('M2.picks = {}');
   open(1, 3);
   html = view(u);
   assert.match(html, /4 of 4 Complete/);
@@ -130,14 +132,14 @@ async function testFailedSave() {
   await flush();
   ctx.console.error = log;
   assert.equal(dateOf(u, 3), '');
-  run('its10Player = null');
+  run('M2.player = null');
   assert.match(view(u), /A lesson didn’t save/, 'Home says so too');
   open(3, 4);
   assert.match(view(u), /That didn’t save, so this lesson is not marked done yet[\s\S]*Try Again/);
   assert.match(view(u), /5 of 5 Complete/, 'the answers are kept');
   ctx.supabaseResponder = () => ({ data: null, error: null });
-  run('delete its10PlayerSaves[3]');
-  run('its10PlayerSave')(3);
+  run('delete M2.saves[3]');
+  run('M2.save')(3);
   await flush();
   assert.match(dateOf(u, 3), /^\d{4}-/);
   assert.match(view(u), /Next: 2\.4 · Knowledge Check/);
@@ -150,8 +152,8 @@ function testNewStudentStartsFresh() {
   pick(0);
   const html = view(user('two'));
   assert.match(html, /aria-labelledby="its10-title"/);
-  assert.equal(run('its10Player'), null);
-  assert.equal(Object.keys(run('its10PlayerPicks')).length, 0);
+  assert.equal(run('M2.player'), null);
+  assert.equal(Object.keys(run('M2.picks')).length, 0);
 }
 
 function testQuestionsAndNames() {
@@ -164,11 +166,11 @@ function testQuestionsAndNames() {
   assert.ok(numbers.length >= 5);
   ['Yusuf', 'Anika Brandt', 'Maren', 'Keisha', 'Callum'].forEach((name) => assert.ok(source.includes(name), `${name} is used`));
   [...numbers, 'Yusuf', 'Anika Brandt', 'Maren', 'Keisha', 'Callum'].forEach((text) => assert.ok(!sim.includes(text), `${text} is not in the simulator data`));
-  const explorer = run('ITS10_PARTS').fields(run('its10PlayerReading')(1).blocks);
-  const row = run('its10PlayerReading')(1).blocks[5].table.rows.findIndex((cells) => cells[0] === 'Impact');
-  run('its10PlayerUi')['fields-current'] = String(row);
-  const impact = run('ITS10_PARTS').fields(run('its10PlayerReading')(1).blocks);
-  run('its10PlayerReset()');
+  const explorer = run('ITS10_PARTS').fields(run('M2.reading')(1).blocks);
+  const row = run('M2.reading')(1).blocks[5].table.rows.findIndex((cells) => cells[0] === 'Impact');
+  run('M2.ui')['fields-current'] = String(row);
+  const impact = run('ITS10_PARTS').fields(run('M2.reading')(1).blocks);
+  run('M2.reset()');
   assert.match(explorer + impact, /See the Priority Matrix in Lesson 2\.2/, 'the Field Explorer shows the new wording');
   const lessons = JSON.stringify(run('ITS10_LESSONS'));
   assert.doesNotMatch(lessons, /matrix below(?!\.)|See the matrix below|using the matrix below/);
@@ -183,7 +185,7 @@ function fakeHistory() {
     get depth() { return at; },
     pushState(state) { stack.splice(at + 1); stack.push(state); at += 1; },
     replaceState(state) { stack[at] = state; },
-    go(delta) { at = Math.max(0, at + delta); ctx.popped = run('its10PlayerPop')({ state: stack[at] }); },
+    go(delta) { at = Math.max(0, at + delta); ctx.popped = run('M2.pop')({ state: stack[at] }); },
   };
   return api;
 }
@@ -192,7 +194,7 @@ function testTitleScrollsIntoView() {
   const calls = [];
   ctx.testTitle = { blur: () => calls.push('blur'), focus: (o) => calls.push(`focus ${o.preventScroll}`) };
   run('var keptDocument = document; document = { querySelector: () => testTitle }');
-  run('its10PlayerFocusTitle()');
+  run('M2.focusTitle()');
   run('document = keptDocument');
   assert.deepEqual(calls, ['blur', 'focus false']);
 }
@@ -207,82 +209,82 @@ async function testPlaceAndBack() {
   ctx.testHistory = history;
   run('history = testHistory');
   ctx.window.location.hash = '#/program/it-support/module/2';
-  await run('its10PlayerShow')(1);
+  await run('M2.show')(1);
   questionsOf(player[1][0]).forEach((check, q) => pick(check.answer, q));
-  run('its10PlayerGo')(1);
+  run('M2.go')(1);
   pick(2, 1);
   assert.equal(history.depth, 2, 'one entry per page');
 
   // A reload: page memory is gone, the browser's entry and storage are not.
-  run('its10PlayerReset(); its10CheckAnswersUser = null');
+  run('M2.reset(); M2.loadedFor = null');
   view(u);
-  assert.equal(run('its10Player.page'), 1, 'the same page is open');
-  assert.ok(run('its10PlayerPicks')['1.1.1'].includes(2), 'the picks are back');
-  assert.ok(run('its10PageRight')(1, 0));
+  assert.equal(run('M2.player.page'), 1, 'the same page is open');
+  assert.ok(run('M2.picks')['1.1.1'].includes(2), 'the picks are back');
+  assert.ok(run('M2.pageRight')(1, 0));
 
   // Back: the page before, then Module Home.
   history.go(-1);
   await ctx.popped;
-  assert.equal(run('its10Player.page'), 0);
+  assert.equal(run('M2.player.page'), 0);
   history.go(-1);
   await ctx.popped;
-  assert.equal(run('its10Player'), null);
+  assert.equal(run('M2.player'), null);
 
   // Opening it again returns to the stored page.
-  await run('its10PlayerShow')(1);
-  run('its10PlayerGo')(1);
-  await run('its10PlayerShow')(null);
+  await run('M2.show')(1);
+  run('M2.go')(1);
+  await run('M2.show')(null);
   assert.equal(history.depth, 0, 'leaving by a link leaves no lesson entry behind');
-  await run('its10PlayerShow')(1);
-  assert.equal(run('its10Player.page'), 1);
+  await run('M2.show')(1);
+  assert.equal(run('M2.player.page'), 1);
 
   // Browser storage fails: the answers on screen survive leaving and reopening the lesson.
-  run('its10PlayerReset()');
+  run('M2.reset()');
   ctx.localStorage.removeItem(LabRuntime.storageKey('its10-player-1', u));
-  await run('its10PlayerShow')(1);
+  await run('M2.show')(1);
   run('var keptSetItem = localStorage.setItem; localStorage.setItem = () => { throw new Error("full"); };');
   pick(1);
-  await run('its10PlayerShow')(null);
-  await run('its10PlayerShow')(1);
-  assert.deepEqual(Array.from(run('its10PlayerPicks')['1.0.0']), [1]);
+  await run('M2.show')(null);
+  await run('M2.show')(1);
+  assert.deepEqual(Array.from(run('M2.picks')['1.0.0']), [1]);
   run('localStorage.setItem = keptSetItem');
 
   // "Next" into lesson 2, Back to Module Home, then Forward all the way into lesson 2 again.
-  await run('its10PlayerShow')(2);
+  await run('M2.show')(2);
   const top = history.depth;
   history.go(-1);
   await ctx.popped;
-  assert.equal(run('its10Player'), null);
+  assert.equal(run('M2.player'), null);
   assert.equal(history.depth, 0);
   while (history.depth < top) { history.go(1); await ctx.popped; }
-  assert.equal(run('its10Player.reading'), 2);
-  await run('its10PlayerShow')(null);
-  await run('its10PlayerShow')(1);
-  run('its10PlayerGo')(1);
+  assert.equal(run('M2.player.reading'), 2);
+  await run('M2.show')(null);
+  await run('M2.show')(1);
+  run('M2.go')(1);
 
   // Sign Out removes it, and Back on the sign-in screen doesn't write it back.
-  run('its10PlayerGo')(2);
+  run('M2.go')(2);
   LabRuntime.clearStudentLocalState(u);
-  run('its10PlayerForget()');
+  run('M2.forget()');
   history.go(-1);
   await ctx.popped;
   assert.equal(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)), null, 'Back after Sign Out stores nothing');
-  assert.equal(run('its10Player'), null, 'the same student signs back in to Module Home');
-  run('its10PlayerReset(); its10CheckAnswersUser = null');
+  assert.equal(run('M2.player'), null, 'the same student signs back in to Module Home');
+  run('M2.reset(); M2.loadedFor = null');
   history.go(-2);
   view(u);
-  await run('its10PlayerShow')(1);
-  assert.equal(run('its10Player.page'), 0);
-  assert.equal(Object.keys(run('its10PlayerPicks')).length, 0);
+  await run('M2.show')(1);
+  assert.equal(run('M2.player.page'), 0);
+  assert.equal(Object.keys(run('M2.picks')).length, 0);
 
   // Another student on this browser removes it.
-  run('its10PlayerGo')(0);
+  run('M2.go')(0);
   pick(1);
   assert.ok(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)));
   view(user('other'));
   assert.equal(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)), null);
   view(u);
-  await run('its10PlayerShow')(1);
+  await run('M2.show')(1);
 
   // Saving the lesson clears the stored place.
   answerAll(1);
@@ -296,13 +298,13 @@ async function testPlaceAndBack() {
 // the states diagram and the Knowledge Check say the same thing.
 function testResolvedRule() {
   const rule = 'In this course, **Resolved** means the fix is done and confirmed, or the no-response policy in Lesson 2.2 has run its course.';
-  const { blocks } = run('its10PlayerReading')(1);
+  const { blocks } = run('M2.reading')(1);
   assert.ok(blocks.some((b) => (b.ul || []).includes(rule)), 'Lesson 2.1 states the rule');
   fresh(user('resolved'));
   open(1, 2);
-  run("its10PlayerUi = { states: ['Resolved'], 'states-current': 'Resolved' }");
+  run("M2.ui = { states: ['Resolved'], 'states-current': 'Resolved' }");
   assert.match(view(user('resolved')), /the fix is done and confirmed, or the no-response policy in Lesson 2\.2 has run its course/, 'the picker shows the rule');
-  run('its10PlayerUi = {}');
+  run('M2.ui = {}');
   const check = player[1][2].more[0];
   assert.equal(check.q, 'In this course, when do you set a ticket to Resolved?');
   assert.equal(check.options[check.answer][0], 'When the fix is done and confirmed, or the no-response policy has run its course');
