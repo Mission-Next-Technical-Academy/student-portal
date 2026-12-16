@@ -433,12 +433,13 @@ function its10Keep(reading) {
 // What is stored is checked: anything that doesn't fit the questions is dropped.
 function its10Recall(reading) {
   if (itsReadingDate(its10User, 'its-10', reading)) return 0;
-  Object.keys(its10PlayerPicks).forEach((key) => { if (key.startsWith(`${reading}.`)) delete its10PlayerPicks[key]; });
   const saved = LabRuntime.load(ITS10_KEEP + reading, its10User);
+  // Answers still in memory are at least as new as the stored ones, which may have failed to save.
+  const inMemory = Object.keys(its10PlayerPicks).some((key) => key.startsWith(`${reading}.`));
   ITS10_PLAYER[reading].forEach((_, page) => its10PageQuestions(reading, page).forEach((check, q) => {
     const key = `${reading}.${page}.${q}`;
     const list = saved.picks && saved.picks[key];
-    if (Array.isArray(list) && list.every((c) => Number.isInteger(c) && c >= 0 && c < check.options.length)) its10PlayerPicks[key] = [...new Set(list)];
+    if (!inMemory && Array.isArray(list) && list.every((c) => Number.isInteger(c) && c >= 0 && c < check.options.length)) its10PlayerPicks[key] = [...new Set(list)];
   }));
   return Number.isInteger(saved.page) && saved.page > 0 ? Math.min(saved.page, its10PageOpen(reading)) : 0;
 }
@@ -456,6 +457,7 @@ function its10ForgetOthers() {
 // One entry per page, so Back goes to the page before and then to Module Home.
 // The entries keep the page's own address: the portal's router isn't involved.
 let its10Unwinding = false;
+let its10At = 0; // the number of the lesson entry last shown: a higher one is Forward
 
 function its10Entry(state = typeof history === 'undefined' ? null : history.state) {
   const entry = state && state.its10;
@@ -467,13 +469,16 @@ function its10Push(reading, from, to) {
   const who = LabRuntime.anonymousStudentId(its10User);
   // Otherwise the browser puts Back where the student had scrolled, below the shorter page.
   history.scrollRestoration = 'manual';
-  for (let page = from; page <= to; page += 1) history.pushState({ its10: { who, reading, page } }, '');
+  const last = its10Entry();
+  its10At = last ? last.n : 0;
+  for (let page = from; page <= to; page += 1) history.pushState({ its10: { who, reading, page, n: ++its10At } }, '');
 }
 
 // After a reload, the entry the browser is on says which page was open.
 function its10Resume() {
   [1, 2, 3].forEach((reading) => its10Recall(reading));
   const entry = its10Entry();
+  if (entry) its10At = entry.n;
   if (entry) its10Player = { reading: entry.reading, page: Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading))) };
 }
 
@@ -493,6 +498,8 @@ async function its10PlayerPop(event) {
     else its10Unwinding = false;
     return;
   }
+  const forward = entry && entry.n > its10At;
+  if (entry) its10At = entry.n;
   if (entry && its10Player && its10Player.reading === entry.reading) {
     its10Player.page = Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading)));
     its10Keep(entry.reading);
@@ -500,7 +507,7 @@ async function its10PlayerPop(event) {
     its10PlayerFocusTitle();
     return;
   }
-  if (entry && !its10Player) {
+  if (entry && (!its10Player || forward)) {
     its10Player = { reading: entry.reading, page: Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading))) };
     await its10Rerender();
     its10PlayerFocusTitle();

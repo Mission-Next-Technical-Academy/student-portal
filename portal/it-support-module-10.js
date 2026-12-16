@@ -37,7 +37,7 @@ const ITS10_LESSONS = [
       { h5: 'The Fields You Fill In' },
       { p: 'Every ticket you work has these fields. Fill in each one.' },
       { table: {
-        caption: 'Incident Form Fields You Fill in on Every Ticket',
+        caption: 'Incident Form Fields You Fill In on Every Ticket',
         head: ['Field', 'What it means', 'Rule in this course'],
         rows: [
           ['Number', 'Auto-generated ID, e.g. INC0010231', 'Quote it in every customer message'],

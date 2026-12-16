@@ -236,6 +236,30 @@ async function testPlaceAndBack() {
   await run('its10PlayerShow')(1);
   assert.equal(run('its10Player.page'), 1);
 
+  // Browser storage fails: the answers on screen survive leaving and reopening the lesson.
+  run('its10PlayerReset()');
+  ctx.localStorage.removeItem(LabRuntime.storageKey('its10-player-1', u));
+  await run('its10PlayerShow')(1);
+  run('var keptSetItem = localStorage.setItem; localStorage.setItem = () => { throw new Error("full"); };');
+  pick(1);
+  await run('its10PlayerShow')(null);
+  await run('its10PlayerShow')(1);
+  assert.deepEqual(Array.from(run('its10PlayerPicks')['1.0.0']), [1]);
+  run('localStorage.setItem = keptSetItem');
+
+  // "Next" into lesson 2, Back to Module Home, then Forward all the way into lesson 2 again.
+  await run('its10PlayerShow')(2);
+  const top = history.depth;
+  history.go(-1);
+  await ctx.popped;
+  assert.equal(run('its10Player'), null);
+  assert.equal(history.depth, 0);
+  while (history.depth < top) { history.go(1); await ctx.popped; }
+  assert.equal(run('its10Player.reading'), 2);
+  await run('its10PlayerShow')(null);
+  await run('its10PlayerShow')(1);
+  run('its10PlayerGo')(1);
+
   // Sign Out removes it, and Back on the sign-in screen doesn't write it back.
   run('its10PlayerGo')(2);
   LabRuntime.clearStudentLocalState(u);
