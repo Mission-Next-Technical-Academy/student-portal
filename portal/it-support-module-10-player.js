@@ -710,7 +710,7 @@ function its10PlayerDraw(focusKey, livePart) {
   if (!main || !its10Player || !its10User) return;
   // A redraw nobody clicked for (the save finishing) keeps focus where it was.
   const held = main.contains(document.activeElement);
-  const key = focusKey || (held && document.activeElement.dataset.k);
+  const key = focusKey || (held && (document.activeElement.dataset || {}).k);
   main.innerHTML = its10PlayerHtml(PROGRAMS.find((program) => program.slug === 'it-support'));
   const control = (key && main.querySelector(`[data-k="${key}"]`))
     || ((key || held) && (main.querySelector('[data-its10-done]') || main.querySelector('[data-its10-page-title]')));
