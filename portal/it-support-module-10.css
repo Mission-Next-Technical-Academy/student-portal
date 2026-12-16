@@ -394,3 +394,11 @@ a.its10-mod:hover { transform: translateX(2px); border-color: var(--its10-rule);
 @media (max-width: 760px) {
   .its10-quiz, .its10-prove { padding: 24px 16px; }
 }
+
+/* Shared parts on Module 2 Home, read at 16 px here only (module-labs.css and
+   lab-maximize.css keep their sizes everywhere else). */
+.its10-shell .msources-block > h3 { font-size: 18px; }
+.its10-shell .msources-title-text,
+.its10-shell .msources-org,
+.its10-shell .msources-note,
+.its10-shell .lab-max-btn { font-size: 16px; }
