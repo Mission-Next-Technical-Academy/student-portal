@@ -498,6 +498,87 @@ const MODULE_SEVEN_LESSONS = [
   },
 ];
 
+// Separate formative practice: no assessment or module-completion state.
+const MODULE_SEVEN_PRACTICE_ID = 'm07-learn-practice-v1';
+const MODULE_SEVEN_PRACTICE = [
+  { id: 'spf', prompt: 'A message visible From says payroll.example, but SPF passes for the envelope sender at mailer.example. What does the SPF result establish?', options: ['The envelope sender passed its SPF check; visible From still needs alignment review.', 'The visible From is authenticated by SPF.', 'The attachment is safe.', 'The recipient entered a password.'], correct: 0, explanation: 'SPF evaluates the envelope sender domain; a pass alone does not authenticate the visible From domain.' },
+  { id: 'delivery', prompt: 'A notice reaches Priya’s inbox. There are no click or sign-in records. What is supported?', options: ['A password was stolen.', 'The notice was delivered; interaction is unknown.', 'Priya clicked the link.', 'The notice was blocked.'], correct: 1, explanation: 'Delivery establishes exposure, not a click or credential entry.' },
+  { id: 'trace', prompt: 'A trace shows one copy delivered to Mateo and another blocked before delivery to Lian. How should scope be described?', options: ['Both copies reached inboxes.', 'Neither copy reached an inbox.', 'Mateo received a copy; Lian’s copy was blocked.', 'Both accounts are compromised.'], correct: 2, explanation: 'Per-recipient trace outcomes distinguish delivered copies from gateway blocks.' },
+  { id: 'dns', prompt: 'A DNS log shows tablet-28 querying parcel-status.example. What does that record alone prove?', options: ['The tablet asked to resolve the name.', 'The user submitted credentials.', 'Malware executed.', 'The web page loaded completely.'], correct: 0, explanation: 'A DNS lookup is evidence of name resolution activity; it does not show web content or credential entry.' },
+  { id: 'tls', prompt: 'A TLS record shows a connection to a site named in a suspicious message. What remains unknown from that record alone?', options: ['Whether a connection was recorded.', 'The session time.', 'The destination shown in the record.', 'What the user typed into the encrypted session.'], correct: 3, explanation: 'A TLS connection record can support correlation, but it does not reveal the encrypted form contents.' },
+  { id: 'comparison', prompt: 'A message link resembles a company travel portal, while another matching browser session belongs to a documented booking workflow. How should the documented session be used?', options: ['As proof every session is malicious.', 'As a benign comparison while checking destination and timing.', 'As proof the suspicious message is safe.', 'As a reason to delete the logs.'], correct: 1, explanation: 'A relevant benign example helps test an alternative explanation without deciding the suspicious case by itself.' },
+  { id: 'credentials', prompt: 'A user clicked a link and the device connected to its site, but no form or sign-in evidence is available. What should the handoff say?', options: ['Credential theft is confirmed.', 'No investigation is needed.', 'The connection is supported; credential theft remains unverified.', 'Every targeted account was compromised.'], correct: 2, explanation: 'A click and connection do not establish that credentials were entered or stolen; preserve evidence and investigate.' },
+];
+let moduleSevenPracticeState = null;
+let moduleSevenPracticeNote = '';
+let moduleSevenPracticeChecking = false;
+
+function moduleSevenPracticePanel() {
+  const answers = moduleSevenPracticeState?.answers || {};
+  const checks = moduleSevenPracticeState?.checks || {};
+  return `<section class="m07-section m07-practice" id="m07-learn-practice" aria-labelledby="m07-practice-title"><div class="m07-section-heading"><span>Practice</span><div><p class="m07-kicker">Learn It practice</p><h3 id="m07-practice-title">Separate evidence from assumptions</h3></div></div><p>Answer each scenario, then check your work. This practice is separate from the graded labs.</p>${MODULE_SEVEN_PRACTICE.map((q, i) => { const result = checks[q.id]; return `<fieldset><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((option, j) => `<label><input type="radio" name="m07-practice-${esc(q.id)}" value="${j}" data-m07-practice-answer="${esc(q.id)}" ${Number(answers[q.id]) === j ? 'checked' : ''}${moduleSevenPracticeChecking ? ' disabled' : ''}> ${esc(option)}</label>`).join('')} ${result ? `<p role="${result.ok ? 'status' : 'alert'}">${esc(result.ok ? 'Correct. ' + q.explanation : 'Not quite. Try again and compare the evidence described in the question.')}</p>` : ''}</fieldset>`; }).join('')}<button type="button" class="m07-lesson-check" data-m07-practice-check${moduleSevenPracticeChecking ? ' disabled' : ''}>Check practice</button><button type="button" class="m07-lesson-check" data-m07-practice-reset${moduleSevenPracticeChecking ? ' disabled' : ''}>Reset practice</button>${moduleSevenPracticeNote ? `<p role="status">${esc(moduleSevenPracticeNote)}</p>` : ''}</section>`;
+}
+
+function moduleSevenPracticeSave(done) {
+  try { LabRuntime.saveCaseState(MODULE_SEVEN_PRACTICE_ID, 'soc-07', moduleSevenUser, moduleSevenPracticeState, { onResult: done }); } catch (_) { if (done) done(false); }
+}
+
+async function moduleSevenPracticeReset() {
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+  const before = { answers: { ...moduleSevenPracticeState.answers }, checks: { ...moduleSevenPracticeState.checks } };
+  const keep = MODULE_SEVEN_PRACTICE.filter((q) => moduleSevenPracticeState.checks[q.id]?.ok === true).map((q) => q.id);
+  moduleSevenPracticeState.answers = Object.fromEntries(keep.filter((id) => moduleSevenPracticeState.answers[id] !== undefined).map((id) => [id, moduleSevenPracticeState.answers[id]]));
+  moduleSevenPracticeState.checks = Object.fromEntries(keep.map((id) => [id, moduleSevenPracticeState.checks[id]]));
+  const restored = () => { moduleSevenPracticeState.answers = before.answers; moduleSevenPracticeState.checks = before.checks; };
+  try {
+    const result = await new Promise((resolve) => moduleSevenPracticeSave(resolve));
+    if (result !== true) { restored(); try { moduleSevenPracticeSave(); } catch (_) {} return false; }
+    return true;
+  } catch (_) { restored(); try { moduleSevenPracticeSave(); } catch (_) {} return false; }
+}
+
+function wireModuleSevenPractice() {
+  const root = document.getElementById('m07-learn-practice');
+  if (!root || !moduleSevenPracticeState) return;
+  root.addEventListener('change', (event) => {
+    const input = event.target.closest('[data-m07-practice-answer]');
+    if (!input || moduleSevenPracticeChecking) return;
+    moduleSevenPracticeState.answers[input.dataset.m07PracticeAnswer] = Number(input.value);
+    delete moduleSevenPracticeState.checks[input.dataset.m07PracticeAnswer];
+    moduleSevenPracticeSave();
+  });
+  root.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-m07-practice-reset]') && !moduleSevenPracticeChecking) {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'm01-reset-backdrop';
+      backdrop.innerHTML = '<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m07-reset-title"><h3 id="m07-reset-title">Reset unfinished practice?</h3><p>Passed questions stay complete; unfinished answers and feedback are cleared.</p><button type="button" data-m07-reset-confirm>Reset practice</button><button type="button" data-m07-reset-cancel>Cancel</button></div>';
+      let busy = false; let layer;
+      const trigger = event.target.closest('[data-m07-practice-reset]');
+      const close = () => { if (busy) return; backdrop.remove(); layer?.close(false); trigger?.focus(); };
+      backdrop.addEventListener('click', async (e) => {
+        if (e.target.closest('[data-m07-reset-cancel]') || e.target === backdrop) return close();
+        if (!e.target.closest('[data-m07-reset-confirm]') || busy) return;
+        busy = true; let ok = false; try { ok = await moduleSevenPracticeReset(); } catch (_) {} busy = false; close();
+        moduleSevenPracticeNote = ok ? 'Practice reset.' : 'The reset could not be saved; your earlier work was restored.';
+        root.outerHTML = moduleSevenPracticePanel(); wireModuleSevenPractice();
+      });
+      document.body.appendChild(backdrop);
+      layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m07-reset-cancel]'), restoreFocus: null });
+      return;
+    }
+    if (!event.target.closest('[data-m07-practice-check]') || moduleSevenPracticeChecking) return;
+    const missing = MODULE_SEVEN_PRACTICE.some((q) => moduleSevenPracticeState.answers[q.id] === undefined);
+    if (missing) { moduleSevenPracticeNote = 'Answer every question before checking.'; root.outerHTML = moduleSevenPracticePanel(); wireModuleSevenPractice(); return; }
+    const before = { ...moduleSevenPracticeState.checks }; moduleSevenPracticeChecking = true;
+    moduleSevenPracticeState.checks = Object.fromEntries(MODULE_SEVEN_PRACTICE.map((q) => [q.id, { ok: Number(moduleSevenPracticeState.answers[q.id]) === q.correct }]));
+    const result = await new Promise((resolve) => moduleSevenPracticeSave(resolve));
+    if (result !== true) { moduleSevenPracticeState.checks = before; moduleSevenPracticeNote = 'Your answers were kept, but the check could not be saved. Try again.'; }
+    else moduleSevenPracticeNote = '';
+    moduleSevenPracticeChecking = false;
+    root.outerHTML = moduleSevenPracticePanel(); wireModuleSevenPractice();
+  });
+}
+
 let moduleSevenState = null;
 let moduleSevenUser = null;
 let moduleSevenLearnItViewed = null;
@@ -628,6 +709,10 @@ function moduleSevenLoad(user) {
   if (moduleSevenUser?.email !== user?.email) moduleSevenQuizForceRetake = false;
   if (moduleSevenUser?.email !== user?.email) moduleSevenLearnItViewed = null;
   moduleSevenUser = user;
+  moduleSevenPracticeState = LabRuntime.loadCaseState(MODULE_SEVEN_PRACTICE_ID, 'soc-07', user, { answers: {}, checks: {} });
+  if (!moduleSevenPracticeState.answers || typeof moduleSevenPracticeState.answers !== 'object') moduleSevenPracticeState.answers = {};
+  if (!moduleSevenPracticeState.checks || typeof moduleSevenPracticeState.checks !== 'object') moduleSevenPracticeState.checks = {};
+  moduleSevenPracticeNote = '';
   if (typeof SocM07AssessmentState !== 'undefined' && typeof SocM07AssessmentData !== 'undefined') {
     moduleSevenAssessmentState = SocM07AssessmentState.load(user, SocM07AssessmentData);
   }
@@ -1314,6 +1399,7 @@ function viewModuleSeven(user, program) {
           ${moduleSevenLessons()}
           <section class="m07-section" id="m07-field-guide" aria-labelledby="m07-guide-title"><div class="m07-section-heading"><span>b</span><div><p class="m07-kicker">Field guide</p><h3 id="m07-guide-title">Follow identity, artifact, delivery, and session</h3></div></div>${moduleSevenConcepts()}<div class="m07-analysis-chain" aria-label="Email and network analysis sequence"><span>Sender identity</span><i class="ri-arrow-right-line" aria-hidden="true"></i><span>URL &amp; file</span><i class="ri-arrow-right-line" aria-hidden="true"></i><span>Delivery trace</span><i class="ri-arrow-right-line" aria-hidden="true"></i><span>DNS &amp; TLS</span><i class="ri-arrow-right-line" aria-hidden="true"></i><span>Scope &amp; response</span></div></section>
           ${moduleSevenEvidenceDesk()}
+          ${moduleSevenPracticePanel()}
           ${moduleSevenVideoScript()}
           </details>
         </div>
@@ -1657,6 +1743,7 @@ function wireModuleSeven() {
   }
   wireModuleSevenQuiz();
   wireModuleSevenEvidenceDesk();
+  wireModuleSevenPractice();
   wireModuleSevenGuidedLab();
   wireModuleSevenAssessmentLab();
   wireModuleSevenAdditionalLabGating();

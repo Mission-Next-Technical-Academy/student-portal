@@ -851,8 +851,86 @@ function moduleFourLessonLoop(lesson, index) {
   </details>`;
 }
 
+let moduleFourResetNote = null;
+
+function moduleFourResettableLessons() {
+  return MODULE_FOUR_LESSON_LOOPS.filter((lesson) => {
+    const work = moduleFourState?.lessonWork?.[lesson.id];
+    return work && !work.taskComplete && work.checked !== true
+      && (Object.keys(work.answers || {}).length > 0 || SocKnowledgeCheck.hasCheck(work) || work.checked === true);
+  });
+}
+
+function moduleFourResetBar() {
+  const count = moduleFourResettableLessons().length;
+  const note = moduleFourResetNote ? `<p role="${moduleFourResetNote.ok ? 'status' : 'alert'}">${esc(moduleFourResetNote.text)}</p>` : '';
+  return `<div class="m01-reset-bar" id="m04-reset-bar"><button type="button" class="m04-lesson-check" data-m04-reset-questions ${count ? '' : 'disabled'}>Reset questions</button><span>${count ? 'Clear answers in unfinished checks. Passed checks and applied task drafts are kept.' : 'No unfinished answers to reset.'}</span>${note}</div>`;
+}
+
+async function moduleFourResetQuestions() {
+  // Settle previous writes first so an older snapshot cannot overwrite the reset.
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return { ok: false, count: 0 }; }
+  const targets = moduleFourResettableLessons();
+  if (!targets.length || !moduleFourUser || !moduleFourState) return { ok: true, count: 0 };
+  const fields = ['answers', 'checked', 'checkedAnswers', 'qFeedback', 'checkSummary', 'feedback'];
+  const snapshot = targets.map((lesson) => {
+    const work = moduleFourState.lessonWork[lesson.id];
+    const before = Object.fromEntries(fields.filter((key) => Object.prototype.hasOwnProperty.call(work, key)).map((key) => [key, work[key]]));
+    SocKnowledgeCheck.retry(work, false);
+    return { work, before };
+  });
+  let ok = false;
+  try {
+    ok = await new Promise((resolve) => {
+      SocM04AssessmentState.save(moduleFourUser, moduleFourState, SocM04AssessmentData, { onResult: (result) => resolve(result === true) });
+    });
+  } catch (_) { ok = false; }
+  if (!ok) {
+    snapshot.forEach(({ work, before }) => {
+      fields.forEach((key) => { if (Object.prototype.hasOwnProperty.call(before, key)) work[key] = before[key]; else delete work[key]; });
+    });
+    // Storage itself may throw (for example, quota or browser privacy settings).
+    // Keep the in-memory draft even if restoring its cache also fails.
+    try { moduleFourSave(); } catch (_) {
+      try { LabRuntime.save(MODULE_FOUR_LAB_ID, moduleFourUser, moduleFourState); } catch (_) {}
+    }
+  }
+  return { ok, count: targets.length };
+}
+
+function moduleFourConfirmReset(trigger) {
+  if (!moduleFourResettableLessons().length || typeof MntModal === 'undefined') return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m04-reset-title"><h3 id="m04-reset-title">Reset your lesson answers?</h3><p>Answers and check feedback in unfinished checks will be cleared. Passed checks and your applied task drafts will stay.</p><div class="m01-reset-actions"><button type="button" class="m04-lesson-check" data-m04-reset-confirm>Reset questions</button><button type="button" class="m04-lesson-check" data-m04-reset-cancel>Cancel</button></div></div>`;
+  let busy = false;
+  let layer;
+  const close = () => { if (busy) return; backdrop.remove(); layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+  backdrop.addEventListener('click', async (event) => {
+    if (busy) return;
+    if (event.target === backdrop || event.target.closest('[data-m04-reset-cancel]')) { close(); return; }
+    const button = event.target.closest('[data-m04-reset-confirm]');
+    if (!button) return;
+    busy = true;
+    button.disabled = true;
+    backdrop.querySelector('[data-m04-reset-cancel]').disabled = true;
+    button.textContent = 'Saving...';
+    let result;
+    try { result = await moduleFourResetQuestions(); } catch (_) { result = { ok: false }; }
+    moduleFourResetNote = result.ok ? { ok: true, text: 'Questions reset. You can answer them again.' } : { ok: false, text: 'Could not save the reset. Your earlier answers are kept; check your connection and try again.' };
+    busy = false;
+    close();
+    const lessons = document.getElementById('m04-lessons');
+    if (lessons) { lessons.outerHTML = moduleFourLessonLoopsView(); wireModuleFiveLessons(); }
+    document.querySelector('[data-m04-reset-questions]')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m04-reset-cancel]'), restoreFocus: null });
+}
+
+
 function moduleFourLessonLoopsView() {
-  return `<section class="m04-lesson-loops" id="m04-lessons" aria-labelledby="m04-lessons-title"><div class="m04-panel-heading"><div><p class="m04-kicker">Four-part lesson loops</p><h3 id="m04-lessons-title">Practice detection decisions in the Mission Next Labs loader campaign</h3></div><span>4 lessons · embedded in 180 theory minutes</span></div>${MODULE_FOUR_LESSON_LOOPS.map(moduleFourLessonLoop).join('')}</section>`;
+  return `<section class="m04-lesson-loops" id="m04-lessons" aria-labelledby="m04-lessons-title"><div class="m04-panel-heading"><div><p class="m04-kicker">Four-part lesson loops</p><h3 id="m04-lessons-title">Practice detection decisions in the Mission Next Labs loader campaign</h3></div><span>4 lessons · embedded in 180 theory minutes</span></div>${moduleFourResetBar()}${MODULE_FOUR_LESSON_LOOPS.map(moduleFourLessonLoop).join('')}</section>`;
 }
 
 function moduleFourLecture() {
@@ -2019,6 +2097,8 @@ function wireModuleFourLessons() {
     const work = moduleFourState.lessonWork[input.dataset.lessonId] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.answers[input.dataset.questionIndex] = Number(input.value);
     moduleFourSave();
+    const resetBar = document.getElementById('m04-reset-bar');
+    if (resetBar) resetBar.outerHTML = moduleFourResetBar();
     const lessonDef = MODULE_FOUR_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
     if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: work.checked === true, noticeClass: 'm04-lesson-feedback', noticePassed: work.checked === true });
   });
@@ -2030,6 +2110,8 @@ function wireModuleFourLessons() {
     moduleFourSave();
   });
   root.addEventListener('click', (event) => {
+    const resetQuestions = event.target.closest('[data-m04-reset-questions]');
+    if (resetQuestions) { moduleFourConfirmReset(resetQuestions); return; }
     const check = event.target.closest('[data-m04-lesson-check]');
     if (check) {
       const lesson = MODULE_FOUR_LESSON_LOOPS.find((item) => item.id === check.dataset.m04LessonCheck);
@@ -2041,6 +2123,8 @@ function wireModuleFourLessons() {
         SocKnowledgeCheck.record(work, lesson.questions.map((question, index) => ({ key: String(index), ok: work.answers[index] === question.correct, text: work.answers[index] === question.correct ? question.feedbackCorrect : question.feedbackIncorrect })), work.checked ? `${correct}/${lesson.questions.length} correct. Now complete the applied task.` : `${correct}/${lesson.questions.length} correct. Change the answers marked in red, then press Check again.`);
       }
       moduleFourSave();
+      const resetBar = document.getElementById('m04-reset-bar');
+      if (resetBar) resetBar.outerHTML = moduleFourResetBar();
       check.closest('details').outerHTML = moduleFourLessonLoop(lesson, MODULE_FOUR_LESSON_LOOPS.indexOf(lesson));
       return;
     }
@@ -2050,6 +2134,8 @@ function wireModuleFourLessons() {
       const work = lesson && moduleFourState.lessonWork[lesson.id];
       if (work && SocKnowledgeCheck.retry(work, work.checked === true || work.taskComplete === true)) {
         moduleFourSave();
+        const resetBar = document.getElementById('m04-reset-bar');
+        if (resetBar) resetBar.outerHTML = moduleFourResetBar();
         const details = retryButton.closest('details');
         if (details) details.outerHTML = moduleFourLessonLoop(lesson, MODULE_FOUR_LESSON_LOOPS.indexOf(lesson));
       }

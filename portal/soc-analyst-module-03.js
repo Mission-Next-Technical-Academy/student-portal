@@ -394,6 +394,7 @@ const MODULE_THREE_LESSON_LOOPS = [
 let moduleThreeState = null;
 let moduleThreeLearnView = null;
 let moduleThreeUser = null;
+let moduleThreeResetNote = '';
 let moduleThreeReviewMode = false;
 let moduleThreeQuizState = null;
 // Set when the learner explicitly asks to retake a knowledge check that the
@@ -527,8 +528,78 @@ function moduleThreeLessonLoop(lesson, index) {
   </details>`;
 }
 
+function moduleThreeResetTargets() {
+  return MODULE_THREE_LESSON_LOOPS.filter((lesson) => {
+    const work = moduleThreeState.lessonWork[lesson.id];
+    if (!work || work.checked === true || work.taskComplete === true) return false;
+    // A prior passing snapshot remains passed even if a later edit is unchecked.
+    if (SocKnowledgeCheck.hasCheck(work) && lesson.questions.every((q, i) => work.checkedAnswers[i] === q.correct)) return false;
+    return Object.keys(work.answers || {}).length > 0 || SocKnowledgeCheck.hasCheck(work) || (Array.isArray(work.feedback) && work.feedback.length > 0);
+  });
+}
+
+async function moduleThreeResetQuestions() {
+  if (!moduleThreeUser || !moduleThreeResetTargets().length) return false;
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+  const targets = moduleThreeResetTargets();
+  if (!targets.length) return false;
+  const before = targets.map((lesson) => ({ id: lesson.id, work: { ...moduleThreeState.lessonWork[lesson.id] } }));
+  targets.forEach((lesson) => SocKnowledgeCheck.retry(moduleThreeState.lessonWork[lesson.id], false));
+  return new Promise((resolve) => {
+    const finish = (ok) => {
+      if (ok !== true) {
+        before.forEach(({ id, work }) => { moduleThreeState.lessonWork[id] = work; });
+        try { moduleThreeSave(); } catch (_) { /* Keep the restored work in memory. */ }
+      }
+      resolve(ok === true);
+    };
+    try { LabRuntime.saveCaseState(MODULE_THREE_LAB_ID, 'soc-03', moduleThreeUser, moduleThreeState, { debounceMs: 1, onResult: finish }); }
+    catch (_) { finish(false); }
+  });
+}
+
+function moduleThreeResetBar() {
+  return `<div id="m03-reset-bar"><button type="button" class="m03-lesson-check" data-m03-reset-questions ${moduleThreeResetTargets().length ? '' : 'disabled'}>Reset questions</button> <span>Clears unfinished checks; completed work and task drafts stay.</span>${moduleThreeResetNote ? `<p role="status">${esc(moduleThreeResetNote)}</p>` : ''}</div>`;
+}
+
+function moduleThreeConfirmReset(trigger) {
+  if (!moduleThreeResetTargets().length) return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m03-reset-title"><h3 id="m03-reset-title">Reset your lesson questions?</h3><p>This clears unfinished answers and feedback. Passed checks and written tasks stay as they are.</p><div class="m01-reset-actions"><button type="button" class="m03-lesson-check" data-m03-reset-confirm>Reset questions</button><button type="button" data-m03-reset-cancel>Cancel</button></div></div>`;
+  let saving = false;
+  let layer;
+  const close = () => { if (saving) return; backdrop.remove(); if (layer) layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+  backdrop.addEventListener('click', async (event) => {
+    if (event.target === backdrop || event.target.closest('[data-m03-reset-cancel]')) { close(); return; }
+    const confirm = event.target.closest('[data-m03-reset-confirm]');
+    if (!confirm || saving) return;
+    saving = true;
+    confirm.disabled = true;
+    backdrop.querySelector('[data-m03-reset-cancel]').disabled = true;
+    confirm.textContent = 'Saving...';
+    const ok = await moduleThreeResetQuestions();
+    moduleThreeResetNote = ok ? 'Questions reset. You can answer them again.' : 'The reset could not be saved. Your earlier answers have been restored; try again.';
+    saving = false;
+    close();
+    MODULE_THREE_LESSON_LOOPS.forEach((lesson, index) => {
+      const details = document.getElementById(`m03-lesson-${lesson.id}`);
+      if (!details) return;
+      const open = details.open;
+      details.outerHTML = moduleThreeLessonLoop(lesson, index);
+      const replacement = document.getElementById(`m03-lesson-${lesson.id}`);
+      if (replacement) replacement.open = open;
+    });
+    const bar = document.getElementById('m03-reset-bar');
+    if (bar) bar.outerHTML = moduleThreeResetBar();
+    document.querySelector('[data-m03-reset-questions]')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m03-reset-cancel]'), restoreFocus: null });
+}
+
 function moduleThreeLessonLoopsView() {
-  return `<section class="m03-lesson-loops" id="m03-lessons" aria-labelledby="m03-lessons-title"><div class="m03-panel-heading"><div><p class="m03-kicker">Four-part lesson loops</p><h3 id="m03-lessons-title">Practice each SIEM skill in the Mission Next Labs takeover case</h3></div><span>4 lessons</span></div>${MODULE_THREE_LESSON_LOOPS.map(moduleThreeLessonLoop).join('')}</section>`;
+  return `<section class="m03-lesson-loops" id="m03-lessons" aria-labelledby="m03-lessons-title"><div class="m03-panel-heading"><div><p class="m03-kicker">Four-part lesson loops</p><h3 id="m03-lessons-title">Practice each SIEM skill in the Mission Next Labs takeover case</h3></div><span>4 lessons</span></div>${moduleThreeResetBar()}${MODULE_THREE_LESSON_LOOPS.map(moduleThreeLessonLoop).join('')}</section>`;
 }
 
 function moduleThreeLecture() {
@@ -843,6 +914,8 @@ function wireModuleThreeLessons() {
     const work = moduleThreeState.lessonWork[input.dataset.lessonId] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.answers[input.dataset.questionIndex] = Number(input.value);
     moduleThreeSave();
+    const reset = root.querySelector?.('[data-m03-reset-questions]');
+    if (reset) reset.disabled = !moduleThreeResetTargets().length;
     const lessonDef = MODULE_THREE_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
     if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: work.checked === true, noticeClass: 'm03-lesson-feedback', noticePassed: work.checked === true });
   });
@@ -854,6 +927,8 @@ function wireModuleThreeLessons() {
     moduleThreeSave();
   });
   root.addEventListener('click', (event) => {
+    const reset = event.target.closest('[data-m03-reset-questions]');
+    if (reset) { moduleThreeConfirmReset(reset); return; }
     const check = event.target.closest('[data-m03-lesson-check]');
     if (check) {
       const lesson = MODULE_THREE_LESSON_LOOPS.find((item) => item.id === check.dataset.m03LessonCheck);
@@ -869,6 +944,8 @@ function wireModuleThreeLessons() {
         }), work.checked ? `${correct}/${lesson.questions.length} correct. Now complete the applied task.` : `${correct}/${lesson.questions.length} correct. Change the answers marked in red, compare source, time, entity, and outcome, then press Check again.`);
       }
       moduleThreeSave();
+      const reset = root.querySelector?.('[data-m03-reset-questions]');
+      if (reset) reset.disabled = !moduleThreeResetTargets().length;
       const details = check.closest('details');
       if (details) details.outerHTML = moduleThreeLessonLoop(lesson, MODULE_THREE_LESSON_LOOPS.indexOf(lesson));
       return;
@@ -879,6 +956,8 @@ function wireModuleThreeLessons() {
       const work = lesson && moduleThreeState.lessonWork[lesson.id];
       if (work && SocKnowledgeCheck.retry(work, work.checked === true || work.taskComplete === true)) {
         moduleThreeSave();
+        const reset = root.querySelector?.('[data-m03-reset-questions]');
+        if (reset) reset.disabled = !moduleThreeResetTargets().length;
         const details = retryButton.closest('details');
         if (details) details.outerHTML = moduleThreeLessonLoop(lesson, MODULE_THREE_LESSON_LOOPS.indexOf(lesson));
       }
@@ -892,6 +971,8 @@ function wireModuleThreeLessons() {
     work.taskComplete = work.checked && (work.task || '').trim().length >= 20;
     work.feedback = work.taskComplete ? ['Applied task saved.'] : ['Complete the knowledge check and write at least 20 characters before saving the task.'];
     moduleThreeSave();
+    const resetButton = root.querySelector?.('[data-m03-reset-questions]');
+    if (resetButton) resetButton.disabled = !moduleThreeResetTargets().length;
     const details = taskButton.closest('details');
     if (details) details.outerHTML = moduleThreeLessonLoop(lesson, MODULE_THREE_LESSON_LOOPS.indexOf(lesson));
   });

@@ -938,8 +938,84 @@ function moduleSixLessonComplete(lesson) {
   return Boolean(work.taskDone && lesson.questions.every((question) => work.answers?.[question.id] === question.correct));
 }
 
+let moduleSixResetNote = null;
+
+function moduleSixResettableLessons() {
+  return MODULE_SIX_LESSONS.filter((lesson) => {
+    const work = moduleSixState?.lessonWork?.[String(lesson.number)];
+    return work && !work.taskDone && !moduleSixLessonCheckPassed(lesson, work)
+      && (Object.keys(work.answers || {}).length > 0 || SocKnowledgeCheck.hasCheck(work) || work.checked === true);
+  });
+}
+
+function moduleSixResetBar() {
+  const count = moduleSixResettableLessons().length;
+  const note = moduleSixResetNote ? `<p role="${moduleSixResetNote.ok ? 'status' : 'alert'}">${esc(moduleSixResetNote.text)}</p>` : '';
+  return `<div class="m01-reset-bar" id="m06-reset-bar"><button type="button" class="m01-lesson-check-btn" data-m06-reset-questions ${count ? '' : 'disabled'}>Reset questions</button><span>${count ? 'Clear answers in unfinished checks. Passed checks and written tasks are kept.' : 'No unfinished answers to reset.'}</span>${note}</div>`;
+}
+
+async function moduleSixResetQuestions() {
+  await LabRuntime.flushAllCaseStateWrites();
+  const targets = moduleSixResettableLessons();
+  if (!targets.length || !moduleSixUser || !moduleSixState) return { ok: true, count: 0 };
+  const fields = ['answers', 'checked', 'checkedAnswers', 'qFeedback', 'checkSummary', 'feedback'];
+  const snapshot = targets.map((lesson) => {
+    const work = moduleSixState.lessonWork[String(lesson.number)];
+    const before = Object.fromEntries(fields.filter((key) => Object.prototype.hasOwnProperty.call(work, key)).map((key) => [key, work[key]]));
+    work.answers = {};
+    work.checked = false;
+    delete work.checkedAnswers; delete work.qFeedback; delete work.checkSummary;
+    work.feedback = [];
+    return { work, before };
+  });
+  let ok = false;
+  try {
+    ok = await new Promise((resolve) => {
+      LabRuntime.saveCaseState(MODULE_SIX_LAB_ID, 'soc-06', moduleSixUser, moduleSixState, { onResult: (result) => resolve(result === true) });
+    });
+  } catch (_) { ok = false; }
+  if (!ok) {
+    snapshot.forEach(({ work, before }) => fields.forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(before, key)) work[key] = before[key]; else delete work[key];
+    }));
+    moduleSixSave();
+  }
+  return { ok, count: targets.length };
+}
+
+function moduleSixConfirmReset(trigger) {
+  if (!moduleSixResettableLessons().length || typeof MntModal === 'undefined') return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m06-reset-title"><h3 id="m06-reset-title">Reset your lesson answers?</h3><p>Answers and check feedback in unfinished checks will be cleared. Passed checks and your written tasks will stay.</p><div class="m01-reset-actions"><button type="button" class="m01-lesson-check-btn" data-m06-reset-confirm>Reset questions</button><button type="button" class="m01-lesson-check-btn" data-m06-reset-cancel>Cancel</button></div></div>`;
+  let busy = false;
+  let layer;
+  const close = () => { if (busy) return; backdrop.remove(); layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+  backdrop.addEventListener('click', async (event) => {
+    if (busy) return;
+    if (event.target === backdrop || event.target.closest('[data-m06-reset-cancel]')) { close(); return; }
+    const button = event.target.closest('[data-m06-reset-confirm]');
+    if (!button) return;
+    busy = true;
+    button.disabled = true;
+    backdrop.querySelector('[data-m06-reset-cancel]').disabled = true;
+    button.textContent = 'Saving...';
+    let result;
+    try { result = await moduleSixResetQuestions(); } catch (_) { result = { ok: false }; }
+    moduleSixResetNote = result.ok ? { ok: true, text: 'Questions reset. You can answer them again.' } : { ok: false, text: 'Could not save the reset. Your earlier answers are kept; check your connection and try again.' };
+    busy = false;
+    close();
+    const list = document.getElementById('m06-lessons');
+    const open = list?.querySelector('[data-m06-lesson][open]')?.dataset.m06Lesson;
+    moduleSixReplaceLessonLoops(list, open || 1);
+    document.querySelector('[data-m06-reset-questions]')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m06-reset-cancel]'), restoreFocus: null });
+}
+
 function moduleSixLessonLoops(activeLesson = 1) {
-  return `<div class="m06-lesson-grid mf-lesson-grid" id="m06-lessons">${MODULE_SIX_LESSONS.map((lesson) => {
+  return `<div class="m06-lesson-grid mf-lesson-grid" id="m06-lessons">${moduleSixResetBar()}${MODULE_SIX_LESSONS.map((lesson) => {
     const work = moduleSixLessonWork(lesson.number);
     const complete = moduleSixLessonComplete(lesson);
     return `<details class="m06-lesson mf-lesson" ${lesson.number === Number(activeLesson) ? 'open' : ''} data-m06-lesson="${lesson.number}">
@@ -2004,6 +2080,8 @@ function wireModuleSix() {
     }
   });
   shell.addEventListener('click', (event) => {
+    const resetQuestions = event.target.closest('[data-m06-reset-questions]');
+    if (resetQuestions) { moduleSixConfirmReset(resetQuestions); return; }
     const retryLesson = event.target.closest('[data-soc-kc-retry]');
     if (retryLesson) {
       const number = retryLesson.dataset.socKcRetry;

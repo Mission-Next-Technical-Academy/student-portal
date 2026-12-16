@@ -176,10 +176,23 @@ node tests/below-pass-prove-it.test.js
 echo '== M01 UAT fixes =='
 node tests/m01-uat-fixes.test.js
 node tests/soc-knowledge-check-retry.test.js
+node tests/soc-m02-knowledge-reset.test.js
+node tests/soc-m03-knowledge-reset.test.js
+node tests/soc-m04-lesson-reset.test.js
+node tests/soc-m06-lesson-reset.test.js
+node tests/soc-m08-lesson-reset.test.js
+node tests/soc-m07-practice.test.js
+node tests/soc-m09-practice.test.js
+node tests/soc-m09-practice-runtime.test.js
+node tests/soc-m10-learn-practice.test.js
+node tests/soc-m11-formative-persistence.test.js
+node tests/soc-m12-practice-runtime.test.js
+node tests/soc-learn-practice-pending.test.js
 node tests/m01-lesson-recheck.test.js
 
 echo '== SOC M01 lesson content =='
 node tests/soc-m01-lesson-content.test.js
+node tests/soc-m05-lesson-version.test.js
 
 echo '== SOC M10/M11 lesson reading =='
 node tests/soc-m10-m11-lesson-reading.test.js

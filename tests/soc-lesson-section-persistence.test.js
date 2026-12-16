@@ -52,6 +52,7 @@ const m06Context = vm.createContext({
     { number: 2, title: 'Second', questions: [], task: 'Task two', scenario: 'Scenario', theory: 'Theory' },
   ],
   moduleSixLessonWork: () => ({}), moduleSixLessonComplete: () => false,
+  moduleSixResetBar: () => '', // Reset behavior has its own focused test.
 });
 vm.runInContext(`${read('soc-knowledge-check.js')}\nglobalThis.SocKnowledgeCheck = SocKnowledgeCheck;`, m06Context);
 vm.runInContext(m06Markup, m06Context);

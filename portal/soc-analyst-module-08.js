@@ -656,8 +656,84 @@ function moduleEightLessonLoop(lesson, index) {
   return `<details class="m08-lesson-loop mf-lesson" ${work.taskComplete ? '' : 'open'}><summary><span class="m08-lesson-number mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lesson.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lesson.title)}</strong><small>${lesson.minutes} minutes · ${work.taskComplete ? 'Complete — reopen to review' : 'Scenario → theory → check → applied task'}</small></span>${work.taskComplete ? '<span class="mf-lesson-done" aria-label="Lesson complete"><i class="ri-check-line" aria-hidden="true"></i></span>' : ''}<i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary><div class="m08-lesson-loop-body mf-lesson-body"><section><p class="m08-kicker">Scenario</p><p>${esc(lesson.scenario)}</p></section><section><p class="m08-kicker">Theory</p><p>${esc(lesson.theory)}</p><p>Read more: <a href="https://www.first.org/cvss/v3.1/specification-document" target="_blank" rel="noopener noreferrer">FIRST: CVSS specification</a> · <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA: Known Exploited Vulnerabilities Catalog</a></p></section><section><p class="m08-kicker">Knowledge check</p>${lesson.questions.map((question, qIndex) => `<fieldset class="m08-lesson-question"><legend>${qIndex + 1}. ${esc(question.prompt)}</legend>${question.options.map((option, optionIndex) => `<label><input type="radio" name="m08-lesson-${esc(lesson.id)}-${qIndex}" value="${optionIndex}" data-m08-lesson-answer data-lesson-id="${esc(lesson.id)}" data-question-index="${qIndex}" ${Number(work.answers?.[qIndex]) === optionIndex ? 'checked' : ''}><span>${esc(option)}</span></label>`).join('')}${SocKnowledgeCheck.slotHtml(work, lesson.id, String(qIndex))}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: lesson.id, checkAttr: 'data-m08-lesson-check="' + esc(lesson.id) + '"', checkClass: 'm08-lesson-check', firstLabel: 'Check this lesson', canRetry: SocKnowledgeCheck.hasCheck(work) && !kcPassed && !work.taskComplete })}${feedback}</section><section><p class="m08-kicker">Applied task</p><p>${esc(lesson.task)}</p><textarea rows="3" maxlength="500" data-m08-lesson-task="${esc(lesson.id)}" placeholder="Write a short analyst response…">${esc(work.task || '')}</textarea><button type="button" class="m08-lesson-task-button" data-m08-lesson-task-submit="${esc(lesson.id)}">${work.taskComplete ? 'Task saved' : 'Save applied task'}</button></section></div></details>`;
 }
 
+let moduleEightResetNote = null;
+
+function moduleEightResettableLessons() {
+  return MODULE_EIGHT_LESSON_LOOPS.filter((lesson) => {
+    const work = moduleEightState?.lessonWork?.[lesson.id];
+    // Before checkedAnswers existed, checked plus correct answers recorded a pass.
+    const legacyPassed = work && work.checked === true && !SocKnowledgeCheck.hasCheck(work)
+      && lesson.questions.every((question, index) => work.answers?.[index] !== undefined && Number(work.answers[index]) === question.correct);
+    return work && !work.taskComplete && !legacyPassed && !moduleEightLessonCheckPassed(lesson, work)
+      && (Object.keys(work.answers || {}).length > 0 || SocKnowledgeCheck.hasCheck(work) || work.checked === true);
+  });
+}
+
+function moduleEightResetBar() {
+  const count = moduleEightResettableLessons().length;
+  const note = moduleEightResetNote ? `<p role="${moduleEightResetNote.ok ? 'status' : 'alert'}">${esc(moduleEightResetNote.text)}</p>` : '';
+  return `<div class="m01-reset-bar" id="m08-reset-bar"><button type="button" class="m08-lesson-check" data-m08-reset-questions ${count ? '' : 'disabled'}>Reset questions</button><span>${count ? 'Clear answers in unfinished checks. Passed checks and applied task drafts are kept.' : 'No unfinished answers to reset.'}</span>${note}</div>`;
+}
+
+async function moduleEightResetQuestions() {
+  // Settle previous writes first so an older snapshot cannot overwrite the reset.
+  await LabRuntime.flushAllCaseStateWrites();
+  const targets = moduleEightResettableLessons();
+  if (!targets.length || !moduleEightUser || !moduleEightState) return { ok: true, count: 0 };
+  const fields = ['answers', 'checked', 'checkedAnswers', 'qFeedback', 'checkSummary', 'feedback'];
+  const snapshot = targets.map((lesson) => {
+    const work = moduleEightState.lessonWork[lesson.id];
+    const before = Object.fromEntries(fields.filter((key) => Object.prototype.hasOwnProperty.call(work, key)).map((key) => [key, work[key]]));
+    SocKnowledgeCheck.retry(work, false);
+    return { work, before };
+  });
+  let ok = false;
+  try {
+    ok = await new Promise((resolve) => {
+      LabRuntime.saveCaseState(MODULE_EIGHT_LAB_ID, 'soc-08', moduleEightUser, moduleEightState, { onResult: (result) => resolve(result === true) });
+    });
+  } catch (_) { ok = false; }
+  if (!ok) {
+    snapshot.forEach(({ work, before }) => {
+      fields.forEach((key) => { if (Object.prototype.hasOwnProperty.call(before, key)) work[key] = before[key]; else delete work[key]; });
+    });
+    moduleEightSave(); // Restore the local cache and queue the restored state for sync.
+  }
+  return { ok, count: targets.length };
+}
+
+function moduleEightConfirmReset(trigger) {
+  if (!moduleEightResettableLessons().length || typeof MntModal === 'undefined') return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m08-reset-title"><h3 id="m08-reset-title">Reset your lesson answers?</h3><p>Answers and check feedback in unfinished checks will be cleared. Passed checks and your applied task drafts will stay.</p><div class="m01-reset-actions"><button type="button" class="m08-lesson-check" data-m08-reset-confirm>Reset questions</button><button type="button" class="m08-lesson-check" data-m08-reset-cancel>Cancel</button></div></div>`;
+  let busy = false;
+  let layer;
+  const close = () => { if (busy) return; backdrop.remove(); layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+  backdrop.addEventListener('click', async (event) => {
+    if (busy) return;
+    if (event.target === backdrop || event.target.closest('[data-m08-reset-cancel]')) { close(); return; }
+    const button = event.target.closest('[data-m08-reset-confirm]');
+    if (!button) return;
+    busy = true;
+    button.disabled = true;
+    backdrop.querySelector('[data-m08-reset-cancel]').disabled = true;
+    button.textContent = 'Saving...';
+    let result;
+    try { result = await moduleEightResetQuestions(); } catch (_) { result = { ok: false }; }
+    moduleEightResetNote = result.ok ? { ok: true, text: 'Questions reset. You can answer them again.' } : { ok: false, text: 'Could not save the reset. Your earlier answers are kept; check your connection and try again.' };
+    busy = false;
+    close();
+    const lessons = document.getElementById('m08-lessons');
+    if (lessons) lessons.outerHTML = moduleEightLessonLoopsView();
+    document.querySelector('[data-m08-reset-questions]')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m08-reset-cancel]'), restoreFocus: null });
+}
+
 function moduleEightLessonLoopsView() {
-  return `<section class="m08-lesson-loops" id="m08-lessons" aria-labelledby="m08-lessons-title"><div class="m08-panel-heading"><div><p class="m08-kicker">Four-part lesson loops · locked ledger preserved</p><h3 id="m08-lessons-title">Practice each vulnerability-prioritization skill</h3></div><span>4 lessons · 105 minutes</span></div>${MODULE_EIGHT_LESSON_LOOPS.map(moduleEightLessonLoop).join('')}</section>`;
+  return `<section class="m08-lesson-loops" id="m08-lessons" aria-labelledby="m08-lessons-title"><div class="m08-panel-heading"><div><p class="m08-kicker">Four-part lesson loops · locked ledger preserved</p><h3 id="m08-lessons-title">Practice each vulnerability-prioritization skill</h3></div><span>4 lessons · 105 minutes</span></div>${moduleEightResetBar()}${MODULE_EIGHT_LESSON_LOOPS.map(moduleEightLessonLoop).join('')}</section>`;
 }
 
 function moduleEightGetSections() {
@@ -1364,6 +1440,8 @@ function wireModuleEightLab() {
       moduleEightRender();
       return;
     }
+    const resetQuestions = event.target.closest('[data-m08-reset-questions]');
+    if (resetQuestions) { moduleEightConfirmReset(resetQuestions); return; }
     const lessonCheck = event.target.closest('[data-m08-lesson-check]');
     if (lessonCheck) {
       const lesson = MODULE_EIGHT_LESSON_LOOPS.find((item) => item.id === lessonCheck.dataset.m08LessonCheck);
@@ -1442,6 +1520,8 @@ function wireModuleEightLab() {
       moduleEightSave();
       const lessonDef = MODULE_EIGHT_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
       if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: moduleEightLessonCheckPassed(lessonDef, work), noticeClass: 'm08-lesson-feedback', noticePassed: false });
+      const resetBar = document.getElementById('m08-reset-bar');
+      if (resetBar) resetBar.outerHTML = moduleEightResetBar();
       return;
     }
     // Only the ITSM ticket form writes ticket fields (the Exposure forms reuse names like status/notes).

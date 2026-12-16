@@ -534,6 +534,69 @@ const MODULE_FIVE_LESSONS = [
   { icon: 'ri-file-text-line', title: 'Write a useful handoff', summary: 'A responder needs facts and a next action.', detail: 'Name the affected endpoint, summarize the execution chain, cite decisive file or persistence evidence, and recommend a proportionate action. Separate observed events from your interpretation and name any missing evidence. Give the receiving team enough context to locate the records and decide the next authorized response.', takeaway: 'Observation, interpretation, and recommendation should be distinguishable.' },
 ];
 
+// Lesson checks are formative feedback, with no instructor answer key.
+// A version travels with the work so saved option indexes retain their meaning.
+const MODULE_FIVE_LESSON_QUESTIONS_V2 = [
+  [
+    ['A sensor labels an event malicious. What should the analyst verify?', ['The surrounding process, file, and registry events', 'Only the product label', 'Whether the device name looks familiar', 'Whether the same label appeared in a previous unrelated case'], 0],
+  ],
+  [
+    ['A document application starts a shell. What should be examined next?', ['Only the shell name', 'The parent, command line, account, and timing', 'Only the document extension', 'Only the application publisher'], 1],
+  ],
+  [
+    ['A familiar executable runs from an unusual path. What is the next step?', ['Assume the name proves it is safe', 'Delete it before recording evidence', 'Compare its path and behavior with the related process chain', 'Classify it using the executable name alone'], 2],
+  ],
+  [
+    ['What is the first step in building a useful endpoint timeline?', ['Order recorded events by time and retain their sources', 'Sort events by severity alone', 'Discard events before the alert', 'Start with the sensor verdict and omit earlier activity'], 0],
+  ],
+  [
+    ['Which detail helps connect a file to endpoint activity?', ['Its displayed name alone', 'Its path and the process that launched it', 'The number of unrelated alerts', 'The name of a different file on the same host'], 1],
+  ],
+  [
+    ['A hash search finds a matching file on another host. What should follow?', ['Declare a fleet-wide incident immediately', 'Ignore the match because it is not the first host', 'Review the host and execution context before describing its impact', 'Treat the match as proof that the file executed there'], 2],
+  ],
+  [
+    ['Which artifact can enable software to start again after a sign-in?', ['A Run key entry', 'A process exit timestamp', 'A DNS response alone', 'A completed network connection record'], 0],
+  ],
+  [
+    ['A process ran before its file was quarantined. What follows?', ['Quarantine reverses every prior action', 'Earlier execution and persistence may still need investigation', 'The process could not have started', 'Only the quarantine timestamp needs to be documented'], 1],
+  ],
+  [
+    ['What supports expanding the confirmed scope?', ['An assumption that all endpoints are alike', 'The absence of additional records', 'Corroborated related evidence on another endpoint', 'A matching device name without related event evidence'], 2],
+  ],
+  [
+    ['What makes an endpoint handoff actionable?', ['Affected device, evidence, scope, uncertainty, and a next action', 'A severity label without supporting records', 'A list of conclusions without observations', 'A recommendation without the endpoint or supporting evidence'], 0],
+  ],
+].map((set) => set.map(([prompt, choices, correct]) => ({
+  prompt, options: choices.map((text, index) => ({ text, correct: index === correct })),
+})));
+
+const MODULE_FIVE_LESSON_QUESTIONS = [
+  ['WS-LAB-27 flags PowerShell after a fake CAPTCHA. The alert names a suspicious script, but the file was blocked. What supports a bounded finding?', ['Correlate the parent process, script path, registry writes, and timestamps before describing what ran.', 'Treat the block as proof that no earlier command executed.', 'Treat the product label as confirmation of persistence.', 'Classify the alert from the script name and defer the process chain.'], 0],
+  ['The browser launches PowerShell shortly after a fake CAPTCHA page. Which review best tests the claimed relationship?', ['Compare only the browser and PowerShell image names.', 'Compare parent ID, command line, account, and aligned event times.', 'Use the most severe alert as the sequence anchor without checking time.', 'Use the document extension to infer the command that ran.'], 1],
+  ['A signed utility runs from a user-writable folder on WS-LAB-27. What is the defensible next step?', ['Mark it benign because its signer is familiar.', 'Mark it malicious solely because the path is unusual.', 'Compare path, signer, command line, and adjacent process events.', 'Remove the file before preserving its path and hash.'], 2],
+  ['An analyst must reconstruct the fake CAPTCHA chain from several endpoint sources. Which timeline method preserves a testable sequence?', ['Order source-stamped events by time and retain event IDs and source names.', 'Order only high-severity alerts and assume the rest are unrelated.', 'Start at quarantine and omit pre-alert activity.', 'Group by executable name without recording event time.'], 0],
+  ['A downloaded file and a PowerShell launch occur on the same host. What links the file to execution?', ['A matching display name in the alert.', 'The file path in a process command line with matching time and parent context.', 'A hash match on a different host without local execution.', 'The fact that both events are high severity.'], 1],
+  ['A hash from WS-LAB-27 appears on another workstation. Which conclusion is supported now?', ['Both hosts executed the file and need containment.', 'The second host is clean because it has no alert.', 'The second host holds a candidate match; check local path and execution records before expanding scope.', 'The shared hash proves the same user launched it.'], 2],
+  ['A Run key value references the suspicious utility after the initial PowerShell event. What does it establish?', ['A potential sign-in autostart mechanism that should be verified against execution.', 'Proof that the utility has already run after every sign-in.', 'Proof that quarantine removed the autostart value.', 'Only a network connection, with no persistence relevance.'], 0],
+  ['The sensor quarantined the file at 10:20, after a process ran at 10:12. What should the analyst investigate?', ['Only whether the quarantine event succeeded.', 'Earlier process behavior and any remaining persistence or spawned actions.', 'Nothing further because quarantine reverses completed actions.', 'Only subsequent events on unrelated hosts.'], 1],
+  ['A second workstation has the same file hash but no process event in the searched window. How should scope be stated?', ['Both devices are confirmed impacted.', 'No other device can be impacted.', 'A second artifact match is observed; execution there remains unconfirmed in this window.', 'The first host finding is invalid because the second host differs.'], 2],
+  ['A responder receives the WS-LAB-27 case. Which handoff makes the next decision actionable?', ['Name the device, timed evidence, confirmed scope, remaining uncertainty, requested owner action, and validation.', 'Send only the sensor severity and quarantine status.', 'Recommend isolation without naming the affected host or authority.', 'State every matched hash is executed malware without source records.'], 0],
+].map(([prompt, choices, correct]) => ({ prompt, options: choices.map((text, index) => ({ text, correct: index === correct })) }));
+
+const MODULE_FIVE_LESSON_FEEDBACK = [
+  ['The sensor label is a lead; surrounding events show what actually occurred.', 'A label or familiar device name alone does not establish the behavior.'],
+  ['The parent, command line, account, and timing explain the relationship.', 'A process name or extension alone leaves out the execution context.'],
+  ['An unusual path should be compared with the execution chain before deciding.', 'A familiar name alone does not establish that the file is safe.'],
+  ['Source and time make the event sequence reproducible.', 'Severity and alert time alone do not describe the complete sequence.'],
+  ['The launching process and path connect the file to local activity.', 'A name or unrelated alert count does not establish how the file ran.'],
+  ['A match identifies candidate artifacts; host and execution evidence establish context.', 'A matching hash alone does not establish impact across the environment.'],
+  ['A Run key can start software again at sign-in.', 'An exit timestamp or DNS response alone is not an autostart entry.'],
+  ['Quarantine does not undo earlier execution or persistence.', 'The sensor action must be read alongside events that preceded it.'],
+  ['Corroborated evidence on another endpoint can support expanding confirmed scope.', 'Assumptions and absence of records do not establish another affected endpoint.'],
+  ['A handoff names the device, evidence, uncertainty, and next action.', 'Unsupported conclusions or a label alone do not give a responder enough context.'],
+];
+
 /* Four-part practice loops are embedded in the existing 10 x 15-minute
  * theory allocations. They add no instructional minutes. Each loop uses the
  * same fictional fake-CAPTCHA → PowerShell → LOLBin → persistence chain while
@@ -543,7 +606,7 @@ const MODULE_FIVE_LESSON_LOOPS = MODULE_FIVE_LESSONS.map((lesson, index) => ({
   id: `m05-loop-${index + 1}`,
   scenario: `On fictional Mission Next Labs workstation WS-LAB-27, a fake CAPTCHA prompt precedes a PowerShell launch. Review the ${lesson.title.toLowerCase()} evidence without assuming that a familiar name or a stopped file ends the investigation.`,
   theory: lesson.detail,
-  questions: [
+  legacyQuestions: [
     { prompt: `What is the BEST analyst question when applying “${lesson.title}” to this chain?`, options: [
       { text: `What observable evidence supports or limits the ${lesson.title.toLowerCase()} conclusion?`, correct: true },
       { text: 'Which disruptive action can be taken before the evidence is reviewed?', correct: false },
@@ -560,6 +623,9 @@ const MODULE_FIVE_LESSON_LOOPS = MODULE_FIVE_LESSONS.map((lesson, index) => ({
       { text: 'Close the case because the sensor blocked one artifact.', correct: false },
     ] },
   ],
+  questions: [MODULE_FIVE_LESSON_QUESTIONS[index]],
+  v2Questions: MODULE_FIVE_LESSON_QUESTIONS_V2[index],
+  questionFeedback: MODULE_FIVE_LESSON_FEEDBACK[index],
   task: `Write 20–80 characters naming the ${lesson.title.toLowerCase()} fact you would record for WS-LAB-27 and why it matters.`,
 }));
 
@@ -842,7 +908,9 @@ function moduleFiveReview() {
 }
 
 function moduleFiveLessonLoop(lesson, index, preserveOpen = null) {
-  const work = moduleFiveState.lessonWork[lesson.id] || { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+  const existingWork = moduleFiveState.lessonWork[lesson.id];
+  const work = existingWork || { questionVersion: 3, answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+  lesson = { ...lesson, questions: (!existingWork || existingWork.questionVersion === 3 ? lesson.questions : existingWork.questionVersion === 2 ? lesson.v2Questions : (lesson.legacyQuestions || lesson.questions)) };
   const kcKeys = SocKnowledgeCheck.indexKeys(lesson.questions);
   const feedback = SocKnowledgeCheck.summaryHtml(work, lesson.id, kcKeys, { passed: work.checked === true, noticeClass: 'm05-lesson-feedback', noticePassed: work.checked === true });
   const open = preserveOpen === null ? (!work.taskComplete && index === 0) : preserveOpen;
@@ -852,8 +920,88 @@ function moduleFiveLessonLoop(lesson, index, preserveOpen = null) {
   </details>`;
 }
 
+let moduleFiveResetNote = null;
+
+function moduleFiveResettableLessons() {
+  return MODULE_FIVE_LESSON_LOOPS.filter((lesson) => {
+    const work = moduleFiveState?.lessonWork?.[lesson.id];
+    return work && !work.taskComplete && work.checked !== true
+      && (Object.keys(work.answers || {}).length > 0 || SocKnowledgeCheck.hasCheck(work) || work.checked === true);
+  });
+}
+
+function moduleFiveResetBar() {
+  const count = moduleFiveResettableLessons().length;
+  const note = moduleFiveResetNote ? `<p role="${moduleFiveResetNote.ok ? 'status' : 'alert'}">${esc(moduleFiveResetNote.text)}</p>` : '';
+  return `<div class="m01-reset-bar" id="m05-reset-bar"><button type="button" class="m05-lesson-check" data-m05-reset-questions ${count ? '' : 'disabled'}>Reset questions</button><span>${count ? 'Clear answers in unfinished checks. Passed checks and applied task drafts are kept.' : 'No unfinished answers to reset.'}</span>${note}</div>`;
+}
+
+async function moduleFiveResetQuestions() {
+  // Settle previous writes first so an older snapshot cannot overwrite the reset.
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return { ok: false, count: 0 }; }
+  const targets = moduleFiveResettableLessons();
+  if (!targets.length || !moduleFiveUser || !moduleFiveState) return { ok: true, count: 0 };
+  const fields = ['answers', 'checked', 'checkedAnswers', 'qFeedback', 'checkSummary', 'feedback'];
+  const snapshot = targets.map((lesson) => {
+    const work = moduleFiveState.lessonWork[lesson.id];
+    const before = Object.fromEntries(fields.filter((key) => Object.prototype.hasOwnProperty.call(work, key)).map((key) => [key, work[key]]));
+    SocKnowledgeCheck.retry(work, false);
+    return { work, before };
+  });
+  let ok = false;
+  try {
+    ok = await new Promise((resolve) => {
+      LabRuntime.saveCaseState(MODULE_FIVE_LAB_ID, 'soc-05', moduleFiveUser, moduleFiveState, { onResult: (result) => resolve(result === true) });
+    });
+  } catch (_) { ok = false; }
+  if (!ok) {
+    snapshot.forEach(({ work, before }) => {
+      fields.forEach((key) => { if (Object.prototype.hasOwnProperty.call(before, key)) work[key] = before[key]; else delete work[key]; });
+    });
+    // Storage itself may throw (for example, quota or browser privacy settings).
+    // Keep the in-memory draft even if restoring its cache also fails.
+    try { moduleFiveSave(); } catch (_) {
+      try { LabRuntime.save(MODULE_FIVE_LAB_ID, moduleFiveUser, moduleFiveState); } catch (_) {}
+    }
+  }
+  return { ok, count: targets.length };
+}
+
+function moduleFiveConfirmReset(trigger) {
+  if (!moduleFiveResettableLessons().length || typeof MntModal === 'undefined') return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'm01-reset-backdrop';
+  backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m05-reset-title"><h3 id="m05-reset-title">Reset your lesson answers?</h3><p>Answers and check feedback in unfinished checks will be cleared. Passed checks and your applied task drafts will stay.</p><div class="m01-reset-actions"><button type="button" class="m05-lesson-check" data-m05-reset-confirm>Reset questions</button><button type="button" class="m05-lesson-check" data-m05-reset-cancel>Cancel</button></div></div>`;
+  let busy = false;
+  let layer;
+  const close = () => { if (busy) return; backdrop.remove(); layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+  backdrop.addEventListener('click', async (event) => {
+    if (busy) return;
+    if (event.target === backdrop || event.target.closest('[data-m05-reset-cancel]')) { close(); return; }
+    const button = event.target.closest('[data-m05-reset-confirm]');
+    if (!button) return;
+    busy = true;
+    button.disabled = true;
+    backdrop.querySelector('[data-m05-reset-cancel]').disabled = true;
+    button.textContent = 'Saving...';
+    let result;
+    try { result = await moduleFiveResetQuestions(); } catch (_) { result = { ok: false }; }
+    moduleFiveResetNote = result.ok ? { ok: true, text: 'Questions reset. You can answer them again.' } : { ok: false, text: 'Could not save the reset. Your earlier answers are kept; check your connection and try again.' };
+    busy = false;
+    close();
+    const lessons = document.getElementById('m05-lesson-loops');
+    if (lessons) { lessons.outerHTML = moduleFiveLessonGrid(); wireModuleFiveLessons(); }
+    const resetButton = document.querySelector('[data-m05-reset-questions]');
+    if (resetButton && !resetButton.disabled) resetButton.focus();
+    else document.getElementById('m05-lesson-loops-title')?.focus();
+  });
+  document.body.appendChild(backdrop);
+  layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m05-reset-cancel]'), restoreFocus: null });
+}
+
+
 function moduleFiveLessonGrid() {
-  return `<section class="m05-lesson-loops" id="m05-lesson-loops" aria-labelledby="m05-lesson-loops-title"><div class="m05-panel-heading"><div><p class="m05-kicker">Four-part lesson loops</p><h3 id="m05-lesson-loops-title">Practice the fake-CAPTCHA execution chain</h3></div><span>10 lessons · embedded in existing theory minutes</span></div><div class="m05-lesson-grid mf-lesson-grid">${MODULE_FIVE_LESSON_LOOPS.map(moduleFiveLessonLoop).join('')}</div></section>`;
+  return `<section class="m05-lesson-loops" id="m05-lesson-loops" aria-labelledby="m05-lesson-loops-title"><div class="m05-panel-heading"><div><p class="m05-kicker">Four-part lesson loops</p><h3 id="m05-lesson-loops-title" tabindex="-1">Practice the fake-CAPTCHA execution chain</h3></div><span>10 lessons · embedded in existing theory minutes</span></div>${moduleFiveResetBar()}<div class="m05-lesson-grid mf-lesson-grid">${MODULE_FIVE_LESSON_LOOPS.map(moduleFiveLessonLoop).join('')}</div></section>`;
 }
 
 
@@ -1417,35 +1565,42 @@ function wireModuleFiveLessons() {
   root.addEventListener('change', (event) => {
     const input = event.target.closest('[data-m05-lesson-answer]');
     if (!input) return;
-    const work = moduleFiveState.lessonWork[input.dataset.lessonId] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+    const work = moduleFiveState.lessonWork[input.dataset.lessonId] ||= { questionVersion: 3, answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.answers[input.dataset.questionIndex] = Number(input.value);
     moduleFiveSave();
+    const resetBar = document.getElementById('m05-reset-bar');
+    if (resetBar) resetBar.outerHTML = moduleFiveResetBar();
     const lessonDef = MODULE_FIVE_LESSON_LOOPS.find((item) => item.id === input.dataset.lessonId);
-    if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys(lessonDef.questions), { passed: work.checked === true, noticeClass: 'm05-lesson-feedback', noticePassed: work.checked === true });
+    if (lessonDef) SocKnowledgeCheck.refresh(input.closest('details'), lessonDef.id, work, SocKnowledgeCheck.indexKeys((work.questionVersion === 3 ? lessonDef.questions : work.questionVersion === 2 ? lessonDef.v2Questions : (lessonDef.legacyQuestions || lessonDef.questions))), { passed: work.checked === true, noticeClass: 'm05-lesson-feedback', noticePassed: work.checked === true });
   });
   root.addEventListener('input', (event) => {
     const field = event.target.closest('[data-m05-lesson-task]');
     if (!field) return;
-    const work = moduleFiveState.lessonWork[field.dataset.m05LessonTask] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+    const work = moduleFiveState.lessonWork[field.dataset.m05LessonTask] ||= { questionVersion: 3, answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.task = field.value;
     moduleFiveSave();
   });
   root.addEventListener('click', (event) => {
+    const resetQuestions = event.target.closest('[data-m05-reset-questions]');
+    if (resetQuestions) { moduleFiveConfirmReset(resetQuestions); return; }
     const lessonCheck = event.target.closest('[data-m05-lesson-check]');
     if (lessonCheck) {
       const lesson = MODULE_FIVE_LESSON_LOOPS.find((item) => item.id === lessonCheck.dataset.m05LessonCheck);
-      const work = moduleFiveState.lessonWork[lesson.id] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
-      const missing = lesson.questions.some((question, index) => work.answers?.[index] === undefined);
-      if (missing) { work.checked = false; work.feedback = [`Answer all ${lesson.questions.length} questions before checking this lesson.`]; }
+      const work = moduleFiveState.lessonWork[lesson.id] ||= { questionVersion: 3, answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+      const questions = (work.questionVersion === 3 ? lesson.questions : work.questionVersion === 2 ? lesson.v2Questions : (lesson.legacyQuestions || lesson.questions));
+      const missing = questions.some((question, index) => work.answers?.[index] === undefined);
+      if (missing) { work.checked = false; work.feedback = [`Answer all ${questions.length} questions before checking this lesson.`]; }
       else {
-        const correct = lesson.questions.filter((question, index) => work.answers[index] === question.options.findIndex((option) => option.correct)).length;
-        work.checked = correct === lesson.questions.length;
-        SocKnowledgeCheck.record(work, lesson.questions.map((question, index) => {
+        const correct = questions.filter((question, index) => work.answers[index] === question.options.findIndex((option) => option.correct)).length;
+        work.checked = correct === questions.length;
+        SocKnowledgeCheck.record(work, questions.map((question, index) => {
           const right = work.answers[index] === question.options.findIndex((option) => option.correct);
-          return { key: String(index), ok: right, text: right ? 'Correct — connect the observed behavior to context and scope.' : 'Revisit the evidence, parent-child relationship, and response boundary.' };
-        }), work.checked ? `${correct}/${lesson.questions.length} correct. Now complete the applied task.` : `${correct}/${lesson.questions.length} correct. Change the answers marked in red, review the theory, then press Check again.`);
+          return { key: String(index), ok: right, text: lesson.questionFeedback && work.questionVersion >= 2 ? lesson.questionFeedback[right ? 0 : 1] : (right ? `Correct — ${lesson.takeaway}` : `Review the lesson: ${lesson.detail}`) };
+        }), work.checked ? `${correct}/${questions.length} correct. Now complete the applied task.` : `${correct}/${questions.length} correct. Change the answers marked in red, review the theory, then press Check again.`);
       }
       moduleFiveSave();
+      const resetBar = document.getElementById('m05-reset-bar');
+      if (resetBar) resetBar.outerHTML = moduleFiveResetBar();
       const details = lessonCheck.closest('details');
       if (details) details.outerHTML = moduleFiveLessonLoop(lesson, MODULE_FIVE_LESSON_LOOPS.indexOf(lesson), details.open);
       return;
@@ -1456,6 +1611,8 @@ function wireModuleFiveLessons() {
       const work = lesson && moduleFiveState.lessonWork[lesson.id];
       if (work && SocKnowledgeCheck.retry(work, work.checked === true || work.taskComplete === true)) {
         moduleFiveSave();
+        const resetBar = document.getElementById('m05-reset-bar');
+        if (resetBar) resetBar.outerHTML = moduleFiveResetBar();
         const details = retryButton.closest('details');
         if (details) details.outerHTML = moduleFiveLessonLoop(lesson, MODULE_FIVE_LESSON_LOOPS.indexOf(lesson), true);
       }
@@ -1465,7 +1622,7 @@ function wireModuleFiveLessons() {
     if (!taskButton) return;
     const lesson = MODULE_FIVE_LESSON_LOOPS.find((item) => item.id === taskButton.dataset.m05LessonTaskSubmit);
     if (!lesson) return;
-    const work = moduleFiveState.lessonWork[lesson.id] ||= { answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
+    const work = moduleFiveState.lessonWork[lesson.id] ||= { questionVersion: 3, answers: {}, task: '', checked: false, taskComplete: false, feedback: [] };
     work.taskComplete = work.checked && (work.task || '').trim().length >= 20;
     work.feedback = work.taskComplete ? ['Applied task saved.'] : ['Complete the knowledge check and write at least 20 characters before saving the task.'];
     moduleFiveSave();

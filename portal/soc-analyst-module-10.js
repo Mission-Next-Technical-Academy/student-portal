@@ -8,6 +8,23 @@ const MODULE_TEN_GUIDED_KEY = 'lab-evidence-collection';
 const MODULE_TEN_ASSESSMENT_KEY = 'lab-attack-mapping';
 const MODULE_TEN_PASSING_SCORE = 70;
 
+const MODULE_TEN_LEARN_PRACTICE_ID = 'm10-learn-evidence-practice-v1';
+const MODULE_TEN_LEARN_PRACTICE = [
+  ['m10e-01', 'A camera export has an acquisition time, source identifier, tool version, and operator. Which note is still needed?', ['The analyst’s favorite editor', 'The source and method used to acquire it', 'A prediction about the attacker', 'A final severity score'], 1, 'Acquisition metadata should identify where the item came from and how it was collected.'],
+  ['m10e-02', 'A specialist creates a working copy of an original under legal hold. What should happen to the original?', ['Edit it to remove noise', 'Keep it preserved and unchanged', 'Delete it after hashing', 'Move it to the analyst laptop'], 1, 'The original remains preserved; analysis belongs on a controlled working copy.'],
+  ['m10e-03', 'A working copy hash matches the original hash, but the transfer ledger is missing a receipt. What is supported?', ['Custody is complete', 'The bytes match, but custody has a gap', 'The copy is proven malicious', 'The original can be discarded'], 1, 'Hash integrity and custody provenance answer different questions.'],
+  ['m10e-04', 'A sealed drive is handed to another custodian. Which transfer entry is most reviewable?', ['“Moved drive”', 'A photo only', 'Both custodians, UTC time, reason, and seal condition', 'The recipient’s initials only'], 2, 'A complete transfer records who released and received it, when, why, and its condition.'],
+  ['m10e-05', 'A verification hash differs from the source hash. What should the analyst do first?', ['Use the newer copy', 'Pause use and escalate for acquisition review', 'Delete the failed copy', 'Assume the clock is wrong'], 1, 'A mismatch requires preserving the records and specialist review before relying on the copy.'],
+  ['m10e-06', 'A legal hold covers a mailbox export. What does that require?', ['Suspend routine deletion of relevant material', 'Publish it to the whole team', 'Rewrite its timestamps', 'Keep only the analyst’s summary'], 0, 'A hold preserves potentially relevant information and suspends normal deletion.'],
+  ['m10e-07', 'A file appears at 12:00Z and a process starts at 12:03Z. What may the timeline state?', ['The file caused the process', 'The events are correlated; a causal link needs evidence', 'The events are unrelated', 'The user intended the process'], 1, 'Close timing is correlation, not proof of cause or intent.'],
+  ['m10e-08', 'Which is a fact rather than an inference?', ['The user intended theft', 'The log records a transfer at 14:02Z', 'The actor probably knew the system', 'The campaign was coordinated'], 1, 'A timestamped record is a fact; intent and broader explanations are inferences.'],
+  ['m10e-09', 'A collection tool cannot read a volatile memory source. What belongs in the case record?', ['Silence about the failure', 'The failure time, reason, and attempted operator', 'A made-up dump', 'A claim that memory was clean'], 1, 'Failed collection attempts are evidence limits and must be documented.'],
+  ['m10e-10', 'A question requires specialist imaging authority. What is the bounded handoff?', ['Guess the missing bytes', 'Route the item with its metadata, custody, and precise request', 'Change the original', 'Close the case as proven'], 1, 'Escalate with preserved context and a specific specialist request.'],
+].map(([id, prompt, options, correct, explanation]) => ({ id, prompt, options, correct, explanation }));
+let moduleTenLearnPracticeState = null;
+let moduleTenLearnPracticeNote = '';
+let moduleTenLearnPracticeChecking = false;
+
 // Module quiz bank. Not mounted in the page since the 2026-10-03 Learn It
 // rework (no #m10-quiz-form). Kept aligned with the lesson readings below so it
 // can be re-mounted; question ids and concept ids are saved-progress keys.
@@ -669,6 +686,9 @@ function moduleTenReopenAssessment() {
 function moduleTenLoad(user) {
   if (moduleTenUser?.email !== user?.email) { moduleTenQuizForceRetake = false; moduleTenLearnViewed = null; }
   moduleTenUser = user;
+  moduleTenLearnPracticeState = LabRuntime.loadCaseState(MODULE_TEN_LEARN_PRACTICE_ID, 'soc-10', user, { answers: {}, checks: {} });
+  if (!moduleTenLearnPracticeState.answers || typeof moduleTenLearnPracticeState.answers !== 'object') moduleTenLearnPracticeState.answers = {};
+  if (!moduleTenLearnPracticeState.checks || typeof moduleTenLearnPracticeState.checks !== 'object') moduleTenLearnPracticeState.checks = {};
   moduleTenGuidedState = LabRuntime.loadCaseState(MODULE_TEN_GUIDED_LAB_ID, 'soc-10', user, MODULE_TEN_GUIDED_DEFAULT_STATE);
   if (moduleTenGuidedState.practiceComplete === true && !moduleTenGuidedState.caseRecord?.submitted) { moduleTenGuidedState.caseRecord.submitted = true; moduleTenGuidedState.caseRecord.submittedAt ||= new Date().toISOString(); }
   moduleTenGuidedEvidenceState = SocM10AssessmentState.load(user, MODULE_TEN_GUIDED_FIXTURE);
@@ -1352,6 +1372,29 @@ function moduleTenScenarioLoops() {
   </div>`;
 }
 
+function moduleTenLearnPracticePanel() {
+  const s = moduleTenLearnPracticeState || { answers: {}, checks: {} };
+  return `<section class="m10-formative-practice" id="m10-learn-evidence-practice" aria-labelledby="m10-learn-practice-title"><p class="m10-kicker">Learn It · formative practice</p><h3 id="m10-learn-practice-title">Handle evidence with a bounded claim</h3><p>Choose the best response in each synthetic scenario. This practice is independent of both labs; passed questions stay passed when you reset unfinished work.</p>${MODULE_TEN_LEARN_PRACTICE.map((q, i) => `<fieldset><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((o, j) => `<label><input type="radio" name="m10e-${q.id}" value="${j}" data-m10e-answer="${q.id}" ${Number(s.answers[q.id]) === j ? 'checked' : ''}${moduleTenLearnPracticeChecking ? ' disabled' : ''}> ${esc(o)}</label>`).join('')}${s.checks[q.id] ? `<p role="${s.checks[q.id].ok ? 'status' : 'alert'}">${esc(s.checks[q.id].ok ? `Correct. ${q.explanation}` : 'Not quite. Re-read the evidence described in the scenario and try again.')}</p>` : ''}</fieldset>`).join('')}<button type="button" data-m10e-check${moduleTenLearnPracticeChecking ? ' disabled' : ''}>Check answers</button><button type="button" data-m10e-reset${moduleTenLearnPracticeChecking ? ' disabled' : ''}>Reset unfinished practice</button>${moduleTenLearnPracticeNote ? `<p role="status">${esc(moduleTenLearnPracticeNote)}</p>` : ''}</section>`;
+}
+function moduleTenLearnPracticeSave(done) { try { LabRuntime.saveCaseState(MODULE_TEN_LEARN_PRACTICE_ID, 'soc-10', moduleTenUser, moduleTenLearnPracticeState, { onResult: done }); } catch (_) { if (done) done(false); } }
+async function moduleTenLearnPracticeReset() {
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+  const before = JSON.parse(JSON.stringify(moduleTenLearnPracticeState));
+  const keep = MODULE_TEN_LEARN_PRACTICE.filter((q) => moduleTenLearnPracticeState.checks[q.id]?.ok).map((q) => q.id);
+  moduleTenLearnPracticeState.answers = Object.fromEntries(keep.filter((id) => moduleTenLearnPracticeState.answers[id] !== undefined).map((id) => [id, moduleTenLearnPracticeState.answers[id]]));
+  moduleTenLearnPracticeState.checks = Object.fromEntries(keep.map((id) => [id, moduleTenLearnPracticeState.checks[id]]));
+  const restore = () => { moduleTenLearnPracticeState = before; };
+  try { const result = await new Promise((resolve) => moduleTenLearnPracticeSave(resolve)); if (result !== true) { restore(); try { moduleTenLearnPracticeSave(); } catch (_) {} return false; } return true; } catch (_) { restore(); try { moduleTenLearnPracticeSave(); } catch (_) {} return false; }
+}
+function moduleTenWireLearnPractice() {
+  const root = document.getElementById('m10-learn-evidence-practice'); if (!root || root.dataset.wired) return; root.dataset.wired = 'true';
+  root.addEventListener('change', (event) => { const input = event.target.closest('[data-m10e-answer]'); if (!input || moduleTenLearnPracticeChecking) return; moduleTenLearnPracticeState.answers[input.dataset.m10eAnswer] = Number(input.value); delete moduleTenLearnPracticeState.checks[input.dataset.m10eAnswer]; moduleTenLearnPracticeSave(); });
+  root.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-m10e-reset]')) { if (moduleTenLearnPracticeChecking) return; const trigger = event.target.closest('[data-m10e-reset]'); const backdrop = document.createElement('div'); backdrop.className = 'm01-reset-backdrop'; backdrop.innerHTML = '<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m10e-reset-title"><h3 id="m10e-reset-title">Reset unfinished practice?</h3><p>Passed questions stay complete; unfinished answers and feedback are cleared.</p><button type="button" data-m10e-confirm>Reset practice</button><button type="button" data-m10e-cancel>Cancel</button></div>'; let busy = false; let layer; const close = () => { if (busy) return; backdrop.remove(); layer?.close(false); trigger.focus(); }; backdrop.addEventListener('click', async (e) => { if (e.target.closest('[data-m10e-cancel]') || e.target === backdrop) return close(); if (!e.target.closest('[data-m10e-confirm]') || busy) return; busy = true; const ok = await moduleTenLearnPracticeReset(); busy = false; close(); moduleTenLearnPracticeNote = ok ? 'Practice reset.' : 'Reset could not be saved; your earlier work was restored.'; root.outerHTML = moduleTenLearnPracticePanel(); moduleTenWireLearnPractice(); }); document.body.appendChild(backdrop); layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m10e-cancel]'), restoreFocus: null }); return; }
+    if (!event.target.closest('[data-m10e-check]') || moduleTenLearnPracticeChecking) return; const missing = MODULE_TEN_LEARN_PRACTICE.some((q) => moduleTenLearnPracticeState.answers[q.id] === undefined); if (missing) { moduleTenLearnPracticeNote = 'Answer every question before checking.'; root.outerHTML = moduleTenLearnPracticePanel(); moduleTenWireLearnPractice(); return; } moduleTenLearnPracticeChecking = true; const before = JSON.parse(JSON.stringify(moduleTenLearnPracticeState)); moduleTenLearnPracticeState.checks = Object.fromEntries(MODULE_TEN_LEARN_PRACTICE.map((q) => [q.id, { ok: Number(moduleTenLearnPracticeState.answers[q.id]) === q.correct }])); let result; try { result = await new Promise((resolve) => moduleTenLearnPracticeSave(resolve)); await LabRuntime.flushAllCaseStateWrites(); } catch (_) { result = false; } if (result !== true) { moduleTenLearnPracticeState = before; moduleTenLearnPracticeNote = 'Your answers were kept, but the check could not be saved. Try again.'; } else moduleTenLearnPracticeNote = ''; moduleTenLearnPracticeChecking = false; root.outerHTML = moduleTenLearnPracticePanel(); moduleTenWireLearnPractice();
+  });
+}
+
 function moduleTenVideoScript() {
   return '';
 }
@@ -1395,6 +1438,7 @@ function viewModuleTen(user, program) {
         <div class="m10-section-body mf-section-body">
           ${moduleTenLearnItHtml()}
           ${moduleTenLessonReadings()}
+          ${moduleTenLearnPracticePanel()}
           <details class="m10-deep-dive mf-deep-dive"><summary>Deep Dive · evidence guide and reference notes</summary>
           <section class="m10-boundary"><i class="ri-lock-2-line" aria-hidden="true"></i><p><strong>Bounded practice:</strong> this is incident evidence handling and case documentation, not a full digital-forensics program. Acquisition and specialist examination remain with authorized specialists; each exercise contains only its assigned synthetic case dataset.</p></section>
           ${moduleTenScenarioLoops()}
@@ -1460,6 +1504,7 @@ function moduleTenScoreQuiz() {
 
 function wireModuleTen() {
   moduleTenWireLearnIt();
+  moduleTenWireLearnPractice();
   // Review mode toggle wiring
   const reviewToggle = document.querySelector('[data-mnav-review-toggle]');
   if (reviewToggle) {

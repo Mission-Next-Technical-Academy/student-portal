@@ -567,6 +567,22 @@ const MODULE_NINE_RESPONSE_OPTIONS = {
 
 let moduleNineState = null;
 let moduleNineUser = null;
+const MODULE_NINE_PRACTICE_ID = 'm09-learn-practice-v1';
+const MODULE_NINE_PRACTICE = [
+  { id: 'priority', prompt: 'A sensor reports rapid file changes on ws-173, but encryption is not confirmed. What should you do first?', options: ['Declare the whole network compromised.', 'Preserve the alert and investigate the affected host and account.', 'Delete the alert to reduce noise.', 'Restore files immediately.'], correct: 1, explanation: 'Prioritize the confirmed signal, preserve evidence, and investigate before making broader claims.' },
+  { id: 'evidence', prompt: 'Before removing a suspicious persistence item, what is the best practice?', options: ['Preserve the relevant evidence required by the playbook.', 'Reboot and clear all logs.', 'Ask the user to delete the file.', 'Close the incident first.'], correct: 0, explanation: 'Preserving evidence before cleanup supports investigation and review.' },
+  { id: 'containment', prompt: 'What is the purpose of isolating a host?', options: ['Prove eradication is complete.', 'Limit active harm while investigation continues.', 'Restore normal service.', 'Erase the incident history.'], correct: 1, explanation: 'Containment buys time and limits spread; it does not prove the cause is removed.' },
+  { id: 'approval', prompt: 'A server owner must approve a file-share restore. As Tier 1, what should you do?', options: ['Restore it yourself without telling anyone.', 'Escalate the evidence and request approval from the owner.', 'Wait silently until service returns.', 'Delete the share.'], correct: 1, explanation: 'Respect authority boundaries and make a precise, evidence-backed request.' },
+  { id: 'failed-action', prompt: 'An isolation action reports failure. How should the case note describe it?', options: ['Say containment succeeded because it was requested.', 'Record the failure, preserve the result, and escalate the remaining risk.', 'Retry forever without recording attempts.', 'Close the ticket.'], correct: 1, explanation: 'An attempted action is not a successful outcome; record and escalate the failure.' },
+  { id: 'sessions', prompt: 'A stolen password is suspected and an active remote session remains. What belongs in containment?', options: ['Revoke the active session and coordinate credential response.', 'Ignore the session until recovery.', 'Publish the password in the ticket.', 'Reconnect the endpoint.'], correct: 0, explanation: 'Revoking sessions limits current access while the credential response proceeds.' },
+  { id: 'recovery', prompt: 'Malware removal and patching finished. What must happen before reconnecting the host?', options: ['Trust the task list without checking.', 'Validate that the host is clean, patched, and healthy.', 'Disable monitoring.', 'Delete the logs.'], correct: 1, explanation: 'Recovery requires verification that eradication worked, not just completed tasks.' },
+  { id: 'scope', prompt: 'A bounded search finds no further matches. What can you report?', options: ['The entire environment is clean.', 'No further matches were found in the searched data and window.', 'The search proved nothing.', 'Every account is compromised.'], correct: 1, explanation: 'State the result and its limits; absence in a bounded search is not proof of absence everywhere.' },
+  { id: 'handoff', prompt: 'What makes a responder handoff actionable?', options: ['A vague statement that an incident exists.', 'Exact entities, evidence, actions and outcomes, and requested next owners.', 'Every raw alert from the shift.', 'A guess that the network is clean.'], correct: 1, explanation: 'A precise handoff lets the next owner continue without redoing the investigation.' },
+  { id: 'monitoring', prompt: 'After recovery, why keep heightened monitoring?', options: ['To punish the user.', 'To detect recurrence and confirm the recovery remains sound.', 'Because recovery is impossible.', 'To replace evidence preservation.'], correct: 1, explanation: 'Monitoring verifies that restored systems and accounts remain healthy and no recurrence appears.' },
+];
+let moduleNinePracticeState = null;
+let moduleNinePracticeNote = '';
+let moduleNinePracticeChecking = false;
 let moduleNineQuizState = null;
 let moduleNineGuidedState = null;
 let moduleNineGuidedActionState = null;
@@ -609,6 +625,10 @@ function moduleNineLoad(user) {
   moduleNineUser = user;
   const defaults = moduleNineFreshDefaults();
   moduleNineState = LabRuntime.loadCaseState(MODULE_NINE_LAB_ID, 'soc-09', user, defaults);
+  moduleNinePracticeState = LabRuntime.loadCaseState(MODULE_NINE_PRACTICE_ID, 'soc-09', user, { answers: {}, checks: {} });
+  if (!moduleNinePracticeState || typeof moduleNinePracticeState !== 'object') moduleNinePracticeState = { answers: {}, checks: {} };
+  if (!moduleNinePracticeState.answers || typeof moduleNinePracticeState.answers !== 'object') moduleNinePracticeState.answers = {};
+  if (!moduleNinePracticeState.checks || typeof moduleNinePracticeState.checks !== 'object') moduleNinePracticeState.checks = {};
   moduleNineGuidedState = LabRuntime.loadCaseState('m09-guided-incident-response-v1', 'soc-09', user, {
     completed: false, caseRecord: { status: '', affectedUser: '', affectedDevice: '', severity: '', disposition: '', escalation: '', escalateTo: '', notes: '', findings: {}, submitted: false, submittedAt: '', actionHistory: [] },
   });
@@ -687,6 +707,26 @@ let moduleNineLearnViewed = null;
 function moduleNineLearnItHtml() {
   const deck = LearnItDecks['soc-09'];
   return LearnItCards.render({ deck, step: moduleNineState.learnItStep || 0, viewed: moduleNineLearnViewed, done: (moduleNineState.learnItStep || 0) >= deck.length, prefix: 'm09', id: 'm09-learn-it', headingId: 'm09-learn-title', heading: 'Respond with evidence and scope', intro: 'Ideas for proportionate incident response.', readyHeading: 'Incident response, in six ideas', readyText: 'Start with the response principles, then open the Guided Lab.', readyActionLabel: 'LEARN IT', finalActionLabel: 'Finish', doneHeading: 'Response principles ready', doneIntro: 'Open the Guided Lab to apply these decisions.' });
+}
+
+function moduleNinePracticePanel() {
+  const answers = moduleNinePracticeState?.answers || {}; const checks = moduleNinePracticeState?.checks || {};
+  return `<section class="m09-section m09-practice" id="m09-learn-practice" aria-labelledby="m09-practice-title"><div class="m09-section-heading"><span>Practice</span><div><p class="m09-kicker">Learn It practice</p><h3 id="m09-practice-title">Make response decisions from evidence</h3></div></div><p>These scenarios teach response habits and are separate from Prove It and module gates.</p>${MODULE_NINE_PRACTICE.map((q, i) => { const result = checks[q.id]; return `<fieldset><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((option, j) => `<label><input type="radio" name="m09-practice-${esc(q.id)}" value="${j}" data-m09-practice-answer="${esc(q.id)}" ${Number(answers[q.id]) === j ? 'checked' : ''}${moduleNinePracticeChecking ? ' disabled' : ''}> ${esc(option)}</label>`).join('')} ${result ? `<p role="${result.ok ? 'status' : 'alert'}">${esc(result.ok ? 'Correct. ' + q.explanation : 'Not quite. Try again and compare the response principle.')}</p>` : ''}</fieldset>`; }).join('')}<button type="button" class="m09-lesson-check" data-m09-practice-check${moduleNinePracticeChecking ? ' disabled' : ''}>Check practice</button><button type="button" class="m09-lesson-check" data-m09-practice-reset${moduleNinePracticeChecking ? ' disabled' : ''}>Reset practice</button>${moduleNinePracticeNote ? `<p role="status">${esc(moduleNinePracticeNote)}</p>` : ''}</section>`;
+}
+
+function moduleNinePracticeSave(done) { try { LabRuntime.saveCaseState(MODULE_NINE_PRACTICE_ID, 'soc-09', moduleNineUser, moduleNinePracticeState, { onResult: done }); } catch (_) { if (done) done(false); } }
+async function moduleNinePracticeReset() {
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+  const before = JSON.parse(JSON.stringify(moduleNinePracticeState)); const keep = MODULE_NINE_PRACTICE.filter((q) => moduleNinePracticeState.checks[q.id]?.ok === true).map((q) => q.id); moduleNinePracticeState = { answers: Object.fromEntries(keep.filter((id) => before.answers[id] !== undefined).map((id) => [id, before.answers[id]])), checks: Object.fromEntries(keep.map((id) => [id, before.checks[id]])) };
+  try { const result = await new Promise((resolve) => moduleNinePracticeSave(resolve)); if (result !== true) throw new Error('save'); return true; } catch (_) { moduleNinePracticeState = before; try { moduleNinePracticeSave(); } catch (_) {} return false; }
+}
+function wireModuleNinePractice() {
+  const root = document.getElementById('m09-learn-practice'); if (!root || !moduleNinePracticeState) return;
+  root.addEventListener('change', (event) => { const input = event.target.closest('[data-m09-practice-answer]'); if (!input || moduleNinePracticeChecking) return; moduleNinePracticeState.answers[input.dataset.m09PracticeAnswer] = Number(input.value); delete moduleNinePracticeState.checks[input.dataset.m09PracticeAnswer]; moduleNinePracticeSave(); });
+  root.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-m09-practice-reset]')) { if (moduleNinePracticeChecking) return; const backdrop = document.createElement('div'); backdrop.className = 'm01-reset-backdrop'; backdrop.innerHTML = '<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m09-reset-title"><h3 id="m09-reset-title">Reset unfinished practice?</h3><p>Passed questions stay complete; unfinished answers and feedback are cleared.</p><button type="button" data-m09-reset-confirm>Reset practice</button><button type="button" data-m09-reset-cancel>Cancel</button></div>'; let busy = false; let layer; const trigger = event.target.closest('[data-m09-practice-reset]'); const close = () => { if (busy) return; backdrop.remove(); layer?.close(false); trigger?.focus(); }; backdrop.addEventListener('click', async (e) => { if (e.target.closest('[data-m09-reset-cancel]') || e.target === backdrop) return close(); if (!e.target.closest('[data-m09-reset-confirm]') || busy) return; busy = true; let ok = false; try { ok = await moduleNinePracticeReset(); } catch (_) {} busy = false; close(); moduleNinePracticeNote = ok ? 'Practice reset.' : 'The reset could not be saved; your earlier work was restored.'; document.getElementById('m09-learn-practice').outerHTML = moduleNinePracticePanel(); wireModuleNinePractice(); }); document.body.appendChild(backdrop); layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m09-reset-cancel]'), restoreFocus: null }); return; }
+    if (!event.target.closest('[data-m09-practice-check]') || moduleNinePracticeChecking) return; if (MODULE_NINE_PRACTICE.some((q) => moduleNinePracticeState.answers[q.id] === undefined)) { moduleNinePracticeNote = 'Answer every question before checking.'; } else { moduleNinePracticeChecking = true; const before = JSON.parse(JSON.stringify(moduleNinePracticeState)); moduleNinePracticeState.checks = Object.fromEntries(MODULE_NINE_PRACTICE.map((q) => [q.id, { ok: Number(moduleNinePracticeState.answers[q.id]) === q.correct }])); let result; try { result = await new Promise((resolve) => moduleNinePracticeSave(resolve)); await LabRuntime.flushAllCaseStateWrites(); } catch (_) { result = false; } if (result !== true) { moduleNinePracticeState = before; moduleNinePracticeNote = 'Your answers were kept, but the check could not be saved. Try again.'; } else moduleNinePracticeNote = ''; moduleNinePracticeChecking = false; } root.outerHTML = moduleNinePracticePanel(); wireModuleNinePractice();
+  });
 }
 
 function moduleNineWireLearnIt() {
@@ -1522,6 +1562,7 @@ function viewModuleNine(user, program) {
         <summary class="m09-section"><div class="m09-section-heading mf-section-heading"><span class="m09-section-badge mf-section-badge">1</span><div><p class="m09-kicker mf-kicker">Learn It</p><h2 id="m09-lecture">Incident response principles: correlation, scope, and proportionate action</h2></div><span class="mf-section-toggle" aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span></div></summary>
         <div class="m09-section-body mf-section-body">
           ${moduleNineLearnItHtml()}
+          ${moduleNinePracticePanel()}
           <details class="m09-deep-dive mf-deep-dive"><summary>Deep Dive · 5 lessons to read, plus response guide and reference notes</summary>
           ${moduleNineLessons()}
           <section class="m09-section" id="m09-field-guide" aria-labelledby="m09-guide-title"><div class="m09-section-heading"><span>b</span><div><p class="m09-kicker">Response guide</p><h3 id="m09-guide-title">Act on evidence, not urgency alone</h3></div></div>${moduleNineScenarioLoop()}${moduleNineConcepts()}</section>
@@ -1899,6 +1940,7 @@ function wireModuleNine() {
   }
   // Wire quiz and lab components
   wireModuleNineQuiz();
+  wireModuleNinePractice();
   wireModuleNineGuidedLab();
   wireModuleNineLab();
 }

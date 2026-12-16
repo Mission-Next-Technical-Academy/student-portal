@@ -704,6 +704,35 @@ function moduleElevenCaseRedoFeedback() {
 }
 
 let moduleElevenQuizState = null;
+const MODULE_ELEVEN_FORMATIVE_ID = 'm11-learn-formative-v1';
+const MODULE_ELEVEN_FORMATIVE_QUESTIONS = [
+  ['queue-priority','A P1 alert is nearing its SLA while five P3 alerts wait. What comes first?',['The P1 review','The newest P3','A random alert','All alerts at once'],0,'Priority follows impact and SLA risk; record why.'],
+  ['sla-signal','SLA attainment falls during a volume spike. What is safest to say?',['It proves a breach','It is an operating risk needing investigation','The SIEM is down','Nothing changed'],1,'A metric signals a condition, not incident proof.'],
+  ['alert-context','Alert volume doubles after a rule change. First compare volume with:',['The rule change and false-positive rate','Executive titles','Password length','Weather'],0,'Context and the change point identify a controllable driver.'],
+  ['noisy-rule','A rule is noisy but catches some true positives. Best action?',['Disable it','Tune its scope and validate coverage','Ignore all alerts','Blame the analyst'],1,'Scoped tuning preserves detection coverage.'],
+  ['coverage','After tuning a rule, what confirms coverage?',['A quieter queue only','Test events and reviewed detections','A shorter report','No alerts ever'],1,'Noise reduction alone cannot show retained coverage.'],
+  ['handoff','A useful shift handoff includes:',['“More to do”','Counts, owners, risks and next check time','Only closed cases','A guess at root cause'],1,'Incoming staff need actionable ownership and timing.'],
+  ['executive','An executive update should lead with:',['Raw query syntax','Business impact, scope and residual risk','Every analyst action','Unverified attribution'],1,'Translate evidence into decisions without overclaiming.'],
+  ['uncertainty','When wider impact is not established, write:',['It definitely spread','No incident occurred','Affected scope is known; wider impact remains unknown','The attacker was probably X'],2,'Name the boundary of the evidence.'],
+  ['owner','A recommendation is actionable when it names:',['A vague team','An owner, action and due/check point','Only a severity','No deadline'],1,'Ownership and timing make follow-up executable.'],
+  ['handoff-lab','A handoff says “monitor later.” What should be added?',['A named next reviewer and time','Nothing','A new severity','A broad broadcast'],0,'A concrete reviewer and time prevent dropped work.'],
+].map(([id,prompt,options,correct,explanation])=>({id,prompt,options,correct,explanation}));
+let moduleElevenFormativeState = null;
+let moduleElevenFormativeNote = '';
+let moduleElevenFormativeChecking = false;
+function moduleElevenFormativeFresh() { return { answers: {}, checks: {}, passed: {}, attempts: 0 }; }
+function moduleElevenFormativeSave(done) { try { LabRuntime.saveCaseState(MODULE_ELEVEN_FORMATIVE_ID,'soc-11',moduleElevenUser,moduleElevenFormativeState,{ onResult: done }); } catch (_) { if (done) done(false); } }
+async function moduleElevenFormativeReset() {
+  try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+  const before = JSON.parse(JSON.stringify(moduleElevenFormativeState));
+  const passed = Object.fromEntries(Object.entries(before.checks || {}).filter(([, result]) => result.ok));
+  const answers = Object.fromEntries(Object.keys(passed).map((id) => [id, before.answers[id]]));
+  moduleElevenFormativeState = { ...moduleElevenFormativeFresh(), checks: passed, answers, attempts: before.attempts || 0 };
+  try { const ok = await new Promise(resolve => moduleElevenFormativeSave(resolve)); if (ok !== true) throw new Error('save'); await LabRuntime.flushAllCaseStateWrites(); return true; }
+  catch (_) { moduleElevenFormativeState = before; try { moduleElevenFormativeSave(); } catch (_) {} return false; }
+}
+function moduleElevenFormativePanel() { const s=moduleElevenFormativeState||moduleElevenFormativeFresh(); return `<section class="m11-quiz" id="m11-formative" aria-labelledby="m11-formative-title"><h3 id="m11-formative-title">Learn It practice: SOC operations decisions</h3>${MODULE_ELEVEN_FORMATIVE_QUESTIONS.map((q,i)=>`<fieldset><legend>${i+1}. ${esc(q.prompt)}</legend>${q.options.map((o,j)=>`<label><input type="radio" name="m11f-${q.id}" value="${j}" data-m11f-answer="${q.id}" ${Number(s.answers[q.id])===j?'checked':''}${moduleElevenFormativeChecking?' disabled':''}> ${esc(o)}</label>`).join('')}${s.checks[q.id]?`<p role="${s.checks[q.id].ok?'status':'alert'}">${esc(s.checks[q.id].ok?q.explanation:'Not quite. Try again and compare the scenario evidence.')}</p>`:''}</fieldset>`).join('')}<button type="button" data-m11f-check ${moduleElevenFormativeChecking?'disabled':''}>Check answers</button><button type="button" data-m11f-reset ${moduleElevenFormativeChecking?'disabled':''}>Reset practice</button>${moduleElevenFormativeNote?`<p role="alert">${esc(moduleElevenFormativeNote)}</p>`:''}</section>`; }
+function wireModuleElevenFormative() { const root=document.getElementById('m11-formative'); if(!root)return; root.addEventListener('change',e=>{if(e.target.dataset.m11fAnswer&&!moduleElevenFormativeChecking){moduleElevenFormativeState.answers[e.target.dataset.m11fAnswer]=Number(e.target.value);delete moduleElevenFormativeState.checks[e.target.dataset.m11fAnswer];moduleElevenFormativeNote='';moduleElevenFormativeSave();}}); root.addEventListener('click',async e=>{if(e.target.closest('[data-m11f-check]')){if(moduleElevenFormativeChecking)return;const missing=MODULE_ELEVEN_FORMATIVE_QUESTIONS.some(q=>moduleElevenFormativeState.answers[q.id]===undefined);if(missing){moduleElevenFormativeNote='Answer every question before checking.';root.outerHTML=moduleElevenFormativePanel();wireModuleElevenFormative();return;}moduleElevenFormativeChecking=true;const before=JSON.parse(JSON.stringify(moduleElevenFormativeState));moduleElevenFormativeState.checks=Object.fromEntries(MODULE_ELEVEN_FORMATIVE_QUESTIONS.map(q=>[q.id,{ok:Number(moduleElevenFormativeState.answers[q.id])===q.correct,explanation:q.explanation}]));moduleElevenFormativeState.attempts=(before.attempts||0)+1;let saved=false;try{saved=await new Promise(resolve=>moduleElevenFormativeSave(resolve));await LabRuntime.flushAllCaseStateWrites();}catch(_){saved=false;}if(saved!==true){moduleElevenFormativeState=before;moduleElevenFormativeNote='Check could not be saved; your answers were kept. Try again.';}else moduleElevenFormativeNote='';moduleElevenFormativeChecking=false;root.outerHTML=moduleElevenFormativePanel();wireModuleElevenFormative();return;} if(e.target.closest('[data-m11f-reset]')){if(moduleElevenFormativeChecking)return;const backdrop=document.createElement('div');backdrop.className='m01-reset-backdrop';backdrop.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="m11-reset-title"><h3 id="m11-reset-title">Reset practice?</h3><p>Passed questions stay complete; unfinished work is cleared.</p><button type="button" data-m11f-confirm>Reset practice</button><button type="button" data-m11f-cancel>Cancel</button></div>';document.body.appendChild(backdrop);const trigger=e.target.closest('[data-m11f-reset]');let busy=false;let layer;const close=()=>{if(busy)return;backdrop.remove();layer?.close(false);trigger?.focus();};backdrop.addEventListener('click',async ev=>{if(ev.target.closest('[data-m11f-cancel]')||ev.target===backdrop)return close();if(!ev.target.closest('[data-m11f-confirm]')||busy)return;busy=true;const confirm=backdrop.querySelector('[data-m11f-confirm]');const cancel=backdrop.querySelector('[data-m11f-cancel]');confirm.disabled=true;cancel.disabled=true;let ok=false;try{ok=await moduleElevenFormativeReset();}catch(_){ok=false;}busy=false;close();moduleElevenFormativeNote=ok?'Practice reset.':'Reset could not be saved; your earlier work was restored.';root.outerHTML=moduleElevenFormativePanel();wireModuleElevenFormative();});layer=MntModal.open(backdrop.querySelector('[role="dialog"]'),{onEscape:close,initialFocus:backdrop.querySelector('[data-m11f-cancel]'),restoreFocus:null});}}); }
 // Set when the learner explicitly asks to retake a knowledge check that the
 // account already records as passed (see moduleElevenQuizVerifiedElsewhere()).
 let moduleElevenQuizForceRetake = false;
@@ -740,6 +769,7 @@ function moduleElevenReopenUnsavedReport() {
 function moduleElevenLoad(user) {
   if (moduleElevenUser?.email !== user?.email) { moduleElevenQuizForceRetake = false; moduleElevenLearnViewed = null; }
   moduleElevenUser = user;
+  moduleElevenFormativeState = LabRuntime.loadCaseState(MODULE_ELEVEN_FORMATIVE_ID, 'soc-11', user, moduleElevenFormativeFresh());
   moduleElevenMetricsState = LabRuntime.loadCaseState(MODULE_ELEVEN_METRICS_LAB_ID, 'soc-11', user, moduleElevenMetricsFreshDefaults());
   moduleElevenReportState = LabRuntime.loadCaseState(MODULE_ELEVEN_REPORT_LAB_ID, 'soc-11', user, moduleElevenReportFreshDefaults());
   moduleElevenGuidedState = LabRuntime.loadCaseState('m11-guided-operations-v1', 'soc-11', user, {
@@ -1499,6 +1529,7 @@ function viewModuleEleven(user, program) {
 <section class="m11-hero mf-hero" aria-labelledby="m11-title"><div><p class="m11-kicker mf-kicker">Module 11 · ${formatHandsOnDuration(module.durationMinutes)} · Week 6</p><h1 id="m11-title">${esc(module.title)}</h1><p class="mf-lede">Turn operating signals and technical evidence into decisions that analysts, incident owners, and leaders can act on.</p></div><dl class="mf-stats" aria-label="Saved lab progress"><div><dt>Guided Lab</dt><dd>${sections[1].isComplete ? 'Complete' : 'Not started'}</dd></div><div><dt>Assessment Lab</dt><dd>${moduleElevenCaseRedoRequested() ? 'Returned for redo' : sections[2].isComplete ? 'Complete' : moduleElevenReportState?.submitted ? 'In review' : 'Not started'}</dd></div></dl></section>
 <details class="m11-section-collapsible mf-section" id="m11-lecture-section" ${lectureOpen ? 'open' : ''}><summary><div class="mf-section-heading"><span class="m11-section-badge mf-section-badge">1</span><div><p class="m11-kicker mf-kicker">Learn It</p><h2>Learn It</h2></div><span class="mf-section-toggle" aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span></div></summary><div class="m11-section-body mf-section-body" id="m11-lecture">
   ${moduleElevenLearnItHtml()}
+  ${moduleElevenFormativePanel()}
   ${moduleElevenLessonReadings()}
   <details class="m11-deep-dive mf-deep-dive"><summary>Deep Dive · operating guide and reference notes</summary>
   <section class="m11-practice-note"><i class="ri-compass-3-line" aria-hidden="true"></i><div><p class="m11-kicker">Independent practice</p><h2>Read the objective and dataset, then choose your own working order.</h2><p>No prescribed sequence or pre-submission hints are provided. Scoring feedback and a reference model appear after you submit.</p></div></section>
@@ -1603,6 +1634,7 @@ function wireModuleElevenAssessmentLab() {
 }
 
 function wireModuleEleven() {
+  wireModuleElevenFormative();
   moduleElevenWireLearnIt();
   moduleElevenWireConsole();
   wireModuleElevenOptionalLabs();

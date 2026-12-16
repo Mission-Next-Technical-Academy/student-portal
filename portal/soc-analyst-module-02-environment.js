@@ -697,6 +697,7 @@
   // The check as the shared SocKnowledgeCheck helper sees it. The last check's
   // snapshot lives in state.learn.knowledgeCheck; answers stay in knowledgeAnswers.
   const KNOWLEDGE_KEYS = KNOWLEDGE_QUESTIONS.map((q) => q.id);
+  let knowledgeResetNote = '';
   function knowledgeResults(answers) {
     return KNOWLEDGE_QUESTIONS.map((q) => ({ key: q.id, ok: answers[q.id] === q.correct, text: answers[q.id] === q.correct ? q.correctMsg : q.incorrectMsg }));
   }
@@ -728,6 +729,56 @@
     state.learn.knowledgeScored = false;
     return true;
   }
+  function knowledgeResetAvailable() {
+    return !knowledgePassed(knowledgeWork()) && (Object.keys(state.learn.knowledgeAnswers).length > 0 || state.learn.knowledgeScored || SocKnowledgeCheck.hasCheck(knowledgeWork()));
+  }
+  async function knowledgeReset() {
+    if (!knowledgeResetAvailable() || !user) return false;
+    try { await LabRuntime.flushAllCaseStateWrites(); } catch (_) { return false; }
+    if (!knowledgeResetAvailable()) return false;
+    const before = { answers: state.learn.knowledgeAnswers, check: state.learn.knowledgeCheck, scored: state.learn.knowledgeScored };
+    knowledgeRetry();
+    return new Promise((resolve) => {
+      const finish = (ok) => {
+        if (ok !== true) {
+          state.learn.knowledgeAnswers = before.answers;
+          state.learn.knowledgeCheck = before.check;
+          state.learn.knowledgeScored = before.scored;
+          try { save(); } catch (_) { /* Keep the restored work in memory. */ }
+        }
+        resolve(ok === true);
+      };
+      try { LabRuntime.saveCaseState(LAB_ID, 'soc-02', user, state, { debounceMs: 1, onResult: finish }); }
+      catch (_) { finish(false); }
+    });
+  }
+  function confirmKnowledgeReset(trigger) {
+    if (!knowledgeResetAvailable()) return;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'm01-reset-backdrop';
+    backdrop.innerHTML = `<div class="m01-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="m02e-reset-title"><h3 id="m02e-reset-title">Reset your knowledge check?</h3><p>This clears your unfinished answers and feedback. Completed checks and your other work stay as they are.</p><div class="m01-reset-actions"><button type="button" class="m02e-primary" data-m02e-reset-confirm>Reset questions</button><button type="button" data-m02e-reset-cancel>Cancel</button></div></div>`;
+    let saving = false;
+    let layer;
+    const close = () => { if (saving) return; backdrop.remove(); if (layer) layer.close(false); if (trigger?.isConnected) trigger.focus(); };
+    backdrop.addEventListener('click', async (event) => {
+      if (event.target === backdrop || event.target.closest('[data-m02e-reset-cancel]')) { close(); return; }
+      const confirm = event.target.closest('[data-m02e-reset-confirm]');
+      if (!confirm || saving) return;
+      saving = true;
+      confirm.disabled = true;
+      backdrop.querySelector('[data-m02e-reset-cancel]').disabled = true;
+      confirm.textContent = 'Saving...';
+      const ok = await knowledgeReset();
+      knowledgeResetNote = ok ? 'Questions reset. You can answer them again.' : 'The reset could not be saved. Your earlier answers have been restored; try again.';
+      saving = false;
+      close();
+      const panel = document.getElementById('m02e-knowledge');
+      if (panel) panel.outerHTML = knowledgePanel();
+      document.getElementById('m02e-reset-questions')?.focus();
+    });
+    document.body.appendChild(backdrop);
+    layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-m02e-reset-cancel]'), restoreFocus: null });
+  }
   // A radio changed: update that question and the counts in place (keeps keyboard focus).
   function knowledgeChanged() {
     const panel = document.getElementById('m02e-knowledge');
@@ -739,13 +790,15 @@
     if (count) count.textContent = `${answered}/${KNOWLEDGE_QUESTIONS.length} answered`;
     const submit = panel.querySelector('[data-m02e-knowledge-submit]');
     if (submit) submit.disabled = answered < KNOWLEDGE_QUESTIONS.length;
+    const reset = panel.querySelector('#m02e-reset-questions');
+    if (reset) reset.disabled = !knowledgeResetAvailable();
   }
 
   function knowledgePanel() {
     const answers = state.learn.knowledgeAnswers;
     const answered = Object.keys(answers).length;
     const work = knowledgeWork();
-    return `<div class="m02e-knowledge" id="m02e-knowledge"><div class="m02e-panel-heading"><div><p class="m02e-label">OPTIONAL · KNOWLEDGE CHECK</p><h3>Turn analyst observations into defensible findings</h3></div><span>${answered}/${KNOWLEDGE_QUESTIONS.length} answered</span></div>${KNOWLEDGE_QUESTIONS.map((q, i) => `<fieldset class="m02e-knowledge-question"><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((opt) => `<label><input type="radio" name="m02e-knowledge-${esc(q.id)}" value="${esc(opt.id)}" data-m02e-knowledge-answer data-question-id="${esc(q.id)}" ${answers[q.id] === opt.id ? 'checked' : ''}> ${esc(opt.text)}</label>`).join('')}${SocKnowledgeCheck.slotHtml(work, 'm02', q.id)}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: 'm02', checkAttr: `data-m02e-knowledge-submit ${answered < KNOWLEDGE_QUESTIONS.length ? 'disabled' : ''}`, checkClass: 'm02e-primary', firstLabel: 'Check my answers', canRetry: SocKnowledgeCheck.hasCheck(work) && !knowledgePassed(work) })}${SocKnowledgeCheck.summaryHtml(work, 'm02', KNOWLEDGE_KEYS, knowledgeOpts(work))}</div>`;
+    return `<div class="m02e-knowledge" id="m02e-knowledge"><div class="m02e-panel-heading"><div><p class="m02e-label">OPTIONAL · KNOWLEDGE CHECK</p><h3>Turn analyst observations into defensible findings</h3></div><span>${answered}/${KNOWLEDGE_QUESTIONS.length} answered</span></div>${KNOWLEDGE_QUESTIONS.map((q, i) => `<fieldset class="m02e-knowledge-question"><legend>${i + 1}. ${esc(q.prompt)}</legend>${q.options.map((opt) => `<label><input type="radio" name="m02e-knowledge-${esc(q.id)}" value="${esc(opt.id)}" data-m02e-knowledge-answer data-question-id="${esc(q.id)}" ${answers[q.id] === opt.id ? 'checked' : ''}> ${esc(opt.text)}</label>`).join('')}${SocKnowledgeCheck.slotHtml(work, 'm02', q.id)}</fieldset>`).join('')}${SocKnowledgeCheck.actionsHtml(work, { lessonId: 'm02', checkAttr: `data-m02e-knowledge-submit ${answered < KNOWLEDGE_QUESTIONS.length ? 'disabled' : ''}`, checkClass: 'm02e-primary', firstLabel: 'Check my answers', canRetry: SocKnowledgeCheck.hasCheck(work) && !knowledgePassed(work) })}${SocKnowledgeCheck.summaryHtml(work, 'm02', KNOWLEDGE_KEYS, knowledgeOpts(work))}<button type="button" id="m02e-reset-questions" data-m02e-reset-questions ${knowledgeResetAvailable() ? '' : 'disabled'}>Reset questions</button>${knowledgeResetNote ? `<p role="status">${esc(knowledgeResetNote)}</p>` : ''}</div>`;
   }
 
   // ---------------------------------------------------------- Assessment Lab
@@ -941,6 +994,7 @@
         return;
       }
       if (button.hasAttribute('data-m02e-knowledge-submit')) { knowledgeRecordCheck(); save(); renderScope('learn'); return; }
+      if (button.hasAttribute('data-m02e-reset-questions')) { confirmKnowledgeReset(button); return; }
       if (button.hasAttribute('data-soc-kc-retry')) { if (knowledgeRetry()) { save(); renderScope('learn'); } return; }
       if (button.hasAttribute('data-m02e-save-practice')) {
         state.practice.caseRecord.actionHistory.push({ action: 'Updated ticket', at: new Date().toISOString() });
