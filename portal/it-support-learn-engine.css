@@ -365,13 +365,21 @@ a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
 }
 
 /* Diagram text: the wide layout draws about 1:1 at 1,280 px and wider, so its
-   text is 16 px there (HdeskLearn.DG.wide lays it out). */
+   text is 16 px there (HdeskLearn.DG lays out both layouts). */
 .hdl-shell svg.its01-dg-wide .its01-dg-title { font-size: 17px; }
 .hdl-shell svg.its01-dg-wide .its01-dg-sub,
 .hdl-shell svg.its01-dg-wide .its01-dg-text,
 .hdl-shell svg.its01-dg-wide .its01-dg-label,
 .hdl-shell svg.its01-dg-wide .its10-dg-cell-text,
 .hdl-shell svg.its01-dg-wide .its10-dg-cell-text-light { font-size: 16px; }
+/* The narrow layout (320 units) draws about 290 px wide on a 375 px phone:
+   18 units is 16 px or more there (HdeskLearn.DG.narrow). */
+.hdl-shell svg.its01-dg-narrow .its01-dg-title { font-size: 19px; }
+.hdl-shell svg.its01-dg-narrow .its01-dg-sub,
+.hdl-shell svg.its01-dg-narrow .its01-dg-text,
+.hdl-shell svg.its01-dg-narrow .its01-dg-label,
+.hdl-shell svg.its01-dg-narrow .its10-dg-cell-text,
+.hdl-shell svg.its01-dg-narrow .its10-dg-cell-text-light { font-size: 18px; }
 
 /* 2.4 Knowledge Check and 2.7 Prove It screens. */
 .hdl-quiz, .hdl-prove { padding: 32px; color: var(--mn-steel-gray); font-size: 16px; }

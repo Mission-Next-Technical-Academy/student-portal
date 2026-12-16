@@ -60,10 +60,12 @@ const HdeskLearn = (() => {
    * wide layout and a narrow (phone) one, switched by a container query in
    * the stylesheet. The shared look comes from the its01-dg-* classes. Text
    * sizes are in diagram units, by layout (DG). The wide layout draws about
-   * 1:1 at 1,280 px and wider, so its text is 16 px or more there. */
+   * 1:1 at 1,280 px and wider, so its text is 16 px or more there. The narrow
+   * layout is 320 units wide and draws about 290 px wide on a 375 px phone,
+   * so its 18-unit text is 16 px or more there. */
   const DG = {
     wide: { pad: 12, title: 17, text: 16, lh: 22, llh: 20, charW: 0.56 },
-    narrow: { pad: 12, title: 15, text: 13, lh: 18, llh: 16, charW: 0.56 },
+    narrow: { pad: 12, title: 19, text: 18, lh: 24, llh: 22, charW: 0.56 },
   };
 
   // Splits text into lines of at most max characters, at word breaks.
@@ -265,10 +267,17 @@ const HdeskLearn = (() => {
         reset();
       }
       m.user = user;
-      const loaded = cfg.state.load(user);
+      // The server's copy, before the load can send this browser's copy again.
+      const server = changed ? serverCopy(user) : null;
+      const resends = [];
+      const loaded = cfg.state.load(user, changed ? { onResult: (ok) => resends.forEach((settle) => settle(ok)) } : undefined);
       // After a reload, the history entry says which lesson or screen was open.
       if (changed) { forgetOthers(); resume(); m.screen = m.player ? null : screenEntry(); }
       if (changed) {
+        // A pass this browser saved but the server never confirmed (a reload
+        // before the save landed) is being sent again: "Saving…", not Done,
+        // until the server answers. A pass the server holds is Done at once.
+        const unsynced = Boolean(cfg.state.id && LabRuntime.isCaseStateUnsynced(cfg.state.id, user));
         Object.keys(m.checks).forEach((id) => {
           const c = m.checks[id];
           c.confirmed = { done: savedDone(id, loaded), fields: savedFields(id, loaded) };
@@ -276,9 +285,25 @@ const HdeskLearn = (() => {
           const saved = readSavedPicks(loaded, id);
           // A saved pass opens on its results.
           if (saved) { c.answers = saved.answers; c.at = 'results'; }
+          const held = server || {};
+          if (!unsynced || JSON.stringify(savedFields(id, held)) === JSON.stringify(savedFields(id, loaded))) return;
+          c.confirmed = { done: savedDone(id, held), fields: savedFields(id, held) };
+          c.saving = true;
+          const seq = ++c.seq;
+          const written = { done: true, fields: savedFields(id, loaded) };
+          resends.push((ok) => settleCheck(id, seq, user.userId, written, ok));
         });
       }
       return loaded;
+    }
+
+    // The server's saved copy of the module's state, as the signed-in profile
+    // holds it (the same lookup as LabRuntime.loadCaseState).
+    function serverCopy(user) {
+      const held = user && user.remoteCaseState && user.remoteCaseState[cfg.moduleKey];
+      const copy = held && typeof held === 'object' && held[cfg.state.id] ? held[cfg.state.id]
+        : (held && held.labId === cfg.state.id ? held : null);
+      return copy && typeof copy === 'object' ? JSON.parse(JSON.stringify(copy)) : null;
     }
 
     /* ---------------------------------------------------- Step states */

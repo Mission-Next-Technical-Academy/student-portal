@@ -393,26 +393,30 @@ function its10StatesSvg(layout) {
   });
   body += its10Arrow(cx, y + 3, cx, y + gap - 3, id, false, true);
   y += gap;
-  const textLines = its10Wrap(hold.text, 34);
-  const chipTop = y + 46 + (textLines.length - 1) * 18 + 14;
-  const chipH = 26;
-  const labelY = chipTop + chipH + 16;
-  const restTop = labelY + 10;
+  // Characters per line in a given width, at the layout's text size (DG).
+  const fit = (room) => Math.floor(room / (g.text * g.charW));
+  const textLines = its10Wrap(hold.text, fit(w - 2 * g.pad));
+  const titleY = y + g.pad + g.title;
+  const chipH = g.lh + 12;
+  const chipTop = titleY + g.lh + (textLines.length - 1) * g.lh + 14;
+  const pauseLines = its10Wrap(hold.pause, fit(w - 24));
+  const labelY = chipTop + chipH + g.llh;
+  const restTop = labelY + (pauseLines.length - 1) * g.llh + 12;
   const bottom = restTop + 3 * (chipH + 6) - 6 + 12;
   body += `<rect class="its01-dg-box" x="${x}" y="${y}" width="${w}" height="${bottom - y}" rx="10"/>`;
-  body += `<text class="its01-dg-title" x="${x + g.pad}" y="${y + 26}">${esc(hold.title)}</text>`;
-  body += textLines.map((line, i) => `<text class="its01-dg-text" x="${x + g.pad}" y="${y + 46 + i * 18}">${esc(line)}</text>`).join('');
+  body += `<text class="its01-dg-title" x="${x + g.pad}" y="${titleY}">${esc(hold.title)}</text>`;
+  body += textLines.map((line, i) => `<text class="its01-dg-text" x="${x + g.pad}" y="${titleY + (i + 1) * g.lh}">${esc(line)}</text>`).join('');
   hold.reasons.forEach((reason, i) => {
     const chipY = i === 0 ? chipTop : restTop + (i - 1) * (chipH + 6);
     body += `<rect class="its01-dg-box${i === 0 ? ' its01-dg-hl' : ''}" x="${x + 12}" y="${chipY}" width="${w - 24}" height="${chipH}" rx="8"/>`;
-    body += `<text class="${i === 0 ? 'its01-dg-sub' : 'its01-dg-text'}" x="${cx}" y="${chipY + 18}" text-anchor="middle">${esc(reason)}</text>`;
+    body += `<text class="${i === 0 ? 'its01-dg-sub' : 'its01-dg-text'}" x="${cx}" y="${chipY + chipH / 2 + Math.round(g.text * 0.35)}" text-anchor="middle">${esc(reason)}</text>`;
   });
-  body += its10Label(hold.pause, cx, labelY, 'middle', true, 40, g);
+  body += its10Label(hold.pause, cx, labelY, 'middle', true, fit(w - 24), g);
   y = bottom;
-  // Room between On Hold and Resolved for the reopen label.
-  const reopenLines = its10Wrap(d.reopen, 30);
-  body += its10Label(d.reopen, 160, y + 24, 'middle', true, 30, g);
-  y += 24 + reopenLines.length * g.llh + 6;
+  // Room between On Hold and Resolved for the reopen label, between the two edge arrows.
+  const reopenLines = its10Wrap(d.reopen, fit(width - 56));
+  body += its10Label(d.reopen, width / 2, y + g.llh + 4, 'middle', true, fit(width - 56), g);
+  y += g.llh + 4 + (reopenLines.length - 1) * g.llh + 14;
   const resolvedH = its10BoxHeight(d.boxes[2], w, g);
   tops[2] = y; heights[2] = resolvedH;
   body += its10Box(d.boxes[2], x, y, w, resolvedH, g);
@@ -473,21 +477,25 @@ function its10MatrixSvg(layout) {
     return its10Svg('matrix', layout, width, stripY + sh + 4, body);
   }
 
-  // Narrow: the urgency names once at the top, then one block per impact row.
-  const width = 320, cw = 98, gap = 3;
-  let y = 14;
-  body += its10Label(d.legend, width / 2, y, 'middle', false, 40, g);
-  y += 14;
-  d.rows.forEach((r) => {
-    const textLines = its10Wrap(r.text, 40);
-    body += `<text class="its01-dg-title" x="10" y="${y + 14}">${esc(r.title)}</text>`;
-    body += textLines.map((line, i) => `<text class="its01-dg-text" x="10" y="${y + 14 + (i + 1) * 18}">${esc(line)}</text>`).join('');
-    const cellsTop = y + 14 + textLines.length * 18 + 10;
+  // Narrow: one block per impact row, its three cells one under another
+  // (three across would not fit the text size).
+  const width = 320, cw = 300, gap = 4, ch = g.lh + 14;
+  const fit = (room) => Math.floor(room / (g.text * g.charW));
+  const legendLines = its10Wrap(d.legend, fit(cw));
+  body += its10Label(d.legend, width / 2, g.llh - 4, 'middle', false, fit(cw), g);
+  let y = g.llh - 4 + (legendLines.length - 1) * g.llh + 16;
+  d.rows.forEach((r, ri) => {
+    const textLines = its10Wrap(r.text, fit(cw));
+    const titleY = (ri ? 16 : 0) + g.title;
+    body += `<text class="its01-dg-title" x="10" y="${y + titleY}">${esc(r.title)}</text>`;
+    body += textLines.map((line, i) => `<text class="its01-dg-text" x="10" y="${y + titleY + (i + 1) * g.lh}">${esc(line)}</text>`).join('');
+    const cellsTop = y + titleY + textLines.length * g.lh + 10;
     r.cells.forEach((cell, ci) => {
-      body += its10Cell(cell, 10 + ci * (cw + gap), cellsTop, cw, 46, [`Urgency ${ci + 1}`, cell]);
+      body += its10Cell(cell, 10, cellsTop + ci * (ch + gap), cw, ch, [`Urgency ${ci + 1} · ${cell}`]);
     });
-    y = cellsTop + 46 + 16;
+    y = cellsTop + 3 * (ch + gap) - gap;
   });
+  y += 16;
   const sw = 300;
   d.strip.forEach((s) => {
     const p = s.split(' · ');
@@ -606,9 +614,10 @@ let its10State = null;
 const ITS10_READING_NUMBERS = itsReadingNumbersIn(ITS10_LESSONS.flatMap((lesson) => lesson.blocks));
 
 // Called by the engine on every draw (HdeskLearn: its page memory and the
-// check's confirmed state follow the student signed in).
-function its10Load(user) {
-  its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
+// check's confirmed state follow the student signed in). options.onResult
+// hears a resend of this browser's unconfirmed save (LabRuntime.loadCaseState).
+function its10Load(user, options) {
+  its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE, options);
   // The simulator's popup message is the only way a walkthrough is recorded;
   // a return by link only shows that it wasn't (see itsNoteCoachReturn).
   itsNoteCoachReturn(user, ITS10_COACH_ID, [ITS10_LAB1_KEY]);

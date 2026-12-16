@@ -88,7 +88,16 @@ const LabRuntime = (() => {
     return `${storageKey(labId, user)}.unsynced`;
   }
 
-  function loadCaseState(labId, moduleKey, user, defaults = {}) {
+  // True while this browser's last case-state save for the lab hasn't been
+  // confirmed by the server (the marker above). Reads only; changes nothing.
+  function isCaseStateUnsynced(labId, user) {
+    try { return localStorage.getItem(unsyncedKey(labId, user)) !== null; } catch (_) { return false; }
+  }
+
+  // options.onResult(ok) is optional: when this load sends the cached copy
+  // to the server again (below), it hears that write's result, as
+  // saveCaseState's onResult does. A load that sends nothing never calls it.
+  function loadCaseState(labId, moduleKey, user, defaults = {}, options = {}) {
     const localState = load(labId, user, defaults);
     const moduleState = user && user.remoteCaseState && user.remoteCaseState[moduleKey];
     const remoteState = moduleState && typeof moduleState === 'object' && moduleState[labId]
@@ -107,7 +116,7 @@ const LabRuntime = (() => {
       const unsyncedAt = localStorage.getItem(unsyncedKey(labId, user));
       if (unsyncedAt && localState.savedAt === unsyncedAt
         && (!remoteState.savedAt || unsyncedAt > remoteState.savedAt)) {
-        return saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1 });
+        return saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1, onResult: options.onResult });
       }
       localStorage.removeItem(unsyncedKey(labId, user));
       const hydratedState = { ...localState, ...remoteState };
@@ -117,7 +126,7 @@ const LabRuntime = (() => {
     // One-time migration: if this origin already has work and the shared row
     // does not yet contain this lab, copy it up instead of stranding it.
     if (!stateMatchesFreshDefault(labId, user, localState, defaults)) {
-      saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1 });
+      saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1, onResult: options.onResult });
     }
     return localState;
   }
@@ -221,7 +230,7 @@ const LabRuntime = (() => {
     return saveCaseState(labId, moduleKey, user, fresh, { debounceMs: 1 });
   }
 
-  return { anonymousStudentId, load, save, reset, storageKey, loadCaseState, saveCaseState, resetCaseState, flushAllCaseStateWrites, clearStudentLocalState, isFreshState: stateMatchesFreshDefault };
+  return { anonymousStudentId, load, save, reset, storageKey, loadCaseState, saveCaseState, resetCaseState, flushAllCaseStateWrites, clearStudentLocalState, isFreshState: stateMatchesFreshDefault, isCaseStateUnsynced };
 })();
 
 /* Shared mechanics for the knowledge checks used by SOC modules. Question

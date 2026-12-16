@@ -468,6 +468,70 @@ async function testKnowledgeCheckSaveEdges() {
   }
 }
 
+// A reload before the debounced save landed: this browser holds a pass the
+// server never confirmed. It shows the answers and "Saving…", not Done, until
+// the resend lands; a failed resend shows Try Again. A pass the server already
+// holds shows Saved and Done at once.
+async function testCheckReloadBeforeSave() {
+  const check = copy(run('ITS10_CHECK'));
+  const right = check.questions.map((q) => q.answer);
+  const STATE = 'its10-page-v1';
+  const serverRow = (extra = {}) => ({ labId: STATE, checkCompleted: false, checkCompletedAt: null, checkPicks: null, consoleStarted: false, consoleCompleted: false, savedAt: '2026-12-01T09:00:00.000Z', ...extra });
+  const pass = { checkCompleted: true, checkCompletedAt: '2026-12-02T09:00:00.000Z', checkPicks: Object.fromEntries(right.map((answer, i) => [i, [answer]])) };
+  // The page as a reload finds it: the server's row, and this browser's newer copy.
+  function reload(name, server, local, unsynced) {
+    const user = hdUser();
+    user.userId = `user-m02page-${name}`;
+    user.email = `m02page-${name}@test.invalid`;
+    user.remoteCaseState = { 'its-10': { [STATE]: server } };
+    fresh(user);
+    run('M2.loadedFor = null');
+    const savedAt = '2026-12-02T09:00:01.000Z';
+    if (local) LabRuntime.save(STATE, user, { anonymousStudentId: LabRuntime.anonymousStudentId(user), ...serverRow(), ...local, savedAt });
+    if (unsynced) ctx.localStorage.setItem(`${LabRuntime.storageKey(STATE, user)}.unsynced`, savedAt);
+    return user;
+  }
+
+  // Unsynced pass: the answers, "Saving…", not Done; then Done once the server confirms.
+  let user = reload('reload-pass', serverRow(), pass, true);
+  assert.equal(LabRuntime.isCaseStateUnsynced(STATE, user), true);
+  let html = onScreen(user, 'check');
+  assert.match(html, />100%</, 'the answers show');
+  assert.match(html, /<p class="hdl-quiz-save" role="status">Saving…<\/p>/, 'Saving…, not Saved');
+  assert.doesNotMatch(html, /Saved\. 2\.4 counts as done|Next: 2\.5/);
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, false, 'not Done while it resends');
+  await flushSaves();
+  html = onScreen(user, 'check');
+  assert.match(html, /Saved\. 2\.4 counts as done on Module 2 Home/, 'Done once the server confirms');
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, true);
+
+  // A pass the server holds: Saved and Done at once, also with an unsynced marker for another field.
+  user = reload('server-pass', serverRow(pass), { ...pass, consoleStarted: true }, true);
+  html = onScreen(user, 'check');
+  assert.match(html, /Saved\. 2\.4 counts as done on Module 2 Home/, 'a confirmed pass is Saved at once');
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, true);
+  await flushSaves();
+
+  // The resend fails: Try Again, not Done, and the saved pass is taken back off.
+  user = reload('reload-fail', serverRow(), pass, true);
+  const realPersist = ctx.persistModuleCaseState;
+  ctx.persistModuleCaseState = async () => false;
+  try {
+    onScreen(user, 'check');
+    await flushSaves();
+    html = onScreen(user, 'check');
+    assert.match(html, /Your result didn’t save, so 2\.4 is not marked done yet\. Try again\./);
+    assert.match(html, /data-hdl-quiz="retry"/);
+    assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, false);
+    assert.equal(LabRuntime.load(STATE, user, {}).checkCompleted, false, 'back to the server’s state');
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+  }
+  run('M2.checkAction')('retry');
+  await flushSaves();
+  assert.match(onScreen(user, 'check'), /Saved\. 2\.4 counts as done/, 'Try Again saves it');
+}
+
 /* ---------------------------------------------------------- Lab 2.5 save */
 
 const finishedWork = (status = 'Resolved', kbDraft = 'Review') => ({ version: 1, tickets: [
@@ -610,7 +674,7 @@ function testStepFourKeepsPageInPlace() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testProveScreen, testHome, testModuleListAfterSubmit, testRedrawKeepsScroll, testKnowledgeCheckData, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testProveScreen, testHome, testModuleListAfterSubmit, testRedrawKeepsScroll, testKnowledgeCheckData, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testCheckReloadBeforeSave, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

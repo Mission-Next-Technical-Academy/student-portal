@@ -125,5 +125,55 @@ const userWith = (labs) => ({ email: 'learner@example.test', userId: 'u1', track
     assert.ok(runtime.isFreshState(LAB, user, fresh, { device: '' }), 'savedAt does not make a reset state look edited');
   }
 
+  // 7. isCaseStateUnsynced reads the marker and changes nothing; loadCaseState's
+  //    optional onResult hears the resend's result, and only when it resends.
+  {
+    const store = new Map();
+    const first = page(store, true);
+    const serverRow = { [LAB]: { labId: LAB, device: '', savedAt: '2026-10-21T08:00:00.000Z' } };
+    const user = userWith(serverRow);
+    assert.strictEqual(first.runtime.isCaseStateUnsynced(LAB, user), false, 'nothing unsynced before a save');
+    let state = first.runtime.loadCaseState(LAB, MODULE, user, { device: '' });
+    state.device = 'LAP-442';
+    first.runtime.saveCaseState(LAB, MODULE, user, state);
+    const before = new Map(store);
+    assert.strictEqual(first.runtime.isCaseStateUnsynced(LAB, user), true, 'a queued save is unsynced');
+    assert.deepStrictEqual(new Map(store), before, 'reading the marker changes nothing');
+    // Reload before the write: the resend reports to onResult.
+    const results = [];
+    const second = page(store, true);
+    state = second.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' }, { onResult: (ok) => results.push(ok) });
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, user), true, 'still unsynced while it resends');
+    second.runTimers();
+    await flush();
+    assert.deepStrictEqual(results, [true], 'the resend result reaches onResult');
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, user), false, 'a confirmed resend clears it');
+    // A load that sends nothing never calls onResult.
+    const third = page(store, true);
+    const quiet = [];
+    third.runtime.loadCaseState(LAB, MODULE, userWith({ [LAB]: { ...state } }), { device: '' }, { onResult: (ok) => quiet.push(ok) });
+    third.runTimers();
+    await flush();
+    assert.deepStrictEqual(quiet, [], 'no resend, no callback');
+    assert.strictEqual(third.writes.length, 0);
+  }
+
+  // 8. A failed resend reports false and keeps the marker.
+  {
+    const store = new Map();
+    const first = page(store, true);
+    const serverRow = { [LAB]: { labId: LAB, device: '', savedAt: '2026-10-21T08:00:00.000Z' } };
+    const state = first.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' });
+    state.device = 'LAP-442';
+    first.runtime.saveCaseState(LAB, MODULE, userWith(serverRow), state);
+    const results = [];
+    const second = page(store, false);
+    second.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' }, { onResult: (ok) => results.push(ok) });
+    second.runTimers();
+    await flush();
+    assert.deepStrictEqual(results, [false], 'a refused resend reports false');
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, userWith(serverRow)), true, 'and stays unsynced');
+  }
+
   console.log('Case-state unload recovery: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });
