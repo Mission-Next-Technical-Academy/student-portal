@@ -24,7 +24,7 @@ const ids = (user, present) => plain(call('tourSteps', user, cfg(), present)).ma
 
 // 1. missing controls are skipped
 const allIds = ids(instructor, everything);
-assert.deepEqual(allIds, ['welcome', 'job', 'open-queue', 'queue', 'open-one', 'decide', 'stuck', 'messages', 'inbox', 'roster', 'detail', 'help', 'guide', 'done']);
+assert.deepEqual(allIds, ['welcome', 'job', 'open-queue', 'queue', 'open-one', 'decide', 'stuck', 'capabilities', 'messages', 'inbox', 'roster', 'detail', 'help', 'guide', 'done']);
 const without = (...bad) => (sel) => !bad.some((b) => sel.includes(b));
 const noPills = ids(instructor, without('data-attempt-chip'));
 assert.ok(!noPills.includes('open-one') && !noPills.includes('decide'), 'no submissions: no open/decide steps');
@@ -104,7 +104,9 @@ console.log('instructor-help tests passed');
   assert.equal(call('stepBody', steps[0], everything), steps[0].body);
   assert.equal(steps[steps.length - 1].id, 'done'); assert.ok(steps[steps.length - 1].final);
   const order = steps.map((s) => s.id);
-  assert.ok(order.indexOf('job') < order.indexOf('queue') && order.indexOf('queue') < order.indexOf('open-one') && order.indexOf('open-one') < order.indexOf('decide') && order.indexOf('decide') < order.indexOf('stuck') && order.indexOf('stuck') < order.indexOf('messages') && order.indexOf('messages') < order.indexOf('roster') && order.indexOf('roster') < order.indexOf('help') && order.indexOf('help') < order.indexOf('guide'), 'instructor job order');
+  assert.ok(order.indexOf('job') < order.indexOf('queue') && order.indexOf('queue') < order.indexOf('open-one') && order.indexOf('open-one') < order.indexOf('decide') && order.indexOf('decide') < order.indexOf('stuck') && order.indexOf('stuck') < order.indexOf('capabilities') && order.indexOf('capabilities') < order.indexOf('messages') && order.indexOf('messages') < order.indexOf('roster') && order.indexOf('roster') < order.indexOf('help') && order.indexOf('help') < order.indexOf('guide'), 'instructor job order');
+  const capabilities = steps.find((s) => s.id === 'capabilities').body;
+  assert.match(capabilities, /view student progress/); assert.match(capabilities, /message students in your course/); assert.match(capabilities, /enrollment, and account changes are admin tasks/);
   const stuck = steps.find((s) => s.id === 'stuck').body;
   assert.match(stuck, /moves to the next module after meeting the requirements and receiving your Prove It approval/); assert.match(stuck, /send it back with a clear note/i); assert.match(stuck, /message them/i);
   assert.ok(!/admin|unlock|override|skip|re-enrol|reset/i.test(stuck), 'the tour offers no unlock or admin-override path');

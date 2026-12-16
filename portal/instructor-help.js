@@ -105,6 +105,11 @@ const InstructorHelp = (() => {
       body: "A student moves to the next module after meeting the requirements and receiving your Prove It approval. If they're stuck, review it promptly: approve it, or send it back with a clear note on what to fix, and message them if they need help.",
     },
     {
+      id: 'capabilities', roles: ['instructor', 'admin'], has: ['main h1'],
+      title: 'What you can do',
+      body: 'You can review and approve Prove It labs, send work back with notes, view student progress, and message students in your course. Course setup, enrollment, and account changes are admin tasks.',
+    },
+    {
       id: 'messages', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-admin-tab="messages"]'], target: ['[data-admin-tab="messages"]'],
       title: 'open Messages',
       body: 'Students write to you here. Select Messages, then reply under their message.',
