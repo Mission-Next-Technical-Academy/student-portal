@@ -1,0 +1,163 @@
+# Help Desk Learn It engine: the data contract
+
+Updated 2026-12-16. Code: `portal/it-support-learn-engine.js` and
+`portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
+(an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
+
+The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
+the Knowledge Check screens, the Prove It instructions screen and the shared
+interactive parts. A module keeps its own content, labs and lab handlers, and
+registers once. Module 2 (`its-10`) is the first module on the engine.
+
+This repo is public. Never put answer keys or Prove It content in this doc.
+
+## Load order
+
+In `portal/index.html`: `lab-runtime.js`, then `it-support-shared.js`, then
+`it-support-learn-engine.js`, then the module's files. The engine CSS link goes
+before the module CSS. Bump `?v=` on every changed file.
+
+## Register a module
+
+```js
+const its10Learn = HdeskLearn.register({
+  moduleKey: 'its-10', moduleNumber: 2, program: 'it-support',
+  keepPrefix: 'its10-player-',  // saved-place key prefix (never rename it)
+  lessons: ITS10_LESSONS,       // the filed lessons, unchanged
+  player: ITS10_PLAYER,         // { <readingId>: [pages] }
+  parts: ITS10_PARTS,           // the module's own parts, by name
+  diagrams: { data, draw, words },
+  steps: ITS10_STEPS,           // Module Home rows, in order
+  objective: '…',               // the header's one line
+  checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
+  // Optional: sources, gates, lock, sections, idPrefix (below).
+});
+itsReadingsRegister('its-10', () => its10Learn.user, () => its10Learn.refreshHome());
+```
+
+Then the module's page calls `its10Learn.view(user, program, { after })` and
+its wiring calls `its10Learn.wire(onClick)`. `after` is HTML drawn under Module
+Home (labs, practice, further reading). `onClick(event)` gets the clicks the
+engine does not handle. `HdeskLearn.get(moduleKey)` returns the module object.
+
+The module calls `itsReadingsRegister` itself, after `register`.
+
+## The keys
+
+### Required
+
+| Key | What it is |
+| --- | --- |
+| `moduleKey` | The module key, for example `'its-10'`. Never rename it. |
+| `moduleNumber` | The number students see. It builds the page address and lesson numbers. |
+| `program` | The program slug, `'it-support'`. |
+| `keepPrefix` | The prefix of the saved-place key in the browser. Sign Out clears it. |
+| `lessons` | The filed lessons. Each reading starts at a block `{ h: 'Reading N · Title' }`. |
+| `player` | Pages per reading: `{ <readingId>: [page, …] }`. A reading ID is a number or a string such as `'2b'`. |
+| `steps` | Module Home rows (see Steps). |
+| `state` | The module's saved state (see State). |
+
+### Optional
+
+| Key | What it is |
+| --- | --- |
+| `idPrefix` | The prefix of element IDs and history keys. Default: the module key without dashes (`its10`). |
+| `objective` | The header's objective line. |
+| `sections` | Step groups: `[{ id, title, icon, verb }]`. Default: Learn It, Practice It, Prove It. |
+| `parts` | The module's own interactive parts: `{ name: (blocks, kit) => html }`. |
+| `diagrams` | `{ data: { key: { title, caption } }, draw: { key: (layout) => svg }, words: (key) => text }`. `draw` is called with `'wide'` and `'narrow'`. |
+| `checks` | Knowledge Checks (see Checks). |
+| `prove` | The Prove It instructions screen (see Prove It). |
+| `sources` | Lessons built from a whole filed lesson (see Sources). |
+| `gates` | Page gates (see Gates). |
+| `lock` | A module lock (see Lock). |
+
+## Pages
+
+A page is `{ title, at, check?, more?, swap?, after? }`.
+
+- `at`: the indexes of the reading's blocks on this page.
+- `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
+- `swap: { <index>: 'partName' }` draws a part in place of that block. `after: { <index>: 'partName' }` draws a part after it.
+
+A wrong pick shows its own feedback line. Feedback for a wrong pick never names
+the right answer.
+
+Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
+`table: { caption, head, rows }` and `diagram: key`. In `p`, `ul` and `ol`,
+`**text**` is emphasized.
+
+## Steps
+
+A step is `{ num, section, icon, target, short, title, about? }` plus one of:
+
+- `reading: id`: a lesson in the player.
+- `start: id`: a lesson from `sources`. It opens like a reading.
+- `check: id`: a Knowledge Check screen.
+- `labKey`: a lab or the Prove It. Its state comes from the lab attempts.
+
+Students see `num` as the lesson number, also in the reading headings. With
+no `about`, the row shows no time.
+
+## State
+
+- `state.id`: the case-state ID in `LabRuntime`. Never rename it.
+- `state.load(user, options)`: loads and returns the state. Pass `options` on to `LabRuntime.loadCaseState`. Its `onResult` tells the engine when a resent save lands.
+- `state.save(onResult)`: saves the state and calls `onResult(ok)`.
+- `state.get()`: returns the loaded state.
+
+After a reload, a pass that this browser saved but the server did not confirm
+shows "Saving…". Then it shows Done, or Try Again if the resend fails.
+
+## Checks
+
+`checks: { <id>: { data, saved, passTenths, isDone? } }`. One to three checks.
+
+- `data`: `{ title, questions: [{ q, choices, answer, why, ifWrong }] }`. `ifWrong` has `null` on the right answer.
+- `saved`: the fields the check writes, `[doneField, atField, picksField?]`. A list of these sets writes each set. The check is done when every set's done field is true, or when `isDone(state)` says so.
+- `passTenths`: 7 means 70%. 10 means every answer right.
+
+A lower retake never undoes a saved pass. A failed save keeps the results on
+screen and goes back to the last saved values.
+
+## Prove It
+
+`prove: { labKey, prepLabKey, prepLabName, summary, nextModule }`. The screen
+shows the summary and the steps to start. With `prepLabKey`, it tells the
+student to work that lab first until it is complete.
+
+## Sources
+
+`sources: { <id>: { lesson, isDone, doneTitle?, doneText? } }`. The lesson is
+every block of `lessons[lesson]`. The engine never saves it: `isDone(state,
+user)` says when it is done, from the module's own saved state.
+
+## Gates
+
+`gates: { '<readingId>.<pageIndex>': (state, user, module) => boolean }`. Next
+waits for the page's questions and its gate. When the module's own save changes
+what a gate reads, call `module.refresh()`. Reaching a last page with no
+questions saves the lesson.
+
+## Lock
+
+`lock: { isOpen: (state, user) => boolean, message, startStep }`. While
+`isOpen` is false, every step but `startStep` is closed: on Module Home, by
+link, by a saved place, by a history entry and by Back. Home shows the message
+and a button to the start step. The lock reads saved state only. Admins and
+instructors are never locked.
+
+## Shared parts
+
+A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
+`seen`, `button`, `toggle`, `cards`, `explorer`, `finder`, `ticket`,
+`sorter`, `walk`, and these:
+
+- `pipeline(key, heading, steps, loop?)`: steps `{ name, detail }`. A click shows the detail. `loop: { from, label }` adds a note under one step.
+- `verifyFlow(heading, nodes)`: nodes `{ title?, block | text, tone? }`, every word shown. `tone` is `'go'` or `'stop'`.
+- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub? }` on a three-column grid. One column on a phone.
+- `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
+
+Part memory lives only in the page. It is not saved.

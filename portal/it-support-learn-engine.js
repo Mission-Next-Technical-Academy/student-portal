@@ -555,9 +555,10 @@ const HdeskLearn = (() => {
       return list.map((block) => {
         if (block.h) {
           const reading = itsReadingNumberOf(block);
-          // Students see the lesson numbers. The data keeps 'Reading N',
-          // which names the saved done mark.
-          const heading = reading ? block.h.replace(/^Reading /, `Lesson ${N}.`) : block.h;
+          // Students see the lesson numbers, from the steps. The data keeps
+          // 'Reading N', which names the saved done mark.
+          const step = reading && stepOfReading(reading);
+          const heading = !reading ? block.h : step ? block.h.replace(/^Reading \S+/, `Lesson ${step.num}`) : block.h.replace(/^Reading /, `Lesson ${N}.`);
           return `<h4${reading ? ` id="${P}-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
         }
         if (block.h5) return `<h5>${esc(block.h5)}</h5>`;

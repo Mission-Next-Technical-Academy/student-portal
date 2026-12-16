@@ -125,6 +125,7 @@ function testLessonsAndStringIds() {
   let html = view(u);
   assert.match(html, /Learn It · Lesson 9\.2/, 'the lesson number comes from the steps');
   assert.match(html, /Beta block one\.[\s\S]*Beta block two\./);
+  assert.match(M.kit.blocks([{ h: 'Reading 2b · Beta' }]), /<h4 id="its99-reading-2b">Lesson 9\.2 · Beta<\/h4>/, 'a heading takes its number from the steps');
   M.pick(0, 1);
   assert.equal(M.saves['2b'], 'saving', "the last right check saves the '2b' done date");
   M.player = null;
