@@ -10,6 +10,9 @@ const LabRuntime = (() => {
   const PREFIX = 'mnt-portal.lab-state.v1';
   const CASE_STATE_DEBOUNCE_MS = 300;
   const pendingCaseStateWrites = new Map();
+  // Saves this session wrote into the profile copy before the server
+  // confirmed them: '<marker key>@<savedAt>'. A confirmed write removes its own.
+  const unconfirmedCaseStates = new Set();
   let caseStateFlushListenersRegistered = false;
 
   function hashText(value) {
@@ -118,9 +121,10 @@ const LabRuntime = (() => {
         && (!remoteState.savedAt || unsyncedAt > remoteState.savedAt)) {
         return saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1, onResult: options.onResult });
       }
-      // A write still on its way clears the marker itself when it lands: a
-      // redraw that reads this session's own copy of it must not (2026-12-16).
-      if (!caseStateWriteActive(pendingCaseStateKey(labId, moduleKey, user))) localStorage.removeItem(unsyncedKey(labId, user));
+      // This session's profile copy is written before the server confirms
+      // it. While that write waits, runs or has failed, a redraw reads that
+      // copy back: it proves nothing, so the marker stays (2026-12-16).
+      if (!unconfirmedCaseStates.has(`${unsyncedKey(labId, user)}@${unsyncedAt}`)) localStorage.removeItem(unsyncedKey(labId, user));
       const hydratedState = { ...localState, ...remoteState };
       save(labId, user, hydratedState);
       return hydratedState;
@@ -155,6 +159,7 @@ const LabRuntime = (() => {
       .then((ok) => ok, () => false)
       .then((saved) => {
         const marker = unsyncedKey(pending.labId, pending.user);
+        if (saved === true) unconfirmedCaseStates.delete(`${marker}@${savedAt}`);
         if (saved === true && localStorage.getItem(marker) === savedAt) localStorage.removeItem(marker);
         const result = saved === true || saved === false ? saved : undefined;
         // Report the write's result to every caller whose save this one carries.
@@ -164,13 +169,7 @@ const LabRuntime = (() => {
       })
       .catch(() => {})
       .then(() => { inFlightCaseStateWrites.delete(write); });
-    write.key = key;
     inFlightCaseStateWrites.add(write);
-  }
-
-  // True while a write for this lab waits for its debounce or is on its way.
-  function caseStateWriteActive(key) {
-    return pendingCaseStateWrites.has(key) || Array.from(inFlightCaseStateWrites).some((write) => write.key === key);
   }
 
   // Resolves once every started write has settled and its marker is updated.
@@ -209,6 +208,7 @@ const LabRuntime = (() => {
     state.savedAt = new Date().toISOString();
     save(labId, user, state);
     localStorage.setItem(unsyncedKey(labId, user), state.savedAt);
+    unconfirmedCaseStates.add(`${unsyncedKey(labId, user)}@${state.savedAt}`);
     // loadCaseState() lets the server copy win. Keep this session's copy of
     // that row current now, or a reload before the debounced write lands
     // hands back the pre-save snapshot and silently discards the learner's

@@ -2,8 +2,8 @@
 `LabRuntime` gains two additions that change nothing for existing callers, and one fix that applies to every caller, SOC labs included.
 - **`isCaseStateUnsynced(labId, user)`:** new, read-only. True while this browser's last case-state save for the lab has not been confirmed by the server.
 - **`loadCaseState(labId, moduleKey, user, defaults, options)`:** new optional fifth argument. `options.onResult(ok)` hears the result when the load sends the cached copy to the server again; a load that sends nothing never calls it. No caller passed a fifth argument before, so SOC labs behave as before.
-- **Fix (updated 2026-12-16):** `loadCaseState` no longer removes the unsynced marker while a write for that lab is still waiting for its debounce or in flight. Before, any redraw in that window removed it (the session's own profile copy has the same `savedAt`), so a reload before the write landed let the older server row win. The write clears the marker when it lands, as before. Found by CodeRabbit on PR #275.
-- **Verified by:** `bin/ci-check.sh` with new unit cases in `tests/case-state-unload-recovery.test.js` (case 9 runs a Help Desk and a SOC lab ID); cases 1–8 are unchanged.
+- **Fix (updated 2026-12-16):** `loadCaseState` no longer removes the unsynced marker when the profile copy it reads is this session's own unconfirmed save (waiting for its debounce, in flight, or failed). Before, any redraw in that window removed it (the profile copy has the same `savedAt`), so a reload before the write landed let the older server row win. A confirmed write clears the marker, as before, and a fresh page whose server copy holds that save clears it too. Found by CodeRabbit on PR #275.
+- **Verified by:** `bin/ci-check.sh` with new unit cases in `tests/case-state-unload-recovery.test.js` (cases 9 and 10 run a Help Desk and a SOC lab ID); cases 1–8 are unchanged.
 - **No migration.**
 
 **2026-12-13 (Megan; PR #261 "Help Desk: open the next module when the Prove It is submitted"; shared `portal/app.js`, `portal/index.html` (`?v=` bump), `tests/`, `CLAUDE.md`, the lab standard and grading rule — please review those):**

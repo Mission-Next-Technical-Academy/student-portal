@@ -1348,6 +1348,8 @@ ${options.after ? options.after() : ''}
         const key = tick.dataset.hdlTick;
         const { value } = tick.dataset;
         m.ui[key] = seen(key).includes(value) ? seen(key).filter((v) => v !== value) : [...seen(key), value];
+        // A gate can read these: the last tick may finish the lesson.
+        if (m.player) saveIfLast(m.player.reading);
         draw(tick.dataset.k, key);
         return true;
       }
@@ -1365,6 +1367,7 @@ ${options.after ? options.after() : ''}
         // A switch above a ticket card announces the card itself.
         const holder = part.closest('.hdl-part');
         const ticketed = part.dataset.hdlSet && holder && holder.querySelector('[data-live="ticket"]');
+        if (m.player) saveIfLast(m.player.reading);
         draw(part.dataset.k, ticketed ? 'ticket' : key);
         return true;
       }
@@ -1448,8 +1451,13 @@ ${options.after ? options.after() : ''}
       // Another student is on the page now: this result is not theirs.
       if (m.user && m.user.userId !== userId) return;
       // The page is closing: keep the unsynced pass for the next load. If the
-      // page stays after all, the result is settled then (register).
-      if (m.leaving && ok !== true) { m.held.push(() => settleCheck(id, seq, userId, written, ok)); return; }
+      // page stays after all, the result is settled then (register). A redraw
+      // meanwhile may have resent the state and saved it: with the marker
+      // gone, the newest local state (this pass) is on the server.
+      if (m.leaving && ok !== true) {
+        m.held.push(() => settleCheck(id, seq, userId, written, m.user && cfg.state.id && !LabRuntime.isCaseStateUnsynced(cfg.state.id, m.user) ? true : ok));
+        return;
+      }
       if (ok === true) { c.confirmed = written; c.resend = null; }
       if (seq !== c.seq) return;
       c.saving = false;

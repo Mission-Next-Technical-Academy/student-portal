@@ -202,5 +202,31 @@ const userWith = (labs) => ({ email: 'learner@example.test', userId: 'u1', track
     assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), false, `${track}: the marker clears once the save succeeds`);
   }
 
+  // 10. After a write fails, a redraw still reads this session's own
+  // unconfirmed copy: the marker stays, and a reload resends the newer
+  // local copy. A fresh page whose server copy really holds that save (the
+  // write landed but the tab closed before its cleanup) clears the marker.
+  for (const [lab, moduleKey, track] of [['its10-page-v1', 'its-10', 'HDESK'], [LAB, MODULE, 'SOCAN']]) {
+    const store = new Map();
+    const failed = page(store, false);
+    const serverRow = { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' };
+    const user = { email: 'learner@example.test', userId: 'u1', trackCode: track, remoteCaseState: { [moduleKey]: { [lab]: { ...serverRow } } } };
+    const state = failed.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    state.device = 'LAP-442';
+    failed.runtime.saveCaseState(lab, moduleKey, user, state);
+    failed.runTimers();
+    await flush();
+    failed.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(failed.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw after a failed write keeps the marker`);
+    const reload = page(new Map(store), true);
+    const fresh = { ...user, remoteCaseState: { [moduleKey]: { [lab]: { ...serverRow } } } };
+    assert.strictEqual(reload.runtime.loadCaseState(lab, moduleKey, fresh, { device: '' }).device, 'LAP-442', `${track}: the reload keeps the newer copy`);
+    // The server holds exactly this save: a fresh page clears the marker.
+    const landed = page(new Map(store), true);
+    const held = { ...user, remoteCaseState: { [moduleKey]: { [lab]: { ...state } } } };
+    landed.runtime.loadCaseState(lab, moduleKey, held, { device: '' });
+    assert.strictEqual(landed.runtime.isCaseStateUnsynced(lab, held), false, `${track}: a server copy of this save clears the marker`);
+  }
+
   console.log('Case-state unload recovery: all checks passed');
 })().catch((err) => { console.error(err); process.exit(1); });

@@ -27,7 +27,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 run(`
 var fixtureState = null;
 var fixtureSaves = [];
-var FIXTURE_DEFAULT = { startDone: false, gateOpen: false, oneDone: false, oneAt: null, onePicks: null, twoDone: false, twoAt: null, oldDone: false, oldAt: null, fullDone: false, fullAt: null, fullPicks: null };
+var FIXTURE_DEFAULT = { startDone: false, gateOpen: false, oneDone: false, oneAt: null, onePicks: null, twoDone: false, twoAt: null, oldDone: false, oldAt: null, fullDone: false, fullAt: null, fullPicks: null, tickGate: false };
 var fixtureQuestion = (q, answer) => ({ q, choices: ['Red', 'Green', 'Blue', 'Gray'], answer, why: 'That is the color in the story.', ifWrong: [0, 1, 2, 3].map((c) => (c === answer ? null : 'The story names another color.')) });
 var fixture = HdeskLearn.register({
   moduleKey: 'its-99', moduleNumber: 9, program: 'it-support',
@@ -56,7 +56,7 @@ var fixture = HdeskLearn.register({
   },
   sources: { start: { lesson: 1, isDone: (state) => state.startDone === true, doneTitle: 'You Finished Start Here', doneText: 'Start Here counts as done.' } },
   parts: {},
-  gates: { '1.0': (state) => state.gateOpen === true },
+  gates: { '1.0': (state) => state.gateOpen === true, '1.1': (state, user, mod) => !state.tickGate || (mod.ui.ready || []).includes('yes') },
   steps: [
     { num: '9.0', section: 'learn', icon: 'ri-flag-line', start: 'start', target: 'its99-start', short: 'Start Here', title: 'Start Here' },
     { num: '9.1', section: 'learn', icon: 'ri-book-open-line', reading: 1, target: 'its99-reading-1', short: 'Alpha', title: 'Alpha' },
@@ -222,6 +222,21 @@ function testFullPassRule() {
 
 // The last page saves the lesson once every page is done, also when its
 // gate opens after the last answer.
+// A tick that opens the last page's gate saves the lesson.
+async function testTickOpensLastGate() {
+  const u = user('tick-gate');
+  fresh(u, { startDone: true, gateOpen: true, tickGate: true });
+  M.player = { reading: 1, page: 1 };
+  M.ui = {};
+  M.pick(0, 0);
+  assert.equal(M.saves[1], undefined, 'the tick gate is closed: nothing to save yet');
+  const tick = { dataset: { hdlTick: 'ready', value: 'yes', k: 'tick' } };
+  M.playerClick({ target: { closest: (selector) => (selector === '[data-hdl-tick]' ? tick : null) } });
+  await flush();
+  assert.ok(run('itsReadingDate')(u, 'its-99', 1), 'the tick saves the lesson');
+  M.player = null;
+}
+
 async function testLastPageSavesWhenGateOpens() {
   const u = user('gate-late');
   fresh(u, { startDone: true });
@@ -379,6 +394,7 @@ function testModuleTwoUnchanged() {
   testTwoFieldSetsCountWhenBothTrue();
   testFullPassRule();
   await testLastPageSavesWhenGateOpens();
+  await testTickOpensLastGate();
   testPlaceVersion();
   testResendWithoutPicks();
   await testLock();

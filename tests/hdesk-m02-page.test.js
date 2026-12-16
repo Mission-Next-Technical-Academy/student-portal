@@ -570,6 +570,27 @@ async function testCheckReloadBeforeSave() {
   html = onScreen(user, 'check');
   assert.match(html, /Your result didn’t save, so 2\.4 is not marked done yet\. Try again\./);
   assert.match(html, /data-hdl-quiz="retry"/);
+
+  // The same, but a redraw meanwhile reads the server's older row and sends
+  // this browser's pass again, which saves: the held failure must not undo it.
+  user = reload('leave-resent', serverRow(), null, false);
+  page().view(user, HD);
+  ctx.persistModuleCaseState = async () => { run('M2.leaving = true'); return false; };
+  try {
+    sitCheck(right);
+    await flushSaves();
+    assert.equal(run('M2.held.length'), 1);
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+  }
+  user.remoteCaseState = { 'its-10': { [STATE]: serverRow() } };
+  page().view(user, HD);
+  await flushSaves();
+  assert.equal(LabRuntime.isCaseStateUnsynced(STATE, user), false, 'the redraw’s resend saved the pass');
+  run('M2.leaving = false; M2.held.splice(0).forEach((settle) => settle())');
+  html = onScreen(user, 'check');
+  assert.match(html, /Saved\. 2\.4 counts as done/, 'the held failure doesn’t undo the saved pass');
+  assert.equal(LabRuntime.load(STATE, user, {}).checkCompleted, true);
 }
 
 /* ---------------------------------------------------------- Lab 2.5 save */
