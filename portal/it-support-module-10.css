@@ -37,7 +37,7 @@
    scoped to .its10-shell so no other module changes. Body text is at least
    16 px; every title (section, reading, table, diagram, lesson) is bold and
    larger than the body text. The small uppercase kickers above section titles
-   are labels, not titles; they are 13 px. */
+   are labels, not titles; they are 16 px, like the body text (2026-12-16). */
 .its10-shell .its01-kicker { font-size: 16px; }
 .its10-shell .its01-section-heading h2 { font-size: 28px; font-weight: 800; line-height: 1.25; }
 .its10-shell .its01-lesson-body h4 { margin: 22px 0 10px; font-size: 22px; font-weight: 800; line-height: 1.3; }
@@ -72,6 +72,7 @@
  * started. */
 .its10-shell {
   --its10-green: #1e7b45; --its10-green-dark: #14532d; --its10-green-wash: #dcfce7;
+  --its10-red: #b42318; --its10-red-dark: #8a1c13; --its10-red-wash: #fde8e7;
   --its10-muted: #5b6470; --its10-rule: #c9d6e3; --its10-rule-dark: #6f8ba8; --its10-on-dark: #dce6f0;
   font-family: var(--mn-font-body);
 }
@@ -366,21 +367,21 @@ a.its10-mod:hover { transform: translateX(2px); border-color: var(--its10-rule);
 .its10-quiz-score { margin-bottom: 8px; }
 .its10-shell .its10-quiz-percent { margin: 0; font-family: var(--mn-font-heading); font-size: 64px; font-weight: 700; line-height: 1.1; }
 .its10-quiz-score.is-pass .its10-quiz-percent { color: var(--its10-green); }
-.its10-quiz-score.is-fail .its10-quiz-percent { color: #b42318; }
+.its10-quiz-score.is-fail .its10-quiz-percent { color: var(--its10-red); }
 .its10-shell .its10-quiz-count { margin: 0; font-size: 18px; font-weight: 700; }
 .its10-shell .its10-quiz .its10-quiz-verdict { margin: 16px 0 8px; }
 .its10-shell .its10-quiz-save { margin: 0 0 16px; font-weight: 700; }
 .its10-quiz-save.is-done { color: var(--its10-green-dark); }
-.its10-quiz-save.is-failed { color: #b42318; }
+.its10-quiz-save.is-failed { color: var(--its10-red); }
 .its10-results { display: flex; flex-direction: column; gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
 .its10-result { padding: 16px 24px; border: 1px solid var(--its10-rule); border-left: 6px solid var(--its10-green); border-radius: 16px; }
-.its10-result.is-wrong { border-left-color: #b42318; }
+.its10-result.is-wrong { border-left-color: var(--its10-red); }
 .its10-shell .its10-result p { margin: 0 0 8px; font-size: 16px; }
 .its10-shell .its10-result .its10-result-why { margin: 0; }
 .its10-shell .its10-result .its10-result-q { color: var(--mn-mission-blue-dark); font-weight: 700; }
 .its10-result-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .its10-result-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border: 1px solid var(--its10-green); border-radius: 999px; background: var(--its10-green-wash); color: var(--its10-green-dark); font-weight: 700; }
-.its10-result.is-wrong .its10-result-chip { border-color: #b42318; background: #fde8e7; color: #8a1c13; }
+.its10-result.is-wrong .its10-result-chip { border-color: var(--its10-red); background: var(--its10-red-wash); color: var(--its10-red-dark); }
 .its10-shell .its10-prove-summary { margin: 0 0 16px; font-size: 18px; line-height: 1.6; }
 .its10-prove-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
 .its10-prove-facts li { padding: 4px 12px; border: 1px solid var(--its10-rule); border-radius: 999px; background: var(--mn-light-slate); color: var(--mn-mission-blue-dark); font-weight: 700; }
