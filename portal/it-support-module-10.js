@@ -649,7 +649,7 @@ const ITS10_CHECK = {
     { q: 'Which field routes work to the right team?',
       choices: ['Short description', 'Assignment group', 'Contact type', 'Resolution code'], answer: 1,
       why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Lesson 2.1).',
-      ifWrong: ['The short description tells a reader what the ticket is about; it doesn’t send it anywhere.', null, 'Contact type records how the user reached you: phone, email, chat.', 'The resolution code is chosen at the end, to say how the ticket was closed.'] },
+      ifWrong: ['The short description is the one-line summary a reader scans to see what the ticket is about.', null, 'Contact type records how the user reached you: phone, email, chat.', 'The resolution code is chosen at the end, to say how the ticket was closed.'] },
     { q: 'A user asks for new software. How should it be logged?',
       choices: ['Incident', 'Problem', 'Requested item from the catalog', 'Change failure'], answer: 2,
       why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Lesson 2.1).',
