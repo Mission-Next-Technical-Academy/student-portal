@@ -255,6 +255,17 @@ async function testPages() {
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
     let html = viewOf(moduleKey, user);
+    // Module 2 has no buttons: its player saves the same keys (hdesk-m02-player.test.js).
+    if (moduleKey === 'its-10') {
+      assert.deepEqual(controlsIn(html), []);
+      assert.deepEqual(copy(run('ITS10_READING_NUMBERS')), numbers);
+      assert.equal(railRow(html, scrollId).ticked, false);
+      for (const n of numbers) await done(user, moduleKey, n);
+      await flush();
+      assert.equal(railRow(viewOf(moduleKey, user), scrollId).ticked, true, 'its-10: all done, ticked');
+      assert.deepEqual(Object.keys(writes(moduleKey).pop().payload.case_state[stateId(moduleKey)].readings), keys);
+      continue;
+    }
     assert.deepEqual(controlsIn(html), keys, `${moduleKey}: one control per reading, in order`);
     assert.equal((html.match(/data-its-reading-action="done"/g) || []).length, keys.length, `${moduleKey}: every reading starts not done`);
     assert.equal(railRow(html, scrollId).ticked, false, `${moduleKey}: Readings is not ticked when nothing is done`);

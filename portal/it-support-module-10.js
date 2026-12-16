@@ -11,6 +11,8 @@
  *     answer and an "if wrong" line for each wrong one. A program check, not
  *     an A+ objective; it is not graded.
  *
+ * The readings are shown one page at a time by it-support-module-10-player.js.
+ *
  * Block types (its10Blocks): h (sub-heading), h5 (a smaller heading under
  * it), p, ul, ol, note ({ title, text }), table ({ caption, head, rows }) and
  * diagram (a key of ITS10_DIAGRAMS). In p, ul and ol text, **...** is
@@ -201,12 +203,12 @@ const ITS10_LESSONS = [
         '**Result** (what happened and how you confirmed it)',
       ] },
       { p: 'When the ticket stays open or goes to another team, add **Next action** (who does what next, and by when). “Fixed it” is not a note.' },
-      { p: 'Every customer comment has four parts:' },
+      { p: 'Every customer note has four parts:' },
       { ol: [
-        'It greets the customer by name.',
-        'It says what happened, in plain words.',
-        'It says what they need to do, if anything.',
-        'It says what happens next.',
+        'Greet the customer by name.',
+        'State what happened, in plain words.',
+        'State what they need to do, if anything.',
+        'Tell them what happens next.',
       ] },
       { h5: 'Who Owns What: Assignment Groups' },
       { p: 'The Assignment group field sends the ticket to the team that owns that kind of work.' },
@@ -622,18 +624,6 @@ function its10Blocks(blocks) {
   }).join('');
 }
 
-function its10LessonCard(lesson) {
-  return `<details class="its01-lesson" data-its10-lesson="${esc(lesson.id)}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
-    <div class="its01-lesson-body">
-      <h4>What You’ll Learn</h4>
-      <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      ${itsBlocksWithReadings(lesson.blocks, its10Blocks, its10User, 'its-10')}
-      ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
-    </div>
-  </details>`;
-}
-
 /* ------------------------------------------------------ Knowledge check */
 
 /* A program check, not an A+ objective and not graded. Same shape as one
@@ -718,6 +708,7 @@ function its10Load(user) {
     its10CheckSaving = false;
     its10CheckSaveFailed = false;
     its10CheckSaveSeq += 1;
+    its10PlayerReset();
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
@@ -879,14 +870,6 @@ function its10Check() {
 }
 
 /* ------------------------------------------------------------- Sections */
-
-function its10Learn() {
-  return `<section class="its01-section" id="its10-lessons" aria-labelledby="its10-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its10-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 2.1 in Lesson 2.1, Readings 2.2 and 2.3 in Lesson 2.2. Open each lesson for the readings, the reference tables and the diagrams, then try the Knowledge Check below.</p>
-    <div class="its01-lesson-grid">${ITS10_LESSONS.map(its10LessonCard).join('')}</div>
-  </section>`;
-}
 
 function its10Checks() {
   return `<section class="its01-section" id="its10-checks" aria-labelledby="its10-checks-title">
@@ -1179,12 +1162,19 @@ function its10Home(user, program) {
 
 function viewItsModuleTen(user, program) {
   its10Load(user);
+  const topbar = moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 });
+  // An open reading (it-support-module-10-player.js) takes the whole page.
+  if (its10Player) {
+    return `<div class="its10-shell">
+    ${topbar}
+    <main class="its01-main" data-its10-main>${its10PlayerHtml(program)}</main>
+  </div>`;
+  }
   return `<div class="its10-shell">
-    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 })}
+    ${topbar}
     <main class="its01-main">
       ${its10Home(user, program)}
 
-      ${its10Learn()}
       ${its10Checks()}
       ${its10Lab1()}
       ${its10PracticeTickets()}
@@ -1307,9 +1297,12 @@ function wireItsModuleTenLab() {
   const shell = document.querySelector('.its10-shell');
   if (!shell || !its10State) return;
   shell.addEventListener('click', (event) => {
+    if (its10PlayerClick(event)) return;
     const go = event.target.closest('[data-its10-go]');
     if (go) {
       event.preventDefault();
+      const reading = /^its10-reading-(\d)$/.exec(go.dataset.its10Go);
+      if (reading) { its10PlayerShow(Number(reading[1])); return; }
       const target = document.getElementById(go.dataset.its10Go);
       if (!target) return;
       revealCourseCardTarget(target);

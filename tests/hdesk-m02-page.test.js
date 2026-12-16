@@ -105,24 +105,25 @@ function testPageContent() {
   assert.match(html, /Module 2 · /, 'the hero shows Module 2');
   assert.match(html, /0\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/, 'the header boxes count Learn It, Practice It and Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
-  Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.doesNotMatch(words(html), /Module 10|Module 0?10\b|shift pilot|Overview tab/i, 'no old number or plan label a student sees');
-  assert.doesNotMatch(words(html), /payroll|flickering/i, 'Reading 2 uses its own examples');
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (2\.\d) · /g)].map((m) => m[1]), ['2.1', '2.2'], 'two lessons, 2.1 and 2.2');
-  // Reading 2 teaches linking, then the 8-part rewrite checklist, in that order.
-  const linkAt = html.indexOf('Linking Related Tickets (Parent and Child)');
-  const rewriteAt = html.indexOf('Rewriting a Weak Ticket');
-  assert.ok(linkAt > 0 && rewriteAt > linkAt, 'the linking section comes just before the rewrite section');
-  const reading2 = html.slice(linkAt, html.indexOf('Reading 2.3', rewriteAt));
-  ['choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846'].forEach((text) => assert.ok(reading2.includes(esc(text)) || reading2.includes(text), `Reading 2 shows ${text}`));
-  const checklist = html.slice(rewriteAt, html.indexOf('Reading 2.3', rewriteAt)).match(/<ol[\s\S]*?<\/ol>/);
+  assert.doesNotMatch(html, /its01-lesson"|data-its-reading-action/, 'the old lesson cards and Mark as done buttons are gone');
+  // The readings are now one page at a time (hdesk-m02-player.test.js checks the
+  // block coverage); every page together is the reading text a student can see.
+  const all = [1, 2, 3].flatMap((reading) => run(`ITS10_PLAYER[${reading}]`).map((_, i) => {
+    run(`its10Player = { reading: ${reading}, page: ${i} }`);
+    return run('its10PlayerHtml')(HD);
+  })).join('');
+  run('its10Player = null');
+  assert.doesNotMatch(words(all), /Module 10|Module 0?10\b|shift pilot|Overview tab/i);
+  assert.doesNotMatch(words(all), /payroll|flickering/i, 'Reading 2 uses its own examples');
+  Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(all.split(`<figcaption>${esc(d.caption)}</figcaption>`).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
+  assert.equal((all.match(/<figure /g) || []).length, 3, 'three diagrams');
+  assert.equal((all.match(/<table class="its10-table/g) || []).length, 2, 'the matrix grid and the SLA table (fields and groups are explorers)');
+  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller', 'choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846'].forEach((text) => assert.ok(all.includes(esc(text)) || all.includes(text), `the readings show ${text}`));
+  const checklist = all.slice(all.indexOf('A good rewrite answers 8 things')).match(/<ol[\s\S]*?<\/ol>/);
   assert.ok(checklist && (checklist[0].match(/<li/g) || []).length === 8, 'the rewrite checklist has 8 parts');
-  assert.doesNotMatch(words(reading2), /warehouse|scanner|printer|shipping/i, 'Reading 2 examples stay in Finance');
-  assert.equal((html.match(/<figure /g) || []).length, 3, 'three diagrams');
-  assert.ok((html.match(/<table class="its10-table"/g) || []).length >= 4, 'the reference tables');
-  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller'].forEach((text) => assert.ok(html.includes(esc(text)), `the page shows ${text}`));
   // Graded Prove It tickets never appear on the page.
-  for (let n = 2137; n <= 2142; n += 1) assert.doesNotMatch(html, new RegExp(`(HD|SR|SEC)-${n}\\b`));
+  for (let n = 2137; n <= 2142; n += 1) assert.doesNotMatch(html + all, new RegExp(`(HD|SR|SEC)-${n}\\b`));
   // The file the curriculum check reads: two lessons with the filed titles.
   const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-10.js'), 'utf8');
   const pairs = [...source.matchAll(/title:\s*'((?:[^'\\]|\\.)*)',\s*minutes:\s*(\d+)/g)].map((m) => [m[1].replace(/\\'/g, "'"), Number(m[2])]);
@@ -182,7 +183,6 @@ function testHome() {
   assert.equal(homeRow(html, 'its10-reading-3').look, 'todo');
   assert.deepEqual([...html.matchAll(/data-its10-group="(\w+)" aria-expanded="(\w+)"/g)].map((m) => [m[1], m[2]]),
     [['learn', 'true'], ['practice', 'false'], ['prove', 'false']], 'only the section in progress starts open');
-  [1, 2, 3].forEach((n) => assert.ok(html.includes(`id="its10-reading-${n}"`), `reading ${n} has a scroll target`));
   // Your Modules: Module 1 passed and linked, Module 3 named and not a link.
   assert.match(html, /1 of 12 passed/);
   assert.match(html, /<a class="its10-mod is-passed" href="#\/program\/it-support\/module\/1">/);
