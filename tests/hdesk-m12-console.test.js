@@ -253,7 +253,7 @@ function testTimedArrivalsAreLinkedNotRanked() {
   // The advance has a limit, and a reload keeps the clock.
   t.run('hdCapstoneAdvance(); hdCapstoneAdvance(); hdCapstoneAdvance()');
   assert.equal(t.run('hdState.prove.advancedMinutes'), 90);
-  assert.ok(t.toasts.some((x) => /can't move on any further/.test(x)));
+  assert.ok(t.toasts.some((x) => /can’t move on any further/.test(x)));
   assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.advancedMinutes'), 90);
 }
 

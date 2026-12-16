@@ -516,7 +516,7 @@ function testStepTwoSaysWhatIsMissing() {
   const step = coachStep(tab, 1);
   assert.match(step.instruction, /oldest/);
   assert.match(step.instruction, /INC0010161/);
-  assert.match(step.instruction, /Assign to me/);
+  assert.match(step.instruction, /Assign to Me/);
   assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
   assert.equal(stepCheck(tab, 1), false);
   assert.equal(hint(), 'Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');

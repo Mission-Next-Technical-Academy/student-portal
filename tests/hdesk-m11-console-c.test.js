@@ -168,13 +168,13 @@ function testProposeAndCallLead() {
   const t = practice();
   let html = t.open('HD-9881');
   assert.match(html, /data-hd-major="none"/);
-  assert.match(html, /Propose major incident<\/button>/);
+  assert.match(html, /Propose Major Incident<\/button>/);
   assert.doesNotMatch(html, /Major incident: Proposed/);
   t.run("hdMajorPropose('HD-9881')");
   html = t.open('HD-9881');
   assert.match(html, /data-hd-major="Proposed"/);
   assert.match(html, /Major incident: Proposed/);
-  assert.match(html, /<button[^>]*disabled[^>]*>Propose major incident/, 'proposed once');
+  assert.match(html, /<button[^>]*disabled[^>]*>Propose Major Incident/, 'proposed once');
   assert.match(history(t, 'HD-9881'), /Major incident: Proposed\./);
   assert.ok(event(t, 'major_proposed'));
   t.run("hdMajorPropose('HD-9881')");
@@ -222,7 +222,7 @@ function testAddToParentAndChildPriority() {
   t.run("hdSetImpact('HD-9881', 'urgency', 2)");
   assert.equal(priority(t, 'HD-9882'), t.run("hdTicketById('HD-9881').priority"));
   t.run("hdMajorAddChildren('HD-9881', ['HD-9882'])");
-  assert.ok(t.toasts.includes('Those tickets can\'t be added to this one.'));
+  assert.ok(t.toasts.includes('Those tickets can’t be added to this one.'));
   // Linking from the child (Module 2's way) still works, and the child takes the priority too.
   const c = practice();
   take(c, 'HD-9881'); c.run("hdSetImpact('HD-9881', 'impact', 1); hdSetImpact('HD-9881', 'urgency', 1)");
@@ -367,7 +367,7 @@ function testAdvanceClock() {
   // The ticket's own clocks move with it; the limit holds.
   t.run("hdMajorAdvance('HD-9881'); hdMajorAdvance('HD-9881')");
   assert.equal(t.run("hdShiftNow().toISOString()"), '2026-08-19T14:05:00.000Z', 'two presses only (max 2)');
-  assert.ok(t.toasts.includes('The clock can\'t move on any further in this lab.'));
+  assert.ok(t.toasts.includes('The clock can’t move on any further in this lab.'));
   assert.match(t.open('HD-9881'), /<button[^>]*disabled[^>]*>Advance 30 minutes/);
   // A reload keeps the clock; a fresh set starts again from the set's own time.
   assert.equal(t.run("hdState.clockAdvances"), 2);

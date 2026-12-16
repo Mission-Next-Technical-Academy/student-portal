@@ -178,7 +178,7 @@ const ITS04_LESSONS = [
           { h: 'Reading 2 · Addresses' },
           { p: 'Every device on a network needs four numbers:' },
           { ul: [
-            'Its **IP address** is who it is.',
+            'Its **IP Address** is who it is.',
             'Its **subnet mask** (Northstar’s is 255.255.255.0, written /24) says which part of the address is the network, so the PC knows what’s “local”.',
             'Its **default gateway** is the router it sends everything else to.',
             'Its **DNS servers** turn names into addresses (Northstar’s are 10.20.0.10 and 10.20.0.11).',
@@ -205,7 +205,7 @@ const ITS04_LESSONS = [
           { ol: [
             'First, **write down every value that’s there** (the user may need it at home).',
             'Next, **tell the user what you’re changing**.',
-            'Open Settings › Network & internet › the adapter › **Edit IP settings** and set it to **Automatic (DHCP)**.',
+            'Open Settings › Network & internet › the adapter › **Edit IP Settings** and set it to **Automatic (DHCP)**.',
             'Forget the guest network if it was only a fallback.',
             'Then `ipconfig /renew` and test what was broken.',
           ] },

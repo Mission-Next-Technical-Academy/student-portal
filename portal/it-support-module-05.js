@@ -114,7 +114,7 @@ const ITS05_LESSONS = [
         ],
         blocks: [
           { h: 'Reading 2 · File Shares, and the Shape of an “access denied”' },
-          { p: 'A shared folder is reached by its **UNC path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**.' },
+          { p: 'A shared folder is reached by its **UNC Path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**.' },
           { p: 'If you can’t tell whether a share is broken or a server is unreachable, that port is the answer: `Test-NetConnection NS-FILE01 -Port 445`.' },
           { p: 'Two layers of permission apply to every share, and they are set in two different places.' },
           { ul: [

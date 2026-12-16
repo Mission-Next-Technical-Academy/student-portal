@@ -297,7 +297,7 @@ const ITS09_LESSONS = [
           { p: 'The signs are **many tickets with the same symptom in a short time**, a monitoring alert, or a critical system down.' },
           { p: 'Tier 1 rarely fixes a major incident. Tier 1 **spots it early, organizes it and keeps people informed** (Table 6):' },
           { ol: [
-            'Make the first ticket the **parent**, set Impact 1 and Urgency 1, press **Propose major incident**, and phone the Service Desk lead. Early is better than certain.',
+            'Make the first ticket the **parent**, set Impact 1 and Urgency 1, press **Propose Major Incident**, and phone the Service Desk lead. Early is better than certain.',
             'Link every matching ticket as a **child**. Leave tickets that only arrived at the same time alone.',
             'Gather fast evidence: who and where, when it started, what’s common (a floor, a service, a type of device), monitoring, the change log, Service health.',
             'Assign the parent to the group that owns the fix, and message any other group that has to act.',
@@ -312,7 +312,7 @@ const ITS09_LESSONS = [
             head: ['Step', 'You do', 'Why'],
             rows: [
               ['1 Spot it', 'Several tickets with the same symptom in a short time, a monitoring alert, or a critical service down', 'Patterns hide in arrival times'],
-              ['2 Declare it', 'Make the first ticket the **parent**, set Impact 1 × Urgency 1, **Propose major incident**, call the Service Desk lead', 'Early is better than certain'],
+              ['2 Declare it', 'Make the first ticket the **parent**, set Impact 1 × Urgency 1, **Propose Major Incident**, call the Service Desk lead', 'Early is better than certain'],
               ['3 Organize it', 'Link every matching ticket as a **child**; leave unrelated ones alone', 'One ticket carries the work and the updates'],
               ['4 Evidence', 'Scope (who, where), start time, what’s common, monitoring, the change log, Service health', 'The owning team starts from facts'],
               ['5 Hand it over', 'Assign the parent to the owning group; message any other group that must act', 'Tier 1 rarely fixes a major incident'],

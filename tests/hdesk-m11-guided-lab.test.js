@@ -729,8 +729,8 @@ function testNoPromisedTimes() {
   assert.match(coach.steps[23].instruction, /Advance 30 minutes/);
   assert.doesNotMatch(coach.steps[23].instruction, /Time has moved on/);
   assert.match(coach.steps[24].instruction, /Advance 30 minutes/);
-  assert.match(coach.steps[24].instruction, /Resolve parent/);
-  assert.match(coach.steps[24].instruction, /Raise problem/);
+  assert.match(coach.steps[24].instruction, /Resolve Parent/);
+  assert.match(coach.steps[24].instruction, /Raise Problem/);
   assert.doesNotMatch(coach.steps[24].instruction, /Time has moved on/);
 }
 

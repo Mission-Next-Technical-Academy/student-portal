@@ -194,7 +194,7 @@ function testPageContent() {
   assert.deepEqual(captions.map((c) => (/^Table (\d)/.exec(c) || [])[1]), ['1', '2', '3', '4', '5', '6']);
   // Reading 4's terms are defined before its tables use them.
   const four = html.slice(html.indexOf('<h4>Lesson 8.4 · '));
-  ['<strong>Conditional Access</strong>', '<strong>data cap</strong>', '<strong>Intune admin center</strong>'].forEach((term) => assert.ok(four.indexOf(term) >= 0 && four.indexOf(term) < four.indexOf('<caption>'), `${term} before Reading 4's tables`));
+  ['<strong>Conditional Access</strong>', '<strong>data cap</strong>', '<strong>Intune Admin Center</strong>'].forEach((term) => assert.ok(four.indexOf(term) >= 0 && four.indexOf(term) < four.indexOf('<caption>'), `${term} before Reading 4's tables`));
   assert.doesNotMatch(html, /Table 7|Priorities against/);
   // Spec section 8.5's key sentences, one from each reading.
   [

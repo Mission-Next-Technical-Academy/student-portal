@@ -22,7 +22,7 @@ const TEST_TICKET = {
   id: 'HD-9150', requester: 'Maya Chen', department: 'Operations', category: 'Incident', subcategory: 'Account lockout',
   priority: 'P3', businessImpact: 'One user', sla: '2 business days', createdMinutesAgo: 20,
   description: 'Locked out after typing my password wrong this morning.',
-  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the caller', 'Unlock'],
+  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the Caller', 'Unlock'],
   hiddenRootCause: 'Wrong password typed too many times.', expectedResolution: 'Verify, unlock, confirm sign-in.',
   escalationCriteria: ['Lockout returns within a day'],
   console: {

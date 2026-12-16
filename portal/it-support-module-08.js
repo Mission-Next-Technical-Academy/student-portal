@@ -98,7 +98,7 @@ const ITS08_LESSONS = [
               ['1 Verify, then ask', 'Verify the caller (KB-0024). “May I connect to your computer to look at this? You’ll see everything I do.”', 'A ticket is not consent. A session nobody asked for is a security incident (Module 11)'],
               ['2 Respect privacy', '“Before I connect, please close anything personal: email, banking, chats.” Open only what the problem needs', 'You’re a guest on someone’s screen'],
               ['3 Narrate', '“I’m opening the sound settings now to check where Windows sends the audio.”', 'It builds trust, and users often add a clue when they hear what you’re checking'],
-              ['4 Close cleanly', 'Confirm the fix with them, say you’re disconnecting, **End session**, and write the start and end times in the work note', 'The session log and your note are the record of what you did on their PC'],
+              ['4 Close cleanly', 'Confirm the fix with them, say you’re disconnecting, **End Session**, and write the start and end times in the work note', 'The session log and your note are the record of what you did on their PC'],
             ],
           } },
           { p: 'A session the user didn’t ask for, or a connection request they weren’t expecting, is a security incident (Module 11). If anyone ever says “someone from IT is on my screen and I didn’t call”, stop and report it.' },

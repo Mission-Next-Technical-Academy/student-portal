@@ -172,8 +172,8 @@ const ITS06_LESSONS = [
           { diagram: 'hybrid' },
           { p: 'You’ll use two consoles.' },
           { ul: [
-            'The **Microsoft 365 admin center** has users and their licenses, shared mailboxes, distribution lists, and **Service health**.',
-            'The **Entra admin center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
+            'The **Microsoft 365 Admin Center** has users and their licenses, shared mailboxes, distribution lists, and **Service health**.',
+            'The **Entra Admin Center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
           ] },
           { p: 'A **license** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No license means “you don’t have a license” or Teams won’t load.' },
           { p: 'Before fixing anything locally, check **Service health**: if Microsoft has an advisory for that service, tell the user and leave their account alone.' },
@@ -235,7 +235,7 @@ const ITS06_LESSONS = [
           ] },
           { p: 'Intune checks every company phone against Northstar’s rules.' },
           { ul: [
-            'The **Intune admin center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
+            'The **Intune Admin Center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
             'A phone that falls behind gets a short grace period, then becomes **not compliant**, and **Conditional Access** blocks work mail and Teams on it until it’s fixed.',
             'The fix is on the phone: install what’s missing, then open **Company Portal › Check status** (KB-0105).',
             'Never take a user out of the policy to get them working.',
