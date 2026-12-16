@@ -172,8 +172,8 @@ const ITS06_LESSONS = [
           { diagram: 'hybrid' },
           { p: 'You’ll use two consoles.' },
           { ul: [
-            'The **Microsoft 365 admin center** has users and their licenses, shared mailboxes, distribution lists, and **Service health**.',
-            'The **Entra admin center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
+            'The **Microsoft 365 Admin Center** has users and their licenses, shared mailboxes, distribution lists, and **Service health**.',
+            'The **Entra Admin Center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
           ] },
           { p: 'A **license** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No license means “you don’t have a license” or Teams won’t load.' },
           { p: 'Before fixing anything locally, check **Service health**: if Microsoft has an advisory for that service, tell the user and leave their account alone.' },
@@ -235,7 +235,7 @@ const ITS06_LESSONS = [
           ] },
           { p: 'Intune checks every company phone against Northstar’s rules.' },
           { ul: [
-            'The **Intune admin center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
+            'The **Intune Admin Center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
             'A phone that falls behind gets a short grace period, then becomes **not compliant**, and **Conditional Access** blocks work mail and Teams on it until it’s fixed.',
             'The fix is on the phone: install what’s missing, then open **Company Portal › Check status** (KB-0105).',
             'Never take a user out of the policy to get them working.',
@@ -280,7 +280,7 @@ function its06Cards() {
   return ITS06_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: lesson.readings.length > 1
-      ? `Readings ${lesson.readings.map((r) => r.number).join(' and ')} share Lesson ${lesson.number}’s ${formatInstructionalMinutes(lesson.minutes)}`
+      ? `Lessons ${lesson.readings.map((r) => itsLessonNumber(8, r.number)).join(' and ')} together: ${formatInstructionalMinutes(lesson.minutes)}`
       : formatInstructionalMinutes(lesson.minutes),
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
@@ -712,7 +712,7 @@ function its06Table(table) {
 
 function its06Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(8, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its06Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>`;
@@ -727,7 +727,7 @@ function its06Blocks(blocks) {
 
 function its06LessonCard(card) {
   return `<details class="its01-lesson" data-its06-lesson="${esc(card.id)}" data-its06-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(8, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>
@@ -783,11 +783,11 @@ const ITS06_CARD_SORT = {
 const ITS06_CHECKS = {
   learn: {
     title: 'Learn It Knowledge Check',
-    intro: 'Six questions on this module’s first three readings: account states and lockouts, groups and movers, MFA requests and shared mailboxes. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    intro: 'Six questions on this module’s first three lessons: account states and lockouts, groups and movers, MFA requests and shared mailboxes. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'You unlocked a user’s account ten minutes ago, and it is locked again. What do you do next?',
         choices: ['Unlock it again', 'Read Lockout details for the source before you unlock it', 'Reset the password', 'Disable the account'], answer: 1,
-        why: 'Something is still trying an old password; unlock only after the source is fixed (Reading 1, KB-0103).',
+        why: 'Something is still trying an old password; unlock only after the source is fixed (Lesson 8.1, KB-0103).',
         ifWrong: ['It will lock again within minutes.', null, 'A new password doesn’t stop a device trying the old one.', 'Disabling stops the user working and fixes nothing.'] },
       { q: 'An account is disabled, and its history says “Leaver — HR”. The caller’s former manager asks you to re-enable it for one week. What do you do?',
         choices: ['Enable it for a week', 'Leave it disabled; re-enabling a leaver is HR’s decision, so send the manager to HR', 'Reset the password', 'Unlock it'], answer: 1,
@@ -795,11 +795,11 @@ const ITS06_CHECKS = {
         ifWrong: ['A manager’s word doesn’t override HR’s offboarding.', null, 'This doesn’t apply: the account isn’t locked, and its password isn’t the problem.', 'This doesn’t apply: the account isn’t locked, and its password isn’t the problem.'] },
       { q: 'A user moved from Sales to Finance. Which change follows least privilege?',
         choices: ['Add the Finance groups and keep the Sales groups in case they’re needed', 'Add the Finance groups and remove the Sales groups', 'Add them to Domain Admins until it settles', 'Make them a local administrator'], answer: 1,
-        why: 'A mover gains the new role’s access and loses the old role’s (Reading 2, Table 3).',
+        why: 'A mover gains the new role’s access and loses the old role’s (Lesson 8.2, Table 3).',
         ifWrong: ['Old access left behind is what attackers look for.', null, 'This gives far more than the job needs (KB-0058).', 'This gives far more than the job needs (KB-0058).'] },
       { q: 'You added a user to the group for a folder. They still can’t open it. What is the most likely reason?',
         choices: ['The file server is down', 'They haven’t signed out and back in', 'Their license was removed', 'Their password expired'], answer: 1,
-        why: 'Windows reads groups at sign-in; `whoami /groups` shows what their sign-in has (Reading 2).',
+        why: 'Windows reads groups at sign-in; `whoami /groups` shows what their sign-in has (Lesson 8.2).',
         ifWrong: ['Everyone else would be affected.', null, 'A license controls Microsoft 365 apps, not a file share.', 'They’d be asked to change it at sign-in.'] },
       { q: 'An email from a personal address says “It’s Priya from Sales, please reset my MFA ASAP.” What do you do first?',
         choices: ['Reset it; she sounds rushed', 'Reply to the personal address to ask for her employee ID', 'Verify Priya through the directory and open the ticket under her real account; don’t act on the email', 'Forward the email to her manager'], answer: 2,
@@ -817,7 +817,7 @@ const ITS06_CHECKS = {
     questions: [
       { q: 'A company wants to enforce a PIN on its company phones and be able to wipe one that is lost. What should it use?',
         choices: ['A VPN', 'Mobile device management (MDM)', 'NFC', 'A hotspot'], answer: 1,
-        why: 'MDM (Northstar uses Intune) enrols the whole company phone, enforces settings such as the PIN, and can wipe it (Reading 4, Table 5).',
+        why: 'MDM (Northstar uses Intune) enrols the whole company phone, enforces settings such as the PIN, and can wipe it (Lesson 8.4, Table 5).',
         ifWrong: ['A VPN protects network traffic; it doesn’t manage the phone.', null, 'NFC is a short-range tap connection, such as paying with a phone.', 'A hotspot shares the phone’s cellular data with another device.'] },
       { q: 'On employees’ personal phones, a company wants to protect only its work apps and their data, not the whole phone. Which approach fits?',
         choices: ['A full-device wipe policy', 'App protection for the work apps (MAM)', 'Turning off the camera', 'Removing the app store'], answer: 1,
@@ -825,11 +825,11 @@ const ITS06_CHECKS = {
         ifWrong: ['Wiping a personal phone would erase the employee’s own photos and apps.', null, 'This controls the whole phone, which a company doesn’t do on a personal one.', 'This controls the whole phone, which a company doesn’t do on a personal one.'] },
       { q: 'A user is pairing a new Bluetooth headset with their phone. The phone finds the headset and asks for a code. What should the user do?',
         choices: ['Enter the PIN from the headset’s guide (often 0000), then test with a call', 'Turn Wi-Fi off', 'Reset the phone’s network settings', 'Turn on location services'], answer: 0,
-        why: 'Pairing is: on, pairing mode, find it, PIN, test (Reading 4, Table 6).',
+        why: 'Pairing is: on, pairing mode, find it, PIN, test (Lesson 8.4, Table 6).',
         ifWrong: [null, 'This doesn’t affect Bluetooth pairing.', 'Resetting network settings removes every saved Wi-Fi and Bluetooth device; it’s a last resort, not a pairing step.', 'This doesn’t affect Bluetooth pairing.'] },
       { q: 'A user’s company phone stopped getting work mail this morning. Their laptop is fine. Intune shows the phone is **not compliant: OS version below minimum**. What fixes it?',
         choices: ['Remove the user from the compliance policy', 'Install the update on the phone, then tap Check status in Company Portal', 'Reset the user’s password', 'Have the user add their work mail to a personal mail app'], answer: 1,
-        why: 'Conditional Access lets only compliant company phones get work mail; the fix is on the phone (Reading 4, KB-0105).',
+        why: 'Conditional Access lets only compliant company phones get work mail; the fix is on the phone (Lesson 8.4, KB-0105).',
         ifWrong: ['Taking someone out of a security policy to get them working is never Tier 1’s call.', null, 'The password isn’t the problem; the laptop proves it works.', 'That moves company mail outside company protection.'] },
       { q: 'A user has a 5 GB monthly data plan, and OneDrive uploads their work photos all day. Which setting helps most?',
         choices: ['Turn on the hotspot', 'Set OneDrive to upload on Wi-Fi only', 'Turn on location services', 'Pair a Bluetooth device'], answer: 1,
@@ -841,11 +841,11 @@ const ITS06_CHECKS = {
         ifWrong: [null, 'A failing SIM drops calls and data; it doesn’t change accuracy.', 'Bluetooth isn’t used for outdoor position.', 'A reached cap slows data; GPS still works.'] },
       { q: 'Northstar pays per user per month for Microsoft 365 apps that Microsoft hosts and updates. Which cloud model is this?',
         choices: ['IaaS', 'PaaS', 'SaaS', 'A private cloud'], answer: 2,
-        why: 'A finished app you just use, with the provider running everything behind it, is software as a service (Reading 3).',
+        why: 'A finished app you just use, with the provider running everything behind it, is software as a service (Lesson 8.3).',
         ifWrong: ['With IaaS you rent servers and manage the operating system.', 'PaaS is a platform for code you write.', null, 'A private cloud is run for one organization; Microsoft 365 is shared by many.'] },
       { q: 'Northstar keeps user accounts in its own Active Directory and syncs them to Entra ID for Microsoft 365. Which cloud deployment is this?',
         choices: ['Public', 'Private', 'Hybrid', 'Community'], answer: 2,
-        why: 'On-site systems and a public cloud service used together are a hybrid cloud (Reading 3, One identity, two places).',
+        why: 'On-site systems and a public cloud service used together are a hybrid cloud (Lesson 8.3, One identity, two places).',
         ifWrong: ['Public alone would mean no on-site directory.', 'Private means a cloud run for Northstar alone.', null, 'A community cloud is shared by organizations with the same needs.'] },
     ],
   },
@@ -1137,8 +1137,8 @@ const ITS06_CHECK_AFTER_READING = { 4: ['learn', 'aplus'] };
 
 function its06Learn() {
   return `<section class="its01-section" id="its06-lessons" aria-labelledby="its06-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its06-lessons-title">Lessons 8.1 to 8.3</h2></div></div>
-    <p class="its01-instruction">Three lessons and four readings. Lesson 8.3 has two readings that share its time. Open each reading for its text, tables and diagram. The account-status card sort is in Reading 1. The Learn It check and the A+ check come after Reading 4.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its06-lessons-title">Lessons 8.1 to 8.4</h2></div></div>
+    <p class="its01-instruction">Lessons 8.3 and 8.4 share their time. Open each lesson for its text, tables and diagram. The account-status card sort is in Lesson 8.1. The Learn It check and the A+ check come after Lesson 8.4.</p>
     ${its06Cards().map((card) => `<div class="its01-lesson-grid">${its06LessonCard(card)}</div>${(ITS06_CHECK_AFTER_READING[card.reading] || []).map(its06Check).join('')}`).join('')}
   </section>`;
 }
@@ -1239,7 +1239,7 @@ function its06Sources() {
  * closed card. */
 function its06NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
     { id: 'guided-lab', title: 'Guided identity morning walkthrough', navTitle: 'Lab 8.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS06_LAB1_KEY]), scrollId: 'its06-lab-8-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1263,7 +1263,7 @@ function viewItsModuleEightPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its06Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p><p class="its06-hero-status" id="its06-status">Your progress: ${itsLabCounterText(user, ITS06_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS06_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p><p class="its06-hero-status" id="its06-status">Your progress: ${itsLabCounterText(user, ITS06_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its06Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its06Learn()}
       ${its06Lab1()}

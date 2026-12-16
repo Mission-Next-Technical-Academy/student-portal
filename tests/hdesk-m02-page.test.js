@@ -679,7 +679,7 @@ function testInstructorSheets() {
 // or the ticket title and the coach heading leave the screen.
 function testStepFourKeepsPageInPlace() {
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
-  const step = coaches.slice(coaches.indexOf("title: 'Link two tickets, rewrite the weak one'") - 400, coaches.indexOf("title: 'Link two tickets, rewrite the weak one'"));
+  const step = coaches.slice(coaches.indexOf("title: 'Link Two Tickets, Rewrite the Weak One'") - 400, coaches.indexOf("title: 'Link Two Tickets, Rewrite the Weak One'"));
   assert.match(step, /scroll: false/, 'step 4 sets scroll: false');
   const coach = fs.readFileSync(path.join(ROOT, 'ui/coach.js'), 'utf8');
   assert.match(coach, /step\.scroll !== false && targets\[0\]/, 'the coach skips the scroll when a step sets scroll: false');

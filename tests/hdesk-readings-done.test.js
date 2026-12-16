@@ -179,7 +179,7 @@ async function testFailedSave() {
   assert.equal(run('itsReadingDate')(user, 'its-02', 2), '', 'a failed save leaves the reading not done');
   const html = run('itsReadingControlHtml')(user, 'its-02', 2);
   assert.match(html, /data-its-reading-action="done">Mark as done</, 'the button is back');
-  assert.match(html, /didn’t save, so this reading is not marked done/, 'the student is told');
+  assert.match(html, /didn’t save, so this lesson is not marked done/, 'the student is told');
   assert.equal(run('itsReadingsComplete')(user, 'its-02', [2]), false);
 
   // A failed undo keeps the reading done and says so.
@@ -193,7 +193,7 @@ async function testFailedSave() {
     await flush();
   });
   assert.notEqual(run('itsReadingDate')(user, 'its-02', 2), '', 'a failed undo keeps the date');
-  assert.match(run('itsReadingControlHtml')(user, 'its-02', 2), /so this reading is still marked done/);
+  assert.match(run('itsReadingControlHtml')(user, 'its-02', 2), /so this lesson is still marked done/);
 
   // Trying again after the problem is fixed works and clears the message.
   ctx.supabaseResponder = () => ({ data: null, error: null });

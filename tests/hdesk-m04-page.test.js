@@ -127,7 +127,7 @@ function testPageContent() {
   assert.match(html, /class="its02-shell"/);
   assert.match(html, /Module 4 · 11 Hours · Week 2/, 'the hero shows Module 4, 660 minutes and week 2');
   assert.ok(html.includes(esc(run('ITS02_OBJECTIVE'))), 'the hero shows the weekly objective');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>4<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>5<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>4<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
   Object.values(run('ITS02_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const text = words(html);
@@ -139,8 +139,8 @@ function testPageContent() {
   assert.doesNotMatch(catalogue, /Module 0?2\b|\bD28\b|Oracle|VirtualBox/);
   // Said once, in plain words: the VM is simulated, not real Windows.
   assert.equal((text.match(/isn’t a real Windows installation/g) || []).length, 1, 'one plain line that the VM is simulated');
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (4\.\d) · /g)].map((x) => x[1]), ['4.1', '4.2', '4.3', '4.4'], 'four lessons, 4.1 to 4.4');
-  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.deepEqual([...html.matchAll(/<strong>(Lessons? 4\.\d(?: and 4\.\d)?) · /g)].map((x) => x[1]), ['Lesson 4.1', 'Lesson 4.2', 'Lessons 4.3 and 4.4', 'Lesson 4.5'], 'four cards, five lessons');
+  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 4.${({2:3,3:5}[n] || n)} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.equal((html.match(/<figure /g) || []).length, 4, 'four diagrams');
   ['One real computer, many virtual ones', 'Network modes: who can a VM talk to?', 'Everything on the dock is dead? Start where the power comes in', 'Where a print job travels, and the order to fix it'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${title.replace(/\?/g, '\\?')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);
@@ -403,7 +403,7 @@ function testHardwareCoverage() {
   const l43 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-03"'), html.indexOf('data-its02-lesson="its-02-lesson-04"'));
   const l44 = html.slice(html.indexOf('data-its02-lesson="its-02-lesson-04"'), html.indexOf('</details>', html.indexOf('data-its02-lesson="its-02-lesson-04"')));
   // Lesson 4.3: Reading 2, Reading 2b (with its table), its Mark as done, then the check.
-  const order = ['<h4>Reading 2 · ', '<h4>Reading 2b · Inside the Computer: Parts a Tier 1 Technician Names and Checks</h4>', '<caption>When a laptop or phone misbehaves</caption>', 'data-its-reading="its-02-reading-2b"', 'data-its02-check="hardware"'].map((s) => l43.indexOf(s));
+  const order = ['<h4>Lesson 4.3 · ', '<h4>Lesson 4.4 · Inside the Computer: Parts a Tier 1 Technician Names and Checks</h4>', '<caption>When a laptop or phone misbehaves</caption>', 'data-its-reading="its-02-reading-2b"', 'data-its02-check="hardware"'].map((s) => l43.indexOf(s));
   assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), 'Reading 2, 2b, its table, Mark as done, then the Hardware check');
   assert.equal((l43.match(/data-its-reading="its-02-reading-2"/g) || []).length, 1, 'Reading 2 keeps its own control');
   assert.ok(l43.includes(esc('You won’t open many cases at Northstar: work inside a computer goes to Desktop Support.')));

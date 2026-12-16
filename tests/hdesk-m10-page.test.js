@@ -171,7 +171,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its08-shell"/);
   assert.match(html, /Module 10 · 2 Hours · Week 5/, 'the hero shows Module 10, 120 minutes, week 5');
-  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd>/, 'the hero counts the two filed lessons');
+  assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd>/, 'the hero counts the two filed lessons');
   assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS08_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
@@ -194,7 +194,7 @@ function testPageContent() {
   assert.ok(shown.includes('A+ Core 1: 2.1 (RDP 3389, SSH 22) · 4.1 (remote and virtual desktops) · 5.1 (motherboard, power and heat symptoms) · 5.3 (display and projector symptoms). Competencies: 5 Remote support · 3 Ticketing · 7 Communication · 9 Triage and escalation.'));
   assert.ok(shown.includes('run a remote session that is safe, consented and narrated'));
   // Two filed lessons as three reading cards; Lessons 10.2 and 10.3 share a filed lesson.
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (10\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['10.1/1', '10.2/2', '10.3/3']);
+  assert.deepEqual([...html.matchAll(/<strong>Lesson (10\.\d) · /g)].map((m) => m[1]), ['10.1', '10.2', '10.3']);
   assert.deepEqual([...html.matchAll(/data-its08-lesson="([^"]+)"/g)].map((m) => m[1]), ['its-08-lesson-01', 'its-08-lesson-02', 'its-08-lesson-02']);
   const sixty = minutesText(60);
   assert.deepEqual([...html.matchAll(/<small>(Reading time:[^<]*)<\/small>/g)].map((m) => m[1]), [
@@ -202,9 +202,9 @@ function testPageContent() {
     `Reading time: about 10 minutes · Lessons 10.2 and 10.3 together: ${sixty}`,
     `Reading time: about 10 minutes · Lessons 10.2 and 10.3 together: ${sixty}`,
   ], 'each card shows its reading time; Readings 2 and 3 share the lesson’s minutes');
-  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
-  assert.equal((html.match(/<h4>Reading \d · /g) || []).length, 3, 'three readings only');
-  assert.deepEqual([...html.matchAll(/<h4>Reading (\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
+  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 10.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.equal((html.match(/<h4>Lesson 10\.\d · /g) || []).length, 3, 'three readings only');
+  assert.deepEqual([...html.matchAll(/<h4>Lesson 10\.(\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
     'Remote Support: The Right Tool, and Four Habits', 'The Method on a Problem You’ve Never Seen', 'Power, Heat and Displays at Tier 1',
   ]);
   // The three "What You'll Learn" lists and the three Coming-up lines.
@@ -345,7 +345,7 @@ function testLabCardsAndRail() {
   assert.match(guided, /Lab 10\.1 · Guided Lab: two remote sessions/);
   assert.match(guided, /data-its08-console-launch href="[^"]*\?coach=hd-m08&amp;restart=1&amp;student=/, 'Lab 10.1 launches the hd-m08 coach');
   assert.match(guided, /Start Lab 10\.1 walkthrough/);
-  assert.match(guided, /Part A is HD-2255[\s\S]*Part B is HD-2110/);
+  assert.match(guided, /Part A is INC0010533[\s\S]*Part B is INC0010537/);
   assert.match(guided, /Quick Assist[\s\S]*Remote Support/);
   assert.match(guided, /A coach guides you through each step\./, 'no step count');
   assert.match(guided, /Show me the command/);
@@ -444,8 +444,8 @@ function testCheckContent() {
   fresh(user);
   const html = page().view(user, HD);
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('<h4>Reading 2 · ') < at('id="its08-check-learn"') && at('id="its08-check-learn"') < at('<h4>Reading 3 · '), 'Learn It check after Reading 2');
-  assert.ok(at('<h4>Reading 3 · ') < at('id="its08-check-aplus"') && at('id="its08-check-aplus"') < at('id="its08-lab-10-1"'), 'A+ check after Reading 3, before the labs');
+  assert.ok(at('<h4>Lesson 10.2 · ') < at('id="its08-check-learn"') && at('id="its08-check-learn"') < at('<h4>Lesson 10.3 · '), 'Learn It check after Reading 2');
+  assert.ok(at('<h4>Lesson 10.3 · ') < at('id="its08-check-aplus"') && at('id="its08-check-aplus"') < at('id="its08-lab-10-1"'), 'A+ check after Reading 3, before the labs');
   assert.ok(!readingCard(html, 2).includes('its08-check-'), 'a check sits outside its reading card');
 }
 

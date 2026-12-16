@@ -235,7 +235,7 @@ function testSignInKinds() {
   t.open('HD-9871');
   t.run("hdState.cloudView = { entraTab: 'signins', entraUser: 'u-1003' }");
   const html = t.view('helpdesk/entra-admin');
-  assert.match(html, /<th>IP address<\/th>/);
+  assert.match(html, /<th>IP Address<\/th>/);
   const blocked = html.match(/<tr data-hd-signin[^>]*data-hd-signin-kind="mfa-blocked">[\s\S]*?<\/tr>/)[0];
   assert.match(blocked, /Wed 07:55<\/td><td>Office 365<\/td><td><\/td><td data-hd-signin-ip>203\.0\.113\.9<\/td><td>TEST Elsewhere<\/td>/);
   assert.match(blocked, /Failure<\/span><\/td><td data-hd-signin-reason>MFA required — not completed<\/td>/);

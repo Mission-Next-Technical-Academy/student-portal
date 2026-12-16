@@ -124,7 +124,7 @@ function testModuleOneCardText() {
   fresh(user);
   const card = run('moduleCard')(HD, 'its-01', user).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   assert.match(card, /Get oriented: how the program runs/);
-  assert.match(card, /Three readings: what a Tier 1 technician does/);
+  assert.match(card, /Three lessons: what a Tier 1 technician does/);
   assert.doesNotMatch(card, /lab environment|five-step|lab-environment|evidence-upload|two-login/i, 'nothing on the card describes the old Module 1');
   // Nor anywhere else in Module 1's lesson records.
   module.curriculumItems.forEach((item) => ['objective', 'learn', 'practice', 'prove'].forEach((field) => assert.doesNotMatch(item[field], /lab environment|five-step|evidence|two-login|sandbox/i, `${item.key} ${field}`)));

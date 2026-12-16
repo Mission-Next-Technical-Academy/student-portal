@@ -228,7 +228,7 @@ function testTicketClocksAndFollowUp() {
   assert.match(clocks.lastToast(), /date and time/);
   clocks.input('hd-follow-up-input', `${THU}T10:30`); clocks.run("hdFollowUpSet('HD-9322')");
   assert.match(clocks.history('HD-9322').action, /Follow-up set for Thu 10:30/);
-  assert.match(clocks.open('HD-9322'), /Go to follow-up time/);
+  assert.match(clocks.open('HD-9322'), /Go to Follow-up Time/);
   clocks.run("hdFollowUpGo('HD-9322')");
   assert.equal(ownNow(), new Date(at(THU, '10:30')).toISOString(), 'its own clock moved');
   assert.equal(setNow(), new Date(at(WED, '13:00')).toISOString(), 'the set clock did not');
@@ -284,7 +284,7 @@ function testConversationAndMoodMeter() {
   assert.equal(tab.run('hdCommsTick()'), false);
   html = tab.open(id);
   assert.match(html, /TEST one/); assert.doesNotMatch(html, /TEST two/);
-  assert.match(html, /is still talking/); assert.match(html, /Keep listening/); assert.match(html, /TEST empathy/);
+  assert.match(html, /is still talking/); assert.match(html, /Keep Listening/); assert.match(html, /TEST empathy/);
   tab.run(`hdCallListen('${id}')`);
   assert.match(tab.lastToast(), /still talking/);
   // Answering before the last message is an interruption.
@@ -424,7 +424,7 @@ function testEvidenceHandoffWarmHandoffAndComments() {
   assert.equal(tab.rule(id, { commentTime: true }), false);
   assert.equal(moods(), start);
   tab.comment(id, 'Hi Amir, I will update you by 11:30.');
-  assert.equal(tab.lastToast(), 'Customer comment added.');
+  assert.equal(tab.lastToast(), 'Customer note added.');
   assert.equal(tab.rule(id, { commentTime: true }), true);
   assert.equal(moods(), Math.max(0, start - 1), 'a good comment takes the meter down one');
   assert.deepEqual(tab.progress(id).commentChecks, [{ hasTime: true, promise: true }, { hasTime: false, promise: false }, { hasTime: true, promise: false }]);

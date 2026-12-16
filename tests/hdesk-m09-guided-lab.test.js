@@ -215,8 +215,8 @@ function partA(tab, lines = LINES_A) {
   // Step 8 also reads Edit IP settings on the healthy PC (spec decision 10),
   // so the Prove It is not the first time a student sees that screen.
   const a8 = tab.coach('hd-m04').steps[7];
-  assert.match(a8.instruction, /Hardware properties<\/strong>, then open <strong>Edit IP settings<\/strong>, read <strong>Automatic \(DHCP\)<\/strong>, and <strong>Cancel<\/strong>\./);
-  assert.match(a8.body, /; then open Edit IP settings, read <strong>Automatic \(DHCP\)<\/strong>, and Cancel\.$/);
+  assert.match(a8.instruction, /Hardware Properties<\/strong>, then open <strong>Edit IP Settings<\/strong>, read <strong>Automatic \(DHCP\)<\/strong>, and <strong>Cancel<\/strong>\./);
+  assert.match(a8.body, /; then open Edit IP Settings, read <strong>Automatic \(DHCP\)<\/strong>, and Cancel\.$/);
   const actionsBefore = tab.run(`hdConsoleState(hdTicketById('${A}')).actions.length`);
   tab.run(`hdNetPanel('${PC_A}', 'edit', 'Ethernet')`);
   at(tab, 8, 'Part A step 8 done once Edit IP settings has opened');
@@ -483,7 +483,7 @@ function testFlushBeforeStalePingGetsANote() {
   tab.open(B);
   tab.on(PC_B);
   const steps = plain(tab.coach('hd-m04').steps.map((s) => s.title));
-  const index = steps.indexOf('Clear the old answer, then prove it works');
+  const index = steps.indexOf('Clear the Old Answer, Then Prove It Works');
   const step = tab.coach('hd-m04').steps[index];
   assert.doesNotMatch(step.instruction, /ping first/, 'no note before a flush');
   tab.ps('ipconfig /flushdns');
@@ -571,8 +571,8 @@ function testWrongOuThenResetStartsFresh() {
   const local = store(); const session = store();
   const tab = startLab(null, local, session);
   const steps = tab.coach('hd-m04').steps;
-  assert.match(steps[21].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset shift<\/strong>/);
-  assert.match(tab.view('helpdesk/dashboard'), /onclick="hdResetShift\(\)">Reset shift</);
+  assert.match(steps[21].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset Shift<\/strong>/);
+  assert.match(tab.view('helpdesk/dashboard'), /onclick="hdResetShift\(\)">Reset Shift</);
   tab.open(R);
   tab.on(PC_C);
   tab.ps('Add-Computer -DomainName northstar.example -OUPath "CN=Computers"');

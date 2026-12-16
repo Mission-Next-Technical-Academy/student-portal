@@ -427,7 +427,7 @@ function testTicketC() {
   // The desk makes no remote session of its own: the ticket has no remote PC, so every request does nothing.
   tab.open(C);
   assert.equal(tab.run('hdRemoteOn()'), false);
-  assert.match(tab.view('helpdesk/remote-support'), /Request session consent/);
+  assert.match(tab.view('helpdesk/remote-support'), /Request Session Consent/);
   assert.equal(tab.run(`hdConsole(hdTicketById('${C}')).machines || null`), null, 'no machine with a remote agent');
   tab.run("hdRemoteSetTool('remote-support'); hdRemoteQuickAssist(); hdRemoteRequest('NS-WS-0456', true); hdRemoteRequest('NS-WS-0456', false)");
   assert.equal(plain(tab.run(`hdRemoteState(hdTicketById('${C}')).sessions`)).length, 0, 'no session was made');
@@ -453,7 +453,7 @@ function testTicketD() {
   assert.equal(tab.run(`hdShiftNow(hdTicketById('${D}')).toISOString()`), '2026-08-26T08:47:00.000Z');
   const page = tab.open(D);
   assert.match(page, /data-hd-major="none"/);
-  assert.match(page, /Propose major incident<\/button>/);
+  assert.match(page, /Propose Major Incident<\/button>/);
   // The five children are on the queue and on the "Add to parent" list; the children of 11-E are too, they are not this incident.
   D_KIDS.forEach((id) => assert.match(page, new RegExp(`data-hd-major-child value="${id}"`)));
   const requesters = ['Tom Becker', 'Leo Brandt', 'Marcus Lee', 'Lisa Park', 'Hannah Cole'];
@@ -500,7 +500,7 @@ function testTicketD() {
   tab.comment(D, UPDATE_D);
   D_KIDS.forEach((id) => {
     assert.equal(plain(tab.run(`hdComments(hdTicketById('${id}')).map((c) => c.text)`)).join(), UPDATE_D, `${id} got the parent's update`);
-    assert.ok(tab.history(id).some((line) => /^Update from parent INC0010553: customer comment added\.$/.test(line)));
+    assert.ok(tab.history(id).some((line) => /^Update from parent INC0010553: customer note added\.$/.test(line)));
   });
   assert.ok(tab.toasts.some((t) => /Sent to 5 child tickets as "Update from parent"\./.test(t)));
   // The other incident's tickets hear nothing.

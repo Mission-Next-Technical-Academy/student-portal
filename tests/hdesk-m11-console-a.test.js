@@ -484,7 +484,7 @@ function testProveLocked() {
   const reportRule = proveCard('m-phish'); const noRule = proveCard('m-clean');
   assert.ok(reportRule, 'a message with a report rule has the card');
   assert.equal(reportRule, noRule.replace(/m-clean/g, 'm-phish'), 'a message without a rule has the same card');
-  assert.match(reportRule, />Ask the user to use Report phishing</);
+  assert.match(reportRule, />Ask the User to Use Report Phishing</);
   assert.doesNotMatch(reportRule, /Nobody deletes|Grace Kim|in Outlook/);
   const beforeClean = tab.run('JSON.stringify(hdState.cloud.mail)');
   tab.run("hdMailReport('m-clean')");

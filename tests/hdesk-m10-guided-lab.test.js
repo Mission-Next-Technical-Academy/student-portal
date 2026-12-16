@@ -382,7 +382,7 @@ function testOpeningAfterConnectingNamesTheWayOut() {
   tab.run("hdRemoteAskControl('full')");
   tab.say(OPENING);
   assert.equal(steps[2].check(), false, 'an opening said during the session is not the opening');
-  assert.match(steps[2].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset shift<\/strong>/);
+  assert.match(steps[2].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset Shift<\/strong>/);
   tab.run('hdResetShift()');
   // Right after Reset shift, before any relaunch (a relaunch with restart=1
   // rebuilds the tickets itself, so it could not catch a Reset shift that left
@@ -489,7 +489,7 @@ function testCriticalLines() {
   tab.run('hdRemoteEnd()');
   tab.run(`hdRemoteRequest('${PC_B}', false)`);
   assert.equal(steps[13].check(), false, 'B3 stays open after Connect without asking');
-  assert.match(steps[13].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset shift<\/strong>/);
+  assert.match(steps[13].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset Shift<\/strong>/);
   // Part A's ticket has the same critical line.
   const a = startLab();
   a.open(A);
@@ -716,7 +716,7 @@ function testRemoteEventLogNeedsEvents() {
 
 // Part B's handoff step says why Next Step is refused, in Megan's approved words.
 function testHandoffStepNudge() {
-  const step = startLab().coach('hd-m08').steps.find((item) => item.title === 'Write the handoff note and assign to Desktop Support');
+  const step = startLab().coach('hd-m08').steps.find((item) => item.title === 'Write the Handoff Note and Assign to Desktop Support');
   assert.ok(step, 'the step exists');
   assert.equal(step.nudge, "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.");
 }

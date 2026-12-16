@@ -493,7 +493,7 @@ function its07Table(table) {
 
 function its07Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(6, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its07Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its07Text(item)}</li>`).join('')}</ul>`;
@@ -528,27 +528,27 @@ function its07LessonCard(card) {
  * with a letter. */
 const ITS07_CHECK = {
   title: 'Knowledge Check',
-  intro: 'Five questions on this module’s readings. The first is in the style of the A+ Core 1 exam (objective 4.2, file synchronization); the other four are program checks. It’s complete when 4 or more of your first answers are right. Retake it as often as you like.',
+  intro: 'Five questions on this module’s lessons. The first is in the style of the A+ Core 1 exam (objective 4.2, file synchronization); the other four are program checks. It’s complete when 4 or more of your first answers are right. Retake it as often as you like.',
   questions: [
     { q: 'A user edits a file on their laptop and wants the same version on their phone and in the cloud automatically. Which cloud feature provides this?',
       choices: ['Rapid elasticity', 'File synchronization', 'Metered utilization', 'High availability'], answer: 1,
-      why: 'File synchronization keeps one file the same on every device and in the cloud, which is what OneDrive does (Reading 3).',
+      why: 'File synchronization keeps one file the same on every device and in the cloud, which is what OneDrive does (Lesson 6.3).',
       ifWrong: ['Rapid elasticity is a cloud service growing or shrinking its capacity quickly.', null, 'Metered utilization means paying for what you use.', 'High availability means the service stays up.'] },
     { q: 'A user asks you to type an admin password so they can install a free tool. What do you do?',
       choices: ['Type it', 'Grant temporary admin rights', 'Decline, and deliver it the approved way', 'Tell them to use a personal laptop'], answer: 2,
-      why: 'Local admin rights and admin passwords are never given to users (KB-0058). You decline, then deliver it the approved way: Company Portal if it’s in the Software Catalog, a software request if it isn’t (Reading 2).',
+      why: 'Local admin rights and admin passwords are never given to users (KB-0058). You decline, then deliver it the approved way: Company Portal if it’s in the Software Catalog, a software request if it isn’t (Lesson 6.2).',
       ifWrong: ['Typing it lets an installer you haven’t checked change the whole machine.', '“Temporary” admin rights are still admin rights, and KB-0058 allows none.', null, 'Work on a personal laptop puts company data on a device nobody manages.'] },
     { q: 'One app crashes on launch after an update; everything else works. What’s the best first fix?',
       choices: ['Reimage the PC', 'Repair the app from Installed apps', 'Delete its folder', 'Turn off Defender'], answer: 1,
-      why: 'Repair fixes the app’s files and keeps its data, so it is the lightest fix that can work (Reading 1).',
+      why: 'Repair fixes the app’s files and keeps its data, so it is the lightest fix that can work (Lesson 6.1).',
       ifWrong: ['Reimaging wipes the whole PC for a one-app problem.', null, 'Deleting the folder leaves broken settings behind and skips the uninstaller.', 'Security tools are never turned off to fix an app.'] },
     { q: 'OneDrive shows a red X on one file named Plan: v2?.docx. What’s the cause?',
       choices: ['No license', 'Invalid characters in the file name', 'The PC is offline', 'The disk is full'], answer: 1,
-      why: 'OneDrive won’t sync a name that contains : or ?, and this one has both (Reading 3).',
+      why: 'OneDrive won’t sync a name that contains : or ?, and this one has both (Lesson 6.3).',
       ifWrong: ['A license problem would stop every file, not one.', null, 'Offline shows as paused or not connected, not a red X on one file.', 'A full disk or a full quota gives a storage warning for every new file.'] },
     { q: 'Which of these do you stop and escalate to the SOC instead of fixing yourself?',
       choices: ['7-Zip is two versions behind', 'A browser search add-on that Defender lists as a potentially unwanted app', 'Files renamed overnight, with a ransom note on the desktop', 'A OneDrive file with a red X'], answer: 2,
-      why: 'Renamed files and a ransom note are malware signs, so you stop and escalate (Reading 3).',
+      why: 'Renamed files and a ransom note are malware signs, so you stop and escalate (Lesson 6.3).',
       ifWrong: ['An outdated app is a routine update.', 'An unwanted app isn’t an attack, and Tier 1 removes it the approved way (KB-0080).', null, 'A red X is a sync problem with a cause you can fix.'] },
   ],
 };
@@ -737,7 +737,7 @@ function its07Check() {
 function its07Learn() {
   return `<section class="its01-section" id="its07-lessons" aria-labelledby="its07-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its07-lessons-title">Lessons 6.1 to 6.3</h2></div></div>
-    <p class="its01-instruction">Three lessons, one reading each. Open each lesson for its reading, the tables and the diagrams, then try the Knowledge Check below.</p>
+    <p class="its01-instruction">Open each lesson for its text, the tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${its07Cards().map(its07LessonCard).join('')}</div>
   </section>`;
 }
@@ -831,7 +831,7 @@ function its07Sources() {
  * neverLocked keeps it open while Lab 6.1 isn't done. */
 function its07NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
     { id: 'guided-lab', title: 'Guided endpoint-check walkthrough', navTitle: 'Lab 6.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS07_LAB1_KEY]), scrollId: 'its07-lab-6-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
