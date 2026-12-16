@@ -242,6 +242,10 @@ a.its10-mod:hover { transform: translateX(2px); border-color: var(--its10-rule);
   .hdv2-account { gap: 8px; }
   .hdv2-account-who strong { font-size: 16px; }
   .hdv2-signout { padding: 0 16px; }
+  /* Sign Out sits right of the account button, so a menu aligned to the button runs off the left edge:
+     anchor it to the top bar's right edge instead. */
+  .hdv2-menu-wrap { position: static; }
+  .hdv2-menu { right: 16px; }
   /* Icon, name and chevron on one line; the count and chip below. */
   .its10-group-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 8px; }
   .its10-group-name { font-size: 16px; letter-spacing: 1px; }
