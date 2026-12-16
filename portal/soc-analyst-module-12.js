@@ -56,6 +56,21 @@ const MODULE_TWELVE_PREPARATION_LECTURES = [
   },
 ];
 
+// Review prompts cover capstone competencies without disclosing scenario
+// determinations. These are optional preparation, not scored assessment work.
+const MODULE_TWELVE_PREPARATION_REVIEW = [
+  { title: 'Assess intelligence', prompt: 'What local evidence would you seek before treating an external indicator as relevant to an alert?' },
+  { title: 'Build a repeatable query', prompt: 'How would you adjust a query that returns no results, while keeping the investigation bounded?' },
+  { title: 'Turn analysis into detection', prompt: 'What would you check before scheduling a detection built from a successful historical search?' },
+  { title: 'Separate alerts and incidents', prompt: 'What evidence would support linking two alerts to the same incident rather than keeping them separate?' },
+  { title: 'Correlate across sources', prompt: 'How would you distinguish a delivered message from evidence that its attachment executed?' },
+  { title: 'Build a timeline and scope', prompt: 'How would you describe a search that found no related activity on a second device?' },
+  { title: 'Map demonstrated behavior', prompt: 'What should accompany an ATT&CK technique in a defensible investigation note?' },
+  { title: 'Choose a safe response', prompt: 'What should an analyst verify before isolating a device or running an automated response?' },
+  { title: 'Verify recovery', prompt: 'What evidence would you request before recommending that a recovered system return to service?' },
+  { title: 'Communicate and hand off', prompt: 'How would your technical handoff and executive summary differ for the same investigation?' },
+];
+
 // Shared incident ticket core; assessment decisions stay on their console tabs.
 const MODULE_TWELVE_CASE = {
   caseId: 'INC-4821',
@@ -423,6 +438,9 @@ function moduleTwelvePreparation() {
     <details class="m12-deep-dive mf-deep-dive"><summary>Deep Dive · capstone preparation notes</summary>
     <p class="m12-muted">These short briefings establish the operating model for the capstone. Review them before investigating; they are guidance, not additional scored stages.</p>
     <div class="mf-lesson-grid">${MODULE_TWELVE_PREPARATION_LECTURES.map((lecture, index) => `<details class="mf-lesson"><summary><span class="mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-icon"><i class="${esc(lecture.icon || 'ri-book-2-line')}" aria-hidden="true"></i></span><span class="mf-lesson-title"><strong>${esc(lecture.title)}</strong><small>${esc(lecture.focus)}</small></span><i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary><div class="mf-lesson-body"><p>${esc(lecture.script)}</p><p class="mf-takeaway"><strong>Analyst prompt:</strong> ${esc(lecture.practice)}</p></div></details>`).join('')}</div>
+    <h3>Capstone knowledge review</h3>
+    <p class="m12-muted">Consider each question before entering the independent range. These optional prompts are not scored or submitted.</p>
+    <div class="mf-lesson-grid">${MODULE_TWELVE_PREPARATION_REVIEW.map((item, index) => `<details class="mf-lesson"><summary><span class="mf-lesson-number">${String(index + 1).padStart(2, '0')}</span><span class="mf-lesson-title"><strong>${esc(item.title)}</strong></span><i class="ri-arrow-down-s-line mf-chevron" aria-hidden="true"></i></summary><div class="mf-lesson-body"><p class="mf-takeaway"><strong>Consider:</strong> ${esc(item.prompt)}</p></div></details>`).join('')}</div>
     </details>
   </section></details>`;
 }
