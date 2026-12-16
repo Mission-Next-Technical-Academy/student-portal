@@ -143,7 +143,8 @@ const HdeskLearn = (() => {
     const N = cfg.moduleNumber;
     const HASH = `#/program/${cfg.program}/module/${N}`;
     const SHELL = `.${P}-shell`;
-    const steps = cfg.steps;
+    // A step's `start` names a lesson built from a whole filed lesson (cfg.sources): it opens like a reading.
+    const steps = cfg.steps.map((step) => (step.start !== undefined && step.reading === undefined ? { ...step, reading: step.start } : step));
     const sections = cfg.sections || SECTIONS;
     const players = cfg.player;
     const rid = (reading) => itsReadingParse(String(reading));
@@ -291,10 +292,18 @@ const HdeskLearn = (() => {
     const stepByTarget = (target) => steps.find((step) => step.target === target);
     const stepOfReading = (reading) => steps.find((step) => step.reading !== undefined && rid(step.reading) === rid(reading));
     const stepAfter = (step) => steps[steps.indexOf(step) + 1];
+    const stepOfScreen = (screen) => steps.find((step) => screenOf(step) === screen);
+
+    // The module lock (cfg.lock): until lock.isOpen(savedState, user) is true,
+    // every step but lock.startStep is closed, on Home, by link, saved place
+    // and Back. It reads saved state only. Staff view is never locked.
+    const staff = (user) => Boolean(user && (user.isAdmin || user.isInstructor));
+    const lockOn = (user = m.user) => Boolean(cfg.lock && !staff(user) && !cfg.lock.isOpen(state() || {}, user));
+    const locked = (step, user = m.user) => Boolean(step && lockOn(user) && step.num !== cfg.lock.startStep);
 
     // 'done', 'review' (submitted, waiting for the instructor), 'returned' or 'todo'.
     function stepState(user, step) {
-      if (step.reading !== undefined) return itsReadingDate(user, cfg.moduleKey, step.reading) ? 'done' : 'todo';
+      if (step.reading !== undefined) return doneDate(rid(step.reading), user) ? 'done' : 'todo';
       if (step.check) return checkCompleted(step.check) ? 'done' : 'todo';
       const status = itsLabStatus(user, step.labKey);
       // An approval below the pass mark is not a pass.
@@ -307,12 +316,13 @@ const HdeskLearn = (() => {
     // marked next; "next" is separate from the state, so a returned lab still
     // reads Returned.
     function stepsOf(user) {
-      const list = steps.map((step) => ({ ...step, state: stepState(user, step) }));
-      const next = list.find((step) => step.state === 'returned') || list.find((step) => step.state === 'todo');
+      const list = steps.map((step) => ({ ...step, state: stepState(user, step), locked: locked(step, user) }));
+      const open = list.filter((step) => !step.locked);
+      const next = open.find((step) => step.state === 'returned') || open.find((step) => step.state === 'todo');
       list.forEach((step) => {
         step.isNext = step === next;
-        step.label = STATUS_LABELS[step.isNext && step.state === 'todo' ? 'next' : step.state];
-        step.look = step.state === 'done' ? 'done' : step.isNext || step.state === 'returned' ? 'next' : step.state === 'review' ? 'review' : 'todo';
+        step.label = step.locked ? 'Locked' : STATUS_LABELS[step.isNext && step.state === 'todo' ? 'next' : step.state];
+        step.look = step.locked ? 'locked' : step.state === 'done' ? 'done' : step.isNext || step.state === 'returned' ? 'next' : step.state === 'review' ? 'review' : 'todo';
       });
       return list;
     }
@@ -398,7 +408,7 @@ const HdeskLearn = (() => {
         const look = done === own.length ? 'done' : active ? 'next' : has('review') ? 'review' : done ? 'next' : 'todo';
         const chip = has('returned') ? 'Returned' : { done: 'Done', next: 'In Progress', review: 'In Review', todo: 'Not Started' }[look];
         const open = m.open[section.id] ?? own.some((step) => step.isNext);
-        const rows = own.map((step) => `<li>${stepLink(step, `hdl-row is-${step.look}`, `<span class="hdl-row-icon" aria-hidden="true"><i class="${step.icon}"></i></span><span class="hdl-row-title">${step.num} · ${esc(step.title)}</span><span class="hdl-chip">${step.label}</span>`)}</li>`).join('');
+        const rows = own.map((step) => `<li>${stepLink(step, `hdl-row is-${step.look}`, `<span class="hdl-row-icon" aria-hidden="true"><i class="${step.locked ? 'ri-lock-line' : step.icon}"></i></span><span class="hdl-row-title">${step.num} · ${esc(step.title)}</span><span class="hdl-chip">${step.label}</span>`)}</li>`).join('');
         return `<div class="hdl-group is-${look}">
       <h2><button type="button" class="hdl-group-head" data-hdl-group="${section.id}" aria-expanded="${open}" aria-controls="${P}-group-${section.id}">
         <i class="${section.icon}" aria-hidden="true"></i><span class="hdl-group-name">${section.title}</span>
@@ -440,6 +450,30 @@ const HdeskLearn = (() => {
       return `<div class="hdl-modlist-head"><strong>Your Modules</strong><span>${keys.filter(passed).length} of ${keys.length} passed</span></div><ul>${items}</ul>`;
     }
 
+    // The lock's message, with a way to the open step. An alert once, when a
+    // closed step was asked for.
+    function lockNotice() {
+      if (!lockOn()) return '';
+      const start = steps.find((step) => step.num === cfg.lock.startStep);
+      const asked = m.lockAsked;
+      m.lockAsked = false;
+      return `<section class="hdl-card hdl-lock" data-hdl-lock tabindex="-1" role="${asked ? 'alert' : 'status'}">
+        <p><i class="ri-lock-line" aria-hidden="true"></i> ${esc(cfg.lock.message)}</p>
+        ${start ? stepLink(start, 'hdl-continue', `Go to ${start.num} · ${esc(start.title)}`) : ''}
+      </section>
+      `;
+    }
+
+    // A closed step was asked for: Module Home, with the lock's message.
+    async function showLock() {
+      m.lockAsked = true;
+      m.player = null;
+      m.screen = null;
+      await rerender();
+      const notice = document.querySelector(`${SHELL} [data-hdl-lock]`);
+      if (notice) { notice.focus({ preventScroll: true }); notice.scrollIntoView(); }
+    }
+
     function home(user, prog) {
       if (m.openUser !== user.userId) { m.openUser = user.userId; m.open = {}; }
       const module = prog.modules[cfg.moduleKey];
@@ -469,7 +503,7 @@ const HdeskLearn = (() => {
         <nav class="hdl-path" aria-label="Module ${N} path" data-hdl-path>${path(list)}</nav>
       </section>
 
-      <section class="hdl-card hdl-progress" aria-labelledby="${P}-progress-title" data-hdl-progress>${progress(list)}</section>
+      ${lockNotice()}<section class="hdl-card hdl-progress" aria-labelledby="${P}-progress-title" data-hdl-progress>${progress(list)}</section>
 
       <section class="hdl-groups" aria-label="Module steps" data-hdl-groups>${groups(list)}</section>`;
     }
@@ -524,6 +558,8 @@ const HdeskLearn = (() => {
     // A lesson's blocks: the ones after its "Reading N" heading in the lessons.
     function reading(id) {
       const want = rid(id);
+      const source = sourceOf(want);
+      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true };
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
@@ -535,18 +571,33 @@ const HdeskLearn = (() => {
       return null;
     }
 
-    const pageQuestions = (id, page) => [players[id][page].check, ...(players[id][page].more || [])];
+    // A page may have no questions (check omitted).
+    const pageQuestions = (id, page) => [players[id][page].check, ...(players[id][page].more || [])].filter(Boolean);
 
-    // A page counts only when every question on it is right.
+    // A page counts only when every question on it is right, and its gate (if
+    // any: cfg.gates['<lesson>.<page>'], reading saved state) is open.
+    function gateOpen(id, page) {
+      const gate = cfg.gates && cfg.gates[`${id}.${page}`];
+      return !gate || Boolean(gate(state(), m.user, m));
+    }
     function pageRight(id, page) {
-      return pageQuestions(id, page).every((check, q) => (m.picks[`${id}.${page}.${q}`] || []).includes(check.answer));
+      return pageQuestions(id, page).every((check, q) => (m.picks[`${id}.${page}.${q}`] || []).includes(check.answer)) && gateOpen(id, page);
+    }
+
+    // A lesson built from a whole filed lesson (cfg.sources) is done by its
+    // module's own saved rule; a reading, by its saved done date.
+    const sourceOf = (id) => cfg.sources && cfg.sources[id];
+    function doneDate(id, user = m.user) {
+      const source = sourceOf(id);
+      if (source) return user && source.isDone && source.isDone(state(), user) ? true : '';
+      return itsReadingDate(user, cfg.moduleKey, id);
     }
 
     // Every page is open once the lesson has a saved date; otherwise pages open
     // up to the first one whose check isn't right yet.
     function pageOpen(id) {
       const pages = players[id];
-      if (itsReadingDate(m.user, cfg.moduleKey, id)) return pages.length - 1;
+      if (doneDate(id)) return pages.length - 1;
       const first = pages.findIndex((_, i) => !pageRight(id, i));
       return first < 0 ? pages.length - 1 : first;
     }
@@ -557,7 +608,7 @@ const HdeskLearn = (() => {
     function keep(id) {
       if (!m.user) return;
       try {
-        if (itsReadingDate(m.user, cfg.moduleKey, id)) { localStorage.removeItem(keepKey(id)); return; }
+        if (doneDate(id)) { localStorage.removeItem(keepKey(id)); return; }
         const picks = Object.fromEntries(Object.entries(m.picks).filter(([key]) => key.startsWith(`${id}.`)));
         const page = m.player && m.player.reading === id ? m.player.page : 0;
         LabRuntime.save(cfg.keepPrefix + id, m.user, { labId: cfg.keepPrefix + id, anonymousStudentId: LabRuntime.anonymousStudentId(m.user), page, picks, savedAt: new Date().toISOString() });
@@ -568,7 +619,7 @@ const HdeskLearn = (() => {
     // Puts an unfinished lesson's stored picks back and returns its stored page.
     // What is stored is checked: anything that doesn't fit the questions is dropped.
     function recall(id) {
-      if (itsReadingDate(m.user, cfg.moduleKey, id)) return 0;
+      if (doneDate(id)) return 0;
       const saved = LabRuntime.load(cfg.keepPrefix + id, m.user);
       // Answers still in memory are at least as new as the stored ones, which may have failed to save.
       const inMemory = Object.keys(m.picks).some((key) => key.startsWith(`${id}.`));
@@ -633,6 +684,7 @@ const HdeskLearn = (() => {
       }
       const forward = found && found.n > m.at;
       if (found) m.at = found.n;
+      if (found && locked(stepOfReading(found.reading))) { showLock(); return; }
       if (found && m.player && m.player.reading === found.reading) {
         m.player.page = Math.max(0, Math.min(found.page, pageOpen(found.reading)));
         keep(found.reading);
@@ -732,8 +784,54 @@ const HdeskLearn = (() => {
       ${stop < 0 && done ? ticket('good', done) : ''}</div>`;
     }
 
+    // Steps in order; a click shows that step's detail (an example line).
+    // loop: { from: step index, label } draws a "go back" note under that step.
+    function pipeline(key, heading, list, loop) {
+      const found = seen(key);
+      const current = ui(`${key}-current`);
+      const chosen = current === undefined ? null : list[Number(current)];
+      return `<div class="hdl-part"><p class="hdl-part-label">${esc(heading)}</p>
+    <ol class="hdl-pipeline">${list.map((step, i) => `<li>${partButton('add', key, i, current === String(i), `hdl-pipe${found.includes(String(i)) ? ' is-seen' : ''}`,
+    `<span class="hdl-pipe-num" aria-hidden="true">${found.includes(String(i)) ? '<i class="ri-check-line"></i>' : i + 1}</span><span>${text(step.name)}</span>`)}${loop && loop.from === i ? `<p class="hdl-pipe-loop"><i class="ri-arrow-go-back-line" aria-hidden="true"></i> ${esc(loop.label)}</p>` : ''}</li>`).join('')}</ol>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${chosen ? `<strong>${text(chosen.name)}</strong><p>${text(chosen.detail)}</p>` : ''}</div>
+    <p class="hdl-count">${found.length} of ${list.length} steps explored</p></div>`;
+    }
+
+    // A flow of steps, every word shown: each node is a filed block (or text)
+    // with an optional title; tone 'go' or 'stop' marks an outcome.
+    function verifyFlow(heading, nodes) {
+      return `<div class="hdl-part"><p class="hdl-part-label">${esc(heading)}</p>
+    <ol class="hdl-flow">${nodes.map((node) => `<li class="hdl-flow-node${node.tone ? ` is-${node.tone}` : ''}">${node.title ? `<strong>${esc(node.title)}</strong>` : ''}${node.block ? blocks([node.block]) : `<p>${text(node.text)}</p>`}</li>`).join('')}</ol></div>`;
+    }
+
+    // Groups placed around a hub on a grid ({ name, owns, row, col, hub }); a
+    // click shows what the group owns. One column on a phone.
+    function hub(key, heading, groupList) {
+      const found = seen(key);
+      const current = ui(`${key}-current`);
+      const chosen = current === undefined ? null : groupList[Number(current)];
+      return `<div class="hdl-part"><p class="hdl-part-label">${esc(heading)}</p>
+    <div class="hdl-hub">${groupList.map((group, i) => `<div class="hdl-hub-cell${group.hub ? ' is-hub' : ''}" style="--hdl-row:${Number(group.row)};--hdl-col:${Number(group.col)}">${partButton('add', key, i, current === String(i), `hdl-hub-item${found.includes(String(i)) ? ' is-seen' : ''}`,
+    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(group.name)}</strong>`)}</div>`).join('')}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${chosen ? `<strong>${esc(chosen.name)}</strong><p><b>Owns:</b> ${esc(chosen.owns)}</p>` : ''}</div>
+    <p class="hdl-count">${found.length} of ${groupList.length} groups explored</p></div>`;
+    }
+
+    // Items the student ticks off (page memory only). A page gate can wait
+    // for every tick: kit.ticked(key) === items.length.
+    function checklist(key, heading, items) {
+      const on = seen(key);
+      return `<div class="hdl-part"><p class="hdl-part-label">${esc(heading)}</p>
+    <ul class="hdl-ticks">${items.map((item, i) => {
+    const isOn = on.includes(String(i));
+    return `<li><button type="button" class="hdl-tick" data-hdl-tick="${key}" data-value="${i}" data-k="${key}:${i}" aria-pressed="${isOn}"><span class="hdl-tick-box" aria-hidden="true">${isOn ? '<i class="ri-check-line"></i>' : ''}</span><span>${text(item)}</span></button></li>`;
+  }).join('')}</ul>
+    <p class="hdl-count" data-live="${key}" aria-live="polite">${on.length} of ${items.length} ticked</p></div>`;
+    }
+    const ticked = (key) => seen(key).length;
+
     // What a module's own parts draw with.
-    const kit = { ui, seen, button: partButton, toggle, cards, explorer, finder, ticket, sorter, walk, text, table, blocks };
+    const kit = { ui, seen, button: partButton, toggle, cards, explorer, finder, ticket, sorter, walk, pipeline, verifyFlow, hub, checklist, ticked, text, table, blocks };
 
     /* ------------------------------------------------------ Lesson page */
 
@@ -748,6 +846,7 @@ const HdeskLearn = (() => {
     // A wrong pick says why (never the right answer) and the student tries again. Not graded and not saved.
     function pageCheck(id, index) {
       const questions = pageQuestions(id, index);
+      if (!questions.length) return '';
       const body = questions.map((check, q) => {
         const picks = m.picks[`${id}.${index}.${q}`] || [];
         const settled = picks.includes(check.answer);
@@ -773,22 +872,22 @@ const HdeskLearn = (() => {
     function playerDone(id, lesson) {
       const pages = players[id];
       const save = m.saves[id];
-      const unsaved = !itsReadingDate(m.user, cfg.moduleKey, id) && pages.every((_, i) => pageRight(id, i));
+      const unsaved = !sourceOf(id) && !doneDate(id) && pages.every((_, i) => pageRight(id, i));
       if (save === 'saving') return '<div class="hdl-card hdl-done" role="status" tabindex="-1" data-hdl-done><p>Saving…</p></div>';
       if (save === 'failed' || unsaved) {
         return `<div class="hdl-card hdl-done" role="alert" tabindex="-1" data-hdl-done><p>That didn’t save, so this lesson is not marked done yet. Try again.</p>
       <button type="button" class="hdl-continue" data-hdl-save-retry data-k="retry">Try Again</button></div>`;
       }
       // The last check must be right on this visit too: a revisit of a done lesson shows no card until then.
-      if (!itsReadingDate(m.user, cfg.moduleKey, id) || !pageRight(id, pages.length - 1)) return '';
+      if (!doneDate(id) || !pageRight(id, pages.length - 1)) return '';
       const step = stepOfReading(id);
       const next = stepAfter(step);
       const all = pages.every((_, i) => pageRight(id, i));
       const total = pages.reduce((sum, _, i) => sum + pageQuestions(id, i).length, 0);
       return `<div class="hdl-card hdl-done" role="status" tabindex="-1" data-hdl-done data-live="done">
     <span class="hdl-done-pill">${step.num} · Done</span>
-    <h2>You Finished the Lesson</h2>
-    <p>${all ? `All ${total} checks answered. ` : ''}This lesson now counts as done on Module ${N} Home.</p>
+    <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
+    <p>${all && total ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
     ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
@@ -809,7 +908,7 @@ const HdeskLearn = (() => {
       const page = pages[index];
       const { lesson, blocks: list, first } = reading(id);
       const step = stepOfReading(id);
-      const done = Boolean(itsReadingDate(m.user, cfg.moduleKey, id));
+      const done = Boolean(doneDate(id));
       const open = pageOpen(id);
       const right = done ? pages.length : pages.filter((_, i) => pageRight(id, i)).length;
       const pageTitle = (p) => p.title || list[p.h].h5;
@@ -841,7 +940,7 @@ const HdeskLearn = (() => {
         </article>
         <div class="hdl-pager">
           <button type="button" class="hdl-back" data-hdl-page="${index - 1}" data-k="back"${index ? '' : ' disabled'}>Back</button>
-          ${!last && !canGo ? '<p>Answer the check at the end of this page to go on.</p>' : ''}
+          ${!last && !canGo ? `<p>${pageQuestions(id, index).length && !pageQuestions(id, index).every((check, q) => (m.picks[`${id}.${index}.${q}`] || []).includes(check.answer)) ? 'Answer the check at the end of this page to go on.' : 'Finish this page to go on.'}</p>` : ''}
           <button type="button" class="hdl-continue" data-hdl-page="${index + 1}" data-k="forward"${canGo ? '' : ' disabled'}>${last ? 'Last Page' : 'Next Page'}</button>
         </div>
         ${last ? playerDone(id, lesson) : ''}
@@ -991,6 +1090,11 @@ const HdeskLearn = (() => {
     // the whole page; Module Home is followed by the module's own sections.
     function view(user, prog, options = {}) {
       load(user);
+      if ((m.player && locked(stepOfReading(m.player.reading))) || (m.screen && locked(stepOfScreen(m.screen)))) {
+        m.player = null;
+        m.screen = null;
+        m.lockAsked = true;
+      }
       const topbar = moduleTopbar(user, prog, { variant: 'hdesk-v2', moduleNumber: N });
       const screen = m.player ? playerHtml(prog)
         : m.screen === 'prove' && cfg.prove ? proveScreen(prog)
@@ -1072,6 +1176,7 @@ ${options.after ? options.after() : ''}
 
     // Opens a lesson at its saved page, or (null) goes back to Module Home.
     async function show(id) {
+      if (id && locked(stepOfReading(id))) return showLock();
       if (id) {
         const lesson = rid(id);
         const page = recall(lesson);
@@ -1091,7 +1196,8 @@ ${options.after ? options.after() : ''}
 
     function save(id) {
       const user = m.user;
-      if (!user || m.saves[id] === 'saving' || itsReadingDate(user, cfg.moduleKey, id)) return;
+      // A source lesson's done mark is its module's own save.
+      if (!user || sourceOf(id) || m.saves[id] === 'saving' || doneDate(id)) return;
       if (!players[id].every((_, i) => pageRight(id, i))) return;
       m.saves[id] = 'saving';
       itsReadingSet(user, cfg.moduleKey, id, true, (ok) => {
@@ -1124,8 +1230,22 @@ ${options.after ? options.after() : ''}
       if (page > from) push(id, from + 1, page);
       m.player.page = page;
       keep(id);
+      saveIfQuiet(id);
       draw();
       focusTitle();
+    }
+
+    // A last page with no questions has nothing to pick: reaching it (with
+    // every page done) saves the lesson.
+    function saveIfQuiet(id) {
+      const last = players[id].length - 1;
+      if (m.player && m.player.reading === id && m.player.page === last && !pageQuestions(id, last).length) save(id);
+    }
+
+    // The module's own save changed something a gate or the lock reads:
+    // redraw what is open.
+    function refresh() {
+      if (m.player) { saveIfQuiet(m.player.reading); draw(); } else if (m.screen) screenDraw(); else rerender();
     }
 
     // Opens a step: a lesson, a screen, or a section on Module Home.
@@ -1175,6 +1295,14 @@ ${options.after ? options.after() : ''}
         draw('retry');
         return true;
       }
+      const tick = hit('[data-hdl-tick]');
+      if (tick) {
+        const key = tick.dataset.hdlTick;
+        const { value } = tick.dataset;
+        m.ui[key] = seen(key).includes(value) ? seen(key).filter((v) => v !== value) : [...seen(key), value];
+        draw(tick.dataset.k, key);
+        return true;
+      }
       const part = hit('[data-hdl-set], [data-hdl-add]');
       if (part) {
         // A step already answered right stays answered.
@@ -1209,6 +1337,7 @@ ${options.after ? options.after() : ''}
       if (m.unwinding && tries < 40) return new Promise((resolve) => { setTimeout(() => resolve(screenShow(screen, tries + 1)), 50); });
       // The student may have left the module meanwhile: then there is nothing to open.
       if (screen && window.location.hash !== HASH) return;
+      if (screen && locked(stepOfScreen(screen))) return showLock();
       const found = screenEntry();
       m.screen = screen;
       if (typeof history !== 'undefined' && history.pushState) {
@@ -1226,6 +1355,7 @@ ${options.after ? options.after() : ''}
       if (window.location.hash !== HASH || !m.user || m.unwinding || m.player) return;
       const screen = screenEntry(event.state);
       if (screen === m.screen) return;
+      if (screen && locked(stepOfScreen(screen))) { showLock(); return; }
       m.screen = screen;
       rerender();
     }
@@ -1339,6 +1469,7 @@ ${options.after ? options.after() : ''}
         if (goTo) {
           event.preventDefault();
           const step = stepByTarget(goTo.dataset.hdlGo);
+          if (locked(step)) { showLock(); return; }
           if (step && step.reading !== undefined) { show(step.reading); return; }
           if (step && screenOf(step)) { screenShow(screenOf(step)); return; }
           const target = document.getElementById(goTo.dataset.hdlGo);
@@ -1389,7 +1520,7 @@ ${options.after ? options.after() : ''}
     }
 
     Object.assign(m, {
-      load, view, wire, reset, forget, reading, pageQuestions, pageRight, pageOpen, keep, recall, resume,
+      load, view, wire, reset, forget, refresh, locked, stepOfReading, reading, pageQuestions, pageRight, pageOpen, keep, recall, resume,
       pop, show, save, pick, go, draw, focusTitle, playerHtml, playerClick, kit,
       stepsOf, moduleList, home, refreshHome, rerender,
       screenShow, screenPop, screenDraw, screenEntry, checkAction, checkChoose, checkCompleted, readSavedPicks, picksDiffer,
