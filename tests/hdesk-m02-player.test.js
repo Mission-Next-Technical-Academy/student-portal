@@ -8,6 +8,8 @@
 //
 // Synthetic data only. The portal runs in tests/portal-vm.js.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -85,16 +87,16 @@ async function testGatingAndSave() {
   assert.match(html, /0 of 4 Complete/);
   assert.match(html, /data-its10-page="1" data-k="forward" disabled/);
   assert.match(html, /data-its10-page="1" data-k="page:1" disabled/);
-  pick(1);
+  pick(0);
   html = view(u);
   assert.match(html, /Not quite\./);
   assert.doesNotMatch(html, /A request needs its approval/, 'a wrong pick never shows the right answer’s reason');
   assert.match(html, /data-k="forward" disabled/);
-  pick(0);
+  pick(1);
   assert.match(view(u), /Question 1 of 2[\s\S]*Question 2 of 2/);
   assert.match(view(u), /data-k="forward" disabled/, 'one of two questions right is not enough');
   assert.match(view(u), /0 of 4 Complete/);
-  pick(0, 1);
+  pick(player[1][0].more[0].answer, 1);
   assert.match(view(u), /Correct\.[\s\S]*data-its10-page="1" data-k="forward">Next Page/);
   assert.equal(dateOf(u, 1), '', 'one page is not the reading');
 
@@ -152,11 +154,112 @@ function testNewStudentStartsFresh() {
   assert.equal(Object.keys(run('its10PlayerPicks')).length, 0);
 }
 
+function testQuestionsAndNames() {
+  const all = [1, 2, 3].flatMap((reading) => player[reading].flatMap(questionsOf));
+  all.forEach((check) => assert.ok(check.options.length >= 3, `3 or more options: ${check.q}`));
+  // Example names and ticket or article numbers are not the simulator's. INC0010231 is the reading's own.
+  const sim = fs.readFileSync(path.join(__dirname, '../ui/helpdesk-data.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../portal/it-support-module-10-player.js'), 'utf8');
+  const numbers = [...new Set(source.match(/\b(INC|RITM|KB)\d{7}\b/g))].filter((n) => n !== 'INC0010231');
+  assert.ok(numbers.length >= 5);
+  ['Yusuf', 'Anika Brandt', 'Maren', 'Keisha', 'Callum'].forEach((name) => assert.ok(source.includes(name), `${name} is used`));
+  [...numbers, 'Yusuf', 'Anika Brandt', 'Maren', 'Keisha', 'Callum'].forEach((text) => assert.ok(!sim.includes(text), `${text} is not in the simulator data`));
+  const explorer = run('ITS10_PARTS').fields(run('its10PlayerReading')(1).blocks);
+  const row = run('its10PlayerReading')(1).blocks[5].table.rows.findIndex((cells) => cells[0] === 'Impact');
+  run('its10PlayerUi')['fields-current'] = String(row);
+  const impact = run('ITS10_PARTS').fields(run('its10PlayerReading')(1).blocks);
+  run('its10PlayerReset()');
+  assert.match(explorer + impact, /See the Priority Matrix in Lesson 2\.2/, 'the Field Explorer shows the new wording');
+  const lessons = JSON.stringify(run('ITS10_LESSONS'));
+  assert.doesNotMatch(lessons, /matrix below(?!\.)|See the matrix below|using the matrix below/);
+}
+
+// A browser-like history: pushState adds an entry, go() moves and fires popstate.
+function fakeHistory() {
+  const stack = [null];
+  let at = 0;
+  const api = {
+    get state() { return stack[at]; },
+    get depth() { return at; },
+    pushState(state) { stack.splice(at + 1); stack.push(state); at += 1; },
+    replaceState(state) { stack[at] = state; },
+    go(delta) { at = Math.max(0, at + delta); ctx.popped = run('its10PlayerPop')({ state: stack[at] }); },
+  };
+  return api;
+}
+
+async function testPlaceAndBack() {
+  const u = user('place');
+  fresh(u);
+  // The vm's store has no length/key, which Sign Out and the other-student cleanup walk.
+  run(`Object.defineProperty(localStorage, 'length', { configurable: true, get() { return Object.keys(this._s).length; } });
+    localStorage.key = function (i) { return Object.keys(this._s)[i]; };`);
+  const history = fakeHistory();
+  ctx.testHistory = history;
+  run('history = testHistory');
+  ctx.window.location.hash = '#/program/it-support/module/2';
+  await run('its10PlayerShow')(1);
+  questionsOf(player[1][0]).forEach((check, q) => pick(check.answer, q));
+  run('its10PlayerGo')(1);
+  pick(2, 1);
+  assert.equal(history.depth, 2, 'one entry per page');
+
+  // A reload: page memory is gone, the browser's entry and storage are not.
+  run('its10PlayerReset(); its10CheckAnswersUser = null');
+  view(u);
+  assert.equal(run('its10Player.page'), 1, 'the same page is open');
+  assert.ok(run('its10PlayerPicks')['1.1.1'].includes(2), 'the picks are back');
+  assert.ok(run('its10PageRight')(1, 0));
+
+  // Back: the page before, then Module Home.
+  history.go(-1);
+  await ctx.popped;
+  assert.equal(run('its10Player.page'), 0);
+  history.go(-1);
+  await ctx.popped;
+  assert.equal(run('its10Player'), null);
+
+  // Opening it again returns to the stored page.
+  await run('its10PlayerShow')(1);
+  run('its10PlayerGo')(1);
+  await run('its10PlayerShow')(null);
+  assert.equal(history.depth, 0, 'leaving by a link leaves no lesson entry behind');
+  await run('its10PlayerShow')(1);
+  assert.equal(run('its10Player.page'), 1);
+
+  // Sign Out removes it.
+  LabRuntime.clearStudentLocalState(u);
+  run('its10PlayerReset(); its10CheckAnswersUser = null');
+  history.go(-2);
+  view(u);
+  await run('its10PlayerShow')(1);
+  assert.equal(run('its10Player.page'), 0);
+  assert.equal(Object.keys(run('its10PlayerPicks')).length, 0);
+
+  // Another student on this browser removes it.
+  run('its10PlayerGo')(0);
+  pick(1);
+  assert.ok(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)));
+  view(user('other'));
+  assert.equal(ctx.localStorage.getItem(LabRuntime.storageKey('its10-player-1', u)), null);
+  view(u);
+  await run('its10PlayerShow')(1);
+
+  // Saving the lesson clears the stored place.
+  answerAll(1);
+  await flush();
+  const key = LabRuntime.storageKey('its10-player-1', u);
+  assert.equal(ctx.localStorage.getItem(key), null);
+  run('history = { replaceState() {}, pushState() {} }');
+}
+
 (async () => {
   testCoverage();
+  testQuestionsAndNames();
   testEveryPageDraws();
   await testGatingAndSave();
   await testFailedSave();
   testNewStudentStartsFresh();
+  await testPlaceAndBack();
   console.log('hdesk-m02-player tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

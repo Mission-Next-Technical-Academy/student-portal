@@ -775,7 +775,7 @@
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
         title: 'Triage the ticket and see what is busy',
         instruction: 'Open Noah’s ticket. Set <strong>Category</strong> Software › Windows performance, <strong>Configuration item</strong> NS-WS-0277, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Assign it to yourself. Then open <strong>NS-WS-0277</strong> from the ticket, open <strong>Task Manager › Processes</strong> and sort by <strong>CPU</strong>, then by <strong>Disk</strong>. The same check in PowerShell (optional): <code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, CPU, WorkingSet</code>',
-        body: 'Why: this shows what is busy now. Lesson 2.2’s order starts here. Success looks like: the priority is P4, the ticket is yours, and you can name the top process and say that Disk, not CPU, is at 100%.',
+        body: 'Why: this shows what is busy now. Reading 2’s order starts here. Success looks like: the priority is P4, the ticket is yours, and you can name the top process and say that Disk, not CPU, is at 100%.',
         waitLabel: 'Next Step: Triaged, and Task Manager read',
         check: () => {
           const t = hd2Ticket(HD3_ID);

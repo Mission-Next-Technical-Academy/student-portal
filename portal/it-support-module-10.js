@@ -45,8 +45,8 @@ const ITS10_LESSONS = [
           ['Category / Subcategory', 'What kind of problem it is (Hardware > Monitor)', 'Pick the symptom’s category, then correct it once you know the cause'],
           ['Configuration item (CI)', 'The device or service affected (NS-LT-0122, Outlook)', 'Always set it; it links the ticket to the asset'],
           ['Contact type', 'Phone, Email, Self-service, Walk-in, Chat', 'Match how the user reached you'],
-          ['Impact', 'How much of the business is affected: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
-          ['Urgency', 'How soon the business needs it fixed: 1 High, 2 Medium, 3 Low', 'See the matrix below'],
+          ['Impact', 'How much of the business is affected: 1 High, 2 Medium, 3 Low', 'See the Priority Matrix in Lesson 2.2'],
+          ['Urgency', 'How soon the business needs it fixed: 1 High, 2 Medium, 3 Low', 'See the Priority Matrix in Lesson 2.2'],
           ['Priority', 'Calculated from Impact × Urgency (you don’t type it)', 'Re-check it whenever the facts change'],
           ['Assignment group / Assigned to', 'The team and person who own it now', 'Never leave an open ticket unowned'],
           ['Short description', 'One line a stranger can scan', 'Symptom + who/what + where: “Outlook can’t send – 1 user – Sales”'],
@@ -87,7 +87,7 @@ const ITS10_LESSONS = [
       { ul: [
         'The **impact** of a ticket is how much of the business is affected: one person, a team, a site.',
         'The **urgency** is how soon the business needs it fixed: a deadline in an hour, or next week.',
-        'ServiceNow works out the **priority** from the two, using the matrix below.',
+        'ServiceNow works out the **priority** from the two, using the matrix on the next page.',
       ] },
       { p: 'Priority never comes from how loud the caller is.' },
       { p: 'Watch for two traps:' },
@@ -712,6 +712,7 @@ function its10Load(user) {
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
+  if (userChanged) { its10ForgetOthers(); its10Resume(); }
   if (userChanged) its10CheckConfirmed = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt || null, picks: its10State.checkPicks || null };
   if (userChanged && its10State.checkCompleted === true) {
     const saved = its10ReadSavedPicks(its10State);

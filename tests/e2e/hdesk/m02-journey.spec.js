@@ -231,7 +231,10 @@ test('student: Learn It, Lab 2.5, Lab 2.6 and first Prove It submit (ST A2.01-A2
         // Its "Correct." line follows the group, in the same question block.
         for (let o = 0; o < await options.count(); o += 1) {
           await options.nth(o).click();
-          if (await page.getByRole('region', { name: 'Check Your Understanding' }).getByText('Correct.').count() > q) break;
+          // The feedback line is refilled a moment after the click.
+          const feedback = page.getByRole('region', { name: 'Check Your Understanding' }).getByText(/^(Correct|Not quite)\.$/).nth(q);
+          await expect(feedback).toBeVisible();
+          if (await feedback.textContent() === 'Correct.') break;
         }
         await ST(reading.id, page.getByRole('region', { name: 'Check Your Understanding' }).getByText('Correct.').nth(q));
       }

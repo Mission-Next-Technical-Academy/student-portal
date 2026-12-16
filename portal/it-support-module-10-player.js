@@ -6,20 +6,21 @@
  * h5 block named by `h` is the page's title. `parts` adds the interactive parts
  * below: `swap` replaces a block, `after` follows one.
  *
- * Saved: only the reading's done date (itsReadingSet), once every page's check
- * is right. Picks and interactive state live in page memory. */
+ * Saved to the account: only the reading's done date (itsReadingSet), once every
+ * question is right. An unfinished reading's page and picks are also kept in
+ * this browser (Sign Out clears them); interactive state is page memory only. */
 
 const ITS10_PLAYER = {
   1: [
     {
       title: 'What a Ticket Is', at: [0, 1, 2], after: { 2: 'convert' },
       check: {
-        q: 'A user asks for a new headset, and the desk logged it as an incident. What do you do?',
-        answer: 0,
+        q: 'Why does it matter when a request is logged as an incident?',
+        answer: 1,
         options: [
-          ['Use Convert to Request', 'A request needs its approval and its own reports, so fix how it was logged.'],
-          ['Leave it: it’s logged', 'Logging a request as an incident skips the approval and skews reports.'],
-          ['Cancel it and ask the user to call back', 'Canceled is for duplicates or mistakes, not for a real request.'],
+          ['It can’t be assigned to a team', 'Any open ticket can be assigned. The problem is somewhere else.'],
+          ['It skips the approval and skews reports', 'A request needs its approval, and reports should count it as a request.'],
+          ['Nothing: it’s the same ticket either way', 'Incidents and requests are tracked differently in ServiceNow.'],
         ],
       },
       more: [
@@ -111,6 +112,7 @@ const ITS10_PLAYER = {
         options: [
           ['High: the caller wrote to the desk', 'Writing to the desk doesn’t raise the urgency or the impact.'],
           ['Low: one person, a small problem, no deadline', 'Ask how many people are affected and how soon, then use the matrix.'],
+          ['Medium: the caller sounds stressed', 'How the caller sounds never sets the urgency. Ask how soon the business needs it fixed.'],
         ],
       },
       more: [
@@ -155,7 +157,8 @@ const ITS10_PLAYER = {
         answer: 0,
         options: [
           ['The one with 25 minutes left', 'Same priority, so the one with less SLA time left goes first.'],
-          ['The one that arrived first', 'Never by arrival order. Priority first, then SLA time left.'],
+          ['The one that arrived first', 'Arrival order never decides which ticket goes first.'],
+          ['The one whose caller is louder', 'How loud a caller is never decides the order.'],
         ],
       },
       more: [
@@ -186,7 +189,8 @@ const ITS10_PLAYER = {
         answer: 0,
         options: [
           ['Not set', 'It’s timed from the Created time once you set Impact and Urgency.'],
-          ['4 hours', 'No target applies until Impact and Urgency are set.'],
+          ['4 hours', 'That’s a resolve target. Think about what the simulator knows about a ticket before triage.'],
+          ['15 minutes', 'That’s a respond target. Think about what the simulator knows about a ticket before triage.'],
         ],
       },
       more: [
@@ -196,6 +200,7 @@ const ITS10_PLAYER = {
           options: [
             ['Yes, with the same targets as an incident', 'Check which tickets the Northstar table covers.'],
             ['No', 'A request shows no SLA bar in this module. The Northstar table covers incidents.'],
+            ['Yes, but only after it’s approved', 'Check which tickets the Northstar table covers.'],
           ],
         },
       ],
@@ -203,10 +208,10 @@ const ITS10_PLAYER = {
     {
       h: 15, at: [16, 17],
       check: {
-        q: 'Lena in Marketing can’t open a shared slide deck. She needs it for a meeting next week. Which reason would you write on the ticket?',
+        q: 'Maren in Marketing can’t open a shared slide deck. She needs it for a meeting next week. Which reason would you write on the ticket?',
         answer: 0,
         options: [
-          ['“Impact 3: only one person (Lena) is affected. Urgency 3: she needs it next week. Priority P5.”', 'One sentence gives the reason for each choice, so the next technician and your lead can check it.'],
+          ['“Impact 3: only one person (Maren) is affected. Urgency 3: she needs it next week. Priority P5.”', 'One sentence gives the reason for each choice, so the next technician and your lead can check it.'],
           ['“P1: the user says it’s very important.”', 'Priority never comes from how loud the caller is, and this gives no reason for Impact or Urgency.'],
           ['“Impact 3, Urgency 3. Priority P5.”', 'The numbers are right, but there is no reason, so nobody can check your choice.'],
         ],
@@ -242,7 +247,7 @@ const ITS10_PLAYER = {
           options: [
             ['“Help!!”', 'A stranger scanning the queue can’t tell what’s wrong, who has it or where.'],
             ['“VPN won’t connect – 1 user – Marketing”', 'Symptom + who/what + where, in one line a stranger can scan.'],
-            ['“Ticket for Jordan”', 'It names a person but not the symptom or where.'],
+            ['“Ticket for Callum”', 'It names a person but not the symptom or where.'],
           ],
         },
       ],
@@ -278,9 +283,9 @@ const ITS10_PLAYER = {
         q: 'Which customer note follows the Northstar standard?',
         answer: 0,
         options: [
-          ['“Hi Sam, your VPN access is working again. Please restart your laptop before you sign in. We’ll close this ticket tomorrow if everything still works.”', 'It greets Sam, says what happened, says what to do and says what happens next.'],
+          ['“Hi Keisha, your VPN access is working again. Please restart your laptop before you sign in. We’ll close this ticket tomorrow if everything still works.”', 'It greets Keisha, says what happened, says what to do and says what happens next.'],
           ['“Re-pushed the policy on NS-SRV-04. Fixed.”', 'No greeting, no plain words, and it names an internal server.'],
-          ['“Hi Sam, all done.”', 'It doesn’t say what happened or what happens next.'],
+          ['“Hi Keisha, all done.”', 'It doesn’t say what happened or what happens next.'],
         ],
       },
       more: [
@@ -330,11 +335,12 @@ const ITS10_PLAYER = {
     {
       h: 11, at: [12], after: { 12: 'sort' },
       check: {
-        q: 'A user’s laptop keyboard stopped typing the letter E this morning. Incident or request?',
-        answer: 0,
+        q: 'A user’s laptop keyboard stopped typing the letter E this morning. How is it logged?',
+        answer: 1,
         options: [
-          ['Incident', 'It used to work and now doesn’t.'],
-          ['Request', 'A request asks for something new. This is something that broke.'],
+          ['A request', 'A request asks for something new. Nothing new is being asked for.'],
+          ['An incident', 'It used to work and now doesn’t.'],
+          ['A problem record', 'A problem record looks for the cause behind repeated incidents. This is one keyboard, once.'],
         ],
       },
     },
@@ -406,6 +412,97 @@ function its10PageOpen(reading) {
   return first < 0 ? pages.length - 1 : first;
 }
 
+/* ----------------------------------------------- The student's place */
+
+// Under LabRuntime's prefix, so Sign Out already removes it.
+const ITS10_KEEP = 'its10-player-';
+const its10KeepKey = (reading) => LabRuntime.storageKey(ITS10_KEEP + reading, its10User);
+
+function its10Keep(reading) {
+  if (!its10User) return;
+  try {
+    if (itsReadingDate(its10User, 'its-10', reading)) { localStorage.removeItem(its10KeepKey(reading)); return; }
+    const picks = Object.fromEntries(Object.entries(its10PlayerPicks).filter(([key]) => key.startsWith(`${reading}.`)));
+    const page = its10Player && its10Player.reading === reading ? its10Player.page : 0;
+    LabRuntime.save(ITS10_KEEP + reading, its10User, { labId: ITS10_KEEP + reading, anonymousStudentId: LabRuntime.anonymousStudentId(its10User), page, picks, savedAt: new Date().toISOString() });
+    // savedAt is what makes Sign Out remove it (LabRuntime.clearStudentLocalState).
+  } catch (_) { /* storage blocked or full: the place lasts until reload */ }
+}
+
+// Puts an unfinished reading's stored picks back and returns its stored page.
+// What is stored is checked: anything that doesn't fit the questions is dropped.
+function its10Recall(reading) {
+  if (itsReadingDate(its10User, 'its-10', reading)) return 0;
+  Object.keys(its10PlayerPicks).forEach((key) => { if (key.startsWith(`${reading}.`)) delete its10PlayerPicks[key]; });
+  const saved = LabRuntime.load(ITS10_KEEP + reading, its10User);
+  ITS10_PLAYER[reading].forEach((_, page) => its10PageQuestions(reading, page).forEach((check, q) => {
+    const key = `${reading}.${page}.${q}`;
+    const list = saved.picks && saved.picks[key];
+    if (Array.isArray(list) && list.every((c) => Number.isInteger(c) && c >= 0 && c < check.options.length)) its10PlayerPicks[key] = [...new Set(list)];
+  }));
+  return Number.isInteger(saved.page) && saved.page > 0 ? Math.min(saved.page, its10PageOpen(reading)) : 0;
+}
+
+// Another student signed in on this browser: their places are removed.
+function its10ForgetOthers() {
+  const mine = `.${LabRuntime.anonymousStudentId(its10User)}`;
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i += 1) keys.push(localStorage.key(i));
+  keys.filter((key) => key && key.includes(`.${ITS10_KEEP}`) && !key.endsWith(mine)).forEach((key) => localStorage.removeItem(key));
+}
+
+/* ------------------------------------------------------- Browser history */
+
+// One entry per page, so Back goes to the page before and then to Module Home.
+// The entries keep the page's own address: the portal's router isn't involved.
+let its10Unwinding = false;
+
+function its10Entry(state = typeof history === 'undefined' ? null : history.state) {
+  const entry = state && state.its10;
+  return entry && its10User && entry.who === LabRuntime.anonymousStudentId(its10User) && ITS10_PLAYER[entry.reading] ? entry : null;
+}
+
+function its10Push(reading, from, to) {
+  if (typeof history === 'undefined' || !history.pushState) return;
+  const who = LabRuntime.anonymousStudentId(its10User);
+  for (let page = from; page <= to; page += 1) history.pushState({ its10: { who, reading, page } }, '');
+}
+
+// After a reload, the entry the browser is on says which page was open.
+function its10Resume() {
+  [1, 2, 3].forEach((reading) => its10Recall(reading));
+  const entry = its10Entry();
+  if (entry) its10Player = { reading: entry.reading, page: Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading))) };
+}
+
+async function its10PlayerPop(event) {
+  if (window.location.hash !== '#/program/it-support/module/2' || !its10User) return;
+  const entry = its10Entry(event.state);
+  if (its10Unwinding) {
+    if (entry) history.go(-(entry.page + 1));
+    else its10Unwinding = false;
+    return;
+  }
+  if (entry && its10Player && its10Player.reading === entry.reading) {
+    its10Player.page = Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading)));
+    its10Keep(entry.reading);
+    its10PlayerDraw();
+    its10PlayerFocusTitle();
+    return;
+  }
+  if (entry && !its10Player) {
+    its10Player = { reading: entry.reading, page: Math.max(0, Math.min(entry.page, its10PageOpen(entry.reading))) };
+    await its10Rerender();
+    its10PlayerFocusTitle();
+    return;
+  }
+  if (!its10Player) return;
+  // Back from a lesson's first page. A lesson opened before this one is skipped over.
+  its10Player = null;
+  if (entry) { its10Unwinding = true; history.go(-(entry.page + 1)); }
+  await its10Rerender();
+}
+
 /* ---------------------------------------------------- Interactive parts */
 
 const its10Ui = (key, fallback) => (its10PlayerUi[key] === undefined ? fallback : its10PlayerUi[key]);
@@ -446,7 +543,7 @@ const ITS10_FIELD_SAMPLES = ['INC0010231', 'Noor Aziz', 'Software > Email', 'Out
 const ITS10_STATE_STEPS = [['New', 'Step 1'], ['In Progress', 'Step 2'], ['On Hold', 'Step 3'], ['Resolved', 'Step 4'], ['Closed', 'Step 5'], ['Canceled', 'Side exit']];
 const ITS10_EIGHT = ['Who', 'Where', 'What', 'Since when', 'Who else', 'Business impact', 'Tried', 'Parent'];
 const ITS10_EIGHT_LINE = [0, 0, 0, 1, 2, 3, 4, 5];
-const ITS10_FOUR_LINES = ['Hi Marcus,', 'your calendar is showing your meetings again.', 'You don’t need to do anything.', 'We’ll check in with you tomorrow morning, then close this ticket.'];
+const ITS10_FOUR_LINES = ['Hi Yusuf,', 'your calendar is showing your meetings again.', 'You don’t need to do anything.', 'We’ll check in with you tomorrow morning, then close this ticket.'];
 const ITS10_FOUR = ['Greet by name', 'What happened', 'What to do', 'What happens next'];
 
 // Buttons that each highlight one line and show their list item.
@@ -470,7 +567,7 @@ const ITS10_PARTS = {
     const fixed = its10Ui('convert', 'incident') === 'request';
     return `<div class="its10-part"><p class="its10-part-label">Try it: this request was logged as an incident. Convert it.</p>
       ${its10Switch('convert', [['incident', 'Logged as Incident'], ['request', 'Converted to Request']], fixed ? 'request' : 'incident')}
-      ${its10Ticket(fixed ? 'good' : 'bad', [['Number', fixed ? 'RITM0010312' : 'INC0010307'], ['Type', fixed ? 'Requested item (Service Catalog)' : 'Incident'], ['Short description', 'New docking station for my desk – 1 user – Finance'], ['Approval', fixed ? 'Requested' : 'None (skipped)']], fixed ? '<p>✓ Converted. The request now goes through its approval.</p>' : '')}</div>`;
+      ${its10Ticket(fixed ? 'good' : 'bad', [['Number', fixed ? 'RITM0019312' : 'INC0019307'], ['Type', fixed ? 'Requested item (Service Catalog)' : 'Incident'], ['Short description', 'New docking station for my desk – 1 user – Finance'], ['Approval', fixed ? 'Requested' : 'None (skipped)']], fixed ? '<p>✓ Converted. The request now goes through its approval.</p>' : '')}</div>`;
   },
   fields(blocks) {
     return its10Explorer('fields', blocks[5].table, 'Click each field to see what it means and the rule in this course.', 'fields', ITS10_FIELD_SAMPLES);
@@ -540,7 +637,7 @@ const ITS10_PARTS = {
   standard() {
     const meets = its10Ui('standard', 'meets') === 'meets';
     const rows = meets
-      ? [['Reported', 'Marcus says his Outlook calendar shows no meetings since 08:00.'], ['Tried', 'Checked his mailbox in the admin center: calendar sync was stuck. Restarted the sync.'], ['Result', 'Meetings show again in Outlook and Teams. Marcus confirmed by phone.'], ['Next action', 'None. Resolve after Marcus confirms tomorrow morning.']]
+      ? [['Reported', 'Yusuf says his Outlook calendar shows no meetings since 08:00.'], ['Tried', 'Checked his mailbox in the admin center: calendar sync was stuck. Restarted the sync.'], ['Result', 'Meetings show again in Outlook and Teams. Yusuf confirmed by phone.'], ['Next action', 'Resolve tomorrow morning after a follow-up check.']]
       : [['Work note', 'Fixed it.'], ['Reported', '—'], ['Tried', '—'], ['Result', '—']];
     return `<div class="its10-part">${its10Switch('standard', [['weak', 'Weak'], ['meets', 'Meets the Standard']], meets ? 'meets' : 'weak')}${its10Ticket(meets ? 'good' : 'bad', rows)}</div>`;
   },
@@ -565,15 +662,15 @@ const ITS10_PARTS = {
   walk() {
     const steps = [
       {
-        name: 'Step 1 · Search', ticket: 'INC0010518 “Outlook can’t send – 1 user – Sales”', story: 'Ravi Patel gets error 0x800CCC0E every time he clicks Send.', q: 'What do you search the KB for?', answer: 2,
-        options: [['email broken', 'Too vague: it finds nothing useful. Search with symptom words and the exact error code.'], ['Ravi Patel Outlook', 'A person’s name isn’t a symptom. Search with symptom words and the exact error code.'], ['0x800CCC0E Outlook can’t send', 'Symptom words plus the exact error code. One article matches.']],
+        name: 'Step 1 · Search', ticket: 'INC0019518 “Outlook can’t send – 1 user – Sales”', story: 'Anika Brandt gets error 0x800CCC0E every time they click Send.', q: 'What do you search the KB for?', answer: 2,
+        options: [['email broken', 'Too vague: it finds nothing useful. Search with symptom words and the exact error code.'], ['Anika Brandt Outlook', 'A person’s name isn’t a symptom. Search with symptom words and the exact error code.'], ['0x800CCC0E Outlook can’t send', 'Symptom words plus the exact error code. One article matches.']],
       },
       {
-        name: 'Step 2 · Attach', story: '1 result: KB0010452 · Outlook can’t send: error 0x800CCC0E. You follow its steps, and Ravi’s email sends.', q: 'The article fixed it. What do you do on the incident?', answer: 1,
+        name: 'Step 2 · Attach', story: '1 result: KB0019452 · Outlook can’t send: error 0x800CCC0E. You follow its steps, and Anika’s email sends.', q: 'The article fixed it. What do you do on the incident?', answer: 1,
         options: [['Submit a KB draft', 'An article already covers this. A draft is for something new.'], ['Attach knowledge', 'Attached. The next technician sees which article fixed it.'], ['Resolve it with nothing linked', 'Link the article that helped, so a pattern is visible.']],
       },
       {
-        name: 'Step 3 · A new problem', ticket: 'INC0010533 “OneDrive stuck on “Sync pending” – 1 user – HR”', story: 'You searched “OneDrive Sync pending” and “OneDrive storage full”: 0 results. You found the cause (storage full), freed up space, and sync finished.', q: 'Nothing in the KB covers this. What do you do?', answer: 2,
+        name: 'Step 3 · A new problem', ticket: 'INC0019533 “OneDrive stuck on “Sync pending” – 1 user – HR”', story: 'You searched “OneDrive Sync pending” and “OneDrive storage full”: 0 results. You found the cause (storage full), freed up space, and sync finished.', q: 'Nothing in the KB covers this. What do you do?', answer: 2,
         options: [['Attach knowledge', 'There’s no article to attach.'], ['Nothing: it’s fixed', 'The next person with this problem would start from zero.'], ['Submit a KB draft for review', 'Here’s the draft you send, with all five parts.']],
       },
     ];
@@ -631,8 +728,9 @@ function its10PageCheck(reading, index) {
 function its10PlayerDone(reading, lesson) {
   const pages = ITS10_PLAYER[reading];
   const save = its10PlayerSaves[reading];
+  const unsaved = !itsReadingDate(its10User, 'its-10', reading) && pages.every((_, i) => its10PageRight(reading, i));
   if (save === 'saving') return '<div class="its10-card its10-done" role="status" tabindex="-1" data-its10-done><p>Saving…</p></div>';
-  if (save === 'failed') {
+  if (save === 'failed' || unsaved) {
     return `<div class="its10-card its10-done" role="alert" tabindex="-1" data-its10-done><p>That didn’t save, so this lesson is not marked done yet. Try again.</p>
       <button type="button" class="its10-continue" data-its10-save-retry data-k="retry">Try Again</button></div>`;
   }
@@ -730,8 +828,17 @@ function its10PlayerFocusTitle() {
 
 // Opens a reading at its first page, or (null) goes back to Module 2 Home.
 async function its10PlayerShow(reading) {
-  its10Player = reading ? { reading, page: 0 } : null;
-  if (reading) its10PlayerUi = {};
+  if (reading) {
+    const page = its10Recall(reading);
+    its10Player = { reading, page };
+    its10PlayerUi = {};
+    its10Push(reading, 0, page);
+  } else {
+    const entry = its10Entry();
+    its10Player = null;
+    // Leave the lesson's history entries too, so Back doesn't reopen it.
+    if (entry && history.go) { its10Unwinding = true; history.go(-(entry.page + 1)); }
+  }
   await its10Rerender();
   if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   if (reading) its10PlayerFocusTitle();
@@ -745,7 +852,7 @@ function its10PlayerSave(reading) {
   itsReadingSet(user, 'its-10', reading, true, (ok) => {
     // Another student may have signed in on this tab while the save ran.
     if (!its10User || its10User.userId !== user.userId) return;
-    if (ok) delete its10PlayerSaves[reading];
+    if (ok) { delete its10PlayerSaves[reading]; its10Keep(reading); }
     else its10PlayerSaves[reading] = 'failed';
     // Another reading may be open by now: leave it alone.
     if (!its10Player) its10RefreshHome();
@@ -760,8 +867,21 @@ function its10PlayerPick(question, choice) {
   const picks = its10PlayerPicks[key] || [];
   if (picks.includes(check.answer) || picks.includes(choice)) return;
   its10PlayerPicks[key] = picks.concat(choice);
+  its10Keep(reading);
   if (page === ITS10_PLAYER[reading].length - 1) its10PlayerSave(reading);
   its10PlayerDraw(`pick:${question}.${choice}`, `pick${question}`);
+}
+
+function its10PlayerGo(page) {
+  const { reading, page: from } = its10Player;
+  // An earlier page is already in the browser's history: go back to it.
+  const entry = its10Entry();
+  if (page < from && entry && entry.reading === reading && entry.page === from && history.go) { history.go(page - from); return; }
+  if (page > from) its10Push(reading, from + 1, page);
+  its10Player.page = page;
+  its10Keep(reading);
+  its10PlayerDraw();
+  its10PlayerFocusTitle();
 }
 
 // The player's clicks. True when the click was one of them.
@@ -792,11 +912,7 @@ function its10PlayerClick(event) {
   const move = hit('[data-its10-page]');
   if (move) {
     const page = Number(move.dataset.its10Page);
-    if (!move.disabled && page >= 0 && page < ITS10_PLAYER[its10Player.reading].length) {
-      its10Player.page = page;
-      its10PlayerDraw();
-      its10PlayerFocusTitle();
-    }
+    if (!move.disabled && page >= 0 && page < ITS10_PLAYER[its10Player.reading].length) its10PlayerGo(page);
     return true;
   }
   const pick = hit('[data-its10-pick]');
@@ -829,6 +945,7 @@ function its10PlayerClick(event) {
 }
 
 if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('popstate', its10PlayerPop);
   // Leaving the module closes the reading, so coming back starts on Home.
   window.addEventListener('hashchange', () => {
     if (window.location.hash !== '#/program/it-support/module/2') its10Player = null;
