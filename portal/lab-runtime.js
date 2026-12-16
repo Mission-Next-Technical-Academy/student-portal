@@ -118,7 +118,9 @@ const LabRuntime = (() => {
         && (!remoteState.savedAt || unsyncedAt > remoteState.savedAt)) {
         return saveCaseState(labId, moduleKey, user, localState, { debounceMs: 1, onResult: options.onResult });
       }
-      localStorage.removeItem(unsyncedKey(labId, user));
+      // A write still on its way clears the marker itself when it lands: a
+      // redraw that reads this session's own copy of it must not (2026-12-16).
+      if (!caseStateWriteActive(pendingCaseStateKey(labId, moduleKey, user))) localStorage.removeItem(unsyncedKey(labId, user));
       const hydratedState = { ...localState, ...remoteState };
       save(labId, user, hydratedState);
       return hydratedState;
@@ -162,7 +164,13 @@ const LabRuntime = (() => {
       })
       .catch(() => {})
       .then(() => { inFlightCaseStateWrites.delete(write); });
+    write.key = key;
     inFlightCaseStateWrites.add(write);
+  }
+
+  // True while a write for this lab waits for its debounce or is on its way.
+  function caseStateWriteActive(key) {
+    return pendingCaseStateWrites.has(key) || Array.from(inFlightCaseStateWrites).some((write) => write.key === key);
   }
 
   // Resolves once every started write has settled and its marker is updated.

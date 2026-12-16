@@ -29,7 +29,8 @@ function page(store, persistResult) {
     },
     persistModuleCaseState: (user, moduleKey, labId, state) => {
       writes.push(JSON.parse(JSON.stringify(state)));
-      return Promise.resolve(persistResult);
+      // A function holds the write open until the test settles it.
+      return typeof persistResult === 'function' ? persistResult() : Promise.resolve(persistResult);
     },
   };
   vm.createContext(context);
@@ -173,6 +174,32 @@ const userWith = (labs) => ({ email: 'learner@example.test', userId: 'u1', track
     await flush();
     assert.deepStrictEqual(results, [false], 'a refused resend reports false');
     assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, userWith(serverRow)), true, 'and stays unsynced');
+  }
+
+  // 9. A redraw while a save is waiting or in flight reads this session's own
+  // copy of it: the marker stays, so a reload then still resends. The write
+  // clears it when it lands. Same for a Help Desk and a SOC lab.
+  for (const [lab, moduleKey, track] of [['its10-page-v1', 'its-10', 'HDESK'], [LAB, MODULE, 'SOCAN']]) {
+    const store = new Map();
+    let land;
+    const held = page(store, () => new Promise((resolve) => { land = resolve; }));
+    const user = { email: 'learner@example.test', userId: 'u1', trackCode: track, remoteCaseState: { [moduleKey]: { [lab]: { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' } } } };
+    const state = held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    state.device = 'LAP-442';
+    held.runtime.saveCaseState(lab, moduleKey, user, state);
+    held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw during the debounce keeps the marker`);
+    held.runTimers();
+    held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw while the write is in flight keeps it`);
+    // A reload now still has the marker, so it resends the newer local copy.
+    const reload = page(new Map(store), true); // its own copy of the storage: this tab's write is still open
+    const serverRow = { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' };
+    const fresh = { ...user, remoteCaseState: { [moduleKey]: { [lab]: serverRow } } };
+    assert.strictEqual(reload.runtime.loadCaseState(lab, moduleKey, fresh, { device: '' }).device, 'LAP-442', `${track}: the reload keeps the newer copy`);
+    land(true);
+    await flush();
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), false, `${track}: the marker clears once the save succeeds`);
   }
 
   console.log('Case-state unload recovery: all checks passed');
