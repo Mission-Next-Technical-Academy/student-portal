@@ -51,6 +51,7 @@ node tests/hdesk-capstone-records.test.js
 
 echo '== Help Desk readings: Mark as done (helper, every page, SOC unchanged) =='
 node tests/hdesk-readings-done.test.js
+node tests/hdesk-customer-notes-first-mention.test.js
 
 echo '== Help Desk capstone gate (Module 12 card, list, seed against the pages) =='
 node tests/hdesk-capstone-gate.test.js
@@ -132,6 +133,7 @@ node tests/hdesk-m03-page.test.js
 node tests/hdesk-m02-guided-lab.test.js
 node tests/hdesk-m02-practice-tickets.test.js
 node tests/hdesk-m02-page.test.js
+node tests/hdesk-m02-player.test.js
 node tests/hdesk-m02-prove.test.js
 node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js

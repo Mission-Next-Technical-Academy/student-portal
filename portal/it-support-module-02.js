@@ -123,7 +123,7 @@ const ITS02_LESSONS = [
           ['`Test-NetConnection 10.20.70.20 -Port 9100`', 'Whether this computer can reach the printer on its print port (`TcpTestSucceeded : True`)', 'No'],
         ],
       } },
-      { p: 'Three words in the table come back in Lesson 4.4. The **Print Spooler** is the Windows service every print job passes through. A **port** is the address and channel the computer uses to reach the printer. The **driver** translates documents for that printer.' },
+      { p: 'Three words in the table come back in Lesson 4.5. The **Print Spooler** is the Windows service every print job passes through. A **port** is the address and channel the computer uses to reach the printer. The **driver** translates documents for that printer.' },
       { p: 'Commands are a job skill, and a head start on A+ Core 2. Core 1 tests what they reveal (ports, drivers, connectivity), not the commands themselves.' },
       { p: 'In this module the coach shows each command in full, so you can type it exactly.' },
       { check: 'build' },
@@ -169,7 +169,7 @@ const ITS02_LESSONS = [
       { p: 'A **swollen battery** is a fire risk. Signs: a lifted trackpad, gaps in the case, heat. The user saves their work, unplugs, shuts down, and puts the device on a hard surface. The battery is then replaced. It is never charged or pressed on.' },
       { p: '**ESD:** static can kill parts, so anyone opening a device wears a wrist strap. Desk-side work like this is Tier 2, or follows a KB article.' },
       { h: 'Reading 2b · Inside the Computer: Parts a Tier 1 Technician Names and Checks' },
-      { p: 'You won’t open many cases at Northstar: work inside a computer goes to Desktop Support. But you’ll name parts on every hardware ticket, read their specs in the asset record, and tell a user what’s happening. This reading gives you the words.' },
+      { p: 'You won’t open many cases at Northstar: work inside a computer goes to Desktop Support. But you’ll name parts on every hardware ticket, read their specs in the asset record, and tell a user what’s happening. This lesson gives you the words.' },
       { p: '**The board and the brain.**' },
       { ul: [
         'The **motherboard** connects everything.',
@@ -232,7 +232,7 @@ const ITS02_LESSONS = [
         head: ['Symptom', 'Likely cause', 'Tier 1 first action'],
         rows: [
           ['Battery drains by midday, device warm', 'An app using power in the background, or battery wear', 'Check battery use by app; update, restrict or remove that app; check battery health'],
-          ['Case bulging, device hot', 'Swollen battery', '**Power off, don’t charge**, keep it away from people; escalate (Reading 2)'],
+          ['Case bulging, device hot', 'Swollen battery', '**Power off, don’t charge**, keep it away from people; escalate (Lesson 4.3)'],
           ['Won’t charge', 'Charger, cable, damaged port', 'Known-good charger and cable; look at the port; escalate a damaged port'],
           ['Taps land in the wrong place or by themselves', 'Damaged digitizer', 'Escalate for repair; a picture that looks fine doesn’t rule it out'],
           ['Cracked screen', 'Physical damage', 'Escalate; back up first if the device still works'],
@@ -347,7 +347,7 @@ const ITS02_CHECKS = {
   // D A C B; the page shuffles the options on every attempt.
   hardware: {
     title: 'Hardware check',
-    intro: 'Eight questions on the parts in Reading 2b and the printer care in Reading 3 (Lesson 4.4, so read it first if you haven’t yet). It’s complete when 6 of your first answers are right. You can do it again as often as you like: the answers move each time.',
+    intro: 'Eight questions on the parts in Lesson 4.4 and the printer care in Lesson 4.5, so read that lesson first if you haven’t yet. It’s complete when 6 of your first answers are right. You can do it again as often as you like: the answers move each time.',
     questions: [
       { q: 'Which laptop feature lets a user sign in with a fingerprint?',
         choices: ['NFC', 'A biometric reader', 'A webcam privacy shutter', 'A smart card reader'], answer: 1,
@@ -389,31 +389,31 @@ const ITS02_CHECKS = {
     questions: [
       { q: 'A company wants to run many servers directly on bare-metal hardware with the best performance. Which should it use?',
         choices: ['Type 2 hypervisor', 'Type 1 hypervisor', 'Container runtime', 'Emulator'], answer: 1,
-        why: 'A Type 1 hypervisor runs straight on the server’s hardware with no ordinary operating system underneath, so nothing else takes a share of the performance (Reading 1).',
+        why: 'A Type 1 hypervisor runs straight on the server’s hardware with no ordinary operating system underneath, so nothing else takes a share of the performance (Lesson 4.1).',
         ifWrong: ['A Type 2 hypervisor is an app on a normal OS, so that OS sits between it and the hardware.', null, 'A container runtime packages single apps that share one OS. It doesn’t run whole servers on bare metal.', 'An emulator imitates different hardware in software, which is slower, not faster.'] },
       { q: 'A company pays for email and office apps that the provider fully manages. Which model is this?',
         choices: ['IaaS', 'PaaS', 'SaaS', 'DaaS'], answer: 2,
-        why: 'A finished app you just use, with the provider running everything behind it, is SaaS. Microsoft 365 is the example (Reading 1).',
+        why: 'A finished app you just use, with the provider running everything behind it, is SaaS. Microsoft 365 is the example (Lesson 4.1).',
         ifWrong: ['With IaaS you rent servers and storage and still manage the operating system.', 'PaaS is a ready platform for code you write.', null, 'DaaS is a rented desktop. The question describes email and office apps.'] },
       { q: 'An online store adds servers automatically during holiday traffic and removes them afterwards. Which cloud characteristic is this?',
         choices: ['Metered utilization', 'Rapid elasticity', 'High availability', 'Shared resources'], answer: 1,
-        why: 'Growing and shrinking automatically with demand is rapid elasticity (Reading 1).',
+        why: 'Growing and shrinking automatically with demand is rapid elasticity (Lesson 4.1).',
         ifWrong: ['Metered utilization is paying only for what you use. It’s about the bill, not the scaling.', null, 'High availability is staying up when a part fails.', 'Shared resources means many customers use the same pool of hardware.'] },
       { q: 'A user connects a laptop to a desk dock and nothing attached to the dock works, but the laptop does. What should be checked first?',
         choices: ['Monitor drivers', 'The dock’s power and connection', 'Reinstall Windows', 'Replace the monitors'], answer: 1,
-        why: 'When everything attached to a dock is dead, start with what they all share: the dock’s power and light, then its cable and port (Reading 2).',
+        why: 'When everything attached to a dock is dead, start with what they all share: the dock’s power and light, then its cable and port (Lesson 4.3).',
         ifWrong: ['A driver problem wouldn’t take out the keyboard and both monitors at the same moment.', null, 'The laptop is working, so Windows isn’t the problem.', 'Two monitors and a keyboard failing together points at the dock, not at the monitors.'] },
       { q: 'A user’s phone case is bulging and the device is hot. What should the technician do first?',
         choices: ['Run a battery calibration', 'Power it down, stop charging it, and arrange safe replacement and disposal', 'Update the OS', 'Replace the charger'], answer: 1,
-        why: 'A swollen battery is a fire risk: power it down, stop charging it, and have it replaced and disposed of safely (Reading 2).',
+        why: 'A swollen battery is a fire risk: power it down, stop charging it, and have it replaced and disposed of safely (Lesson 4.3).',
         ifWrong: ['Calibration keeps a damaged battery in use.', null, 'Software can’t fix a battery that is physically swelling.', 'The charger isn’t the fault, and charging a swollen battery adds to the risk.'] },
       { q: 'A new printer prints pages of random symbols. What is the most likely cause?',
         choices: ['Low toner', 'Incorrect print driver', 'Faulty fuser', 'Paper jam'], answer: 1,
-        why: 'The driver translates the document into the printer’s language. The wrong driver prints symbols (Reading 3).',
+        why: 'The driver translates the document into the printer’s language. The wrong driver prints symbols (Lesson 4.5).',
         ifWrong: ['Low toner prints faded pages, not symbols.', null, 'A fuser fault leaves toner that smears or rubs off.', 'A paper jam stops the page. It doesn’t change what is printed.'] },
       { q: 'A laptop’s screen is dim but the image is faintly visible with a flashlight. What is the most likely cause?',
         choices: ['Failed GPU', 'Failed backlight', 'Dead pixels', 'Wrong resolution'], answer: 1,
-        why: 'The picture is still being drawn but the light behind it has failed: the backlight (Reading 2).',
+        why: 'The picture is still being drawn but the light behind it has failed: the backlight (Lesson 4.3).',
         ifWrong: ['A failed graphics chip gives no picture or a scrambled one.', null, 'Dead pixels are single dots that stay dark or lit.', 'The wrong resolution makes the picture blurry or the wrong size, not dim.'] },
     ],
   },
@@ -873,7 +873,7 @@ function its02Table(table) {
 
 function its02Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(4, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its02Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its02Text(item)}</li>`).join('')}</ul>`;
@@ -889,7 +889,7 @@ function its02Blocks(blocks) {
 
 function its02LessonCard(lesson) {
   return `<details class="its01-lesson" data-its02-lesson="${esc(lesson.id)}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>${esc(itsLessonCardLabel(4, lesson))} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
@@ -1301,15 +1301,15 @@ function its02Rail(user) {
 
 function its02Learn() {
   return `<section class="its01-section" id="its02-lessons" aria-labelledby="its02-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Four Lessons</h2></div></div>
-    <p class="its01-instruction">Four lessons hold the four readings: Reading 1 and the cloud models card sort in Lesson 4.1; what to know before you build, your first commands and a short check in Lesson 4.2; Reading 2, Reading 2b and the Hardware check in Lesson 4.3; Reading 3 in Lesson 4.4. Open each lesson, then take the A+ check below.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its02-lessons-title">Five Lessons</h2></div></div>
+    <p class="its01-instruction">Lesson 4.1 has the cloud models card sort; Lesson 4.2 has what to know before you build, your first commands and a short check; the Hardware check follows Lessons 4.3 and 4.4. Open each lesson, then take the A+ check below.</p>
     ${its02Lessons()}
   </section>`;
 }
 
 function its02Checks() {
   return `<section class="its01-section" id="its02-checks" aria-labelledby="its02-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.4 · not graded</p><h2 id="its02-checks-title">Check Your Understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · Lesson 4.5 · Not Graded</p><h2 id="its02-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor.</p>
     ${its02Check('aplus')}
   </section>`;
@@ -1322,7 +1322,7 @@ function viewItsModuleTwo(user, program) {
     ${moduleTopbar(user, program)}
     ${its02Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 4 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p><p class="its02-hero-status">Your progress: <span id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>4</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its02-title"><div><p class="its01-kicker">Module 4 · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its02-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS02_OBJECTIVE)}</p><p class="its02-hero-status">Your progress: <span id="its02-status">${itsLabCounterText(user, ITS02_ALL_LAB_KEYS)}</span></p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>5</dd></div><div><dt>Practice Labs</dt><dd>4</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its02Learn()}
       ${its02Checks()}

@@ -148,7 +148,7 @@ function testPageContent() {
   // What 6-A and 6-C need is taught: a path that is too long, and Default apps.
   assert.match(shown, /A path that is too long: shorten a folder name or move the file up a level\./);
   assert.match(shown, /Settings › Apps › Default apps/);
-  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 6.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.equal((html.match(/<figure /g) || []).length, 3, 'three diagrams');
   ['Three approved ways to get software, and one that is never used', 'A user asks you to type the admin password', 'Unwanted app or malware? Who handles it'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${esc(title).replace(/[?+]/g, '\\$&')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);

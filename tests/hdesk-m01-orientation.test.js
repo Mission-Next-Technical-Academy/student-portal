@@ -167,7 +167,7 @@ function testReadingsAndDiagrams() {
   const html = page().view(hdUser(), HD);
   const learn = section(html, 'its01-lessons');
   const words = text(learn);
-  for (const heading of ['Reading 1 · The Help Desk Role and Support Tiers', 'Reading 2 · The Troubleshooting Method and Writing It Down', 'Reading 3 · Verifying Callers and Using the Knowledge Base', 'How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1']) {
+  for (const heading of ['Lesson 1.2 · The Help Desk Role and Support Tiers', 'Lesson 1.3 · The Troubleshooting Method and Writing It Down', 'Lesson 1.4 · Verifying Callers and Using the Knowledge Base', 'How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1']) {
     assert.ok(words.includes(heading), `Learn It has "${heading}"`);
   }
   assert.ok(words.includes('Every work note has three parts the next technician can use: Reported: what the user said, in their words.'));

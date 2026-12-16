@@ -285,7 +285,7 @@ async function testOneWorkNoteIsTheResolution() {
   const tab = await openTab();
   const id = tab.run('hdState.tickets[0].id');
   let html = tab.view();
-  assert.match(html, /id="hd-prove-assign"[^>]*>Assign to me</, 'the ticket starts unassigned');
+  assert.match(html, /id="hd-prove-assign"[^>]*>Assign to Me</, 'the ticket starts unassigned');
   assert.equal(tab.run('hdState.tickets[0].status'), 'New');
   assert.match(html, /id="hd-prove-note"/, 'one Work notes box');
   assert.doesNotMatch(html, /Resolution note|id="hd-prove-resolution"|id="hd-note-input"|Add work note/, 'no separate resolution note or note list input');

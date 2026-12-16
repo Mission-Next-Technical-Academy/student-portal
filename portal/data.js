@@ -281,7 +281,7 @@ const PROGRAMS = [
             practice: 'Find it in the LMS (not graded), then take the orientation check.',
             prove: 'Acknowledge the Acceptable Use Policy and complete the orientation check.' }),
           itsItem({ key: 'its-01-lesson-02', title: 'The Help Desk Role: Workflow & the Troubleshooting Mindset', durationMinutes: 60, parentAllocations: [allocation('ITHD-101.1', 60)],
-            objective: 'Three readings: what a Tier 1 technician does, the troubleshooting method, and verifying callers with KB-0024 and searching the knowledge base.',
+            objective: 'Three lessons: what a Tier 1 technician does, the troubleshooting method, and verifying callers with KB-0024 and searching the knowledge base.',
             learn: 'The Tier 1 role and the support tiers; the troubleshooting method; verifying a caller with KB-0024 and searching the knowledge base; writing Reported / Tried / Result notes.',
             practice: 'The Learn It and A+ checks, then Lab 1.1 · Guided Lab and Lab 1.2 · Practice tickets.',
             prove: 'Work a new ticket on your own in the Prove It, reviewed by your instructor.' }),
@@ -342,7 +342,7 @@ const PROGRAMS = [
           itsItem({ key: 'its-04-lesson-03', title: 'DHCP, DNS & Recognizing APIPA', durationMinutes: 75, parentAllocations: [allocation('ITHD-101.7', 75)],
             objective: 'Read a laptop’s Wi-Fi band and security, recognize an APIPA address, renew an address, and tell a stale DNS answer from a wrong DNS server.' }),
           itsItem({ key: 'its-04-lesson-04', title: 'Domain Joining & Explaining Network Issues in Plain Language', durationMinutes: 75, parentAllocations: [allocation('ITHD-101.7', 75)],
-            objective: 'Explain what a VPN does for a remote worker, join a computer to the domain in the right OU with the provisioning account, and turn a network diagnosis into a plain-language comment.' }),
+            objective: 'Explain what a VPN does for a remote worker, join a computer to the domain in the right OU with the provisioning account, and turn a network diagnosis into a plain-language customer note.' }),
         ],
         skills: ['Networking Fundamentals', 'IP Addressing', 'DNS', 'DHCP', 'Wi-Fi', 'VPN', 'Domain Join'] },
       // Lesson 7.2 holds two readings on the page (it-support-module-05.js);
@@ -415,12 +415,12 @@ const PROGRAMS = [
       // both share this lesson's filed minutes (it-support-module-10.js).
       'its-10': { number: 2, week: 1, title: 'Ticketing, Service Management & SLAs', hours: '3.5 Hours', durationMinutes: 210, creditMinutes: 210, lessons: 2, labs: 3,
         status: 'authored',
-        summary: 'Log, categorize and prioritize tickets with Impact × Urgency, keep them inside their SLA, tell an incident from a request, and write work notes and customer comments to the Northstar standard.',
+        summary: 'Log, categorize and prioritize tickets with Impact × Urgency, keep them inside their SLA, tell an incident from a request, and write work notes and customer notes to the Northstar standard.',
         curriculumItems: [
           itsItem({ key: 'its-10-lesson-01', title: 'Anatomy of a Ticket: Fields, Categories & Status', durationMinutes: 60, parentAllocations: [allocation('ITHD-101.2', 60)],
             objective: 'Fill in a ticket’s fields, tell an incident from a request, and move a ticket through its states, saying whose move each state is.' }),
           itsItem({ key: 'its-10-lesson-02', title: 'Impact, Urgency, Priority & SLAs', durationMinutes: 75, parentAllocations: [allocation('ITHD-101.2', 75)],
-            objective: 'Set a ticket’s priority from Impact × Urgency, order a queue by priority and SLA time left, and write a work note and a customer comment for the same ticket.' }),
+            objective: 'Set a ticket’s priority from Impact × Urgency, order a queue by priority and SLA time left, and write a work note and a customer note for the same ticket.' }),
         ],
         skills: ['Ticket Management', 'SLAs', 'Queue Prioritization'] },
       // Lesson 3.2 holds Readings 2 and 3 on the page; both share this lesson's
@@ -2421,7 +2421,7 @@ const LABS = [
     skills: ['LMS Navigation', 'Credential Discipline', 'Policy Acknowledgment'], portalEntry: '#/program/it-support/module/1' }),
   itsLab({ key: 'lab-its-01-ticket-triage', module: 'its-01', title: 'Lab 1.1 · Guided Lab: A Day in the Life of an L1 Technician', difficulty: 'Foundational', minutes: 25, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.1', 25)], objective: 'Work a first account-lockout ticket end to end: verify the caller with KB-0024, unlock the account, confirm the user can sign in, tell them what to do if it happens again, and document it.',
-    description: 'A coach-guided first ticket in the IT Service Desk simulator: Sam Rivera is locked out. Verify the caller with KB-0024, unlock the account, confirm with Sam that it works, then write the work note and the customer comment.',
+    description: 'A coach-guided first ticket in the IT Service Desk simulator: Sam Rivera is locked out. Verify the caller with KB-0024, unlock the account, confirm with Sam that it works, then write the work note and the customer note.',
     skills: ['Ticket Triage', 'Troubleshooting Mindset', 'Resolve/Escalate Judgment'], portalEntry: '#/program/it-support/module/1' }),
   // Module 1's unguided practice tickets (HD-2151, HD-2152, SEC-2153, HD-2154):
   // not graded, no score. The simulator reports when all four are finished and the

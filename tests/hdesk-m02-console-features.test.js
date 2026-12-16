@@ -159,7 +159,7 @@ function testOldTicketsKeepTheOldClockAndStates() {
   assert.equal(tab.sla('HD-2106').label, '7h left');
   // The Enterprise Map shows the Module 2 table (P1 to P5).
   const map = tab.view('helpdesk/environment');
-  assert.match(map, /<th>Respond within<\/th><th>Resolve within<\/th><th>Who must be told<\/th>/);
+  assert.match(map, /<th>Respond Within<\/th><th>Resolve Within<\/th><th>Who Must Be Told<\/th>/);
   assert.match(map, /p2">P2<\/span><\/td><td>30 minutes<\/td><td>8 hours<\/td>/);
   assert.match(map, /p5">P5<\/span><\/td><td>2 business days<\/td><td>By agreement<\/td>/);
   // Without the test fixtures: every real matrix ticket (Module 2 on) is a
@@ -281,7 +281,7 @@ function testPausedResolvedTimeAndNextDay() {
   // Attempt 3 is logged on Thursday's clock.
   tab.input('hd-contact-method', 'Customer comment (Additional comments)');
   tab.run("hdLogContactAttempt('HD-9215')");
-  assert.match(tab.open('HD-9215'), /Mon 09:40 · Additional comment<\/li><li>Wed 13:00 · Phone – voicemail left<\/li><li>Thu 13:00 · Customer comment \(Additional comments\)/);
+  assert.match(tab.open('HD-9215'), /Mon 09:40 · Additional comment<\/li><li>Wed 13:00 · Phone – voicemail left<\/li><li>Thu 13:00 · Customer note/);
   // The clock survives a reload.
   const again = practice(tab.local);
   assert.equal(again.run('hdShiftNow().toISOString()'), '2026-08-20T13:00:00.000Z');
@@ -357,7 +357,7 @@ function testQueueViewColumnsAndSort() {
   assert.doesNotMatch(html, /<th>Priority<\/th>|<th>SLA due<\/th>/, 'the student adds the columns');
   ['priority', 'sla', 'category', 'caller', 'created'].forEach((key) => tab.run(`hdQueueColumn('${key}', true)`));
   html = tab.view('helpdesk/tickets');
-  assert.match(html, /<th>Number<\/th><th>Short description<\/th><th>Priority<\/th><th>SLA due<\/th><th>Category<\/th><th>Caller<\/th><th>Created<\/th><th>State<\/th><th>Assigned to<\/th>/);
+  assert.match(html, /<th>Number<\/th><th>Short Description<\/th><th>Priority<\/th><th>SLA due<\/th><th>Category<\/th><th>Caller<\/th><th>Created<\/th><th>State<\/th><th>Assigned To<\/th>/);
   // INC numbers only; the internal ids never show.
   assert.doesNotMatch(visible(html), /HD-92\d\d/);
   assert.match(visible(html), /INC0019205/);
@@ -388,7 +388,7 @@ function testWorkOrder() {
   const order = () => plain(tab.run('hdWorkOrder()'));
   // Starts from the list's sort (Created): only the set's work-order tickets.
   assert.deepEqual(order(), ['HD-9201', 'HD-9204', 'HD-9202', 'HD-9203', 'HD-9205']);
-  assert.match(tab.view('helpdesk/tickets'), /Your work order[\s\S]*Move up[\s\S]*Check order/);
+  assert.match(tab.view('helpdesk/tickets'), /Your work order[\s\S]*Move Up[\s\S]*Check Order/);
   tab.run('hdWorkOrderSubmit()');
   assert.equal(tab.run('hdState.workOrderResult'), 'INC0019205 is out of place. Move it up, above INC0019201.');
   // Drag the P1 to the top.
@@ -537,7 +537,7 @@ function testArrivalsCommentsAndKnowledge() {
   const article = tab.run("hdConsoleState(hdTicketById('HD-9202')).kbSearches[0].results[0]");
   assert.ok(article);
   tab.run(`hdKbOpen('HD-9202', '${article}')`);
-  assert.match(tab.open('HD-9202'), /Attach knowledge<\/button>/);
+  assert.match(tab.open('HD-9202'), /Attach Knowledge<\/button>/);
   tab.run(`hdKbAttach('HD-9202', '${article}')`);
   const html = tab.open('HD-9202');
   assert.match(html, /Related › Knowledge[\s\S]*data-hd-attached="1"/);

@@ -179,7 +179,7 @@ async function testFailedSave() {
   assert.equal(run('itsReadingDate')(user, 'its-02', 2), '', 'a failed save leaves the reading not done');
   const html = run('itsReadingControlHtml')(user, 'its-02', 2);
   assert.match(html, /data-its-reading-action="done">Mark as done</, 'the button is back');
-  assert.match(html, /didn’t save, so this reading is not marked done/, 'the student is told');
+  assert.match(html, /didn’t save, so this lesson is not marked done/, 'the student is told');
   assert.equal(run('itsReadingsComplete')(user, 'its-02', [2]), false);
 
   // A failed undo keeps the reading done and says so.
@@ -193,7 +193,7 @@ async function testFailedSave() {
     await flush();
   });
   assert.notEqual(run('itsReadingDate')(user, 'its-02', 2), '', 'a failed undo keeps the date');
-  assert.match(run('itsReadingControlHtml')(user, 'its-02', 2), /so this reading is still marked done/);
+  assert.match(run('itsReadingControlHtml')(user, 'its-02', 2), /so this lesson is still marked done/);
 
   // Trying again after the problem is fixed works and clears the message.
   ctx.supabaseResponder = () => ({ data: null, error: null });
@@ -255,6 +255,17 @@ async function testPages() {
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
     let html = viewOf(moduleKey, user);
+    // Module 2 has no buttons: its player saves the same keys (hdesk-m02-player.test.js).
+    if (moduleKey === 'its-10') {
+      assert.deepEqual(controlsIn(html), []);
+      assert.deepEqual(copy(run('ITS10_READING_NUMBERS')), numbers);
+      assert.equal(railRow(html, scrollId).ticked, false);
+      for (const n of numbers) await done(user, moduleKey, n);
+      await flush();
+      assert.equal(railRow(viewOf(moduleKey, user), scrollId).ticked, true, 'its-10: all done, ticked');
+      assert.deepEqual(Object.keys(writes(moduleKey).pop().payload.case_state[stateId(moduleKey)].readings), keys);
+      continue;
+    }
     assert.deepEqual(controlsIn(html), keys, `${moduleKey}: one control per reading, in order`);
     assert.equal((html.match(/data-its-reading-action="done"/g) || []).length, keys.length, `${moduleKey}: every reading starts not done`);
     assert.equal(railRow(html, scrollId).ticked, false, `${moduleKey}: Readings is not ticked when nothing is done`);

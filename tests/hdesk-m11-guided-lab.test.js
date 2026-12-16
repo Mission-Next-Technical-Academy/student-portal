@@ -330,7 +330,7 @@ function partC(tab) {
   tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
   KIDS.forEach((id) => { assert.equal(tab.ticket(id).parentId, P, `${id} linked`); assert.equal(tab.ticket(id).priority, 'P1', `${id} takes the parent's priority`); });
   assert.equal(tab.ticket(ALONE).parentId || '', '');
-  const children = text(tab.open(P)).match(/Children: [^"]*?\. An additional comment/)[0];
+  const children = text(tab.open(P)).match(/Children: [^"]*?\. A customer note/)[0];
   ['INC0010547', 'INC0010548', 'INC0010549', 'INC0010550', 'INC0010551'].forEach((number) => assert.match(children, new RegExp(number)));
   assert.doesNotMatch(children, /INC0010552/, 'the password reset is not a child');
   at(tab, 19, 'C3 done');
@@ -729,8 +729,8 @@ function testNoPromisedTimes() {
   assert.match(coach.steps[23].instruction, /Advance 30 minutes/);
   assert.doesNotMatch(coach.steps[23].instruction, /Time has moved on/);
   assert.match(coach.steps[24].instruction, /Advance 30 minutes/);
-  assert.match(coach.steps[24].instruction, /Resolve parent/);
-  assert.match(coach.steps[24].instruction, /Raise problem/);
+  assert.match(coach.steps[24].instruction, /Resolve Parent/);
+  assert.match(coach.steps[24].instruction, /Raise Problem/);
   assert.doesNotMatch(coach.steps[24].instruction, /Time has moved on/);
 }
 

@@ -176,7 +176,7 @@ function testTicket2CThreeAttemptsThenResolve() {
   tab.note('HD-2157', 'Reported: Outlook keeps asking for the user\'s password; screenshot requested Monday.\nTried: 3 contact attempts – Monday comment, Wednesday phone (voicemail left), Thursday comment; no response.\nResult: resolved per Northstar no-response policy; caller may reopen within 3 business days by replying.');
   tab.run("hdSetResolutionCode('HD-2157', 'No response from caller')");
   tab.state('HD-2157', 'Resolved', { 'hd-resolution-notes': 'No response from the caller after three contact attempts.' });
-  assert.match(tab.open('HD-2157'), /Mon 09:40[\s\S]*Wed 13:00 · Phone – voicemail left[\s\S]*Thu 13:00 · Customer comment/);
+  assert.match(tab.open('HD-2157'), /Mon 09:40[\s\S]*Wed 13:00 · Phone – voicemail left[\s\S]*Thu 13:00 · Customer note/);
   tab.feedback('HD-2157').areas.forEach((a) => assert.equal(a.ok, true, `${a.area}: ${a.text}`));
   // Lab 2.2 is done with the two related tickets still open.
   assert.equal(tab.ticket('HD-2184').status, 'New');

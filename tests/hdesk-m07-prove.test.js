@@ -234,7 +234,7 @@ function testNothingOnAServerChanges() {
   tab.run(`hdServerOpen(${j(FILE_SERVER)})`); pages.push(tab.view('helpdesk/server-manager'));
   tab.run(`hdServerOpen(${j(FILE_SERVER)}, '#/helpdesk/server-services')`); pages.push(tab.view('helpdesk/server-services'));
   SHARES.forEach((share) => ['share', 'ntfs', 'effective'].forEach((name) => pages.push(openShare(tab, share, name))));
-  pages.forEach((html, i) => assert.doesNotMatch(html, /data-hd-service-start|<button[^>]*>\s*((Grant|Revoke|Add|Edit|Remove|Apply|Save)\b|Change(?! log))/, `page ${i}: no control changes anything`));
+  pages.forEach((html, i) => assert.doesNotMatch(html, /data-hd-service-start|<button[^>]*>\s*((Grant|Revoke|Add|Edit|Remove|Apply|Save)\b|Change(?! Log))/, `page ${i}: no control changes anything`));
   const before = j(plain(tab.run(`hdServerState(${j(FILE_SERVER)}).shares`)));
   [`Grant-SmbShareAccess -Name ${SHARES[0]} -AccountName Made-Up-Group -AccessRight Full -Force`, `icacls D:\\Shares\\${SHARES[0]} /grant Made-Up-Group:M`].forEach((line) => {
     tab.ps(line);

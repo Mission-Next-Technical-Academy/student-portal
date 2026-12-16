@@ -1223,7 +1223,7 @@ function itsProveCapstoneReviewPanel(row, work) {
       <h4 class="text-sm font-semibold text-[var(--mn-mission-blue)]">${text(numberOf(id))}${ticket.position ? ` · ranked ${text(ticket.position)}` : ' · arrived during the shift'}</h4>
       ${writing('Key finding', ticket.keyFinding)}${writing('Work note', ticket.resolutionNote)}${writing('Reply to the user', ticket.userReply)}
       ${workNotes.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Earlier work notes</h4>${workNotes.map((note) => `<p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">${text(note)}</p>`).join('')}` : ''}
-      ${comments.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Comments on the ticket</h4>${items(comments, '')}` : ''}
+      ${comments.length ? `<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Customer notes on the ticket</h4>${items(comments, '')}` : ''}
       <dl class="mt-3 grid gap-2 sm:grid-cols-3">${fact('Class', fields.ticketClass)}${fact('Category', fields.category)}${fact('Impact · Urgency', `${fields.impact || ''} · ${fields.urgency || ''}`)}${fact('Priority', fields.priority)}${fact('Assignment group', fields.group)}${fact('Configuration item', fields.ci)}${fact('Diagnosis', ticket.diagnosis)}${fact('Decision', ticket.decision)}${fact('Assigned to', ticket.assignedTo)}${fact('Ticket state', ticket.ticketState)}${fact('Resolution code', ticket.resolutionCode)}${fact('Parent', ticket.parent)}</dl>
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Steps the student says they took</h4>${items(array(ticket.stepTexts), 'None selected.')}
       <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Questions asked of the user</h4>${items(questions, 'None recorded.')}
@@ -2588,6 +2588,22 @@ function itsReadingNumberOf(block) {
   return match ? itsReadingParse(match[1]) : 0;
 }
 
+// Students see each reading as "Lesson N.M": its place among the module's
+// lessons. The saved keys and the data's "Reading N" headings don't change.
+const ITS_LESSON_ORDER = { 1: { 1: 2, 2: 3, 3: 4 }, 4: { 2: 3, '2b': 4, 3: 5 } };
+function itsLessonNumber(moduleNumber, reading) {
+  return `${moduleNumber}.${(ITS_LESSON_ORDER[moduleNumber] || {})[reading] || reading}`;
+}
+function itsLessonTitle(moduleNumber, heading) {
+  return String(heading).replace(/^Reading (\d+[a-z]?)(?![A-Za-z0-9])/, (_, reading) => `Lesson ${itsLessonNumber(moduleNumber, reading)}`);
+}
+// The label of a filed lesson's card that holds one or more readings.
+function itsLessonCardLabel(moduleNumber, lesson) {
+  const numbers = itsReadingNumbersIn(lesson.blocks).map((reading) => itsLessonNumber(moduleNumber, reading));
+  if (numbers.length > 1) return `Lessons ${numbers.join(' and ')}`;
+  return `Lesson ${numbers[0] || lesson.number}`;
+}
+
 function itsReadingNumbersIn(blocks) {
   return blocks.map(itsReadingNumberOf).filter((number) => number !== 0);
 }
@@ -2637,8 +2653,8 @@ function itsReadingControlHtml(user, moduleKey, number) {
   } else {
     body = '<button type="button" class="its-reading-button" data-its-reading-action="done">Mark as done</button>';
   }
-  const message = failed === 'undo' ? 'That didn’t save, so this reading is still marked done. Try again.'
-    : failed === 'done' ? 'That didn’t save, so this reading is not marked done. Try again.' : '';
+  const message = failed === 'undo' ? 'That didn’t save, so this lesson is still marked done. Try again.'
+    : failed === 'done' ? 'That didn’t save, so this lesson is not marked done. Try again.' : '';
   return `<div class="its-reading-done" data-its-reading="${esc(key)}" data-its-reading-module="${esc(moduleKey)}" data-its-reading-number="${number}">
     ${body}
     <p class="its-reading-status" role="alert" tabindex="-1">${esc(message)}</p>

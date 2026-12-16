@@ -213,29 +213,36 @@ test('student: Learn It, Lab 2.5, Lab 2.6 and first Prove It submit (ST A2.01-A2
   await seeAll(ST, 'A2.09', page, ['Practice: not graded. Feedback only, no score.', 'Complete the guided walkthrough in the simulator to finish this lab.']);
   await seeAll(ST, 'A2.10', page, ['Finish all three tickets: resolve or escalate each one.']);
 
-  // A2.11-A2.31: three readings.
-  await ST('A2.11', txt(page, 'Three Readings'));
-  const lessons = [
-    { id: 'A2.12', title: 'Lesson 2.1 · Anatomy of a Ticket: Fields, Categories & Status', see: ['What You\'ll Learn', 'Reading 2.1 · A Ticket’s Life in ServiceNow', 'The Fields You Fill In', 'States: Whose Move Is It?', 'Coming up in your lab:'] },
-    { id: 'A2.19', title: 'Lesson 2.2 · Impact, Urgency, Priority & SLAs', see: ['Reading 2.2 · Impact, Urgency, Priority and SLAs', 'Priority Matrix (ServiceNow’s Default Impact × Urgency Lookup)', 'Northstar SLA Targets', 'SLA Rules for the Simulator', 'Writing a Reason for a Priority', 'Rewriting a Weak Ticket', 'Reading 2.3 · Writing for Two Audiences, and Using the Knowledge Base', 'Assignment Groups at Northstar', 'Incident or Request?', 'Using the Knowledge Base'] }
+  // A2.11-A2.31: three readings, one page at a time. Every page's check is
+  // answered by trying each option until it says Correct (no answers in here).
+  const readings = [
+    { id: 'A2.12', row: /2\.1 · A Ticket’s Life in ServiceNow/, pages: ['What a Ticket Is', 'The Fields You Fill In', 'States: Whose Move Is It?', 'Rules for Each State'] },
+    { id: 'A2.19', row: /2\.2 · Impact, Urgency, Priority and SLAs/, pages: ['Impact, Urgency and Priority', 'The Priority Matrix', 'SLA Targets', 'SLA Rules for the Simulator', 'Writing a Reason for a Priority', 'Linking Related Tickets (Parent and Child)', 'Rewriting a Weak Ticket'] },
+    { id: 'A2.25', row: /2\.3 · Writing for Two Audiences and Using the Knowledge Base/, pages: ['Work Notes and Customer Notes', 'The Northstar Ticket Note Standard', 'Who Owns What: Assignment Groups', 'Incident or Request?', 'Using the Knowledge Base'] },
   ];
-  const done = btn(page, 'Mark as done');
-  // A lesson card may close when the next one opens, so mark each lesson's readings while it is open.
-  for (const [i, l] of lessons.entries()) {
-    await txt(page, l.title).click();
-    await seeAll(ST, l.id, page, l.see);
-    const marks = i === 0 ? [18] : [25, 30];
-    for (const step of marks) {
-      await done.first().click();
-      await ST(`A2.${step}`, txt(page, /Done · /));
+  for (const reading of readings) {
+    await page.getByRole('link', { name: reading.row }).click();
+    for (const [i, title] of reading.pages.entries()) {
+      await ST(reading.id, page.getByRole('heading', { level: 2, name: title, exact: true }));
+      // One to three questions, each its own group of options.
+      const questions = page.getByRole('region', { name: 'Check Your Understanding' }).getByRole('group');
+      for (let q = 0; q < await questions.count(); q += 1) {
+        const options = questions.nth(q).getByRole('button');
+        // Its "Correct." line follows the group, in the same question block.
+        for (let o = 0; o < await options.count(); o += 1) {
+          await options.nth(o).click();
+          // The feedback line is refilled a moment after the click.
+          const feedback = page.getByRole('region', { name: 'Check Your Understanding' }).getByText(/^(Correct|Not quite)\.$/).nth(q);
+          await expect(feedback).toBeVisible();
+          if (await feedback.textContent() === 'Correct.') break;
+        }
+        await ST(reading.id, page.getByRole('region', { name: 'Check Your Understanding' }).getByText('Correct.').nth(q));
+      }
+      if (i < reading.pages.length - 1) await btn(page, 'Next Page').click();
     }
+    await ST('A2.31', txt(page, 'You Finished the Lesson'));
+    await page.getByRole('link', { name: 'Module 2', exact: true }).click();
   }
-  // The second lesson card must still be open for the next steps.
-  if (!(await btn(page, 'Mark as not done').last().isVisible())) await txt(page, lessons[1].title).click();
-  await btn(page, 'Mark as not done').last().click();
-  await ST('A2.31', btn(page, 'Mark as done').first());
-  await btn(page, 'Mark as done').first().click();
-  await ST('A2.31', txt(page, /Done · /));
 
   // A2.32-A2.40: knowledge check, first picks wrong on 1 and 2, then retake all right.
   await ST('A2.32', txt(page, 'Five questions on the two lessons.'));

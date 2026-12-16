@@ -126,15 +126,15 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its03-shell"/);
   assert.match(html, /Module 5 · 3 Hours · Week 3/, 'the hero shows Module 5, 180 minutes, week 3');
-  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts lessons, practice labs and the Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts lessons, practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
   // No old number, old title, old ticket or lab VM in anything a student sees.
   assert.doesNotMatch(shown, /Module 0?3\b|lab VM|The Blank Desktop|HD-2109/i);
   // A+ objective numbers from the 220-1201 exam.
   assert.match(shown, /A\+ Core 1: 5\.1 Troubleshoot .* 5\.2 Drives/);
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (5\.\d) · /g)].map((m) => m[1]), ['5.1', '5.2'], 'two lessons, 5.1 and 5.2');
-  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.deepEqual([...html.matchAll(/<strong>(Lessons? 5\.\d(?: and 5\.\d)?) · /g)].map((x) => x[1]), ['Lesson 5.1', 'Lessons 5.2 and 5.3'], 'two cards, three lessons');
+  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 5.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.equal((html.match(/<figure /g) || []).length, 3, 'three diagrams');
   ['Account or profile? One is the sign-in, the other is your stuff', 'The repair ladder: start on the lowest rung', 'Releasing a BitLocker recovery key: four steps, every time'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${esc(title).replace(/[?+]/g, '\\$&')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);

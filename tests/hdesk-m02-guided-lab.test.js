@@ -516,7 +516,7 @@ function testStepTwoSaysWhatIsMissing() {
   const step = coachStep(tab, 1);
   assert.match(step.instruction, /oldest/);
   assert.match(step.instruction, /INC0010161/);
-  assert.match(step.instruction, /Assign to me/);
+  assert.match(step.instruction, /Assign to Me/);
   assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
   assert.equal(stepCheck(tab, 1), false);
   assert.equal(hint(), 'Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');
@@ -559,11 +559,11 @@ function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
   assert.ok(step.instruction.indexOf('work note') < step.instruction.indexOf('Assignment group'), 'the note comes before the group');
   assert.match(step.body, /All incidents/, 'it says how to find the ticket again');
   assert.equal(stepCheck(tab, 5), false);
-  assert.equal(hint(), 'Still missing: set Category to Security; add a work note; set Assignment group to Security Operations (SOC) and click Assign to group.');
+  assert.equal(hint(), 'Still missing: set Category to Security; add a work note; set Assignment group to Security Operations (SOC) and click Assign to Group.');
   tab.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
   tab.note('SEC-2163', SEC_NOTE);
   stepCheck(tab, 5);
-  assert.equal(hint(), 'Still missing: set Assignment group to Security Operations (SOC) and click Assign to group.');
+  assert.equal(hint(), 'Still missing: set Assignment group to Security Operations (SOC) and click Assign to Group.');
   tab.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
   assert.equal(stepCheck(tab, 5), true);
   assert.equal(hint(), '');

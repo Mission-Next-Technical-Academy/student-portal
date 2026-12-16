@@ -123,8 +123,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its12-shell"/);
   assert.match(html, /Module 12 · 4 Hours · Week 6/, 'the hero shows Module 12, 240 minutes, week 6');
-  assert.match(html, /<dt>Lessons<\/dt><dd>1<\/dd>/);
-  assert.match(html, /<dt>Readings<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/);
   Object.values(vm.runInContext('ITS12_DIAGRAMS', ctx)).filter((d) => d.caption).forEach((d) => assert.equal(html.split(vm.runInContext('esc', ctx)(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
   assert.doesNotMatch(html, BANNED, 'no banned word on the page');
@@ -139,12 +138,12 @@ function testPageContent() {
   // The old page is gone.
   assert.doesNotMatch(html, /itsw-ticket-form|data-its12-submit|Triage & Prioritization|Technical Accuracy|data-its12-reset/);
   // Two readings in one lesson.
-  assert.match(html, /Lesson 12\.1 · Capstone Preparation/);
+  assert.match(html, /Lessons 12\.1 and 12\.2 · Capstone Preparation/);
   const r1 = readingCard(html, 1);
   const r2 = readingCard(html, 2);
-  assert.match(r1, /Lesson 12\.1 · Reading 1 · A\+ Domain 5\.0 Review: From Symptom to First Action/);
-  assert.match(r2, /Lesson 12\.1 · Reading 2 · How the Capstone Works/);
-  assert.ok(r1.includes(`Lesson 12.1 (Readings 1 and 2 together): ${run('formatInstructionalMinutes(30)')}`), 'the cards show the lesson’s 30 minutes');
+  assert.match(r1, /Lesson 12\.1 · A\+ Domain 5\.0 Review: From Symptom to First Action/);
+  assert.match(r2, /Lesson 12\.2 · How the Capstone Works/);
+  assert.ok(r1.includes(`Lessons 12.1 and 12.2 together: ${run('formatInstructionalMinutes(30)')}`), 'the cards show the lesson’s 30 minutes');
   assert.equal((r1.match(/data-its-reading="its-12-reading-1"/g) || []).length, 1, 'Reading 1 has its Mark as done');
   assert.equal((r2.match(/data-its-reading="its-12-reading-2"/g) || []).length, 1, 'Reading 2 has its Mark as done');
   assert.deepEqual(copy(run('ITS12_READING_NUMBERS')), [1, 2]);
@@ -337,7 +336,7 @@ async function testCapstoneCardOpensOnReadingsAndCheck() {
   const user = hdUser('m12card');
   fresh();
   let html = page().view(user, HD);
-  const locked = /Opens when you’ve marked both readings done and passed the Capstone Readiness Check\./;
+  const locked = /Opens when you’ve marked both lessons done and passed the Capstone Readiness Check\./;
   assert.match(section(html, 'its12-capstone'), locked, 'locked at the start');
   assert.doesNotMatch(section(html, 'its12-capstone'), /data-its12-prove-launch/, 'no launch control while locked');
   assert.match(section(html, 'its12-capstone'), /Capstone: One Support Shift/);
