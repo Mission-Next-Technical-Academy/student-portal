@@ -292,8 +292,28 @@ async function testPlaceAndBack() {
   run('history = { replaceState() {}, pushState() {} }');
 }
 
+// One "Resolved" rule: Lesson 2.1, the Ticket States picker, the page 3 check,
+// the states diagram and the Knowledge Check say the same thing.
+function testResolvedRule() {
+  const rule = 'In this course, **Resolved** means the fix is done and confirmed, or the no-response policy in Lesson 2.2 has run its course.';
+  const { blocks } = run('its10PlayerReading')(1);
+  assert.ok(blocks.some((b) => (b.ul || []).includes(rule)), 'Lesson 2.1 states the rule');
+  fresh(user('resolved'));
+  open(1, 2);
+  run("its10PlayerUi = { states: ['Resolved'], 'states-current': 'Resolved' }");
+  assert.match(view(user('resolved')), /the fix is done and confirmed, or the no-response policy in Lesson 2\.2 has run its course/, 'the picker shows the rule');
+  run('its10PlayerUi = {}');
+  const check = player[1][2].more[0];
+  assert.equal(check.q, 'In this course, when do you set a ticket to Resolved?');
+  assert.equal(check.options[check.answer][0], 'When the fix is done and confirmed, or the no-response policy has run its course');
+  assert.equal(check.options.length, 3);
+  assert.match(run('ITS10_DIAGRAMS').states.boxes.find((b) => b.title === 'Resolved').text, /no-response policy/);
+  assert.match(run('ITS10_CHECK').questions[3].ifWrong[3], /no-response policy/);
+}
+
 (async () => {
   testCoverage();
+  testResolvedRule();
   testQuestionsAndNames();
   testEveryPageDraws();
   await testGatingAndSave();
