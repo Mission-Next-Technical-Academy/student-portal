@@ -7,7 +7,7 @@
 //   - A page with no questions and a gate; Next waits for the gate.
 //   - Two Knowledge Checks, each saving only to its own fields; a check
 //     that writes two old field sets and counts as done when both are true;
-//     a 100% pass rule.
+//     a 100% pass rule; a check with no saved answers resends its pass.
 //   - A module lock: closed on Module Home, by link, saved place and
 //     history entry; staff are never locked; it opens from saved state.
 //   - Steps without minutes show no time.
@@ -32,6 +32,7 @@ var fixtureQuestion = (q, answer) => ({ q, choices: ['Red', 'Green', 'Blue', 'Gr
 var fixture = HdeskLearn.register({
   moduleKey: 'its-99', moduleNumber: 9, program: 'it-support',
   keepPrefix: 'its99-player-',
+  placeVersions: { '2b': 2 },
   sections: [{ id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' }],
   lessons: [
     { title: 'Fixture Lesson', learn: ['Name the fixture colors'], blocks: [
@@ -219,6 +220,65 @@ function testFullPassRule() {
   M.screen = null;
 }
 
+// The last page saves the lesson once every page is done, also when its
+// gate opens after the last answer.
+async function testLastPageSavesWhenGateOpens() {
+  const u = user('gate-late');
+  fresh(u, { startDone: true });
+  M.player = { reading: 1, page: 1 };
+  M.pick(0, 0);
+  assert.equal(M.saves[1], undefined, 'the gate is closed: nothing to save yet');
+  setState(u, { gateOpen: true });
+  M.refresh();
+  await flush();
+  assert.ok(run('itsReadingDate')(u, 'its-99', 1), 'the open gate saves the lesson');
+  M.player = null;
+}
+
+// A lesson whose options moved has a new place version: older saved picks
+// (option positions) are dropped, and saves made now come back.
+function testPlaceVersion() {
+  const u = user('place');
+  fresh(u, { startDone: true });
+  const save = (extra) => LabRuntime.save('its99-player-2b', u, { labId: 'its99-player-2b', anonymousStudentId: LabRuntime.anonymousStudentId(u), page: 0, picks: { '2b.0.0': [0] }, savedAt: '2026-12-01T09:00:00.000Z', ...extra });
+  save({});
+  M.picks = {};
+  M.recall('2b');
+  assert.equal(M.picks['2b.0.0'], undefined, 'an older save is dropped');
+  save({ version: 2 });
+  M.recall('2b');
+  assert.deepEqual(plain(M.picks['2b.0.0']), [0], 'a save of this version comes back');
+  M.picks = {};
+}
+
+// A check that saves no answers (two): a pass being sent again after a
+// reload shows its status on the intro, not a Start that does nothing, and
+// Try Again resends that pass.
+function testResendWithoutPicks() {
+  const u = user('resend');
+  fresh(u, { startDone: true });
+  const c = M.checks.two;
+  M.screen = 'two';
+  const at = '2026-12-02T09:00:00.000Z';
+  c.resend = { done: true, fields: { twoDone: true, twoAt: at, oldDone: true, oldAt: at } };
+  c.saving = true;
+  let html = view(u);
+  assert.match(html, /<p class="hdl-quiz-save" role="status">Saving…<\/p>/);
+  assert.doesNotMatch(html, /data-hdl-quiz="start"/, 'no Start while it resends');
+  c.saving = false;
+  c.failed = true;
+  html = view(u);
+  assert.match(html, /data-hdl-quiz="retry"/, 'a failed resend offers Try Again');
+  M.checkAction('retry');
+  assert.equal(state().twoDone, true, 'Try Again sends the same pass');
+  assert.equal(state().twoAt, at);
+  assert.equal(c.resend, null);
+  html = view(u);
+  assert.doesNotMatch(html, /Saving…|didn’t save/);
+  assert.match(html, /data-hdl-quiz="start"/);
+  M.screen = null;
+}
+
 async function testLock() {
   const u = user('lock');
   fresh(u);
@@ -318,6 +378,9 @@ function testModuleTwoUnchanged() {
   testChecksSaveToTheirOwnFields();
   testTwoFieldSetsCountWhenBothTrue();
   testFullPassRule();
+  await testLastPageSavesWhenGateOpens();
+  testPlaceVersion();
+  testResendWithoutPicks();
   await testLock();
   testNoMinutes();
   testParts();

@@ -129,11 +129,11 @@ a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
 
 /* Path. */
 .hdl-path { padding: 16px 32px 32px; border-radius: 0 0 16px 16px; background: #fff; color: var(--mn-steel-gray); }
-.hdl-path-heads, .hdl-nodes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hdl-path-heads, .hdl-nodes { display: grid; grid-template-columns: repeat(var(--hdl-cols, 7), minmax(0, 1fr)); }
 .hdl-path-head { padding-bottom: 4px; color: var(--mn-mission-blue-dark); font-size: 16px; font-weight: 700; text-align: center; }
-.hdl-path-head.is-learn { grid-column: span 4; }
-.hdl-path-head.is-practice { grid-column: span 2; border-left: 2px solid var(--mn-steel-gray); }
-.hdl-path-head.is-prove { grid-column: span 1; border-left: 2px solid var(--mn-steel-gray); }
+.hdl-path-head.is-learn { grid-column: span var(--hdl-span, 4); }
+.hdl-path-head.is-practice { grid-column: span var(--hdl-span, 2); border-left: 2px solid var(--mn-steel-gray); }
+.hdl-path-head.is-prove { grid-column: span var(--hdl-span, 1); border-left: 2px solid var(--mn-steel-gray); }
 .hdl-path-head.is-done { color: var(--hdl-green); }
 .hdl-node { padding: 0 4px; text-align: center; }
 .hdl-node.is-first { border-left: 2px solid var(--mn-steel-gray); }

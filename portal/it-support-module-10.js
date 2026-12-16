@@ -883,6 +883,8 @@ function its10OnMessage(event) {
 const its10Learn = HdeskLearn.register({
   moduleKey: 'its-10', moduleNumber: 2, program: 'it-support',
   keepPrefix: 'its10-player-',
+  // Lesson 2.3's answer options moved on 2026-12-16: older saved picks are dropped.
+  placeVersions: { 3: 2 },
   lessons: ITS10_LESSONS,
   player: ITS10_PLAYER,
   parts: ITS10_PARTS,

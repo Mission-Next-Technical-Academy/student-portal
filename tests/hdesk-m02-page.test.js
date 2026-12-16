@@ -543,7 +543,8 @@ async function testCheckReloadBeforeSave() {
     assert.equal(LabRuntime.isCaseStateUnsynced(STATE, user), true, 'marked unsynced for the next load');
   } finally {
     ctx.persistModuleCaseState = realPersist;
-    run('M2.leaving = false');
+    // The real page is gone by now: drop what it held back.
+    run('M2.leaving = false; M2.held.length = 0');
   }
   // The reload signs in with a fresh profile: the server still holds the old row.
   user.remoteCaseState = { 'its-10': { [STATE]: serverRow() } };
@@ -552,6 +553,23 @@ async function testCheckReloadBeforeSave() {
   assert.match(html, /<p class="hdl-quiz-save" role="status">Saving…<\/p>/, 'the next load resends it');
   await flushSaves();
   assert.match(onScreen(user, 'check'), /Saved\. 2\.4 counts as done/);
+
+  // A beforeunload that doesn't leave (a download link): a failed save is
+  // held back, then settled once the page stays, so Try Again shows.
+  user = reload('leave-stay', serverRow(), null, false);
+  page().view(user, HD);
+  ctx.persistModuleCaseState = async () => { run('M2.leaving = true'); return false; };
+  try {
+    sitCheck(right);
+    await flushSaves();
+    assert.equal(run('M2.held.length'), 1, 'the failure waits while the page may be closing');
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+  }
+  run('M2.leaving = false; M2.held.splice(0).forEach((settle) => settle())'); // what the 3-second timer does
+  html = onScreen(user, 'check');
+  assert.match(html, /Your result didn’t save, so 2\.4 is not marked done yet\. Try again\./);
+  assert.match(html, /data-hdl-quiz="retry"/);
 }
 
 /* ---------------------------------------------------------- Lab 2.5 save */

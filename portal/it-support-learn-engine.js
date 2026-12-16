@@ -136,10 +136,12 @@ const HdeskLearn = (() => {
       // save: the pass stays in this browser, marked unsynced, and the next
       // load sends it again. A page restored from the back/forward cache
       // goes on as before. A download or mailto link fires beforeunload but
-      // the page stays: after 3 seconds it counts as staying.
-      window.addEventListener('beforeunload', () => { m.leaving = true; setTimeout(() => { m.leaving = false; }, 3000); });
+      // the page stays: after 3 seconds it counts as staying, and a save
+      // result held back meanwhile is settled then.
+      const stay = () => { m.leaving = false; m.held.splice(0).forEach((settle) => settle()); };
+      window.addEventListener('beforeunload', () => { m.leaving = true; setTimeout(stay, 3000); });
       window.addEventListener('pagehide', () => { m.leaving = true; });
-      window.addEventListener('pageshow', () => { m.leaving = false; });
+      window.addEventListener('pageshow', stay);
     }
     return m;
   }
@@ -163,6 +165,7 @@ const HdeskLearn = (() => {
       config: cfg, hash: HASH,
       user: null, loadedFor: null,
       leaving: false, // true once the page starts to close (register)
+      held: [], // save results held back while the page was closing
       player: null, // { reading, page } while a lesson is open
       picks: {}, // '<reading>.<page>.<question>' -> every pick, in order
       ui: {}, // interactive part -> its current choice(s)
@@ -187,7 +190,7 @@ const HdeskLearn = (() => {
     };
     const questionsOf = (id) => checkConfig(id).data.questions;
     function freshCheck() {
-      return { answers: {}, at: 'intro', saving: false, failed: false, confirmed: { done: false, fields: {} }, seq: 0 };
+      return { answers: {}, at: 'intro', saving: false, failed: false, resend: null, confirmed: { done: false, fields: {} }, seq: 0 };
     }
     Object.keys(cfg.checks || {}).forEach((id) => { m.checks[id] = freshCheck(); });
     const checkStep = (id) => steps.find((step) => step.check === id);
@@ -300,6 +303,8 @@ const HdeskLearn = (() => {
           c.saving = true;
           const seq = ++c.seq;
           const written = { done: true, fields: savedFields(id, loaded) };
+          // No answers to show (or to save again from): Try Again resends this.
+          if (!saved) c.resend = written;
           resends.push((ok) => settleCheck(id, seq, user.userId, written, ok));
         });
       }
@@ -379,8 +384,9 @@ const HdeskLearn = (() => {
     function path(list) {
       const heads = sections.map((section) => {
         const own = list.filter((step) => step.section === section.id);
+        if (!own.length) return '';
         const done = own.every((step) => step.state === 'done');
-        return `<span class="hdl-path-head is-${section.id}${done ? ' is-done' : ''}" aria-hidden="true">${section.title}</span>`;
+        return `<span class="hdl-path-head is-${section.id}${done ? ' is-done' : ''}" style="--hdl-span:${own.length}" aria-hidden="true">${section.title}</span>`;
       }).join('');
       const nodes = list.map((step, i) => {
         const section = sections.find((entry) => entry.id === step.section);
@@ -388,7 +394,7 @@ const HdeskLearn = (() => {
         const inner = `<span class="hdl-circle" aria-hidden="true">${step.state === 'done' ? '<i class="ri-check-line"></i>' : step.num}</span><span class="hdl-node-label" aria-hidden="true">${esc(step.short)}</span>`;
         return `<li class="hdl-node is-${step.look}${first ? ' is-first' : ''}">${stepLink(step, 'hdl-node-link', inner, `Step ${step.num}, ${section.title}: ${step.short}, ${step.label}`)}</li>`;
       }).join('');
-      return `<div class="hdl-path-heads">${heads}</div><ol class="hdl-nodes">${nodes}</ol>`;
+      return `<div class="hdl-path-heads" style="--hdl-cols:${list.length}">${heads}</div><ol class="hdl-nodes" style="--hdl-cols:${list.length}">${nodes}</ol>`;
     }
 
     function timeLeft(total) {
@@ -637,6 +643,7 @@ const HdeskLearn = (() => {
       return first < 0 ? pages.length - 1 : first;
     }
 
+    const placeVersion = (id) => (cfg.placeVersions && cfg.placeVersions[rid(id)]) || undefined;
     // Under LabRuntime's prefix, so Sign Out already removes it.
     const keepKey = (id) => LabRuntime.storageKey(cfg.keepPrefix + id, m.user);
 
@@ -646,7 +653,7 @@ const HdeskLearn = (() => {
         if (doneDate(id)) { localStorage.removeItem(keepKey(id)); return; }
         const picks = Object.fromEntries(Object.entries(m.picks).filter(([key]) => key.startsWith(`${id}.`)));
         const page = m.player && m.player.reading === id ? m.player.page : 0;
-        LabRuntime.save(cfg.keepPrefix + id, m.user, { labId: cfg.keepPrefix + id, anonymousStudentId: LabRuntime.anonymousStudentId(m.user), page, picks, savedAt: new Date().toISOString() });
+        LabRuntime.save(cfg.keepPrefix + id, m.user, { labId: cfg.keepPrefix + id, anonymousStudentId: LabRuntime.anonymousStudentId(m.user), page, picks, version: placeVersion(id), savedAt: new Date().toISOString() });
         // savedAt is what makes Sign Out remove it (LabRuntime.clearStudentLocalState).
       } catch (_) { /* storage blocked or full: the place lasts until reload */ }
     }
@@ -655,7 +662,9 @@ const HdeskLearn = (() => {
     // What is stored is checked: anything that doesn't fit the questions is dropped.
     function recall(id) {
       if (doneDate(id)) return 0;
-      const saved = LabRuntime.load(cfg.keepPrefix + id, m.user);
+      const stored = LabRuntime.load(cfg.keepPrefix + id, m.user);
+      // Saved picks are option positions: after a lesson's options move, its older saves no longer fit.
+      const saved = stored.version === placeVersion(id) ? stored : {};
       // Answers still in memory are at least as new as the stored ones, which may have failed to save.
       const inMemory = Object.keys(m.picks).some((key) => key.startsWith(`${id}.`));
       players[id].forEach((_, page) => pageQuestions(id, page).forEach((check, q) => {
@@ -986,8 +995,11 @@ const HdeskLearn = (() => {
     /* --------------------------------------------- Knowledge Check screen */
 
     function checkIntro(id) {
+      const c = m.checks[id];
+      // A pass being sent again with no answers to show: its save status here.
+      const status = c.resend && (c.saving || c.failed) ? checkSaveLine(id) : '';
       return `<div class="hdl-ai-box"><i class="ri-robot-2-line" aria-hidden="true"></i><p>Answer without the assistance of AI. No AI tools for knowledge checks.</p></div>
-    <div class="hdl-quiz-actions"><button type="button" class="hdl-continue" data-hdl-quiz="start" data-k="start">Start</button></div>`;
+    ${status}${c.saving ? '' : '<div class="hdl-quiz-actions"><button type="button" class="hdl-continue" data-hdl-quiz="start" data-k="start">Start</button></div>'}`;
     }
 
     // One question. A pick is only "selected": nothing says whether it is right.
@@ -1218,6 +1230,7 @@ ${options.after ? options.after() : ''}
         m.player = { reading: lesson, page };
         m.ui = {};
         push(lesson, 0, page);
+        saveIfLast(lesson);
       } else {
         const found = entry();
         m.player = null;
@@ -1265,26 +1278,26 @@ ${options.after ? options.after() : ''}
       if (page > from) push(id, from + 1, page);
       m.player.page = page;
       keep(id);
-      saveIfQuiet(id);
+      saveIfLast(id);
       draw();
       focusTitle();
     }
 
-    // A last page with no questions has nothing to pick: reaching it (with
-    // every page done) saves the lesson.
-    function saveIfQuiet(id) {
-      const last = players[id].length - 1;
-      if (m.player && m.player.reading === id && m.player.page === last && !pageQuestions(id, last).length) save(id);
+    // Being on the last page saves the lesson once every page is done
+    // (save() checks): opening it, reaching it, or a gate opening later.
+    function saveIfLast(id) {
+      if (m.player && m.player.reading === id && m.player.page === players[id].length - 1) save(id);
     }
 
     // The module's own save changed something a gate or the lock reads:
     // redraw what is open.
     function refresh() {
-      if (m.player) { saveIfQuiet(m.player.reading); draw(); } else if (m.screen) screenDraw(); else rerender();
+      if (m.player) { saveIfLast(m.player.reading); draw(); } else if (m.screen) screenDraw(); else rerender();
     }
 
     // Opens a step: a lesson, a screen, or a section on Module Home.
     function openStep(step) {
+      if (locked(step)) return showLock();
       if (step.reading !== undefined) return show(step.reading);
       if (screenOf(step)) return show(null).then(() => screenShow(screenOf(step)));
       return show(null).then(() => focusOnHome(step.target));
@@ -1434,9 +1447,10 @@ ${options.after ? options.after() : ''}
       const c = m.checks[id];
       // Another student is on the page now: this result is not theirs.
       if (m.user && m.user.userId !== userId) return;
-      // The page is closing: keep the unsynced pass for the next load (register).
-      if (m.leaving && ok !== true) return;
-      if (ok === true) c.confirmed = written;
+      // The page is closing: keep the unsynced pass for the next load. If the
+      // page stays after all, the result is settled then (register).
+      if (m.leaving && ok !== true) { m.held.push(() => settleCheck(id, seq, userId, written, ok)); return; }
+      if (ok === true) { c.confirmed = written; c.resend = null; }
       if (seq !== c.seq) return;
       c.saving = false;
       const saved = state();
@@ -1471,6 +1485,7 @@ ${options.after ? options.after() : ''}
       if ((action === 'start' || action === 'retake') && !c.saving) {
         c.answers = {};
         c.failed = false;
+        c.resend = null;
         c.at = 0;
       } else if (action === 'back' && typeof at === 'number' && at > 0) c.at = at - 1;
       else if (action === 'next' && answered && at < questionsOf(id).length - 1) c.at = at + 1;
@@ -1479,6 +1494,16 @@ ${options.after ? options.after() : ''}
         if (state() && checkPassed(id) && picksDiffer(id)) saveCheck(id);
       } else if (action === 'retry' && c.failed && checkDone(id) && checkPassed(id)) {
         saveCheck(id);
+        screenDraw();
+        return;
+      } else if (action === 'retry' && c.failed && c.resend && state()) {
+        Object.assign(state(), JSON.parse(JSON.stringify(c.resend.fields)));
+        const seq = ++c.seq;
+        const userId = m.user && m.user.userId;
+        const written = c.resend;
+        c.failed = false;
+        c.saving = true;
+        cfg.state.save((ok) => settleCheck(id, seq, userId, written, ok));
         screenDraw();
         return;
       } else if (action === 'next-step') {

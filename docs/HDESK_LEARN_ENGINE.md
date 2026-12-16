@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16. Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -55,7 +55,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `program` | The program slug, `'it-support'`. |
 | `keepPrefix` | The prefix of the saved-place key in the browser. Sign Out clears it. |
 | `lessons` | The filed lessons. Each reading starts at a block `{ h: 'Reading N · Title' }`. |
-| `player` | Pages per reading: `{ <readingId>: [page, …] }`. A reading ID is a number or a string such as `'2b'`. |
+| `player` | Pages per lesson: `{ <lessonId>: [page, …] }`. A filed reading's ID is its number from the `Reading N` heading: digits, with at most one lowercase letter after them (`2`, `'2b'`; never `'2B'`). A `sources` lesson uses its `sources` key as its ID (`'start'`). |
 | `steps` | Module Home rows (see Steps). |
 | `state` | The module's saved state (see State). |
 
@@ -73,6 +73,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `sources` | Lessons built from a whole filed lesson (see Sources). |
 | `gates` | Page gates (see Gates). |
 | `lock` | A module lock (see Lock). |
+| `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 
 ## Pages
 
@@ -109,7 +110,9 @@ no `about`, the row shows no time.
 - `state.get()`: returns the loaded state.
 
 After a reload, a pass that this browser saved but the server did not confirm
-shows "Saving…". Then it shows Done, or Try Again if the resend fails.
+shows "Saving…". Then it shows Done, or Try Again if the resend fails. A check
+with no `picksField` has no answers to show: its intro shows the status, and Try
+Again sends the same pass again.
 
 ## Checks
 
