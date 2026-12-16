@@ -192,7 +192,7 @@ const ITS10_LESSONS = [
       { h: 'Reading 3 · Writing for Two Audiences, and Using the Knowledge Base' },
       { ul: [
         '**Work notes** are internal. They contain evidence, commands, findings and handoff details for the next technician.',
-        '**Customer notes** are external and are sent to the caller.',
+        '**Customer notes** (Additional comments in ServiceNow) are external and are sent to the caller.',
       ] },
       { p: 'Never put internal server names, other users’ details or anything security-sensitive in a customer note.' },
       { h5: 'The Northstar Ticket Note Standard' },
