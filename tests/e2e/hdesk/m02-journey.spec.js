@@ -237,7 +237,7 @@ test('student: Learn It, Lab 2.5, Lab 2.6 and first Prove It submit (ST A2.01-A2
       }
       if (i < reading.pages.length - 1) await btn(page, 'Next Page').click();
     }
-    await ST('A2.31', txt(page, 'You Finished the Reading'));
+    await ST('A2.31', txt(page, 'You Finished the Lesson'));
     await page.getByRole('link', { name: 'Module 2', exact: true }).click();
   }
 

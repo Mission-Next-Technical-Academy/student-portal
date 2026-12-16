@@ -56,7 +56,7 @@ const ITS10_LESSONS = [
         ],
       } },
       { h5: 'States: Whose Move Is It?' },
-      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Reading 2.2 explains.' },
+      { p: 'Every ticket moves through states, and each state says whose move it is. A ticket also has an SLA clock, a time limit for the ticket that Lesson 2.2 explains.' },
       { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed.' },
       { ul: [
         '**Canceled** is for duplicates or tickets opened by mistake.',
@@ -608,9 +608,9 @@ function its10Blocks(blocks) {
   return blocks.map((block) => {
     if (block.h) {
       const reading = itsReadingNumberOf(block);
-      // Students see the step numbers (Reading 2.1 to 2.3). The data keeps
+      // Students see the step numbers (Lesson 2.1 to 2.3). The data keeps
       // 'Reading 1', which names the saved done mark.
-      const heading = reading ? block.h.replace(/^Reading /, 'Reading 2.') : block.h;
+      const heading = reading ? block.h.replace(/^Reading /, 'Lesson 2.') : block.h;
       return `<h4${reading ? ` id="its10-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
     }
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
@@ -632,27 +632,27 @@ function its10Blocks(blocks) {
  * right answer. */
 const ITS10_CHECK = {
   title: 'Knowledge Check',
-  intro: 'Five questions on the two lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
+  intro: 'Five questions on the three lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
   questions: [
     { q: 'A technician closes a ticket with the note “fixed.” What is missing?',
       choices: ['An asset tag', 'What was reported, what was tried and the result', 'A change approval', 'The caller’s manager'], answer: 1,
-      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Reading 2.3).',
+      why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Lesson 2.3).',
       ifWrong: ['An asset tag says which device it is; it belongs in the Configuration item field and doesn’t say what was done.', null, 'Most tickets need no change approval; the gap here is in the note itself.', 'A manager only appears in a note when an approval was needed.'] },
     { q: 'Which field routes work to the right team?',
       choices: ['Short description', 'Assignment group', 'Contact type', 'Resolution code'], answer: 1,
-      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Reading 2.1).',
+      why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Lesson 2.1).',
       ifWrong: ['The short description tells a reader what the ticket is about; it doesn’t send it anywhere.', null, 'Contact type records how the user reached you: phone, email, chat.', 'The resolution code is chosen at the end, to say how the ticket was closed.'] },
     { q: 'A user asks for new software. How should it be logged?',
       choices: ['Incident', 'Problem', 'Requested item from the catalog', 'Change failure'], answer: 2,
-      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Reading 2.1).',
+      why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Lesson 2.1).',
       ifWrong: ['An incident is something that used to work and now doesn’t; nothing is broken here.', 'A problem record is a separate record used to find the cause behind repeated incidents. Nothing here repeats, and one user is asking for something new.', null, 'Nothing was changed and nothing failed.'] },
     { q: 'A ticket is waiting on the user’s reply. Which state pauses the SLA?',
       choices: ['In Progress', 'On Hold – Awaiting Caller', 'On Hold – Awaiting Vendor', 'Resolved'], answer: 1,
-      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Reading 2.1 and the SLA table).',
+      why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Lesson 2.1 and the SLA table).',
       ifWrong: ['In Progress means it’s your move, so the clock runs.', null, 'Waiting on a vendor doesn’t pause Northstar’s clock; only waiting on the caller does.', 'Resolved isn’t a waiting state: the work is done and confirmed.'] },
     { q: 'One user has a deadline in an hour, and a workaround is available. Which priority does the matrix give for Impact 3 × Urgency 1?',
       choices: ['P1', 'P2', 'P3', 'P4'], answer: 2,
-      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Reading 2.2).',
+      why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Lesson 2.2).',
       ifWrong: ['P1 and P2 need wider impact: a site, a department, a team or a critical role.', 'P1 and P2 need wider impact: a site, a department, a team or a critical role.', null, 'P4 is what Urgency 2 would give; a deadline in an hour is Urgency 1.'] },
   ],
 };
@@ -1072,7 +1072,7 @@ function its10Progress(steps) {
       </div>
       <div><h2 id="its10-progress-title">Your Progress</h2><p>${done} of ${steps.length} steps done${left ? ` · ${its10TimeLeft(left)}` : ''}</p></div>
     </div>
-    ${Object.values(its10PlayerSaves).includes('failed') ? '<p class="its10-save-failed" role="alert">A reading didn’t save, so it is not marked done yet. Open it and go to its last page to try again.</p>' : ''}
+    ${Object.values(its10PlayerSaves).includes('failed') ? '<p class="its10-save-failed" role="alert">A lesson didn’t save, so it is not marked done yet. Open it and go to its last page to try again.</p>' : ''}
     ${its10UpNext(steps)}`;
 }
 

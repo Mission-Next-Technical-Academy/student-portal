@@ -104,7 +104,7 @@ async function testGatingAndSave() {
   await flush();
   const saved = dateOf(u, 1);
   assert.match(saved, /^\d{4}-/);
-  assert.match(view(u), /You Finished the Reading[\s\S]*All 8 checks answered[\s\S]*Next: 2\.2 · /);
+  assert.match(view(u), /You Finished the Lesson[\s\S]*All 8 checks answered[\s\S]*Next: 2\.2 · /);
   // Answering again keeps the first date.
   run('its10PlayerPicks = {}');
   answerAll(1);
@@ -129,9 +129,9 @@ async function testFailedSave() {
   ctx.console.error = log;
   assert.equal(dateOf(u, 3), '');
   run('its10Player = null');
-  assert.match(view(u), /A reading didn’t save/, 'Home says so too');
+  assert.match(view(u), /A lesson didn’t save/, 'Home says so too');
   open(3, 4);
-  assert.match(view(u), /That didn’t save, so this reading is not marked done yet[\s\S]*Try Again/);
+  assert.match(view(u), /That didn’t save, so this lesson is not marked done yet[\s\S]*Try Again/);
   assert.match(view(u), /5 of 5 Complete/, 'the answers are kept');
   ctx.supabaseResponder = () => ({ data: null, error: null });
   run('delete its10PlayerSaves[3]');

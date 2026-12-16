@@ -633,7 +633,7 @@ function its10PlayerDone(reading, lesson) {
   const save = its10PlayerSaves[reading];
   if (save === 'saving') return '<div class="its10-card its10-done" role="status" tabindex="-1" data-its10-done><p>Saving…</p></div>';
   if (save === 'failed') {
-    return `<div class="its10-card its10-done" role="alert" tabindex="-1" data-its10-done><p>That didn’t save, so this reading is not marked done yet. Try again.</p>
+    return `<div class="its10-card its10-done" role="alert" tabindex="-1" data-its10-done><p>That didn’t save, so this lesson is not marked done yet. Try again.</p>
       <button type="button" class="its10-continue" data-its10-save-retry data-k="retry">Try Again</button></div>`;
   }
   // The last check must be right on this visit too: a revisit of a done reading shows no card until then.
@@ -643,8 +643,8 @@ function its10PlayerDone(reading, lesson) {
   const total = pages.reduce((sum, _, i) => sum + its10PageQuestions(reading, i).length, 0);
   return `<div class="its10-card its10-done" role="status" tabindex="-1" data-its10-done data-live="done">
     <span class="its10-done-pill">2.${reading} · Done</span>
-    <h2>You Finished the Reading</h2>
-    <p>${all ? `All ${total} checks answered. ` : ''}This reading now counts as done on Module 2 Home.</p>
+    <h2>You Finished the Lesson</h2>
+    <p>${all ? `All ${total} checks answered. ` : ''}This lesson now counts as done on Module 2 Home.</p>
     ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     <button type="button" class="its10-continue" data-its10-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>
   </div>`;
@@ -673,13 +673,13 @@ function its10PlayerHtml(program) {
       <li><span aria-current="page">${step.num}</span></li>
     </ol></nav>
     <section class="its10-header" aria-labelledby="its10-title"><div class="its10-header-top">
-      <p class="its10-eyebrow">Learn It · Lesson ${esc(lesson.number)}</p>
+      <p class="its10-eyebrow">Learn It · Lesson ${step.num}</p>
       <h1 id="its10-title">${step.num} · ${esc(step.title)}</h1>
       <p class="its10-lede">${right} of ${pages.length} Complete</p>
     </div></section>
     <div class="its10-player">
       <nav class="its10-card its10-toc" aria-labelledby="its10-toc-title">
-        <h2 id="its10-toc-title">In This Reading</h2>
+        <h2 id="its10-toc-title">In This Lesson</h2>
         <span class="its10-bar" aria-hidden="true"><span style="width:${Math.round((right / pages.length) * 100)}%"></span></span>
         <ol>${rows}</ol>
       </nav>
