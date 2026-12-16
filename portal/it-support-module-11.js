@@ -141,7 +141,7 @@ const ITS11_LESSONS = [
       } },
       { h5: 'Keep the User Informed' },
       { p: 'Update the user when you escalate: who has it, what happens next, and when they’ll hear again. An honest “still working on it; next update by 3:00” builds more trust than silence.' },
-      { p: 'Every customer note has four parts:' },
+      { p: 'Every customer note (Additional comments in ServiceNow) has four parts:' },
       { ol: [
         'Greet the customer by name.',
         'State what happened, in plain words.',

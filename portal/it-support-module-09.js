@@ -301,7 +301,7 @@ const ITS09_LESSONS = [
             'Link every matching ticket as a **child**. Leave tickets that only arrived at the same time alone.',
             'Gather fast evidence: who and where, when it started, what’s common (a floor, a service, a type of device), monitoring, the change log, Service health.',
             'Assign the parent to the group that owns the fix, and message any other group that has to act.',
-            'Post a **customer note on the parent**. It reaches every child. Plain words, a workaround if there is one, and the next update time. Then post **every 30 minutes**, even if the update is “still working on it”.',
+            'Post a **customer note** (Additional comments in ServiceNow) **on the parent**. It reaches every child. Plain words, a workaround if there is one, and the next update time. Then post **every 30 minutes**, even if the update is “still working on it”.',
             [
               'When it’s fixed, check with a user, then **resolve the parent**: the children close with it, carrying its resolution.',
               'Then raise a **problem**, so someone finds out why it happened and stops it happening again. An incident restores the service; a problem finds the cause.',

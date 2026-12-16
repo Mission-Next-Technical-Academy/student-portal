@@ -461,7 +461,7 @@ const ITS04_LESSONS = [
           ] },
           { p: 'After the restart, `gpupdate /force` applies policy straight away, and the computer object shows in Active Directory › Computers.' },
           { p: 'Table 10 shows the three errors you’ll meet. “Could not be contacted” is almost always DNS.' },
-          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your customer note is for the person. Greet the customer by name, state what happened in plain words, state what they need to do, if anything, and tell them what happens next.' },
+          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your customer note (Additional comments in ServiceNow) is for the person. Greet the customer by name, state what happened in plain words, state what they need to do, if anything, and tell them what happens next.' },
           { p: 'The technician writes “DHCP failed; the NIC self-assigned an APIPA address; renewed the lease.”' },
           { p: 'The user reads “Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now.”' },
           { p: 'Leave out addresses, acronyms and team jargon, and never promise a time you can’t keep.' },
