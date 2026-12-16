@@ -22,4 +22,3 @@ assert.match(source, /aria-labelledby="m07-reset-title"/);
 assert.match(source, /your earlier work was restored/);
 assert.match(source, /moduleSevenPracticeState\.checks = Object\.fromEntries/);
 console.log('SOC M07 Learn It practice: passed');
-
