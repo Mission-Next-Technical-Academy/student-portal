@@ -171,7 +171,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its04-shell"/);
   assert.match(html, /Module 9 · 8 Hours · Week 5/, 'the hero shows Module 9, 480 minutes, week 5');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts the four filed lessons, the practice labs and the Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>5<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts the four filed lessons, the practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   Object.values(run('ITS04_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(run('esc')(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   const shown = words(html);
@@ -190,12 +190,12 @@ function testPageContent() {
   assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practiced: 9 Triage and escalation judgment.'));
   assert.ok(shown.includes('trace a user’s connection from the desk to the internet and check the physical link first'));
   // Four filed lessons as five reading cards; Lesson 9.1 holds Readings 1 and 2.
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (9\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['9.1/1', '9.1/2', '9.2/3', '9.3/4', '9.4/5']);
+  assert.deepEqual([...html.matchAll(/<strong>Lesson (9\.\d) · /g)].map((m) => m[1]), ['9.1', '9.2', '9.3', '9.4', '9.5']);
   assert.deepEqual([...html.matchAll(/data-its04-lesson="([^"]+)"/g)].map((m) => m[1]), ['its-04-lesson-01', 'its-04-lesson-01', 'its-04-lesson-02', 'its-04-lesson-03', 'its-04-lesson-04']);
-  assert.equal((html.match(/Readings 1 and 2 share Lesson 9\.1’s 2 Hours/g) || []).length, 2, 'Readings 1 and 2 say they share the lesson’s minutes');
-  [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.equal((html.match(/Lessons 9\.1 and 9\.2 together: 2 Hours/g) || []).length, 2, 'Readings 1 and 2 say they share the lesson’s minutes');
+  [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 9.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.deepEqual([...html.matchAll(/<small>Reading time: about (\d+) minutes/g)].map((m) => Number(m[1])), [12, 10, 12, 10, 10], 'each card shows its reading time');
-  assert.deepEqual([...html.matchAll(/<h4>Reading (\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
+  assert.deepEqual([...html.matchAll(/<h4>Lesson 9\.(\d) · ([^<]*)<\/h4>/g)].map((m) => m[2]), [
     'How a Network Fits Together', 'Addresses', 'The Connectivity Checklist', 'Wi-Fi, DHCP and DNS from the Desk', 'VPN, Joining the Domain, and Saying It Plainly',
   ]);
   // Five diagrams, each a wide and a narrow drawing, each with a visible
@@ -492,8 +492,8 @@ function testCheckContent() {
   fresh(user);
   const html = page().view(user, HD);
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('<h4>Reading 3 · ') < at('id="its04-check-learn"') && at('id="its04-check-learn"') < at('<h4>Reading 4 · '), 'Learn It check after Reading 3');
-  assert.ok(at('<h4>Reading 5 · ') < at('id="its04-check-aplus"') && at('id="its04-check-aplus"') < at('id="its04-lab-9-1"'), 'A+ check after Reading 5, before the labs');
+  assert.ok(at('<h4>Lesson 9.3 · ') < at('id="its04-check-learn"') && at('id="its04-check-learn"') < at('<h4>Lesson 9.4 · '), 'Learn It check after Reading 3');
+  assert.ok(at('<h4>Lesson 9.5 · ') < at('id="its04-check-aplus"') && at('id="its04-check-aplus"') < at('id="its04-lab-9-1"'), 'A+ check after Reading 5, before the labs');
 }
 
 // Options are shuffled on each attempt. Each student gets their own order, the

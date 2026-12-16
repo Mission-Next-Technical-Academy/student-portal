@@ -47,7 +47,7 @@ const ITS12_LESSON = {
       ],
       blocks: [
         { h: 'Reading 1 · A+ Domain 5.0 Review: From Symptom to First Action' },
-        { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This reading puts it on one page. Nothing here is new: each row names where you learned it.' },
+        { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This lesson puts it on one page. Nothing here is new: each row names where you learned it.' },
         { p: 'The method doesn’t change:' },
         { ul: [
           'Ask what the user sees and what changed.',
@@ -161,7 +161,7 @@ const ITS12_LESSON = {
           'Next I’ll practice writing the note as I go, on two practice tickets this week.',
         ] },
       ],
-      comingUp: 'The Capstone Readiness Check comes next. When both readings are marked done and the check is complete, the capstone shift opens.',
+      comingUp: 'The Capstone Readiness Check comes next. When both lessons are marked done and the check is complete, the capstone shift opens.',
     },
   ],
 };
@@ -172,7 +172,7 @@ const ITS12_LESSON_MINUTES = 30;
 function its12Cards() {
   return ITS12_LESSON.readings.map((reading) => ({
     id: ITS12_LESSON.id, number: ITS12_LESSON.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
-    minutesText: `Reading time: ${reading.time} · Lesson ${ITS12_LESSON.number} (Readings 1 and 2 together): ${formatInstructionalMinutes(ITS12_LESSON_MINUTES)}`,
+    minutesText: `Reading time: ${reading.time} · Lessons 12.1 and 12.2 together: ${formatInstructionalMinutes(ITS12_LESSON_MINUTES)}`,
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   }));
 }
@@ -391,7 +391,7 @@ function its12Table(table) {
 
 function its12Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(12, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its12Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ul>`;
@@ -406,7 +406,7 @@ function its12Blocks(blocks) {
 
 function its12LessonCard(card) {
   return `<details class="its01-lesson" data-its12-lesson="${esc(card.id)}" data-its12-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(12, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its12Text(item)}</li>`).join('')}</ul>
@@ -747,8 +747,8 @@ function its12Check() {
 
 function its12Learn() {
   return `<section class="its01-section" id="its12-lessons" aria-labelledby="its12-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lesson 12.1 · Capstone Preparation</h2></div></div>
-    <p class="its01-instruction">One lesson, two readings. Nothing in them is new: Reading 1 reviews the hardware and network symptoms you’ve met, and Reading 2 explains how the capstone works. Mark each reading as done when you’ve finished it. The Capstone Readiness Check comes after Reading 2.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its12-lessons-title">Lessons 12.1 and 12.2 · Capstone Preparation</h2></div></div>
+    <p class="its01-instruction">Nothing in these lessons is new: Lesson 12.1 reviews the hardware and network symptoms you’ve met, and Lesson 12.2 explains how the capstone works. Mark each lesson as done when you’ve finished it. The Capstone Readiness Check comes after Lesson 12.2.</p>
     ${its12Cards().map((card) => `<div class="its01-lesson-grid">${its12LessonCard(card)}</div>`).join('')}
     ${its12Check()}
   </section>`;
@@ -769,7 +769,7 @@ function its12Capstone() {
   const returned = itsLabReturned(user, ITS12_LAB_KEY);
   let body;
   if (!unlocked) {
-    body = '<div class="its12-capstone-locked"><p>Opens when you’ve marked both readings done and passed the Capstone Readiness Check.</p></div>';
+    body = '<div class="its12-capstone-locked"><p>Opens when you’ve marked both lessons done and passed the Capstone Readiness Check.</p></div>';
   } else {
     body = itsLabSubmitted(user, ITS12_LAB_KEY) ? '' : `<a class="itsw-evidence-button" data-its12-prove-launch href="${esc(itsProveLaunchHref('its-12', user))}" target="_blank" rel="opener">
       <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the capstone' : 'Start the capstone'}
@@ -780,7 +780,7 @@ function its12Capstone() {
     <p class="its01-instruction">Work one full support shift on your own in the IT Service Desk simulator: rank the queue, work each ticket, write one KB article and write an after-action review. There are no coaches, no hints and no feedback before you submit. Your work in the simulator, including anything you type, is your evidence. Plan on about 3½ hours; there is no timer, and the shift clock moves as you work. Your instructor reviews your work.</p>
     <p class="its01-instruction" data-its12-lab-minutes>Time: ${formatInstructionalMinutes(its12LabMinutes(ITS12_LAB_KEY))} (about 3½ hours)</p>
     ${body}
-    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the readings and the Capstone Readiness Check to open the capstone.' : 'Press Submit in the simulator when you finish the shift.' })}
+    ${itsLabStatusHtml(user, ITS12_LAB_KEY, { label: 'Capstone', prefix: 'its01', pendingText: !unlocked ? 'Finish the lessons and the Capstone Readiness Check to open the capstone.' : 'Press Submit in the simulator when you finish the shift.' })}
     ${itsLabStatus(user, ITS12_LAB_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS12_LAB_KEY, 'See your score and feedback')}</p>` : ''}
     ${itsRedoNoticeHtml(user, [{ key: ITS12_LAB_KEY, action: 'Reopen the capstone, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
   </section>`;
@@ -791,7 +791,7 @@ function its12Capstone() {
  * capstone, and neverLocked keeps every row open. */
 function its12NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-12', ITS12_READING_NUMBERS), nonBlocking: true, scrollId: 'its12-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-12', ITS12_READING_NUMBERS), nonBlocking: true, scrollId: 'its12-lessons' },
     { id: 'readiness-check', title: ITS12_CHECK.title, type: 'quiz', phase: 'learn', neverLocked: true, isComplete: its12CheckCompleted(), doneLabel: 'Complete', scrollId: 'its12-check' },
     // Named so the platform's generic Assessment Lab box isn't added
     // (normalizeModuleStages).
@@ -809,7 +809,7 @@ function viewItsModuleTwelve(user, program) {
     ${moduleTopbar(user, program)}
     ${its12Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>1</dd></div><div><dt>Readings</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its12Learn()}
       ${its12Capstone()}

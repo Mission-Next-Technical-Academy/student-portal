@@ -121,7 +121,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its11-shell"/);
   assert.match(html, /Module 3 · /, 'the hero shows Module 3');
-  assert.match(html, /<dt>Lessons<\/dt><dd>2<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
+  assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero uses one vocabulary: lessons, practice labs, Prove It');
   assert.doesNotMatch(html, /Guided labs|Lab progress/);
   Object.values(run('ITS11_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(html.split(esc(d.caption)).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.match(html, /Week 2/);
@@ -129,8 +129,8 @@ function testPageContent() {
   assert.doesNotMatch(words(html), /Module 0?11\b|\b1-C\b|\b3-[ABC]\b|Overview tab/i);
   const labText = run('LABS').filter((l) => l.module === 'its-11').map((l) => `${l.title} ${l.objective} ${l.description}`).join(' ');
   assert.doesNotMatch(`${labText} ${HD.modules['its-11'].summary} ${HD.modules['its-11'].curriculumItems.map((i) => i.objective).join(' ')}`, /Module 0?11\b|\b1-C\b|\b3-[ABC]\b/);
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (3\.\d) · /g)].map((m) => m[1]), ['3.1', '3.2'], 'two lessons, 3.1 and 3.2');
-  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.deepEqual([...html.matchAll(/<strong>(Lessons? 3\.\d(?: and 3\.\d)?) · /g)].map((x) => x[1]), ['Lesson 3.1', 'Lessons 3.2 and 3.3'], 'two cards, three lessons');
+  [1, 2, 3].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 3.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   assert.equal((html.match(/<figure /g) || []).length, 3, 'three diagrams');
   ['CALM: four moves when a caller is stressed', 'Three ways users reach you, one standard', 'Escalating well: decide, hand off, tell the user'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${title}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);

@@ -339,8 +339,8 @@ function its09Cards() {
   return ITS09_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: `Reading time: ${reading.time} · ${lesson.readings.length > 1
-      ? `Lesson ${lesson.number} (Readings ${its09ReadingList(lesson.readings)} together): ${formatInstructionalMinutes(lesson.minutes)}`
-      : `Lesson ${lesson.number}: ${formatInstructionalMinutes(lesson.minutes)}`}`,
+      ? `Lessons ${its09ReadingList(lesson.readings.map((r) => ({ number: itsLessonNumber(11, r.number) })))} together: ${formatInstructionalMinutes(lesson.minutes)}`
+      : `Lesson ${itsLessonNumber(11, lesson.readings[0].number)}: ${formatInstructionalMinutes(lesson.minutes)}`}`,
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
 }
@@ -748,7 +748,7 @@ function its09Table(table) {
 
 function its09Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(11, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its09Text(block.p)}</p>`;
     // A list item given as an array shows as one item with a line per entry.
@@ -763,7 +763,7 @@ function its09Blocks(blocks) {
 
 function its09LessonCard(card) {
   return `<details class="its01-lesson" data-its09-lesson="${esc(card.id)}" data-its09-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(11, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its09Text(item)}</li>`).join('')}</ul>
@@ -787,15 +787,15 @@ function its09LessonCard(card) {
 const ITS09_CHECKS = {
   security: {
     title: 'Security check',
-    intro: 'Eight questions on this module’s readings: prompts you didn’t start, suspicious email, tailgating, payment fraud by email, working from your everyday account, passwords, a found USB drive and the signs that someone else is using a mailbox. It is a program check. It’s complete when 6 of your first answers are right. Retake it as often as you like.',
+    intro: 'Eight questions on this module’s lessons: prompts you didn’t start, suspicious email, tailgating, payment fraud by email, working from your everyday account, passwords, a found USB drive and the signs that someone else is using a mailbox. It is a program check. It’s complete when 6 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A user says their phone keeps asking “Approve sign-in?” and they aren’t signing in to anything. What do you tell them?',
         choices: ['Approve one so they stop', 'Deny every one, and that you’re reporting it to Security Operations now', 'Turn off phone notifications', 'Reinstall the authenticator app'], answer: 1,
-        why: 'Prompts you didn’t start mean someone else has the password. Denying keeps them out; the SOC needs to know at once (Reading 3, Table 5).',
+        why: 'Prompts you didn’t start mean someone else has the password. Denying keeps them out; the SOC needs to know at once (Lesson 11.3, Table 5).',
         ifWrong: ['Approving lets the attacker in; that’s exactly what the prompts are for.', null, 'Turning off notifications hides the warning and fixes nothing.', 'Reinstalling the app hides the warning and fixes nothing.'] },
       { q: 'An email from “IT Service Desk” shows `spf=fail` and `dmarc=fail` and its link previews to an unfamiliar domain. What’s the right action?',
         choices: ['Click the link to see what the page asks for', 'Report phishing, keep the message, and hand it to the SOC', 'Delete it', 'Forward it to colleagues as a warning'], answer: 1,
-        why: 'It failed Northstar’s own sender checks and the link isn’t ours. Reporting keeps the evidence and lets the SOC pull it from every inbox (Reading 2, KB-0112).',
+        why: 'It failed Northstar’s own sender checks and the link isn’t ours. Reporting keeps the evidence and lets the SOC pull it from every inbox (Lesson 11.2, KB-0112).',
         ifWrong: ['Never open a suspicious link, even to check.', null, 'Deleting destroys the evidence.', 'Forwarding spreads it.'] },
       { q: 'Someone without a badge follows an employee through a secure door. What is this called?',
         choices: ['Shoulder surfing', 'Tailgating', 'Pretexting', 'Spoofing'], answer: 1,
@@ -803,23 +803,23 @@ const ITS09_CHECKS = {
         ifWrong: ['Shoulder surfing is watching someone type.', null, 'Pretexting is a made-up story.', 'Spoofing is faking a sender or an address.'] },
       { q: 'Finance gets an email from a supplier’s usual address: “We’ve changed banks. Please pay today’s invoice to this new account.” What should happen?',
         choices: ['Pay it, so the supplier isn’t kept waiting', 'Reply to the email to confirm', 'Finance holds the payment and confirms by phone on the number already on file, and you report it to the SOC', 'Update the bank details and pay next week'], answer: 2,
-        why: 'A bank-detail change by email is the classic business email compromise. Confirm on a number you already had, never one from the email (Reading 2).',
+        why: 'A bank-detail change by email is the classic business email compromise. Confirm on a number you already had, never one from the email (Lesson 11.2).',
         ifWrong: ['Paying it pays the attacker.', 'A reply goes to whoever controls that mailbox, which may be the attacker.', null, 'Changing the details and paying later still pays the attacker.'] },
       { q: 'A user forwards a suspicious message to the Service Desk. Before you look at it, what do you check?',
         choices: ['That you’re signed in with your admin account, so you can see everything', 'That you’re in your everyday account, and that you open it only in the mail inspector', 'That the attachment opens', 'That it also reached your personal email'], answer: 1,
-        why: 'If something in the message does run, it runs with your account’s rights. An everyday account has far fewer (Reading 3, `whoami /groups`).',
+        why: 'If something in the message does run, it runs with your account’s rights. An everyday account has far fewer (Lesson 11.3, `whoami /groups`).',
         ifWrong: ['This gives anything in the message admin rights.', null, 'Never open a suspicious attachment.', 'Never move company mail outside the company.'] },
       { q: 'On the phone a user says, “Here’s my password, you can just sign in and fix it.” What do you do?',
         choices: ['Write it down for later', 'Stop them, explain you’ll never need it, and use the reset or remote-support flow if one is needed', 'Use it once, then tell them to change it', 'Ask them to email it instead'], answer: 1,
-        why: 'Northstar staff never hear, type, read or store anyone’s password (Reading 3, Table 3).',
+        why: 'Northstar staff never hear, type, read or store anyone’s password (Lesson 11.3, Table 3).',
         ifWrong: ['Writing it down puts a password where someone else can find it.', null, 'Using it, even once, puts a password where someone else can find it.', 'Email puts a password where someone else can find it.'] },
       { q: 'A colleague finds a USB drive in the parking lot labeled “Salaries – CONFIDENTIAL”. What’s right?',
         choices: ['Plug it into a spare PC to see whose it is', 'Hand it to reception’s lost property', 'Don’t plug it in anywhere; put it in an envelope with where and when it was found, and give it to the SOC', 'Throw it away'], answer: 2,
-        why: 'Dropped drives with tempting labels are a known way to get malware inside. The SOC examines it safely (Reading 1, Table 5).',
+        why: 'Dropped drives with tempting labels are a known way to get malware inside. The SOC examines it safely (Lesson 11.1, Table 5).',
         ifWrong: ['This is exactly what the attacker wants.', 'Lost property loses the evidence and the warning.', null, 'Throwing it away loses the evidence and the warning.'] },
       { q: 'Which of these is a sign that someone else is using a person’s mailbox?',
         choices: ['The mailbox is almost full', 'A new rule the person didn’t make, deleting every message from the bank', 'Outlook asks to install an update', 'A meeting reminder pops up'], answer: 1,
-        why: 'Attackers add rules that move or delete mail so the real owner doesn’t see replies or warnings (Reading 3).',
+        why: 'Attackers add rules that move or delete mail so the real owner doesn’t see replies or warnings (Lesson 11.3).',
         ifWrong: ['A nearly full mailbox is an everyday event, with nothing to do with someone else’s access.', null, 'An update request is an everyday event, with nothing to do with someone else’s access.', 'A meeting reminder is an everyday event, with nothing to do with someone else’s access.'] },
     ],
   },
@@ -829,7 +829,7 @@ const ITS09_CHECKS = {
     questions: [
       { q: 'A user reports a ransom note on screen and renamed files. What does Tier 1 do first?',
         choices: ['Pay the ransom to get the files back', 'Run a full antivirus scan', 'Escalate to Security Operations now and, when KB-0050 or the SOC says so, disconnect the PC from the network without powering it off', 'Reinstall Windows'], answer: 2,
-        why: 'Stop and escalate first. Powered on, the PC keeps evidence in memory; off the network, it can’t spread (Reading 4, KB-0050).',
+        why: 'Stop and escalate first. Powered on, the PC keeps evidence in memory; off the network, it can’t spread (Lesson 11.4, KB-0050).',
         ifWrong: ['Payment is never Tier 1’s decision.', 'A scan changes evidence before the SOC sees it.', null, 'Reinstalling destroys evidence before the SOC sees it.'] },
       { q: 'A salesperson’s company phone was stolen an hour ago. After you verify him, what’s Tier 1’s first action?',
         choices: ['Wait a day in case it turns up', 'Lock it in Intune and hand the ticket to the SOC', 'Wipe it straight away', 'Order a replacement'], answer: 1,
@@ -837,15 +837,15 @@ const ITS09_CHECKS = {
         ifWrong: ['Waiting gives the thief time.', null, 'This isn’t Tier 1’s decision.', 'A replacement comes later and doesn’t protect anything.'] },
       { q: 'Six people on one floor report “no network” within eight minutes. What do you do first?',
         choices: ['Work each ticket, oldest first', 'Make the first one the parent, link the others as children, propose a major incident and call the Service Desk lead', 'Restart the floor’s switch', 'Ask each person to restart their PC'], answer: 1,
-        why: 'Many people, one place, one time means one shared cause. One parent carries the escalation and every update (Reading 5, Table 6).',
+        why: 'Many people, one place, one time means one shared cause. One parent carries the escalation and every update (Lesson 11.5, Table 6).',
         ifWrong: ['Working each ticket separately hides the pattern and wastes the first half hour.', null, 'Shared equipment is Network Operations’.', 'Six PCs didn’t break at once.'] },
       { q: 'Thirty minutes after your last update on a major incident, nothing has changed. What do you do?',
         choices: ['Wait until it’s fixed, then update', 'Post an update on the parent: still being worked, the workaround, and the next update time', 'Email each person separately', 'Close the child tickets'], answer: 1,
-        why: 'Updates on time, even with no news, stop people calling and keep trust (Reading 5). The parent’s comment reaches every child.',
+        why: 'Updates on time, even with no news, stop people calling and keep trust (Lesson 11.5). The parent’s comment reaches every child.',
         ifWrong: ['Silence makes people call.', null, 'One comment on the parent already reaches everyone.', 'The children close when the parent is resolved.'] },
       { q: 'Floor 4’s network is back after a UPS ran out. What is the problem record for?',
         choices: ['Restoring service', 'Finding out why it happened so it doesn’t happen again', 'Charging the floor for the outage', 'Closing the children'], answer: 1,
-        why: 'The incident restores service; the problem finds the cause (here, why a UPS lasted only 26 minutes) (Reading 5).',
+        why: 'The incident restores service; the problem finds the cause (here, why a UPS lasted only 26 minutes) (Lesson 11.5).',
         ifWrong: ['Restoring service is the incident’s job, already done.', null, 'That isn’t a Service Desk record.', 'The children close when the parent is resolved.'] },
     ],
   },
@@ -1072,8 +1072,8 @@ const ITS09_CHECK_AFTER_READING = { 5: ['security', 'escalation'] };
 
 function its09Learn() {
   return `<section class="its01-section" id="its09-lessons" aria-labelledby="its09-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its09-lessons-title">Lessons 11.1 and 11.2</h2></div></div>
-    <p class="its01-instruction">Two lessons, five readings. Lesson 11.1 holds Readings 1 and 2, and Lesson 11.2 holds Readings 3, 4 and 5. Readings in one lesson share that lesson’s time. Open each reading for its text, tables and diagram. Both checks come after Reading 5.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its09-lessons-title">Lessons 11.1 to 11.5</h2></div></div>
+    <p class="its01-instruction">Lessons 11.1 and 11.2 share their time, and so do Lessons 11.3 to 11.5. Open each lesson for its text, tables and diagram. Both checks come after Lesson 11.5.</p>
     ${its09Cards().map((card) => `<div class="its01-lesson-grid">${its09LessonCard(card)}</div>${(ITS09_CHECK_AFTER_READING[card.reading] || []).map(its09Check).join('')}`).join('')}
   </section>`;
 }
@@ -1157,7 +1157,7 @@ function its09ProveChanged() {
  * done. */
 function its09NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-09', ITS09_READING_NUMBERS), nonBlocking: true, scrollId: 'its09-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-09', ITS09_READING_NUMBERS), nonBlocking: true, scrollId: 'its09-lessons' },
     { id: 'guided-lab', title: 'Guided lab walkthrough', navTitle: 'Lab 11.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS09_LAB1_KEY]), scrollId: 'its09-lab-11-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1180,7 +1180,7 @@ function viewItsModuleElevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its09Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p><p class="its09-hero-status" id="its09-status">Your progress: ${itsLabCounterText(user, ITS09_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS09_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its09-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its09-title">${esc(module.title)}</h1><p class="its01-lede">${its09Text(ITS09_OBJECTIVE)}</p><p class="its09-hero-status" id="its09-status">Your progress: ${itsLabCounterText(user, ITS09_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its09Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its09Learn()}
       ${its09Lab1()}

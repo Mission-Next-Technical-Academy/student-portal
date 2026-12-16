@@ -792,7 +792,9 @@ function capstoneGateLine(item) {
   const action = item.kind === 'prove'
     ? (item.status === 'waiting' ? 'Waiting for your instructor' : item.status === 'returned' ? 'Not passed yet' : 'Not submitted yet')
     : (item.action || '');
-  return `Module ${item.module_number} · ${item.label}${action ? ` · ${action}` : ''}`;
+  // The database words a reading "Reading N"; students see its lesson number.
+  const label = item.kind === 'reading' && typeof itsLessonTitle === 'function' ? itsLessonTitle(item.module_number, item.label) : item.label;
+  return `Module ${item.module_number} · ${label}${action ? ` · ${action}` : ''}`;
 }
 
 // "What's left (n)": one line per item, in module order, each a link when asked.

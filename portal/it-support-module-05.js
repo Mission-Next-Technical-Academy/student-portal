@@ -276,7 +276,7 @@ const ITS05_LESSONS = [
             'Northstar’s `Operations Drive Mapping` GPO is what puts the O: drive on an Operations user’s desktop.',
             'Northstar’s `Workstation Security Baseline` GPO is what sets the firewall, Defender and the lock screen on every workstation.',
           ] },
-          { p: 'An OU does **not** grant access to anything. Security groups do that (Reading 2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
+          { p: 'An OU does **not** grant access to anything. Security groups do that (Lesson 7.2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
           { p: 'A **computer object** is created in the directory when a PC joins the domain. Where it lands decides which policies reach it.' },
           { p: 'If it ends up in the default `CN=Computers` container instead of its department’s OU — which is exactly what happens when a laptop is rebuilt or replaced — the policies linked to that OU don’t apply to it.' },
           { p: 'Policies linked to the whole domain, such as the Default Domain Policy, still do.' },
@@ -301,7 +301,7 @@ function its05Cards() {
   return ITS05_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: lesson.readings.length > 1
-      ? `Readings ${lesson.readings.map((r) => r.number).join(' and ')} share Lesson ${lesson.number}’s ${formatInstructionalMinutes(lesson.minutes)}`
+      ? `Lessons ${lesson.readings.map((r) => itsLessonNumber(7, r.number)).join(' and ')} together: ${formatInstructionalMinutes(lesson.minutes)}`
       : formatInstructionalMinutes(lesson.minutes),
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
@@ -676,7 +676,7 @@ function its05Table(table) {
 
 function its05Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(7, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its05Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>`;
@@ -690,7 +690,7 @@ function its05Blocks(blocks) {
 
 function its05LessonCard(card) {
   return `<details class="its01-lesson" data-its05-lesson="${esc(card.id)}" data-its05-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(7, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>
@@ -713,7 +713,7 @@ function its05LessonCard(card) {
 const ITS05_CHECKS = {
   learn: {
     title: 'Learn It Knowledge Check',
-    intro: 'Six questions on this module’s readings: Active Directory, permissions, services, change discipline, and DHCP and VLANs. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    intro: 'Six questions on this module’s lessons: Active Directory, permissions, services, change discipline, and DHCP and VLANs. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'An OU and a security group both hold users. Which one grants access to a shared folder?',
         choices: ['The OU', 'The security group', 'Both', 'Neither'], answer: 1,
@@ -997,8 +997,8 @@ const ITS05_CHECK_AFTER_READING = { 5: ['learn', 'aplus'] };
 
 function its05Learn() {
   return `<section class="its01-section" id="its05-lessons" aria-labelledby="its05-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its05-lessons-title">Lessons 7.1 to 7.4</h2></div></div>
-    <p class="its01-instruction">Four lessons and five readings. Lesson 7.2 has two readings that share its time. Open each reading for its text, tables and diagram. The Learn It check and the A+ check come after Reading 5.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its05-lessons-title">Lessons 7.1 to 7.5</h2></div></div>
+    <p class="its01-instruction">Lessons 7.2 and 7.3 share their time. Open each lesson for its text, tables and diagram. The Learn It check and the A+ check come after Lesson 7.5.</p>
     ${its05Cards().map((card) => `<div class="its01-lesson-grid">${its05LessonCard(card)}</div>${(ITS05_CHECK_AFTER_READING[card.reading] || []).map(its05Check).join('')}`).join('')}
   </section>`;
 }
@@ -1084,7 +1084,7 @@ function its05Sources() {
  * Lab 7.1 isn't done. */
 function its05NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
     { id: 'guided-lab', title: 'Guided morning server check walkthrough', navTitle: 'Lab 7.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS05_LAB1_KEY]), scrollId: 'its05-lab-7-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1108,7 +1108,7 @@ function viewItsModuleSevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its05Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p><p class="its05-hero-status" id="its05-status">Your progress: ${itsLabCounterText(user, ITS05_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS05_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p><p class="its05-hero-status" id="its05-status">Your progress: ${itsLabCounterText(user, ITS05_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its05Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its05Learn()}
       ${its05Lab1()}

@@ -489,7 +489,7 @@ function its04Cards() {
   return ITS04_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: `Reading time: ${reading.time} · ${lesson.readings.length > 1
-      ? `Readings ${lesson.readings.map((r) => r.number).join(' and ')} share Lesson ${lesson.number}’s ${formatInstructionalMinutes(lesson.minutes)}`
+      ? `Lessons ${lesson.readings.map((r) => itsLessonNumber(9, r.number)).join(' and ')} together: ${formatInstructionalMinutes(lesson.minutes)}`
       : formatInstructionalMinutes(lesson.minutes)}`,
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
@@ -1014,7 +1014,7 @@ function its04Table(table) {
 
 function its04Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(9, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its04Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its04Text(item)}</li>`).join('')}</ul>`;
@@ -1029,7 +1029,7 @@ function its04Blocks(blocks) {
 
 function its04LessonCard(card) {
   return `<details class="its01-lesson" data-its04-lesson="${esc(card.id)}" data-its04-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(9, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its04Text(item)}</li>`).join('')}</ul>
@@ -1141,11 +1141,11 @@ const ITS04_SORT_ART = {
 const ITS04_CHECKS = {
   learn: {
     title: 'Learn It Knowledge Check',
-    intro: 'Six questions on this module’s readings so far and on plain-language replies (Module 3): the connectivity checklist, reading command output, and what goes in a customer comment. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    intro: 'Six questions on this module’s lessons so far and on plain-language replies (Module 3): the connectivity checklist, reading command output, and what goes in a customer comment. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A new starter says, “My computer says there’s no internet. The person next to me is fine.” What do you check first?',
         choices: ['The DNS servers in `ipconfig /all`', 'Whether there’s a link: the cable, the wall jack and the light next to the network port', 'The DHCP scope on the server', 'The proxy settings'], answer: 1,
-        why: 'The checklist starts with one-or-many (here, one) and then the link. With no link there is no address problem to look at yet (Reading 3, Table 6).',
+        why: 'The checklist starts with one-or-many (here, one) and then the link. With no link there is no address problem to look at yet (Lesson 9.3, Table 6).',
         ifWrong: ['This comes later, once there’s a link and an address.', null, 'A scope is a many-users question, and it’s Server & Identity’s.', 'This comes later, once there’s a link and an address.'] },
       { q: 'Four people on the same floor report “the internet is really slow” within ten minutes. What should you do?',
         choices: ['Work each ticket separately, oldest first', 'Link them to one parent ticket and escalate the parent with the area, the start time and the evidence', 'Restart the floor’s switch', 'Tell them to restart their laptops'], answer: 1,
@@ -1153,19 +1153,19 @@ const ITS04_CHECKS = {
         ifWrong: ['This hides the pattern and wastes time.', null, 'Restarting shared equipment drops everyone on it and is Network Operations’ decision.', 'Four laptops didn’t break at once.'] },
       { q: 'You’re about to change a setting on a user’s PC. What do you do first?',
         choices: ['Change it and check whether it helps', 'Write down what the setting is now and tell the user what you’re about to change', 'Ask Tier 2 for permission', 'Restart the PC'], answer: 1,
-        why: 'Recording the old value means you can put it back, and the next technician can see what changed. Telling the user is respect, and it stops surprises (Reading 3).',
+        why: 'Recording the old value means you can put it back, and the next technician can see what changed. Telling the user is respect, and it stops surprises (Lesson 9.3).',
         ifWrong: ['This loses the original value.', null, 'A Tier 1 change on the user’s own PC doesn’t need Tier 2.', 'A restart changes nothing about the setting.'] },
       { q: 'A user’s Teams calls break up and freeze, but web pages and email feel fine. Which network symptoms fit best?',
         choices: ['APIPA', 'Jitter and high latency', 'A DNS failure', 'A duplicate MAC address'], answer: 1,
-        why: 'Voice and video need steady, fast replies. Replies that arrive late (latency) or unevenly (jitter) break up calls while a web page just loads a little slower (Reading 3).',
+        why: 'Voice and video need steady, fast replies. Replies that arrive late (latency) or unevenly (jitter) break up calls while a web page just loads a little slower (Lesson 9.3).',
         ifWrong: ['With APIPA nothing works at all.', null, 'A DNS failure stops names from working, not calls from flowing.', 'A duplicate MAC is rare and drops the connection entirely.'] },
       { q: '`ping intranet.northstar.example` shows `[10.20.0.45]` and times out. `nslookup intranet.northstar.example` returns `10.20.0.50`. What’s most likely?',
         choices: ['The intranet server is down', 'The PC has an old answer cached, so `ipconfig /flushdns` should fix it', 'The DNS server is wrong', 'The network cable is faulty'], answer: 1,
-        why: '`ping` uses the PC’s cache; `nslookup` asks the DNS server. Two addresses for one name means the PC remembered an old one (Reading 4, Table 7).',
+        why: '`ping` uses the PC’s cache; `nslookup` asks the DNS server. Two addresses for one name means the PC remembered an old one (Lesson 9.4, Table 7).',
         ifWrong: ['This wouldn’t give two different addresses.', null, 'The DNS server gave the right, new address.', 'This wouldn’t give two different addresses.'] },
       { q: 'Which line belongs in the **customer comment**, not the work note?',
         choices: ['“DHCP lease renewed; APIPA cleared; gateway 10.20.10.1 replies.”', '“Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now, and everything’s working.”', '“Jack 2F-14 not patched at port 2-14.”', '“Escalated to Network Operations.”'], answer: 1,
-        why: 'A customer comment says what happened in plain words and what happens next; the technical evidence goes in the work note (Module 3, Reading 5).',
+        why: 'A customer comment says what happened in plain words and what happens next; the technical evidence goes in the work note (Lesson 9.5).',
         ifWrong: ['This is evidence for the next technician.', null, 'This is evidence for the next technician.', 'This is part of the note’s Next action; the user hears “our network team will connect your desk’s socket”.'] },
     ],
   },
@@ -1175,11 +1175,11 @@ const ITS04_CHECKS = {
     questions: [
       { q: 'A workstation shows the address 169.254.12.40. What does it mean?',
         choices: ['Someone set a static address', 'The PC couldn’t get an address from DHCP', 'The PC is using IPv6', 'The DNS server is wrong'], answer: 1,
-        why: '169.254.x.x is APIPA, the address Windows gives itself when no DHCP server answers (Reading 2, Table 5).',
+        why: '169.254.x.x is APIPA, the address Windows gives itself when no DHCP server answers (Lesson 9.2, Table 5).',
         ifWrong: ['A static address is whatever someone typed, and it’s rarely 169.254.', null, 'IPv6 addresses are written in hex with colons.', 'DNS problems don’t change the address.'] },
       { q: 'A user can reach a server by its IP address but not by its name. What’s the most likely cause?',
         choices: ['DHCP', 'DNS', 'A bad cable', 'The wrong subnet mask'], answer: 1,
-        why: 'DNS turns names into addresses; if the address works and the name doesn’t, the name lookup is the problem (Reading 3).',
+        why: 'DNS turns names into addresses; if the address works and the name doesn’t, the name lookup is the problem (Lesson 9.3).',
         ifWrong: ['This would stop the address from working too.', null, 'This would stop the address from working too.', 'This would stop the address from working too.'] },
       { q: 'Which port does a Windows file share (SMB) use?',
         choices: ['443', '3389', '445', '53'], answer: 2,
@@ -1211,7 +1211,7 @@ const ITS04_CHECKS = {
         ifWrong: ['Cat 5e tops out at 1 Gbps.', 'Cat 6 carries 10 Gbps only to about 55 m.', null, 'RG6 is for cable internet and TV.'] },
       { q: 'A user works from home. Websites and email work, but the company intranet and file shares “can’t be found”. `ipconfig /all` shows the DNS server is 192.168.0.1. What should they do first?',
         choices: ['Flush the DNS cache', 'Connect the company VPN', 'Release and renew the address', 'Rejoin the domain'], answer: 1,
-        why: 'At home the laptop uses the home router’s DNS, which doesn’t know company names. The VPN connects to the company network and brings company DNS with it (Reading 5).',
+        why: 'At home the laptop uses the home router’s DNS, which doesn’t know company names. The VPN connects to the company network and brings company DNS with it (Lesson 9.5).',
         ifWrong: ['The cache isn’t the problem: the home DNS never knew the names.', null, 'The home address is fine for the internet.', 'The laptop is still joined; it just can’t reach the company.'] },
     ],
   },
@@ -1503,8 +1503,8 @@ const ITS04_CHECK_AFTER_READING = { 3: ['learn'], 5: ['aplus'] };
 
 function its04Learn() {
   return `<section class="its01-section" id="its04-lessons" aria-labelledby="its04-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its04-lessons-title">Lessons 9.1 to 9.4</h2></div></div>
-    <p class="its01-instruction">Four lessons and five readings. Lesson 9.1 has two readings that share its time. Open each reading for its text, tables and diagram. The Name it card sort is in Reading 1. The Learn It check comes after Reading 3, and the A+ check after Reading 5.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its04-lessons-title">Lessons 9.1 to 9.5</h2></div></div>
+    <p class="its01-instruction">Lessons 9.1 and 9.2 share their time. Open each lesson for its text, tables and diagram. The Name it card sort is in Lesson 9.1. The Learn It check comes after Lesson 9.3, and the A+ check after Lesson 9.5.</p>
     ${its04Cards().map((card) => `<div class="its01-lesson-grid">${its04LessonCard(card)}</div>${(ITS04_CHECK_AFTER_READING[card.reading] || []).map(its04Check).join('')}`).join('')}
   </section>`;
 }
@@ -1595,7 +1595,7 @@ function its04Sources() {
  * own saved status there: a rail link would land inside a closed card. */
 function its04NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-04', ITS04_READING_NUMBERS), nonBlocking: true, scrollId: 'its04-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-04', ITS04_READING_NUMBERS), nonBlocking: true, scrollId: 'its04-lessons' },
     { id: 'guided-lab', title: 'Guided connectivity checklist walkthrough', navTitle: 'Lab 9.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS04_LAB1_KEY]), scrollId: 'its04-lab-9-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1619,7 +1619,7 @@ function viewItsModuleNinePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its04Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p><p class="its04-hero-status" id="its04-status">Your progress: ${itsLabCounterText(user, ITS04_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS04_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its04-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its04-title">${esc(module.title)}</h1><p class="its01-lede">${its04Text(ITS04_OBJECTIVE)}</p><p class="its04-hero-status" id="its04-status">Your progress: ${itsLabCounterText(user, ITS04_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its04Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its04Learn()}
       ${its04Lab1()}

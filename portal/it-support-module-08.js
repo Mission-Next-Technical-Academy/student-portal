@@ -205,7 +205,7 @@ const ITS08_LESSONS = [
             'A **grinding noise** is usually a failing fan or an old spinning drive.',
             '**Swollen capacitors** on the board are something only Desktop Support sees, inside the case.',
             '**A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure.',
-            'An **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Reading 2).',
+            'An **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Lesson 10.2).',
           ] },
           { table: {
             caption: 'Table 5 · Power, heat and the board: Tier 1 checks (A+ Core 1 5.1)',
@@ -688,7 +688,7 @@ function its08Table(table) {
 
 function its08Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(10, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its08Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its08Text(item)}</li>`).join('')}</ul>`;
@@ -702,7 +702,7 @@ function its08Blocks(blocks) {
 
 function its08LessonCard(card) {
   return `<details class="its01-lesson" data-its08-lesson="${esc(card.id)}" data-its08-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(10, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its08Text(item)}</li>`).join('')}</ul>
@@ -725,11 +725,11 @@ function its08LessonCard(card) {
 const ITS08_CHECKS = {
   learn: {
     title: 'Learn It Knowledge Check',
-    intro: 'Six questions on this module’s first two readings: the habits of a remote session, the method on a problem you’ve never seen, and when to stop and escalate. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    intro: 'Six questions on this module’s first two lessons: the habits of a remote session, the method on a problem you’ve never seen, and when to stop and escalate. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A ticket says, “Please remote in and fix my Outlook.” What do you do before connecting?',
         choices: ['Connect: the ticket is permission', 'Verify the caller, then ask them now whether you may connect, and wait for them to allow it', 'Connect without asking, to save them time', 'Email them a link and connect when they’re away'], answer: 1,
-        why: 'A ticket is a request for help, not consent to see their screen. You verify who you’re talking to, ask, and connect only when they choose Allow (Reading 1, Table 2).',
+        why: 'A ticket is a request for help, not consent to see their screen. You verify who you’re talking to, ask, and connect only when they choose Allow (Lesson 10.1, Table 2).',
         ifWrong: ['This starts a session nobody agreed to, which is a security incident.', null, 'This starts a session nobody agreed to, which is a security incident.', 'A session while they’re away is unattended access, which is never used on a person’s PC.'] },
       { q: 'You’re connected to a user’s laptop to fix their sound. Their personal email is open in a browser tab. What do you do?',
         choices: ['Read it quickly; it might be a clue', 'Ask them to close anything personal before you look around, and open only what the problem needs', 'Close it yourself without saying anything', 'Ignore it and carry on'], answer: 1,
@@ -737,11 +737,11 @@ const ITS08_CHECKS = {
         ifWrong: ['This is a privacy breach.', null, 'This touches their things without asking.', 'This leaves their private information in front of you for the whole session.'] },
       { q: 'A user reads you an error you’ve never seen. What do you do first?',
         choices: ['Search the web for a registry fix', 'Write down the exact words, ask when it started, what changed and whether anyone else has it, then search the KB with the exact text', 'Restart the PC twice', 'Escalate straight away because it’s new to you'], answer: 1,
-        why: 'Evidence before action. The exact words, the timing, what changed and the scope point you at the right theory (Reading 2).',
+        why: 'Evidence before action. The exact words, the timing, what changed and the scope point you at the right theory (Lesson 10.2).',
         ifWrong: ['Fixes from the web aren’t approved and can make it worse.', null, 'A restart is a change, made before you know anything.', 'New to you isn’t a reason to escalate; the method works on anything.'] },
       { q: 'Why change only one thing at a time?',
         choices: ['It’s faster', 'So you know which change fixed it, and can undo the ones that didn’t', 'Because Tier 1 may only make one change per ticket', 'It doesn’t matter'], answer: 1,
-        why: 'If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem (Reading 2, diagram 3).',
+        why: 'If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem (Lesson 10.2, diagram 3).',
         ifWrong: ['Several changes at once often take longer to untangle.', null, 'There’s no such limit.', 'It matters to the next technician who reads your note.'] },
       { q: 'A KB article for your problem says **Audience: Desktop Support** and the repair needs an account you don’t have. What do you do?',
         choices: ['Ask the user for an admin password', 'Gather the evidence the article asks for, hand off to Desktop Support and tell the user what happens next', 'Try the repair anyway', 'Close the ticket'], answer: 1,
@@ -1022,7 +1022,7 @@ const ITS08_CHECK_AFTER_READING = { 2: ['learn'], 3: ['aplus'] };
 function its08Learn() {
   return `<section class="its01-section" id="its08-lessons" aria-labelledby="its08-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its08-lessons-title">Lessons 10.1 to 10.3</h2></div></div>
-    <p class="its01-instruction">Three lessons, one reading each. Lessons 10.2 and 10.3 share one filed lesson’s time. Open each reading for its text, tables and diagrams. The Learn It check comes after Reading 2, and the A+ check after Reading 3.</p>
+    <p class="its01-instruction">Lessons 10.2 and 10.3 share their time. Open each lesson for its text, tables and diagrams. The Learn It check comes after Lesson 10.2, and the A+ check after Lesson 10.3.</p>
     ${its08Cards().map((card) => `<div class="its01-lesson-grid">${its08LessonCard(card)}</div>${(ITS08_CHECK_AFTER_READING[card.reading] || []).map(its08Check).join('')}`).join('')}
   </section>`;
 }
@@ -1116,7 +1116,7 @@ function its08Sources() {
  * Lab 10.1 isn't done. */
 function its08NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-08', ITS08_READING_NUMBERS), nonBlocking: true, scrollId: 'its08-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-08', ITS08_READING_NUMBERS), nonBlocking: true, scrollId: 'its08-lessons' },
     { id: 'guided-lab', title: 'Guided remote support walkthrough', navTitle: 'Lab 10.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS08_LAB1_KEY]), scrollId: 'its08-lab-10-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1140,7 +1140,7 @@ function viewItsModuleTenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its08Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p><p class="its08-hero-status" id="its08-status">Your progress: ${itsLabCounterText(user, ITS08_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS08_LESSONS.length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its08-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its08-title">${esc(module.title)}</h1><p class="its01-lede">${its08Text(ITS08_OBJECTIVE)}</p><p class="its08-hero-status" id="its08-status">Your progress: ${itsLabCounterText(user, ITS08_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its08Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its08Learn()}
       ${its08Lab1()}

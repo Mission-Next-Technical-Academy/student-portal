@@ -159,7 +159,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="its06-shell"/);
   assert.match(html, /Module 8 · 6 Hours · Week 4/, 'the hero shows Module 8, 360 minutes, week 4');
-  assert.match(html, /<dt>Lessons<\/dt><dd>3<\/dd>/, 'the hero counts the three filed lessons');
+  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd>/, 'the hero counts the three filed lessons');
   assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   const shown = words(html);
@@ -180,10 +180,10 @@ function testPageContent() {
   assert.match(shown, /A\+ Core 1: 1\.3 mobile device network connectivity and application support · 4\.2 cloud models and SaaS \(reinforced\)/);
   assert.match(shown, /Competencies: 1 AD\/Entra basics · 4 M365\/Entra admin center · 8 Security hygiene; practiced: 3 Ticketing discipline · 7 Communication under pressure · 9 Triage and escalation judgment\./);
   // Three filed lessons as four reading cards; Lesson 8.3 holds Readings 3 and 4.
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (8\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['8.1/1', '8.2/2', '8.3/3', '8.3/4']);
+  assert.deepEqual([...html.matchAll(/<strong>Lesson (8\.\d) · /g)].map((m) => m[1]), ['8.1', '8.2', '8.3', '8.4']);
   assert.deepEqual([...html.matchAll(/data-its06-lesson="([^"]+)"/g)].map((m) => m[1]), ['its-06-lesson-01', 'its-06-lesson-02', 'its-06-lesson-03', 'its-06-lesson-03']);
-  assert.equal((html.match(/Readings 3 and 4 share Lesson 8\.3’s 2 Hours/g) || []).length, 2, 'Readings 3 and 4 say they share the lesson’s minutes');
-  [1, 2, 3, 4].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.equal((html.match(/Lessons 8\.3 and 8\.4 together: 2 Hours/g) || []).length, 2, 'Readings 3 and 4 say they share the lesson’s minutes');
+  [1, 2, 3, 4].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 8.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   // Spec section 6: four diagrams, each a wide and a narrow drawing.
   assert.equal((html.match(/<figure /g) || []).length, 4, 'four diagrams');
   ['Read, then act', 'Joiner, mover, leaver', 'One identity, two places', 'Two kinds of phone'].forEach((title) => {
@@ -193,7 +193,7 @@ function testPageContent() {
   const captions = [...html.matchAll(/<caption>([^<]*)<\/caption>/g)].map((m) => m[1]);
   assert.deepEqual(captions.map((c) => (/^Table (\d)/.exec(c) || [])[1]), ['1', '2', '3', '4', '5', '6']);
   // Reading 4's terms are defined before its tables use them.
-  const four = html.slice(html.indexOf('<h4>Reading 4 · '));
+  const four = html.slice(html.indexOf('<h4>Lesson 8.4 · '));
   ['<strong>Conditional Access</strong>', '<strong>data cap</strong>', '<strong>Intune admin center</strong>'].forEach((term) => assert.ok(four.indexOf(term) >= 0 && four.indexOf(term) < four.indexOf('<caption>'), `${term} before Reading 4's tables`));
   assert.doesNotMatch(html, /Table 7|Priorities against/);
   // Spec section 8.5's key sentences, one from each reading.
@@ -376,7 +376,7 @@ function testCheckContent() {
   fresh(user);
   const html = page().view(user, HD);
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('<h4>Reading 4 · ') < at('id="its06-check-learn"'), 'Learn It check after Reading 4');
+  assert.ok(at('<h4>Lesson 8.4 · ') < at('id="its06-check-learn"'), 'Learn It check after Reading 4');
   assert.ok(at('id="its06-check-learn"') < at('id="its06-check-aplus"') && at('id="its06-check-aplus"') < at('id="its06-lab-8-1"'), 'then the A+ check, then the labs');
 }
 

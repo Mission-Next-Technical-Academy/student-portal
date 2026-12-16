@@ -418,7 +418,7 @@ function its03Table(table) {
 
 function its03Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(5, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its03Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its03Text(item)}</li>`).join('')}</ul>`;
@@ -432,7 +432,7 @@ function its03Blocks(blocks) {
 
 function its03LessonCard(lesson) {
   return `<details class="its01-lesson" data-its03-lesson="${esc(lesson.id)}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(lesson.number)} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(lesson.icon)}" aria-hidden="true"></i></span><span><strong>${esc(itsLessonCardLabel(5, lesson))} · ${esc(lesson.title)}</strong><small>${formatInstructionalMinutes(lesson.minutes)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
       <h4>What You’ll Learn</h4>
       <ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
@@ -450,23 +450,23 @@ function its03LessonCard(lesson) {
  * The choices are shown in data order, not shuffled. */
 const ITS03_CHECK = {
   title: 'A+ check',
-  intro: 'Four questions in the style of the A+ Core 1 exam (objectives 5.1 and 5.2), on blue screens, start-up and drive problems, and overheating (Reading 2). It’s complete when 3 or more of your first answers are right. Retake it as often as you like.',
+  intro: 'Four questions in the style of the A+ Core 1 exam (objectives 5.1 and 5.2), on blue screens, start-up and drive problems, and overheating (Lesson 5.2). It’s complete when 3 or more of your first answers are right. Retake it as often as you like.',
   questions: [
     { q: 'A PC shows a blue screen whose stop code names a .sys file right after a new device was installed. What should the technician do first?',
       choices: ['Replace the RAM', 'Roll back or update that device’s driver', 'Reinstall Windows', 'Replace the motherboard'], answer: 1,
-      why: 'The stop code names a driver file, and the crashes began right after that device was installed, so the newest change is the first suspect. Ask what changed (Reading 2).',
+      why: 'The stop code names a driver file, and the crashes began right after that device was installed, so the newest change is the first suspect. Ask what changed (Lesson 5.2).',
       ifWrong: ['Bad memory can cause blue screens, but nothing here points at memory, and the stop code names a driver.', null, 'Reinstalling Windows is the top of the repair ladder, not the first rung.', 'Hardware is replaced only after software causes are ruled out.'] },
     { q: 'A desktop displays “No boot device found” after it was moved. What should be checked first?',
       choices: ['The monitor cable', 'Windows Update', 'The drive’s cables and the BIOS/UEFI boot order', 'The RAM speed'], answer: 2,
-      why: 'The message means the PC can’t find a drive to start from. A move can loosen a drive cable, and the boot order may point at the wrong device (Reading 2).',
+      why: 'The message means the PC can’t find a drive to start from. A move can loosen a drive cable, and the boot order may point at the wrong device (Lesson 5.2).',
       ifWrong: ['The monitor is showing you the message, so it works.', 'Windows hasn’t started, so Windows Update can’t be reached yet.', null, 'Memory speed doesn’t stop a drive from being found.'] },
     { q: 'A user hears clicking from their laptop’s hard drive and gets S.M.A.R.T. warnings. What should be done first?',
       choices: ['Back up the data immediately', 'Defragment the drive', 'Reinstall the OS', 'Increase virtual memory'], answer: 0,
-      why: 'Clicking and S.M.A.R.T. warnings mean the drive is failing, and the data is what can’t be replaced. Save it first, then deal with the drive (Reading 2).',
+      why: 'Clicking and S.M.A.R.T. warnings mean the drive is failing, and the data is what can’t be replaced. Save it first, then deal with the drive (Lesson 5.2).',
       ifWrong: [null, 'Defragmenting makes a failing drive work harder.', 'Reinstalling writes to a failing drive and saves nothing.', 'Virtual memory is about running out of RAM, not drive health.'] },
     { q: 'A PC restarts at random under heavy load, and its fans are very loud. What is the most likely cause?',
       choices: ['A corrupt user profile', 'A wrong printer driver', 'A DNS failure', 'Overheating from dust or failed cooling'], answer: 3,
-      why: 'Restarts under load with the fans at full speed point at heat. Check the vents and look for Event ID 41 (Reading 2).',
+      why: 'Restarts under load with the fans at full speed point at heat. Check the vents and look for Event ID 41 (Lesson 5.2).',
       ifWrong: ['A corrupt profile changes the desktop and settings after sign-in; it doesn’t restart the PC.', 'A printer driver affects printing only.', 'A DNS failure stops names from resolving; the PC stays on.', null] },
   ],
 };
@@ -641,8 +641,8 @@ function its03Check() {
 
 function its03Learn() {
   return `<section class="its01-section" id="its03-lessons" aria-labelledby="its03-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its03-lessons-title">Three Readings</h2></div></div>
-    <p class="its01-instruction">Two lessons hold the three readings: Reading 1 in Lesson 5.1, Readings 2 and 3 in Lesson 5.2. Open each lesson for the readings, the toolbox table and the diagrams, then try the A+ check below.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its03-lessons-title">Three Lessons</h2></div></div>
+    <p class="its01-instruction">Open each lesson for its text, the toolbox table and the diagrams, then try the A+ check below.</p>
     <div class="its01-lesson-grid">${ITS03_LESSONS.map(its03LessonCard).join('')}</div>
   </section>`;
 }
@@ -661,7 +661,7 @@ function its03Lab1() {
   const button = itsWalkthroughButton(its03User, [ITS03_LAB1_KEY]);
   return `<section class="its01-section its01-lab-section" id="its03-lab-5-1" aria-labelledby="its03-lab-5-1-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its03-lab-5-1-title">${esc(itsLabTitle(ITS03_LAB1_KEY))}</h2></div></div>
-    <p class="its01-instruction">Noah Williams says his desk PC has been crawling since Monday. In the IT Service Desk simulator you set the ticket’s fields, then work Reading 2’s order on his PC: Task Manager, Startup apps and the Software Catalog, Storage, Windows Update, Event Viewer and Reliability Monitor. You free space the safe way, type the repair commands, restart to finish the update, walk the Safe Mode route, look up where the PC’s BitLocker recovery key is stored, then prove the fix and write the note. A coach guides each of the sixteen steps.</p>
+    <p class="its01-instruction">Noah Williams says his desk PC has been crawling since Monday. In the IT Service Desk simulator you set the ticket’s fields, then work Lesson 5.2’s order on his PC: Task Manager, Startup apps and the Software Catalog, Storage, Windows Update, Event Viewer and Reliability Monitor. You free space the safe way, type the repair commands, restart to finish the update, walk the Safe Mode route, look up where the PC’s BitLocker recovery key is stored, then prove the fix and write the note. A coach guides each of the sixteen steps.</p>
     <p class="its01-instruction">The coach names the goal of each typed step; open Show me the command if you need it. Practice: not graded. Feedback only, no score.</p>
     <a class="itsw-evidence-button" data-its03-console-launch href="${esc(itsCoachLaunchHref(ITS03_COACH_ID, its03User))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS03_LAB1_START }[button.mode]}
@@ -737,7 +737,7 @@ function its03Sources() {
  * neverLocked keeps it open while Lab 5.1 isn't done. */
 function its03NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-03', ITS03_READING_NUMBERS), nonBlocking: true, scrollId: 'its03-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-03', ITS03_READING_NUMBERS), nonBlocking: true, scrollId: 'its03-lessons' },
     { id: 'guided-lab', title: 'Guided slow-computer walkthrough', navTitle: 'Lab 5.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS03_LAB1_KEY]), scrollId: 'its03-lab-5-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -760,7 +760,7 @@ function viewItsModuleFivePage(user, program) {
     ${moduleTopbar(user, program)}
     ${its03Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p><p class="its03-hero-status" id="its03-status">Your progress: ${itsLabCounterText(user, ITS03_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${module.lessons}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its03-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its03-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS03_OBJECTIVE)}</p><p class="its03-hero-status" id="its03-status">Your progress: ${itsLabCounterText(user, ITS03_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>3</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its03Learn()}
       ${its03Checks()}
