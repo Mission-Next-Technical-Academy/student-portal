@@ -500,7 +500,7 @@ function testTicketD() {
   tab.comment(D, UPDATE_D);
   D_KIDS.forEach((id) => {
     assert.equal(plain(tab.run(`hdComments(hdTicketById('${id}')).map((c) => c.text)`)).join(), UPDATE_D, `${id} got the parent's update`);
-    assert.ok(tab.history(id).some((line) => /^Update from parent INC0010553: customer comment added\.$/.test(line)));
+    assert.ok(tab.history(id).some((line) => /^Update from parent INC0010553: customer note added\.$/.test(line)));
   });
   assert.ok(tab.toasts.some((t) => /Sent to 5 child tickets as "Update from parent"\./.test(t)));
   // The other incident's tickets hear nothing.

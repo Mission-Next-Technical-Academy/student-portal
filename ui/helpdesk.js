@@ -79,6 +79,8 @@ const HD_BUSINESS_END = 17 * 60;
 const HD_ASSIGNMENT_GROUPS = ['Service Desk (Tier 1)', 'Desktop Support (Tier 2)', 'Network Operations', 'Server & Identity', 'Messaging & Collaboration', 'Security Operations (SOC)', 'Facilities'];
 const HD_SERVICE_DESK = 'Service Desk (Tier 1)';
 const HD_CONTACT_METHODS = ['Phone – voicemail left', 'Phone – no answer', 'Phone – reached the caller', 'Customer comment (Additional comments)', 'Email'];
+// The saved value of a contact method stays; this is only what's shown.
+const hdContactLabel = (method) => (method === 'Customer comment (Additional comments)' ? 'Customer note' : method);
 const HD_NO_RESPONSE_CODE = 'No response from caller';
 const HD_DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const HD_DIAGNOSIS_OVERRIDES = {
@@ -1807,13 +1809,13 @@ function hdAddComment(id) {
   const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).comments) return false;
   const input = document.getElementById('hd-comment-input');
   const text = input && input.value.trim();
-  if (!text) { toast('Write the comment the customer will read first.'); return false; }
-  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'customer comment')); return false; }
+  if (!text) { toast('Write the customer note the customer will read first.'); return false; }
+  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'customer note')); return false; }
   // A follow-up ticket (Module 3 on) also keeps each comment's shift time, so
   // an update can be checked against the follow-up time.
   hdComments(ticket).push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text:text.slice(0, 2000), ...(hdConsole(ticket).followUp ? { at:hdShiftIso(ticket) } : {}) });
   hdClearDraft(ticket, 'comment');
-  hdHistory(ticket, 'Additional comment (customer-visible) added.');
+  hdHistory(ticket, 'Customer note (customer-visible) added.');
   const jargon = hdJargonFound(text, (hdConsole(ticket).notes || {}).jargon);
   const config = hdConsole(ticket).comments;
   // A ticket's internal names (servers, groups, other users) never belong
@@ -1827,7 +1829,7 @@ function hdAddComment(id) {
   const extraTip = `${repeatTip}${timeTip}`;
   const copied = hdMajorCopyComment(ticket, text);
   const copyTip = copied.length ? ` Sent to ${copied.length} child ticket${copied.length === 1 ? '' : 's'} as "Update from parent".` : '';
-  toast((jargon.length ? `Comment added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Comment added.${internalTip}${extraTip}` : extraTip ? `Customer comment added.${extraTip}` : 'Customer comment added.') + copyTip);
+  toast((jargon.length ? `Customer note added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Customer note added.${internalTip}${extraTip}` : extraTip ? `Customer note added.${extraTip}` : 'Customer note added.') + copyTip);
   hdRerender();
   return true;
 }
@@ -2138,7 +2140,7 @@ const HD_CONSOLE_OUTCOMES = [
   ['verified', 'Caller verified (KB-0024)', 'verify the caller the way KB-0024 says'],
   ['unlocked', 'Account unlocked after verifying', 'unlock the account on the account card'],
   ['confirmed', 'User confirmed they can sign in', 'ask the user to sign in again and confirm it works'],
-  ['comment', 'Customer comment says what to do if it happens again', 'add a customer comment that tells the user what to do if it happens again'],
+  ['comment', 'Customer note says what to do if it happens again', 'add a customer note that tells the user what to do if it happens again'],
   ['note', 'Work note: Reported / Tried / Result', 'add a work note with every part'],
   ['code', 'Resolution code chosen', 'choose a resolution code'],
 ];
@@ -2341,7 +2343,7 @@ function hdCommentName(ticket) {
 function hdConsoleCommentsCard(ticket) {
   if (!hdConsole(ticket).comments) return '';
   const comments = hdComments(ticket);
-  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Additional comments (customer-visible)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer comments yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer comment</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add customer comment</button></div></div>`;
+  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer notes yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer note</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add Customer Note</button></div></div>`;
 }
 function hdConsolePriorityControl(ticket) {
   const reason = hdConsole(ticket).priorityReason;
@@ -2956,7 +2958,7 @@ function hdMajorCopyComment(parent, text) {
   const sent = [];
   hdChildTickets(parent).filter(hdCommsOpen).forEach(child => {
     hdComments(child).push({ time:hdConsoleTime(child), author:'Riley Morgan', text:String(text).slice(0, 2000), fromParent:parent.id });
-    hdHistory(child, `Update from parent ${hdTicketLabel(parent)}: customer comment added.`);
+    hdHistory(child, `Update from parent ${hdTicketLabel(parent)}: customer note added.`);
     sent.push(child.id);
   });
   if (sent.length) hdPracticeEvent('major_update_copied', { ticket:parent.id, children:sent.join(', ') });
@@ -3075,7 +3077,7 @@ function hdMajorCard(ticket) {
     + `<div><button type="button" class="btn btn-secondary" ${major.state || !open ? 'disabled' : ''} onclick="hdMajorPropose('${hdJsArg(ticket.id)}')">Propose major incident</button> <button type="button" class="btn btn-secondary" ${open ? '' : 'disabled'} onclick="hdMajorCallLead('${hdJsArg(ticket.id)}')">Call the Service Desk lead</button></div>`
     + (lastCall ? `<p data-hd-major-lead>${hdEsc(lastCall.name)}: "${hdEsc(lastCall.ack)}"</p>` : '')
     + pick + panel + advance
-    + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. An additional comment here goes to each open child as "Update from parent".</p>` : '')
+    + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. A customer note here goes to each open child as "Update from parent".</p>` : '')
     + (open && !hdCapstone() ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
     + problem + '</div></div>';
 }
@@ -3468,9 +3470,9 @@ function hdRewriteCard(ticket) {
 function hdContactCard(ticket) {
   if (!hdContactConfig(ticket)) return '';
   const attempts = hdContactAttempts(ticket);
-  const list = attempts.length ? `<ol class="hd-list" data-hd-attempts="${attempts.length}">${attempts.map(entry => `<li>${hdEsc(hdShiftTimeText(entry.at))} · ${hdEsc(entry.method)}</li>`).join('')}</ol>` : '<p class="muted">No contact attempts logged yet.</p>';
+  const list = attempts.length ? `<ol class="hd-list" data-hd-attempts="${attempts.length}">${attempts.map(entry => `<li>${hdEsc(hdShiftTimeText(entry.at))} · ${hdEsc(hdContactLabel(entry.method))}</li>`).join('')}</ol>` : '<p class="muted">No contact attempts logged yet.</p>';
   const open = !['Resolved', 'Closed', 'Canceled'].includes(ticket.status);
-  return `<div class="card hd-contact-attempts"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Contact attempts</strong><span class="muted">${attempts.length} so far</span></div><div class="card-body">${list}${open ? `<div class="filterbar"><select id="hd-contact-method" class="select" aria-label="How you tried to reach the caller"><option value="">How did you try?</option>${HD_CONTACT_METHODS.map(method => `<option>${method}</option>`).join('')}</select><button type="button" class="btn btn-secondary" onclick="hdLogContactAttempt('${ticket.id}')">Log contact attempt</button></div>` : ''}</div></div>`;
+  return `<div class="card hd-contact-attempts"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Contact attempts</strong><span class="muted">${attempts.length} so far</span></div><div class="card-body">${list}${open ? `<div class="filterbar"><select id="hd-contact-method" class="select" aria-label="How you tried to reach the caller"><option value="">How did you try?</option>${HD_CONTACT_METHODS.map(method => `<option value="${method}">${hdContactLabel(method)}</option>`).join('')}</select><button type="button" class="btn btn-secondary" onclick="hdLogContactAttempt('${ticket.id}')">Log contact attempt</button></div>` : ''}</div></div>`;
 }
 function hdArrivalsCard(ticket) {
   if (!Array.isArray(hdConsole(ticket).arrivals)) return '';
@@ -12963,7 +12965,7 @@ function hdCapstoneComment(id) {
   if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'comment')); return; }
   hdComments(ticket).push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text });
   hdClearDraft(ticket, 'comment');
-  hdHistory(ticket, 'Customer comment added.');
+  hdHistory(ticket, 'Customer note added.');
   hdProveEvent('comment_added', { ticket:ticket.id, shiftTime:hdShiftTimeText(hdShiftNow()) });
   const copied = hdMajorCopyComment(ticket, text);
   if (copied.length) hdProveEvent('comment_copied', { ticket:ticket.id, children:copied.map(childId => (hdTicketById(childId) || {}).number || childId).join(',') });
@@ -12973,7 +12975,7 @@ function hdCapstoneComment(id) {
 }
 function hdCapstoneCommentsCard(ticket, locked) {
   const comments = hdComments(ticket);
-  return `<div class="card" data-hd-capstone-comments><div class="card-header" ${HD_PROVE_HEADER}><strong>Additional comments</strong><span class="muted">What you tell ${hdEsc(ticket.requester)} while the ticket is open. On a major incident parent, a comment also goes to each open child.</span></div><div class="card-body hd-control-stack">${comments.map(item => `<div><strong>${hdEsc(item.author)} · ${hdEsc(item.time)}${item.fromParent ? ' · update from the parent' : ''}</strong><p>${hdEsc(item.text)}</p></div>`).join('')}${locked ? '' : `<textarea id="hd-capstone-comment" class="ipt hd-note-input" aria-label="Additional comment" rows="3" maxlength="2000" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','comment',this.value)">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button type="button" class="btn btn-secondary" onclick="hdCapstoneComment('${hdJsArg(ticket.id)}')">Add comment</button>`}</div></div>`;
+  return `<div class="card" data-hd-capstone-comments><div class="card-header" ${HD_PROVE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">What you tell ${hdEsc(ticket.requester)} while the ticket is open. On a major incident parent, a customer note also goes to each open child.</span></div><div class="card-body hd-control-stack">${comments.map(item => `<div><strong>${hdEsc(item.author)} · ${hdEsc(item.time)}${item.fromParent ? ' · update from the parent' : ''}</strong><p>${hdEsc(item.text)}</p></div>`).join('')}${locked ? '' : `<textarea id="hd-capstone-comment" class="ipt hd-note-input" aria-label="Customer note" rows="3" maxlength="2000" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','comment',this.value)">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button type="button" class="btn btn-secondary" onclick="hdCapstoneComment('${hdJsArg(ticket.id)}')">Add Customer Note</button>`}</div></div>`;
 }
 // Completeness only, as hdProveMissing: never whether a choice is right.
 function hdCapstoneMissing() {

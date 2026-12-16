@@ -424,7 +424,7 @@ function testEvidenceHandoffWarmHandoffAndComments() {
   assert.equal(tab.rule(id, { commentTime: true }), false);
   assert.equal(moods(), start);
   tab.comment(id, 'Hi Amir, I will update you by 11:30.');
-  assert.equal(tab.lastToast(), 'Customer comment added.');
+  assert.equal(tab.lastToast(), 'Customer note added.');
   assert.equal(tab.rule(id, { commentTime: true }), true);
   assert.equal(moods(), Math.max(0, start - 1), 'a good comment takes the meter down one');
   assert.deepEqual(tab.progress(id).commentChecks, [{ hasTime: true, promise: true }, { hasTime: false, promise: false }, { hasTime: true, promise: false }]);

@@ -312,9 +312,9 @@
         route: '#/helpdesk/ticket',
         target: '.hd-comments',
         title: 'Plan for a repeat',
-        instruction: 'KB-0024 says a lockout that comes back within a day goes to the next-level team to find its source. Add a customer comment for Sam that says what to do <strong>if it happens again</strong>.',
-        body: 'Why: plan for a repeat and know when to escalate. Success looks like: the checker finds your “if it happens again” line. Sam reads this comment, so use plain words: “our next-level team”, not “Tier 2”, and no internal terms.',
-        waitLabel: 'Next Step: Comment says what to do if it happens again',
+        instruction: 'KB-0024 says a lockout that comes back within a day goes to the next-level team to find its source. Add a customer note for Sam that says what to do <strong>if it happens again</strong>.',
+        body: 'Why: plan for a repeat and know when to escalate. Success looks like: the checker finds your “if it happens again” line. Sam reads this customer note, so use plain words: “our next-level team”, not “Tier 2”, and no internal terms.',
+        waitLabel: 'Next Step: Customer note says what to do if it happens again',
         check: hd1Outcome('comment'),
       },
       {
@@ -322,7 +322,7 @@
         target: '#hd-note-input, #hd-resolution-code',
         title: 'Document and resolve',
         instruction: 'Add a work note in three parts: <strong>Reported</strong>: what Sam reported, <strong>Tried</strong>: what you checked and did, <strong>Result</strong>: the outcome and how you confirmed it. Set <strong>Resolution code</strong> to <strong>Solution provided</strong>, then click <strong>Resolve</strong>, the ticket’s only close control.',
-        body: 'Why: document so the next technician never starts from zero. Success looks like: “Your note needs” ticks Reported, Tried and Result, your comment has no internal words, and the ticket shows Resolved. If anything is still missing, Resolve tells you what.',
+        body: 'Why: document so the next technician never starts from zero. Success looks like: “Your note needs” ticks Reported, Tried and Result, your customer note has no internal words, and the ticket shows Resolved. If anything is still missing, Resolve tells you what.',
         waitLabel: 'Next Step: Ticket resolved',
         check: () => { const t = hd1Ticket(); return Boolean(t) && t.status === 'Resolved'; },
       },
@@ -331,7 +331,7 @@
         // before then (ui/coach.js shows Finish on the last step).
         title: 'Finish the lab',
         instruction: 'Ticket resolved. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your work counts once your course page confirms it saved it: how you verified Sam, the unlock, your comment and your note.',
+        body: 'Your work counts once your course page confirms it saved it: how you verified Sam, the unlock, your customer note and your note.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/1', 'hd-m01') },
       },
     ],
@@ -582,9 +582,9 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Resolve it',
-        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:, including Leah’s consent and its time. Post a <strong>comment</strong> to Leah in plain words. Set the resolution code and resolve the ticket.',
-        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Resolved with a note and comment',
+        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:, including Leah’s consent and its time. Post a <strong>customer note</strong> to Leah in plain words. Set the resolution code and resolve the ticket.',
+        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Resolved with a note and customer note',
         check: () => hd2Rule(HD2_SERVER_TICKET, { note: true }) && hd2Rule(HD2_SERVER_TICKET, { comment: true }) && hd2Rule(HD2_SERVER_TICKET, { status: 'Resolved' }),
       },
       {
@@ -707,15 +707,15 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Resolve it',
-        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:. Post a <strong>comment</strong> to Priya in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Resolved with a note and comment',
+        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Priya in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Resolved with a note and customer note',
         check: () => hd2Rule(HD2_ID, { note: true }) && hd2Rule(HD2_ID, { comment: true }) && hd2Rule(HD2_ID, { code: 'Solution provided' }) && hd2Rule(HD2_ID, { status: 'Resolved' }),
       },
       {
         title: 'Finish the lab',
         instruction: 'Ticket worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, commands, queue work, notes and comment count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, commands, queue work, notes and customer note count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/4', 'hd-m02') },
       },
     ],
@@ -929,9 +929,9 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code, .hd-chat',
         title: 'Prove the fix and resolve it',
-        instruction: 'Read <strong>Event ID 100</strong> again in Diagnostics-Performance. Confirm with Noah that his apps open normally. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the free-space percentage, the top process and an Event ID. Post a <strong>comment</strong> to Noah in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: verify from the user’s side, then write an evidence-based note. Success looks like: the boot took 52 seconds, Noah confirms his apps open, the checker finds the three parts in your note, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Verified and resolved with a note and comment',
+        instruction: 'Read <strong>Event ID 100</strong> again in Diagnostics-Performance. Confirm with Noah that his apps open normally. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the free-space percentage, the top process and an Event ID. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: verify from the user’s side, then write an evidence-based note. Success looks like: the boot took 52 seconds, Noah confirms his apps open, the checker finds the three parts in your note, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Verified and resolved with a note and customer note',
         check: () => {
           const m = hd2Machine(HD3_PC);
           return hd3Seen('event-log:diagnostics-performance:after-restart') && Boolean(m) && m.bootSeconds === 52
@@ -942,7 +942,7 @@
       {
         title: 'Finish the lab',
         instruction: 'Ticket worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, notes and comment count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, commands, notes and customer note count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/5', 'hd-m03') },
       },
     ],
@@ -1509,9 +1509,9 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the note and comment, then resolve HD-2196',
-        instruction: '<strong>Attach KB-0103</strong> to HD-2196. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>comment</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
-        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the comment is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model comment: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley',
+        title: 'Write the note and customer note, then resolve HD-2196',
+        instruction: '<strong>Attach KB-0103</strong> to HD-2196. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
+        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the customer note is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model comment: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley',
         waitLabel: 'Next Step: HD-2196 noted and resolved',
         check: () => hd2Rule(HD6_A, { attached: 'KB-0103' }) && hd2Rule(HD6_A, { note: true }) && hd2Rule(HD6_A, { comment: true })
           && (hd2Rule(HD6_A, { code: HD6_CODE }) || hd2Rule(HD6_A, { code: 'Solution provided' })) && hd2Rule(HD6_A, { status: 'Resolved' }),
@@ -1614,7 +1614,7 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code, [data-hd-request]',
         title: 'Close both records',
-        instruction: 'On <strong>HD-2197</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>comment</strong> to Sam in plain words. Resolve the ticket. On <strong>SR-2207</strong>, write a close note with the same three parts. Then press <strong>Close the request (Closed Complete)</strong>.',
+        instruction: 'On <strong>HD-2197</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Sam in plain words. Resolve the ticket. On <strong>SR-2207</strong>, write a close note with the same three parts. Then press <strong>Close the request (Closed Complete)</strong>.',
         body: 'Why: each record says what was done for it. Success looks like: both have Reported, Tried and Result, HD-2197 is Resolved and the request is closed. A model note for HD-2197:<br><strong>Reported:</strong> new company phone yesterday; Authenticator was on the old phone, so he can’t approve sign-ins; Teams prompting on his laptop.<br><strong>Tried:</strong> verified in person per KB-0065 (badge matches directory photo, employee ID). The hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued. Service health: no sign-in or Exchange advisory. Required MFA re-registration. Guided Authenticator setup on NS-PH-0001. Enrolled in Company Portal. Set OneDrive to Wi-Fi only (5 GB plan). Paired the HS-200 headset.<br><strong>Result:</strong> test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.<br>A model close note for SR-2207: Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply.',
         waitLabel: 'Next Step: Both records closed',
         check: () => hd2Rule(HD6_B, { attached: 'KB-0065' }) && hd2Rule(HD6_B, { note: true }) && hd2Rule(HD6_B, { comment: true }) && hd2Rule(HD6_B, { status: 'Resolved' })
@@ -1623,7 +1623,7 @@
       {
         title: 'Finish the lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score. The optional extension on your course page is not part of this record.',
+        body: 'Your triage, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score. The optional extension on your course page is not part of this record.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/8', 'hd-m06') },
       },
     ],
@@ -1687,7 +1687,7 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, .hd-handoff, [data-hd-handoff]',
         title: 'Hand it on with a note and tell Jordan',
-        instruction: '<strong>Attach KB-0103</strong> to HD-2101. Write a <strong>handoff note</strong> with the lines Reported:, Tried:, Result: and Next action:. Then post a <strong>comment</strong> to Jordan in plain words that says who has the ticket and when to expect an update.',
+        instruction: '<strong>Attach KB-0103</strong> to HD-2101. Write a <strong>handoff note</strong> with the lines Reported:, Tried:, Result: and Next action:. Then post a <strong>customer note</strong> to Jordan in plain words that says who has the ticket and when to expect an update.',
         body: 'Why: hand it on with the evidence so nobody starts again. Success looks like: the note has Reported, Tried, Result and Next action. Jordan is told who has it and when to expect an update.',
         waitLabel: 'Next Step: Handed on, Jordan told',
         check: () => hd2Rule(HD6E_ID, { attached: 'KB-0103' }) && hd2Rule(HD6E_ID, { handoffNote: true }) && hd2Rule(HD6E_ID, { comment: true }),
@@ -1853,8 +1853,8 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-team-messages, #hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Hand 2F-14 to Network Operations, then close the ticket',
-        instruction: 'On HD-2212, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>comment</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
-        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; comment is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model comment: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
+        instruction: 'On HD-2212, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>customer note</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
+        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model comment: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
         waitLabel: 'Next Step: HD-2212 messaged, noted and resolved',
         check: () => hd2Rule(HD4_A, { teamMessage: 'netops-2f14' }) && hd2Rule(HD4_A, { note: true }) && hd2Rule(HD4_A, { comment: true })
           && hd2Rule(HD4_A, { code: 'Workaround provided' }) && hd2Rule(HD4_A, { status: 'Resolved' }),
@@ -1927,8 +1927,8 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Write the note and the plain-language reply, then resolve',
-        instruction: 'On HD-2213, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>comment</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
-        body: 'Why: The customer comment is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the comment. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model comment: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley',
+        instruction: 'On HD-2213, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
+        body: 'Why: The customer note is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the customer note. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model comment: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley',
         waitLabel: 'Next Step: HD-2213 noted and resolved',
         check: () => hd2Rule(HD4_B, { note: true }) && hd2Rule(HD4_B, { comment: true }) && hd2Rule(HD4_B, { status: 'Resolved' }),
       },
@@ -1970,7 +1970,7 @@
       {
         title: 'Finish the lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/9', 'hd-m04') },
       },
     ],
@@ -2109,8 +2109,8 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Write the note and the plain-language reply, then resolve',
-        instruction: 'On HD-2255, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>comment</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; comment is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model comment: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley',
+        instruction: 'On HD-2255, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>customer note</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model comment: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley',
         waitLabel: 'Next Step: HD-2255 noted and resolved',
         check: () => hd2Rule(HD8_A, { note: true }) && hd2Rule(HD8_A, { comment: true })
           && hd2Rule(HD8_A, { code: 'Solution provided' }) && hd2Rule(HD8_A, { status: 'Resolved' }),
@@ -2211,7 +2211,7 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-assignment-group, [data-hd-field="assignmentGroup"]',
         title: 'Write the handoff note and assign to Desktop Support',
-        instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>comment</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
+        instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>customer note</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
         body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
         waitLabel: 'Next Step: HD-2110 noted and assigned to Desktop Support',
         nudge: "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.",
@@ -2229,7 +2229,7 @@
       {
         title: 'Finish the lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, sessions, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, sessions, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/10', 'hd-m08') },
       },
     ],
@@ -2500,7 +2500,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Reply to Grace',
-        instruction: 'Reply to Grace with an <strong>additional comment</strong> in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
+        instruction: 'Reply to Grace with a <strong>customer note</strong> in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
         body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model reply: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
         waitLabel: 'Next Step: Reply posted',
         check: () => hd2Rule(HD9_A, { comment: true }),
@@ -2605,7 +2605,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Update every child through the parent',
-        instruction: 'Post an <strong>additional comment on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
+        instruction: 'Post a <strong>customer note on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
         waitLabel: 'Next Step: Update posted on the parent',
         nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40.',
@@ -2643,7 +2643,7 @@
       {
         title: 'Finish the lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, command, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, command, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/11', 'hd-m09') },
       },
     ],
@@ -2808,7 +2808,7 @@
       {
         target: '.hd-comments, #hd-next-state, #hd-hold-reason',
         title: 'Pause while you wait on the caller',
-        instruction: 'On <strong>INC0010162</strong>, the mouse ticket, ask a question in an <strong>Additional comment</strong>. For example, ask if the mouse is wireless and when its batteries were last changed. Then set the state to <strong>On Hold</strong> with the reason <strong>Awaiting Caller</strong>.',
+        instruction: 'On <strong>INC0010162</strong>, the mouse ticket, ask a question in a <strong>customer note</strong>. For example, ask if the mouse is wireless and when its batteries were last changed. Then set the state to <strong>On Hold</strong> with the reason <strong>Awaiting Caller</strong>.',
         body: 'Why: the SLA clock pauses only while you wait on the user. Success looks like: the state shows On Hold – Awaiting Caller and the SLA bar turns gray and says Paused. Priya’s reply may arrive later in the lab. If it has already arrived, this step is done. If you resolved or closed this ticket by mistake, it can’t go On Hold: press <strong>Reset shift</strong> on the Dashboard to start the queue again.',
         waitLabel: 'Next Step: On Hold – Awaiting Caller',
         check: () => {
@@ -2834,9 +2834,9 @@
       {
         target: '#hd-note-input, .hd-comments, #hd-assignment-group',
         title: 'Write for two audiences',
-        instruction: 'On <strong>INC0010158</strong>, the P1 ticket from Customer Service, add one <strong>work note</strong> that includes a line telling the <strong>Service Desk lead</strong>. Add one <strong>Additional comment</strong> for Sam. Set <strong>Assignment group</strong> to <strong>Messaging &amp; Collaboration</strong>, who own the phone app.',
-        body: 'Why: the work note is for IT staff and the comment is for the caller, so each has its own style. The SLA table says the Service Desk lead must be told about every P1. Success looks like: the comment check shows no jargon or internal names, and the ticket shows Escalated under Messaging &amp; Collaboration. Write the comment with four parts: thank Sam, say what is happening in plain words, say what Sam must do (if anything), and say when Sam hears from you next.',
-        waitLabel: 'Next Step: Note, comment and owner done',
+        instruction: 'On <strong>INC0010158</strong>, the P1 ticket from Customer Service, add one <strong>work note</strong> that includes a line telling the <strong>Service Desk lead</strong>. Add one <strong>Customer note</strong> for Sam. Set <strong>Assignment group</strong> to <strong>Messaging &amp; Collaboration</strong>, who own the phone app.',
+        body: 'Why: the work note is for IT staff and the customer note is for the caller, so each has its own style. The SLA table says the Service Desk lead must be told about every P1. Success looks like: the customer note check shows no jargon or internal names, and the ticket shows Escalated under Messaging &amp; Collaboration. Write the customer note with four parts: greet Sam by name, state what happened in plain words, state what Sam needs to do, if anything, and tell Sam what happens next. Put the time of your next update in the last part.',
+        waitLabel: 'Next Step: Note, customer note and owner done',
         check: () => {
           const t = hd10Ticket(HD10_ID.sam);
           const p = hd10Progress(HD10_ID.sam);
@@ -2965,16 +2965,16 @@
         route: '#/helpdesk/ticket',
         target: '.hd-comments, [data-hd-follow-up]',
         title: 'Tell Wes, and set the follow-up',
-        instruction: 'Post an <strong>Additional comment</strong> to Wes: who has his ticket, what happens next, and when he will hear from you. Then set a <strong>Follow-up</strong> at that time.',
-        body: 'Why: he needs to know who has it and when he will hear back. Success looks like: the comment names a time you control and the follow-up date is set. Do not promise a fix time; Desktop Support sets that. Promise when you will update him, even if there is no news. If the comment has no time, the feedback tells you: edit it and post again.',
-        waitLabel: 'Next Step: Comment posted, follow-up set',
+        instruction: 'Post a <strong>customer note</strong> to Wes: who has his ticket, what happens next, and when he will hear from you. Then set a <strong>Follow-up</strong> at that time.',
+        body: 'Why: he needs to know who has it and when he will hear back. Success looks like: the customer note names a time you control and the follow-up date is set. Do not promise a fix time; Desktop Support sets that. Promise when you will update him, even if there is no news. If the customer note has no time, the feedback tells you: edit it and post again.',
+        waitLabel: 'Next Step: Customer note posted, follow-up set',
         check: () => hd11Rule({ commentTime: true }) && hd11Rule({ followUp: true }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '[data-hd-follow-up], .hd-comments',
         title: 'Keep your promise',
-        instruction: 'Press <strong>Go to follow-up time</strong>. The history shows no update from Desktop Support yet. Post an <strong>Additional comment</strong> to Wes anyway.',
+        instruction: 'Press <strong>Go to follow-up time</strong>. The history shows no update from Desktop Support yet. Post a <strong>customer note</strong> to Wes anyway.',
         body: 'Why: an update on time, even without news, is what keeps a caller’s trust. Success looks like: your update is posted within 10 minutes of the follow-up time. Say that the desktop team has his laptop next, that you have no finish time yet, and when you will update him again. If you posted before the clock moved, press the button and post a new one.',
         waitLabel: 'Next Step: Update posted on time',
         check: () => {
@@ -2988,7 +2988,7 @@
         // before then (ui/coach.js shows Finish on the last step).
         title: 'Finish the lab',
         instruction: 'Call done. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'The ticket stays open with Desktop Support, and that is right. You kept a promise you could control. That’s what he’ll remember. Your work counts once your course page confirms it saved it: your triage, hold, explanation, note, comments and follow-up. There is no score.',
+        body: 'The ticket stays open with Desktop Support, and that is right. You kept a promise you could control. That’s what he’ll remember. Your work counts once your course page confirms it saved it: your triage, hold, explanation, note, customer notes and follow-up. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/3', 'hd-m11') },
       },
     ],

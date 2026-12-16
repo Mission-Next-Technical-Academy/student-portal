@@ -243,7 +243,7 @@ function testCommentCopiesToChildren() {
   assert.equal(t.run("hdComments(hdTicketById('HD-9881')).length"), 1);
   for (const id of ['HD-9882', 'HD-9883']) {
     assert.equal(t.run(`hdComments(hdTicketById('${id}')).map((c) => c.text).join('|')`), 'TEST next update by 13:50');
-    assert.match(history(t, id), /Update from parent INC0019881: customer comment added\./);
+    assert.match(history(t, id), /Update from parent INC0019881: customer note added\./);
   }
   assert.ok(t.toasts.some((x) => /Sent to 2 child tickets as "Update from parent"\./.test(x)));
   assert.equal(t.run("hdComments(hdTicketById('HD-9884')).length"), 0, 'a ticket that is not a child hears nothing');

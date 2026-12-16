@@ -51,7 +51,7 @@ const ITS10_LESSONS = [
           ['Assignment group / Assigned to', 'The team and person who own it now', 'Never leave an open ticket unowned'],
           ['Short description', 'One line a stranger can scan', 'Symptom + who/what + where: “Outlook can’t send – 1 user – Sales”'],
           ['Work notes', 'Internal only. Seen by IT staff, never by the caller', 'Technical detail, evidence, commands run, handoff notes'],
-          ['Additional comments', 'External. Sent to the caller', 'Plain language, no jargon, no internal names or passwords'],
+          ['Customer notes (Additional comments in ServiceNow)', 'External. Sent to the caller', 'Plain language, no jargon, no internal names or passwords'],
           ['Resolution code / Resolution notes', 'Why and how it was closed', 'Required before the state can be set to Resolved'],
         ],
       } },
@@ -79,7 +79,7 @@ const ITS10_LESSONS = [
     title: 'Impact, Urgency, Priority & SLAs', minutes: 120,
     learn: [
       'Find a ticket’s priority from the Impact × Urgency matrix, and read its SLA targets',
-      'Write a work note (Reported · Tried · Result) and a customer comment for the right audience',
+      'Write a work note (Reported · Tried · Result) and a customer note for the right audience',
       'Choose the right assignment group, tell an incident from a request, and attach or draft a KB article',
     ],
     blocks: [
@@ -192,9 +192,9 @@ const ITS10_LESSONS = [
       { h: 'Reading 3 · Writing for Two Audiences, and Using the Knowledge Base' },
       { ul: [
         '**Work notes** are internal. They contain evidence, commands, findings and handoff details for the next technician.',
-        '**Additional comments** are external and are sent to the caller.',
+        '**Customer notes** are external and are sent to the caller.',
       ] },
-      { p: 'Never put internal server names, other users’ details or anything security-sensitive in a comment.' },
+      { p: 'Never put internal server names, other users’ details or anything security-sensitive in a customer note.' },
       { h5: 'The Northstar Ticket Note Standard' },
       { p: 'Every work note has three parts:' },
       { ul: [
@@ -298,10 +298,10 @@ const ITS10_DIAGRAMS = {
   },
   audiences: {
     title: 'One Ticket, Two Audiences',
-    caption: 'The work note is for the next technician. The comment is for the user. Both belong on the same ticket.',
+    caption: 'The work note is for the next technician. The customer note is for the user. Both belong on the same ticket.',
     cards: [
       { title: 'Work notes', sub: 'Internal: IT staff only', lines: ['Reported · Tried · Result (+ Next action)', 'Evidence, exact errors, device names, what you ruled out'] },
-      { title: 'Additional comments', sub: 'External: sent to the caller', lines: ['Greet the customer by name. Plain words: what happened, what they need to do, what happens next', 'No internal server names, other users’ details or security detail'] },
+      { title: 'Customer notes', sub: 'External: sent to the caller', lines: ['Greet the customer by name. Plain words: what happened, what they need to do, what happens next', 'No internal server names, other users’ details or security detail'] },
     ],
     steps: [
       { title: 'Search the KB first' },
@@ -660,7 +660,7 @@ const ITS10_CHECK = {
 /* ------------------------------------------------------- Objective, sources */
 
 // The weekly objective, shown in the header card.
-const ITS10_OBJECTIVE = 'By the end of this module you can log, categorize and prioritize any ticket with Impact × Urgency, keep it inside its SLA, and tell an incident from a request. You can move a ticket through its states correctly, write work notes and customer comments to the Northstar standard, and find, attach and draft knowledge base articles.';
+const ITS10_OBJECTIVE = 'By the end of this module you can log, categorize and prioritize any ticket with Impact × Urgency, keep it inside its SLA, and tell an incident from a request. You can move a ticket through its states correctly, write work notes and customer notes to the Northstar standard, and find, attach and draft knowledge base articles.';
 
 const ITS10_SOURCES = [
   { title: 'CompTIA A+ Certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'A public reference for the certification this course’s content lines up with. This module’s check is a program check, not an A+ objective. No certification exam is required to finish the program.' },
@@ -888,7 +888,7 @@ function its10Lab1() {
   const button = itsWalkthroughButton(its10User, [ITS10_LAB1_KEY]);
   return `<section class="its01-section its01-lab-section" id="its10-lab-2-1" aria-labelledby="its10-lab-2-1-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its10-lab-2-1-title">${esc(itsLabTitle(ITS10_LAB1_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work a six-ticket morning queue in the IT Service Desk simulator. Add the queue columns, set Impact and Urgency on every ticket, convert a request, link two tickets about one outage, put the queue in order, send a security ticket to the SOC, pause a ticket while you wait on the caller, attach a knowledge article, write a work note and a customer comment, and resolve a ticket with a knowledge draft. A coach walks you through every step.</p>
+    <p class="its01-instruction">Work a six-ticket morning queue in the IT Service Desk simulator. Add the queue columns, set Impact and Urgency on every ticket, convert a request, link two tickets about one outage, put the queue in order, send a security ticket to the SOC, pause a ticket while you wait on the caller, attach a knowledge article, write a work note and a customer note, and resolve a ticket with a knowledge draft. A coach walks you through every step.</p>
     <p class="its01-instruction">Practice: not graded. Feedback only, no score.</p>
     <a class="itsw-evidence-button" data-its10-console-launch href="${esc(itsCoachLaunchHref(ITS10_COACH_ID, its10User))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS10_LAB1_START }[button.mode]}

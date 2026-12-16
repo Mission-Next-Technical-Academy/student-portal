@@ -266,7 +266,7 @@ function testWalkthroughEndToEnd() {
   tab.advance();
   assert.equal(step(tab), 7, 'a comment without the repeat line waits');
   tab.comment(MODEL_COMMENT);
-  assert.equal(tab.toasts.at(-1), 'Customer comment added.');
+  assert.equal(tab.toasts.at(-1), 'Customer note added.');
   tab.advance();
   assert.equal(step(tab), 8);
   tab.note(MODEL_NOTE);
@@ -349,7 +349,7 @@ function testPasswordRefusedInChatCommentAndNote() {
   assert.doesNotMatch(tab.open(), /onclick="hdChatAsk\('HD-2150','password'\)"/, 'asked once, gone');
 
   assert.equal(tab.comment('Hi Sam, your new password: Test2026x'), false);
-  assert.match(tab.toasts.at(-1), /Remove it from the customer comment/);
+  assert.match(tab.toasts.at(-1), /Remove it from the customer note/);
   assert.equal(tab.note('Reported: locked out. Tried: pw: Test2026y. Result: unlocked.'), false);
   assert.match(tab.toasts.at(-1), /Remove it from the work note/);
   assert.equal(tab.run('hdComments(hdTicketById(\'HD-2150\')).length'), 0);

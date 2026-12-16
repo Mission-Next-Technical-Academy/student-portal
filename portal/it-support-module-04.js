@@ -445,7 +445,7 @@ const ITS04_LESSONS = [
         learn: [
           'Say what a VPN does, and when to check it first',
           'Name the three things a domain join needs, and read the three join errors (Table 10)',
-          'Write a work note for the next technician and a comment the user can understand',
+          'Write a work note for the next technician and a customer note the user can understand',
         ],
         blocks: [
           { h: 'Reading 5 · VPN, Joining the Domain, and Saying It Plainly' },
@@ -461,7 +461,7 @@ const ITS04_LESSONS = [
           ] },
           { p: 'After the restart, `gpupdate /force` applies policy straight away, and the computer object shows in Active Directory › Computers.' },
           { p: 'Table 10 shows the three errors you’ll meet. “Could not be contacted” is almost always DNS.' },
-          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your comment is for the person: what happened, in words they’d use, what they need to do, and what happens next.' },
+          { p: '**Saying it plainly.** Your work note is for the next technician: exact evidence, commands and results. Your customer note is for the person. Greet the customer by name, state what happened in plain words, state what they need to do, if anything, and tell them what happens next.' },
           { p: 'The technician writes “DHCP failed; the NIC self-assigned an APIPA address; renewed the lease.”' },
           { p: 'The user reads “Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now.”' },
           { p: 'Leave out addresses, acronyms and team jargon, and never promise a time you can’t keep.' },
@@ -1141,7 +1141,7 @@ const ITS04_SORT_ART = {
 const ITS04_CHECKS = {
   learn: {
     title: 'Learn It Knowledge Check',
-    intro: 'Six questions on this module’s lessons so far and on plain-language replies (Module 3): the connectivity checklist, reading command output, and what goes in a customer comment. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    intro: 'Six questions on this module’s lessons so far and on plain-language replies (Module 3): the connectivity checklist, reading command output, and what goes in a customer note. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'A new starter says, “My computer says there’s no internet. The person next to me is fine.” What do you check first?',
         choices: ['The DNS servers in `ipconfig /all`', 'Whether there’s a link: the cable, the wall jack and the light next to the network port', 'The DHCP scope on the server', 'The proxy settings'], answer: 1,
@@ -1163,9 +1163,9 @@ const ITS04_CHECKS = {
         choices: ['The intranet server is down', 'The PC has an old answer cached, so `ipconfig /flushdns` should fix it', 'The DNS server is wrong', 'The network cable is faulty'], answer: 1,
         why: '`ping` uses the PC’s cache; `nslookup` asks the DNS server. Two addresses for one name means the PC remembered an old one (Lesson 9.4, Table 7).',
         ifWrong: ['This wouldn’t give two different addresses.', null, 'The DNS server gave the right, new address.', 'This wouldn’t give two different addresses.'] },
-      { q: 'Which line belongs in the **customer comment**, not the work note?',
+      { q: 'Which line belongs in the **customer note**, not the work note?',
         choices: ['“DHCP lease renewed; APIPA cleared; gateway 10.20.10.1 replies.”', '“Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now, and everything’s working.”', '“Jack 2F-14 not patched at port 2-14.”', '“Escalated to Network Operations.”'], answer: 1,
-        why: 'A customer comment says what happened in plain words and what happens next; the technical evidence goes in the work note (Lesson 9.5).',
+        why: 'A customer note says what happened in plain words and what happens next; the technical evidence goes in the work note (Lesson 9.5).',
         ifWrong: ['This is evidence for the next technician.', null, 'This is evidence for the next technician.', 'This is part of the note’s Next action; the user hears “our network team will connect your desk’s socket”.'] },
     ],
   },

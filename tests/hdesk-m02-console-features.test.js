@@ -281,7 +281,7 @@ function testPausedResolvedTimeAndNextDay() {
   // Attempt 3 is logged on Thursday's clock.
   tab.input('hd-contact-method', 'Customer comment (Additional comments)');
   tab.run("hdLogContactAttempt('HD-9215')");
-  assert.match(tab.open('HD-9215'), /Mon 09:40 · Additional comment<\/li><li>Wed 13:00 · Phone – voicemail left<\/li><li>Thu 13:00 · Customer comment \(Additional comments\)/);
+  assert.match(tab.open('HD-9215'), /Mon 09:40 · Additional comment<\/li><li>Wed 13:00 · Phone – voicemail left<\/li><li>Thu 13:00 · Customer note/);
   // The clock survives a reload.
   const again = practice(tab.local);
   assert.equal(again.run('hdShiftNow().toISOString()'), '2026-08-20T13:00:00.000Z');

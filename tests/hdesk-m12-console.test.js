@@ -573,7 +573,7 @@ function testOffByDefault() {
   assert.equal(p.run('hdMajorAdvanceSet()'), null);
   assert.equal(p.run("hdProveWork() === hdState.prove"), true);
   const page = p.open('HD-9811');
-  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Additional comments/);
+  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Customer notes/);
   assert.equal(p.run("hdProveSpec().id"), 'HD-9811');
   p.run("hdPracticeEvent('major_proposed', {})");
   assert.equal(json(p, 'hdState.prove.events').length, 0, 'practice events still do nothing in Prove');
