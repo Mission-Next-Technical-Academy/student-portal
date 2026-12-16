@@ -1329,7 +1329,7 @@
       {
         route: '#/helpdesk/tickets', target: 'tr[onclick*="HD-2189"], #hd-note-input, #hd-resolution-code',
         title: 'Write INC0010500’s Note and Resolve It',
-        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Tickets</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name INC0010501. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Ticket Queue</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name INC0010501. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
         body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at INC0010501. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as INC0010501 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. INC0010501 carries the scope.',
         waitLabel: 'Next Step: Noted and Resolved',
         check: () => hd2Rule(HD5_ID, { note: true }) && hd5NoteNamesRaised()
@@ -1433,7 +1433,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part A: Triage Noah’s Lockout',
-        instruction: 'Open <strong>Locked out AGAIN</strong> (INC0010507) from <strong>Tickets</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>Locked out AGAIN</strong> (INC0010507) from <strong>Ticket Queue</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: one person who can’t work at all. The matrix gives P3. Success looks like: the priority shows P3.',
         waitLabel: 'Next Step: Triaged as P3',
         check: () => hd6Opened(HD6_A) && hd2Triaged(HD6_A, 'Access', 'Account lockout', 'nwilliams', 'P3'),
@@ -1658,7 +1658,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Extension: Triage Jordan’s Lockout',
-        instruction: 'Open <strong>Unlocks, then locks again</strong> (HD-2101) from <strong>Tickets</strong>. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> jbell. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>Unlocks, then locks again</strong> (HD-2101) from <strong>Ticket Queue</strong>. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> jbell. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: a payroll analyst on a payroll day is a critical role. Success looks like: the priority shows P2. P3 is also accepted.',
         waitLabel: 'Next Step: Triaged',
         check: () => {
@@ -1863,7 +1863,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: Triage Farah’s Chat',
-        instruction: 'Open <strong>The intranet won’t open</strong> (INC0010524) from <strong>Tickets</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
+        instruction: 'Open <strong>The intranet won’t open</strong> (INC0010524) from <strong>Ticket Queue</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
         body: 'Why: One person; everything except the intranet works. Success looks like: Priority shows <strong>P4</strong>.',
         waitLabel: 'Next Step: INC0010524 Opened, Triaged as P4',
         check: () => hd4Opened(HD4_B) && hd2Triaged(HD4_B, 'Network', 'Website or intranet access', HD4_PC_B, 'P4'),
@@ -1936,7 +1936,7 @@
       {
         route: '#/helpdesk/ticket', target: '[data-hd-request], .hd-kb-search, .hd-related-knowledge, [data-hd-kb-attach]',
         title: 'Part C: Read the Request and KB-0097',
-        instruction: 'Open <strong>RITM0010164</strong> from <strong>Tickets</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
+        instruction: 'Open <strong>RITM0010164</strong> from <strong>Ticket Queue</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
         body: 'Why: A request is planned work, and its approval is what lets you do it (Module 2). Success looks like: Requested by Monica Hall · Approved · Requested for Kenji Watanabe · <strong>no SLA bar</strong>.',
         waitLabel: 'Next Step: RITM0010164 Opened, KB-0097 Read and Attached',
         check: () => hd4Opened(HD4_R) && hd2Rule(HD4_R, { kb: 'KB-0097' }) && hd2Rule(HD4_R, { attached: 'KB-0097' }),
@@ -2119,7 +2119,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: Triage Sofia’s Call',
-        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (INC0010537) from <strong>Tickets</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (INC0010537) from <strong>Ticket Queue</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: One person who can’t work: P3. Success looks like: Priority shows <strong>P3</strong>.',
         waitLabel: 'Next Step: INC0010537 Opened, Triaged as P3',
         check: () => hd8Opened(HD8_B) && hd2Triaged(HD8_B, 'Software', 'Windows sign-in', HD8_PC_B, 'P3'),
@@ -2509,7 +2509,7 @@
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         title: 'Part B: Triage Andre’s Call',
-        instruction: 'Open <strong>My work phone was stolen</strong> (INC0010539) from <strong>Tickets</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        instruction: 'Open <strong>My work phone was stolen</strong> (INC0010539) from <strong>Ticket Queue</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: Company mail and customer data on a phone someone else has now makes this urgent.',
         waitLabel: 'Next Step: INC0010539 Opened, Triaged as P2',
         check: () => hd9Opened(HD9_B) && hd2Triaged(HD9_B, 'Security', 'Lost or stolen device', HD9_PHONE, 'P2'),
@@ -2771,7 +2771,7 @@
           const missing = saved && cfg && typeof hdRewriteMissing === 'function' ? hdRewriteMissing(cfg.checks, saved.short, saved.description) : null;
           const lines = [];
           if (t.parentId !== HD10_ID.noah) lines.push('link it to INC0010159');
-          if (!saved) lines.push('rewrite it and click Save and check');
+          if (!saved) lines.push('rewrite it and click Save and Check');
           else if (missing && missing.length) lines.push(`the rewrite needs ${typeof hdJoinWords === 'function' ? hdJoinWords(missing) : missing.join(', ')}`);
           if (!(String(t.impact) === '1' && String(t.urgency) === '2' && t.priority === 'P2')) lines.push('set Impact 1 and Urgency 2');
           hd10Hint(lines.length ? `Still missing: ${lines.join('; ')}.` : '');
@@ -2800,7 +2800,7 @@
           const missing = [];
           if (!c || !/security/i.test(c.category || '')) missing.push('set Category to Security');
           if (!hd10Mine(t.notes).length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
-          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to group');
+          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to Group');
           hd10Hint(missing.length ? `Still missing: ${missing.join('; ')}.` : '');
           return missing.length === 0;
         },
