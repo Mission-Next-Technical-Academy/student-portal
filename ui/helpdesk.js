@@ -3484,7 +3484,7 @@ function hdKnowledgeCard(ticket) {
   const config = hdKbConfig(ticket); if (!config.attach && !config.draft) return '';
   const state = hdConsoleState(ticket);
   const attached = (state.kbAttached || []).map(id => hdKbArticles().find(article => article.id === id)).filter(Boolean);
-  const list = attached.length ? `<ul class="hd-list" data-hd-attached="${attached.length}">${attached.map(article => `<li>${hdEsc(article.id)} · ${hdEsc(article.title)}</li>`).join('')}</ul>` : '<p class="muted">No knowledge attached yet. Open an article in the Knowledge Base search, then Attach knowledge.</p>';
+  const list = attached.length ? `<ul class="hd-list" data-hd-attached="${attached.length}">${attached.map(article => `<li>${hdEsc(article.id)} · ${hdEsc(article.title)}</li>`).join('')}</ul>` : '<p class="muted">No knowledge attached yet. Open an article in the Knowledge Base search, then Attach Knowledge.</p>';
   let draft = '';
   if (config.draft) {
     draft = state.kbDraft

@@ -2560,7 +2560,7 @@ const HD_TICKET_TEMPLATES = [
       machines:{ 'NS-LT-0215':{ computer:{ ip:'10.20.40.215', health:'Healthy' } } },
       resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[],
-        needs:[{ label:'Points at HD-2190 or INC0010501', pattern:'HD-2190|INC0010501' }, { label:'Says nothing was changed', pattern:'no change|nothing (was )?changed|changed nothing|made no change|did not change' }] },
+        needs:[{ label:'Points at INC0010501', pattern:'HD-2190|INC0010501' }, { label:'Says nothing was changed', pattern:'no change|nothing (was )?changed|changed nothing|made no change|did not change' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Server', subcategory:'Scheduled check', ci:'NS-DC01' }, missing:'Set Category Server › Scheduled check and CI NS-DC01.' }, { priority:'P5', missing:'Set Impact 3 and Urgency 3. Nobody is waiting, so the ticket is P5. Planned work is still work, and it is still triaged.' }], good:'Server › Scheduled check on NS-DC01, P5: planned work, nobody waiting.', fix:'Set Category Server › Scheduled check, CI NS-DC01, Impact 3 and Urgency 3. The ticket is P5.' },
         { area:'Investigation', checks:[
