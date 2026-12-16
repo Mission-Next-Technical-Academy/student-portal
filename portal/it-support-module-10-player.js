@@ -1,6 +1,6 @@
 /* Module 2 (key its-10): the Learn It player for Readings 2.1 to 2.3 (2026-12-15).
  *
- * One page at a time, each ending in one ungraded check. Reading text is never
+ * One page at a time, each ending in one to three ungraded questions. Reading text is never
  * copied here: a page lists the positions of its blocks within its reading
  * (the blocks after that reading's "Reading N" heading in ITS10_LESSONS). An
  * h5 block named by `h` is the page's title. `parts` adds the interactive parts
@@ -22,6 +22,17 @@ const ITS10_PLAYER = {
           ['Cancel it and ask the user to call back', 'Canceled is for duplicates or mistakes, not for a real request.'],
         ],
       },
+      more: [
+        {
+          q: 'Excel opened files fine yesterday. Today it crashes every time it opens one. How is it logged?',
+          answer: 0,
+          options: [
+            ['An incident (INC)', 'Something that worked and now doesn’t is an incident.'],
+            ['A requested item (RITM)', 'A requested item is for something new. Nothing new is being asked for.'],
+            ['No ticket: just fix it', 'If it isn’t in the ticket, it didn’t happen.'],
+          ],
+        },
+      ],
     },
     {
       h: 3, at: [4, 5], swap: { 5: 'fields' },
@@ -34,6 +45,26 @@ const ITS10_PLAYER = {
           ['Short description', 'The short description is a one-line summary, not a private note.'],
         ],
       },
+      more: [
+        {
+          q: 'Which field do you never type, because ServiceNow works it out?',
+          answer: 1,
+          options: [
+            ['Urgency', 'You set Urgency yourself: how soon the business needs it fixed.'],
+            ['Priority', 'Priority is calculated from Impact × Urgency. Re-check it whenever the facts change.'],
+            ['Category', 'You pick the category, then correct it once you know the cause.'],
+          ],
+        },
+        {
+          q: 'You try to set a ticket to Resolved, and ServiceNow won’t let you. Which fields are you most likely missing?',
+          answer: 2,
+          options: [
+            ['Contact type', 'Contact type records how the user reached you. It doesn’t block Resolved.'],
+            ['Short description', 'A short description is needed, but it isn’t what Resolved checks for.'],
+            ['Resolution code and resolution notes', 'They say why and how it was closed, and they’re required before Resolved.'],
+          ],
+        },
+      ],
     },
     {
       h: 6, at: [7, 8, 9], after: { 9: 'states' },
@@ -46,6 +77,17 @@ const ITS10_PLAYER = {
           ['On Hold', 'On Hold means you’re waiting on someone.'],
         ],
       },
+      more: [
+        {
+          q: 'In this course, when do you set a ticket to Resolved?',
+          answer: 1,
+          options: [
+            ['As soon as you send the fix', 'Sending a fix isn’t enough on its own. Check what Resolved means in this course.'],
+            ['When the fix is done and confirmed', 'In this course, Resolved means the fix is done and confirmed.'],
+            ['After 3 business days', 'Three business days is when a Resolved ticket auto-closes.'],
+          ],
+        },
+      ],
     },
     {
       title: 'Rules for Each State', at: [10, 11, 12], swap: { 10: 'rules' },
@@ -64,13 +106,24 @@ const ITS10_PLAYER = {
     {
       title: 'Impact, Urgency and Priority', at: [0, 1, 2, 3, 4], swap: { 3: 'traps' },
       check: {
-        q: '“URGENT!!! Call me back ASAP. My mouse pointer feels a little slow today.” Nobody else is affected and there’s no deadline. How urgent is it?',
+        q: '“Hi, no rush at all, but my desk phone’s ringtone is very quiet. I can still hear it. Nobody else has this.” How urgent is it?',
         answer: 1,
         options: [
-          ['High: the caller said URGENT', 'Loud words don’t raise the urgency or the impact.'],
-          ['Low: one person, a small slowdown, no deadline', 'Ask how many people are affected and how soon, then use the matrix.'],
+          ['High: the caller wrote to the desk', 'Writing to the desk doesn’t raise the urgency or the impact.'],
+          ['Low: one person, a small problem, no deadline', 'Ask how many people are affected and how soon, then use the matrix.'],
         ],
       },
+      more: [
+        {
+          q: 'What does a ticket’s impact measure?',
+          answer: 2,
+          options: [
+            ['How soon the business needs it fixed', 'That’s urgency, not impact.'],
+            ['How upset the caller sounds', 'Priority never comes from how loud the caller is.'],
+            ['How much of the business is affected', 'Impact is how much of the business is affected: one person, a team, a site.'],
+          ],
+        },
+      ],
     },
     {
       title: 'The Priority Matrix', at: [5, 14], swap: { 5: 'matrix' },
@@ -83,6 +136,17 @@ const ITS10_PLAYER = {
           ['P4 Low', 'P4 is Impact 2 with Urgency 3, or Impact 3 with Urgency 2.'],
         ],
       },
+      more: [
+        {
+          q: 'Impact 2 and Urgency 1. What priority does the matrix give?',
+          answer: 1,
+          options: [
+            ['P1 Critical', 'P1 needs Impact 1 with Urgency 1.'],
+            ['P2 High', 'Row 2, column 1 is P2 High.'],
+            ['P3 Moderate', 'Check the row and column again: row 2, column 1.'],
+          ],
+        },
+      ],
     },
     {
       title: 'SLA Targets', at: [6, 7, 8, 9, 10], after: { 8: 'timer' },
@@ -94,6 +158,26 @@ const ITS10_PLAYER = {
           ['The one that arrived first', 'Never by arrival order. Priority first, then SLA time left.'],
         ],
       },
+      more: [
+        {
+          q: 'A P1 ticket was created at 09:00. By when must the desk respond?',
+          answer: 0,
+          options: [
+            ['09:15', 'A P1 must get a response within 15 minutes.'],
+            ['09:30', '30 minutes is a slower priority’s respond target.'],
+            ['13:00', 'Four hours is P1’s resolve target, not its respond target.'],
+          ],
+        },
+        {
+          q: 'Your ticket is On Hold and the caller doesn’t answer. What does Northstar policy say?',
+          answer: 1,
+          options: [
+            ['Close it the same day', 'Northstar gives the caller more than one day to answer.'],
+            ['Three contact attempts over three business days, then resolve it', 'Then resolve it with the code “No response from caller” and tell them they can reopen it.'],
+            ['Leave it On Hold until they reply', 'A ticket can’t wait forever. The policy sets a limit.'],
+          ],
+        },
+      ],
     },
     {
       h: 11, at: [12, 13],
@@ -105,6 +189,16 @@ const ITS10_PLAYER = {
           ['4 hours', 'No target applies until Impact and Urgency are set.'],
         ],
       },
+      more: [
+        {
+          q: 'In this module, does a request (RITM) show an SLA bar?',
+          answer: 1,
+          options: [
+            ['Yes, with the same targets as an incident', 'Check which tickets the Northstar table covers.'],
+            ['No', 'A request shows no SLA bar in this module. The Northstar table covers incidents.'],
+          ],
+        },
+      ],
     },
     {
       h: 15, at: [16, 17],
@@ -141,6 +235,17 @@ const ITS10_PLAYER = {
           ['Business impact', '“A contract by 14:00” covers it.'],
         ],
       },
+      more: [
+        {
+          q: 'Which short description follows the course rule?',
+          answer: 1,
+          options: [
+            ['“Help!!”', 'A stranger scanning the queue can’t tell what’s wrong, who has it or where.'],
+            ['“VPN won’t connect – 1 user – Marketing”', 'Symptom + who/what + where, in one line a stranger can scan.'],
+            ['“Ticket for Jordan”', 'It names a person but not the symptom or where.'],
+          ],
+        },
+      ],
     },
   ],
   3: [
@@ -155,6 +260,17 @@ const ITS10_PLAYER = {
           ['Customer notes must list the commands you ran', 'Commands go in work notes, not customer notes.'],
         ],
       },
+      more: [
+        {
+          q: 'Who reads work notes?',
+          answer: 0,
+          options: [
+            ['IT staff, like the next technician', 'Work notes are internal: evidence and handoff details for the next technician.'],
+            ['The caller', 'The caller never sees work notes.'],
+            ['Everyone on the caller’s team', 'Work notes are internal only.'],
+          ],
+        },
+      ],
     },
     {
       h: 2, at: [3, 4, 5, 6, 7], after: { 5: 'standard', 7: 'four' },
@@ -167,6 +283,26 @@ const ITS10_PLAYER = {
           ['“Hi Sam, all done.”', 'It doesn’t say what happened or what happens next.'],
         ],
       },
+      more: [
+        {
+          q: 'Your ticket is going to Desktop Support. What must your work note add?',
+          answer: 2,
+          options: [
+            ['A greeting', 'Greetings belong in customer notes, not work notes.'],
+            ['Nothing extra', 'A ticket that goes to another team needs one more part.'],
+            ['Next action: who does what next, and by when', 'When the ticket stays open or goes to another team, add Next action.'],
+          ],
+        },
+        {
+          q: 'Which part of a work note says what you checked and did, with evidence?',
+          answer: 1,
+          options: [
+            ['Reported', 'Reported is what the user said, in their words.'],
+            ['Tried', 'Tried is what you checked and did, with evidence.'],
+            ['Result', 'Result is what happened and how you confirmed it.'],
+          ],
+        },
+      ],
     },
     {
       h: 8, at: [9, 10], swap: { 10: 'groups' },
@@ -179,6 +315,17 @@ const ITS10_PLAYER = {
           ['Service Desk (Tier 1)', 'The desk takes the call and routes it, but doesn’t own building access.'],
         ],
       },
+      more: [
+        {
+          q: 'A whole team lost access to their SharePoint site. Which group owns SharePoint?',
+          answer: 1,
+          options: [
+            ['Server & Identity', 'Server & Identity owns servers, AD design, Group Policy and DNS/DHCP servers.'],
+            ['Messaging & Collaboration', 'Messaging & Collaboration owns Exchange Online, Teams, SharePoint and M365 licensing policy.'],
+            ['Desktop Support (Tier 2)', 'Desktop Support owns hands-on hardware, imaging and endpoint issues.'],
+          ],
+        },
+      ],
     },
     {
       h: 11, at: [12], after: { 12: 'sort' },
@@ -202,6 +349,17 @@ const ITS10_PLAYER = {
           ['Owner', 'Messaging & Collaboration is the owner.'],
         ],
       },
+      more: [
+        {
+          q: 'When do you search the KB?',
+          answer: 0,
+          options: [
+            ['Before you start solving', 'Search the KB before you solve, using symptom words and exact error codes.'],
+            ['After you’ve fixed it', 'By then you may have spent time on a problem that already has an article.'],
+            ['Only when a lead asks you to', 'Searching the KB is your first move, not a special request.'],
+          ],
+        },
+      ],
     },
   ],
 };
@@ -209,7 +367,7 @@ const ITS10_PLAYER = {
 /* ---------------------------------------------------------- Page memory */
 
 let its10Player = null; // { reading, page } while a reading is open
-let its10PlayerPicks = {}; // '<reading>.<page>' -> every pick, in order
+let its10PlayerPicks = {}; // '<reading>.<page>.<question>' -> every pick, in order
 let its10PlayerUi = {}; // interactive part -> its current choice(s)
 let its10PlayerSaves = {}; // reading -> 'saving' | 'failed'
 
@@ -232,8 +390,11 @@ function its10PlayerReading(reading) {
   return null;
 }
 
+const its10PageQuestions = (reading, page) => [ITS10_PLAYER[reading][page].check, ...(ITS10_PLAYER[reading][page].more || [])];
+
+// A page counts only when every question on it is right.
 function its10PageRight(reading, page) {
-  return (its10PlayerPicks[`${reading}.${page}`] || []).includes(ITS10_PLAYER[reading][page].check.answer);
+  return its10PageQuestions(reading, page).every((check, q) => (its10PlayerPicks[`${reading}.${page}.${q}`] || []).includes(check.answer));
 }
 
 // Every page is open once the reading has a saved date; otherwise pages open
@@ -252,8 +413,8 @@ const its10Seen = (key) => its10Ui(key, []);
 
 // A button that records a choice: data-its10-set is one value, data-its10-add
 // collects them.
-function its10PartButton(mode, key, value, pressed, cls, inner, attr = 'aria-pressed') {
-  return `<button type="button" class="${cls}" data-its10-${mode}="${key}" data-value="${esc(value)}" data-k="${key}:${esc(value)}" ${attr}="${pressed}">${inner}</button>`;
+function its10PartButton(mode, key, value, pressed, cls, inner, attr = 'aria-pressed', locked = false) {
+  return `<button type="button" class="${cls}" data-its10-${mode}="${key}" data-value="${esc(value)}" data-k="${key}:${esc(value)}" ${attr}="${pressed}"${locked ? ' aria-disabled="true"' : ''}>${inner}</button>`;
 }
 
 function its10Switch(key, options, current) {
@@ -423,8 +584,8 @@ const ITS10_PARTS = {
       <p class="its10-count">${stop < 0 ? steps.length : stop} of ${steps.length} steps done</p>
       ${shown.map((step, i) => {
     const picked = its10Ui(`walk${i}`);
-    return `<div class="its10-walkstep"><h3>${esc(step.name)}</h3>${step.ticket ? `<p><b>Ticket ${esc(step.ticket)}</b></p>` : ''}<p>${esc(step.story)}</p><p><b>${esc(step.q)}</b></p>
-          <div class="its10-finds">${step.options.map(([label], c) => its10PartButton('set', `walk${i}`, c, picked === String(c), 'its10-find', esc(label))).join('')}</div>
+    return `<div class="its10-walkstep${right[i] ? ' is-right' : ''}"><h3>${esc(step.name)}</h3>${step.ticket ? `<p><b>Ticket ${esc(step.ticket)}</b></p>` : ''}<p>${esc(step.story)}</p><p><b>${esc(step.q)}</b></p>
+          <div class="its10-finds">${step.options.map(([label], c) => its10PartButton('set', `walk${i}`, c, picked === String(c), 'its10-find', esc(label), 'aria-pressed', right[i])).join('')}</div>
           <p class="its10-verdict" data-live="walk${i}" aria-live="polite">${picked === undefined ? '' : `<strong>${right[i] ? 'Right.' : 'Not quite.'}</strong> ${esc(step.options[Number(picked)][1])}`}</p></div>`;
   }).join('')}
       ${stop < 0 ? its10Ticket('good', [['KB draft', 'Sent for review'], ['Symptom', 'OneDrive shows “Sync pending” and never finishes.'], ['Cause', 'The user’s OneDrive storage is full.'], ['Fix or workaround', 'Move old files to the team site to free up space.'], ['Result', 'Sync finished in a few minutes.'], ['Owner', 'Messaging & Collaboration keeps this article current.']]) : ''}</div>`;
@@ -444,39 +605,46 @@ function its10PageBlocks(page, blocks) {
 // Same behavior as the Knowledge Check's picks: a wrong pick says why and the
 // student tries again. Not graded and not saved.
 function its10PageCheck(reading, index) {
-  const { check } = ITS10_PLAYER[reading][index];
-  const picks = its10PlayerPicks[`${reading}.${index}`] || [];
-  const settled = picks.includes(check.answer);
-  const last = picks[picks.length - 1];
-  const options = check.options.map(([label], c) => {
-    const picked = picks.includes(c);
-    return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-its10-pick="${c}" data-k="pick:${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${ITS10_LETTERS[c]}</span> ${esc(label)}</button>`;
+  const questions = its10PageQuestions(reading, index);
+  const body = questions.map((check, q) => {
+    const picks = its10PlayerPicks[`${reading}.${index}.${q}`] || [];
+    const settled = picks.includes(check.answer);
+    const last = picks[picks.length - 1];
+    const options = check.options.map(([label], c) => {
+      const picked = picks.includes(c);
+      return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-its10-pick="${q}.${c}" data-k="pick:${q}.${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${ITS10_LETTERS[c]}</span> ${esc(label)}</button>`;
+    }).join('');
+    const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${esc(check.options[last][1])}</p>`;
+    return `<div class="its10-question">
+      ${questions.length > 1 ? `<p class="its10-question-num">Question ${q + 1} of ${questions.length}</p>` : ''}
+      <p class="its01-check-prompt" id="its10-page-q${q}">${esc(check.q)}</p>
+      <div class="its01-choices" role="group" aria-labelledby="its10-page-q${q}">${options}</div>
+      <div data-live="pick${q}" aria-live="polite">${feedback}</div>
+    </div>`;
   }).join('');
-  const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${esc(check.options[last][1])}</p>`;
   return `<section class="its10-understand" aria-labelledby="its10-understand-title">
     <h3 id="its10-understand-title">Check Your Understanding</h3>
-    <p class="its01-check-prompt" id="its10-page-q">${esc(check.q)}</p>
-    <div class="its01-choices" role="group" aria-labelledby="its10-page-q">${options}</div>
-    <div data-live="pick" aria-live="polite">${feedback}</div>
+    ${body}
   </section>`;
 }
 
 function its10PlayerDone(reading, lesson) {
   const pages = ITS10_PLAYER[reading];
   const save = its10PlayerSaves[reading];
-  if (save === 'saving') return '<div class="its10-card its10-done" role="status"><p>Saving…</p></div>';
+  if (save === 'saving') return '<div class="its10-card its10-done" role="status" tabindex="-1" data-its10-done><p>Saving…</p></div>';
   if (save === 'failed') {
-    return `<div class="its10-card its10-done" role="alert"><p>That didn’t save, so this reading is not marked done yet. Try again.</p>
+    return `<div class="its10-card its10-done" role="alert" tabindex="-1" data-its10-done><p>That didn’t save, so this reading is not marked done yet. Try again.</p>
       <button type="button" class="its10-continue" data-its10-save-retry data-k="retry">Try Again</button></div>`;
   }
   // The last check must be right on this visit too: a revisit of a done reading shows no card until then.
   if (!itsReadingDate(its10User, 'its-10', reading) || !its10PageRight(reading, pages.length - 1)) return '';
   const next = ITS10_STEPS.find((step) => step.num === `2.${reading + 1}`);
   const all = pages.every((_, i) => its10PageRight(reading, i));
-  return `<div class="its10-card its10-done" role="status">
+  const total = pages.reduce((sum, _, i) => sum + its10PageQuestions(reading, i).length, 0);
+  return `<div class="its10-card its10-done" role="status" tabindex="-1" data-its10-done data-live="done">
     <span class="its10-done-pill">2.${reading} · Done</span>
     <h2>You Finished the Reading</h2>
-    <p>${all ? `All ${pages.length} checks answered. ` : ''}This reading now counts as done on Module 2 Home.</p>
+    <p>${all ? `All ${total} checks answered. ` : ''}This reading now counts as done on Module 2 Home.</p>
     ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     <button type="button" class="its10-continue" data-its10-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>
   </div>`;
@@ -540,8 +708,12 @@ function its10PlayerHtml(program) {
 function its10PlayerDraw(focusKey, livePart) {
   const main = document.querySelector('.its10-shell [data-its10-main]');
   if (!main || !its10Player || !its10User) return;
+  // A redraw nobody clicked for (the save finishing) keeps focus where it was.
+  const held = main.contains(document.activeElement);
+  const key = focusKey || (held && document.activeElement.dataset.k);
   main.innerHTML = its10PlayerHtml(PROGRAMS.find((program) => program.slug === 'it-support'));
-  const control = focusKey && main.querySelector(`[data-k="${focusKey}"]`);
+  const control = (key && main.querySelector(`[data-k="${key}"]`))
+    || ((key || held) && (main.querySelector('[data-its10-done]') || main.querySelector('[data-its10-page-title]')));
   if (control) control.focus({ preventScroll: true });
   if (!livePart) return;
   main.querySelectorAll(`[data-live="${livePart}"]`).forEach((live) => {
@@ -575,20 +747,20 @@ function its10PlayerSave(reading) {
     if (!its10User || its10User.userId !== user.userId) return;
     if (ok) delete its10PlayerSaves[reading];
     else its10PlayerSaves[reading] = 'failed';
-    if (its10Player) its10PlayerDraw();
+    if (its10Player) its10PlayerDraw(undefined, 'done');
     else its10RefreshHome();
   });
 }
 
-function its10PlayerPick(choice) {
+function its10PlayerPick(question, choice) {
   const { reading, page } = its10Player;
-  const { check } = ITS10_PLAYER[reading][page];
-  const key = `${reading}.${page}`;
+  const check = its10PageQuestions(reading, page)[question];
+  const key = `${reading}.${page}.${question}`;
   const picks = its10PlayerPicks[key] || [];
   if (picks.includes(check.answer) || picks.includes(choice)) return;
   its10PlayerPicks[key] = picks.concat(choice);
   if (page === ITS10_PLAYER[reading].length - 1) its10PlayerSave(reading);
-  its10PlayerDraw(`pick:${choice}`, 'pick');
+  its10PlayerDraw(`pick:${question}.${choice}`, `pick${question}`);
 }
 
 // The player's clicks. True when the click was one of them.
@@ -628,7 +800,7 @@ function its10PlayerClick(event) {
   }
   const pick = hit('[data-its10-pick]');
   if (pick) {
-    its10PlayerPick(Number(pick.dataset.its10Pick));
+    its10PlayerPick(...pick.dataset.its10Pick.split('.').map(Number));
     return true;
   }
   if (hit('[data-its10-save-retry]')) {
@@ -639,6 +811,8 @@ function its10PlayerClick(event) {
   }
   const part = hit('[data-its10-set], [data-its10-add]');
   if (part) {
+    // A step already answered right stays answered.
+    if (part.closest('.its10-walkstep.is-right')) return true;
     const key = part.dataset.its10Set || part.dataset.its10Add;
     const { value } = part.dataset;
     if (part.dataset.its10Set) its10PlayerUi[key] = value;

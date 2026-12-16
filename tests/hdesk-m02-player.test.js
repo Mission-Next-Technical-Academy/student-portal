@@ -30,7 +30,8 @@ async function flush() {
 }
 const view = (u) => run(`MODULE_LABS['it-support/2']`).view(u, HD);
 const open = (reading, page = 0) => run(`its10Player = { reading: ${reading}, page: ${page} }`);
-const pick = (choice) => run('its10PlayerPick')(choice);
+const pick = (choice, question = 0) => run('its10PlayerPick')(question, choice);
+const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-10', n);
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
@@ -39,7 +40,7 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); pick(page.check.answer); });
+  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
 }
 
 function testCoverage() {
@@ -51,10 +52,11 @@ function testCoverage() {
     player[reading].forEach((page) => {
       assert.ok(page.title || blocks[page.h].h5, 'a page title');
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
-      assert.ok(page.check.options[page.check.answer], 'the answer is an option');
+      questionsOf(page).forEach((check) => assert.ok(check.options[check.answer], 'the answer is an option'));
     });
   });
   assert.equal([1, 2, 3].map((n) => player[n].length).join(), '4,7,5');
+  assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '2321,2232112,23212');
 }
 
 function testEveryPageDraws() {
@@ -89,6 +91,10 @@ async function testGatingAndSave() {
   assert.doesNotMatch(html, /A request needs its approval/, 'a wrong pick never shows the right answer’s reason');
   assert.match(html, /data-k="forward" disabled/);
   pick(0);
+  assert.match(view(u), /Question 1 of 2[\s\S]*Question 2 of 2/);
+  assert.match(view(u), /data-k="forward" disabled/, 'one of two questions right is not enough');
+  assert.match(view(u), /0 of 4 Complete/);
+  pick(0, 1);
   assert.match(view(u), /Correct\.[\s\S]*data-its10-page="1" data-k="forward">Next Page/);
   assert.equal(dateOf(u, 1), '', 'one page is not the reading');
 
@@ -98,7 +104,7 @@ async function testGatingAndSave() {
   await flush();
   const saved = dateOf(u, 1);
   assert.match(saved, /^\d{4}-/);
-  assert.match(view(u), /You Finished the Reading[\s\S]*All 4 checks answered[\s\S]*Next: 2\.2 · /);
+  assert.match(view(u), /You Finished the Reading[\s\S]*All 8 checks answered[\s\S]*Next: 2\.2 · /);
   // Answering again keeps the first date.
   run('its10PlayerPicks = {}');
   answerAll(1);
@@ -122,6 +128,8 @@ async function testFailedSave() {
   await flush();
   ctx.console.error = log;
   assert.equal(dateOf(u, 3), '');
+  run('its10Player = null');
+  assert.match(view(u), /A reading didn’t save/, 'Home says so too');
   open(3, 4);
   assert.match(view(u), /That didn’t save, so this reading is not marked done yet[\s\S]*Try Again/);
   assert.match(view(u), /5 of 5 Complete/, 'the answers are kept');

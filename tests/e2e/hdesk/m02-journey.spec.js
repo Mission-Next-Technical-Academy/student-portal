@@ -224,13 +224,17 @@ test('student: Learn It, Lab 2.5, Lab 2.6 and first Prove It submit (ST A2.01-A2
     await page.getByRole('link', { name: reading.row }).click();
     for (const [i, title] of reading.pages.entries()) {
       await ST(reading.id, page.getByRole('heading', { level: 2, name: title, exact: true }));
-      const check = page.getByRole('region', { name: 'Check Your Understanding' });
-      const options = check.getByRole('button');
-      for (let o = 0; o < await options.count(); o += 1) {
-        await options.nth(o).click();
-        if (await check.getByText('Correct.').isVisible()) break;
+      // One to three questions, each its own group of options.
+      const questions = page.getByRole('region', { name: 'Check Your Understanding' }).getByRole('group');
+      for (let q = 0; q < await questions.count(); q += 1) {
+        const options = questions.nth(q).getByRole('button');
+        // Its "Correct." line follows the group, in the same question block.
+        for (let o = 0; o < await options.count(); o += 1) {
+          await options.nth(o).click();
+          if (await page.getByRole('region', { name: 'Check Your Understanding' }).getByText('Correct.').count() > q) break;
+        }
+        await ST(reading.id, page.getByRole('region', { name: 'Check Your Understanding' }).getByText('Correct.').nth(q));
       }
-      await ST(reading.id, check.getByText('Correct.'));
       if (i < reading.pages.length - 1) await btn(page, 'Next Page').click();
     }
     await ST('A2.31', txt(page, 'You Finished the Reading'));

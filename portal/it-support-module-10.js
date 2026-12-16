@@ -1072,6 +1072,7 @@ function its10Progress(steps) {
       </div>
       <div><h2 id="its10-progress-title">Your Progress</h2><p>${done} of ${steps.length} steps done${left ? ` · ${its10TimeLeft(left)}` : ''}</p></div>
     </div>
+    ${Object.values(its10PlayerSaves).includes('failed') ? '<p class="its10-save-failed" role="alert">A reading didn’t save, so it is not marked done yet. Open it and go to its last page to try again.</p>' : ''}
     ${its10UpNext(steps)}`;
 }
 
