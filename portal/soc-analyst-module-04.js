@@ -1676,6 +1676,7 @@ function viewModuleFour(user, program) {
           <article><i class="ri-shield-check-line" aria-hidden="true"></i><h3>Automation boundary</h3><p>Automate repeatable collection and routing. Keep disruptive steps behind approval until confidence and scope justify them.</p></article>
         </div>
         </details>
+        ${SocFormativePractice.render('soc-04', MODULE_FOUR_QUIZ_BANKS)}
       </section>
     </details>`;
 

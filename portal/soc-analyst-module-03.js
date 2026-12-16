@@ -834,6 +834,7 @@ function viewModuleThree(user, program) {
           ${moduleThreeLecture()}
           ${moduleThreeLessonLoopsView()}
         </details>
+        ${SocFormativePractice.render('soc-03', MODULE_THREE_QUIZ_BANKS)}
         ${moduleThreeNormalizationLab()}
       </section>
     </details>`;

@@ -28,8 +28,8 @@ const InstructorHelp = (() => {
       id: 'roster', heading: '#program-roster-title',
       title: 'Student roster',
       what: {
-        instructor: "You see only students in the course you're assigned to. Students who were disenrolled stay on the list, dimmed, so their work stays on record.",
-        admin: 'You see the students of the course you opened. To switch courses, use the course strip above, or go back to All Students.',
+        instructor: 'An academy admin selects your SOC Analyst course when creating your instructor account. This roster includes current and past students from that course; past students who were disenrolled stay dimmed. Use the Cohort menu to focus on one group, or choose All cohorts.',
+        admin: 'You see the roster for the course you opened, including past students who were disenrolled (dimmed). Use the course strip above to switch course rosters, or go back to All Students.',
       },
       actions: 'Select View details on a card to open that student\'s record: progress module by module and their lab attempts.',
     },
@@ -74,7 +74,7 @@ const InstructorHelp = (() => {
     {
       id: 'course-strip', roles: ['admin'], has: ['[aria-labelledby="track-administration-title"]'], target: ['[aria-labelledby="track-administration-title"]'],
       title: 'Course workspaces',
-      body: 'Pick a course here to open its students, submissions and messages. Each course is kept separate.',
+      body: 'Admins use this strip to choose a course and open its roster, submissions, and messages. For SOC Analyst, an academy admin selects the course when creating the instructor account.',
     },
     {
       id: 'open-queue', roles: ['instructor', 'admin'], tab: 'progress', click: true, has: ['[data-admin-tab="grading"]'], target: ['[data-admin-tab="grading"]'],
@@ -107,7 +107,7 @@ const InstructorHelp = (() => {
     {
       id: 'capabilities', roles: ['instructor', 'admin'], has: ['main h1'],
       title: 'What you can do',
-      body: 'You can review and approve Prove It labs, send work back with notes, view student progress, and message students in your course. Course setup, enrollment, and account changes are admin tasks.',
+      body: 'You can view your course roster and each learner\'s progress, review and approve Prove It labs, send work back with notes, and message students. Course setup, enrollment, and account changes are admin tasks.',
     },
     {
       id: 'messages', roles: ['instructor', 'admin'], tab: 'grading', click: true, has: ['[data-admin-tab="messages"]'], target: ['[data-admin-tab="messages"]'],
@@ -124,9 +124,14 @@ const InstructorHelp = (() => {
     {
       id: 'roster', roles: ['instructor', 'admin'], tab: 'progress', has: ['#admin-tab-panel-progress'], target: [['[data-admin-progress-detail]', 'article'], '#admin-tab-panel-progress'],
       title: 'Your students',
-      body: 'One card for each student in your course, and only your course. A dimmed card is a student who has left the course.',
+      body: 'This roster shows current and past students from one course; past students who were disenrolled are dimmed. Admins choose a course above, while instructors can filter their assigned SOC Analyst roster by cohort.',
       hasContent: ['#program-roster-title'],
       emptyBody: 'No students yet. When students join your course, they appear here.',
+    },
+    {
+      id: 'cohort-filter', roles: ['instructor'], tab: 'progress', has: ['[data-admin-roster-cohort-filter]'], target: ['[data-admin-roster-cohort-filter]'],
+      title: 'Filter by cohort',
+      body: 'Choose a cohort to focus the roster on that SOC Analyst group. Choose All cohorts to show everyone in your assigned SOC Analyst course.',
     },
     {
       id: 'detail', roles: ['instructor', 'admin'], tab: 'progress', click: true, has: ['[data-admin-progress-detail]'], target: ['[data-admin-progress-detail]'],

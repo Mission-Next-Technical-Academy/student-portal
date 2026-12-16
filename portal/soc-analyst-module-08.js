@@ -1271,6 +1271,7 @@ function viewModuleEight(user, program) {
           <section class="m08-section" id="m08-field-guide" aria-labelledby="m08-guide-title"><div class="m08-section-heading"><span>a</span><div><p class="m08-kicker">Field guide</p><h3 id="m08-guide-title">Treat vulnerability data as a decision input</h3></div></div><p class="m08-intro">The base score describes technical severity under standard assumptions. Your priority must also explain whether this instance is actually affected, reachable, exploitable, important, and protected.</p>${moduleEightConcepts()}${moduleEightLessonLoopsView()}</section>
           ${moduleEightVideoScript()}
           </details>
+          ${SocFormativePractice.render('soc-08', MODULE_EIGHT_QUIZ_BANKS)}
         </div>
       </details>
 

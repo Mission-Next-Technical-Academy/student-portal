@@ -15,6 +15,19 @@ assert.match(html, /Coursework 12 \/ 12/);
 assert.doesNotMatch(html, /\/ 18/);
 const partial = ctx.normalizeAdminProgramProgressRows([{ ...base, student_id: '1600192140-SOCAN', user_id: 'u2', technical_completed: 1, technical_required: 12, technical_percent: 8.3 }]);
 assert.match(ctx.adminProgramRoster(partial), /Coursework 1 \/ 12/);
+const cohortRows = ctx.normalizeAdminProgramProgressRows([
+  { ...base, student_id: 'SOC-COHORT-A', cohort_id: 'cohort-a', cohort_name: 'SOC Fall' },
+  { ...base, student_id: 'SOC-COHORT-B', cohort_id: 'cohort-b', cohort_name: 'SOC Spring' },
+  { ...base, student_id: 'SOC-NO-COHORT', cohort_id: null, cohort_name: null },
+]);
+const cohortHtml = ctx.adminProgramRoster(cohortRows, { cohortFilter: true });
+assert.match(cohortHtml, /data-admin-roster-cohort-filter/);
+assert.match(cohortHtml, /SOC Fall/);
+assert.match(cohortHtml, /SOC Spring/);
+assert.match(cohortHtml, /No cohort assigned/);
+assert.match(cohortHtml, /data-roster-cohort="cohort-a"/);
+const selectedCohortHtml = ctx.adminProgramRoster(cohortRows, { cohortFilter: true, selectedCohort: 'cohort-a' });
+assert.match(selectedCohortHtml, /data-roster-cohort="cohort-b" hidden/);
 // The admin view still reports its own work-item totals (technical + M360).
 const adminRow = ctx.normalizeAdminProgramProgressRows([{ ...base, technical_completed: 12, technical_required: 12, technical_percent: 100, m360_required: true, work_items_completed: 12, work_items_required: 18, work_items_percent: 66.7 }]);
 assert.match(ctx.adminProgramRoster(adminRow), /Coursework 12 \/ 18/);

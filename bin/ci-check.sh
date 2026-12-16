@@ -179,6 +179,7 @@ node tests/below-pass-prove-it.test.js
 echo '== M01 UAT fixes =='
 node tests/m01-uat-fixes.test.js
 node tests/soc-knowledge-check-retry.test.js
+node tests/soc-formative-practice.test.js
 node tests/soc-m02-knowledge-reset.test.js
 node tests/soc-m03-knowledge-reset.test.js
 node tests/soc-m04-lesson-reset.test.js

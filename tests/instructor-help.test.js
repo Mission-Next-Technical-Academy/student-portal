@@ -24,7 +24,7 @@ const ids = (user, present) => plain(call('tourSteps', user, cfg(), present)).ma
 
 // 1. missing controls are skipped
 const allIds = ids(instructor, everything);
-assert.deepEqual(allIds, ['welcome', 'job', 'open-queue', 'queue', 'open-one', 'decide', 'stuck', 'capabilities', 'messages', 'inbox', 'roster', 'detail', 'help', 'guide', 'done']);
+assert.deepEqual(allIds, ['welcome', 'job', 'open-queue', 'queue', 'open-one', 'decide', 'stuck', 'capabilities', 'messages', 'inbox', 'roster', 'cohort-filter', 'detail', 'help', 'guide', 'done']);
 const without = (...bad) => (sel) => !bad.some((b) => sel.includes(b));
 const noPills = ids(instructor, without('data-attempt-chip'));
 assert.ok(!noPills.includes('open-one') && !noPills.includes('decide'), 'no submissions: no open/decide steps');
@@ -43,6 +43,7 @@ assert.equal(plain(call('tourSteps', instructor, cfg(), everything))[1].body, 'Y
 assert.equal(plain(call('tourSteps', instructor, cfg(), everything)).pop().body, "You're set. Press ? on any section for help, or Take the tour to see this again.");
 const adminIds = ids(admin, everything);
 assert.ok(adminIds.includes('course-strip'));
+assert.ok(!adminIds.includes('cohort-filter'), 'cohort filter tour step is only for SOC Analyst instructors');
 assert.deepEqual(ids({ isInstructor: false, isAdmin: false }, everything), [], 'a student gets no tour');
 const stepText = (user) => JSON.stringify(plain(call('tourSteps', user, cfg(), everything)).filter((s) => s.id !== 'stuck'));
 assert.ok(!/reset|override|create (an )?account|provision/i.test(stepText(instructor)), 'no admin-only controls in the instructor tour');
@@ -61,9 +62,11 @@ for (const s of plain(call('tourSteps', instructor, cfg(), everything)).filter((
 const topics = plain(call('topicsFor', instructor, cfg()));
 assert.deepEqual(topics.map((t) => t.id), ['summary', 'roster', 'grading', 'messages']);
 const roster = topics.find((t) => t.id === 'roster');
-assert.match(roster.what, /You see only students in the course you're assigned to\./);
-assert.match(roster.what, /disenrolled/i, 'unenrolled students do appear in the instructor roster (faculty_course_student_progress has no enrollment filter)');
-assert.match(plain(call('topicsFor', admin, cfg())).find((t) => t.id === 'roster').what, /course strip/);
+assert.match(roster.what, /This roster includes current and past students from that course/);
+assert.match(roster.what, /past students who were disenrolled/);
+assert.match(roster.what, /academy admin selects your SOC Analyst course/);
+assert.match(roster.what, /Use the Cohort menu to focus on one group/);
+assert.match(plain(call('topicsFor', admin, cfg())).find((t) => t.id === 'roster').what, /switch course rosters/);
 const allText = JSON.stringify(topics) + stepText(instructor);
 assert.ok(!/@|\bSOCAN-?\d|\bpassword\b/i.test(allText), 'no emails or student ids in help text');
 assert.ok(!/reset|override|create (an )?account/i.test(JSON.stringify(topics)), 'no admin-only controls in instructor help');
@@ -104,13 +107,17 @@ console.log('instructor-help tests passed');
   assert.equal(call('stepBody', steps[0], everything), steps[0].body);
   assert.equal(steps[steps.length - 1].id, 'done'); assert.ok(steps[steps.length - 1].final);
   const order = steps.map((s) => s.id);
-  assert.ok(order.indexOf('job') < order.indexOf('queue') && order.indexOf('queue') < order.indexOf('open-one') && order.indexOf('open-one') < order.indexOf('decide') && order.indexOf('decide') < order.indexOf('stuck') && order.indexOf('stuck') < order.indexOf('capabilities') && order.indexOf('capabilities') < order.indexOf('messages') && order.indexOf('messages') < order.indexOf('roster') && order.indexOf('roster') < order.indexOf('help') && order.indexOf('help') < order.indexOf('guide'), 'instructor job order');
+  assert.ok(order.indexOf('job') < order.indexOf('queue') && order.indexOf('queue') < order.indexOf('open-one') && order.indexOf('open-one') < order.indexOf('decide') && order.indexOf('decide') < order.indexOf('stuck') && order.indexOf('stuck') < order.indexOf('capabilities') && order.indexOf('capabilities') < order.indexOf('messages') && order.indexOf('messages') < order.indexOf('roster') && order.indexOf('roster') < order.indexOf('cohort-filter') && order.indexOf('cohort-filter') < order.indexOf('detail') && order.indexOf('detail') < order.indexOf('help') && order.indexOf('help') < order.indexOf('guide'), 'instructor job order');
   const capabilities = steps.find((s) => s.id === 'capabilities').body;
-  assert.match(capabilities, /view student progress/); assert.match(capabilities, /message students in your course/); assert.match(capabilities, /enrollment, and account changes are admin tasks/);
+  assert.match(capabilities, /view your course roster and each learner's progress/); assert.match(capabilities, /review and approve Prove It labs/); assert.match(capabilities, /message students/); assert.match(capabilities, /enrollment, and account changes are admin tasks/);
+  const roster = steps.find((s) => s.id === 'roster').body;
+  assert.match(roster, /current and past students from one course/); assert.match(roster, /disenrolled are dimmed/); assert.match(roster, /instructors can filter their assigned SOC Analyst roster by cohort/);
+  const cohort = steps.find((s) => s.id === 'cohort-filter');
+  assert.match(cohort.body, /focus the roster on that SOC Analyst group/); assert.match(cohort.body, /All cohorts/);
   const stuck = steps.find((s) => s.id === 'stuck').body;
   assert.match(stuck, /moves to the next module after meeting the requirements and receiving your Prove It approval/); assert.match(stuck, /send it back with a clear note/i); assert.match(stuck, /message them/i);
   assert.ok(!/admin|unlock|override|skip|re-enrol|reset/i.test(stuck), 'the tour offers no unlock or admin-override path');
-  assert.ok(!/unlock|override|skip a module/i.test(JSON.stringify(topics) + stepText(instructor)), 'no unlock/override wording anywhere in the help');
+assert.ok(!/unlock|override|skip a module/i.test(JSON.stringify(topics) + stepText(instructor)), 'no unlock/override wording anywhere in the help');
   // The card is the student tour's card: same classes, same positioning function.
   const helpSrc = fs.readFileSync(path.join(ROOT, 'portal', 'instructor-help.js'), 'utf8');
   const orientSrc = fs.readFileSync(path.join(ROOT, 'portal', 'orientation.js'), 'utf8');

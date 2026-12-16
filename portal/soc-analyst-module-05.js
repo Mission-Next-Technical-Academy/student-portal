@@ -1462,7 +1462,7 @@ function viewModuleFive(user, program) {
 
       <details class="m05-section-collapsible mf-section" ${lectureOpen ? 'open' : ''}>
         <summary class="m05-section"><div class="m05-section-heading mf-section-heading"><span class="m05-section-badge mf-section-badge">1</span><div><p class="m05-kicker mf-kicker">Learn It</p><h2 id="m05-lecture">Endpoint investigation foundations</h2></div><span class="mf-section-toggle" aria-hidden="true"><i class="ri-arrow-down-s-line"></i></span></div></summary>
-        <div class="m05-section-body mf-section-body"><div id="m05-learn-it-root">${moduleFiveLearnItMarkup()}</div><details class="m05-deep-dive mf-deep-dive"><summary>Deep Dive · reference notes and practice</summary>${moduleFiveLecture()}${moduleFiveVideoScript()}${moduleFiveLessonGrid()}</details></div>
+        <div class="m05-section-body mf-section-body"><div id="m05-learn-it-root">${moduleFiveLearnItMarkup()}</div><details class="m05-deep-dive mf-deep-dive"><summary>Deep Dive · reference notes and practice</summary>${moduleFiveLecture()}${moduleFiveVideoScript()}${moduleFiveLessonGrid()}</details>${SocFormativePractice.render('soc-05', MODULE_FIVE_QUIZ_BANKS)}</div>
       </details>
 
       <details class="m05-section-collapsible mf-section mf-lab-section" ${guidedLabOpen ? 'open' : ''}>
