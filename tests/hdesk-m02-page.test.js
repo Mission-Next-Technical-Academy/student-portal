@@ -452,6 +452,18 @@ async function testKnowledgeCheckSaveEdges() {
   await flushSaves();
   assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, true);
   assert.match(onScreen(failing, 'check'), /Saved\. 2\.4 counts as done/);
+  // A passing retake that fails to save says the earlier pass still counts.
+  ctx.persistModuleCaseState = async () => false;
+  try {
+    sitCheck(right.map((answer, i) => (i === 4 ? (answer + 1) % 4 : answer)));
+    await flushSaves();
+    const html = onScreen(failing, 'check');
+    assert.match(html, /This result didn’t save\. Your earlier pass still counts on Module 2 Home\. Try again\./);
+    assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, true, 'the earlier pass is kept');
+    assert.equal(homeRow(page().view(failing, HD), 'its10-checks').ticked, true);
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+  }
 }
 
 /* ---------------------------------------------------------- Lab 2.5 save */

@@ -848,7 +848,7 @@ function its10CheckQuestion(index) {
 function its10CheckSaveLine() {
   if (its10CheckSaving) return '<p class="its10-quiz-save" role="status">Saving…</p>';
   if (its10CheckSaveFailed) {
-    return `<p class="its10-quiz-save is-failed" role="alert">Your result didn’t save, so 2.4 is not marked done yet. Try again.</p>
+    return `<p class="its10-quiz-save is-failed" role="alert">${its10CheckConfirmed.done ? 'This result didn’t save. Your earlier pass still counts on Module 2 Home.' : 'Your result didn’t save, so 2.4 is not marked done yet.'} Try again.</p>
       <button type="button" class="its10-continue" data-its10-quiz="retry" data-k="retry">Try Again</button>`;
   }
   if (its10CheckCompleted() && !its10PicksDiffer()) {
@@ -1280,6 +1280,8 @@ function its10ScreenEntry(state = typeof history === 'undefined' ? null : histor
 async function its10ScreenShow(screen, tries = 0) {
   // Leaving a lesson unwinds its history entries first (its10PlayerShow(null)).
   if (its10Unwinding && tries < 40) return new Promise((resolve) => { setTimeout(() => resolve(its10ScreenShow(screen, tries + 1)), 50); });
+  // The student may have left Module 2 meanwhile: then there is nothing to open.
+  if (screen && window.location.hash !== '#/program/it-support/module/2') return;
   const entry = its10ScreenEntry();
   its10Screen = screen;
   if (typeof history !== 'undefined' && history.pushState) {
