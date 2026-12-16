@@ -281,7 +281,7 @@ const ITS10_DIAGRAMS = {
   },
   matrix: {
     title: 'Priority Comes From Impact × Urgency, Never From How Loud the Caller Is',
-    caption: 'Find the row for Impact and the column for Urgency. The cell is the priority.',
+    caption: 'Find the Impact level, then its Urgency level. That cell is the priority.',
     corner: 'Impact ↓ / Urgency →',
     legend: 'Urgency: 1 High · 2 Medium · 3 Low',
     cols: ['Urgency 1 · High', 'Urgency 2 · Medium', 'Urgency 3 · Low'],

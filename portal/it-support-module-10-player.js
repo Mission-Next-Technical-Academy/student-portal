@@ -260,20 +260,20 @@ const ITS10_PLAYER = {
       title: 'Work Notes and Customer Notes', at: [0, 1, 18], after: { 18: 'where' },
       check: {
         q: 'A caller asks why a customer note on their ticket mentions another user’s name. Which rule was broken?',
-        answer: 0,
+        answer: 2,
         options: [
-          ['Never put other users’ details in a customer note', 'Customer notes go to the caller, so they never hold other users’ details, internal server names or anything security-sensitive.'],
           ['Customer notes must be short', 'Length isn’t the problem. Another user’s details never go in a customer note.'],
           ['Customer notes must list the commands you ran', 'Commands go in work notes, not customer notes.'],
+          ['Never put other users’ details in a customer note', 'Customer notes go to the caller, so they never hold other users’ details, internal server names or anything security-sensitive.'],
         ],
       },
       more: [
         {
           q: 'Who reads work notes?',
-          answer: 0,
+          answer: 1,
           options: [
-            ['IT staff, like the next technician', 'Work notes are internal: evidence and handoff details for the next technician.'],
             ['The caller', 'The caller never sees work notes.'],
+            ['IT staff, like the next technician', 'Work notes are internal: evidence and handoff details for the next technician.'],
             ['Everyone on the caller’s team', 'Work notes are internal only.'],
           ],
         },
@@ -283,11 +283,11 @@ const ITS10_PLAYER = {
       h: 2, at: [3, 4, 5, 6, 7], after: { 5: 'standard', 7: 'four' },
       check: {
         q: 'Which customer note follows the Northstar standard?',
-        answer: 0,
+        answer: 2,
         options: [
-          ['“Hi Keisha, your VPN access is working again. Please restart your laptop before you sign in. We’ll close this ticket tomorrow if everything still works.”', 'It greets Keisha, says what happened, says what to do and says what happens next.'],
           ['“Re-pushed the policy on NS-SRV-04. Fixed.”', 'No greeting, no plain words, and it names an internal server.'],
           ['“Hi Keisha, all done.”', 'It doesn’t say what happened or what happens next.'],
+          ['“Hi Keisha, your VPN access is working again. Please restart your laptop before you sign in. We’ll close this ticket tomorrow if everything still works.”', 'It greets Keisha, says what happened, says what to do and says what happens next.'],
         ],
       },
       more: [
