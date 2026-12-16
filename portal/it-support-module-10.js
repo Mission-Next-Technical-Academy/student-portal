@@ -60,7 +60,7 @@ const ITS10_LESSONS = [
       { p: 'Incident states: New → In Progress → On Hold (reason: Awaiting Caller, Awaiting Change, Awaiting Problem or Awaiting Vendor) → Resolved → Closed.' },
       { ul: [
         '**Canceled** is for duplicates or tickets opened by mistake.',
-        'In this course, **Resolved** means the fix is done and confirmed.',
+        'In this course, **Resolved** means the fix is done and confirmed, or the no-response policy in Lesson 2.2 has run its course.',
         'The ticket auto-closes after 3 business days unless the caller reopens it.',
       ] },
       { ul: [
@@ -266,7 +266,7 @@ const ITS10_DIAGRAMS = {
     boxes: [
       { title: 'New', text: 'Nobody owns it yet' },
       { title: 'In Progress', text: 'You own it and you’re working it' },
-      { title: 'Resolved', text: 'Fixed and confirmed with the user' },
+      { title: 'Resolved', text: 'Fixed and confirmed, or the no-response policy ran its course' },
       { title: 'Closed', text: 'Closes by itself after 3 business days with no reply' },
     ],
     hold: {
@@ -337,13 +337,19 @@ function its10Wrap(text, max) {
   return lines;
 }
 
-const ITS10_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.56 };
+// Text sizes in diagram units, by layout. The wide layout draws about 1:1 at
+// 1,280 px and wider, so its text is 16 px or more there (the CSS matches);
+// the narrow (phone) layout keeps its smaller sizes.
+const ITS10_DG = {
+  wide: { pad: 12, title: 17, text: 16, lh: 22, llh: 20, charW: 0.56 },
+  narrow: { pad: 12, title: 15, text: 13, lh: 18, llh: 16, charW: 0.56 },
+};
 
 // One box's wrapped lines: [{ text, cls }], laid out for width w.
-function its10BoxLines(box, w) {
-  const inner = w - ITS10_DG.pad * 2;
-  const titleMax = Math.max(8, Math.floor(inner / (ITS10_DG.title * ITS10_DG.charW)));
-  const textMax = Math.max(8, Math.floor(inner / (ITS10_DG.text * ITS10_DG.charW)));
+function its10BoxLines(box, w, g) {
+  const inner = w - g.pad * 2;
+  const titleMax = Math.max(8, Math.floor(inner / (g.title * g.charW)));
+  const textMax = Math.max(8, Math.floor(inner / (g.text * g.charW)));
   const out = [];
   its10Wrap(box.title, titleMax).forEach((text) => out.push({ text, cls: 'its01-dg-title' }));
   if (box.sub) its10Wrap(box.sub, textMax).forEach((text) => out.push({ text, cls: 'its01-dg-sub' }));
@@ -353,19 +359,19 @@ function its10BoxLines(box, w) {
   if (box.text) its10Wrap(box.text, textMax).forEach((text) => out.push({ text, cls: 'its01-dg-text' }));
   return out;
 }
-function its10BoxHeight(box, w) {
-  return ITS10_DG.pad * 2 + its10BoxLines(box, w).length * ITS10_DG.lh + 4;
+function its10BoxHeight(box, w, g) {
+  return g.pad * 2 + its10BoxLines(box, w, g).length * g.lh + 4;
 }
-function its10Box(box, x, y, w, h) {
-  const text = its10BoxLines(box, w).map((line, i) => `<text class="${line.cls}" x="${x + ITS10_DG.pad}" y="${y + ITS10_DG.pad + 14 + i * ITS10_DG.lh}">${esc(line.text)}</text>`).join('');
+function its10Box(box, x, y, w, h, g) {
+  const text = its10BoxLines(box, w, g).map((line, i) => `<text class="${line.cls}" x="${x + g.pad}" y="${y + g.pad + g.title - 1 + i * g.lh}">${esc(line.text)}</text>`).join('');
   return `<rect class="its01-dg-box${box.hl ? ' its01-dg-hl' : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>${text}`;
 }
 function its10Arrow(x1, y1, x2, y2, id, hl, both) {
   const ref = `url(#${id}${hl ? '-hl' : ''})`;
   return `<line class="its01-dg-line${hl ? ' its01-dg-line-hl' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="${ref}"${both ? ` marker-start="${ref}"` : ''}/>`;
 }
-function its10Label(text, x, y, anchor = 'middle', hl = false, max = 40) {
-  return its10Wrap(text, max).map((line, i) => `<text class="its01-dg-label${hl ? ' its01-dg-label-hl' : ''}" x="${x}" y="${y + i * 16}" text-anchor="${anchor}">${esc(line)}</text>`).join('');
+function its10Label(text, x, y, anchor, hl, max, g) {
+  return its10Wrap(text, max).map((line, i) => `<text class="its01-dg-label${hl ? ' its01-dg-label-hl' : ''}" x="${x}" y="${y + i * g.llh}" text-anchor="${anchor}">${esc(line)}</text>`).join('');
 }
 function its10Markers(id) {
   const marker = (suffix, cls) => `<marker id="${id}${suffix}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="${cls}" d="M0,0 L10,5 L0,10 z"/></marker>`;
@@ -381,39 +387,40 @@ function its10StatesSvg(layout) {
   const hold = d.hold;
   const id = `its10-dg-states-${layout}-arrow`;
   let body = its10Markers(id);
+  const g = ITS10_DG[layout];
 
   if (layout === 'wide') {
-    const w = 160, gap = 40, width = 4 * w + 3 * gap;
-    const h = Math.max(...d.boxes.map((b) => its10BoxHeight(b, w)));
+    const w = 172, gap = 24, width = 4 * w + 3 * gap;
+    const h = Math.max(...d.boxes.map((b) => its10BoxHeight(b, w, g)));
     const labelMax = 44;
     const labelLines = its10Wrap(d.reopen, labelMax).length;
-    const top = 12 + labelLines * 16 + 8 + 42;
+    const top = 16 + labelLines * g.llh + 8 + 42;
     const c = (i) => i * (w + gap) + w / 2;
     d.boxes.forEach((b, i) => {
       const x = i * (w + gap);
-      body += its10Box(b, x, top, w, h);
+      body += its10Box(b, x, top, w, h, g);
       if (i) body += its10Arrow(x - gap + 4, top + h / 2, x - 4, top + h / 2, id);
     });
     // The reopen loop: from Resolved's top, over, and down into In Progress.
     body += `<path class="its01-dg-line its01-dg-line-hl" d="M${c(2)},${top - 3} C${c(2)},${top - 56} ${c(1)},${top - 56} ${c(1)},${top - 5}" marker-end="url(#${id}-hl)"/>`;
-    body += its10Label(d.reopen, (c(1) + c(2)) / 2, 12, 'middle', true, labelMax);
+    body += its10Label(d.reopen, (c(1) + c(2)) / 2, 16, 'middle', true, labelMax, g);
     // On Hold, under In Progress, joined by a two-way arrow.
     const hy = top + h + 46;
     body += its10Arrow(c(1), top + h + 3, c(1), hy - 3, id, false, true);
-    const bw = 576;
     const textLines = its10Wrap(hold.text, 75);
-    const chipTop = hy + 46 + (textLines.length - 1) * 18 + 14;
-    const labelY = chipTop + 30 + 18;
+    const chipTop = hy + 50 + (textLines.length - 1) * g.lh + 14;
+    const chipH = 34;
+    const labelY = chipTop + chipH + 22;
     const bh = labelY + 12 - hy;
-    body += `<rect class="its01-dg-box" x="0" y="${hy}" width="${bw}" height="${bh}" rx="10"/>`;
-    body += `<text class="its01-dg-title" x="${ITS10_DG.pad}" y="${hy + 26}">${esc(hold.title)}</text>`;
-    body += textLines.map((line, i) => `<text class="its01-dg-text" x="${ITS10_DG.pad}" y="${hy + 46 + i * 18}">${esc(line)}</text>`).join('');
+    body += `<rect class="its01-dg-box" x="0" y="${hy}" width="${width}" height="${bh}" rx="10"/>`;
+    body += `<text class="its01-dg-title" x="${g.pad}" y="${hy + 28}">${esc(hold.title)}</text>`;
+    body += textLines.map((line, i) => `<text class="its01-dg-text" x="${g.pad}" y="${hy + 50 + i * g.lh}">${esc(line)}</text>`).join('');
     hold.reasons.forEach((reason, i) => {
-      const cx = 12 + i * 140;
-      body += `<rect class="its01-dg-box${i === 0 ? ' its01-dg-hl' : ''}" x="${cx}" y="${chipTop}" width="132" height="30" rx="8"/>`;
-      body += `<text class="${i === 0 ? 'its01-dg-sub' : 'its01-dg-text'}" x="${cx + 66}" y="${chipTop + 20}" text-anchor="middle">${esc(reason)}</text>`;
+      const cx = 12 + i * 184;
+      body += `<rect class="its01-dg-box${i === 0 ? ' its01-dg-hl' : ''}" x="${cx}" y="${chipTop}" width="176" height="${chipH}" rx="8"/>`;
+      body += `<text class="${i === 0 ? 'its01-dg-sub' : 'its01-dg-text'}" x="${cx + 88}" y="${chipTop + 23}" text-anchor="middle">${esc(reason)}</text>`;
     });
-    body += its10Label(hold.pause, 12, labelY, 'start', true, 60);
+    body += its10Label(hold.pause, 12, labelY, 'start', true, 60, g);
     return its10Svg('states', layout, width, hy + bh + 4, body);
   }
 
@@ -425,9 +432,9 @@ function its10StatesSvg(layout) {
   const tops = [], heights = [];
   [0, 1].forEach((i) => {
     if (i) { body += its10Arrow(cx, y + 3, cx, y + gap - 3, id); y += gap; }
-    const h = its10BoxHeight(d.boxes[i], w);
+    const h = its10BoxHeight(d.boxes[i], w, g);
     tops[i] = y; heights[i] = h;
-    body += its10Box(d.boxes[i], x, y, w, h);
+    body += its10Box(d.boxes[i], x, y, w, h, g);
     y += h;
   });
   body += its10Arrow(cx, y + 3, cx, y + gap - 3, id, false, true);
@@ -439,27 +446,27 @@ function its10StatesSvg(layout) {
   const restTop = labelY + 10;
   const bottom = restTop + 3 * (chipH + 6) - 6 + 12;
   body += `<rect class="its01-dg-box" x="${x}" y="${y}" width="${w}" height="${bottom - y}" rx="10"/>`;
-  body += `<text class="its01-dg-title" x="${x + ITS10_DG.pad}" y="${y + 26}">${esc(hold.title)}</text>`;
-  body += textLines.map((line, i) => `<text class="its01-dg-text" x="${x + ITS10_DG.pad}" y="${y + 46 + i * 18}">${esc(line)}</text>`).join('');
+  body += `<text class="its01-dg-title" x="${x + g.pad}" y="${y + 26}">${esc(hold.title)}</text>`;
+  body += textLines.map((line, i) => `<text class="its01-dg-text" x="${x + g.pad}" y="${y + 46 + i * 18}">${esc(line)}</text>`).join('');
   hold.reasons.forEach((reason, i) => {
     const chipY = i === 0 ? chipTop : restTop + (i - 1) * (chipH + 6);
     body += `<rect class="its01-dg-box${i === 0 ? ' its01-dg-hl' : ''}" x="${x + 12}" y="${chipY}" width="${w - 24}" height="${chipH}" rx="8"/>`;
     body += `<text class="${i === 0 ? 'its01-dg-sub' : 'its01-dg-text'}" x="${cx}" y="${chipY + 18}" text-anchor="middle">${esc(reason)}</text>`;
   });
-  body += its10Label(hold.pause, cx, labelY, 'middle', true, 40);
+  body += its10Label(hold.pause, cx, labelY, 'middle', true, 40, g);
   y = bottom;
   // Room between On Hold and Resolved for the reopen label.
   const reopenLines = its10Wrap(d.reopen, 30);
-  body += its10Label(d.reopen, 160, y + 24, 'middle', true, 30);
-  y += 24 + reopenLines.length * 16 + 6;
-  const resolvedH = its10BoxHeight(d.boxes[2], w);
+  body += its10Label(d.reopen, 160, y + 24, 'middle', true, 30, g);
+  y += 24 + reopenLines.length * g.llh + 6;
+  const resolvedH = its10BoxHeight(d.boxes[2], w, g);
   tops[2] = y; heights[2] = resolvedH;
-  body += its10Box(d.boxes[2], x, y, w, resolvedH);
+  body += its10Box(d.boxes[2], x, y, w, resolvedH, g);
   y += resolvedH;
   body += its10Arrow(cx, y + 3, cx, y + gap - 3, id);
   y += gap;
-  const closedH = its10BoxHeight(d.boxes[3], w);
-  body += its10Box(d.boxes[3], x, y, w, closedH);
+  const closedH = its10BoxHeight(d.boxes[3], w, g);
+  body += its10Box(d.boxes[3], x, y, w, closedH, g);
   y += closedH;
   const ipMid = tops[1] + heights[1] / 2;
   const resMid = tops[2] + heights[2] / 2;
@@ -485,20 +492,21 @@ function its10Cell(cell, x, y, w, h, textLines) {
 
 function its10MatrixSvg(layout) {
   const d = ITS10_DIAGRAMS.matrix;
+  const g = ITS10_DG[layout];
   let body = '';
 
   if (layout === 'wide') {
-    const rowW = 200, cw = 168, gap = 4, headH = 36;
+    const rowW = 200, cw = 176, gap = 4, headH = 40;
     const x0 = rowW + gap;
     const width = x0 + 3 * cw + 2 * gap;
-    body += its10Label(d.corner, 0, headH - 12, 'start');
+    body += its10Label(d.corner, 0, headH - 12, 'start', false, 40, g);
     d.cols.forEach((col, i) => {
       body += `<text class="its01-dg-title" x="${x0 + i * (cw + gap) + cw / 2}" y="${headH - 12}" text-anchor="middle">${esc(col)}</text>`;
     });
-    const h = Math.max(...d.rows.map((r) => its10BoxHeight({ title: r.title, text: r.text }, rowW)));
+    const h = Math.max(...d.rows.map((r) => its10BoxHeight({ title: r.title, text: r.text }, rowW, g)));
     d.rows.forEach((r, ri) => {
       const y = headH + ri * (h + gap);
-      body += its10Box({ title: r.title, text: r.text }, 0, y, rowW, h);
+      body += its10Box({ title: r.title, text: r.text }, 0, y, rowW, h, g);
       r.cells.forEach((cell, ci) => { body += its10Cell(cell, x0 + ci * (cw + gap), y, cw, h); });
     });
     // The strip of targets under the grid: one cell per priority.
@@ -506,15 +514,15 @@ function its10MatrixSvg(layout) {
     const sw = (width - 4 * 6) / 5;
     const parts = d.strip.map((s) => s.split(' · '));
     const boxes = parts.map((p) => ({ title: p[0], lines: p.slice(1) }));
-    const sh = Math.max(...boxes.map((b) => its10BoxHeight(b, sw)));
-    boxes.forEach((b, i) => { body += its10Box(b, i * (sw + 6), stripY, sw, sh); });
+    const sh = Math.max(...boxes.map((b) => its10BoxHeight(b, sw, g)));
+    boxes.forEach((b, i) => { body += its10Box(b, i * (sw + 6), stripY, sw, sh, g); });
     return its10Svg('matrix', layout, width, stripY + sh + 4, body);
   }
 
   // Narrow: the urgency names once at the top, then one block per impact row.
   const width = 320, cw = 98, gap = 3;
   let y = 14;
-  body += its10Label(d.legend, width / 2, y, 'middle');
+  body += its10Label(d.legend, width / 2, y, 'middle', false, 40, g);
   y += 14;
   d.rows.forEach((r) => {
     const textLines = its10Wrap(r.text, 40);
@@ -530,8 +538,8 @@ function its10MatrixSvg(layout) {
   d.strip.forEach((s) => {
     const p = s.split(' · ');
     const box = { title: p[0], text: p.slice(1).join(' · ') };
-    const sh = its10BoxHeight(box, sw);
-    body += its10Box(box, 10, y, sw, sh);
+    const sh = its10BoxHeight(box, sw, g);
+    body += its10Box(box, 10, y, sw, sh, g);
     y += sh + 6;
   });
   return its10Svg('matrix', layout, width, y, body);
@@ -540,18 +548,19 @@ function its10MatrixSvg(layout) {
 function its10AudiencesSvg(layout) {
   const d = ITS10_DIAGRAMS.audiences;
   const id = `its10-dg-audiences-${layout}-arrow`;
+  const g = ITS10_DG[layout];
   let body = its10Markers(id);
 
   if (layout === 'wide') {
     const cw = 345, gap = 30, width = 2 * cw + gap;
-    const ch = Math.max(...d.cards.map((c) => its10BoxHeight(c, cw)));
-    d.cards.forEach((c, i) => { body += its10Box(c, i * (cw + gap), 4, cw, ch); });
+    const ch = Math.max(...d.cards.map((c) => its10BoxHeight(c, cw, g)));
+    d.cards.forEach((c, i) => { body += its10Box(c, i * (cw + gap), 4, cw, ch, g); });
     const sw = 200, sgap = 60;
     const sy = 4 + ch + 30;
-    const sh = Math.max(...d.steps.map((s) => its10BoxHeight(s, sw)));
+    const sh = Math.max(...d.steps.map((s) => its10BoxHeight(s, sw, g)));
     d.steps.forEach((s, i) => {
       const x = i * (sw + sgap);
-      body += its10Box(s, x, sy, sw, sh);
+      body += its10Box(s, x, sy, sw, sh, g);
       if (i) body += its10Arrow(x - sgap + 4, sy + sh / 2, x - 4, sy + sh / 2, id);
     });
     return its10Svg('audiences', layout, width, sy + sh + 4, body);
@@ -560,15 +569,15 @@ function its10AudiencesSvg(layout) {
   const width = 320, x = 10, w = 300, gap = 30;
   let y = 4;
   d.cards.forEach((c) => {
-    const h = its10BoxHeight(c, w);
-    body += its10Box(c, x, y, w, h);
+    const h = its10BoxHeight(c, w, g);
+    body += its10Box(c, x, y, w, h, g);
     y += h + 14;
   });
   y += 8;
   d.steps.forEach((s, i) => {
     if (i) { body += its10Arrow(x + w / 2, y + 3, x + w / 2, y + gap - 3, id); y += gap; }
-    const h = its10BoxHeight(s, w);
-    body += its10Box(s, x, y, w, h);
+    const h = its10BoxHeight(s, w, g);
+    body += its10Box(s, x, y, w, h, g);
     y += h;
   });
   return its10Svg('audiences', layout, width, y + 4, body);
@@ -627,17 +636,16 @@ function its10Blocks(blocks) {
 /* ------------------------------------------------------ Knowledge check */
 
 /* A program check, not an A+ objective and not graded. Same shape as one
- * entry of Module 1's checks: a right pick shows its why line, a wrong pick
- * shows its ifWrong line (never the right answer). ifWrong has null on the
- * right answer. */
+ * entry of Module 1's checks. In the results, a right answer shows its why
+ * line and a wrong answer its ifWrong line, which never names or hints at the
+ * right answer. ifWrong has null on the right answer. */
 const ITS10_CHECK = {
   title: 'Knowledge Check',
-  intro: 'Five questions on the three lessons. It’s complete at 70% or more of your first answers. Retake it as often as you like.',
   questions: [
     { q: 'A technician closes a ticket with the note “fixed.” What is missing?',
       choices: ['An asset tag', 'What was reported, what was tried and the result', 'A change approval', 'The caller’s manager'], answer: 1,
       why: 'Every work note covers Reported, Tried and Result, so the next technician never starts from zero. “Fixed” tells them nothing (Lesson 2.3).',
-      ifWrong: ['An asset tag says which device it is; it belongs in the Configuration item field and doesn’t say what was done.', null, 'Most tickets need no change approval; the gap here is in the note itself.', 'A manager only appears in a note when an approval was needed.'] },
+      ifWrong: ['An asset tag says which device it is. It belongs in the Configuration item field.', null, 'Most tickets need no change approval, so that isn’t what’s missing.', 'A manager only appears in a note when an approval was needed.'] },
     { q: 'Which field routes work to the right team?',
       choices: ['Short description', 'Assignment group', 'Contact type', 'Resolution code'], answer: 1,
       why: 'Assignment group is the team that owns the ticket now; Assigned to is the person in that team (fields table, Lesson 2.1).',
@@ -645,15 +653,15 @@ const ITS10_CHECK = {
     { q: 'A user asks for new software. How should it be logged?',
       choices: ['Incident', 'Problem', 'Requested item from the catalog', 'Change failure'], answer: 2,
       why: 'Asking for something new is a request, logged as a Requested Item (RITM) from the Service Catalog, so it gets its approval and tracking (Lesson 2.1).',
-      ifWrong: ['An incident is something that used to work and now doesn’t; nothing is broken here.', 'A problem record is a separate record used to find the cause behind repeated incidents. Nothing here repeats, and one user is asking for something new.', null, 'Nothing was changed and nothing failed.'] },
+      ifWrong: ['An incident is something that used to work and now doesn’t; nothing is broken here.', 'A problem record is a separate record used to find the cause behind repeated incidents. Nothing here repeats.', null, 'Nothing was changed and nothing failed.'] },
     { q: 'A ticket is waiting on the user’s reply. Which state pauses the SLA?',
       choices: ['In Progress', 'On Hold – Awaiting Caller', 'On Hold – Awaiting Vendor', 'Resolved'], answer: 1,
       why: 'The clock pauses only while you’re waiting on the user, in On Hold – Awaiting Caller. Every other open state keeps it running (Lesson 2.1 and the SLA table).',
-      ifWrong: ['In Progress means it’s your move, so the clock runs.', null, 'Waiting on a vendor doesn’t pause Northstar’s clock; only waiting on the caller does.', 'Resolved isn’t a waiting state: the work is done and confirmed.'] },
+      ifWrong: ['In Progress means it’s your move, so the clock runs.', null, 'Waiting on a vendor doesn’t pause Northstar’s clock.', 'Resolved isn’t a waiting state: the fix is done and confirmed, or the no-response policy has run its course.'] },
     { q: 'One user has a deadline in an hour, and a workaround is available. Which priority does the matrix give for Impact 3 × Urgency 1?',
       choices: ['P1', 'P2', 'P3', 'P4'], answer: 2,
       why: 'Find the row for Impact 3 (one person, a workaround exists) and the column for Urgency 1 (high): P3 Moderate. A deadline can’t make one person’s ticket a P1 (Lesson 2.2).',
-      ifWrong: ['P1 and P2 need wider impact: a site, a department, a team or a critical role.', 'P1 and P2 need wider impact: a site, a department, a team or a critical role.', null, 'P4 is what Urgency 2 would give; a deadline in an hour is Urgency 1.'] },
+      ifWrong: ['P1 and P2 need wider impact: a site, a department, a team or a critical role.', 'P1 and P2 need wider impact: a site, a department, a team or a critical role.', null, 'P4 would need a lower urgency than a deadline in an hour.'] },
   ],
 };
 
@@ -696,15 +704,15 @@ itsReadingsRegister('its-10', () => its10User, () => its10RefreshHome());
 function its10Load(user) {
   // Check answers live in page memory while the page is open: a different
   // student signing in without a reload starts the check fresh. A completed
-  // check's saved picks come back into memory once, here, so a render in the
+  // check's saved answers come back into memory once, here, so a render in the
   // middle of a retake never overwrites that retake.
   const userId = user && user.userId;
   const userChanged = userId !== its10CheckAnswersUser;
   if (userChanged) {
     its10CheckAnswersUser = userId;
     its10CheckAnswers = {};
-    its10CheckPicks = {};
-    its10AnswersOpen = false;
+    its10CheckAt = 'intro';
+    its10Screen = null;
     its10CheckSaving = false;
     its10CheckSaveFailed = false;
     its10CheckSaveSeq += 1;
@@ -712,11 +720,13 @@ function its10Load(user) {
   }
   its10User = user;
   its10State = LabRuntime.loadCaseState(ITS10_STATE_ID, 'its-10', user, ITS10_DEFAULT_STATE);
-  if (userChanged) { its10ForgetOthers(); its10Resume(); }
+  // After a reload, the history entry says which lesson or screen was open.
+  if (userChanged) { its10ForgetOthers(); its10Resume(); its10Screen = its10Player ? null : its10ScreenEntry(); }
   if (userChanged) its10CheckConfirmed = { done: its10State.checkCompleted === true, at: its10State.checkCompletedAt || null, picks: its10State.checkPicks || null };
   if (userChanged && its10State.checkCompleted === true) {
     const saved = its10ReadSavedPicks(its10State);
-    if (saved) { its10CheckAnswers = saved.answers; its10CheckPicks = saved.picks; }
+    // A saved pass opens on its results.
+    if (saved) { its10CheckAnswers = saved.answers; its10CheckAt = 'results'; }
   }
   // The simulator's popup message is the only way a walkthrough is recorded;
   // a return by link only shows that it wasn't (see itsNoteCoachReturn).
@@ -738,147 +748,160 @@ function its10Day(iso) {
 
 /* ------------------------------------------------------- Knowledge check */
 
-/* One check, answered one question at a time, as on Module 1. A wrong pick
- * shows why that choice is wrong (its ifWrong line), never the right answer,
- * and the student picks again. A right pick shows the Why. Only the first
- * pick on each question counts. The check is complete when 70% or more of the
- * first picks are right (4 of 5). Once complete it stays complete; Start
- * again is a retake. Not graded: no lab attempt, no lab key, gates nothing. */
+/* Step 2.4, a screen of its own. The student answers all five questions with
+ * no right/wrong feedback, submits, then sees every result at once. It's done
+ * when a submitted result is 70% or more (4 of 5): only then is it saved to
+ * the account, with the answers. Not graded: no lab attempt, no score saved,
+ * gates nothing. A lower retake saves nothing, so a saved pass stays. */
 const ITS10_LETTERS = ['A', 'B', 'C', 'D'];
 const ITS10_CHECK_PASS_TENTHS = 7;
 
-// This page's picks, kept in page memory only (a reload starts again):
-//   its10CheckAnswers: { questionIndex: the first pick }, the one that counts.
-//   its10CheckPicks: { questionIndex: [every pick, in order] }.
+// Page memory, reset when another student signs in:
+//   its10CheckAnswers: { questionIndex: the chosen choice }.
+//   its10CheckAt: the screen showing: 'intro', a question index or 'results'.
 let its10CheckAnswers = {};
-let its10CheckPicks = {};
+let its10CheckAt = 'intro';
 let its10CheckAnswersUser = null;
-// Page memory too: a check save in flight, a check save that failed, and
-// whether the completed check's answers are open (they start closed).
+// A check save in flight, and a check save that failed.
 let its10CheckSaving = false;
 let its10CheckSaveFailed = false;
-let its10AnswersOpen = false;
 // The last check state the account confirmed (or loaded), and a counter so only
 // the newest save may undo itself. A failed save goes back to the confirmed
 // state, never to an earlier unconfirmed one.
 let its10CheckConfirmed = { done: false, at: null, picks: null };
 let its10CheckSaveSeq = 0;
 
-// The saved picks, back into page memory, only when they are a whole passing
-// check: every question has a list of different, in-range choices, and the
-// first picks pass. (A question may end on a wrong pick: a pass needs only 4 of
-// 5 first picks right, so the student may leave the fifth.) Anything else (an older save with no picks, or a damaged
-// one) returns null and the student sees a fresh check, as before.
+// The saved answers, back into page memory, only when they are a whole passing
+// check. Saved picks are { questionIndex: [choice, ...] }: older saves can hold
+// more than one pick on a question, and the first one is the answer. Anything
+// else (an older save with no picks, or a damaged one) returns null and the
+// student sees a fresh check.
 function its10ReadSavedPicks(state) {
   const saved = state && state.checkPicks;
   if (!saved || typeof saved !== 'object') return null;
   const answers = {};
-  const picks = {};
   for (let i = 0; i < ITS10_CHECK.questions.length; i += 1) {
     const question = ITS10_CHECK.questions[i];
     const list = saved[i];
     if (!Array.isArray(list) || !list.length) return null;
-    const clean = [];
-    for (const choice of list) {
-      if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length || clean.includes(choice)) return null;
-      clean.push(choice);
-    }
-    picks[i] = clean;
-    answers[i] = clean[0];
+    if (!list.every((choice) => Number.isInteger(choice) && choice >= 0 && choice < question.choices.length) || new Set(list).size !== list.length) return null;
+    answers[i] = list[0];
   }
-  const total = ITS10_CHECK.questions.length;
-  const right = ITS10_CHECK.questions.filter((question, i) => answers[i] === question.answer).length;
-  return right * 10 >= total * ITS10_CHECK_PASS_TENTHS ? { answers, picks } : null;
+  return its10CheckRight(answers) * 10 >= ITS10_CHECK.questions.length * ITS10_CHECK_PASS_TENTHS ? { answers } : null;
 }
 
+function its10CheckRight(answers = its10CheckAnswers) {
+  return ITS10_CHECK.questions.filter((question, i) => answers[i] === question.answer).length;
+}
 function its10CheckDone() {
   return ITS10_CHECK.questions.every((_, i) => Object.prototype.hasOwnProperty.call(its10CheckAnswers, i));
 }
 // Whole numbers only, so 3.5 of 5 can never round to a pass.
 function its10CheckPassed() {
-  const total = ITS10_CHECK.questions.length;
-  const right = ITS10_CHECK.questions.filter((question, i) => its10CheckAnswers[i] === question.answer).length;
-  return right * 10 >= total * ITS10_CHECK_PASS_TENTHS;
+  return its10CheckRight() * 10 >= ITS10_CHECK.questions.length * ITS10_CHECK_PASS_TENTHS;
 }
+// Done on Module Home only once the account has the pass: not while a first
+// pass is still saving.
 function its10CheckCompleted() {
-  return Boolean(its10State && its10State.checkCompleted === true);
+  return Boolean(its10State && its10State.checkCompleted === true && !(its10CheckSaving && !its10CheckConfirmed.done));
 }
-// A completed check whose answers are all in memory (and passing) closes up
-// to its status line; "Show my answers" opens it.
-function its10CheckHasSavedAnswers() {
-  return its10CheckCompleted() && its10CheckDone() && its10CheckPassed();
-}
-
-function its10CheckQuestion(question, index) {
-  const picks = its10CheckPicks[index] || [];
-  const last = picks.length ? picks[picks.length - 1] : undefined;
-  const settled = picks.includes(question.answer);
-  // A right pick after a wrong first pick is right but doesn't count.
-  const late = settled && picks[0] !== question.answer;
-  // Only the student's own picks are marked: a wrong pick never marks or
-  // names the right answer.
-  const choices = question.choices.map((choice, c) => {
-    const picked = picks.includes(c);
-    const cls = picked ? (c === question.answer ? ` is-answer${late ? ' is-late' : ''}` : ' is-wrong') : '';
-    return `<button type="button" class="its01-choice${cls}" data-its10-answer data-q="${index}" data-choice="${c}" aria-pressed="${picked}" ${settled || picked ? 'disabled' : ''}><span>${ITS10_LETTERS[c]}</span> ${esc(choice)}</button>`;
-  }).join('');
-  const why = settled && question.why ? `<p class="its01-check-why">${esc(question.why)}</p>` : '';
-  const reason = !settled && last !== undefined && question.ifWrong && question.ifWrong[last] ? ` Here’s why: ${esc(question.ifWrong[last])}` : '';
-  const feedback = last === undefined ? ''
-    : settled
-      ? (late
-        ? `<p class="its01-check-result is-late"><i class="ri-check-line" aria-hidden="true"></i> <strong>Right, but not counted.</strong> Your first answer was wrong, so this one doesn’t count. You can retake the check.</p>${why}`
-        : `<p class="its01-check-result is-right"><i class="ri-check-line" aria-hidden="true"></i> <strong>Correct.</strong></p>${why}`)
-      : `<p class="its01-check-result is-wrong"><i class="ri-close-line" aria-hidden="true"></i> <strong>Not quite.</strong>${reason} This one won’t count; you can retake the check.</p>`;
-  return `<li class="its01-check-q">
-    <p class="its01-check-prompt" id="its10-check-q${index}">${esc(question.q)}</p>
-    <div class="its01-choices" role="group" aria-labelledby="its10-check-q${index}">${choices}</div>
-    <div class="its01-check-feedback" id="its10-check-q${index}-feedback" tabindex="-1" aria-live="polite">${feedback}</div>
-  </li>`;
+// What a pass saves: { questionIndex: [the answer] }.
+function its10CheckPicksToSave() {
+  return Object.fromEntries(ITS10_CHECK.questions.map((_, i) => [i, [its10CheckAnswers[i]]]));
 }
 
-// The status line: a failed full pass asks for a retake (no score shown);
-// otherwise a saved completion shows with its date.
-function its10CheckFooter() {
-  const anyAnswered = Object.keys(its10CheckAnswers).length > 0;
-  const reset = anyAnswered ? `<button type="button" class="its01-check-reset" data-its10-check-reset${its10CheckSaving ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Start again</button>` : '';
-  const toggle = its10CheckHasSavedAnswers()
-    ? `<button type="button" class="its01-check-reset" data-its10-answers-toggle aria-expanded="${its10AnswersOpen}" aria-controls="its10-check-answers"><i class="${its10AnswersOpen ? 'ri-eye-off-line' : 'ri-eye-line'}" aria-hidden="true"></i> ${its10AnswersOpen ? 'Hide my answers' : 'Show my answers'}</button>` : '';
-  // The failed-save message only while the answers still pass.
-  const saveFailed = its10CheckSaveFailed && its10CheckDone() && its10CheckPassed();
-  const retry = saveFailed ? '<button type="button" class="its01-check-reset" data-its10-check-retry><i class="ri-refresh-line" aria-hidden="true"></i> Try again</button>' : '';
-  let status = '';
-  if (saveFailed) {
-    status = '<i class="ri-error-warning-line" aria-hidden="true"></i> Your result didn’t save. Try again.';
-  } else if (its10CheckDone() && !its10CheckPassed()) {
-    const total = ITS10_CHECK.questions.length;
-    const right = ITS10_CHECK.questions.filter((question, i) => its10CheckAnswers[i] === question.answer).length;
-    status = `${right} of ${total} first answers right; you need ${Math.ceil((total * ITS10_CHECK_PASS_TENTHS) / 10)}. Press Start again to retake the check.`;
-  } else if (its10CheckCompleted()) {
-    const day = its10Day(its10State.checkCompletedAt);
-    status = `<i class="ri-check-line" aria-hidden="true"></i> Knowledge Check complete${day ? ` (${esc(day)})` : ''}. You can retake it any time.`;
+// The breadcrumb on the 2.4 and 2.7 screens.
+function its10ScreenCrumbs(program, num) {
+  return `<nav class="its10-crumbs" aria-label="Breadcrumb"><ol>
+      <li><a href="#/portal">My Programs</a></li>
+      <li><a href="#/program/${esc(program.slug)}">IT Help Desk</a></li>
+      <li><a href="#/program/${esc(program.slug)}/module/2">Module 2</a></li>
+      <li><span aria-current="page">${num}</span></li>
+    </ol></nav>`;
+}
+
+function its10CheckIntro() {
+  return `<div class="its10-ai-box"><i class="ri-robot-2-line" aria-hidden="true"></i><p>Answer without the assistance of AI. No AI tools for knowledge checks.</p></div>
+    <div class="its10-quiz-actions"><button type="button" class="its10-continue" data-its10-quiz="start" data-k="start">Start</button></div>`;
+}
+
+// One question. A pick is only "selected": nothing says whether it is right.
+function its10CheckQuestion(index) {
+  const question = ITS10_CHECK.questions[index];
+  const total = ITS10_CHECK.questions.length;
+  const picked = its10CheckAnswers[index];
+  const has = picked !== undefined;
+  // Roving tabindex: the picked choice, or the first one, takes Tab.
+  const options = question.choices.map((choice, c) => `<button type="button" role="radio" class="its10-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : c === 0) ? 0 : -1}" data-its10-choice="${c}" data-k="choice:${c}"><span class="its10-option-letter" aria-hidden="true">${ITS10_LETTERS[c]}</span><span>${esc(choice)}</span></button>`).join('');
+  const last = index === total - 1;
+  return `<p class="its10-page-eyebrow">Question ${index + 1} of ${total}</p>
+    <h2 id="its10-quiz-q" tabindex="-1" data-its10-quiz-focus>${esc(question.q)}</h2>
+    <div class="its10-options" role="radiogroup" aria-labelledby="its10-quiz-q">${options}</div>
+    <div class="its10-pager">
+      <button type="button" class="its10-back" data-its10-quiz="back" data-k="back"${index ? '' : ' disabled'}>Back</button>
+      ${has ? '' : '<p>Choose an answer to go on.</p>'}
+      <button type="button" class="its10-continue" data-its10-quiz="${last ? 'submit' : 'next'}" data-k="forward"${has ? '' : ' disabled'}>${last ? 'Submit' : 'Next'}</button>
+    </div>`;
+}
+
+// The save line under a passing result: "Done" only once the account has it.
+function its10CheckSaveLine() {
+  if (its10CheckSaving) return '<p class="its10-quiz-save" role="status">Saving…</p>';
+  if (its10CheckSaveFailed) {
+    return `<p class="its10-quiz-save is-failed" role="alert">Your result didn’t save, so 2.4 is not marked done yet. Try again.</p>
+      <button type="button" class="its10-continue" data-its10-quiz="retry" data-k="retry">Try Again</button>`;
   }
-  return `<div class="its01-check-footer"><p class="its01-check-status" role="status" tabindex="-1">${status}</p><span class="its01-check-actions">${retry}${toggle}${reset}</span></div>`;
+  if (its10CheckCompleted() && !its10PicksDiffer()) {
+    const day = its10Day(its10State.checkCompletedAt);
+    return `<p class="its10-quiz-save is-done" role="status"><i class="ri-check-line" aria-hidden="true"></i> Saved. 2.4 counts as done on Module 2 Home${day ? ` (passed ${esc(day)})` : ''}.</p>`;
+  }
+  return '';
 }
 
-function its10Check() {
-  return `<div class="its01-check" data-its10-check id="its10-check">
-    <h3>${esc(ITS10_CHECK.title)}</h3>
-    ${ITS10_CHECK.intro ? `<p class="its01-instruction">${esc(ITS10_CHECK.intro)}</p>` : ''}
-    <div id="its10-check-answers"${its10CheckHasSavedAnswers() && !its10AnswersOpen ? ' hidden' : ''}><ol class="its01-check-list">${ITS10_CHECK.questions.map((question, i) => its10CheckQuestion(question, i)).join('')}</ol></div>
-    ${its10CheckFooter()}
-  </div>`;
+function its10CheckResults() {
+  const total = ITS10_CHECK.questions.length;
+  const right = its10CheckRight();
+  const passed = its10CheckPassed();
+  const percent = Math.round((right / total) * 100);
+  const cards = ITS10_CHECK.questions.map((question, i) => {
+    const answer = its10CheckAnswers[i];
+    const ok = answer === question.answer;
+    // A wrong answer shows only why that choice is wrong, never the right one.
+    const why = ok ? question.why : question.ifWrong[answer];
+    return `<li class="its10-result ${ok ? 'is-right' : 'is-wrong'}">
+      <p class="its10-page-eyebrow">Question ${i + 1}</p>
+      <p class="its10-result-q">${esc(question.q)}</p>
+      <p class="its10-result-answer"><span>Your answer: <strong>${esc(question.choices[answer])}</strong></span> <span class="its10-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
+      <p class="its10-result-why">${esc(why)}</p>
+    </li>`;
+  }).join('');
+  const lab = ITS10_STEPS.find((step) => step.num === '2.5');
+  const buttons = [
+    right < total ? `<button type="button" class="its10-back" data-its10-quiz="retake" data-k="retake"${its10CheckSaving ? ' disabled' : ''}><i class="ri-restart-line" aria-hidden="true"></i> Retake the Check</button>` : '',
+    passed ? '' : '<a class="its10-continue" href="#/program/it-support/module/2" data-k="review">Review Lessons</a>',
+    passed && !its10CheckSaving && !its10CheckSaveFailed ? `<button type="button" class="its10-continue" data-its10-quiz="next-step" data-k="next-step">Next: ${lab.num} · ${esc(lab.title)}</button>` : '',
+  ].filter(Boolean).join('');
+  return `<div class="its10-quiz-score ${passed ? 'is-pass' : 'is-fail'}">
+      <p class="its10-quiz-percent">${percent}%</p>
+      <p class="its10-quiz-count">${right} of ${total} correct</p>
+    </div>
+    <h2 id="its10-quiz-result" tabindex="-1" data-its10-quiz-focus class="its10-quiz-verdict">${passed ? 'CONGRATULATIONS!' : 'You need 70%. Review the lessons, then retake it.'}</h2>
+    ${passed ? its10CheckSaveLine() : (its10CheckCompleted() ? '<p class="its10-quiz-save">Your earlier pass still counts on Module 2 Home.</p>' : '')}
+    <ol class="its10-results">${cards}</ol>
+    ${buttons ? `<div class="its10-quiz-actions">${buttons}</div>` : ''}`;
+}
+
+function its10CheckScreen(program) {
+  const at = its10CheckAt;
+  const body = at === 'results' && its10CheckDone() ? its10CheckResults() : typeof at === 'number' ? its10CheckQuestion(at) : its10CheckIntro();
+  return `${its10ScreenCrumbs(program, '2.4')}
+    <section class="its10-card its10-quiz" id="its10-checks" aria-labelledby="its10-quiz-title" data-its10-check>
+      <h1 id="its10-quiz-title" class="its10-quiz-title"${at === 'intro' ? ' tabindex="-1" data-its10-quiz-focus' : ''}>2.4 · Knowledge Check</h1>
+      ${body}
+    </section>`;
 }
 
 /* ------------------------------------------------------------- Sections */
-
-function its10Checks() {
-  return `<section class="its01-section" id="its10-checks" aria-labelledby="its10-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its10-checks-title">Check Your Understanding</h2></div></div>
-    <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your instructor doesn’t see your answers. When you pass, your answers are saved to your account so you can look at them again.</p>
-    ${its10Check()}
-  </section>`;
-}
 
 // Lab 2.5: the hd-m10 coach on the practice queue in the IT Service Desk
 // simulator (ui/helpdesk-coaches.js). Since 2026-11-20 Module 2 completes on
@@ -920,25 +943,45 @@ function its10PracticeTickets() {
   </section>`;
 }
 
-// Module 2's Prove It, on Module 1's pattern (its01Prove): a new ticket queue
-// in the simulator (?prove=its-10), reviewed by the instructor. Practice It is
-// recommended first, never required. A submitted attempt has nothing left to
-// open. What it shows comes from the server's attempt (itsLabStatus); the
+// Step 2.7, the Prove It instructions screen. Start opens the queue shift in the
+// simulator (?prove=its-10) as before; the instructor reviews it. Practice It
+// is recommended first, never required. A submitted attempt has nothing left
+// to open. What it shows comes from the server's attempt (itsLabStatus); the
 // simulator reports back by message (itsProveReceiveMessage).
-function its10Prove() {
+// The pass mark is the database's (public.lab_pass_mark(), 70), and a
+// submitted Prove It opens Module 3 (helpDeskSubmitted in portal/app.js).
+function its10ProveScreen(program) {
   const user = its10User;
   const returned = itsLabReturned(user, ITS10_PROVE_KEY);
-  return `<section class="its01-section its01-lab-section" id="its10-prove-it" aria-labelledby="its10-prove-it-title">
-    <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Prove It · Assessment Lab · instructor reviewed</p><h2 id="its10-prove-it-title">${esc(itsLabTitle(ITS10_PROVE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work a new ticket queue on your own in the IT Service Desk simulator: no coach, no hints and no feedback before you submit. Set Impact, Urgency and Class on every ticket, link tickets about one outage, put the queue in work order, give your reasons and rewrite one weak ticket. Plan on about 20 minutes. Your instructor reviews your work.</p>
-    ${itsLabRail(user, [ITS10_LAB1_KEY]).isComplete ? '' : '<p class="its01-instruction">Work Lab 2.5, the guided lab, first: it prepares you for this.</p>'}
-    ${itsLabSubmitted(user, ITS10_PROVE_KEY) ? '' : `<a class="itsw-evidence-button" data-its10-prove-launch href="${esc(itsProveLaunchHref('its-10', user))}" target="_blank" rel="opener">
-      <i class="${returned ? 'ri-restart-line' : 'ri-terminal-box-line'}" aria-hidden="true"></i> ${returned ? 'Reopen the Prove It' : 'Start the Prove It'}
-    </a>`}
-    ${itsLabStatusHtml(user, ITS10_PROVE_KEY, { label: 'Prove It', prefix: 'its01', pendingText: 'Press Submit in the simulator when you finish the queue.' })}
-    ${itsLabStatus(user, ITS10_PROVE_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS10_PROVE_KEY, 'See your score and feedback')}</p>` : ''}
-    ${itsRedoNoticeHtml(user, [{ key: ITS10_PROVE_KEY, action: 'Reopen the Prove It, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
-  </section>`;
+  const submitted = itsLabSubmitted(user, ITS10_PROVE_KEY);
+  const step = ITS10_STEPS.find((entry) => entry.labKey === ITS10_PROVE_KEY);
+  // The ticket count is the rubric's, which matches ui/helpdesk-data.js (a unit test checks it).
+  const tickets = (typeof HDESK_PROVE_RUBRICS !== 'undefined' && HDESK_PROVE_RUBRICS[ITS10_PROVE_KEY] || {}).ticketCount;
+  const facts = [`About ${step.about} minutes`, Number.isInteger(tickets) ? `${tickets} tickets` : '', 'No coach'].filter(Boolean);
+  const before = submitted ? '' : `<h2 id="its10-prove-before">Before You Start</h2>
+      <ul class="its10-prove-list">
+        <li>Work alone. Don’t put any course content into an AI tool.</li>
+        <li>There are no hints and no right/wrong feedback while you work.</li>
+        <li>Your instructor reviews your work and sets your grade.</li>
+        <li>Once you submit, Module 3 opens, even before it’s graded.</li>
+        <li>If your result is under 70%, your instructor will ask you to review and redo it.</li>
+      </ul>
+      ${itsLabRail(user, [ITS10_LAB1_KEY]).isComplete ? '' : '<p class="its10-prove-note">Work Lab 2.5, the guided lab, first: it prepares you for this.</p>'}
+      <div class="its10-quiz-actions">
+        <a class="its10-continue" data-its10-prove-launch href="${esc(itsProveLaunchHref('its-10', user))}" target="_blank" rel="opener"><i class="${returned ? 'ri-restart-line' : 'ri-play-fill'}" aria-hidden="true"></i> ${returned ? 'Reopen the Prove It' : 'Start Prove It'}</a>
+        <a class="its10-back" href="#/program/it-support/module/2">Not Yet</a>
+      </div>`;
+  return `${its10ScreenCrumbs(program, '2.7')}
+    <section class="its10-card its10-prove" id="its10-prove-it" aria-labelledby="its10-prove-it-title">
+      <p class="its10-page-eyebrow">Prove It · Graded by Your Instructor</p>
+      <h1 id="its10-prove-it-title" tabindex="-1" data-its10-quiz-focus>${esc(itsLabTitle(ITS10_PROVE_KEY))}</h1>
+      <p class="its10-prove-summary">Work a new ticket queue on your own in the IT Service Desk simulator. Set Impact, Urgency and Class on every ticket, link tickets about one outage, put the queue in work order, give your reasons and rewrite one weak ticket.</p>
+      <ul class="its10-prove-facts">${facts.map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>
+      ${before}
+      ${itsLabStatusHtml(user, ITS10_PROVE_KEY, { label: 'Prove It', prefix: 'its01', pendingText: 'Press Submit in the simulator when you finish the queue.' })}
+      ${itsLabStatus(user, ITS10_PROVE_KEY) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(ITS10_PROVE_KEY, 'See your score and feedback')}</p>` : ''}
+      ${itsRedoNoticeHtml(user, [{ key: ITS10_PROVE_KEY, action: 'Reopen the Prove It, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
+    </section>`;
 }
 
 function its10Sources() {
@@ -1162,14 +1205,23 @@ function its10Home(user, program) {
       <section class="its10-groups" aria-label="Module steps" data-its10-groups>${its10Groups(steps)}</section>`;
 }
 
+// The steps that open as a screen in this page: 2.4 and 2.7. Which one is
+// open lives in page memory, and in the browser's history entry for it.
+const ITS10_SCREENS = { 'its10-checks': 'check', 'its10-prove-it': 'prove' };
+let its10Screen = null;
+
 function viewItsModuleTen(user, program) {
   its10Load(user);
   const topbar = moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 2 });
-  // An open reading (it-support-module-10-player.js) takes the whole page.
-  if (its10Player) {
+  // An open reading (it-support-module-10-player.js), the Knowledge Check or
+  // the Prove It instructions take the whole page.
+  const screen = its10Player ? its10PlayerHtml(program)
+    : its10Screen === 'check' ? its10CheckScreen(program)
+      : its10Screen === 'prove' ? its10ProveScreen(program) : '';
+  if (screen) {
     return `<div class="its10-shell">
     ${topbar}
-    <main class="its01-main" data-its10-main>${its10PlayerHtml(program)}</main>
+    <main class="its01-main" data-its10-main>${screen}</main>
   </div>`;
   }
   return `<div class="its10-shell">
@@ -1177,10 +1229,8 @@ function viewItsModuleTen(user, program) {
     <main class="its01-main">
       ${its10Home(user, program)}
 
-      ${its10Checks()}
       ${its10Lab1()}
       ${its10PracticeTickets()}
-      ${its10Prove()}
 
       <section class="its01-section" id="its10-sources" aria-labelledby="its10-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its10-sources-title">Sources &amp; Further Reading</h2></div></div>${its10Sources()}</section>
     </main>
@@ -1207,54 +1257,83 @@ function its10RefreshHome() {
   document.querySelector('.its10-shell [data-its10-groups]').innerHTML = its10Groups(steps);
 }
 
-function its10RenderCheck(focusIndex) {
-  const el = document.querySelector('.its10-shell [data-its10-check]');
-  if (el) el.outerHTML = its10Check();
-  if (focusIndex !== undefined) {
-    const target = document.getElementById(`its10-check-q${focusIndex}-feedback`);
-    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+// Redraws an open 2.4 or 2.7 screen in place. Focus goes to the control named
+// by focusKey, or else to the screen's heading.
+function its10ScreenDraw(focusKey) {
+  const main = document.querySelector('.its10-shell [data-its10-main]');
+  if (!main || !its10Screen || its10Player || !its10User) return;
+  const program = PROGRAMS.find((entry) => entry.slug === 'it-support');
+  main.innerHTML = its10Screen === 'check' ? its10CheckScreen(program) : its10ProveScreen(program);
+  const target = (focusKey && main.querySelector(`[data-k="${focusKey}"]`)) || main.querySelector('[data-its10-quiz-focus]');
+  if (target && typeof target.focus === 'function') target.focus({ preventScroll: Boolean(focusKey) });
+}
+
+/* ------------------------------------------------------------- Screens */
+
+// The screen a history entry names, for the student signed in.
+function its10ScreenEntry(state = typeof history === 'undefined' ? null : history.state) {
+  return state && state.its10screen && its10User && state.who === LabRuntime.anonymousStudentId(its10User) ? state.its10screen : null;
+}
+
+// Opens 2.4 or 2.7 in the page, or (null) goes back to Module 2 Home. The
+// screen gets one history entry, so Back returns to Module Home.
+async function its10ScreenShow(screen, tries = 0) {
+  // Leaving a lesson unwinds its history entries first (its10PlayerShow(null)).
+  if (its10Unwinding && tries < 40) return new Promise((resolve) => { setTimeout(() => resolve(its10ScreenShow(screen, tries + 1)), 50); });
+  const entry = its10ScreenEntry();
+  its10Screen = screen;
+  if (typeof history !== 'undefined' && history.pushState) {
+    if (screen) history[entry ? 'replaceState' : 'pushState']({ its10screen: screen, who: LabRuntime.anonymousStudentId(its10User) }, '');
+    else if (entry) history.back();
   }
-  its10RefreshHome();
+  await its10Rerender();
+  if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  const heading = screen && document.querySelector('.its10-shell [data-its10-quiz-focus]');
+  if (heading) heading.focus({ preventScroll: true });
+}
+
+// Back and Forward between Module Home and an open screen.
+function its10ScreenPop(event) {
+  if (window.location.hash !== '#/program/it-support/module/2' || !its10User || its10Unwinding || its10Player) return;
+  const screen = its10ScreenEntry(event.state);
+  if (screen === its10Screen) return;
+  its10Screen = screen;
+  its10Rerender();
+}
+
+// Closes the screen, then moves to a section on Module Home.
+async function its10ShowOnHome(id) {
+  await its10ScreenShow(null);
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true });
+  target.scrollIntoView();
 }
 
 /* -------------------------------------------------------------- Actions */
 
-// One pick on one question, as on Module 1. The check is complete, and saved
-// as such (complete and its time only), the first time a full pass of first
-// picks passes.
-function its10Answer(index, choice) {
-  const question = ITS10_CHECK.questions[index];
-  if (!question || !(choice >= 0 && choice < question.choices.length)) return;
-  const picks = its10CheckPicks[index] || [];
-  if (picks.includes(question.answer) || picks.includes(choice)) return;
-  its10CheckPicks[index] = picks.concat(choice);
-  if (its10CheckAnswers[index] === undefined) its10CheckAnswers[index] = choice;
-  if (its10State && its10CheckDone() && its10CheckPassed()) {
-    // The last answer's feedback stays on screen; a reload shows it closed.
-    its10AnswersOpen = true;
-    if (its10PicksDiffer()) its10SaveCheck();
-  }
-  its10RenderCheck(index);
-}
-
-// True when the saved check is not yet this pass: not complete, or other picks.
+// True when the account's saved check isn't these answers: not complete, or a
+// different first pick on some question.
 function its10PicksDiffer() {
-  return its10State.checkCompleted !== true || JSON.stringify(its10State.checkPicks) !== JSON.stringify(its10CheckPicks);
+  const saved = its10State.checkPicks;
+  return its10State.checkCompleted !== true || !saved || ITS10_CHECK.questions.some((_, i) => !Array.isArray(saved[i]) || saved[i][0] !== its10CheckAnswers[i]);
 }
 
-// Ticks the check and saves it, with the picks. The tick shows at once; if the
-// account reports the save failed, everything goes back to the last state the
-// account confirmed (a first pass loses its tick, a passing retake keeps the
-// old pass) and the page offers Try again. An unknown result leaves the tick.
-// Only the newest save may undo itself, and a result for another student who
-// has since signed in is ignored.
+// Saves a passing result, with its answers. "Done" shows only once the account
+// confirms it (its10CheckCompleted); while it saves, the results say Saving….
+// If the account reports the save failed, the saved state goes back to the
+// last one the account confirmed (a first pass loses its tick, a passing
+// retake keeps the old pass), the results stay on screen and Try Again shows.
+// An unknown result counts as saved, as before. Only the newest save may undo
+// itself, and a result for another student who has since signed in is ignored.
 function its10SaveCheck() {
   const userId = its10User && its10User.userId;
+  const picks = its10CheckPicksToSave();
   its10State.checkCompleted = true;
   if (!its10State.checkCompletedAt) its10State.checkCompletedAt = new Date().toISOString();
-  its10State.checkPicks = JSON.parse(JSON.stringify(its10CheckPicks));
-  const at = its10State.checkCompletedAt;
-  const written = { done: true, at, picks: JSON.parse(JSON.stringify(its10CheckPicks)) };
+  its10State.checkPicks = picks;
+  const written = { done: true, at: its10State.checkCompletedAt, picks: JSON.parse(JSON.stringify(picks)) };
   const seq = ++its10CheckSaveSeq;
   its10CheckSaveFailed = false;
   its10CheckSaving = true;
@@ -1266,33 +1345,49 @@ function its10SaveCheck() {
     if (seq !== its10CheckSaveSeq) return;
     its10CheckSaving = false;
     const state = its10State;
-    if (ok !== false || !state || !its10User) {
-      const resetButton = document.querySelector('.its10-shell [data-its10-check-reset]');
-      if (resetButton) resetButton.disabled = false;
-      return;
+    if (ok === false && state && its10User) {
+      state.checkCompleted = its10CheckConfirmed.done;
+      state.checkCompletedAt = its10CheckConfirmed.at;
+      state.checkPicks = its10CheckConfirmed.picks;
+      its10CheckSaveFailed = true;
+      its10Save();
     }
-    state.checkCompleted = its10CheckConfirmed.done;
-    state.checkCompletedAt = its10CheckConfirmed.at;
-    state.checkPicks = its10CheckConfirmed.picks;
-    // A failed retake shows the pass that is saved, not the unsaved picks.
-    const kept = its10CheckConfirmed.done ? its10ReadSavedPicks(state) : null;
-    if (kept) { its10CheckAnswers = kept.answers; its10CheckPicks = kept.picks; }
-    its10CheckSaveFailed = !kept;
-    its10Save();
-    its10RenderCheck();
-    const status = document.querySelector('.its10-shell [data-its10-check] .its01-check-status');
-    if (status && typeof status.focus === 'function') status.focus({ preventScroll: true });
+    its10ScreenDraw(ok === false ? 'retry' : 'next-step');
+    its10RefreshHome();
   });
 }
 
-function its10ResetCheck() {
-  if (its10CheckSaving) return;
-  its10CheckAnswers = {};
-  its10CheckPicks = {};
-  its10CheckSaveFailed = false;
-  its10RenderCheck();
-  const first = document.querySelector('.its10-shell [data-its10-check] [data-its10-answer]');
-  if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
+// One choice on the open question. Nothing says whether it is right.
+function its10CheckChoose(choice) {
+  const index = its10CheckAt;
+  const question = ITS10_CHECK.questions[index];
+  if (typeof index !== 'number' || !question || !Number.isInteger(choice) || choice < 0 || choice >= question.choices.length) return;
+  its10CheckAnswers[index] = choice;
+  its10ScreenDraw(`choice:${choice}`);
+}
+
+// Start, Back, Next, Submit, Retake, Try Again and Next: 2.5 on the 2.4 screen.
+function its10CheckAction(action) {
+  const at = its10CheckAt;
+  const answered = typeof at === 'number' && its10CheckAnswers[at] !== undefined;
+  if ((action === 'start' || action === 'retake') && !its10CheckSaving) {
+    its10CheckAnswers = {};
+    its10CheckSaveFailed = false;
+    its10CheckAt = 0;
+  } else if (action === 'back' && typeof at === 'number' && at > 0) its10CheckAt = at - 1;
+  else if (action === 'next' && answered && at < ITS10_CHECK.questions.length - 1) its10CheckAt = at + 1;
+  else if (action === 'submit' && its10CheckDone()) {
+    its10CheckAt = 'results';
+    if (its10State && its10CheckPassed() && its10PicksDiffer()) its10SaveCheck();
+  } else if (action === 'retry' && its10CheckSaveFailed && its10CheckDone() && its10CheckPassed()) {
+    its10SaveCheck();
+    its10ScreenDraw();
+    return;
+  } else if (action === 'next-step') {
+    its10ShowOnHome('its10-lab-2-1');
+    return;
+  } else return;
+  its10ScreenDraw();
 }
 
 function wireItsModuleTenLab() {
@@ -1300,11 +1395,19 @@ function wireItsModuleTenLab() {
   if (!shell || !its10State) return;
   shell.addEventListener('click', (event) => {
     if (its10PlayerClick(event)) return;
+    // Module Home, the breadcrumb's Module 2, Not Yet and Review Lessons point
+    // at the page already open: they close the screen.
+    if (its10Screen && event.target.closest('a[href="#/program/it-support/module/2"]:not([data-its10-go])')) {
+      event.preventDefault();
+      its10ScreenShow(null);
+      return;
+    }
     const go = event.target.closest('[data-its10-go]');
     if (go) {
       event.preventDefault();
       const reading = /^its10-reading-(\d)$/.exec(go.dataset.its10Go);
       if (reading) { its10PlayerShow(Number(reading[1])); return; }
+      if (ITS10_SCREENS[go.dataset.its10Go]) { its10ScreenShow(ITS10_SCREENS[go.dataset.its10Go]); return; }
       const target = document.getElementById(go.dataset.its10Go);
       if (!target) return;
       revealCourseCardTarget(target);
@@ -1327,27 +1430,14 @@ function wireItsModuleTenLab() {
       openInstructorMessagePane(message);
       return;
     }
-    const answer = event.target.closest('[data-its10-answer]');
-    if (answer) {
-      if (!answer.disabled) its10Answer(Number(answer.dataset.q), Number(answer.dataset.choice));
+    const choice = event.target.closest('[data-its10-choice]');
+    if (choice) {
+      its10CheckChoose(Number(choice.dataset.its10Choice));
       return;
     }
-    if (event.target.closest('[data-its10-check-reset]')) {
-      its10ResetCheck();
-      return;
-    }
-    if (event.target.closest('[data-its10-check-retry]')) {
-      if (its10CheckSaveFailed && its10State && its10CheckDone() && its10CheckPassed()) {
-        its10SaveCheck();
-        its10RenderCheck();
-      }
-      return;
-    }
-    if (event.target.closest('[data-its10-answers-toggle]')) {
-      its10AnswersOpen = !its10AnswersOpen;
-      its10RenderCheck();
-      const toggle = document.querySelector('.its10-shell [data-its10-answers-toggle]');
-      if (toggle && typeof toggle.focus === 'function') toggle.focus({ preventScroll: true });
+    const quiz = event.target.closest('[data-its10-quiz]');
+    if (quiz) {
+      if (!quiz.disabled) its10CheckAction(quiz.dataset.its10Quiz);
       return;
     }
     const launch = event.target.closest('[data-its10-console-launch]');
@@ -1358,6 +1448,23 @@ function wireItsModuleTenLab() {
       }
       itsRefreshWalkthroughNotice(its10User, ITS10_COACH_ID, [ITS10_LAB1_KEY], ITS10_LAB1_START);
     }
+  });
+  // The choices are one radio group: the arrow keys move the choice.
+  shell.addEventListener('keydown', (event) => {
+    const radio = event.target.closest && event.target.closest('[data-its10-choice]');
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!radio || !step || typeof its10CheckAt !== 'number') return;
+    event.preventDefault();
+    const count = ITS10_CHECK.questions[its10CheckAt].choices.length;
+    its10CheckChoose((Number(radio.dataset.its10Choice) + step + count) % count);
+  });
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('popstate', its10ScreenPop);
+  // Leaving the module closes the screen, so coming back starts on Home.
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash !== '#/program/it-support/module/2') its10Screen = null;
   });
 }
 

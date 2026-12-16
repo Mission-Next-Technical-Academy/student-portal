@@ -6,11 +6,12 @@
 //     ITHD-101.2. Lab 2.5 still gates Module 2, so it isn't Practice It yet.
 //   - The page: shown as Module 2, two lessons (2.1 and 2.2) holding three
 //     readings, four reference tables, three diagrams; no "Module 10".
-//   - The knowledge check: a wrong pick shows only its If wrong line; 4 of 5
-//     first picks right saves "complete" to the case state; 3 of 5 doesn't.
+//   - The knowledge check (2.4, its own screen): no feedback until Submit;
+//     then every result, a wrong one explained without the right answer;
+//     4 of 5 saves "complete" to the case state once confirmed; 3 of 5 doesn't.
 //   - Lab 2.5: the coach's Finish saves an attempt only for finished work.
 //   - Lab 2.6: the practice set's message saves one completion record.
-//   - The Prove It card opens nothing yet.
+//   - The Prove It instructions screen (2.7) opens the queue shift.
 //   - The instructor sheets: the new lab labels and the Lab 2.6 sheet.
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
@@ -141,11 +142,8 @@ function testLabCardsAndRail() {
   const practice = section(html, 'its10-practice-tickets');
   assert.match(practice, /\?practice=its-10&amp;student=/, 'Lab 2.6 opens practice set its-10');
   assert.equal(statusLine(html, PRACTICE), 'Finish all three tickets: resolve or escalate each one.');
-  const prove = section(html, 'its10-prove-it');
-  // Since 2026-11-20 the Prove It opens the queue shift.
-  assert.match(prove, /\?prove=its-10&amp;student=/, 'the Prove It card opens the queue shift');
-  assert.match(prove, /Start the Prove It/);
-  assert.doesNotMatch(prove, /Opens soon/);
+  // 2.4 and 2.7 open as screens of their own, not sections on Home.
+  assert.doesNotMatch(html, /id="its10-prove-it"|id="its10-checks"|\?prove=/, 'Home has no Prove It or check section');
   assert.match(guided, /Practice: not graded/, 'Lab 2.5 says it is not graded');
   ['its10-checks', 'its10-practice-tickets', 'its10-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
 
@@ -154,10 +152,6 @@ function testLabCardsAndRail() {
   const waiting = hdUser({ [GUIDED]: submitted() });
   fresh(waiting);
   assert.doesNotMatch(statusLine(page().view(waiting, HD), GUIDED), /waiting for instructor review/);
-  // A submitted Prove It has nothing left to open.
-  const proved = hdUser({ [PROVE]: submitted() });
-  fresh(proved);
-  assert.doesNotMatch(section(page().view(proved, HD), 'its10-prove-it'), /\?prove=/, 'a submitted Prove It opens nothing');
 }
 
 /* ----------------------------------------------------------------- home */
@@ -231,121 +225,233 @@ function testModuleListAfterSubmit() {
   assert.match(run('its10ModuleList')(user, run("PROGRAMS.find((p) => p.slug === 'it-support')")), /href="#\/program\/it-support\/module\/3"/);
 }
 
-/* -------------------------------------------------------- knowledge check */
+/* ------------------------------------------------- 2.4 and 2.7 screens */
 
-function testKnowledgeCheck() {
+// A screen as the student sees it: 2.4 ('check') or 2.7 ('prove').
+function onScreen(user, name) {
+  page().view(user, HD);
+  run(`its10Screen = '${name}'`);
+  const html = page().view(user, HD);
+  run('its10Screen = null');
+  return html;
+}
+
+function testProveScreen() {
   const user = hdUser();
   fresh(user);
-  page().view(user, HD);
+  const html = onScreen(user, 'prove');
+  const card = section(html, 'its10-prove-it');
+  assert.match(html, /<li><a href="#\/program\/it-support\/module\/2">Module 2<\/a><\/li>\s*<li><span aria-current="page">2\.7<\/span>/, 'breadcrumb … › Module 2 › 2.7');
+  assert.match(card, /Prove It · Graded by Your Instructor/);
+  assert.match(card, />Prove It: Queue Shift<\/h1>/);
+  ['About 20 minutes', '6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
+    'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
+    'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
+    'Work Lab 2.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
+  // Start opens the simulator exactly as before.
+  assert.match(card, /<a class="its10-continue" data-its10-prove-launch href="[^"]*\?prove=its-10&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
+  assert.match(card, /<a class="its10-back" href="#\/program\/it-support\/module\/2">Not Yet<\/a>/);
+  // The ticket count is the simulator's Prove It set.
+  const data = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
+  const set = data.slice(data.indexOf("title: 'Prove It: Queue Shift'"));
+  assert.equal((set.slice(0, set.indexOf('\n    ],')).match(/^ {6}\{ id: '/gm) || []).length, 6, 'the its-10 Prove It set has 6 tickets');
+
+  // Lab 2.5 done: no Lab 2.5 line.
+  const ready = hdUser({ [GUIDED]: submitted() });
+  fresh(ready);
+  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 2\.5, the guided lab, first/);
+  // Submitted: nothing left to open, no instructions, the status line.
+  const proved = hdUser({ [PROVE]: submitted() });
+  fresh(proved);
+  const sent = section(onScreen(proved, 'prove'), 'its10-prove-it');
+  assert.doesNotMatch(sent, /\?prove=|Before You Start|Not Yet/, 'a submitted Prove It opens nothing');
+  assert.match(statusLine(sent, PROVE), /waiting for instructor review/);
+  // Returned: Reopen, and the redo notice.
+  const back = hdUser({ [PROVE]: { ...submitted(), redoRequested: true } });
+  fresh(back);
+  const returned = section(onScreen(back, 'prove'), 'its10-prove-it');
+  assert.match(returned, /\?prove=its-10[\s\S]*Reopen the Prove It/);
+  assert.match(returned, /Returned for revision/);
+  // Passed: the score and feedback link, nothing to start.
+  const passed = hdUser({ [PROVE]: { ...submitted(), reviewedAt: '2026-11-20T15:00:00Z' } });
+  fresh(passed);
+  const done = section(onScreen(passed, 'prove'), 'its10-prove-it');
+  assert.match(done, /See your score and feedback/);
+  assert.doesNotMatch(done, /\?prove=/);
+}
+
+/* -------------------------------------------------------- knowledge check */
+
+function testKnowledgeCheckData() {
   const check = copy(run('ITS10_CHECK'));
   assert.equal(check.questions.length, 5);
+  assert.equal(run('ITS10_CHECK_PASS_TENTHS'), 7, 'the pass mark stays 70%');
   check.questions.forEach((q, i) => {
     assert.equal(q.choices.length, 4, `question ${i + 1} has four choices`);
     assert.equal(q.ifWrong[q.answer], null, `question ${i + 1}: no If wrong line on the answer`);
     q.choices.forEach((_, c) => { if (c !== q.answer) assert.ok(q.ifWrong[c], `question ${i + 1} choice ${c}: an If wrong line`); });
     assert.ok(q.why, `question ${i + 1}: a Why line`);
+    // A wrong-answer explanation never names the right answer.
+    q.ifWrong.forEach((line) => assert.ok(!line || !line.toLowerCase().includes(q.choices[q.answer].toLowerCase()), `question ${i + 1}: "${line}" names the answer`));
   });
-  const wrong = (q) => (q.answer + 1) % q.choices.length;
-  const answer = run('its10Answer');
-  const view = () => page().view(user, HD);
-
-  // A wrong first pick shows its If wrong line, never the right answer's Why.
-  answer(0, wrong(check.questions[0]));
-  let html = view();
-  assert.ok(html.includes(esc(check.questions[0].ifWrong[wrong(check.questions[0])])));
-  assert.ok(!html.includes(esc(check.questions[0].why)));
-  assert.match(html, /Not quite\./);
-  // Then the right pick shows the Why.
-  answer(0, check.questions[0].answer);
-  assert.ok(view().includes(esc(check.questions[0].why)));
-
-  // 1 wrong first pick + 4 right = 80%: complete, saved to the case state.
-  check.questions.slice(1).forEach((q, i) => answer(i + 1, q.answer));
-  let saved = LabRuntime.load('its10-page-v1', user, {});
-  assert.equal(saved.checkCompleted, true);
-  assert.ok(saved.checkCompletedAt);
-  // The runtime's own defaults (score 0, bestScore 0) stay at zero: the page
-  // adds checkCompleted(At), the student's own picks and the walkthrough
-  // flags, never a score.
-  assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k)), ['checkPicks'], 'only the picks are saved');
-  assert.deepEqual(copy(saved.checkPicks[0]), [wrong(check.questions[0]), check.questions[0].answer], 'question 1 keeps both picks, in order');
-  assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
-  html = view();
-  assert.match(html, /Knowledge Check complete/);
-  assert.equal(homeRow(html, 'its10-checks').ticked, true);
-  assert.match(html, /Hide my answers/, 'right after finishing, the answers stay open');
-
-  // A reload (another student on the page, then this one again): the check
-  // comes back closed with its answers kept, and Show my answers opens it.
-  const reloader = hdUser();
-  reloader.userId = 'user-m02page-reload';
-  page().view(reloader, HD);
-  html = view();
-  assert.match(html, /<div id="its10-check-answers" hidden>/, 'the answers are closed after a reload');
-  assert.match(html, /Show my answers/);
-  assert.match(html, /Right, but not counted/, 'question 1 still shows that its first pick was wrong');
-  assert.match(html, /is-wrong/);
-  assert.equal(homeRow(html, 'its10-checks').ticked, true);
-  run('its10AnswersOpen = true');
-  assert.doesNotMatch(view(), /<div id="its10-check-answers" hidden>/);
-
-  // 2 wrong first picks = 60%: a retake, nothing saved.
-  const other = hdUser();
-  other.userId = 'user-m02page-2';
-  fresh(other);
-  page().view(other, HD);
-  answer(0, wrong(check.questions[0]));
-  answer(1, wrong(check.questions[1]));
-  check.questions.forEach((q, i) => answer(i, q.answer));
-  saved = LabRuntime.load('its10-page-v1', other, {});
-  assert.notEqual(saved.checkCompleted, true);
-  assert.match(page().view(other, HD), /\d of \d+ first answers right; you need \d+\./);
+  assert.equal(check.questions[3].ifWrong[2], 'Waiting on a vendor doesn’t pause Northstar’s clock.');
+  assert.equal(check.questions[4].ifWrong[3], 'P4 would need a lower urgency than a deadline in an hour.');
+  // Older saves can hold several picks on a question: the first is the answer.
+  const read = run('its10ReadSavedPicks');
+  const right = check.questions.map((q) => q.answer);
+  const wrong = (i) => (right[i] + 1) % 4;
+  assert.deepEqual(copy(read({ checkPicks: { 0: [wrong(0), right[0]], 1: [right[1]], 2: [right[2]], 3: [right[3]], 4: [right[4]] } })).answers[0], wrong(0));
+  assert.equal(read({ checkPicks: { 0: [wrong(0), right[0]], 1: [wrong(1), right[1]], 2: [right[2]], 3: [right[3]], 4: [right[4]] } }), null, 'first picks below 70% are not a pass');
+  assert.equal(read({ checkPicks: { 0: [9] } }), null, 'a damaged save is ignored');
 }
 
-/* --------------------------------------- knowledge check: saves and reload */
-
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+const flushSaves = async () => { LabRuntime.flushAllCaseStateWrites(); await settle(); };
+
+// Answers every question (one choice each) and submits.
+function sitCheck(choices) {
+  const act = run('its10CheckAction');
+  act('start');
+  choices.forEach((choice, i) => { run('its10CheckChoose')(choice); act(i < choices.length - 1 ? 'next' : 'submit'); });
+}
+const resultCards = (html) => html.split('<li class="its10-result ').slice(1).map((card) => card.slice(0, card.indexOf('</li>')));
+
+async function testKnowledgeCheck() {
+  const user = hdUser();
+  fresh(user);
+  const check = copy(run('ITS10_CHECK'));
+  const right = check.questions.map((q) => q.answer);
+  const wrong = (i) => (right[i] + 1) % 4;
+  const act = run('its10CheckAction');
+  const screen = () => onScreen(user, 'check');
+
+  // Intro: the title, the AI box and Start, nothing else.
+  let html = screen();
+  assert.match(html, /<span aria-current="page">2\.4<\/span>/);
+  assert.match(html, />2\.4 · Knowledge Check<\/h1>/);
+  assert.match(html, /Answer without the assistance of AI\. No AI tools for knowledge checks\./);
+  assert.match(html, /data-its10-quiz="start"[^>]*>Start</);
+  assert.doesNotMatch(html, /not graded|first answer|Question 1 of 5/i);
+
+  // A question: a radio group, Next locked until a pick, no feedback after it.
+  act('start');
+  html = screen();
+  assert.match(html, /Question 1 of 5/);
+  assert.match(html, /role="radiogroup"/);
+  assert.equal((html.match(/role="radio"/g) || []).length, 4);
+  assert.match(html, /data-its10-quiz="next"[^>]*disabled/);
+  run('its10CheckChoose')(wrong(0));
+  html = screen();
+  assert.match(html, /aria-checked="true"/);
+  assert.doesNotMatch(html, /data-its10-quiz="next"[^>]*disabled/);
+  assert.doesNotMatch(html, /Correct|Incorrect|Not quite/);
+  assert.ok(!html.includes(esc(check.questions[0].ifWrong[wrong(0)])) && !html.includes(esc(check.questions[0].why)), 'no explanation while answering');
+  // The answer can change until Submit; the last button is Submit.
+  run('its10CheckChoose')(right[0]);
+  assert.equal((screen().match(/aria-checked="true"/g) || []).length, 1);
+  [1, 2, 3].forEach(() => act('next'));
+  assert.equal(run('its10CheckAt'), 1, 'Next waits for a pick');
+
+  // 3 of 5: results, no save, Retake and Review Lessons.
+  sitCheck([wrong(0), wrong(1), right[2], right[3], right[4]]);
+  html = screen();
+  assert.match(html, />60%</);
+  assert.match(html, /3 of 5 correct/);
+  assert.match(html, /You need 70%\. Review the lessons, then retake it\./);
+  assert.doesNotMatch(html, /CONGRATULATIONS|Next: 2\.5/);
+  assert.match(html, /<a class="its10-continue" href="#\/program\/it-support\/module\/2"[^>]*>Review Lessons<\/a>/);
+  assert.match(html, /Retake the Check/);
+  const cards = resultCards(html);
+  assert.equal(cards.length, 5, 'all five results at once');
+  [0, 1].forEach((i) => {
+    assert.match(cards[i], /Incorrect/);
+    assert.ok(cards[i].includes(esc(check.questions[i].ifWrong[wrong(i)])), `question ${i + 1} explains the wrong choice`);
+    assert.ok(!cards[i].includes(`<strong>${esc(check.questions[i].choices[right[i]])}</strong>`) && !cards[i].includes(esc(check.questions[i].why)), `question ${i + 1} never shows the right answer`);
+  });
+  assert.match(cards[2], /Correct/);
+  assert.ok(cards[2].includes(esc(check.questions[2].why)));
+  assert.notEqual(LabRuntime.load('its10-page-v1', user, {}).checkCompleted, true, 'a fail saves nothing');
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, false);
+
+  // Retake, 4 of 5: CONGRATULATIONS, Saving… until the account confirms, then Done.
+  act('retake');
+  assert.equal(run('its10CheckAt'), 0, 'a retake starts at Question 1');
+  assert.doesNotMatch(screen(), /aria-checked="true"/, 'a retake clears the answers');
+  sitCheck([wrong(0), right[1], right[2], right[3], right[4]]);
+  html = screen();
+  assert.match(html, />80%</);
+  assert.match(html, /CONGRATULATIONS!/);
+  assert.match(html, /Saving…/);
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, false, 'not Done while it saves');
+  await flushSaves();
+  html = screen();
+  assert.match(html, /Saved\. 2\.4 counts as done on Module 2 Home/);
+  assert.match(html, /Retake the Check/, 'one wrong answer: Retake still offered');
+  assert.match(html, /Next: 2\.5 · Guided Lab/);
+  assert.doesNotMatch(html, /Review Lessons/);
+  const saved = LabRuntime.load('its10-page-v1', user, {});
+  assert.equal(saved.checkCompleted, true);
+  assert.ok(saved.checkCompletedAt);
+  assert.deepEqual(copy(saved.checkPicks), { 0: [wrong(0)], 1: [right[1]], 2: [right[2]], 3: [right[3]], 4: [right[4]] }, 'only the answers are saved');
+  assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, true);
+
+  // After Retake the screen never says done; Home still does. A lower result saves nothing.
+  act('retake');
+  html = screen();
+  assert.doesNotMatch(html, /Saved\.|CONGRATULATIONS|complete/i);
+  assert.equal(homeRow(page().view(user, HD), 'its10-checks').ticked, true, 'the earlier pass still counts');
+  sitCheck(right.map((_, i) => wrong(i)));
+  await flushSaves();
+  assert.match(screen(), /Your earlier pass still counts on Module 2 Home/);
+  assert.deepEqual(copy(LabRuntime.load('its10-page-v1', user, {}).checkPicks)[0], [wrong(0)], 'a lower retake never undoes the saved pass');
+
+  // 5 of 5: no Retake.
+  sitCheck(right);
+  await flushSaves();
+  html = screen();
+  assert.match(html, />100%</);
+  assert.doesNotMatch(html, /Retake the Check/);
+
+  // A reload (another student, then this one again) opens on the saved result.
+  const other = hdUser();
+  other.userId = 'user-m02page-reload';
+  other.email = 'm02page-reload@test.invalid';
+  page().view(other, HD);
+  assert.equal(run('its10CheckAt'), 'intro', 'another student starts fresh');
+  page().view(user, HD);
+  assert.equal(run('its10CheckAt'), 'results');
+  assert.match(screen(), />100%</);
+}
 
 async function testKnowledgeCheckSaveEdges() {
-  const check = run('ITS10_CHECK');
-  const wrong = (q) => (q.answer + 1) % q.choices.length;
-  const answer = run('its10Answer');
-  const view = (u) => page().view(u, HD);
-
-  // 4 right first picks and a wrong pick left on question 5 is a pass (80%).
-  // After a reload the check comes back closed, not as a fresh check.
-  const user = hdUser();
-  user.userId = 'user-m02page-edge1';
-  fresh(user);
-  view(user);
-  check.questions.slice(0, 4).forEach((q, i) => answer(i, q.answer));
-  answer(4, wrong(check.questions[4]));
-  assert.equal(LabRuntime.load('its10-page-v1', user, {}).checkCompleted, true, 'four of five first picks right is a pass');
-  const other = hdUser();
-  other.userId = 'user-m02page-edge1-other';
-  view(other);
-  const html = view(user);
-  assert.match(html, /<div id="its10-check-answers" hidden>/, 'a pass that ends on a wrong pick still comes back closed');
-  assert.match(html, /Show my answers/);
-  await settle();
-
-  // A save the account refuses: the tick comes off, nothing claims it saved,
-  // and Try again shows. A save that was confirmed earlier is not undone by a
-  // later failed retake.
+  const check = copy(run('ITS10_CHECK'));
+  const right = check.questions.map((q) => q.answer);
+  // A save the account refuses: the results stay, nothing says Done, Try Again shows.
   const failing = hdUser();
   failing.userId = 'user-m02page-edge2';
   fresh(failing);
+  page().view(failing, HD);
   const realPersist = ctx.persistModuleCaseState;
   ctx.persistModuleCaseState = async () => false;
-  view(failing);
-  check.questions.forEach((q, i) => answer(i, q.answer));
-  LabRuntime.flushAllCaseStateWrites();
-  await settle();
-  const failedHtml = view(failing);
-  assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
-  assert.match(failedHtml, /Your result didn’t save/);
-  assert.equal(homeRow(failedHtml, 'its10-checks').ticked, false);
-  ctx.persistModuleCaseState = realPersist;
+  try {
+    sitCheck(right);
+    await flushSaves();
+    const html = onScreen(failing, 'check');
+    assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, false, 'a refused save takes the tick off');
+    assert.match(html, /Your result didn’t save, so 2\.4 is not marked done yet/);
+    assert.match(html, /data-its10-quiz="retry"/);
+    assert.match(html, />100%</, 'the results stay on screen');
+    assert.doesNotMatch(html, /Saved\.|Next: 2\.5/);
+    assert.equal(homeRow(page().view(failing, HD), 'its10-checks').ticked, false);
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+  }
+  // Try Again saves it.
+  run('its10CheckAction')('retry');
+  await flushSaves();
+  assert.equal(LabRuntime.load('its10-page-v1', failing, {}).checkCompleted, true);
+  assert.match(onScreen(failing, 'check'), /Saved\. 2\.4 counts as done/);
 }
 
 /* ---------------------------------------------------------- Lab 2.5 save */
@@ -490,7 +596,7 @@ function testStepFourKeepsPageInPlace() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testHome, testModuleListAfterSubmit, testRedrawKeepsScroll, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
+  const tests = [testCatalogue, testPageContent, testLabCardsAndRail, testProveScreen, testHome, testModuleListAfterSubmit, testRedrawKeepsScroll, testKnowledgeCheckData, testKnowledgeCheck, testKnowledgeCheckSaveEdges, testGuidedLabSave, testPracticeSave, testInstructorSheets, testStepFourKeepsPageInPlace];
   for (const test of tests) await test();
   console.log(`hdesk-m02-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
