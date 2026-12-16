@@ -132,6 +132,14 @@ const HdeskLearn = (() => {
       window.addEventListener('hashchange', () => {
         if (window.location.hash !== m.hash) { m.player = null; m.screen = null; }
       });
+      // A reload or tab close cancels a save in flight. That is not a failed
+      // save: the pass stays in this browser, marked unsynced, and the next
+      // load sends it again. A page restored from the back/forward cache
+      // goes on as before. A download or mailto link fires beforeunload but
+      // the page stays: after 3 seconds it counts as staying.
+      window.addEventListener('beforeunload', () => { m.leaving = true; setTimeout(() => { m.leaving = false; }, 3000); });
+      window.addEventListener('pagehide', () => { m.leaving = true; });
+      window.addEventListener('pageshow', () => { m.leaving = false; });
     }
     return m;
   }
@@ -154,6 +162,7 @@ const HdeskLearn = (() => {
     const m = {
       config: cfg, hash: HASH,
       user: null, loadedFor: null,
+      leaving: false, // true once the page starts to close (register)
       player: null, // { reading, page } while a lesson is open
       picks: {}, // '<reading>.<page>.<question>' -> every pick, in order
       ui: {}, // interactive part -> its current choice(s)
@@ -1425,6 +1434,8 @@ ${options.after ? options.after() : ''}
       const c = m.checks[id];
       // Another student is on the page now: this result is not theirs.
       if (m.user && m.user.userId !== userId) return;
+      // The page is closing: keep the unsynced pass for the next load (register).
+      if (m.leaving && ok !== true) return;
       if (ok === true) c.confirmed = written;
       if (seq !== c.seq) return;
       c.saving = false;

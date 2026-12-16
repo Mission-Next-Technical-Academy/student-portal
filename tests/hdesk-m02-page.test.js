@@ -530,6 +530,28 @@ async function testCheckReloadBeforeSave() {
   run('M2.checkAction')('retry');
   await flushSaves();
   assert.match(onScreen(user, 'check'), /Saved\. 2\.4 counts as done/, 'Try Again saves it');
+
+  // A reload while the save is in flight cancels it: that is not a failed
+  // save. The pass stays in this browser, unsynced, and the next load resends it.
+  user = reload('reload-cancel', serverRow(), null, false);
+  page().view(user, HD);
+  ctx.persistModuleCaseState = async () => { run('M2.leaving = true'); throw new Error('cancelled by the reload'); };
+  try {
+    sitCheck(right);
+    await flushSaves();
+    assert.equal(LabRuntime.load(STATE, user, {}).checkCompleted, true, 'the pass stays in this browser');
+    assert.equal(LabRuntime.isCaseStateUnsynced(STATE, user), true, 'marked unsynced for the next load');
+  } finally {
+    ctx.persistModuleCaseState = realPersist;
+    run('M2.leaving = false');
+  }
+  // The reload signs in with a fresh profile: the server still holds the old row.
+  user.remoteCaseState = { 'its-10': { [STATE]: serverRow() } };
+  run('M2.loadedFor = null');
+  html = onScreen(user, 'check');
+  assert.match(html, /<p class="hdl-quiz-save" role="status">Saving…<\/p>/, 'the next load resends it');
+  await flushSaves();
+  assert.match(onScreen(user, 'check'), /Saved\. 2\.4 counts as done/);
 }
 
 /* ---------------------------------------------------------- Lab 2.5 save */
