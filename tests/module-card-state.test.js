@@ -112,8 +112,8 @@ assert.equal(HD.truthfulModuleStates, true, 'Help Desk opts in');
 });
 assert.equal(run('STATE_STYLES').complete.label, 'Complete', 'default labels unchanged');
 
-// Module 1's Practice It labs: the practice tickets (students see Lab 1.2)
-// and the guided lab (students see Lab 1.1). The old Lab 1.1, LMS &
+// Module 1's Practice It labs: the practice tickets (students see Lab 1.6)
+// and the guided lab (students see Lab 1.5). The old validation lab, LMS &
 // Environment Validation, is retired: kept in LABS for its past attempts.
 const LAB_1 = 'lab-its-01-practice-tickets';
 const LAB_2 = 'lab-its-01-ticket-triage';
@@ -285,7 +285,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
 // but never pass the module.
 {
   assert.deepEqual([...REGISTRY['its-01']], [PROVE]);
-  // In course order: the guided lab (Lab 1.1), then the practice tickets (Lab 1.2).
+  // In course order: the guided lab (Lab 1.5), then the practice tickets (Lab 1.6).
   assert.deepEqual([...run('modulePracticeLabKeys')(HD, 'its-01')], [LAB_2, LAB_1]);
   // Both Practice It labs in, no Prove It: Practice Submitted.
   assert.deepEqual([card(hdUser({ latestLabAttemptByKey: { [LAB_1]: finished(), [LAB_2]: finished() } })).state,
@@ -311,7 +311,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.equal(card(firstThree, 'its-02').state, 'not_started');
 }
 
-// The retired old Lab 1.1: out of the program's lab lists, but its past
+// The retired validation lab: out of the program's lab lists, but its past
 // attempts still count as Module 1 activity and still look up by key.
 {
   const labs = run('programLabs')(HD).map((l) => l.key);
@@ -319,9 +319,9 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.ok(labs.includes(LAB_1), 'the practice tickets are');
   const record = run('LABS').find((l) => l.key === RETIRED);
   assert.deepEqual([record.title, record.module, record.retired, record.instructionalMinutes, record.parentAllocations.length], ['LMS & Environment Validation', 'its-01', true, 0, 0]);
-  // Only an old Lab 1.1 attempt: still In Progress, not Not Started.
+  // Only an old validation lab attempt: still In Progress, not Not Started.
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished() } })).state, 'in_progress');
-  // An old Lab 1.1 waiting (or returned) changes nothing: the two live
+  // An old validation lab waiting (or returned) changes nothing: the two live
   // Practice It labs alone give Practice Submitted.
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished(), [LAB_1]: finished(), [LAB_2]: finished() } })).state, 'practice_submitted');
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished({ reviewedAt: 'x', redoRequested: true }), [LAB_1]: finished(), [LAB_2]: finished() } })).state, 'practice_submitted');
@@ -333,7 +333,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
     const keys = new Set(Object.keys(prog.modules || {}));
     assert.deepEqual([...run('programLabs')(prog).map((l) => l.key)], [...run('LABS').filter((l) => keys.has(l.module)).map((l) => l.key)], `${slug} lab list unchanged`);
   });
-  assert.deepEqual([...run('LABS').filter((l) => l.retired === true).map((l) => l.key)], [RETIRED], 'only the old Help Desk Lab 1.1 is retired');
+  assert.deepEqual([...run('LABS').filter((l) => l.retired === true).map((l) => l.key)], [RETIRED], 'only the old Help Desk validation lab is retired');
 }
 
 // The Passed text never claims module content was checked, even for soc-01

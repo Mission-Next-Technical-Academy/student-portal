@@ -2,7 +2,7 @@
 // SEC-2153, HD-2154) as a Practice It lab, key lab-its-01-practice-tickets.
 // Not graded, no score. The simulator reports when all four are closed
 // (tests/hdesk-m01-practice-tickets.test.js covers that side); the course page
-// saves one completion record. The old Lab 1.1 (LMS & Environment
+// saves one completion record. The old validation lab (LMS & Environment
 // Validation, lab-its-01-lms-validation) is retired: off the lab lists, its
 // past attempts still readable. The guided lab now shows as Lab 1.5.
 //
@@ -133,7 +133,7 @@ function testModuleOneCardText() {
   module.curriculumItems.forEach((item) => ['objective', 'learn', 'practice', 'prove'].forEach((field) => assert.doesNotMatch(item[field], /lab environment|five-step|evidence|two-login|sandbox/i, `${item.key} ${field}`)));
 }
 
-// A returned old Lab 1.1 attempt opens no redo notice: there is nothing on the
+// A returned old validation lab attempt opens no redo notice: there is nothing on the
 // page to redo it with (fetchUserDetails skips retired labs).
 function testRetiredLabOpensNoRedo() {
   const source = fs.readFileSync(path.join(__dirname, '..', 'portal', 'app.js'), 'utf8');
@@ -317,7 +317,7 @@ function testInstructorSheets() {
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.match(html, /Tickets finished/);
   assert.doesNotMatch(html, /Tickets closed|closed every/);
-  // The old Lab 1.1 sheet is unchanged: title, evidence files, policy.
+  // The old validation lab sheet is unchanged: title, evidence files, policy.
   assert.ok(sheet.has({ lab_key: RETIRED }));
   const old = sheet.render({ id: 'm01-old', lab_key: RETIRED, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-10-20T15:00:00Z',
     result: { aup: true, evidence_files: [{ field: 'evidence1', name: 'desk.png', size: 2048 }, { field: 'evidence2', name: 'lms.png', size: 2048 }] } });

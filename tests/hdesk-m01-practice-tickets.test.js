@@ -13,7 +13,7 @@
 //   - Each ticket's critical errors: recorded, shown at once and listed first.
 //   - Right owner: Tier 1, Desktop Support per KB-0071, or the SOC route
 //     (Category Security › Suspicious request, Caller Unverified).
-//   - Lab 1.2's completion: once all four are closed, one message to the
+//   - Lab 1.6's completion: once all four are closed, one message to the
 //     course page (ticket ids only, no answers, no score), answered and then
 //     never sent again; a retry when it wasn't saved. The Module 1 page links
 //     the set (tests/hdesk-m01-practice-lab.test.js covers the page's save).
@@ -602,7 +602,7 @@ function testFeedbackNeverScoresCategoryOrPriority() {
   assert.match(JSON.stringify(tab.feedback('HD-2151').flags), /Wrote a password in a ticket field/);
 }
 
-/* ------------------------------- Lab 1.2's completion reaches the portal */
+/* ------------------------------- Lab 1.6's completion reaches the portal */
 
 const notice = (tab) => (/data-hd-practice-notice="([a-z]+)"[^>]*>([\s\S]*?)<\/div>/.exec(tab.view('helpdesk/tickets')) || [null, '', '']).slice(1);
 

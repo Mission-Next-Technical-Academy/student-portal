@@ -231,7 +231,7 @@ async function testEvidenceSubmitFailure() {
 
 /* ------------------------------------------------------------------ Module 1 */
 
-// The keys are older than the numbers students see: the old Lab 1.1 (LMS &
+// The keys are older than the numbers students see: the old validation lab (LMS &
 // Environment Validation) is retired, the guided lab shows as Lab 1.5 and the
 // practice tickets as Lab 1.6 (their step on Module Home).
 const LAB11 = 'lab-its-01-lms-validation';
@@ -244,7 +244,7 @@ function homeRow(html, target) {
   return { ticked: match[1] === 'done' };
 }
 
-// The retired Lab 1.1 is off the page: its old attempts stay in the database
+// The retired validation lab is off the page: its old attempts stay in the database
 // but show nowhere on Module 1 (no section, no status line, no rail row, no
 // counter). Practice It labs read "Complete", whether
 // waiting or approved before Practice It stopped being reviewed.

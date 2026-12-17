@@ -22,7 +22,7 @@
  *     the keys are older than the numbering.
  *   - Prove It (HD-2125), reviewed by the instructor.
  *
- * The old Lab 1.1 (LMS & Environment Validation, lab-its-01-lms-validation)
+ * The retired LMS & Environment Validation lab (lab-its-01-lms-validation)
  * is retired: no longer on this page or in the lab lists. Its lab record,
  * past attempts and instructor sheet are kept; it never gated completion.
  */
@@ -470,7 +470,7 @@ const ITS01_DIAGRAM_DRAW = { tiers: its01TiersSvg, method: its01MethodSvg, verif
 /* ------------------------------------------------ Acceptable Use Policy */
 
 /* An orientation task, not a lab: the acknowledgement is saved to the
- * student's account (module_progress.case_state) under the id Lab 1.1 used,
+ * student's account (module_progress.case_state) under the id the retired validation lab used,
  * so acknowledgements already given are still found. The policy text last
  * changed on 2026-11-15 (the confidentiality wording), so an acknowledgement
  * of an earlier version asks the student to acknowledge again. */
@@ -482,7 +482,7 @@ const ITS01_AUP_PARAGRAPHS = [
   'Confidentiality: the people, company and data in the labs are fictional. Treat them as real personal data anyway: never share, post or screenshot them for use outside this course.',
 ];
 
-// The case-state id Lab 1.1 used; kept so earlier acknowledgements carry over.
+// The case-state id the retired validation lab used; kept so earlier acknowledgements carry over.
 const ITS01_STATE_ID = 'its01-lms-validation-v1';
 // Students see the guided lab as Lab 1.5 and the practice tickets as Lab 1.6;
 // the keys are older than that numbering.
@@ -835,7 +835,9 @@ function its01Lab2() {
   const button = itsWalkthroughButton(user, [ITS01_LAB2_KEY]);
   return `<section class="its01-section its01-lab-section" id="its01-lab-1-2" aria-labelledby="its01-lab-1-2-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its01-lab-1-2-title">${esc(itsLabTitle(ITS01_LAB2_KEY))}</h2></div></div>
-    <p class="its01-instruction">Practice: not graded. Work your first ticket end to end in the IT Service Desk simulator: INC0010150, Sam Rivera’s account lockout. Take the ticket, verify Sam the way KB-0024 says, find out what changed, unlock the account, confirm Sam can sign in, tell Sam what to do if it happens again, and write the work note. A coach walks you through every step. No commands needed.</p>
+    <p class="its01-instruction">Practice: not graded. Work your first ticket end to end in the IT Service Desk simulator: INC0010150, Sam Rivera’s account lockout.</p>
+    <p class="its01-instruction">Take the ticket, verify Sam the way KB-0024 says, find out what changed, unlock the account, confirm Sam can sign in, tell Sam what to do if it happens again, and write the work note.</p>
+    <p class="its01-instruction">A coach walks you through every step. No commands needed.</p>
     ${locked ? its01LockedNote() : `<a class="itsw-evidence-button" data-its01-console-launch href="${esc(itsCoachLaunchHref('hd-m01', user))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS01_LAB2_START }[button.mode]}
     </a>
@@ -859,7 +861,8 @@ function its01PracticeTickets() {
   const locked = its01Learn.locked(ITS01_STEPS.find((step) => step.labKey === ITS01_PRACTICE_KEY));
   return `<section class="its01-section its01-lab-section" id="its01-practice-tickets" aria-labelledby="its01-practice-tickets-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its01-practice-tickets-title">${esc(itsLabTitle(ITS01_PRACTICE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Four more tickets to work on your own: Leah Brooks has forgotten her password, Ravi Shah has cracked his laptop screen, a caller wants an executive’s password reset in a hurry, and Hana Okafor needs her team printer added to her laptop. Use the method, search the knowledge base and verify callers with KB-0024. Press Check my work on a ticket for feedback.</p>
+    <p class="its01-instruction">Four more tickets to work on your own: Leah Brooks has forgotten her password, Ravi Shah has cracked his laptop screen, a caller wants an executive’s password reset in a hurry, and Hana Okafor needs her team printer added to her laptop.</p>
+    <p class="its01-instruction">Use the method, search the knowledge base and verify callers with KB-0024. Press Check my work on a ticket for feedback.</p>
     <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all four tickets: resolve, escalate or route each one. The simulator then tells this page, and your account records that you completed Lab 1.6.</p>
     ${locked ? its01LockedNote() : `<a class="itsw-evidence-button" data-its01-practice-launch href="${esc(its01PracticeTicketsHref(user))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets

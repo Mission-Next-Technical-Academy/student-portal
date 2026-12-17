@@ -189,9 +189,15 @@ function testReadingsAndDiagrams() {
   const u = withState(startDone);
   fresh(u);
   const all = [1, 2, 3].flatMap((n) => player[n].map((p, i) => pageHtml(u, n, i))).join('');
-  const words = text(all);
+  // Words behind a click (the example note, a pipeline step, the KB cards): open them too.
+  run("M1.ui = { note: 'example', 'method-current': '2' }");
+  let opened = pageHtml(u, 2, 2) + pageHtml(u, 2, 0);
+  run("M1.ui = { kb: ['0', '1', '2', '3'] }");
+  opened += pageHtml(u, 3, 2);
+  run('M1.ui = {}');
+  const words = text(all + opened);
   for (const phrase of ['How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1',
-    'Every work note has three parts the next technician can use: Reported: what the user said, in their words.',
+    'Every work note has three parts the next technician can use:', 'Reported: what the user said, in their words.',
     'Every company device has an asset tag', 'Escalating an issue is not failing.', 'Test: open the print queue. The job is stuck, so the theory is confirmed.',
     'and before you hand over or swap a device such as a loaner', 'If the user gives you an error code, search with the exact code']) {
     assert.ok(words.includes(phrase), `Learn It has "${phrase}"`);
@@ -319,7 +325,7 @@ async function testFailedAcknowledgementPutsEarlierValuesBack() {
 }
 
 async function testEarlierAcknowledgementAsksAgain() {
-  // Saved by the old Lab 1.1 page: no version.
+  // Saved by the old validation lab page: no version.
   const u = withState({ aupScrolled: true, aupAcknowledged: true });
   fresh(u);
   let html = pageHtml(u, 'start', 5);
