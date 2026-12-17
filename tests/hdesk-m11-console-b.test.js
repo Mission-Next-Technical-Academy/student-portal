@@ -111,6 +111,9 @@ if (process.argv.includes('--print-pins')) {
 }
 // prove: views re-pinned 2026-12-08: the decision choices moved into the
 // Close the ticket card. No other pin moved.
+// views re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+// priority is now its Impact x Urgency result, P4 (5 business days). Only that
+// ticket moved; every other hash is unchanged.
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

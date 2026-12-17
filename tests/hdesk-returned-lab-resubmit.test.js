@@ -1,10 +1,10 @@
 // Help Desk: a lab faculty returned for revision can be resubmitted, and a
 // resubmission sends exactly one new lab_attempts row.
 //
-//   - Evidence labs (Module 1 Lab 1.1, Module 4 (its-02) Labs 4.1/4.2): an explicit
+//   - Evidence labs (Module 1's retired validation lab, Module 4 (its-02) Labs 4.9/4.10): an explicit
 //     "Resubmit" button, disabled until the student has added or replaced at
 //     least one evidence file since the lab was returned.
-//   - Guided walkthrough labs (Module 1 Lab 1.2, Module 4 (its-02) Labs 4.3/4.4,
+//   - Guided walkthrough labs (Module 1 Lab 1.5, Module 4 (its-02) Labs 4.11/4.12,
 //     Modules 3-11): finishing the walkthrough again resubmits only the
 //     returned lab(s); waiting or approved labs send nothing.
 //   - Every Help Desk module page shows the instructor's return notes,
@@ -41,7 +41,7 @@ const seed = (labId, user, state) => LabRuntime.save(labId, user, { ...LabRuntim
 // Module 1 saves only a finished HD-2150 (tests/hdesk-m01-guided-lab.test.js).
 const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Resolved', console: {
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
-// Module 4's Lab 4.3 counts only finished work too: HD-2134 resolved.
+// Module 4's Lab 4.11 counts only finished work too: HD-2134 resolved.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
 const coachDone = (id) => ({ data: { type: 'mnt-coach-complete', id, student: vm.runInContext('LabRuntime', ctx).anonymousStudentId(signedIn), ...(id === 'hd-m01' ? { work: M01_FINISHED_WORK } : id === 'hd-m02' ? { work: M02_FINISHED_WORK } : {}) }, origin: SIM });
 
@@ -80,7 +80,7 @@ const inserts = (labKey) => ctx.supabaseCalls.filter((c) => c.table === 'lab_att
 const resubmitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-resubmit="${labKey}"[^>]*>`).exec(html) || [null])[0];
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/* ------------------------------------------------ Module 4 (its-02), Lab 4.1 (evidence) */
+/* ------------------------------------------------ Module 4 (its-02), Lab 4.9 (evidence) */
 
 const LAB21 = 'lab-its-02-vm-build';
 const LAB22 = 'lab-its-02-vm-snapshot-server';
@@ -100,7 +100,7 @@ async function testReturnedEvidenceLabResubmitsOnce() {
   let html = moduleLab(2).view(user, HD);
   assert.match(html, /Show the RAM setting in the screenshot\./, 'the return note is on the Module 2 page');
   const before = resubmitButton(html, LAB21);
-  assert.ok(before, 'a returned Lab 4.1 shows a Resubmit button');
+  assert.ok(before, 'a returned Lab 4.9 shows a Resubmit button');
   assert.match(before, /disabled/, 'Resubmit is disabled until a file is added or replaced');
 
   // No new file since the return: the button does nothing.
@@ -123,7 +123,7 @@ async function testReturnedEvidenceLabResubmitsOnce() {
 
   // Two quick presses send one attempt.
   await Promise.all([run('its02ResubmitLab')(LAB21), run('its02ResubmitLab')(LAB21)]);
-  assert.equal(inserts(LAB21).length, 1, 'exactly one new attempt for Lab 4.1');
+  assert.equal(inserts(LAB21).length, 1, 'exactly one new attempt for Lab 4.9');
   assert.equal(inserts().length, 1, 'no other lab is submitted');
   assert.equal(inserts(LAB21)[0].payload.state, 'complete');
 
@@ -169,7 +169,7 @@ async function testWaitingOrApprovedEvidenceLabCannotResubmit() {
 }
 
 async function testFirstSubmissionUsesSubmitButton() {
-  // Never submitted: adding both files sends nothing; Submit Lab 4.1 sends
+  // Never submitted: adding both files sends nothing; Submit Lab 4.9 sends
   // one attempt, the same explicit pattern as Resubmit.
   const user = hdUser();
   fresh(user);
@@ -179,11 +179,46 @@ async function testFirstSubmissionUsesSubmitButton() {
   await settle();
   assert.equal(inserts().length, 0, 'adding files never submits');
   await run('its02SubmitLab')(LAB21);
-  assert.equal(inserts(LAB21).length, 1, 'Submit Lab 4.1 sends one attempt');
+  assert.equal(inserts(LAB21).length, 1, 'Submit Lab 4.9 sends one attempt');
   assert.equal(resubmitButton(moduleLab(2).view(user, HD), LAB21), null, 'no Resubmit button for a first submission');
 }
 
-/* -------------------------------------- Module 4 (its-02), Labs 4.3/4.4 (walkthrough) */
+// Module Home's summary is redrawn after each saved submit or resubmit of
+// Lab 4.9 or 4.10, never after a failed write (2026-12-17).
+async function testEvidenceSubmitRefreshesHome() {
+  run('var homeRefreshes = 0; var realRefreshHome = its02Learn.refreshHome; its02Learn.refreshHome = () => { homeRefreshes += 1; }');
+  try {
+    // A failed write leaves Module Home as it was.
+    let user = hdUser();
+    fresh(user);
+    moduleLab(2).view(user, HD);
+    run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
+    run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
+    await settle();
+    ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert' ? { data: null, error: { message: 'network' } } : { data: null, error: null });
+    assert.equal(await run('its02SubmitLab')(LAB21), false);
+    assert.equal(run('homeRefreshes'), 0, 'no refresh after a failed submit');
+    // A saved first submit refreshes it once.
+    ctx.supabaseResponder = () => ({ data: null, error: null });
+    assert.ok(await run('its02SubmitLab')(LAB21));
+    assert.equal(run('homeRefreshes'), 1, 'one refresh after a saved submit');
+    // A saved resubmit of a returned lab refreshes it too.
+    user = hdUser({ attempts: { [LAB21]: returned() } });
+    fresh(user);
+    seed(ITS02_STATE_ID, user, lab21Done());
+    moduleLab(2).view(user, HD);
+    run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
+    run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', '2026-10-03T09:00:00Z'));
+    await settle();
+    run('homeRefreshes = 0');
+    assert.equal(await run('its02ResubmitLab')(LAB21), true);
+    assert.equal(run('homeRefreshes'), 1, 'one refresh after a saved resubmit');
+  } finally {
+    run('its02Learn.refreshHome = realRefreshHome');
+  }
+}
+
+/* -------------------------------------- Module 4 (its-02), Labs 4.11/4.12 (walkthrough) */
 
 async function testWalkthroughResubmitsOnlyReturnedLab() {
   const user = hdUser({ attempts: { [LAB23]: returned(), [LAB24]: approved() }, feedback: { [LAB23]: note('Restart the spooler before clearing the queue.') } });
@@ -245,17 +280,19 @@ async function testModuleOne() {
   const LAB2 = 'lab-its-01-ticket-triage';
   const user = hdUser({ attempts: { [LAB1]: returned(), [LAB2]: returned() }, feedback: { [LAB1]: note('Upload the sandbox screenshot, not the LMS one.'), [LAB2]: note('Unlock the account before resetting.') } });
   fresh(user);
-  seed('its01-lms-validation-v1', user, { aupAcknowledged: true, consoleStarted: true, consoleCompleted: true });
+  // Start Here is done (the module's labs are open); the old validation lab is retired.
+  const version = run('ITS01_AUP_VERSION');
+  seed('its01-lms-validation-v1', user, { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true, consoleStarted: true, consoleCompleted: true });
   const html = moduleLab(1).view(user, HD);
   assert.match(html, /Unlock the account before resetting\./);
-  // Lab 1.1 is off the page: an old returned attempt shows no notice and no Resubmit.
+  // The old validation lab is off the page: an old returned attempt shows no notice and no Resubmit.
   assert.doesNotMatch(html, /Upload the sandbox screenshot/);
   assert.equal(resubmitButton(html, LAB1), null);
 
   await moduleLab(1).onMessage(coachDone('hd-m01'));
   await moduleLab(1).onMessage(coachDone('hd-m01'));
-  assert.equal(inserts(LAB2).length, 1, 'Lab 1.2: exactly one new attempt');
-  assert.equal(inserts(LAB1).length, 0, 'nothing is ever saved for Lab 1.1');
+  assert.equal(inserts(LAB2).length, 1, 'Lab 1.5: exactly one new attempt');
+  assert.equal(inserts(LAB1).length, 0, 'nothing is ever saved for the old validation lab');
 }
 
 /* ------------------------------------------------------------------ Module 12 */
@@ -275,6 +312,7 @@ async function testModuleTwelveNotice() {
     testReturnedEvidenceLabWithNewFileAfterReturn,
     testWaitingOrApprovedEvidenceLabCannotResubmit,
     testFirstSubmissionUsesSubmitButton,
+    testEvidenceSubmitRefreshesHome,
     testWalkthroughResubmitsOnlyReturnedLab,
     testSharedWalkthroughModule,
     testNoNoticeWhenNothingReturned,

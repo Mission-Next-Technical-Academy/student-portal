@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 11 (key its-09) Practice It, Lab 11.2 (HD_PRACTICE_SETS
+// Help Desk Module 11 (key its-09) Practice It, Lab 11.9 (HD_PRACTICE_SETS
 // 'its-09', opened from the course page with ?practice=its-09): tickets 11-A to
 // 11-E, feedback only, never points.
 //

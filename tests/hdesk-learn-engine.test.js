@@ -41,7 +41,7 @@ var fixture = HdeskLearn.register({
   lessons: [
     { title: 'Fixture Lesson', learn: ['Name the fixture colors'], blocks: [
       { h: 'Reading 1 · Alpha' }, { p: 'Alpha block one.' }, { p: 'Alpha block two.' },
-      { h: 'Reading 2b · Beta' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
+      { h: 'Reading 2b · Beta', learn: ['Name the **Beta** page'], comingUp: 'Beta comes next in the lab.' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
     ] },
     { title: 'Start Here', learn: ['Find your way around'], blocks: [{ p: 'Welcome block.' }, { p: 'Rules block.' }] },
   ],
@@ -381,12 +381,129 @@ function testParts() {
   M.ui = {};
 }
 
+// page.parts: a practice page that shows no block of the reading draws its parts.
+// A page with blocks draws them first, then its parts.
+function testPageParts() {
+  const u = user('pageparts');
+  fresh(u, { startDone: true });
+  const pages = M.config.player['2b'];
+  const parts = M.config.parts;
+  parts.hello = (blocks) => `<p>Part sees ${blocks.length} blocks.</p>`;
+  parts.bye = () => '<p>Last part.</p>';
+  pages.push({ title: 'Practice Page', at: [], parts: ['hello', 'bye'] }, { title: 'Mixed Page', at: [1], parts: ['bye'] });
+  try {
+    M.player = { reading: '2b', page: 1 };
+    let html = view(u);
+    assert.match(html, /<h2[^>]*data-hdl-page-title>Practice Page<\/h2>/);
+    assert.match(html, /<p>Part sees 2 blocks\.<\/p><p>Last part\.<\/p>/, 'the parts draw in order, given the reading’s blocks');
+    assert.doesNotMatch(html, /Beta block/, 'no block of the reading on a page with at: []');
+    M.player = { reading: '2b', page: 2 };
+    html = view(u);
+    assert.match(html, /Beta block two\.<\/p>[\s\S]*<p>Last part\.<\/p>/, 'blocks first, then the parts');
+  } finally {
+    pages.length = 1;
+    delete parts.hello;
+    delete parts.bye;
+    M.player = null;
+  }
+}
+
 // `...` in the data shows as inline code in text, tables and page checks;
 // it runs on escaped text, so no markup gets in.
 function testInlineCode() {
   const k = M.kit;
   assert.equal(k.text('Run `sfc /scannow` **now** <b>'), 'Run <code class="hdl-code">sfc /scannow</code> <strong>now</strong> &lt;b&gt;');
   assert.match(k.table({ caption: 'Tools', head: ['`cmd` Tool'], rows: [['Services (`services.msc`)']] }), /<th scope="col"><code class="hdl-code">cmd<\/code> Tool<\/th>[\s\S]*<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
+}
+
+// A Knowledge Check choice shows inline code, on its question and in the
+// results, like the question itself (2026-12-17).
+function testCheckChoiceCode() {
+  const u = user('choice-code');
+  fresh(u, { startDone: true });
+  const question = run('fixture.config.checks.one.data.questions[0]');
+  const before = question.choices[2];
+  const beforeWhy = question.why;
+  question.choices[2] = 'Run `ipconfig /all` <b>';
+  question.why = 'That shows `ipconfig /all` output.';
+  try {
+    M.screen = 'one';
+    M.checkAction('start');
+    const code = /<code class="hdl-code">ipconfig \/all<\/code> &lt;b&gt;/;
+    assert.match(view(u), code, 'the choice shows code, and other markup stays escaped');
+    M.checkChoose(2);
+    M.checkAction('next');
+    M.checkChoose(1);
+    M.checkAction('submit');
+    const results = view(u);
+    assert.match(results, new RegExp(`Your answer: <strong>Run ${code.source}</strong>`), 'the results show the code too');
+    assert.match(results, /That shows <code class="hdl-code">ipconfig \/all<\/code> output\./, 'and so does the why line');
+  } finally {
+    question.choices[2] = before;
+    question.why = beforeWhy;
+    M.screen = null;
+  }
+}
+
+// The Prove It screen's "what opens next" line: a plain next module opens on
+// submit; the capstone opens only when Modules 1 to 11 are complete and
+// approved (2026-12-17).
+function testNextModuleLine() {
+  const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
+  const screen = (key) => {
+    const mod = run(`HdeskLearn.get('${key}')`);
+    const u = user(`next-${key}`);
+    mod.view(u, hd);
+    mod.screen = 'prove';
+    try { return mod.view(u, hd); } finally { mod.screen = null; }
+  };
+  const ten = screen('its-08');
+  assert.match(ten, /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.doesNotMatch(ten, /the capstone/);
+  const eleven = screen('its-09');
+  assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
+  assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+}
+
+// itsStillSignedIn: a late save keeps the page only for the student still signed in.
+async function testStillSignedIn() {
+  const before = ctx.currentUser;
+  try {
+    ctx.currentUser = async () => ({ userId: 'user-a' });
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), true);
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-b' }), false, 'another student signed in');
+    ctx.currentUser = async () => null;
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), false, 'signed out');
+  } finally {
+    ctx.currentUser = before;
+  }
+}
+
+// A reading's heading block can carry its own "What You'll Learn" and "Coming
+// up" (two readings in one filed lesson), and a note can have several
+// paragraphs with inline code (Module 9, 2026-12-17).
+async function testReadingHeadingExtras() {
+  const u = user('head');
+  fresh(u, { startDone: true });
+  M.player = { reading: '2b', page: 0 };
+  const html = M.playerHtml(PROG);
+  assert.match(html, /What You’ll Learn<\/h4><ul><li>Name the <strong>Beta<\/strong> page<\/li>/, 'the second reading shows its own list, with bold');
+  M.pick(0, 1);
+  await flush();
+  assert.match(M.playerHtml(PROG), /Coming up in your lab:<\/strong> Beta comes next in the lab\./, 'and its own Coming up once it is done');
+  M.player = null;
+  const note = M.kit.blocks([{ note: { title: 'Why', text: ['First `ping` idea.', 'Second idea.'] } }]);
+  assert.equal((note.match(/<p>/g) || []).length, 2, 'a note with two paragraphs draws two');
+  assert.match(note, /<code class="hdl-code">ping<\/code>/);
+  assert.equal((M.kit.blocks([{ note: { title: 'One', text: 'Only one.' } }]).match(/<p>/g) || []).length, 1, 'a note with a string still draws one');
+  M.ui = { rows: ['0'], 'rows-current': '0', hub: ['0'], 'hub-current': '0' };
+  const explore = M.kit.explorer('rows', { caption: 'Tools', head: ['Tool', 'Use', 'Who'], rows: [['**Tap**', 'Copies `traffic`', '']] }, 'Click it.', 'tools');
+  assert.match(explore, /<strong>Tap<\/strong>/, 'explorer cells take bold');
+  assert.match(explore, /<b>Use:<\/b> Copies <code class="hdl-code">traffic<\/code>/, 'and inline code');
+  assert.doesNotMatch(explore, /<b>Who:<\/b>/, 'an empty cell is left out');
+  const hub = M.kit.hub('hub', 'Hub.', [{ name: 'Hub', owns: 'The **whole** idea.', label: '', row: 1, col: 1, hub: true }]);
+  assert.match(hub, /<p>The <strong>whole<\/strong> idea\.<\/p>/, 'a hub detail with an empty label has no label');
+  M.ui = {};
 }
 
 // A reading knows whether it is its lesson's last, for comingUpOnLast.
@@ -519,6 +636,96 @@ function testHomeRefreshKeepsFocus() {
   }
 }
 
+// Start Here's options (2026-12-17): a source lesson with its own eyebrow,
+// heading, breadcrumb and no check count; links and in-page jumps in text; a
+// page with no blocks that names a part (page.parts); a step with its own
+// circle icon; and a check drawn inside a lesson page (checkBegin, checkSet).
+run(`
+var fixture2State = { done: false };
+var fixture2 = HdeskLearn.register({
+  moduleKey: 'its-98', moduleNumber: 8, program: 'it-support',
+  keepPrefix: 'its98-player-',
+  sections: [{ id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' }],
+  lessons: [{ title: 'Hello Lesson', learn: [], blocks: [{ p: 'Open [the docs](https://example.test/docs), [jump down](jump:its98-here), [mail us](mailto:help@example.test) and [bad](javascript:alert(1)).' }, { p: 'Second block.' }] }],
+  player: { start: [
+    { title: 'Welcome', at: [0, 1] },
+    { title: 'Last Page', at: [], parts: ['extra'] },
+  ] },
+  sources: { start: { lesson: 0, isDone: (state) => state.done === true, doneTitle: 'Done Here', doneText: 'Finished.', eyebrow: 'Module 8 · Start Here', heading: 'Start Here · Hello', crumb: 'Start Here', noCount: true } },
+  parts: { extra: () => '<p>EXTRA PART TEXT</p>' },
+  steps: [{ num: 'Start Here', section: 'learn', icon: 'ri-compass-3-line', circle: 'ri-flag-line', start: 'start', target: 'its98-start', short: 'Hi', title: 'Hello' }],
+  objective: 'Say hello.',
+  checks: {},
+  state: {
+    id: 'its98-v1',
+    load: (user) => { fixture2State = LabRuntime.loadCaseState('its98-v1', 'its-98', user, { done: false }); return fixture2State; },
+    save: (onResult) => { if (onResult) onResult(true); },
+    get: () => fixture2State,
+  },
+});
+`);
+function testStartHereOptions() {
+  const M2 = run('fixture2');
+  const prog = { slug: 'it-support', weekGroups: [], modules: { 'its-98': { number: 8, title: 'Fixture Two', durationMinutes: 60 } } };
+  const u = user('start-options');
+  ctx.localStorage.clear();
+  ctx.history.state = null;
+  M2.loadedFor = null;
+  M2.view(u, prog);
+  // The step's own circle icon shows on Module Home.
+  assert.match(M2.view(u, prog), /ri-flag-line/);
+  M2.player = { reading: 'start', page: 0 };
+  let html = M2.view(u, prog);
+  assert.match(html, /Module 8 · Start Here/, 'the source’s own eyebrow');
+  assert.match(html, />Start Here · Hello<\/h1>/, 'the source’s own heading');
+  assert.doesNotMatch(html, /Learn It · Lesson/);
+  assert.match(html, /<span aria-current="page">Start Here<\/span>/, 'the source’s own breadcrumb');
+  // Links in text: https opens in a new tab, mailto is a link, jump is a button; nothing else.
+  assert.match(html, /<a href="https:\/\/example\.test\/docs" target="_blank" rel="noopener noreferrer">the docs<\/a>/);
+  assert.match(html, /<a href="mailto:help@example\.test">mail us<\/a>/);
+  assert.match(html, /<button type="button" class="hdl-jump" data-hdl-jump="its98-here">jump down<\/button>/);
+  assert.doesNotMatch(html, /href="javascript:/, 'no other address becomes a link');
+  // A page with no blocks draws its named part, with no check box.
+  M2.player = { reading: 'start', page: 1 };
+  html = M2.view(u, prog);
+  assert.match(html, /EXTRA PART TEXT/);
+  assert.doesNotMatch(html, /Check Your Understanding/);
+  // The done card counts no checks.
+  fixture2Done(u);
+  html = M2.view(u, prog);
+  assert.match(html, /Done Here[\s\S]*Finished\./);
+  assert.doesNotMatch(html, /All \d+ checks? answered/);
+  M2.player = null;
+}
+function fixture2Done(u) {
+  LabRuntime.save('its98-v1', u, Object.assign(run('fixture2State'), { done: true }));
+}
+
+// A check drawn inside a lesson page: checkBegin starts the attempt once (a new
+// shuffle, so a later draw keeps the same order); checkSet records one answer and
+// ignores one while it saves or after the results show.
+function testCheckInsideAPage() {
+  const u = user('inside');
+  fresh(u, { startDone: true });
+  assert.equal(M.checks.one.at, 'intro');
+  M.checkBegin('one');
+  assert.equal(M.checks.one.at, 0);
+  const order = plain(M.checkOrder('one'));
+  M.checkBegin('one');
+  assert.deepEqual(plain(M.checkOrder('one')), order, 'a second begin keeps the attempt');
+  M.checkSet('one', 0, 2);
+  assert.equal(M.checks.one.answers[0], 2);
+  M.checks.one.at = 'results';
+  M.checkSet('one', 0, 1);
+  assert.equal(M.checks.one.answers[0], 2, 'no new answer after the results show');
+  M.checks.one.at = 0;
+  M.checks.one.saving = true;
+  M.checkSet('one', 0, 3);
+  assert.equal(M.checks.one.answers[0], 2, 'no new answer while it saves');
+  M.checks.one.saving = false;
+  M.screen = null;
+}
+
 function testModuleTwoUnchanged() {
   // Module 2 registers the same way and keeps its own saved-place prefix.
   const m2 = run("HdeskLearn.get('its-10')");
@@ -527,7 +734,144 @@ function testModuleTwoUnchanged() {
   assert.equal(m2.config.gates, undefined, 'or gates');
 }
 
+// Module 4's opt-in keys (2026-12-17), on a second invented module: a heading
+// that names a reading (`headingReadings`), a page titled by an h5 or an h
+// block, a hook on part clicks (`onPart`), inline text in an explorer, and a box
+// with no title. (A reading's own What You'll Learn: testReadingHeadingExtras.)
+function testModuleFourKeys() {
+  run(`
+  var partCalls = [];
+  var fixtureB = HdeskLearn.register({
+    moduleKey: 'its-98', moduleNumber: 8, program: 'it-support', keepPrefix: 'its98-player-',
+    headingReadings: { '1b': 'Before You Start' },
+    onPart: (key, value) => partCalls.push([key, value]),
+    lessons: [{ title: 'Fixture B', learn: ['First idea', 'Second idea'], blocks: [
+      { h: 'Reading 1 · Alpha' }, { p: 'Alpha text.' },
+      { h: 'Before You Start' }, { p: 'Beta text.' }, { h5: 'Titled by block' }, { h: 'Titled by heading' },
+    ] }],
+    player: { 1: [{ title: 'Alpha Page', at: [0] }], '1b': [{ h: 1, at: [0] }, { h: 2, at: [0] }] },
+    steps: [
+      { num: '8.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its98-reading-1', short: 'Alpha', title: 'Alpha' },
+      { num: '8.2', section: 'learn', icon: 'ri-flag-line', reading: '1b', target: 'its98-reading-1b', short: 'Beta', title: 'Beta' },
+    ],
+    state: { id: 'its98-page-v1', load: (user) => LabRuntime.loadCaseState('its98-page-v1', 'its-98', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const B = run('fixtureB');
+  const u = user('heading');
+  // The mapped heading starts reading '1b'; the heading with a "Reading N" number starts reading 1.
+  assert.deepEqual(plain(B.reading(1).blocks.map((b) => b.p)), ['Alpha text.'], 'reading 1 ends at the mapped heading');
+  assert.deepEqual(plain(B.reading('1b').blocks.map((b) => b.p || b.h5 || b.h)), ['Beta text.', 'Titled by block', 'Titled by heading']);
+  assert.match(B.kit.blocks([{ h: 'Before You Start' }]), /<h4 id="its98-reading-1b">Lesson 8\.2 · Before You Start<\/h4>/, 'the heading shows the step number, never Reading');
+  assert.match(B.kit.blocks([{ h: 'Not a reading' }]), /<h4>Not a reading<\/h4>/, 'another heading stays as written');
+  B.user = u;
+  B.player = { reading: '1b', page: 0 };
+  let html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by block<\/h2>/, 'a page may be titled by an h5 block');
+  B.player = { reading: '1b', page: 1 };
+  html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by heading<\/h2>/, 'or by an h block');
+  // onPart hears a part click once, with its key and value.
+  const button = { dataset: { hdlSet: 'sort0', value: 'IaaS', k: 'sort0:IaaS' }, closest: () => null };
+  B.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-set') ? button : null) } });
+  assert.deepEqual(plain(run('partCalls')), [['sort0', 'IaaS']]);
+  B.player = null;
+  B.ui = {};
+  // An explorer shows **bold** and `code` in its labels and details; a box with no title draws no title line.
+  const k = B.kit;
+  B.ui = { rows: ['0'], 'rows-current': '0' };
+  const explorer = k.explorer('rows', { caption: 'Rows', head: ['Name', 'Detail'], rows: [['**Bold** `cmd`', 'a `b` **c**']] }, 'Click a row.', 'rows');
+  assert.match(explorer, /<strong><strong>Bold<\/strong> <code class="hdl-code">cmd<\/code><\/strong>/);
+  assert.match(explorer, /<b>Detail:<\/b> a <code class="hdl-code">b<\/code> <strong>c<\/strong>/);
+  B.ui = {};
+  assert.deepEqual(plain(run('HdeskLearn.svg.boxLines')({ text: 'Only words' }, 300, { pad: 12, title: 19, text: 18, lh: 24, charW: 0.56 })), [{ text: 'Only words', cls: 'its01-dg-text' }]);
+}
+
+// Flip cards and the pending announcement (2026-12-17). Each flip card has its
+// own live region, so opening one card never repeats another. A redraw of the
+// same page before the refill (a save landing) keeps the announcement on the
+// region now on the page; a newer pick replaces it; leaving the page cancels it.
+async function testFlipCardAnnouncements() {
+  run(`
+  var fixtureF = HdeskLearn.register({
+    moduleKey: 'its-97', moduleNumber: 7, program: 'it-support', keepPrefix: 'its97-player-',
+    lessons: [{ title: 'Flips', learn: [], blocks: [{ h: 'Reading 1 · Flips' }, { p: 'Text.' }] }],
+    player: { 1: [{ title: 'Cards', at: [0], parts: ['flips'] }, { title: 'Next', at: [] }] },
+    parts: { flips: (list, k) => k.cards('flip', [{ name: 'A', front: '', back: '<p>Back A</p>' }, { name: 'B', front: '', back: '<p>Back B</p>' }], 'Open') },
+    steps: [{ num: '7.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its97-reading-1', short: 'Flips', title: 'Flips' }],
+    state: { id: 'its97-page-v1', load: (user) => LabRuntime.loadCaseState('its97-page-v1', 'its-97', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const F = run('fixtureF');
+  F.user = user('flips');
+  F.ui = {};
+  F.player = { reading: 1, page: 0 };
+  // A page whose live regions are rebuilt on every redraw, each keeping its own writes.
+  const main = {
+    set innerHTML(html) {
+      this.html = html;
+      this.live = [...html.matchAll(/data-live="([^"]+)"[^>]*>([\s\S]*?)<\/div>/g)].map(([, key, inner]) => {
+        const region = { key, inner, writes: [], get innerHTML() { return this.inner; }, set innerHTML(v) { this.inner = v; this.writes.push(v); } };
+        return region;
+      });
+    },
+    get innerHTML() { return this.html; },
+    querySelector: () => null,
+    querySelectorAll(selector) { const key = /data-live="([^"]+)"/.exec(selector)[1]; return this.live.filter((r) => r.key === key); },
+    contains: () => false,
+  };
+  const live = (key) => main.live.find((r) => r.key === key);
+  const realDocument = ctx.document;
+  ctx.document = { querySelector: (sel) => (sel.endsWith('[data-hdl-main]') ? main : null), activeElement: null };
+  const click = (i) => {
+    const button = { className: 'hdl-flip', dataset: { hdlAdd: 'flip', value: String(i), k: `flip:${i}` }, closest: () => null };
+    F.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-add') ? button : null) } });
+  };
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+  try {
+    main.innerHTML = F.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+    assert.deepEqual(main.live.map((r) => r.key), ['flip:0', 'flip:1'], 'each card has its own live region');
+    click(0);
+    await wait();
+    click(1);
+    assert.deepEqual(live('flip:0').writes, [], 'opening card B leaves card A alone');
+    assert.deepEqual(live('flip:1').writes, [''], 'card B is cleared for its announcement');
+    // A save lands and redraws the same page before the refill.
+    const before = live('flip:1');
+    F.draw();
+    await wait();
+    assert.deepEqual(before.writes, [''], 'nothing is written to the region that left the page');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>'], 'the region on the page is cleared and refilled');
+    assert.deepEqual(live('flip:0').writes, []);
+    // A newer pick replaces the pending one.
+    click(0);
+    click(1);
+    await wait();
+    assert.deepEqual(live('flip:0').writes, [], 'the replaced announcement is not refilled');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>']);
+    // Another page, or Module Home, cancels it.
+    click(1);
+    let cleared = live('flip:1');
+    F.player = { reading: 1, page: 1 };
+    F.draw();
+    F.player = { reading: 1, page: 0 };
+    F.draw();
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'going to another page cancels the refill');
+    assert.deepEqual(live('flip:1').writes, [], 'and coming back announces nothing');
+    click(1);
+    cleared = live('flip:1');
+    F.player = null;
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'leaving for Module Home cancels the refill');
+  } finally {
+    ctx.document = realDocument;
+    F.player = null;
+  }
+}
+
 (async () => {
+  testModuleFourKeys();
   testLessonsAndStringIds();
   testShuffles();
   await testStringIdSaves();
@@ -543,8 +887,16 @@ function testModuleTwoUnchanged() {
   await testLock();
   testNoMinutes();
   testParts();
+  testPageParts();
   testInlineCode();
   testLastReading();
+  await testReadingHeadingExtras();
+  testStartHereOptions();
+  testCheckInsideAPage();
+  testCheckChoiceCode();
+  await testStillSignedIn();
+  await testFlipCardAnnouncements();
+  testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
