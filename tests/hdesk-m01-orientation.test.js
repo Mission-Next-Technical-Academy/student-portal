@@ -160,6 +160,25 @@ function testStartHereWords() {
 
 /* ------------------------------------------------------------ the screens */
 
+// Long paragraphs show as short ones, every word kept (2026-12-17): the AI tools
+// rule on page 7 in four, and the grades text after its explorer on page 8 in two.
+function testLongParagraphsSplit() {
+  const u = withState(startDone);
+  fresh(u);
+  const flat = (t) => t.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const paras = (html) => [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1]).replace(/\s+/g, ' ').replace(/ ([:.,;?!])/g, '$1').trim());
+  const ai = lessons[0].blocks.find((b) => /^\*\*AI tools/.test(b.p || '')).p;
+  const page7 = paras(pageHtml(u, 'start', 6));
+  const start = page7.findIndex((p) => p.startsWith('AI tools.'));
+  assert.ok(start >= 0, 'page 7 shows the AI tools rule');
+  assert.equal(page7.slice(start, start + 4).join(' '), flat(ai), 'in four paragraphs, every word');
+  assert.ok(page7[start + 3].startsWith('Not sure?'));
+  const page8 = paras(pageHtml(u, 'start', 7));
+  const keep = page8.findIndex((p) => p.startsWith('Keep a cumulative grade'));
+  assert.ok(keep >= 0 && page8[keep + 1].startsWith('Each Prove It allows 3 attempts'), 'standing, then Prove It attempts');
+  run('M1.player = null');
+}
+
 function testPagesDraw() {
   const u = withState(startDone);
   fresh(u);
@@ -574,7 +593,7 @@ async function testDoneCard() {
 
 (async () => {
   const tests = [
-    testCoverage, testStartHereWords, testPagesDraw, testReadingsAndDiagrams, testPageGates,
+    testCoverage, testStartHereWords, testLongParagraphsSplit, testPagesDraw, testReadingsAndDiagrams, testPageGates,
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
     testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testSecondStudentSeesNoAnswers,
     testLock, testUnlocksWithoutAReload, testStepNumbers, testDoneCard,

@@ -107,7 +107,7 @@ const ITS01_PLAYER = {
     { title: 'Acceptable Use Policy', at: [8], after: { 8: 'aup' } },
     {
       title: 'Attendance, Integrity and AI Tools', at: [13, 14, 15, 16, 17, 18, 19],
-      swap: { 15: 'policy', 16: 'shown', 17: 'shown', 18: 'shown' }, after: { 19: 'ai' },
+      swap: { 15: 'policy', 16: 'shown', 17: 'shown', 18: 'shown', 19: 'aiRule' }, after: { 19: 'ai' },
       check: {
         q: 'What can happen to a student who plagiarizes or cheats?',
         answer: 0,
@@ -361,9 +361,21 @@ const ITS01_PARTS = {
     const sentence = cut < 0 ? full : full.slice(0, cut + 1);
     const rest = cut < 0 ? '' : full.slice(cut + 2);
     const lines = sentence.split(/,\s+(?=[ABCF] )/);
+    // The rest in two short paragraphs: good standing, then Prove It attempts.
+    const attempts = rest.indexOf(' Each Prove It');
+    const restParts = attempts < 0 ? [rest] : [rest.slice(0, attempts), rest.slice(attempts + 1)];
     return `<div class="hdl-part"><p class="hdl-part-label">Try it: click each grade to see what it means for you.</p>
       ${k.finder('grades', ITS01_GRADE_NAMES, lines, (i) => i, (i) => lines[i])}</div>
-      ${rest ? `<p>${k.text(rest)}</p>` : ''}`;
+      ${rest ? restParts.map((part) => `<p>${k.text(part)}</p>`).join('') : ''}`;
+  },
+  // Block 19: the AI tools rule, every word, in four short paragraphs (the
+  // rule, the no-AI checks, studying, asking). Any other shape shows it whole.
+  aiRule(blocks) {
+    const k = its01Kit();
+    const full = blocks[19].p;
+    const s = full.split(/(?<=[.?!])\s+(?=[A-Z])/);
+    const parts = s.length === 7 ? [`${s[0]} ${s[1]}`, s[2], `${s[3]} ${s[4]}`, `${s[5]} ${s[6]}`] : [full];
+    return parts.map((part) => `<p>${k.text(part)}</p>`).join('');
   },
   // Blocks 22 to 27: three cards. The name is the block's heading; the back is its text.
   more(blocks) {
