@@ -119,7 +119,7 @@ function testLocations() {
   assert.ok(blocks(3)[1].p.includes('(Table 5 on page 2 of this lesson)'));
   assert.ok(blocks(3)[4].p.includes('(Table 6 on page 4 of this lesson, diagram 5)'));
   assert.ok(run('ITS08_DIAGRAMS').loop.out.text.includes('(Table 3 on page 3 of this lesson)'));
-  assert.ok(blocks(3)[2].ul.at(-1).includes('(Lesson 10.2)'), 'Reading 3’s last bullet names Lesson 10.2');
+  assert.ok(blocks(3)[2].ul.at(-1).includes('(Table 4 in Lesson 10.2)'), 'Reading 3’s last bullet names the table and Lesson 10.2');
   // The guided lab's coach points at Module 10's lessons.
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
   ['(Table 2 in Lesson 10.1)', '(diagram 2 in Lesson 10.1)', '(Table 4 in Lesson 10.2)', '(Table 3 in Lesson 10.2)', '(Table 1 in Lesson 10.1; Module 9’s ports)'].forEach((s) => assert.ok(coaches.includes(s), s));

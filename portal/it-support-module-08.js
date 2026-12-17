@@ -197,7 +197,7 @@ const ITS08_LESSONS = [
         'A **grinding noise** is usually a failing fan or an old spinning drive.',
         '**Swollen capacitors** on the board are something only Desktop Support sees, inside the case.',
         '**A burning smell, smoke or sparks: keep people away, switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure.',
-        'An **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Lesson 10.2).',
+        'An **inaccurate date and time** means the clock lost its time, which is the CMOS battery’s job (Table 4 in Lesson 10.2).',
       ] },
       { table: {
         caption: 'Table 5 · Power, heat and the board: Tier 1 checks (A+ Core 1 5.1)',
