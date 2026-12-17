@@ -533,7 +533,7 @@ const ITS05_PARTS = {
       ['Remove a role nobody seems to use', 'not', ITS05_TIER_NEVER],
       ['Change a server’s settings to test an idea', 'not', ITS05_TIER_NEVER],
     ];
-    return k.sorter('tierOne', 'Try it: is this a Tier 1 technician’s job on a server?', lines, [['job', 'Tier 1 job'], ['not', 'Not Tier 1']]);
+    return k.sorter('tierOne', 'Try it: is this a Tier 1 technician’s job on a server?', lines, [['job', 'Tier 1 Job'], ['not', 'Not Tier 1']]);
   },
   // 7.2 page 1: the path shows after the two blocks about it.
   path() {
@@ -549,7 +549,7 @@ const ITS05_PARTS = {
     const current = k.ui('groupKind');
     const shown = current === 'security' ? blocks[6].p : (current === 'distribution' ? blocks[7].p : null);
     return `<div class="hdl-part"><p class="hdl-part-label">Pick a kind of group.</p>
-      ${k.toggle('groupKind', [['security', 'Security group'], ['distribution', 'Distribution group']], current)}
+      ${k.toggle('groupKind', [['security', 'Security Group'], ['distribution', 'Distribution Group']], current)}
       <div class="hdl-detail" data-live="groupKind" aria-live="polite">${shown ? `<p>${k.text(shown)}</p>` : ''}</div></div>`;
   },
   // Block 9 leads in; block 10's two items are the branches of "Who is affected?".
@@ -604,7 +604,7 @@ const ITS05_PARTS = {
     const right = lines.filter(([, answer], i) => picks[i] === answer).length;
     const sorted = lines.map(([line, answer], i) => {
       const picked = picks[i];
-      return `<div class="hdl-sortline"><p>${k.text(line)}</p>${k.toggle(`mayNever${i}`, [['may', 'You may'], ['never', 'You never']], picked)}
+      return `<div class="hdl-sortline"><p>${k.text(line)}</p>${k.toggle(`mayNever${i}`, [['may', 'You May'], ['never', 'You Never']], picked)}
         <p class="hdl-verdict" data-live="mayNever${i}" aria-live="polite">${picked === undefined ? '' : (picked === answer ? '<strong>Right.</strong>' : '<strong>Not quite.</strong> Read the earlier pages of this lesson again.')}</p></div>`;
     }).join('');
     return `<div class="hdl-part"><p class="hdl-part-label">${its05Esc(data.caption)}</p>${sorted}
@@ -619,7 +619,7 @@ const ITS05_PARTS = {
     const k = its05Kit();
     const current = k.ui('where', 'computers');
     return `<div class="hdl-part"><p class="hdl-part-label">Where does the computer object sit?</p>
-      ${k.toggle('where', [['ou', 'In its department’s OU'], ['computers', 'In CN=Computers']], current)}
+      ${k.toggle('where', [['ou', 'In Its Department’s OU'], ['computers', 'In CN=Computers']], current)}
       <div class="hdl-detail" data-live="where" aria-live="polite">${current === 'ou' ? '<p>Policies linked to that OU apply to it.</p>' : k.blocks([blocks[6], blocks[7], blocks[8]])}</div></div>`;
   },
   // Block 9 leads in. Three steps show one at a time: list item 1, list item 2, then block 11.

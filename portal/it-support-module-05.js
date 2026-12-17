@@ -333,7 +333,7 @@ function its05DiagramWords(key) {
   const d = ITS05_DIAGRAMS[key];
   if (key === 'servers') {
     const boxes = d.boxes.map((b) => `${b.title}, ${b.sub}: ${b.lines.join('; ')}`).join('. ');
-    return `Five boxes in a row. ${boxes}. Under them, in a red outline: ${d.strip}`;
+    return `Five boxes. ${boxes}. Under them, in a red outline: ${d.strip}`;
   }
   if (key === 'permissions') {
     return `From left to right. A person icon: the user. An arrow labeled ${d.arrow} into a box: ${d.share}. An arrow into a second box: ${d.ntfs}. An arrow into a result box with a red outline: ${d.result}.`;
