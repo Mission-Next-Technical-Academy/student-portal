@@ -857,7 +857,7 @@ const HD_COACHED_SETS = {
   // Module 5: Lab 5.5 (coach hd-m03) on Wednesday 10:30.
   'its-03-guided': { title:'Lab 5.5 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'] },
   // Module 6: Lab 6.5 (coach hd-m07) on Wednesday 10:30.
-  'its-07-guided': { title:'Lab 6.5 · Guided Lab: endpoint check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
+  'its-07-guided': { title:'Lab 6.5 · Guided Lab: Endpoint Check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
   // Module 7: Lab 7.1 (coach hd-m05) on Wednesday 08:00. HD-2190 is the incident
   // the student raises from HD-2189; it stays out of the shift until then.
   'its-05-guided': { title:'Lab 7.1 · Guided Lab: the morning server check', tickets:['HD-2189', 'HD-2190'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_KB_ARTICLES,

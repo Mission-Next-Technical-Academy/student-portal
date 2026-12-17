@@ -2415,7 +2415,7 @@ const LABS = [
   // Module 6's guided lab. Students see it as Lab 6.5; the key is older than
   // that numbering. Since 2026-11-25 Module 6's Prove It gates completion (the
   // its07 Prove It migration) and Lab 6.5 is Practice It.
-  itsLab({ key: 'lab-its-07-app-cert', module: 'its-07', title: 'Lab 6.5 · Guided Lab: endpoint check', difficulty: 'Foundational', minutes: 12, phase: 'practice',
+  itsLab({ key: 'lab-its-07-app-cert', module: 'its-07', title: 'Lab 6.5 · Guided Lab: Endpoint Check', difficulty: 'Foundational', minutes: 12, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.4', 12)], objective: 'Install, update and remove apps with winget, repair an app, check a PC’s protection, remove an extension that isn’t approved, decline an admin password, and fix a OneDrive file that won’t sync.',
     description: 'A coach-guided ticket in the IT Service Desk simulator, each step with a why and what success looks like. Feedback only, no score.',
     skills: ['Software Management', 'Endpoint Hygiene', 'OneDrive Sync'], portalEntry: '#/program/it-support/module/6' }),

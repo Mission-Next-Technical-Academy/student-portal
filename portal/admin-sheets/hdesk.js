@@ -73,7 +73,7 @@
     'lab-its-06-identity-access': 'Module 08 · Lab 8.1 · Guided Lab: an identity morning',
     'lab-its-06-practice-tickets': 'Module 08 · Lab 8.2 · Practice tickets (not graded)',
     'lab-its-06-prove-it': 'Module 08 · Prove It: Independent Ticket',
-    'lab-its-07-app-cert': 'Module 06 · Lab 6.5 · Guided Lab: endpoint check',
+    'lab-its-07-app-cert': 'Module 06 · Lab 6.5 · Guided Lab: Endpoint Check',
     'lab-its-07-practice-tickets': 'Module 06 · Lab 6.6 · Practice tickets (not graded)',
     'lab-its-07-prove-it': 'Module 06 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',

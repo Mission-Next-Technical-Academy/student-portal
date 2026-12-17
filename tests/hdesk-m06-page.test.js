@@ -141,7 +141,7 @@ function testCatalogue() {
   ], 'the filed lesson keys, titles and minutes');
   const labs = copy(run('LABS').filter((l) => l.module === 'its-07'));
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
-    [GUIDED, 'Lab 6.5 · Guided Lab: endpoint check', 12, 'practice'],
+    [GUIDED, 'Lab 6.5 · Guided Lab: Endpoint Check', 12, 'practice'],
     [PRACTICE, 'Lab 6.6 · Practice tickets (not graded)', 8, 'practice'],
     [PROVE, 'Prove It: Independent Ticket', 10, null],
   ]);
@@ -655,7 +655,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 6.5, since the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm06g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 06 · Lab 6\.5 · Guided Lab: endpoint check/);
+  assert.match(guided, /Module 06 · Lab 6\.5 · Guided Lab: Endpoint Check/);
 }
 
 // The shared module menu fixes that came with this module (keyboard focus
