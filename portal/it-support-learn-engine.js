@@ -585,7 +585,7 @@ const HdeskLearn = (() => {
     ${draw('wide')}
     ${draw('narrow')}
     <p class="its01-sr-only" id="${P}-dg-${esc(key)}-desc">${esc(cfg.diagrams.words(key))}</p>
-    <figcaption>${esc(d.caption)}</figcaption>
+    ${d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : ''}
   </figure>`;
     }
 
@@ -631,7 +631,8 @@ const HdeskLearn = (() => {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
           const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
-          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length };
+          // head: the reading's own heading block, which may carry its own learn and comingUp (Module 11).
+          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length, head: lesson.blocks[start - 1] };
           if (number === want) start = i + 1;
         }
       }
@@ -816,9 +817,9 @@ const HdeskLearn = (() => {
       const row = current === undefined ? null : data.rows[Number(current)];
       return `<div class="hdl-part"><p class="hdl-part-label">${esc(data.caption)}. ${esc(hint)}</p>
     <div class="hdl-explore">${data.rows.map((cells, i) => partButton('add', key, i, current === String(i), `hdl-explore-item${found.includes(String(i)) ? ' is-seen' : ''}`,
-    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
-    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${esc(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${esc(cell)}</p>`).join('')}` : ''}</div>
-    <p class="hdl-count">${found.length} of ${data.rows.length} ${noun} explored</p></div>`;
+    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${text(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${text(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${text(cell)}</p>`).join('')}` : ''}</div>
+    <p class="hdl-count">${found.length} of ${data.rows.length}${noun ? ` ${noun}` : ''} explored</p></div>`;
     }
 
     // Buttons that each highlight one line and show their list item.
@@ -951,8 +952,9 @@ const HdeskLearn = (() => {
   </section>`;
     }
 
-    function playerDone(id, lesson, lastReading) {
+    function playerDone(id, lesson, lastReading, head) {
       const pages = players[id];
+      const comingUp = head && head.comingUp ? head.comingUp : (lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? lesson.comingUp : '');
       const save = m.saves[id];
       const unsaved = !sourceOf(id) && !doneDate(id) && pages.every((_, i) => pageRight(id, i));
       if (save === 'saving') return '<div class="hdl-card hdl-done" role="status" tabindex="-1" data-hdl-done><p>Saving…</p></div>';
@@ -970,7 +972,7 @@ const HdeskLearn = (() => {
     <span class="hdl-done-pill">${step.num} · Done</span>
     <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
     <p>${all && total ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
-    ${lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
+    ${comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(comingUp)}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
     }
@@ -988,7 +990,8 @@ const HdeskLearn = (() => {
       const { reading: id, page: index } = m.player;
       const pages = players[id];
       const page = pages[index];
-      const { lesson, blocks: list, first, last: lastReading } = reading(id);
+      const { lesson, blocks: list, first, last: lastReading, head } = reading(id);
+      const learn = head && head.learn ? head.learn : (first ? lesson.learn : null);
       const step = stepOfReading(id);
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
@@ -1016,7 +1019,7 @@ const HdeskLearn = (() => {
         <article class="hdl-card hdl-page its01-lesson-body">
           <p class="hdl-page-eyebrow">Page ${index + 1} of ${pages.length}</p>
           <h2 tabindex="-1" data-hdl-page-title>${esc(pageTitle(page))}</h2>
-          ${index === 0 && first ? `<h4>What You’ll Learn</h4><ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+          ${index === 0 && learn ? `<h4>What You’ll Learn</h4><ul>${learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
           ${pageBlocks(page, list)}
           ${pageCheck(id, index)}
         </article>
@@ -1025,7 +1028,7 @@ const HdeskLearn = (() => {
           ${!last && !canGo ? `<p>${pageQuestions(id, index).length && !pageQuestions(id, index).every((check, q) => (m.picks[`${id}.${index}.${q}`] || []).includes(check.answer)) ? 'Answer the check at the end of this page to go on.' : 'Finish this page to go on.'}</p>` : ''}
           <button type="button" class="hdl-continue" data-hdl-page="${index + 1}" data-k="forward"${canGo ? '' : ' disabled'}>${last ? 'Last Page' : 'Next Page'}</button>
         </div>
-        ${last ? playerDone(id, lesson, lastReading) : ''}
+        ${last ? playerDone(id, lesson, lastReading, head) : ''}
       </div>
     </div>`;
     }

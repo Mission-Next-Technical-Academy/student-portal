@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 11 (key its-09) Lab 11.1 (ui/helpdesk-coaches.js "hd-m09"):
+// Help Desk Module 11 (key its-09) Lab 11.8 (ui/helpdesk-coaches.js "hd-m09"):
 // three parts, coached set its-09-guided.
 //
 //   - Part A on SEC-2135 (INC0010538): Grace Kim got a phishing email and
@@ -792,7 +792,7 @@ function testTicketsAndOldTickets() {
   assert.equal(lab.run("hdState.tickets.filter((t) => t.ownSet).length >= 9"), true);
 }
 
-// The instructor sheet maps Lab 11.1 to the lab's tickets (not HD-2238); an
+// The instructor sheet maps Lab 11.8 to the lab's tickets (not HD-2238); an
 // older attempt keeps SEC-2114 and SEC-2115 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
