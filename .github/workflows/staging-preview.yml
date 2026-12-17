@@ -1,0 +1,120 @@
+# Publish a front-end-only branch to its own staging preview. Start it from master:
+#   gh workflow run staging-preview.yml --ref master -f ref=<branch>
+#
+#   0. preflight     read-only, no secrets: the branch name is valid, it
+#                    exists, and it changes nothing under supabase/ since it
+#                    left master (bin/ci/check-branch-for-preview.sh)
+#   1. deploy-preview start the staging website deploy for the branch's exact
+#                    commit, into preview/<branch with / changed to ->/
+#
+# The preview is at
+#   https://mission-next-technical-academy.github.io/student-portal-staging/preview/<branch-with-dashes>/
+# and uses the same staging database as the root staging site. The root site
+# and other previews are not changed. The preview is removed after the
+# branch's pull request merges or closes.
+#
+# A branch that changes supabase/ (migrations or Edge Functions) uses Staging
+# test branch instead.
+#
+# Not in the staging-sync queue: it never touches the staging database or
+# the `staging` branch, so previews never wait for a master sync.
+#
+# Trust boundary: started from master only, so the staging-sync environment
+# (deployment branches: master) releases STAGING_DEPLOY_TOKEN, and this file
+# and the script are always master's. No code from the branch runs here. The
+# branch name enters only through env: and is validated before use. Every
+# log line is public. Never add pull_request or pull_request_target here.
+#
+# Runbook: docs/operations/STAGING_AUTOMATION.md
+name: Staging preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Front-end-only feature branch to preview (hdesk/... or shared/...)
+        required: true
+        type: string
+
+# Each job asks for exactly what it needs.
+permissions: {}
+
+# One run per branch at a time; a newer push of the same branch replaces an
+# older run. Other branches run in parallel.
+concurrency:
+  group: staging-preview-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Check the branch can get a preview
+    runs-on: ubuntu-latest
+    # Read-only: no environment and no secret is needed here
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+      preview: ${{ steps.check.outputs.preview }}
+    steps:
+      - name: Refuse to run from any branch but master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Start this workflow from master (Run workflow -> Branch: master) and put the feature branch in the ref box. Nothing was deployed."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the branch
+        id: check
+        env:
+          BRANCH: ${{ inputs.ref }}
+        run: bash bin/ci/check-branch-for-preview.sh origin "$BRANCH"
+
+  deploy-preview:
+    name: Start the preview deploy for the branch
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: staging-sync
+    # Needs no GITHUB_TOKEN: it only uses STAGING_DEPLOY_TOKEN.
+    permissions: {}
+    steps:
+      - name: Dispatch deploy-staging.yml in student-portal-staging
+        env:
+          STAGING_DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          BRANCH_SHA: ${{ needs.preflight.outputs.sha }}
+          PREVIEW: ${{ needs.preflight.outputs.preview }}
+          BRANCH: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "$STAGING_DEPLOY_TOKEN" ]; then
+            echo "::error::STAGING_DEPLOY_TOKEN is not set in the staging-sync environment, so no preview was deployed. See docs/operations/STAGING_AUTOMATION.md (Secret 2)."
+            exit 1
+          fi
+          if ! [[ "$BRANCH_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::preflight did not report a full commit SHA. Not deploying."
+            exit 1
+          fi
+          if ! [[ "$PREVIEW" =~ ^(hdesk|shared)-[a-z0-9._-]+$ ]]; then
+            echo "::error::preflight did not report a valid preview folder. Not deploying."
+            exit 1
+          fi
+
+          # --ref picks the branch whose deploy-staging.yml runs; -f ref is the commit it builds.
+          GH_TOKEN="$STAGING_DEPLOY_TOKEN" gh workflow run deploy-staging.yml \
+            --repo Mission-Next-Technical-Academy/student-portal-staging \
+            --ref main \
+            -f ref="$BRANCH_SHA" \
+            -f preview="$PREVIEW"
+          url="https://mission-next-technical-academy.github.io/student-portal-staging/preview/$PREVIEW/"
+          {
+            echo "### Staging preview"
+            echo "Started **Deploy staging site** for \`$BRANCH\` at commit \`${BRANCH_SHA}\`. Follow it at https://github.com/Mission-Next-Technical-Academy/student-portal-staging/actions/workflows/deploy-staging.yml"
+            echo
+            echo "Preview: $url"
+            echo
+            echo "It is live when ${url}deploy-sha.txt shows \`${BRANCH_SHA}\`. It uses the staging database; the root staging site is not changed."
+          } >> "$GITHUB_STEP_SUMMARY"

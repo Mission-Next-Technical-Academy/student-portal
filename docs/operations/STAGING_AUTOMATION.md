@@ -1,6 +1,6 @@
 # Staging automation: what keeps staging in step with master
 
-Updated 2026-11-22 (migration order check).
+Updated 2026-12-17 (per-branch staging previews).
 
 After every merge to `master`, staging catches up on its own, in this order:
 the staging database's migrations, then the `staging` branch, then the staging
@@ -87,14 +87,18 @@ write, and that job only posts the text. Pull requests from forks get a
 read-only token and cannot be commented on, so for them the checklist is in
 the job summary only.
 
-**The staging website deploys only three ways:** the `deploy-staging-site` job of
+**The staging website deploys only four ways:** the `deploy-staging-site` job of
 **Staging sync** above, the `deploy-site` job of **Staging test branch** (a
 person starts it from `master` to test a feature branch; see "Testing a
-feature on the hosted staging site"), or a manual run of **Deploy staging
+feature on the hosted staging site"), the `deploy-preview` job of **Staging
+preview** (a front-end-only branch, into its own preview folder; see
+"Previewing a front-end-only branch"), or a manual run of **Deploy staging
 site** in student-portal-staging (Actions → **Deploy staging site** → **Run
-workflow**, ref `staging`). There is no scheduled deploy. If a deploy fails,
-fix the cause and rerun the workflow that started it: **Staging sync** from
-`master`, or **Staging test branch** for a branch test.
+workflow**, ref `staging`, preview empty). Deploy staging site also runs once
+an hour on its own, but only to remove previews of closed pull requests; it
+builds nothing. If a deploy fails, fix the cause and rerun the workflow that
+started it: **Staging sync** from `master`, **Staging test branch** for a
+branch test, or **Staging preview** for a preview.
 
 ## Never move `staging` by hand
 
@@ -250,6 +254,76 @@ an agent, runs them.
    sync** from `master` (see "Starting a run by hand"): when `staging` already
    points at the latest `master` commit, it moves nothing but still redeploys
    the site. Or run **Deploy staging site** by hand with **ref** `staging`.
+
+## Previewing a front-end-only branch
+
+Added 2026-12-17. Use the **Staging preview** workflow
+(`.github/workflows/staging-preview.yml`) for a branch that changes nothing
+under `supabase/`. Each branch gets its own copy of the site at
+
+```
+https://mission-next-technical-academy.github.io/student-portal-staging/preview/<branch with / changed to ->/
+```
+
+for example `hdesk/fix-notes` → `.../preview/hdesk-fix-notes/`. Every
+preview uses the staging database, shows the orange staging badge, and is
+hidden from search engines. The root staging site and other previews are not
+changed, so several branches can be previewed and tested at the same time.
+
+**Start the run** (always from `master`):
+
+```
+gh workflow run staging-preview.yml --ref master -f ref=<branch>
+```
+
+`bin/ci/check-branch-for-preview.sh` checks it: the same name rule as
+Staging test branch, the branch exists, and nothing under `supabase/`
+changed since the branch left `master` (use Staging test branch for those
+branches). Unlike Staging test branch, it need not contain the latest
+`master`: a preview never touches the database, and an autopilot part
+stacked on an open pull request's branch can be previewed too.
+
+**What it does.** `preflight` (read-only, no secrets) checks the branch.
+`deploy-preview` starts **Deploy staging site** in student-portal-staging
+with `-f ref=<full SHA> -f preview=<folder>`. It is **not** in the
+`staging-sync` queue: a preview never waits for a master sync or a branch
+test. A newer run for the same branch replaces an older one; runs for
+different branches go in parallel.
+
+**When it is live.** The preview is ready when
+`.../preview/<folder>/deploy-sha.txt` shows the branch's full commit SHA.
+GitHub Pages can cache files for up to 10 minutes, so add `?t=<anything>`
+when you check it. `/staging-check` waits for this on its own.
+
+**How the files are kept.** A Pages deploy always replaces the whole site,
+so Deploy staging site keeps the built files on the `site` branch of
+student-portal-staging (root at the top, previews under `preview/`) and
+uploads that whole branch each time:
+
+- a root deploy (Staging sync, Staging test branch, a manual run with
+  preview empty) replaces everything except `preview/`;
+- a preview deploy replaces only its own folder;
+- the job that runs the branch's code (`build`, which runs `ci-check.sh`)
+  has a read-only token; a separate job (`publish`) copies the files to the
+  `site` branch and runs no branch code;
+- every build, every publish and the final upload check that no file names
+  the production project. Each preview has its own staging
+  `supabase-config.js`.
+
+**When a preview is removed.** When its branch no longer exists on GitHub,
+or when the branch has a closed pull request and no open one. This check
+runs on every root deploy (every merge to master starts one) and once an
+hour. A branch with no pull request yet keeps its preview.
+
+**Shared browser storage.** The root site and every preview share one web
+address, so a browser signed in on one is signed in on all of them, and
+clearing site data clears them all. Test each branch in its own browser
+profile. The Playwright browser tool runs with `--isolated`, so each Claude
+Code session has its own.
+
+**Rollback.** Revert the Deploy staging site change in
+student-portal-staging. A root deploy then replaces the whole site, as
+before, and previews disappear; the `site` branch can stay.
 
 ## The `staging-sync` environment
 

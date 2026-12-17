@@ -12,7 +12,7 @@ paths:
 
 # Staging, deploy and versioning
 
-Updated 2026-11-14 (Staging test branch, PR #108). Setup, secrets and failure recovery: `docs/operations/STAGING_AUTOMATION.md`.
+Updated 2026-12-17 (per-branch staging previews). Setup, secrets and failure recovery: `docs/operations/STAGING_AUTOMATION.md`.
 
 ## Staging
 
@@ -21,6 +21,11 @@ Updated 2026-11-14 (Staging test branch, PR #108). Setup, secrets and failure re
 - To test a branch on hosted staging, push it and update it from `master`.
 - Then run Staging test branch from `master`: `gh workflow run staging-test-branch.yml --ref master -f ref=<branch>`.
 - An agent may start that run without asking (Megan, 2026-11-14). Report which migrations it put on staging.
+- A branch with no changes under `supabase/` uses its own preview instead (added 2026-12-17):
+  `gh workflow run staging-preview.yml --ref master -f ref=<branch>`.
+- The preview is at `.../student-portal-staging/preview/<branch with / changed to ->/`, on the staging database.
+- It is live when that folder's `deploy-sha.txt` shows the branch's full SHA. It never waits for the `staging-sync` queue.
+- An agent may start a preview run without asking. Never change or delete the `site` branch of student-portal-staging by hand.
 - Staging test branch accepts only `hdesk/` and `shared/` branches.
 - Before starting Staging test branch for a branch with migrations, read each new migration. Stop and ask Megan if one drops a table or column, deletes or truncates rows, or changes anything outside the branch's task.
 - The run applies only the branch's new migrations to staging and deploys its exact commit.
