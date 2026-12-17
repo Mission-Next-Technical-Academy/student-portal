@@ -63,7 +63,7 @@ const ITS03_LESSONS = [
         'Disk Utility ≈ Disk Management.',
       ] },
     ],
-    comingUp: 'Work a slow desk PC through its tool screens in the guided lab (Lab 5.1).',
+    comingUp: 'Work a slow desk PC through its tool screens in the guided lab (Lab 5.5).',
   },
   {
     id: 'its-03-lesson-02', number: '5.2', icon: 'ri-hard-drive-2-line',
@@ -134,7 +134,7 @@ const ITS03_LESSONS = [
       { p: 'Read the key aloud in groups. Never send it by email or chat. Note in the ticket that it was released so it can be rotated.' },
       { diagram: 'bitlocker' },
     ],
-    comingUp: 'Repair the slow desk PC in the guided lab (Lab 5.1), then work the four practice tickets (Lab 5.2).',
+    comingUp: 'Repair the slow desk PC in the guided lab (Lab 5.5), then work the four practice tickets (Lab 5.6).',
   },
 ];
 
@@ -441,15 +441,15 @@ const ITS03_SOURCES = [
 // check (so a reload shows them again), and whether the walkthrough was
 // started. Never a score: the check is not graded and gates only its step's tick.
 const ITS03_STATE_ID = 'its03-page-v1';
-// Students see the guided lab as Lab 5.1; its key is older than that
+// Students see the guided lab as Lab 5.5; its key is older than that
 // numbering. Since 2026-11-24 Module 5's Prove It gates completion (the its03
-// Prove It migration) and Lab 5.1 is Practice It. It keeps its
+// Prove It migration) and Lab 5.5 is Practice It. It keeps its
 // course_module_labs row, so its walkthrough record still saves.
 const ITS03_LAB1_KEY = 'lab-its-03-blank-desktop';
 const ITS03_PRACTICE_KEY = 'lab-its-03-practice-tickets';
 const ITS03_PROVE_KEY = 'lab-its-03-prove-it';
 const ITS03_COACH_ID = 'hd-m03';
-const ITS03_LAB1_START = 'Start Lab 5.1 walkthrough';
+const ITS03_LAB1_START = 'Start Lab 5.5 walkthrough';
 
 const ITS03_DEFAULT_STATE = {
   checkCompleted: false, checkCompletedAt: null, checkPicks: null,
@@ -484,7 +484,7 @@ const ITS03_CHECK_PASS_TENTHS = 7;
 
 /* ------------------------------------------------------------- Sections */
 
-// Lab 5.1: the hd-m03 coach on Noah Williams's slow desk PC (HD-2180) in the
+// Lab 5.5: the hd-m03 coach on Noah Williams's slow desk PC (HD-2180) in the
 // IT Service Desk simulator (ui/helpdesk-coaches.js). Feedback only: no score.
 function its03Lab1() {
   const user = its03Learn.user;
@@ -497,12 +497,12 @@ function its03Lab1() {
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS03_LAB1_START }[button.mode]}
     </a>
     ${itsWalkthroughNoticeHtml(user, ITS03_COACH_ID, [ITS03_LAB1_KEY], ITS03_LAB1_START)}
-    ${itsLabStatusHtml(user, ITS03_LAB1_KEY, { label: 'Lab 5.1', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
+    ${itsLabStatusHtml(user, ITS03_LAB1_KEY, { label: 'Lab 5.5', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
     ${itsRedoNoticeHtml(user, [{ key: ITS03_LAB1_KEY, action: 'Run the walkthrough again to resubmit this lab.' }])}
   </section>`;
 }
 
-// Lab 5.2, Module 5's four unguided tickets, not graded: the simulator opens
+// Lab 5.6, Module 5's four unguided tickets, not graded: the simulator opens
 // just these tickets (and the two related dock tickets 5-B links) in their
 // own saved shift (?practice=its-03, ui/helpdesk.js), with feedback but no
 // score. Opened with an opener, so once all four are done the simulator can
@@ -516,11 +516,11 @@ function its03PracticeTickets() {
   return `<section class="its01-section its01-lab-section" id="its03-practice-tickets" aria-labelledby="its03-practice-tickets-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its03-practice-tickets-title">${esc(itsLabTitle(ITS03_PRACTICE_KEY))}</h2></div></div>
     <p class="its01-instruction">Four tickets to work on your own, each a different problem: Noah Williams says all his files are gone (5-A), Lisa Park’s laptop shows a blue screen every time she docks it (5-B), Dina Foster is at the airport with a BitLocker recovery screen (5-C), and Evan Parker’s laptop keeps shutting off during the payroll export (5-D). On each one, set the Category, CI, Impact and Urgency yourself, use the tool screens and the knowledge base, and press Check my work for feedback.</p>
-    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all four tickets: resolve each one you can fix at Tier 1, or escalate it to the right team with a note they can act on. Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 5.2.</p>
+    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all four tickets: resolve each one you can fix at Tier 1, or escalate it to the right team with a note they can act on. Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 5.6.</p>
     <a class="itsw-evidence-button" data-its03-practice-launch href="${esc(its03PracticeTicketsHref(user))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets
     </a>
-    ${itsLabStatusHtml(user, ITS03_PRACTICE_KEY, { label: 'Lab 5.2', prefix: 'its01', pendingText: 'Finish all four tickets: resolve each one, or escalate it with a note.' })}
+    ${itsLabStatusHtml(user, ITS03_PRACTICE_KEY, { label: 'Lab 5.6', prefix: 'its01', pendingText: 'Finish all four tickets: resolve each one, or escalate it with a note.' })}
   </section>`;
 }
 
@@ -547,8 +547,8 @@ function its03Sources() {
  * progress card and step groups; they replaced the left rail). Readings 2 and
  * 3 live in the filed lesson its-03-lesson-02, but students see three lessons.
  * No row shows minutes (no "about"): the filed minutes stay in the lessons and
- * portal/data.js. The guided lab and the practice tickets keep their filed
- * titles (Lab 5.1, Lab 5.2); only the step numbers here are new. */
+ * portal/data.js. Lab numbers match their step: the guided lab is Lab 5.5 and
+ * the practice tickets Lab 5.6 (their keys never change). */
 const ITS03_STEPS = [
   { num: '5.1', section: 'learn', icon: 'ri-book-open-line', reading: 1, target: 'its03-reading-1', short: 'Windows Toolbox', title: 'Your Windows Toolbox' },
   { num: '5.2', section: 'learn', icon: 'ri-book-open-line', reading: 2, target: 'its03-reading-2', short: 'Slow and Blue Screens', title: 'Slow Machines, Blue Screens and the Repair Ladder' },
@@ -572,7 +572,7 @@ function viewItsModuleFivePage(user, program) {
   });
 }
 
-// The engine wires the page; Module 5 adds its Lab 5.1 launch.
+// The engine wires the page; Module 5 adds its Lab 5.5 launch.
 function wireItsModuleFivePage() {
   its03Learn.wire((event) => {
     const launch = event.target.closest('[data-its03-console-launch]');
@@ -586,9 +586,9 @@ function wireItsModuleFivePage() {
   });
 }
 
-/* ------------------------------------------- Lab 5.1 and Lab 5.2 saves */
+/* ------------------------------------------- Lab 5.5 and Lab 5.6 saves */
 
-// Lab 5.1's finished work, read from the cleaned snapshot (itsCleanCoachWork):
+// Lab 5.5's finished work, read from the cleaned snapshot (itsCleanCoachWork):
 // HD-2180 resolved. The coach checks all sixteen steps in order before it
 // shows Finish; the saved work keeps no step list, so the page checks the end,
 // as Module 4's Lab 4.3 does. An old tab could still send an early message.
@@ -616,7 +616,7 @@ async function its03ReceiveCoachCompletion(event) {
   }
   itsIncompleteWalkthroughs.delete(coachKey);
 
-  // Submit first: Lab 5.1 counts as complete only once the portal has its
+  // Submit first: Lab 5.5 counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
   const received = await itsSubmitWalkthroughLabs(user, 'its-03', [ITS03_LAB1_KEY], work);
   its03Learn.user = user;
@@ -636,7 +636,7 @@ async function its03ReceiveCoachCompletion(event) {
   if (section) section.scrollIntoView({ block: 'start' });
 }
 
-// Lab 5.2's completion: the simulator's practice set says its four tickets
+// Lab 5.6's completion: the simulator's practice set says its four tickets
 // are done (ui/helpdesk.js hdPracticeReport; the set's `complete` and `done`
 // rules in ui/helpdesk-data.js). Saved once, as a lab attempt with no score
 // and no answers: completion, its time and the ticket ids. Every message gets
@@ -694,7 +694,7 @@ async function its03ReceivePracticeCompletion(event) {
   if (document.querySelector('.its03-shell')) its03Learn.rerender();
 }
 
-// The student's saved Lab 5.2 record, read from the database: the attempt
+// The student's saved Lab 5.6 record, read from the database: the attempt
 // (in the shape latestLabAttemptByKey holds), false when there is none, or
 // null when the read failed. A superseded or returned record doesn't count.
 async function its03SavedPracticeAttempt(user) {
@@ -705,11 +705,11 @@ async function its03SavedPracticeAttempt(user) {
       .eq('user_id', user.userId).eq('lab_key', ITS03_PRACTICE_KEY)
       .not('completed_at', 'is', null)
       .order('completed_at', { ascending: false });
-    if (error) { console.error('Lab 5.2 completion read failed', error); return null; }
+    if (error) { console.error('Lab 5.6 completion read failed', error); return null; }
     const row = Array.isArray(data) ? data.find((entry) => entry && !entry.superseded_at && entry.redo_requested !== true) : null;
     return row ? { completedAt: row.completed_at, reviewedAt: row.reviewed_at || null, redoRequested: row.redo_requested === true, supersededAt: row.superseded_at || null } : false;
   } catch (error) {
-    console.error('Lab 5.2 completion read threw', error);
+    console.error('Lab 5.6 completion read threw', error);
     return null;
   }
 }

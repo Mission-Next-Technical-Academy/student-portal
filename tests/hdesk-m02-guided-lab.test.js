@@ -1,9 +1,9 @@
 'use strict';
-// Help Desk Module 2 (key its-10) Practice It, Lab 2.1 · Guided Lab: queue
+// Help Desk Module 2 (key its-10) Practice It, Lab 2.5 · Guided Lab: queue
 // shift. The six practice-queue tickets (HD-2158 to SEC-2163, shown as
 // INC0010158 to INC0010163) in the coached set 'its-10-guided'
 // (ui/helpdesk-data.js), the hd-m10 coach (ui/helpdesk-coaches.js), the
-// portal's cleaner (portal/it-support-shared.js) and the Lab 2.1 instructor
+// portal's cleaner (portal/it-support-shared.js) and the Lab 2.5 instructor
 // sheet (portal/admin-sheets/hdesk.js).
 //
 //   - The lab opens on the set: six tickets, Tuesday 08:35, no priority set,

@@ -19,7 +19,7 @@
     'lab-its-02-device-manager': ['HD-2134'],
     'lab-its-02-print-spooler': ['HD-2112'],
     'lab-its-02-vm-snapshot-server': ['HD-2173'],
-    // Module 5 (key its-03), from 2026-11-24: Lab 5.1 is HD-2180.
+    // Module 5 (key its-03), from 2026-11-24: Lab 5.5 is HD-2180.
     'lab-its-03-blank-desktop': ['HD-2180'],
     // Module 9 (key its-04), from 2026-11-26: Lab 9.1 is HD-2212 (Part A),
     // HD-2213 (Part B) and SR-2222, the request RITM0010164 (Part C).
@@ -61,8 +61,8 @@
     'lab-its-02-vm-snapshot-server': 'Module 04 · Lab 4.2 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
     'lab-its-02-device-manager': 'Module 04 · Lab 4.3 · Guided Lab: printers and peripherals',
     'lab-its-02-print-spooler': 'Module 04 · Lab 4.4 · Practice tickets (not graded)',
-    'lab-its-03-blank-desktop': 'Module 05 · Lab 5.1 · Guided Lab: the slow-computer sequence and system repair',
-    'lab-its-03-practice-tickets': 'Module 05 · Lab 5.2 · Practice tickets (not graded)',
+    'lab-its-03-blank-desktop': 'Module 05 · Lab 5.5 · Guided Lab: the slow-computer sequence and system repair',
+    'lab-its-03-practice-tickets': 'Module 05 · Lab 5.6 · Practice tickets (not graded)',
     'lab-its-03-prove-it': 'Module 05 · Prove It: Independent Ticket',
     'lab-its-04-connectivity': 'Module 09 · Lab 9.1 · Guided Lab: the connectivity checklist',
     'lab-its-04-practice-tickets': 'Module 09 · Lab 9.2 · Practice tickets (not graded)',
@@ -145,7 +145,7 @@
     return graded.concat(tickets.filter((ticket) => !worked.includes(ticket)).map(contextSection));
   }
 
-  // Lab 2.1 from 2026-11-19 (Module 2, key its-10): the guided queue shift,
+  // Lab 2.5 from 2026-11-19 (Module 2, key its-10): the guided queue shift,
   // six practice tickets the coach walks the student through. An attempt
   // that saved one of them gets this sheet; an older attempt (the P1-note
   // coach) keeps prioritySections. Practice It: the checks are feedback for
@@ -439,7 +439,7 @@
     ];
   }
 
-  // HD-2180 (Module 5 Lab 5.1, from 2026-11-24) is worked on the computer's
+  // HD-2180 (Module 5 Lab 5.5, from 2026-11-24) is worked on the computer's
   // tool screens with the console: no step checklist and no diagnosis
   // dropdown. The sheet reads its console work instead (articles opened, the
   // questions put to Noah, the customer comment). The actions themselves are
@@ -447,7 +447,7 @@
   // never blocks the save or module progress.
   const LAB_CONSOLE = {
     'HD-2180': { articles: ['KB-0084', 'KB-0083'], questions: ['lumencam', 'recycle', 'restart', 'apps'],
-      prompt: 'Lab 5.1 runs on NS-WS-0277’s tool screens. Look in the ticket history for the order: measure (Task Manager, Storage, Windows Update, Event ID 100), then fix (startup app with Noah’s OK, temporary files with his OK for the Recycle Bin, DISM then sfc, chkdsk, restart), then verify (Event ID 100 again, Noah confirms).' },
+      prompt: 'Lab 5.5 runs on NS-WS-0277’s tool screens. Look in the ticket history for the order: measure (Task Manager, Storage, Windows Update, Event ID 100), then fix (startup app with Noah’s OK, temporary files with his OK for the Recycle Bin, DISM then sfc, chkdsk, restart), then verify (Event ID 100 again, Noah confirms).' },
     // Module 6 Lab 6.1 (from 2026-11-24), worked the same way on NS-WS-0233.
     // The lab ends with a note and Resolve, no customer comment (comment:false).
     'HD-2176': { articles: ['KB-0080', 'KB-0058'], questions: ['teams'], comment: false,
@@ -568,7 +568,7 @@
       return own.some((ticket) => QUEUE_IDS.includes(ticket.id)) ? queueSections(own, result) : prioritySections(tickets);
     }
     if (key === CALL_KEY) {
-      // Chosen from this attempt's own tickets, as Lab 2.1 is.
+      // Chosen from this attempt's own tickets, as Lab 2.5 is.
       const call = workTickets(result).find((ticket) => ticket.id === CALL_ID);
       if (call) return callSections(call);
     }

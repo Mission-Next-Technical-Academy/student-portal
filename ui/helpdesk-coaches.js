@@ -39,7 +39,7 @@
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m02': ['HD-2134'],
     'hd-m02-server': ['HD-2173'],
-    // Module 5 (key its-03) Lab 5.1. Older attempts keep HD-2109 on their
+    // Module 5 (key its-03) Lab 5.5. Older attempts keep HD-2109 on their
     // sheet (portal/admin-sheets/hdesk.js).
     'hd-m03': ['HD-2180'],
     // Module 9 (key its-04) Lab 9.1. Older attempts keep HD-2104 and HD-2105
@@ -722,7 +722,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m03 ---- */
-  /* Module 5 (key its-03) Lab 5.1, the slow-computer sequence and system
+  /* Module 5 (key its-03) Lab 5.5, the slow-computer sequence and system
    * repair on HD-2180 (coached set its-03-guided). Feedback only, no points.
    * Every check reads saved state (the ticket, the computer, the command log),
    * never a tick box, so a step done early passes when it comes up. The coach
@@ -2649,7 +2649,7 @@
     ],
   });
 
-  /* hd-m10 — Module 2 (key its-10): Lab 2.1, the practice queue. Six tickets,
+  /* hd-m10 — Module 2 (key its-10): Lab 2.5, the practice queue. Six tickets,
    * ten steps, then Finish. Every check reads the saved ticket state, so it
    * passes whatever order the student works in. Feedback only, no points. */
   const HD10_ID = { sam: 'HD-2158', noah: 'HD-2159', luis: 'HD-2160', amir: 'SR-2161', priya: 'HD-2162', maya: 'SEC-2163' };

@@ -2,10 +2,10 @@
 // on the shared Help Desk Learn It engine (it-support-learn-engine.js), as
 // Module 2:
 //
-//   - The catalogue: Lab 5.1 (25 min), Lab 5.2 (15 min, Practice It) and the
+//   - The catalogue: Lab 5.5 (25 min), Lab 5.6 (15 min, Practice It) and the
 //     Prove It (20 min) from the old 60-minute lab; 180 minutes in all,
 //     ITHD-101.4. Since the Prove It part (2026-11-24) the Prove It gates
-//     Module 5, and Labs 5.1 and 5.2 are Practice It.
+//     Module 5, and Labs 5.5 and 5.6 are Practice It.
 //   - Module Home: shown as Module 5 in week 3; three lessons (5.1 to 5.3)
 //     from two filed lesson keys; counts from the step list; no minutes; each
 //     reading's done mark on its own row. The lessons show the toolbox table,
@@ -19,10 +19,10 @@
 //     the results.
 //   - The Prove It instructions screen (5.7) opens the simulator shift
 //     (?prove=its-03), in its not started, submitted and returned states.
-//   - Lab 5.1: the coach's Finish saves an attempt only when HD-2180 is
+//   - Lab 5.5: the coach's Finish saves an attempt only when HD-2180 is
 //     resolved.
-//   - Lab 5.2: the practice set's message saves one completion record.
-//   - The instructor sheets: the new lab labels and the Lab 5.2 sheet.
+//   - Lab 5.6: the practice set's message saves one completion record.
+//   - The instructor sheets: the new lab labels and the Lab 5.6 sheet.
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
@@ -148,8 +148,8 @@ function testCatalogue() {
   ], 'the filed lesson keys, titles and minutes');
   const labs = copy(run('LABS').filter((l) => l.module === 'its-03'));
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
-    [GUIDED, 'Lab 5.1 · Guided Lab: the slow-computer sequence and system repair', 25, 'practice'],
-    [PRACTICE, 'Lab 5.2 · Practice tickets (not graded)', 15, 'practice'],
+    [GUIDED, 'Lab 5.5 · Guided Lab: the slow-computer sequence and system repair', 25, 'practice'],
+    [PRACTICE, 'Lab 5.6 · Practice tickets (not graded)', 15, 'practice'],
     [PROVE, 'Prove It: Independent Ticket', 20, null],
   ]);
   labs.forEach((l) => assert.deepEqual(l.parentAllocations.map((a) => [a.code, a.minutes]), [['ITHD-101.4', l.instructionalMinutes]], `${l.key} allocates to ITHD-101.4`));
@@ -250,24 +250,24 @@ function testLabCards() {
   fresh(user);
   const html = page().view(user, HD);
   const guided = section(html, 'its03-lab-5-1');
-  assert.match(guided, /\?coach=hd-m03&amp;restart=1&amp;student=/, 'Lab 5.1 launches the hd-m03 coach');
-  assert.match(guided, /Start Lab 5\.1 walkthrough/);
+  assert.match(guided, /\?coach=hd-m03&amp;restart=1&amp;student=/, 'Lab 5.5 launches the hd-m03 coach');
+  assert.match(guided, /Start Lab 5\.5 walkthrough/);
   assert.match(guided, /Feedback only, no score/);
-  assert.match(guided, /Practice: not graded/, 'Lab 5.1 is Practice It');
+  assert.match(guided, /Practice: not graded/, 'Lab 5.5 is Practice It');
   assert.match(guided, /work Lesson 5\.2’s order on his PC/, 'the card names the lesson, not the reading');
   assert.doesNotMatch(guided, /Your instructor reviews/);
   const practice = section(html, 'its03-practice-tickets');
-  assert.match(practice, /\?practice=its-03&amp;student=/, 'Lab 5.2 opens practice set its-03');
+  assert.match(practice, /\?practice=its-03&amp;student=/, 'Lab 5.6 opens practice set its-03');
   assert.match(practice, /Practice: not graded/);
   assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve each one, or escalate it with a note.');
   // One lab count only: from the step list, never itsLabCounterText's line.
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress/);
   ['its03-checks', 'its03-practice-tickets', 'its03-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
-  // Lab 5.1 is Practice It: a saved attempt reads Complete at once, with no instructor review.
+  // Lab 5.5 is Practice It: a saved attempt reads Complete at once, with no instructor review.
   const saved = hdUser({ [GUIDED]: submitted() });
   fresh(saved);
   const savedHtml = page().view(saved, HD);
-  assert.match(statusLine(savedHtml, GUIDED), /^Lab 5\.1: Complete · .+$/);
+  assert.match(statusLine(savedHtml, GUIDED), /^Lab 5\.5: Complete · .+$/);
   assert.equal(homeRow(savedHtml, 'its03-lab-5-1').ticked, true);
   assert.doesNotMatch(savedHtml, /waiting for instructor review/);
 }
@@ -340,7 +340,7 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 5.1 done: no "work it first" line.
+  // Lab 5.5 done: no "work it first" line.
   const ready = hdUser({ [GUIDED]: submitted() });
   fresh(ready);
   assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 5\.5, the guided lab, first/);
@@ -502,7 +502,7 @@ async function testCheckSaveThatFails() {
   assert.match(onScreen(user, 'check'), /Saved\. 5\.4 counts as done/);
 }
 
-/* ---------------------------------------------------------- Lab 5.1 save */
+/* ---------------------------------------------------------- Lab 5.5 save */
 
 const labWork = (status = 'Resolved', id = 'HD-2180') => ({ version: 1, tickets: [
   { id, number: 'INC0010480', status, console: { matrix: { impact: '3', urgency: '2', priority: 'P4' } } },
@@ -533,19 +533,19 @@ async function testGuidedLabSave() {
   await page().onMessage({ ...coachMessage(catcher.source, labWork()), origin: 'https://elsewhere.test' });
   assert.equal(inserts().length, 0);
 
-  // HD-2180 resolved: one Lab 5.1 attempt with the work, then the page shows
+  // HD-2180 resolved: one Lab 5.5 attempt with the work, then the page shows
   // it complete (Practice It: no instructor review).
   user = hdUser();
   fresh(user);
   page().view(user, HD);
   catcher = replyCatcher();
   await page().onMessage(coachMessage(catcher.source, labWork()));
-  assert.equal(inserts().length, 1, 'only Lab 5.1');
+  assert.equal(inserts().length, 1, 'only Lab 5.5');
   const row = copy(inserts(GUIDED)[0].payload);
   assert.deepEqual([row.state, row.score, row.track_code], ['complete', null, 'HDESK']);
   assert.equal(row.result.work.tickets[0].id, 'HD-2180');
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
-  assert.match(statusLine(page().view(user, HD), GUIDED), /^Lab 5\.1: Complete · /);
+  assert.match(statusLine(page().view(user, HD), GUIDED), /^Lab 5\.5: Complete · /);
   // Finishing again once it is saved sends nothing new.
   await page().onMessage(coachMessage(replyCatcher().source, labWork()));
   assert.equal(inserts().length, 1);
@@ -561,7 +561,7 @@ async function testGuidedLabSave() {
   assert.doesNotMatch(statusLine(page().view(user, HD), GUIDED), /submitted/);
 }
 
-/* ---------------------------------------------------------- Lab 5.2 save */
+/* ---------------------------------------------------------- Lab 5.6 save */
 
 const practiceMessage = (source, { student = studentOf(signedIn), tickets = TICKETS, origin = SIM, nonce = 'p-1', id = 'its-03' } = {}) => ({
   data: { type: 'mnt-practice-complete', id, nonce, student, tickets }, origin, source,
@@ -585,7 +585,7 @@ async function testPracticeSave() {
   assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS }, 'completion and ticket ids only');
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-03', nonce: 'p-1', saved: true }, origin: SIM }]);
   let html = page().view(user, HD);
-  assert.equal(statusLine(html, PRACTICE), `Lab 5.2: Complete · ${DAY}`);
+  assert.equal(statusLine(html, PRACTICE), `Lab 5.6: Complete · ${DAY}`);
   assert.equal(homeRow(html, 'its03-practice-tickets').ticked, true);
   // Again: answered as saved, nothing inserted.
   await page().onMessage(practiceMessage(source, { nonce: 'p-2' }));
@@ -642,18 +642,18 @@ async function testPracticeSave() {
 
 function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
-  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 5.2 has a sheet');
+  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 5.6 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-24T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm05p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS } });
-  assert.match(html, /Module 05 · Lab 5\.2 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 05 · Lab 5\.6 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2181, HD-2182, HD-2183, HD-2186/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 5.2 is never in the review queue');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 5.1, since the Prove It gates the module');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 5.6 is never in the review queue');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 5.5, since the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm05g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 05 · Lab 5\.1 · Guided Lab: the slow-computer sequence and system repair/);
+  assert.match(guided, /Module 05 · Lab 5\.5 · Guided Lab: the slow-computer sequence and system repair/);
 }
 
 function testCiRunsThisFile() {
