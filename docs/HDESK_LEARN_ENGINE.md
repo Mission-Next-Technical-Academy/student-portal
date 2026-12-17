@@ -78,7 +78,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 
 ## Pages
 
-A page is `{ title, at, check?, more?, swap?, after? }`.
+A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a practice page with `at: []`.)
 
 - `at`: the indexes of the reading's blocks on this page.
 - `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.

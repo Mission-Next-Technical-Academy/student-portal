@@ -915,11 +915,12 @@ const HdeskLearn = (() => {
     /* ------------------------------------------------------ Lesson page */
 
     function pageBlocks(page, list) {
+      // page.parts: parts drawn last, for a practice page that shows no block of the reading.
       return page.at.map((i) => {
         const swap = page.swap && page.swap[i];
         const after = page.after && page.after[i];
         return `${swap ? cfg.parts[swap](list, kit) : blocks([list[i]])}${after ? cfg.parts[after](list, kit) : ''}`;
-      }).join('');
+      }).join('') + (page.parts || []).map((name) => cfg.parts[name](list, kit)).join('');
     }
 
     // A wrong pick says why (never the right answer) and the student tries again. Not graded and not saved.

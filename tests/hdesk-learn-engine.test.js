@@ -381,6 +381,33 @@ function testParts() {
   M.ui = {};
 }
 
+// page.parts: a practice page that shows no block of the reading draws its parts.
+// A page with blocks draws them first, then its parts.
+function testPageParts() {
+  const u = user('pageparts');
+  fresh(u, { startDone: true });
+  const pages = M.config.player['2b'];
+  const parts = M.config.parts;
+  parts.hello = (blocks) => `<p>Part sees ${blocks.length} blocks.</p>`;
+  parts.bye = () => '<p>Last part.</p>';
+  pages.push({ title: 'Practice Page', at: [], parts: ['hello', 'bye'] }, { title: 'Mixed Page', at: [1], parts: ['bye'] });
+  try {
+    M.player = { reading: '2b', page: 1 };
+    let html = view(u);
+    assert.match(html, /<h2[^>]*data-hdl-page-title>Practice Page<\/h2>/);
+    assert.match(html, /<p>Part sees 2 blocks\.<\/p><p>Last part\.<\/p>/, 'the parts draw in order, given the reading’s blocks');
+    assert.doesNotMatch(html, /Beta block/, 'no block of the reading on a page with at: []');
+    M.player = { reading: '2b', page: 2 };
+    html = view(u);
+    assert.match(html, /Beta block two\.<\/p>[\s\S]*<p>Last part\.<\/p>/, 'blocks first, then the parts');
+  } finally {
+    pages.length = 1;
+    delete parts.hello;
+    delete parts.bye;
+    M.player = null;
+  }
+}
+
 // `...` in the data shows as inline code in text, tables and page checks;
 // it runs on escaped text, so no markup gets in.
 function testInlineCode() {
@@ -543,6 +570,7 @@ function testModuleTwoUnchanged() {
   await testLock();
   testNoMinutes();
   testParts();
+  testPageParts();
   testInlineCode();
   testLastReading();
   testHomeRefreshKeepsFocus();

@@ -85,8 +85,8 @@
     'lab-its-10-priority-queue': 'Module 02 · Lab 2.5 · Guided Lab: Queue Shift',
     'lab-its-10-practice-tickets': 'Module 02 · Lab 2.6 · Practice Tickets (not graded)',
     'lab-its-10-prove-it': 'Module 02 · Prove It: Queue Shift',
-    'lab-its-11-handoff-documentation': 'Module 03 · Lab 3.1 · Guided Lab: a frustrated caller',
-    'lab-its-11-practice-tickets': 'Module 03 · Lab 3.2 · Practice tickets (not graded)',
+    'lab-its-11-handoff-documentation': 'Module 03 · Lab 3.5 · Guided Lab: a frustrated caller',
+    'lab-its-11-practice-tickets': 'Module 03 · Lab 3.6 · Practice tickets (not graded)',
     'lab-its-11-prove-it': 'Module 03 · Prove It: Independent Ticket',
     'lab-its-12-capstone': 'Module 12 · IT Help Desk Capstone',
   };
@@ -230,7 +230,7 @@
     }].concat(QUEUE_TICKETS.map((entry) => queueTicketSection(entry, byId(entry.id))));
   }
 
-  // Lab 3.1 from 2026-11-21 (Module 3, key its-11): one call, HD-2164
+  // Lab 3.5 from 2026-11-21 (Module 3, key its-11): one call, HD-2164
   // (INC0010440), worked with the call and handoff features. An attempt that
   // saved HD-2164 gets this sheet; an older attempt (HD-2113 and HD-2124)
   // keeps the generic ticket sheet. Practice It: the checks inform the
