@@ -115,6 +115,7 @@ function testEveryBlockShowsOnce() {
       assert.match(html, new RegExp(`Learn It · Lesson 11\\.${reading}<`));
       const text = words(html);
       assert.doesNotMatch(text, /undefined|\[object|\*\*|`|Reading \d/, `reading ${reading} page ${i + 1}`);
+      assert.doesNotMatch(text, /[.?!],[A-Za-z]/, `reading ${reading} page ${i + 1}: a multi-line item is never joined by a comma`);
       page.at.forEach((at) => {
         if ((page.swap || {})[at]) return;
         linesOf(blocks[at]).forEach((line) => {
