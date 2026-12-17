@@ -209,6 +209,17 @@ function testHome() {
   const belowPass = proveRow({ ...reviewed, belowPass: true });
   assert.match(belowPass.view, /1\/1 Passed/);
   assert.equal(belowPass.row.look, 'done');
+  // The Prove It screen agrees: passed, no Reopen.
+  {
+    const u = hdUser({ [PROVE]: { ...reviewed, belowPass: true } });
+    fresh(u);
+    const engine = run("HdeskLearn.get('its-10')");
+    engine.screen = 'prove';
+    const screen = page().view(u, HD);
+    engine.screen = null;
+    assert.match(screen, /data-status="passed"/);
+    assert.doesNotMatch(screen, /Reopen the Prove It/);
+  }
   const rubric = vm.runInContext(`HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
   vm.runInContext(`delete HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
   try {
