@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 5 (key its-03) Practice It, Lab 5.1 (ui/helpdesk-coaches.js
+// Help Desk Module 5 (key its-03) Practice It, Lab 5.5 (ui/helpdesk-coaches.js
 // "hd-m03"): the slow-computer sequence and system repair on HD-2180
 // (INC0010480), coached set its-03-guided, on NS-WS-0277.
 //

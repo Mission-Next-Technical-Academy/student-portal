@@ -765,7 +765,7 @@ function hdIts09PayrollMail(messageId, userId) {
 // Only these tickets, no coach, saved apart from the coached lab's shift.
 const HD_PRACTICE_SETS = {
   'its-01': { title:'Module 1 practice tickets', tickets:['HD-2151', 'HD-2152', 'SEC-2153', 'HD-2154'] },
-  // Module 2 Lab 2.2: Wednesday 13:00 on a fixed clock that "Next day" moves.
+  // Module 2 Lab 2.6: Wednesday 13:00 on a fixed clock that "Next day" moves.
   'its-10': { title:'Module 2 practice tickets', tickets:['HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'], complete:['HD-2155', 'HD-2156', 'HD-2157'], now:'2026-08-19T13:00:00Z', queue:true, queueList:'mine',
     intro:{ title:'Lab 2.6 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
     nextDay:{ unlock:[{ ticket:'HD-2155', done:['converted', 'resolved', 'escalated'] }, { ticket:'HD-2156', done:['resolved', 'escalated'] }, { ticket:'HD-2157', attempts:2 }] } },
@@ -780,7 +780,7 @@ const HD_PRACTICE_SETS = {
   // a complete work note; the other three when Resolved.
   'its-02': { title:'Module 4 practice tickets', tickets:['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'], complete:['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'], queue:true, queueList:'all',
     done:{ 'HD-2170':[{ group:'Desktop Support (Tier 2)' }, { note:true }] } },
-  // Module 5 Lab 5.2: each ticket runs on its own clock (console.now). 5-A
+  // Module 5 Lab 5.6: each ticket runs on its own clock (console.now). 5-A
   // (HD-2181) counts as done when it is with Desktop Support (Tier 2) and has a
   // complete work note; the other three when Resolved. HD-2187 and HD-2188 are
   // the related records 5-B links; they are not worked.
@@ -854,8 +854,8 @@ const HD_COACHED_SETS = {
   // desktop ticket that ends Lab 4.2 (coach hd-m02-server).
   'its-02-guided': { title:'Lab 4.3 · Guided Lab: printers and peripherals', tickets:['HD-2134'], now:'2026-08-19T09:15:00Z' },
   'its-02-server': { title:'Lab 4.2 · Guided Lab: snapshot, server and a virtual desktop', tickets:['HD-2173'], now:'2026-08-20T10:30:00Z' },
-  // Module 5: Lab 5.1 (coach hd-m03) on Wednesday 10:30.
-  'its-03-guided': { title:'Lab 5.1 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'] },
+  // Module 5: Lab 5.5 (coach hd-m03) on Wednesday 10:30.
+  'its-03-guided': { title:'Lab 5.5 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'] },
   // Module 6: Lab 6.1 (coach hd-m07) on Wednesday 10:30.
   'its-07-guided': { title:'Lab 6.1 · Guided Lab: endpoint check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
   // Module 7: Lab 7.1 (coach hd-m05) on Wednesday 08:00. HD-2190 is the incident
@@ -1344,8 +1344,8 @@ const HD_TICKET_TEMPLATES = [
     return hdTicket({ id:`HD-${2119 + index}`, requester, department, category:'Incident', subcategory:'Enterprise application', priority:index === 0 ? 'P2' : 'P3', businessImpact:'Purchasing application unavailable', sla:index === 0 ? '8 hours' : '2 business days', createdMinutesAgo:32 - index * 4, description:'Purchasing opens, but sign-in ends with a secure connection error.', symptoms:['Same application error','Other websites and file shares work'], logs:['Browser: NET::ERR_CERT_DATE_INVALID','TLS NotAfter: 2026-08-16T23:59:59Z'], systemState:['NS-APP01 online','Application service running'], plausibleCauses:['User account','Browser cache','Application certificate'], correctPath:['Confirm shared symptom','Compare timestamps and error','Link related incidents','Validate certificate evidence','Escalate controlled renewal'], hiddenRootCause:'NS-APP01 service certificate expired.', expectedResolution:'Link to the common incident/problem, renew the certificate through change control, verify all user paths.', escalationCriteria:['Always: shared production application and certificate change'], correlationKey:'APP-CERT-EXPIRY-01' });
   }),
   hdTicket({ id:'HD-2124', requester:'Tara Singh', department:'Sales', category:'Incident', subcategory:'Email / Outlook', priority:'P2', businessImpact:'Sales manager blocked from sending a time-critical client proposal', sla:'8 hours', createdMinutesAgo:51, description:'This is the second time I’ve called about this today. Outlook keeps asking for my password and it just fails. I have a client waiting on this proposal and I cannot keep retyping it every five minutes.', symptoms:['Outlook repeatedly prompts for password mid-session','Send/receive fails after the prompt is dismissed','Teams and the browser M365 apps sign in fine','Second contact today about the same issue'], logs:['Outlook Connection Status: Auth error 0x8004101 on send/receive','Azure AD sign-in log: password changed 09:02 today','Credential Manager: generic credential MicrosoftOffice16_Data:ssp: last modified 3 weeks ago'], systemState:['Domain password changed this morning per policy','Browser and Teams already authenticate with the new password','Outlook profile still failing to authenticate'], plausibleCauses:['Outlook profile corruption','Exchange service outage','Stale cached credential in Credential Manager'], correctPath:['Verify identity and confirm the recent password change','Check other M365 apps to confirm the failure is scoped to Outlook','Open Credential Manager and locate the stale Office/Outlook entry','Remove the stale credential and restart Outlook','Re-authenticate and confirm send/receive succeeds','Set a clear, honest expectation before ending the call'], hiddenRootCause:'Windows Credential Manager retained a stale cached password for Outlook after this morning’s required domain password change.', expectedResolution:'Remove the stale Outlook/Office credential from Credential Manager, restart Outlook, re-authenticate with the new password, and confirm send/receive succeeds before closing.', escalationCriteria:['Credential is cleared but authentication still fails','Multiple users report the same post-password-change Outlook failure'] }),
-  // Module 2 Practice It. Lab 2.1 (coach, HD_COACHED_SETS 'its-10-guided') and
-  // Lab 2.2 (HD_PRACTICE_SETS 'its-10') run on a fixed clock with the queue and
+  // Module 2 Practice It. Lab 2.5 (coach, HD_COACHED_SETS 'its-10-guided') and
+  // Lab 2.6 (HD_PRACTICE_SETS 'its-10') run on a fixed clock with the queue and
   // matrix features (ui/helpdesk.js). The facts a student needs are in the
   // description and the caller's messages only, never on a tool screen. Each
   // ticket starts with no priority (or a seeded one) and a neutral category:
@@ -1458,7 +1458,7 @@ const HD_TICKET_TEMPLATES = [
       comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'RITM', 'catalog item'] },
     } }),
-  // Module 2 Lab 2.2 practice tickets 2-A to 2-C and the two related badge
+  // Module 2 Lab 2.6 practice tickets 2-A to 2-C and the two related badge
   // printer tickets. Priority is seeded only where the story needs it.
   hdTicket({ id:'HD-2155', ownSet:true, number:'INC0010155', requester:'Omar Haddad', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T12:50:00Z', shortDescription:'Calendar broken for my assistant',
     description:'My new assistant Nina can’t see or book anything on my calendar. Can you fix it? She started Monday.',
@@ -1943,15 +1943,15 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result work note, with Ana’s consent and its time.' }, { comment:true, missing:'Write a customer note for Ana in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket once Ana confirms her desktop loads.' }], good:'A complete note with her consent and its time, a plain-words customer note, and the ticket resolved.', fix:'Write a Reported / Tried / Result note that records Ana’s consent and its time, and a plain-words customer note, for example: "Hi Ana, your work desktop was stuck in an old session on our server, so restarting your laptop couldn’t reach it. We cleared that session and you’re back in with a fresh one. Files you had already saved are safe; only unsaved changes in the stuck session may be lost. If the black screen comes back, message us and we can clear it in a minute. – Riley"' },
       ],
     } }),
-  // Module 5 (key its-03) Practice It. Lab 5.1 (coach hd-m03, HD_COACHED_SETS
-  // 'its-03-guided') is HD-2180; Lab 5.2 (HD_PRACTICE_SETS 'its-03') is tickets
+  // Module 5 (key its-03) Practice It. Lab 5.5 (coach hd-m03, HD_COACHED_SETS
+  // 'its-03-guided') is HD-2180; Lab 5.6 (HD_PRACTICE_SETS 'its-03') is tickets
   // 5-A to 5-D (HD-2181, HD-2182, HD-2183, HD-2186), with HD-2187 and HD-2188 as
   // the related records 5-B links. Each ticket's computer is in
   // console.machines (ui/helpdesk.js "Windows client tools").
   // expectedResolution holds the model work note. Practice feedback only,
   // never points: critical errors are feedback here, never a score. The
   // 48-digit keys are invented values and never go in a note or a comment.
-  // Lab 5.1: a slow desk PC (a full drive and a pending restart).
+  // Lab 5.5: a slow desk PC (a full drive and a pending restart).
   hdTicket({ id:'HD-2180', ownSet:true, number:'INC0010480', requester:'Noah Williams', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:22:00Z', shortDescription:'PC very slow since Monday',
     description:'My desk PC has been crawling since Monday. Apps take forever to open and it froze twice today. Nothing’s due today, it’s just painful.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],

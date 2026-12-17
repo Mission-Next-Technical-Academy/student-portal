@@ -75,9 +75,11 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
   && (c.payload.case_state || {})[stateId(moduleKey)]);
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
-  // Module 2 has no rail: its three reading rows stand in for the Readings row.
-  if (scrollId === 'its10-lessons') {
-    const rows = [...html.matchAll(/<a class="hdl-row is-(\w+)" href="[^"]*" data-hdl-go="its10-reading-\d">/g)];
+  // Modules on the shared engine (2 and 5) have no rail: their three reading
+  // rows stand in for the Readings row.
+  const engine = /^(its10|its03)-lessons$/.exec(scrollId);
+  if (engine) {
+    const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-\\d">`, 'g'))];
     assert.equal(rows.length, 3, 'three reading rows');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }
@@ -255,14 +257,15 @@ async function testPages() {
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
     let html = viewOf(moduleKey, user);
-    // Module 2 has no buttons: its player saves the same keys (hdesk-m02-player.test.js).
-    if (moduleKey === 'its-10') {
+    // Modules 2 and 5 have no buttons: their players save the same keys
+    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js).
+    if (moduleKey === 'its-10' || moduleKey === 'its-03') {
       assert.deepEqual(controlsIn(html), []);
-      assert.deepEqual(copy(run('ITS10_READING_NUMBERS')), numbers);
+      assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), numbers);
       assert.equal(railRow(html, scrollId).ticked, false);
       for (const n of numbers) await done(user, moduleKey, n);
       await flush();
-      assert.equal(railRow(viewOf(moduleKey, user), scrollId).ticked, true, 'its-10: all done, ticked');
+      assert.equal(railRow(viewOf(moduleKey, user), scrollId).ticked, true, `${moduleKey}: all done, ticked`);
       assert.deepEqual(Object.keys(writes(moduleKey).pop().payload.case_state[stateId(moduleKey)].readings), keys);
       continue;
     }

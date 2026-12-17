@@ -32,20 +32,38 @@ const HdeskLearn = (() => {
   const STATUS_LABELS = { done: 'Done', next: 'Up Next', todo: 'Not Started', review: 'In Review', returned: 'Returned' };
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+  // Shuffles show questions and choices in a random order. Only the order on
+  // screen changes: answers, saved picks and saved places keep the original
+  // question and choice numbers. HdeskLearn.random is the one random source
+  // (tests replace it). shuffled(n) is 0..n-1 in a random order.
+  function shuffled(n) {
+    const list = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i -= 1) {
+      const j = Math.floor(HdeskLearn.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  // An order for a list of questions: q, the question numbers in display order;
+  // c[question], that question's choice numbers in display order.
+  const orderOf = (questions, count) => ({ q: shuffled(questions.length), c: questions.map((question) => shuffled(count(question))) });
+
   /* ------------------------------------------------------ Text and blocks */
 
-  // Escaped text; **...** becomes emphasized text. It runs on the escaped
-  // text, so no markup gets in.
+  // Escaped text; **...** becomes emphasized text and `...` inline code. Both
+  // run on the escaped text, so no markup gets in.
   function text(value) {
-    return esc(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return esc(value)
+      .replace(/`([^`]+)`/g, '<code class="hdl-code">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   }
 
   // The reference table. its10-table is the Help Desk table class every
   // module's pages use (it-support-module-10.css), so it keeps its name.
   function table(data) {
     const caption = esc(data.caption);
-    const head = data.head.map((cell) => `<th scope="col">${esc(cell)}</th>`).join('');
-    const rows = data.rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
+    const head = data.head.map((cell) => `<th scope="col">${text(cell)}</th>`).join('');
+    const rows = data.rows.map((row) => `<tr>${row.map((cell) => `<td>${text(cell)}</td>`).join('')}</tr>`).join('');
     return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="its10-table"><caption>${caption}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
@@ -190,8 +208,16 @@ const HdeskLearn = (() => {
     };
     const questionsOf = (id) => checkConfig(id).data.questions;
     function freshCheck() {
-      return { answers: {}, at: 'intro', saving: false, failed: false, resend: null, confirmed: { done: false, fields: {} }, seq: 0 };
+      return { answers: {}, at: 'intro', saving: false, failed: false, resend: null, confirmed: { done: false, fields: {} }, seq: 0, order: null };
     }
+    // This attempt's display order. A new attempt (Start, Retake) shuffles again;
+    // a saved pass shown on its results keeps the written order.
+    function checkOrder(id) {
+      const c = m.checks[id];
+      if (!c.order) c.order = { q: questionsOf(id).map((_, i) => i), c: questionsOf(id).map((question) => question.choices.map((_, i) => i)) };
+      return c.order;
+    }
+    const newCheckOrder = (id) => orderOf(questionsOf(id), (question) => question.choices.length);
     Object.keys(cfg.checks || {}).forEach((id) => { m.checks[id] = freshCheck(); });
     const checkStep = (id) => steps.find((step) => step.check === id);
 
@@ -600,12 +626,12 @@ const HdeskLearn = (() => {
     function reading(id) {
       const want = rid(id);
       const source = sourceOf(want);
-      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true };
+      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true, last: true };
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
           const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
-          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1 };
+          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length };
           if (number === want) start = i + 1;
         }
       }
@@ -614,6 +640,15 @@ const HdeskLearn = (() => {
 
     // A page may have no questions (check omitted).
     const pageQuestions = (id, page) => [players[id][page].check, ...(players[id][page].more || [])].filter(Boolean);
+    // A page's display order: new each time the page opens (each open sets a new
+    // m.player or a new page), and kept while the student retries a wrong pick.
+    function pageOrder(id, page) {
+      const key = `${id}.${page}`;
+      if (!m.pageOrder || m.pageOrder.player !== m.player || m.pageOrder.key !== key) {
+        m.pageOrder = { player: m.player, key, ...orderOf(pageQuestions(id, page), (check) => check.options.length) };
+      }
+      return m.pageOrder;
+    }
 
     // A page counts only when every question on it is right, and its gate (if
     // any: cfg.gates['<lesson>.<page>'], reading saved state) is open.
@@ -891,18 +926,21 @@ const HdeskLearn = (() => {
     function pageCheck(id, index) {
       const questions = pageQuestions(id, index);
       if (!questions.length) return '';
-      const body = questions.map((check, q) => {
+      const order = pageOrder(id, index);
+      // q and c are the written numbers (picks keep them); shown and spot are the places on screen.
+      const body = order.q.map((q, shown) => {
+        const check = questions[q];
         const picks = m.picks[`${id}.${index}.${q}`] || [];
         const settled = picks.includes(check.answer);
         const last = picks[picks.length - 1];
-        const options = check.options.map(([name], c) => {
+        const options = order.c[q].map((c, spot) => {
           const picked = picks.includes(c);
-          return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-hdl-pick="${q}.${c}" data-k="pick:${q}.${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${LETTERS[c]}</span> ${esc(name)}</button>`;
+          return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-hdl-pick="${q}.${c}" data-k="pick:${q}.${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${LETTERS[spot]}</span> ${text(check.options[c][0])}</button>`;
         }).join('');
-        const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${esc(check.options[last][1])}</p>`;
+        const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${text(check.options[last][1])}</p>`;
         return `<div class="hdl-question">
-      ${questions.length > 1 ? `<p class="hdl-question-num">Question ${q + 1} of ${questions.length}</p>` : ''}
-      <p class="its01-check-prompt" id="${P}-page-q${q}">${esc(check.q)}</p>
+      ${questions.length > 1 ? `<p class="hdl-question-num">Question ${shown + 1} of ${questions.length}</p>` : ''}
+      <p class="its01-check-prompt" id="${P}-page-q${q}">${text(check.q)}</p>
       <div class="its01-choices" role="group" aria-labelledby="${P}-page-q${q}">${options}</div>
       <div data-live="pick${q}" aria-live="polite">${feedback}</div>
     </div>`;
@@ -913,7 +951,7 @@ const HdeskLearn = (() => {
   </section>`;
     }
 
-    function playerDone(id, lesson) {
+    function playerDone(id, lesson, lastReading) {
       const pages = players[id];
       const save = m.saves[id];
       const unsaved = !sourceOf(id) && !doneDate(id) && pages.every((_, i) => pageRight(id, i));
@@ -932,7 +970,7 @@ const HdeskLearn = (() => {
     <span class="hdl-done-pill">${step.num} · Done</span>
     <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
     <p>${all && total ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
-    ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
+    ${lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
     }
@@ -950,7 +988,7 @@ const HdeskLearn = (() => {
       const { reading: id, page: index } = m.player;
       const pages = players[id];
       const page = pages[index];
-      const { lesson, blocks: list, first } = reading(id);
+      const { lesson, blocks: list, first, last: lastReading } = reading(id);
       const step = stepOfReading(id);
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
@@ -987,7 +1025,7 @@ const HdeskLearn = (() => {
           ${!last && !canGo ? `<p>${pageQuestions(id, index).length && !pageQuestions(id, index).every((check, q) => (m.picks[`${id}.${index}.${q}`] || []).includes(check.answer)) ? 'Answer the check at the end of this page to go on.' : 'Finish this page to go on.'}</p>` : ''}
           <button type="button" class="hdl-continue" data-hdl-page="${index + 1}" data-k="forward"${canGo ? '' : ' disabled'}>${last ? 'Last Page' : 'Next Page'}</button>
         </div>
-        ${last ? playerDone(id, lesson) : ''}
+        ${last ? playerDone(id, lesson, lastReading) : ''}
       </div>
     </div>`;
     }
@@ -1003,13 +1041,16 @@ const HdeskLearn = (() => {
     }
 
     // One question. A pick is only "selected": nothing says whether it is right.
+    // index is the place on screen; q and c are the written numbers.
     function checkQuestion(id, index) {
-      const question = questionsOf(id)[index];
+      const order = checkOrder(id);
+      const q = order.q[index];
+      const question = questionsOf(id)[q];
       const total = questionsOf(id).length;
-      const picked = m.checks[id].answers[index];
+      const picked = m.checks[id].answers[q];
       const has = picked !== undefined;
-      // Roving tabindex: the picked choice, or the first one, takes Tab.
-      const options = question.choices.map((choice, c) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : c === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[c]}</span><span>${esc(choice)}</span></button>`).join('');
+      // Roving tabindex: the picked choice, or the first one shown, takes Tab.
+      const options = order.c[q].map((c, spot) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : spot === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[spot]}</span><span>${esc(question.choices[c])}</span></button>`).join('');
       const last = index === total - 1;
       return `<p class="hdl-page-eyebrow">Question ${index + 1} of ${total}</p>
     <h2 id="${P}-quiz-q" tabindex="-1" data-hdl-quiz-focus>${esc(question.q)}</h2>
@@ -1045,8 +1086,10 @@ const HdeskLearn = (() => {
       const right = checkRight(id);
       const passed = checkPassed(id);
       const percent = Math.round((right / total) * 100);
-      const list = questions.map((question, i) => {
-        const answer = c.answers[i];
+      // In this attempt's order, numbered as shown.
+      const list = checkOrder(id).q.map((q, i) => {
+        const question = questions[q];
+        const answer = c.answers[q];
         const ok = answer === question.answer;
         // A wrong answer shows only why that choice is wrong, never the right one.
         const why = ok ? question.why : question.ifWrong[answer];
@@ -1125,7 +1168,7 @@ const HdeskLearn = (() => {
       <p class="hdl-prove-summary">${esc(prove.summary)}</p>
       <ul class="hdl-prove-facts">${facts.map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>
       ${before}
-      ${itsLabStatusHtml(user, prove.labKey, { label: 'Prove It', prefix: 'its01', pendingText: 'Press Submit in the simulator when you finish the queue.' })}
+      ${itsLabStatusHtml(user, prove.labKey, { label: 'Prove It', prefix: 'its01', pendingText: prove.pendingText || 'Press Submit in the simulator when you finish the queue.' })}
       ${itsLabStatus(user, prove.labKey) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(prove.labKey, 'See your score and feedback')}</p>` : ''}
       ${itsRedoNoticeHtml(user, [{ key: prove.labKey, action: 'Reopen the Prove It, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
     </section>`;
@@ -1175,10 +1218,16 @@ ${options.after ? options.after() : ''}
       const boxesEl = document.querySelector(`${SHELL} [data-hdl-boxes]`);
       if (!boxesEl || !m.user) return;
       const list = stepsOf(m.user);
+      const parts = [['[data-hdl-path]', path], ['[data-hdl-progress]', progress], ['[data-hdl-groups]', groups]]
+        .map(([attr, html]) => [document.querySelector(`${SHELL} ${attr}`), html]);
+      // A keyboard user on a step link keeps focus on the same link after the redraw.
+      const active = document.activeElement;
+      const held = parts.find(([el]) => active && el.contains && el.contains(active) === true);
+      const at = held ? [...held[0].querySelectorAll('a, button')].indexOf(active) : -1;
       boxesEl.innerHTML = boxes(list);
-      document.querySelector(`${SHELL} [data-hdl-path]`).innerHTML = path(list);
-      document.querySelector(`${SHELL} [data-hdl-progress]`).innerHTML = progress(list);
-      document.querySelector(`${SHELL} [data-hdl-groups]`).innerHTML = groups(list);
+      parts.forEach(([el, html]) => { el.innerHTML = html(list); });
+      const again = at >= 0 && held[0].querySelectorAll('a, button')[at];
+      if (again) again.focus({ preventScroll: true });
     }
 
     // Redraws the player in place. Focus stays on the control that was used, and
@@ -1478,9 +1527,10 @@ ${options.after ? options.after() : ''}
     function checkChoose(choice, id = currentCheck()) {
       const c = m.checks[id];
       const index = c && c.at;
-      const question = c && questionsOf(id)[index];
+      const q = typeof index === 'number' ? checkOrder(id).q[index] : undefined;
+      const question = c && questionsOf(id)[q];
       if (typeof index !== 'number' || !question || !Number.isInteger(choice) || choice < 0 || choice >= question.choices.length) return;
-      c.answers[index] = choice;
+      c.answers[q] = choice;
       screenDraw(`choice:${choice}`);
     }
 
@@ -1489,9 +1539,10 @@ ${options.after ? options.after() : ''}
       const c = m.checks[id];
       if (!c) return;
       const at = c.at;
-      const answered = typeof at === 'number' && c.answers[at] !== undefined;
+      const answered = typeof at === 'number' && c.answers[checkOrder(id).q[at]] !== undefined;
       if ((action === 'start' || action === 'retake') && !c.saving) {
         c.answers = {};
+        c.order = newCheckOrder(id);
         c.failed = false;
         c.resend = null;
         c.at = 0;
@@ -1585,8 +1636,10 @@ ${options.after ? options.after() : ''}
         const c = m.checks[id];
         if (!radio || !move || !c || typeof c.at !== 'number') return;
         event.preventDefault();
-        const count = questionsOf(id)[c.at].choices.length;
-        checkChoose((Number(radio.dataset.hdlChoice) + move + count) % count);
+        // Arrows move through the choices in the order shown.
+        const shown = checkOrder(id).c[checkOrder(id).q[c.at]];
+        const spot = shown.indexOf(Number(radio.dataset.hdlChoice));
+        checkChoose(shown[(spot + move + shown.length) % shown.length]);
       });
     }
 
@@ -1600,7 +1653,7 @@ ${options.after ? options.after() : ''}
   }
 
   return {
-    register, get, SECTIONS, LETTERS, DG, text, table, day,
+    register, get, SECTIONS, LETTERS, DG, text, table, day, random: Math.random,
     svg: { wrap, boxLines, boxHeight, box, arrow, label, markers, frame },
   };
 })();
