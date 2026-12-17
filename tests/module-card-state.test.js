@@ -119,8 +119,8 @@ const LAB_1 = 'lab-its-01-practice-tickets';
 const LAB_2 = 'lab-its-01-ticket-triage';
 const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
-const TITLE_1 = 'Lab 1.2 · Practice tickets';
-const TITLE_2 = 'Lab 1.1 · Guided Lab: A Day in the Life of an L1 Technician';
+const TITLE_1 = 'Lab 1.6 · Practice tickets';
+const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
 const PROVE_TITLE = 'Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
