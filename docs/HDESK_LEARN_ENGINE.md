@@ -1,8 +1,10 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-17 (Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
+How the 2026-12-17 changes were checked: read against the engine source, and
+`bash bin/ci-check.sh` passed with the tests named above.
 
 The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
 the Knowledge Check screens, the Prove It instructions screen and the shared
@@ -95,7 +97,9 @@ written question and choice numbers, so older saved places still restore.
 Two readings in one filed lesson (Modules 9 and 10, 2026-12-17): put a reading's own
 "What You'll Learn" and "Coming up" on its heading block,
 `{ h: 'Reading 2 · …', learn: [...], comingUp: '…' }`. They win over the filed
-lesson's. A `learn` item takes `**bold**` and `` `code` ``. A note's `text` may be
+lesson's. Without them, the filed lesson's `learn` shows on its first reading
+only, and its `comingUp` shows on every reading, or only on the last one when
+`comingUpOnLast` is true. A `learn` item takes `**bold**` and `` `code` ``. A note's `text` may be
 one string or a list of paragraphs, and each paragraph takes inline code.
 
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
@@ -110,7 +114,11 @@ A step is `{ num, section, icon, target, short, title, about? }` plus one of:
 - `reading: id`: a lesson in the player.
 - `start: id`: a lesson from `sources`. It opens like a reading.
 - `check: id`: a Knowledge Check screen.
-- `labKey`: a lab or the Prove It. Its state comes from the lab attempts.
+- `labKey`: a lab or the Prove It. Its state comes from the lab attempts. An
+  approval below the pass mark counts as returned, unless the lab takes an
+  official grade (a Prove It rubric), whose approval is a pass. Module Home and
+  the Prove It screen use this one rule, the module cards' rule
+  (`helpDeskProveStates` in `portal/app.js`), 2026-12-17.
 
 Students see `num` as the lesson number, also in the reading headings. With
 no `about`, the row shows no time.
