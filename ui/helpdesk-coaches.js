@@ -58,7 +58,7 @@
     // Module 10 (key its-08) Lab 10.6. Older attempts keep HD-2110 and HD-2111
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m08': ['HD-2255', 'HD-2110'],
-    // Module 11 (key its-09) Lab 11.1. Older attempts keep SEC-2114 and SEC-2115
+    // Module 11 (key its-09) Lab 11.8. Older attempts keep SEC-2114 and SEC-2115
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m09': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'],
     'hd-m10': ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163'],
@@ -2353,7 +2353,7 @@
     return MODULE_COACHES[MODULE_COACHES.length - 1];
   }
 
-  /* hd-m09 — Module 11 (key its-09) Lab 11.1, report it, lock it, run the major
+  /* hd-m09 — Module 11 (key its-09) Lab 11.8, report it, lock it, run the major
    * incident (coached set its-09-guided). Part A: SEC-2135, a reported phish
    * nobody clicked. Part B: SEC-2226, a stolen company phone. Part C: HD-2232,
    * the floor 4 power drill, with children HD-2233 to HD-2237 and HD-2238 left
@@ -2500,7 +2500,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Reply to Grace',
-        instruction: 'Reply to Grace with a <strong>customer note</strong> in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
+        instruction: 'Reply to Grace with a <strong>customer note</strong> (Additional comments in ServiceNow) in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
         body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model customer note: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
         waitLabel: 'Next Step: Reply Posted',
         check: () => hd2Rule(HD9_A, { comment: true }),
@@ -2605,7 +2605,7 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Update Every Child Through the Parent',
-        instruction: 'Post a <strong>customer note on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
+        instruction: 'Post a <strong>customer note (Additional comments in ServiceNow) on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
         waitLabel: 'Next Step: Update Posted on the Parent',
         nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40.',

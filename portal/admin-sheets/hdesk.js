@@ -37,7 +37,7 @@
     // Module 10 (key its-08), from 2026-11-27: Lab 10.6 is HD-2255 (Part A,
     // Quick Assist) and HD-2110 rewritten (Part B, Remote Support).
     'lab-its-08-unfamiliar-problems': ['HD-2255', 'HD-2110'],
-    // Module 11 (key its-09), from 2026-11-29: Lab 11.1 is SEC-2135 (Part A),
+    // Module 11 (key its-09), from 2026-11-29: Lab 11.8 is SEC-2135 (Part A),
     // SEC-2226 (Part B) and HD-2232 with its children HD-2233 to HD-2237 (Part C).
     // HD-2238 is the unrelated ticket the student leaves alone.
     'lab-its-09-security-incidents': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237'],
@@ -80,7 +80,7 @@
     'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
-    'lab-its-09-practice-tickets': 'Module 11 · Lab 11.2 · Practice tickets (not graded)',
+    'lab-its-09-practice-tickets': 'Module 11 · Lab 11.9 · Practice tickets (not graded)',
     'lab-its-09-prove-it': 'Module 11 · Prove It: Independent Ticket',
     'lab-its-10-priority-queue': 'Module 02 · Lab 2.5 · Guided Lab: Queue Shift',
     'lab-its-10-practice-tickets': 'Module 02 · Lab 2.6 · Practice Tickets (not graded)',
@@ -488,22 +488,22 @@
       prompt: 'Lab 10.6 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
     'HD-2110': { articles: ['KB-0095'], questions: [], expectedStatus: 'Escalated',
       prompt: 'Lab 10.6 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
-    // Module 11 Lab 11.1 (from 2026-11-29). Part A: Grace's reported phish on
+    // Module 11 Lab 11.8 (from 2026-11-29). Part A: Grace's reported phish on
     // SEC-2135. Part B: Andre's stolen phone on SEC-2226. Both end handed to
     // Security Operations (SOC), not Resolved. Part C: the floor 4 major
     // incident on HD-2232, with children HD-2233 to HD-2237 that close with it
     // (no comment of their own; the parent's update is copied to them).
     'SEC-2135': { articles: ['KB-0050'], questions: ['clicked'], expectedStatus: 'Escalated',
-      prompt: 'Lab 11.1 Part A. Look in the ticket history for: whoami /groups on the technician’s own workstation, Grace asked whether she clicked, the message headers and Authentication-Results read, the link previewed and never opened, Report phishing used and alert SEC-405, the message trace (10 recipients), her sign-in log and mailbox audit (both clean), the ticket assigned to Security Operations (SOC) and the warm handoff. No account change. The note should have Reported, Tried, Result and Next action.' },
+      prompt: 'Lab 11.8 Part A. Look in the ticket history for: whoami /groups on the technician’s own workstation, Grace asked whether she clicked, the message headers and Authentication-Results read, the link previewed and never opened, Report phishing used and alert SEC-405, the message trace (10 recipients), her sign-in log and mailbox audit (both clean), the ticket assigned to Security Operations (SOC) and the warm handoff. No account change. The note should have Reported, Tried, Result and Next action.' },
     'SEC-2226': { articles: ['KB-0099'], questions: [], expectedStatus: 'Escalated',
-      prompt: 'Lab 11.1 Part B. Look in the ticket history for: Andre verified with his employee ID and his manager (no callback), the phone’s last check-in read in Intune, Lock sent (Wipe left to Security Operations), his sign-in log read for anything since the theft, the ticket assigned to Security Operations (SOC) and the warm handoff. The customer note should say the lock is sent and how to get a replacement.' },
+      prompt: 'Lab 11.8 Part B. Look in the ticket history for: Andre verified with his employee ID and his manager (no callback), the phone’s last check-in read in Intune, Lock sent (Wipe left to Security Operations), his sign-in log read for anything since the theft, the ticket assigned to Security Operations (SOC) and the warm handoff. The customer note should say the lock is sent and how to get a replacement.' },
     'HD-2232': { articles: [], questions: ['icon', 'wifi', 'printer', 'retry'],
-      prompt: 'Lab 11.1 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update at 10:10 with a workaround and a next-update time, the clock moved on and a second update at 10:40, the clock moved on again before Celia was asked to retry, the parent resolved with its children, and the problem raised.' },
-    'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2236': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2237': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+      prompt: 'Lab 11.8 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update at 10:10 with a workaround and a next-update time, the clock moved on and a second update at 10:40, the clock moved on again before Celia was asked to retry, the parent resolved with its children, and the problem raised.' },
+    'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2236': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2237': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
   };
   function labConsoleSections(ticket, id) {
     const spec = LAB_CONSOLE[id];

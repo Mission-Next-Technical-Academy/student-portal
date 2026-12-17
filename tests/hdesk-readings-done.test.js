@@ -75,12 +75,12 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
   && (c.payload.case_state || {})[stateId(moduleKey)]);
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
-  // Modules on the shared engine (1, 2, 5, 9 and 10) have no rail: their reading
-  // rows stand in for the Readings row (Module 9 has five).
-  const engine = /^(its01|its10|its03|its04|its08)-lessons$/.exec(scrollId);
+  // Modules on the shared engine (1, 2, 5, 9, 10 and 11) have no rail: their reading
+  // rows stand in for the Readings row (Modules 9 and 11 have five).
+  const engine = /^(its01|its10|its03|its04|its08|its09)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-\\d">`, 'g'))];
-    assert.equal(rows.length, engine[1] === 'its04' ? 5 : 3, 'one row per reading');
+    assert.equal(rows.length, engine[1] === 'its04' || engine[1] === 'its09' ? 5 : 3, 'one row per reading');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>`).exec(html);
@@ -265,9 +265,9 @@ async function testPages() {
       } } };
     }
     let html = viewOf(moduleKey, user);
-    // Modules 1, 2, 5, 9 and 10 have no buttons: their players save the same keys
-    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js, hdesk-m09-player.test.js, hdesk-m10-player.test.js).
-    if (moduleKey === 'its-01' || moduleKey === 'its-10' || moduleKey === 'its-03' || moduleKey === 'its-04' || moduleKey === 'its-08') {
+    // Modules 1, 2, 5, 9, 10 and 11 have no buttons: their players save the same keys
+    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js, hdesk-m09-player.test.js, hdesk-m10-player.test.js, hdesk-m11-player.test.js).
+    if (moduleKey === 'its-01' || moduleKey === 'its-10' || moduleKey === 'its-03' || moduleKey === 'its-04' || moduleKey === 'its-08' || moduleKey === 'its-09') {
       assert.deepEqual(controlsIn(html), []);
       assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), numbers);
       assert.equal(railRow(html, scrollId).ticked, false);

@@ -383,10 +383,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
   },
-  // Module 11 (its-09) from 2026-11-29: Lab 11.1 grades SEC-2135 and SEC-2226
+  // Module 11 (its-09) from 2026-11-29: Lab 11.8 grades SEC-2135 and SEC-2226
   // (both with Security Operations) and HD-2232 with its five children.
   {
-    name: 'Lab 11.1 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
+    name: 'Lab 11.8 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
     row: coachRow('hdesk-m09-lab111', 'lab-its-09-security-incidents', [
       savedTicket('SEC-2135', { worked: true, priority: 'P2', status: 'Escalated' }),
       savedTicket('SEC-2226', { worked: true, priority: 'P2', status: 'Escalated' }),
@@ -403,7 +403,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // The five Part C children take the parent's updates: a child with no note
   // of its own shows no "missing" work note line, while the parent still does.
   {
-    name: 'Lab 11.1 Part C child with no note shows no missing work-note line; the parent still does',
+    name: 'Lab 11.8 Part C child with no note shows no missing work-note line; the parent still does',
     row: coachRow('hdesk-m09-children', 'lab-its-09-security-incidents', [
       savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved', notes: [] }),
       savedTicket('HD-2233', { worked: true, priority: 'P1', notes: [] }),
@@ -424,14 +424,14 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   },
   // A child that does carry a note keeps the work-note check (evidence is not hidden).
   {
-    name: 'Lab 11.1 Part C child with a note still shows its work-note check',
+    name: 'Lab 11.8 Part C child with a note still shows its work-note check',
     row: coachRow('hdesk-m09-child-note', 'lab-its-09-security-incidents', [savedTicket('HD-2232', { worked: true, priority: 'P1' }), savedTicket('HD-2233', { worked: true, priority: 'P1' })]),
     expect: { html: ['data-sheet-section="work-notes-hd-2233"', 'Evidence for HD-2233 confirmed the cause'] },
   },
   // An attempt saved before 2026-11-29 holds SEC-2114 and SEC-2115 and keeps the
   // sheet it was worked against.
   {
-    name: 'Lab 11.1 older attempt keeps SEC-2114 and SEC-2115',
+    name: 'Lab 11.8 older attempt keeps SEC-2114 and SEC-2115',
     row: coachRow('hdesk-m09-older', 'lab-its-09-security-incidents', [savedTicket('SEC-2114', { worked: true }), savedTicket('SEC-2115', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-sec-2114"', 'data-sheet-section="scenario-sec-2115"'], notHtml: ['data-sheet-section="scenario-sec-2135"', 'data-sheet-section="lab-work-sec-2114"'] },
   },

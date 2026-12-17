@@ -688,7 +688,7 @@ const HD_ITS09_CATEGORIES = {
   Software:['Email (Exchange Online)'],
   Network:['VPN'],
 };
-// Module 11 (key its-09): the people and computers of Lab 11.1 and Lab 11.2.
+// Module 11 (key its-09): the people and computers of Lab 11.8 and Lab 11.9.
 // Set-level only (a set's users and computers), never in HD_USERS or
 // HD_COMPUTERS, so no older shift sees them. Celia Morales, Alana Kealoha
 // (enabled here: she is back from leave), Bianca Ferreira and Zoe Lin are
@@ -709,7 +709,7 @@ const HD_ITS09_USERS = [
   { id:'u-1043', employeeId:'E-71043', phone:'ext. 4564', name:'Bianca Ferreira', username:'bferreira', email:'bianca.ferreira@northstar.example', department:'Customer Service', title:'Customer Service Team Lead', ou:'OU=Customer Service,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:27, groups:['GG-CustomerService-Users'], manager:'Nadia Flores', mfa:'Registered' },
   { id:'u-1046', employeeId:'E-71046', phone:'ext. 4567', name:'Zoe Lin', username:'zlin', email:'zlin@northstar.example', department:'Sales', title:'Account Executive', ou:'OU=Sales,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:22, groups:['GG-Sales-Users', 'GG-CRM-Users'], manager:'Tara Singh', mfa:'Registered' },
 ];
-// NS-WS-0458 is Riley Morgan's own Service Desk workstation (Lab 11.1 Part A runs
+// NS-WS-0458 is Riley Morgan's own Service Desk workstation (Lab 11.8 Part A runs
 // whoami /groups there). NS-WS-0457 is Celia Morales's desk PC on floor 4.
 const HD_ITS09_COMPUTERS = [
   { name:'NS-WS-0456', user:'Harold Jenkins', os:'Windows 11 Enterprise 24H2', ip:'10.20.20.232', ou:'OU=Finance,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
@@ -720,7 +720,7 @@ const HD_ITS09_COMPUTERS = [
 const HD_ITS09_LAB_SERVERS = hdIts05BaselineServers();
 const HD_ITS09_LAB_DIRECTORY = hdIts05BaselineDirectory();
 
-// Module 11 (key its-09): the servers, directory and change log of Lab 11.2.
+// Module 11 (key its-09): the servers, directory and change log of Lab 11.9.
 // Set-level only, so no older shift sees them. The company zone has no MX
 // record (the baseline directory's only one is left out), and CHG-7803 is last
 // night's DNS clean-up. Sara Ito's account is read by ticket 11-B. Nothing here
@@ -825,7 +825,7 @@ const HD_PRACTICE_SETS = {
   'its-08': { title:'Module 10 practice tickets', tickets:['HD-2223', 'HD-2224', 'HD-2225'], complete:['HD-2223', 'HD-2224', 'HD-2225'], queue:true, queueList:'all', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_PRACTICE_SERVERS, directory:HD_ITS08_PRACTICE_DIRECTORY,
     done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }, { not:{ status:'Resolved' } }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
-  // Module 11 Lab 11.2: each ticket runs on its own clock (console.now), so the set
+  // Module 11 Lab 11.9: each ticket runs on its own clock (console.now), so the set
   // has none. 11-A, 11-B and 11-C (SEC-2227, SEC-2228, SEC-2231) all count as done
   // when they are with Security Operations (SOC) after a warm handoff and have a
   // complete note (11-B also has its two related reports linked). 11-D and 11-E (HD-2239,
@@ -881,11 +881,11 @@ const HD_COACHED_SETS = {
   // hides the shared NETLOGON row of NS-LT-0131 so the set's own row shows.
   'its-08-guided': { title:'Lab 10.6 · Guided Lab: two remote sessions', tickets:['HD-2255', 'HD-2110'], now:'2026-08-24T09:00:00Z', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_LAB_SERVERS, directory:HD_ITS08_LAB_DIRECTORY, hideEventsFrom:['NS-LT-0131'] },
-  // Module 11: Lab 11.1 (coach hd-m09) on Thursday. Part A is SEC-2135 (its own
+  // Module 11: Lab 11.8 (coach hd-m09) on Thursday. Part A is SEC-2135 (its own
   // clock, 08:55), Part B is SEC-2226 (09:10) and Part C is the floor 4 drill
   // HD-2232 to HD-2238 (10:10). The mail, Intune and sign-in screens are each
   // ticket's own cloud block. advance: "Advance 30 minutes" in Part C, twice.
-  'its-09-guided': { title:'Lab 11.1 · Guided Lab: report it, lock it, run the major incident', tickets:['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'], now:'2026-08-27T08:55:00Z', queue:true, advance:{ minutes:30, max:2 }, kbArticles:HD_ITS09_KB_ARTICLES,
+  'its-09-guided': { title:'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', tickets:['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'], now:'2026-08-27T08:55:00Z', queue:true, advance:{ minutes:30, max:2 }, kbArticles:HD_ITS09_KB_ARTICLES,
     users:HD_ITS09_USERS, computers:HD_ITS09_COMPUTERS, servers:HD_ITS09_LAB_SERVERS, directory:HD_ITS09_LAB_DIRECTORY },
 };
 
@@ -3642,7 +3642,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A short "next time" line.', fix:'Write a Reported / Tried / Result note, attach KB-0109 and resolve the ticket. A customer note could say: "Hi Gabriel, you’re all set. Company drives and the intranet only open inside Northstar’s network, so from home the laptop needs the Northstar VPN app connected first. We’ve connected it, and your drive and the intranet are open. I’ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley"' },
       ],
     } }),
-  // Module 11 (key its-09) Practice It. Lab 11.1 (coach hd-m09, HD_COACHED_SETS
+  // Module 11 (key its-09) Practice It. Lab 11.8 (coach hd-m09, HD_COACHED_SETS
   // 'its-09-guided') is SEC-2135 (Part A), SEC-2226 (Part B) and the floor 4
   // drill HD-2232 to HD-2238 (Part C). The people and computers are the set's
   // (HD_ITS09_*). The mail, Intune, sign-in and alert screens are each ticket's
@@ -4092,7 +4092,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'The exact pattern is in Tried, and Desktop Support can start where you stopped.', fix:'Write a Reported / Tried / Result / Next action note with the exact pattern in Tried. A customer note could say: "Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer’s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we’ll let you know when it’s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley"' },
       ],
     } }),
-  // Module 11 (key its-09) Practice It, Lab 11.2: tickets 11-A to 11-E (SEC-2227,
+  // Module 11 (key its-09) Practice It, Lab 11.9: tickets 11-A to 11-E (SEC-2227,
   // SEC-2228, SEC-2231, HD-2239, HD-2245) with the related reports SEC-2229 and
   // SEC-2230 and the children HD-2240 to HD-2244 and HD-2246 to HD-2251. Each runs
   // on its own clock (console.now). expectedResolution holds the model work note.
