@@ -347,10 +347,13 @@ function testCardSort() {
     assert.ok(start >= 0, 'the card sort is in Lesson 8.1');
     return html.slice(start, html.indexOf('</div>', html.indexOf('data-its06-sort-footer', start)));
   };
+  // Each pick asks the engine to announce that card's explanation again (focus stays on the button).
+  run('var sortLive = []; var sortRefresh = its06Learn.refresh; its06Learn.refresh = (live) => { sortLive.push(live); return sortRefresh(live); }');
   const pick = run('its06Sort');
   pick('dev', 'Locked');
   let html = block();
   assert.ok(html.includes(esc(sort.whyNot.Locked)));
+  assert.match(html, /id="its06-sort-dev-feedback"[^>]*data-live="sort-dev" aria-live="polite"/, 'the explanation is the live region the pick names');
   assert.ok(!html.includes(esc(dev.why)));
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true);
   pick('dev', 'Active');
@@ -364,6 +367,8 @@ function testCardSort() {
   assert.ok(state.cardSortCompletedAt);
   assert.deepEqual(Object.keys(state).filter((k) => /answer|pick|bucket/i.test(k)), [], 'no picks saved');
   assert.match(block(), /Account-status card sort complete/);
+  assert.deepEqual(copy(run('sortLive')), ['sort-dev', 'sort-dev', 'sort-wes', 'sort-kofi', 'sort-ruth'], 'a wrong pick and a right pick are both announced');
+  run('its06Learn.refresh = sortRefresh');
   assert.equal(inserts().length, 0, 'the card sort saves no lab attempt');
 }
 

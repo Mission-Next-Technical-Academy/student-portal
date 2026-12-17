@@ -1384,8 +1384,9 @@ ${options.after ? options.after() : ''}
 
     // The module's own save changed something a gate or the lock reads:
     // redraw what is open.
-    function refresh() {
-      if (m.player) { saveIfLast(m.player.reading); draw(); } else if (m.screen) screenDraw(); else rerender();
+    // livePart: on a player page, the data-live region to announce again after the redraw.
+    function refresh(livePart) {
+      if (m.player) { saveIfLast(m.player.reading); draw(undefined, livePart); } else if (m.screen) screenDraw(); else rerender();
     }
 
     // Opens a step: a lesson, a screen, or a section on Module Home.
