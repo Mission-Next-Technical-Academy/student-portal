@@ -312,6 +312,9 @@ uploads that whole branch each time:
 - the job that runs the branch's code (`build`, which runs `ci-check.sh`)
   has a read-only token; a separate job (`publish`) copies the files to the
   `site` branch and runs no branch code;
+- the build removes every nested `.git` and `.github` folder (for example
+  `portal/imported-labs/mission-next-labs/.github/`) and lists them in the
+  run summary; students never load them, and publish refuses any that remain;
 - every build, every publish and the final upload check that no file names
   the production project. Each preview has its own staging
   `supabase-config.js`.
