@@ -2,8 +2,10 @@
  *
  * Labs keep their own storage record so resetting one exercise cannot erase
  * course progress or another module's work. The identifier is a stable hash of
- * the local demo account; the account value itself is never written to the lab
- * record or synthetic telemetry.
+ * the Supabase account id (auth user id, unrelated to the email); neither the
+ * account id nor the email is written to the lab record or synthetic
+ * telemetry. Accounts with no user id (local/dev learners) fall back to the
+ * legacy email-derived id.
  */
 
 const LabRuntime = (() => {
@@ -24,13 +26,71 @@ const LabRuntime = (() => {
     return (hash >>> 0).toString(16).padStart(8, '0');
   }
 
-  function anonymousStudentId(user) {
+  // 64 bits (two FNV-1a passes with different seeds) so ids do not collide
+  // at classroom scale. Not a secret: it only removes the email dependence.
+  function hashText64(value) {
+    let h1 = 2166136261;
+    let h2 = 0x9747b28c;
+    for (let index = 0; index < value.length; index += 1) {
+      const code = value.charCodeAt(index);
+      h1 ^= code;
+      h1 = Math.imul(h1, 16777619);
+      h2 ^= code;
+      h2 = Math.imul(h2, 0x5bd1e995);
+    }
+    return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+  }
+
+  // The pre-D2 id: unsalted 32-bit hash of the email. Kept only to find and
+  // migrate state written before the switch, and by M360 (left untouched).
+  function legacyAnonymousStudentId(user) {
     const localIdentity = user && (user.email || user.username) ? (user.email || user.username) : 'local-learner';
     return `student-${hashText(`mission-next:${localIdentity}`)}`;
   }
 
+  function anonymousStudentId(user) {
+    if (user && typeof user.userId === 'string' && user.userId) {
+      return `student-${hashText64(`mission-next:uid:${user.userId}`)}`;
+    }
+    return legacyAnonymousStudentId(user);
+  }
+
+  // [current, legacy], deduplicated. Either may appear in saved state, URLs
+  // and storage keys while the migration window is open.
+  function studentIdsFor(user) {
+    const current = anonymousStudentId(user);
+    const legacy = legacyAnonymousStudentId(user);
+    return current === legacy ? [current] : [current, legacy];
+  }
+
   function storageKey(labId, user) {
     return `${PREFIX}.${labId}.${anonymousStudentId(user)}`;
+  }
+
+  // Copy state saved under the legacy id to the current id (re-stamped), with
+  // its unsynced marker, then remove the legacy keys. No-op when the current
+  // key already exists or there is nothing legacy.
+  function migrateLegacyLabState(labId, user) {
+    try {
+      const current = anonymousStudentId(user);
+      const legacy = legacyAnonymousStudentId(user);
+      if (current === legacy) return;
+      const newKey = `${PREFIX}.${labId}.${current}`;
+      const oldKey = `${PREFIX}.${labId}.${legacy}`;
+      const oldRaw = localStorage.getItem(oldKey);
+      if (oldRaw === null) return;
+      if (localStorage.getItem(newKey) === null) {
+        let value = null;
+        try { value = JSON.parse(oldRaw); } catch (_) { value = null; }
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          localStorage.setItem(newKey, JSON.stringify({ ...value, anonymousStudentId: current }));
+          const marker = localStorage.getItem(`${oldKey}.unsynced`);
+          if (marker !== null && localStorage.getItem(`${newKey}.unsynced`) === null) localStorage.setItem(`${newKey}.unsynced`, marker);
+        }
+      }
+      localStorage.removeItem(oldKey);
+      localStorage.removeItem(`${oldKey}.unsynced`);
+    } catch (_) { /* storage unavailable: nothing to migrate */ }
   }
 
   function cloneDefaults(defaults) {
@@ -59,10 +119,11 @@ const LabRuntime = (() => {
 
   function load(labId, user, defaults = {}) {
     const fresh = freshState(labId, user, defaults);
+    migrateLegacyLabState(labId, user);
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(labId, user)) || 'null');
-      if (!saved || saved.labId !== labId || saved.anonymousStudentId !== fresh.anonymousStudentId) return fresh;
-      return { ...fresh, ...saved };
+      if (!saved || saved.labId !== labId || !studentIdsFor(user).includes(saved.anonymousStudentId)) return fresh;
+      return { ...fresh, ...saved, anonymousStudentId: fresh.anonymousStudentId };
     } catch (_) {
       return fresh;
     }
@@ -125,7 +186,8 @@ const LabRuntime = (() => {
       // it. While that write waits, runs or has failed, a redraw reads that
       // copy back: it proves nothing, so the marker stays (2026-12-16).
       if (!unconfirmedCaseStates.has(`${unsyncedKey(labId, user)}@${unsyncedAt}`)) localStorage.removeItem(unsyncedKey(labId, user));
-      const hydratedState = { ...localState, ...remoteState };
+      // The server copy may still carry the legacy id: re-stamp the current one.
+      const hydratedState = { ...localState, ...remoteState, anonymousStudentId: anonymousStudentId(user) };
       save(labId, user, hydratedState);
       return hydratedState;
     }
@@ -182,7 +244,7 @@ const LabRuntime = (() => {
   // shared PC cannot read them. A lab whose unsynced marker is still set holds
   // work the server never received, so it and its marker are kept.
   function clearStudentLocalState(user) {
-    const suffix = `.${anonymousStudentId(user)}`;
+    const suffixes = studentIdsFor(user).map((id) => `.${id}`);
     const keys = [];
     for (let i = 0; i < localStorage.length; i += 1) keys.push(localStorage.key(i));
     // Only state routed through saveCaseState() carries savedAt; browser-only
@@ -190,7 +252,7 @@ const LabRuntime = (() => {
     const hasSavedAt = (k) => {
       try { const v = JSON.parse(localStorage.getItem(k)); return !!(v && typeof v === 'object' && v.savedAt); } catch (e) { return false; }
     };
-    keys.filter((k) => k && k.startsWith(`${PREFIX}.`) && k.endsWith(suffix)
+    keys.filter((k) => k && k.startsWith(`${PREFIX}.`) && suffixes.some((suffix) => k.endsWith(suffix))
       && localStorage.getItem(`${k}.unsynced`) === null && hasSavedAt(k))
       .forEach((k) => localStorage.removeItem(k));
   }
@@ -238,7 +300,7 @@ const LabRuntime = (() => {
     return saveCaseState(labId, moduleKey, user, fresh, { debounceMs: 1 });
   }
 
-  return { anonymousStudentId, load, save, reset, storageKey, loadCaseState, saveCaseState, resetCaseState, flushAllCaseStateWrites, clearStudentLocalState, isFreshState: stateMatchesFreshDefault, isCaseStateUnsynced };
+  return { anonymousStudentId, legacyAnonymousStudentId, studentIdsFor, load, save, reset, storageKey, loadCaseState, saveCaseState, resetCaseState, flushAllCaseStateWrites, clearStudentLocalState, isFreshState: stateMatchesFreshDefault, isCaseStateUnsynced };
 })();
 
 /* Shared mechanics for the knowledge checks used by SOC modules. Question

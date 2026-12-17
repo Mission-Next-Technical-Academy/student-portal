@@ -162,6 +162,7 @@ node tests/modal-overlays.test.js
 node tests/hdesk-m01-checks.test.js
 node tests/hdesk-m01-practice-lab.test.js
 node tests/case-state-save-result.test.js
+node tests/anonymous-student-id.test.js
 # Help Desk Prove It mode: no coach, no answers, machine state
 node tests/hdesk-prove-mode.test.js
 node tests/hdesk-student-name-display.test.js
