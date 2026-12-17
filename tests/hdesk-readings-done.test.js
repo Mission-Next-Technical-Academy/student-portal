@@ -77,7 +77,7 @@ const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].m
 function railRow(html, scrollId) {
   // Modules on the shared engine (2 and 5) have no rail: their three reading
   // rows stand in for the Readings row.
-  const engine = /^(its10|its03)-lessons$/.exec(scrollId);
+  const engine = /^(its01|its10|its03)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-\\d">`, 'g'))];
     assert.equal(rows.length, 3, 'three reading rows');
@@ -256,10 +256,18 @@ async function testPages() {
     const keys = numbers.map((n) => `${moduleKey}-reading-${n}`);
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
+    // Module 1's lessons open only after Start Here: save it as finished.
+    if (moduleKey === 'its-01') {
+      const version = run('ITS01_AUP_VERSION');
+      user.remoteCaseState = { 'its-01': { 'its01-lms-validation-v1': {
+        aupReadVersion: version, aupAcknowledged: true, aupVersion: version, aupAcknowledgedAt: new Date().toISOString(),
+        orientationCheckCompleted: true, orientationCheckCompletedAt: new Date().toISOString(),
+      } } };
+    }
     let html = viewOf(moduleKey, user);
-    // Modules 2 and 5 have no buttons: their players save the same keys
+    // Modules 1, 2 and 5 have no buttons: their players save the same keys
     // (hdesk-m02-player.test.js, hdesk-m05-player.test.js).
-    if (moduleKey === 'its-10' || moduleKey === 'its-03') {
+    if (moduleKey === 'its-01' || moduleKey === 'its-10' || moduleKey === 'its-03') {
       assert.deepEqual(controlsIn(html), []);
       assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), numbers);
       assert.equal(railRow(html, scrollId).ticked, false);

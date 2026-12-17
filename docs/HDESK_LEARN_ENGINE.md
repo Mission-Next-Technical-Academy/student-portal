@@ -153,9 +153,19 @@ is the status line before a submit (default: "…when you finish the queue.").
 
 ## Sources
 
-`sources: { <id>: { lesson, isDone, doneTitle?, doneText? } }`. The lesson is
-every block of `lessons[lesson]`. The engine never saves it: `isDone(state,
-user)` says when it is done, from the module's own saved state.
+`sources: { <id>: { lesson, isDone, doneTitle?, doneText?, eyebrow?, heading?,
+crumb?, noCount? } }`. The lesson is every block of `lessons[lesson]`. The
+engine never saves it: `isDone(state, user)` says when it is done, from the
+module's own saved state.
+
+Added 2026-12-17 (Module 1's Start Here, which is not a numbered lesson):
+
+- `eyebrow`, `heading` and `crumb` replace "Learn It · Lesson N", "N · Title" and the breadcrumb's last item.
+- `noCount: true` leaves "All N checks answered." off the Done card.
+- A step may set `circle: 'ri-…'`: the icon in its Module Home path circle (default: its `num`).
+- A page with no blocks may set `body: 'partName'`: the part is drawn after the page's blocks. Such a page has no Check Your Understanding box.
+- In text, `[label](https://…)` and `[label](mailto:…)` are links (https opens in a new tab), and `[label](jump:id)` is a button that opens that Module Home item. No other address becomes a link.
+- A check drawn inside a lesson page (a part) uses `module.checkBegin(id)` (starts one attempt), `module.checkSet(id, q, choice)` (records an answer), and `module.checkAction`. Results and saves redraw the open lesson page.
 
 ## Gates
 
