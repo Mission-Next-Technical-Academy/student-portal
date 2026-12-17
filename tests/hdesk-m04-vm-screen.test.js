@@ -478,7 +478,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
     assert.equal(typeof coach.collectWork, 'function', `${id} collects work`);
     assert.equal(coach.resumeAcrossLaunches, true, `${id} resumes`);
   });
-  // Lab 4.1's coach: no tickets, and the VM summary when its lab runs.
+  // Lab 4.9's coach: no tickets, and the VM summary when its lab runs.
   const work = plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m02-vm').collectWork()"));
   assert.deepEqual(work.tickets, []);
   if (tab.run('HD_VM') && tab.run('HD_VM.lab.coaches.includes("hd-m02-vm")')) assert.ok(work.vm && Array.isArray(work.vm.vms));
@@ -486,7 +486,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
   assert.equal(plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m01').collectWork()")).vm, undefined);
 }
 
-// Lab 4.2: lower-case names still get the lab's Internal addresses, so the
+// Lab 4.10: lower-case names still get the lab's Internal addresses, so the
 // "Ping both ways" step can pass.
 function testLowerCaseNamesGetTheInternalAddresses() {
   const tab = sim();
