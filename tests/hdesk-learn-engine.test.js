@@ -396,7 +396,9 @@ function testCheckChoiceCode() {
   fresh(u, { startDone: true });
   const question = run('fixture.config.checks.one.data.questions[0]');
   const before = question.choices[2];
+  const beforeWhy = question.why;
   question.choices[2] = 'Run `ipconfig /all` <b>';
+  question.why = 'That shows `ipconfig /all` output.';
   try {
     M.screen = 'one';
     M.checkAction('start');
@@ -406,9 +408,12 @@ function testCheckChoiceCode() {
     M.checkAction('next');
     M.checkChoose(1);
     M.checkAction('submit');
-    assert.match(view(u), new RegExp(`Your answer: <strong>Run ${code.source}</strong>`), 'the results show the code too');
+    const results = view(u);
+    assert.match(results, new RegExp(`Your answer: <strong>Run ${code.source}</strong>`), 'the results show the code too');
+    assert.match(results, /That shows <code class="hdl-code">ipconfig \/all<\/code> output\./, 'and so does the why line');
   } finally {
     question.choices[2] = before;
+    question.why = beforeWhy;
     M.screen = null;
   }
 }

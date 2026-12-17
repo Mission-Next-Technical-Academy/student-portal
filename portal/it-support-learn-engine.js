@@ -1111,7 +1111,7 @@ const HdeskLearn = (() => {
       <p class="hdl-page-eyebrow">Question ${i + 1}</p>
       <p class="hdl-result-q">${text(question.q)}</p>
       <p class="hdl-result-answer"><span>Your answer: <strong>${text(question.choices[answer])}</strong></span> <span class="hdl-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
-      <p class="hdl-result-why">${esc(why)}</p>
+      <p class="hdl-result-why">${text(why)}</p>
     </li>`;
       }).join('');
       const next = stepAfter(checkStep(id));
