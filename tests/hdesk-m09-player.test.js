@@ -80,7 +80,7 @@ function testCoverage() {
       questionsOf(page).forEach((check) => {
         assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
         assert.ok(check.options[check.answer], 'the answer is an option');
-        assert.equal(check.options.filter((_, i) => i === check.answer).length, 1, 'one right choice');
+        assert.ok(check.answer >= 0, `"${check.q}" has exactly one ✓`);
         check.options.forEach(([choice, line], i) => {
           assert.ok(choice && line, 'every option has a choice and a feedback line');
           // A wrong choice's feedback never says what the right choice is.
@@ -89,6 +89,11 @@ function testCoverage() {
       });
     });
   });
+  // A question written with two ✓ (or none) has no answer, so the check above fails on it.
+  const its04Q = run('its04Q');
+  assert.equal(its04Q('Q?', '✓ A — a', '✓ B — b', '✗ C — c').answer, -1, 'two ✓ is refused');
+  assert.equal(its04Q('Q?', '✗ A — a', '✗ B — b', '✗ C — c').answer, -1, 'no ✓ is refused');
+  assert.equal(its04Q('Q?', '✗ A — a', '✓ B — b', '✗ C — c').answer, 1, 'one ✓ is the answer');
   // Pages and questions per page, as the plan lists them.
   assert.equal(READINGS.map((n) => player[n].length).join(), '10,4,8,7,4');
   assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '1121111111,1111,11211211,1111121,1111');

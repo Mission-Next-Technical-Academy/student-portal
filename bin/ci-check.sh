@@ -112,6 +112,7 @@ node tests/hdesk-m08-page.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m09-player.test.js
 node tests/hdesk-m10-page.test.js
+node tests/hdesk-m10-player.test.js
 node tests/hdesk-m11-page.test.js
 node tests/hdesk-m12-page.test.js
 node tests/hdesk-m07-guided-lab.test.js

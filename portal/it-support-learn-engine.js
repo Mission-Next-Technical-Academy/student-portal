@@ -370,13 +370,20 @@ const HdeskLearn = (() => {
     const lockOn = (user = m.user) => Boolean(cfg.lock && !staff(user) && !cfg.lock.isOpen(state() || {}, user));
     const locked = (step, user = m.user) => Boolean(step && lockOn(user) && step.num !== cfg.lock.startStep);
 
+    // A lab's status, with the rule the module cards use (helpDeskProveStates in
+    // app.js): an approval below the pass mark counts as returned, unless the lab
+    // takes an official grade, whose approval is the instructor's grade.
+    function labStatus(user, labKey) {
+      const status = itsLabStatus(user, labKey);
+      const official = typeof labTakesOfficialGrade === 'function' && labTakesOfficialGrade(labKey);
+      return status === 'passed' && (itsLabAttempt(user, labKey) || {}).belowPass && !official ? 'returned' : status;
+    }
+
     // 'done', 'review' (submitted, waiting for the instructor), 'returned' or 'todo'.
     function stepState(user, step) {
       if (step.reading !== undefined) return doneDate(rid(step.reading), user) ? 'done' : 'todo';
       if (step.check) return checkCompleted(step.check) ? 'done' : 'todo';
-      const status = itsLabStatus(user, step.labKey);
-      // An approval below the pass mark is not a pass.
-      if (status === 'passed' && (itsLabAttempt(user, step.labKey) || {}).belowPass) return 'review';
+      const status = labStatus(user, step.labKey);
       if (status === 'passed' || status === 'practice') return 'done';
       return status === 'waiting' ? 'review' : status === 'returned' ? 'returned' : 'todo';
     }
@@ -590,7 +597,7 @@ const HdeskLearn = (() => {
     ${draw('wide')}
     ${draw('narrow')}
     <p class="its01-sr-only" id="${P}-dg-${esc(key)}-desc">${esc(cfg.diagrams.words(key))}</p>
-    <figcaption>${esc(d.caption)}</figcaption>
+    ${d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : ''}
   </figure>`;
     }
 
@@ -825,7 +832,7 @@ const HdeskLearn = (() => {
     <div class="hdl-explore">${data.rows.map((cells, i) => partButton('add', key, i, current === String(i), `hdl-explore-item${found.includes(String(i)) ? ' is-seen' : ''}`,
     `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${text(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
     <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${text(row[0])}</strong>${row.slice(1).map((cell, i) => (cell ? `<p><b>${esc(data.head[i + 1])}:</b> ${text(cell)}</p>` : '')).join('')}` : ''}</div>
-    <p class="hdl-count">${found.length} of ${data.rows.length} ${noun} explored</p></div>`;
+    <p class="hdl-count">${found.length} of ${data.rows.length}${noun ? ` ${noun}` : ''} explored</p></div>`;
     }
 
     // Buttons that each highlight one line and show their list item.
@@ -1064,10 +1071,10 @@ const HdeskLearn = (() => {
       const picked = m.checks[id].answers[q];
       const has = picked !== undefined;
       // Roving tabindex: the picked choice, or the first one shown, takes Tab.
-      const options = order.c[q].map((c, spot) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : spot === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[spot]}</span><span>${esc(question.choices[c])}</span></button>`).join('');
+      const options = order.c[q].map((c, spot) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : spot === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[spot]}</span><span>${text(question.choices[c])}</span></button>`).join('');
       const last = index === total - 1;
       return `<p class="hdl-page-eyebrow">Question ${index + 1} of ${total}</p>
-    <h2 id="${P}-quiz-q" tabindex="-1" data-hdl-quiz-focus>${esc(question.q)}</h2>
+    <h2 id="${P}-quiz-q" tabindex="-1" data-hdl-quiz-focus>${text(question.q)}</h2>
     <div class="hdl-options" role="radiogroup" aria-labelledby="${P}-quiz-q">${options}</div>
     <div class="hdl-pager">
       <button type="button" class="hdl-back" data-hdl-quiz="back" data-k="back"${index ? '' : ' disabled'}>Back</button>
@@ -1109,9 +1116,9 @@ const HdeskLearn = (() => {
         const why = ok ? question.why : question.ifWrong[answer];
         return `<li class="hdl-result ${ok ? 'is-right' : 'is-wrong'}">
       <p class="hdl-page-eyebrow">Question ${i + 1}</p>
-      <p class="hdl-result-q">${esc(question.q)}</p>
-      <p class="hdl-result-answer"><span>Your answer: <strong>${esc(question.choices[answer])}</strong></span> <span class="hdl-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
-      <p class="hdl-result-why">${esc(why)}</p>
+      <p class="hdl-result-q">${text(question.q)}</p>
+      <p class="hdl-result-answer"><span>Your answer: <strong>${text(question.choices[answer])}</strong></span> <span class="hdl-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
+      <p class="hdl-result-why">${text(why)}</p>
     </li>`;
       }).join('');
       const next = stepAfter(checkStep(id));
@@ -1154,8 +1161,9 @@ const HdeskLearn = (() => {
     function proveScreen(prog) {
       const user = m.user;
       const prove = cfg.prove;
-      const returned = itsLabReturned(user, prove.labKey);
-      const submitted = itsLabSubmitted(user, prove.labKey);
+      const status = labStatus(user, prove.labKey);
+      const returned = status === 'returned';
+      const submitted = status === 'waiting' || status === 'passed';
       const step = steps.find((entry) => entry.labKey === prove.labKey);
       // The ticket count is the rubric's, which matches ui/helpdesk-data.js (a unit test checks it).
       const tickets = (typeof HDESK_PROVE_RUBRICS !== 'undefined' && HDESK_PROVE_RUBRICS[prove.labKey] || {}).ticketCount;
@@ -1183,7 +1191,7 @@ const HdeskLearn = (() => {
       <ul class="hdl-prove-facts">${facts.map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>
       ${before}
       ${itsLabStatusHtml(user, prove.labKey, { label: 'Prove It', prefix: 'its01', pendingText: prove.pendingText || 'Press Submit in the simulator when you finish the queue.' })}
-      ${itsLabStatus(user, prove.labKey) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(prove.labKey, 'See your score and feedback')}</p>` : ''}
+      ${status === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(prove.labKey, 'See your score and feedback')}</p>` : ''}
       ${itsRedoNoticeHtml(user, [{ key: prove.labKey, action: 'Reopen the Prove It, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
     </section>`;
     }

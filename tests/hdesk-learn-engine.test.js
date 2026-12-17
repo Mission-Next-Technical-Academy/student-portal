@@ -389,6 +389,49 @@ function testInlineCode() {
   assert.match(k.table({ caption: 'Tools', head: ['`cmd` Tool'], rows: [['Services (`services.msc`)']] }), /<th scope="col"><code class="hdl-code">cmd<\/code> Tool<\/th>[\s\S]*<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
 }
 
+// A Knowledge Check choice shows inline code, on its question and in the
+// results, like the question itself (2026-12-17).
+function testCheckChoiceCode() {
+  const u = user('choice-code');
+  fresh(u, { startDone: true });
+  const question = run('fixture.config.checks.one.data.questions[0]');
+  const before = question.choices[2];
+  const beforeWhy = question.why;
+  question.choices[2] = 'Run `ipconfig /all` <b>';
+  question.why = 'That shows `ipconfig /all` output.';
+  try {
+    M.screen = 'one';
+    M.checkAction('start');
+    const code = /<code class="hdl-code">ipconfig \/all<\/code> &lt;b&gt;/;
+    assert.match(view(u), code, 'the choice shows code, and other markup stays escaped');
+    M.checkChoose(2);
+    M.checkAction('next');
+    M.checkChoose(1);
+    M.checkAction('submit');
+    const results = view(u);
+    assert.match(results, new RegExp(`Your answer: <strong>Run ${code.source}</strong>`), 'the results show the code too');
+    assert.match(results, /That shows <code class="hdl-code">ipconfig \/all<\/code> output\./, 'and so does the why line');
+  } finally {
+    question.choices[2] = before;
+    question.why = beforeWhy;
+    M.screen = null;
+  }
+}
+
+// itsStillSignedIn: a late save keeps the page only for the student still signed in.
+async function testStillSignedIn() {
+  const before = ctx.currentUser;
+  try {
+    ctx.currentUser = async () => ({ userId: 'user-a' });
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), true);
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-b' }), false, 'another student signed in');
+    ctx.currentUser = async () => null;
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), false, 'signed out');
+  } finally {
+    ctx.currentUser = before;
+  }
+}
+
 // A reading's heading block can carry its own "What You'll Learn" and "Coming
 // up" (two readings in one filed lesson), and a note can have several
 // paragraphs with inline code (Module 9, 2026-12-17).
@@ -665,6 +708,8 @@ function testModuleTwoUnchanged() {
   await testReadingHeadingExtras();
   testStartHereOptions();
   testCheckInsideAPage();
+  testCheckChoiceCode();
+  await testStillSignedIn();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

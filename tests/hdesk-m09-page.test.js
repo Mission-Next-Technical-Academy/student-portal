@@ -690,6 +690,25 @@ async function testCardSort() {
   // Start again: every card goes back to no box.
   run('its04ResetSort')();
   assert.doesNotMatch(sortBlock(draw()), /Right box:/);
+  // The status line is a stable focus target (Try again goes away once pressed).
+  assert.match(sortBlock(draw()), /data-k="sort-status"/);
+  // A late save clears "saving" only for the newest save; a failed retry puts
+  // focus back on Try again (2026-12-17).
+  ctx.heldSaves = [];
+  ctx.drawKeys = [];
+  run('var realSave = its04Save; var realDraw = its04Learn.draw; its04Save = (cb) => { if (cb) heldSaves.push(cb); }; its04Learn.draw = (k) => drawKeys.push(k)');
+  try {
+    run('its04SaveSort')();
+    run('its04SaveSort')(true);
+    ctx.heldSaves[0](true);
+    assert.equal(run('its04SortSaving'), true, 'an older save leaves the flag to the newer one');
+    ctx.heldSaves[1](false);
+    assert.equal(run('its04SortSaving'), false, 'the newest save clears it');
+    assert.equal(run('its04SortFailed'), true);
+    assert.equal(ctx.drawKeys[ctx.drawKeys.length - 1], 'sort-retry', 'focus back on Try again');
+  } finally {
+    run('its04Save = realSave; its04Learn.draw = realDraw; its04SortFailed = false; its04SortSaving = false');
+  }
 }
 
 /* --------------------------------------------------------------- checks */

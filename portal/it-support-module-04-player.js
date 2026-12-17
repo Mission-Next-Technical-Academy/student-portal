@@ -23,7 +23,9 @@
 // ✗, then the choice, then " — " and its feedback.
 function its04Q(q, ...lines) {
   const options = lines.map((line) => line.slice(2).split(' — '));
-  return { q, answer: lines.findIndex((line) => line.startsWith('✓')), options };
+  // Exactly one ✓, or no answer (-1): the player test fails on it.
+  const right = lines.filter((line) => line.startsWith('✓')).length === 1;
+  return { q, answer: right ? lines.findIndex((line) => line.startsWith('✓')) : -1, options };
 }
 
 // A page's checks: the first is `check`, any others are `more`.
@@ -127,8 +129,8 @@ const ITS04_PLAYER = {
       title: 'How an Address Arrives', at: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
       ...its04Checks(its04Q('A PC shows DHCP Enabled: Yes and an address starting 169.254. What can it reach with that address?',
         '✗ Websites on the internet only — The address cannot get the PC out to any website.',
-        '✓ Nothing at all on any network — Windows made the address itself, and it leads nowhere.',
-        '✗ Servers inside the company only — No server answers on an address the PC gave itself.')),
+        '✓ Only other 169.254 devices on the same local network — Windows made the address itself, so nothing past the router answers it.',
+        '✗ Servers inside the company only — They sit past the router, and a 169.254 address reaches nothing past the router.')),
     },
     {
       title: 'Read an Address', at: [16, 17],
