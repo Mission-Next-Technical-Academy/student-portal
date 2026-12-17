@@ -61,4 +61,4 @@
 .its04-ring { fill: none; stroke: var(--hdl-rule-dark, #94a3b8); stroke-width: 3; }
 .its04-ring.is-lit { stroke: var(--mn-mission-blue); stroke-width: 6; }
 /* A cell of the Wi-Fi bands grid. */
-.hdl-p.its04-cell { text-align: left; font-weight: 600; background: #fff; border-color: var(--hdl-rule); }
+.hdl-p.its04-cell { text-align: left; font-weight: 600; border-color: var(--hdl-rule); }

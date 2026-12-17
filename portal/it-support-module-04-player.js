@@ -384,8 +384,9 @@ const ITS04_PARTS = {
   bands(blocks) {
     const k = its04Kit();
     const names = ['2.4 GHz', '5 GHz', '6 GHz'];
-    const picked = k.ui('band');
-    const lit = picked === undefined ? -1 : Number(picked);
+    // An old remembered pick that no longer fits the list is ignored.
+    const lit = blocks[1].ul[Number(k.ui('band'))] === undefined ? -1 : Number(k.ui('band'));
+    const picked = lit < 0 ? undefined : String(lit);
     const rings = [90, 60, 30].map((r, i) => `<circle class="its04-ring${i === lit ? ' is-lit' : ''}" cx="100" cy="100" r="${r}"/>`).join('');
     return `<div class="hdl-part"><p class="hdl-part-label">Try it: pick a band.</p>
       ${k.toggle('band', names.map((name, i) => [String(i), name]), picked)}
@@ -406,8 +407,9 @@ const ITS04_PARTS = {
   bandGrid(blocks) {
     const k = its04Kit();
     const table = blocks[16].table;
-    const picked = k.ui('grid');
-    const [r, c] = picked === undefined ? [] : picked.split('.').map(Number);
+    const [r, c] = String(k.ui('grid', '')).split('.').map(Number);
+    // An old remembered pick that no longer fits the table is ignored.
+    const picked = table.rows[r] && table.rows[r][c] !== undefined && c > 0 ? `${r}.${c}` : undefined;
     const detail = picked === undefined ? '<p>Pick a cell to read it here.</p>' : `<p><strong>${k.text(table.rows[r][0])} · ${k.text(table.head[c])}</strong></p><p>${k.text(table.rows[r][c])}</p>`;
     return `<div class="hdl-part"><p class="hdl-part-label">${k.text(table.caption)}. Click any cell to read it.</p>
       <div class="its10-table-wrap" tabindex="0" role="region" aria-label="${esc(table.caption)}"><table class="its10-table hdl-matrix"><thead><tr>${table.head.map((cell) => `<th scope="col">${k.text(cell)}</th>`).join('')}</tr></thead>
