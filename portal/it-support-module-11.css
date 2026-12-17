@@ -25,7 +25,6 @@
 .its11-email { border: 2px solid var(--mn-mission-blue); border-radius: 16px; overflow: hidden; gap: 0; background: #fff; }
 .its11-email li { border: 0; border-radius: 0; border-bottom: 1px solid #d9e2ec; }
 .its11-email li:last-child { border-bottom: 0; }
-.its11-email li:first-child { background: var(--mn-mission-blue); color: #fff; font-weight: 700; }
 /* VIP: one card around the two rules. */
 .its11-vip { margin: 12px 0; padding: 12px 16px; border: 2px solid var(--mn-signal-orange); border-radius: 16px; background: #fff6f1; }
 .hdl-shell .hdl-page .its11-vip ul { margin: 0; }

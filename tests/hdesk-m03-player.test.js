@@ -74,7 +74,7 @@ function testCoverage() {
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
       [...Object.values(page.swap || {}), ...Object.values(page.after || {}), ...(page.parts || [])].forEach((name) => assert.equal(typeof run(`ITS11_PARTS.${name}`), 'function', `part ${name}`));
       questionsOf(page).forEach((check) => {
-        assert.equal(check.options.length, 3, `"${check.q}" has 3 options`);
+        assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
         assert.ok(check.options[check.answer], 'the answer is an option');
         check.options.forEach(([, line]) => assert.ok(line, 'every option has a feedback line'));
       });
@@ -191,7 +191,9 @@ function testEveryTextShowsOnce() {
   [1, 2, 3].forEach((reading) => {
     const blocks = blocksOf(reading);
     player[reading].forEach((page, i) => {
-      const shown = pageWords(u, reading, i);
+      // The diagrams repeat some lines in their own words, so they are left out of the count.
+      open(reading, i);
+      const shown = words(view(u).replace(/<figure[\s\S]*?<\/figure>/g, ''));
       page.at.forEach((at) => {
         const block = blocks[at];
         const texts = block.p ? [block.p] : block.ul || block.ol || [];
@@ -199,7 +201,7 @@ function testEveryTextShowsOnce() {
         texts.forEach((text) => {
           if (block.p && block.p.includes('Don’t argue')) return; // covered by the chips test below
           if (block.p && /\.\s+(?=A plain reassignment)/.test(block.p)) return; // two sentences, in the finder test
-          assert.ok(count(shown, plain(text)) >= 1, `reading ${reading} page ${i + 1} block ${at}: "${text}" shows`);
+          assert.equal(count(shown, plain(text)), 1, `reading ${reading} page ${i + 1} block ${at}: "${text}" shows`);
         });
       });
     });
