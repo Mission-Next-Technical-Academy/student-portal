@@ -92,7 +92,9 @@ function testData() {
     assert.ok(q.why, `question ${i + 1}: a Why`);
     assert.doesNotMatch(q.why, /Lesson 1\.4/, 'the lessons are 1.1 to 1.3 now');
   });
-  assert.equal(questions[2].q, 'A user reads you the error on their screen: 0x80070005. Which is the best KB search?');
+  assert.equal(questions[2].q, 'The caller is a senior executive who says they are in a hurry and asks for a password reset. What do you do?');
+  assert.equal(questions[3].q, 'You recognize the caller’s voice and have helped them twice this week. They ask you to unlock their account. What do you do?');
+  questions.forEach((q, i) => assert.doesNotMatch(q.q, /KB-0024|0x80070005|Tier 2 only/, `question ${i + 1}: new stem`));
   assert.deepEqual(plain(run('ITS01_CHECKS.learn.questions.length')), 8);
   assert.deepEqual(plain(run('ITS01_CHECKS.aplus.questions.length')), 4);
   assert.doesNotMatch(plain(run('ITS01_CHECKS.aplus.intro')), /CompTIA/);
