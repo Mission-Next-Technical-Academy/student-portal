@@ -286,7 +286,11 @@ function testMfaAndInboxRuleCauseStaysInTheReadings() {
   // No lab card, catalogue lab or Prove It screen names it.
   assert.doesNotMatch(words(section(html, 'its09-lab-11-1')), MFA_CAUSE);
   assert.doesNotMatch(words(section(html, 'its09-lab-11-2')), MFA_CAUSE);
-  assert.doesNotMatch(words(onScreen(user, 'prove')), MFA_CAUSE);
+  // The engine's capstone line says "approved" about grading, not the case: only that sentence is left out.
+  const capstoneLine = 'Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its.';
+  const proveWords = words(onScreen(user, 'prove'));
+  assert.ok(proveWords.includes(capstoneLine), 'the Prove It screen shows the capstone line');
+  assert.doesNotMatch(proveWords.replace(capstoneLine, ''), MFA_CAUSE);
   assert.doesNotMatch(JSON.stringify(copy(run('LABS').filter((l) => l.module === 'its-09'))), MFA_CAUSE);
   // No Knowledge Check question or page check is about it.
   const all = checks();
@@ -430,7 +434,7 @@ function testProveScreen() {
   assert.match(card, /<li>No coach<\/li>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 12 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
+    'Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
     'Work Lab 11.8, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   // Module 12 is the next module by number, and only the Prove It gates Module 11.
   assert.equal(HD.modules['its-12'].number, 12);
@@ -878,6 +882,29 @@ async function testPracticeSave() {
   assert.deepEqual(unread.replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
 }
 
+// Another student signed in while the save was on its way: the save and the
+// reply still happen, but the page is not pointed at them or redrawn (2026-12-17).
+async function testLateReceiptOtherStudent() {
+  const user = hdUser();
+  fresh(user);
+  page().view(user, HD);
+  const other = hdUser({}, 'm11other');
+  let calls = 0;
+  ctx.currentUser = async () => (calls++ === 0 ? user : other);
+  run('var m11Redraws = 0; var m11RealRerender = M11.rerender; M11.rerender = () => { m11Redraws += 1; }');
+  try {
+    const { replies, source } = replyCatcher();
+    await page().onMessage(practiceMessage(source));
+    assert.equal(inserts(PRACTICE).length, 1, 'the save still happens');
+    assert.equal(replies[0].data.saved, true, 'and the simulator hears it');
+    assert.equal(run('m11Redraws'), 0, 'no redraw for the other student');
+    assert.equal(run('M11.user').userId, user.userId, 'the page stays on the first student');
+  } finally {
+    run('M11.rerender = m11RealRerender');
+    ctx.currentUser = async () => signedIn;
+  }
+}
+
 // The Prove It is open (the full submit is covered by tests/hdesk-m11-prove.test.js).
 // Its message wiring: its09OnMessage hands every message to the shared
 // itsProveReceiveMessage. A Prove It submit message never reaches the Lab 11.8
@@ -934,7 +961,7 @@ function testCiRunsThisFile() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testReadingWordingChanges, testMfaAndInboxRuleCauseStaysInTheReadings, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testLab1CompleteRule, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testCiRunsThisFile];
+  const tests = [testCatalogue, testPageContent, testReadingWordingChanges, testMfaAndInboxRuleCauseStaysInTheReadings, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testLab1CompleteRule, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testLateReceiptOtherStudent, testProveMessagesIgnored, testInstructorSheets, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m11-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

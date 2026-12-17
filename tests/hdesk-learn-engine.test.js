@@ -445,6 +445,26 @@ function testCheckChoiceCode() {
   }
 }
 
+// The Prove It screen's "what opens next" line: a plain next module opens on
+// submit; the capstone opens only when Modules 1 to 11 are complete and
+// approved (2026-12-17).
+function testNextModuleLine() {
+  const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
+  const screen = (key) => {
+    const mod = run(`HdeskLearn.get('${key}')`);
+    const u = user(`next-${key}`);
+    mod.view(u, hd);
+    mod.screen = 'prove';
+    try { return mod.view(u, hd); } finally { mod.screen = null; }
+  };
+  const ten = screen('its-08');
+  assert.match(ten, /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.doesNotMatch(ten, /the capstone/);
+  const eleven = screen('its-09');
+  assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
+  assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+}
+
 // itsStillSignedIn: a late save keeps the page only for the student still signed in.
 async function testStillSignedIn() {
   const before = ctx.currentUser;
@@ -738,6 +758,7 @@ function testModuleTwoUnchanged() {
   testCheckInsideAPage();
   testCheckChoiceCode();
   await testStillSignedIn();
+  testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

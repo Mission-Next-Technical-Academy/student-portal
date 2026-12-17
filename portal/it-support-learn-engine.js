@@ -1161,6 +1161,15 @@ const HdeskLearn = (() => {
     // message (itsProveReceiveMessage). The pass mark is the database's
     // (public.lab_pass_mark(), 70), and a submitted Prove It opens the next
     // module (helpDeskSubmitted in portal/app.js).
+    // What opens after this Prove It. The capstone opens only when every earlier
+    // module is complete and approved; any other module opens on submit.
+    function nextModuleLine(prog, number) {
+      const next = Object.values((prog && prog.modules) || {}).find((entry) => entry.number === number);
+      return next && next.isCapstone
+        ? `Module ${number}, the capstone, opens once every task in Modules 1 to ${number - 1} is complete and your instructor has approved your Prove Its.`
+        : `Once you submit, Module ${number} opens, even before it’s graded.`;
+    }
+
     function proveScreen(prog) {
       const user = m.user;
       const prove = cfg.prove;
@@ -1178,7 +1187,7 @@ const HdeskLearn = (() => {
         <li>Work alone. Don’t put any course content into an AI tool.</li>
         <li>There are no hints and no right/wrong feedback while you work.</li>
         <li>Your instructor reviews your work and sets your grade.</li>
-        ${prove.nextModule ? `<li>Once you submit, Module ${prove.nextModule} opens, even before it’s graded.</li>` : ''}
+        ${prove.nextModule ? `<li>${esc(nextModuleLine(prog, prove.nextModule))}</li>` : ''}
         <li>If your result is under 70%, your instructor will ask you to review and redo it.</li>
       </ul>
       ${prep}
