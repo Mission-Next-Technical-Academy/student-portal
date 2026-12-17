@@ -5233,9 +5233,9 @@ function moduleCardState(program, moduleKey, user, unlocked) {
   const labs = moduleRequiredLabKeys(program, moduleKey, user).map((key) => {
     const record = LABS.find((lab) => lab.key === key);
     let status = requiredLabStatus(attempts[key]);
-    // Help Desk keeps its own below-pass handling (helpDeskProveStates). For
-    // other programs an approval below the pass mark is not a pass.
-    if (program.slug !== 'it-support' && status === 'passed' && attempts[key].belowPass && !labTakesOfficialGrade(key)) status = 'returned';
+    // SOC only: an approval below the pass mark is not a pass. Help Desk keeps
+    // its own below-pass handling (helpDeskProveStates); other tracks unchanged.
+    if (program.slug === 'soc-analyst' && status === 'passed' && attempts[key].belowPass && !labTakesOfficialGrade(key)) status = 'returned';
     return { key, title: record ? record.title : key, status, feedback: status === 'returned' ? (notes[key] || []) : [],
       criticalError: status === 'returned' && attempts[key].criticalError === true };
   });
