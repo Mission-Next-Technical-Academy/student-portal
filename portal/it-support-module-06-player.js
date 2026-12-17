@@ -343,7 +343,7 @@ const its06Plain = (cell) => String(cell).replace(/\*\*/g, '');
 
 // Each takes the reading's blocks, so the text on screen is the reading's own.
 const ITS06_PARTS = {
-  // Lesson 8.1, page 2: the five lockout bullets open in order, one per click.
+  // Lesson 8.1, page 2: the lockout bullets open in order, one per click.
   lockout(blocks) {
     const k = its06Kit();
     const items = blocks[4].ul;
