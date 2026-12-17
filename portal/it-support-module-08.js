@@ -280,7 +280,7 @@ const ITS08_DIAGRAMS = {
     agent: 'Is the PC’s Remote Support agent online?',
     remote: { title: 'Remote Support', text: 'request; they Allow at the sign-in screen' },
     none: { title: 'Remote won’t help', text: 'the PC is off or Windows isn’t starting. Phone questions, then desk-side.', gone: true },
-    side: { title: '', text: 'RDP 3389 and SSH 22: admins and Network Operations, not user PCs.', grey: true },
+    side: { title: '', text: 'RDP 3389 and SSH 22: admins and Network Operations, not user PCs.', gray: true },
   },
   loop: {
     title: 'Diagram 3 · One hypothesis at a time',
@@ -313,7 +313,7 @@ const ITS08_DIAGRAMS = {
       { title: 'Resolution', text: 'the (Recommended) one' },
       { title: 'Sound output' },
     ],
-    side: { title: '', text: 'Dim, flickering, shuts itself off, burned-out lamp: the AV team.', grey: true },
+    side: { title: '', text: 'Dim, flickering, shuts itself off, burned-out lamp: the AV team.', gray: true },
   },
 };
 
@@ -345,9 +345,9 @@ const its08BoxHeight = HdeskLearn.svg.boxHeight;
 const its08Arrow = HdeskLearn.svg.arrow;
 const its08Markers = HdeskLearn.svg.markers;
 const its08Label = HdeskLearn.svg.label;
-// gone = a red dashed outline (a stop branch); grey = a side note.
+// gone = a red dashed outline (a stop branch); gray = a side note.
 function its08Box(box, x, y, w, h, g) {
-  const cls = box.gone ? ' its08-dg-gone' : (box.grey ? ' its08-dg-grey' : '');
+  const cls = box.gone ? ' its08-dg-gone' : (box.gray ? ' its08-dg-gray' : '');
   return HdeskLearn.svg.box(box, x, y, w, h, g).replace('class="its01-dg-box', `class="its01-dg-box${cls}`);
 }
 // A plain line, no arrow head: it only joins two boxes.
