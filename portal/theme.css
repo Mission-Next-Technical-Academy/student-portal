@@ -13,9 +13,11 @@
    SOC range tools, the imported CLI labs and the M360 pages, which do not load vendor/fonts.css and keep their
    own fonts (2026-12-09, follow-up to PR #253). */
 body.mn-portal { font-family: var(--mn-font-body); }
-/* !important: Tailwind's font-sans/font-body classes on a heading would otherwise win. */
-.mn-portal :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading) !important; font-weight: 700; }
-.mn-portal :is(code, kbd, samp, pre, .font-mono) { font-family: var(--mn-font-technical); }
+/* :where() keeps these at zero extra specificity so module-specific code fonts still win (PR #254 review).
+   !important: Tailwind's font-sans/font-body classes on a heading would otherwise win. */
+:where(.mn-portal) :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading) !important; font-weight: 700; }
+:where(.mn-portal) :is(code, kbd, samp, pre) { font-family: var(--mn-font-technical); }
+:where(.mn-portal) .font-mono { font-family: var(--mn-font-technical); }
 
 :root {
   --mn-theme-page: #f5f8fb;
