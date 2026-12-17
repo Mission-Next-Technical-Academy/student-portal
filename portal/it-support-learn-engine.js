@@ -107,7 +107,7 @@ const HdeskLearn = (() => {
     const titleMax = Math.max(8, Math.floor(inner / (g.title * g.charW)));
     const textMax = Math.max(8, Math.floor(inner / (g.text * g.charW)));
     const out = [];
-    wrap(box.title, titleMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-title' }));
+    if (box.title) wrap(box.title, titleMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-title' }));
     if (box.sub) wrap(box.sub, textMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-sub' }));
     (box.lines || []).forEach((item) => {
       wrap(item, textMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-text' }));
@@ -559,7 +559,7 @@ const HdeskLearn = (() => {
         <div class="hdl-header-top">
           <p class="hdl-eyebrow">Module ${N} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${Math.ceil(N / 2)}</p>
           <h1 id="${P}-title">${esc(title(module.title))}</h1>
-          <p class="hdl-lede">${esc(cfg.objective)}</p>
+          <p class="hdl-lede">${text(cfg.objective)}</p>
           <div class="hdl-header-row">
             <div class="hdl-boxes" data-hdl-boxes>${boxes(list)}</div>
             <div class="hdl-modules">
@@ -613,7 +613,8 @@ const HdeskLearn = (() => {
         if (block.ol) return `<ol>${block.ol.map((item) => `<li>${text(item)}</li>`).join('')}</ol>`;
         if (block.table) return table(block.table);
         if (block.diagram) return diagram(block.diagram);
-        if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong><p>${esc(block.note.text)}</p></div>`;
+        // A note's text is one paragraph, or a list of paragraphs.
+        if (block.note) return `<div class="its01-note"><strong>${esc(block.note.title)}</strong>${[].concat(block.note.text).map((paragraph) => `<p>${text(paragraph)}</p>`).join('')}</div>`;
         return '';
       }).join('');
     }
@@ -631,12 +632,12 @@ const HdeskLearn = (() => {
     function reading(id) {
       const want = rid(id);
       const source = sourceOf(want);
-      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true, last: true };
+      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, head: {}, first: true, last: true };
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
           const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
-          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length };
+          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), head: lesson.blocks[start - 1], first: start === 1, last: i === lesson.blocks.length };
           if (number === want) start = i + 1;
         }
       }
@@ -815,14 +816,15 @@ const HdeskLearn = (() => {
     }
 
     // A table as a set of buttons, one per row; the detail shows the other cells.
+    // Cells may use **bold** and `code`, as in a table block. An empty cell is left out.
     function explorer(key, data, hint, noun, samples) {
       const found = seen(key);
       const current = ui(`${key}-current`);
       const row = current === undefined ? null : data.rows[Number(current)];
       return `<div class="hdl-part"><p class="hdl-part-label">${esc(data.caption)}. ${esc(hint)}</p>
     <div class="hdl-explore">${data.rows.map((cells, i) => partButton('add', key, i, current === String(i), `hdl-explore-item${found.includes(String(i)) ? ' is-seen' : ''}`,
-    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
-    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${esc(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${esc(cell)}</p>`).join('')}` : ''}</div>
+    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${text(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${text(row[0])}</strong>${row.slice(1).map((cell, i) => (cell ? `<p><b>${esc(data.head[i + 1])}:</b> ${text(cell)}</p>` : '')).join('')}` : ''}</div>
     <p class="hdl-count">${found.length} of ${data.rows.length} ${noun} explored</p></div>`;
     }
 
@@ -897,7 +899,7 @@ const HdeskLearn = (() => {
       return `<div class="hdl-part"><p class="hdl-part-label">${esc(heading)}</p>
     <div class="hdl-hub">${groupList.map((group, i) => `<div class="hdl-hub-cell${group.hub ? ' is-hub' : ''}" style="--hdl-row:${Number(group.row)};--hdl-col:${Number(group.col)}">${partButton('add', key, i, current === String(i), `hdl-hub-item${found.includes(String(i)) ? ' is-seen' : ''}`,
     `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(group.name)}</strong>`)}</div>`).join('')}</div>
-    <div class="hdl-detail" data-live="${key}" aria-live="polite">${chosen ? `<strong>${esc(chosen.name)}</strong><p><b>Owns:</b> ${esc(chosen.owns)}</p>` : ''}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${chosen ? `<strong>${esc(chosen.name)}</strong><p>${chosen.label === '' ? '' : `<b>${esc(chosen.label || 'Owns')}:</b> `}${text(chosen.owns)}</p>` : ''}</div>
     <p class="hdl-count">${found.length} of ${groupList.length} groups explored</p></div>`;
     }
 
@@ -957,7 +959,10 @@ const HdeskLearn = (() => {
   </section>`;
     }
 
-    function playerDone(id, lesson, lastReading) {
+    // A reading's own "What You'll Learn" and "Coming up" sit on its heading block
+    // ({ h, learn, comingUp }); otherwise the filed lesson's apply (see playerHtml).
+    function playerDone(id, lesson, lastReading, head = {}) {
+      const comingUp = head.comingUp || (lastReading || !cfg.comingUpOnLast ? lesson.comingUp : '');
       const pages = players[id];
       const save = m.saves[id];
       const unsaved = !sourceOf(id) && !doneDate(id) && pages.every((_, i) => pageRight(id, i));
@@ -976,7 +981,7 @@ const HdeskLearn = (() => {
     <span class="hdl-done-pill">${step.num} · Done</span>
     <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
     <p>${all && total && !(sourceOf(id) && sourceOf(id).noCount) ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
-    ${lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
+    ${comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(comingUp)}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
     }
@@ -994,7 +999,8 @@ const HdeskLearn = (() => {
       const { reading: id, page: index } = m.player;
       const pages = players[id];
       const page = pages[index];
-      const { lesson, blocks: list, first, last: lastReading } = reading(id);
+      const { lesson, blocks: list, head, first, last: lastReading } = reading(id);
+      const learn = head.learn || (first ? lesson.learn : null);
       const step = stepOfReading(id);
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
@@ -1024,7 +1030,7 @@ const HdeskLearn = (() => {
         <article class="hdl-card hdl-page its01-lesson-body">
           <p class="hdl-page-eyebrow">Page ${index + 1} of ${pages.length}</p>
           <h2 tabindex="-1" data-hdl-page-title>${esc(pageTitle(page))}</h2>
-          ${index === 0 && first ? `<h4>What You’ll Learn</h4><ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+          ${index === 0 && learn ? `<h4>What You’ll Learn</h4><ul>${learn.map((item) => `<li>${text(item)}</li>`).join('')}</ul>` : ''}
           ${pageBlocks(page, list)}
           ${pageCheck(id, index)}
         </article>
@@ -1033,7 +1039,7 @@ const HdeskLearn = (() => {
           ${!last && !canGo ? `<p>${pageQuestions(id, index).length && !pageQuestions(id, index).every((check, q) => (m.picks[`${id}.${index}.${q}`] || []).includes(check.answer)) ? 'Answer the check at the end of this page to go on.' : 'Finish this page to go on.'}</p>` : ''}
           <button type="button" class="hdl-continue" data-hdl-page="${index + 1}" data-k="forward"${canGo ? '' : ' disabled'}>${last ? 'Last Page' : 'Next Page'}</button>
         </div>
-        ${last ? playerDone(id, lesson, lastReading) : ''}
+        ${last ? playerDone(id, lesson, lastReading, head) : ''}
       </div>
     </div>`;
     }
