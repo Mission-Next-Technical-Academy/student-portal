@@ -5232,7 +5232,10 @@ function moduleCardState(program, moduleKey, user, unlocked) {
   const notes = (user && user.openLabRedoFeedbackByLabKey) || {};
   const labs = moduleRequiredLabKeys(program, moduleKey, user).map((key) => {
     const record = LABS.find((lab) => lab.key === key);
-    const status = requiredLabStatus(attempts[key]);
+    let status = requiredLabStatus(attempts[key]);
+    // Help Desk keeps its own below-pass handling (helpDeskProveStates). For
+    // other programs an approval below the pass mark is not a pass.
+    if (program.slug !== 'it-support' && status === 'passed' && attempts[key].belowPass && !labTakesOfficialGrade(key)) status = 'returned';
     return { key, title: record ? record.title : key, status, feedback: status === 'returned' ? (notes[key] || []) : [],
       criticalError: status === 'returned' && attempts[key].criticalError === true };
   });

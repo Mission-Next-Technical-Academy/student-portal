@@ -166,8 +166,8 @@ const PROGRAMS = [
     weeks: 6,
     moduleCount: 12,
     isPublished: true,
-    // Opt-in for database-only module card states. SOC opt-in is pending
-    // Alex's decision; see the 2026-10-12 entry in docs/handoffs/NEXT_SESSION.md.
+    // Opt-in for database-only module card states (SOC opted in 2026-12-17,
+    // decision D3 on PR #60).
     truthfulModuleStates: true,
     // Optional per-program card labels; any state not listed here uses the
     // STATE_STYLES label in portal/app.js.
@@ -460,6 +460,7 @@ const PROGRAMS = [
     badge: 'Secure a role in Cybersecurity Ops',
     weeks: 6,
     moduleCount: 12,
+    truthfulModuleStates: true,
     isPublished: true,
     compliance: {
       revision: SOC_CURRICULUM_REVISION,
@@ -2167,7 +2168,7 @@ function labRecord(spec) {
 }
 
 const LABS = [
-  labRecord({ key: 'lab-soc-environment', module: 'soc-01', title: 'Your First SOC Alert: A Guided Triage', difficulty: 'Foundational', minutes: 120,
+  labRecord({ key: 'lab-soc-environment', optional: true, module: 'soc-01', title: 'Your First SOC Alert: A Guided Triage', difficulty: 'Foundational', minutes: 120,
     parentAllocations: [allocation('SOC-101.4', 120)], objective: 'Validate one identity alert, classify it from visible evidence, and document a proportionate triage decision.',
     description: 'Learn what a SOC analyst does, follow the incident response lifecycle, and triage one clear identity alert with step-by-step coaching.',
     skills: ['SOC Operations', 'Incident Response Lifecycle', 'Alert Triage', 'Case Notes'], portalEntry: '#/program/soc-analyst/module/1' }),
@@ -2191,11 +2192,11 @@ const LABS = [
     parentAllocations: [allocation('SOC-101.3', 45), allocation('SOC-101.4', 45), allocation('SOC-101.6', 30)], objective: 'Build an endpoint execution chain, assess the file and persistence evidence, and prepare a containment handoff.',
     description: 'Follow a process tree, review file and registry activity, validate file reputation, and isolate a compromised endpoint.',
     skills: ['EDR', 'Process Analysis', 'Endpoint Containment'], simEntry: '#/defender/devices' }),
-  labRecord({ key: 'lab-endpoint-independent', module: 'soc-05', title: 'Independent CAPTCHA-to-Persistence Review', difficulty: 'Intermediate', minutes: 0,
+  labRecord({ key: 'lab-endpoint-independent', optional: true, module: 'soc-05', title: 'Independent CAPTCHA-to-Persistence Review', difficulty: 'Intermediate', minutes: 0,
     parentAllocations: [], objective: 'Apply endpoint chain, LOLBin, persistence, scope, and handoff reasoning to a fresh fictional case within the existing lab allocation.',
     description: 'Independent fictional case using a fake CAPTCHA delivery chain; embedded in the existing 120-minute lab allocation and adds no instructional minutes.',
     skills: ['Endpoint Investigation', 'PowerShell Context', 'Persistence', 'Evidence Handoff'], simEntry: '#/defender/devices' }),
-  labRecord({ key: 'lab-threat-hunt', module: 'soc-06', title: 'Cross-Device Threat Hunt', difficulty: 'Advanced', minutes: 90,
+  labRecord({ key: 'lab-threat-hunt', optional: true, module: 'soc-06', title: 'Cross-Device Threat Hunt', difficulty: 'Advanced', minutes: 90,
     parentAllocations: [allocation('SOC-101.7', 60), allocation('SOC-101.6', 30)], objective: 'Test a scoped hypothesis across endpoint and identity data, preserve the reasoning chain, and report the supported scope.',
     description: 'Develop a hunting hypothesis, hunt across multiple endpoints, and pivot between users, hosts, IP addresses, and files.',
     skills: ['Threat Hunting', 'IOC Analysis', 'Pivoting'], simEntry: '#/defender/hunting' }),
@@ -2227,11 +2228,11 @@ const LABS = [
     parentAllocations: [allocation('SOC-101.6', 75)], objective: 'Validate and scope an incident, recommend proportionate response actions, and produce a complete escalation handoff.',
     description: 'Work the shared synthetic INC-4937 ransomware slice: validate encryption impact, contain ws-173 and acct-173, bound fs-02 disruption, and hand off NIST-aligned recovery conditions.',
     skills: ['Incident Response', 'Containment', 'Recovery'], simEntry: '#/defender/incidents' }),
-  labRecord({ key: 'lab-independent-response', module: 'soc-09', title: 'Independent Response Drill · INC-4942', difficulty: 'Advanced', minutes: 45,
+  labRecord({ key: 'lab-independent-response', optional: true, module: 'soc-09', title: 'Independent Response Drill · INC-4942', difficulty: 'Advanced', minutes: 45,
     parentAllocations: [allocation('SOC-101.6', 45)], objective: 'Make a proportionate first-response decision from a fresh ransomware-adjacent evidence slice and document the escalation owner.',
     description: 'Use a separate synthetic endpoint case to choose containment, evidence preservation, scope language, and accountable escalation without reusing the guided incident path.',
     skills: ['Incident Response', 'Evidence Preservation', 'Escalation'], simEntry: '#/defender/incidents' }),
-  labRecord({ key: 'lab-evidence-collection', module: 'soc-10', title: 'Evidence Collection & Chain of Custody', difficulty: 'Intermediate', minutes: 90,
+  labRecord({ key: 'lab-evidence-collection', optional: true, module: 'soc-10', title: 'Evidence Collection & Chain of Custody', difficulty: 'Intermediate', minutes: 90,
     parentAllocations: [allocation('SOC-101.6', 90)], objective: 'Select appropriate incident evidence and complete an integrity and chain-of-custody record for specialist review.',
     description: 'Identify and acquire evidence, generate a hash, record acquisition time, and complete a chain-of-custody record.',
     skills: ['Evidence Handling', 'Hash Validation', 'Chain of Custody'], simEntry: '#/defender/incidents' }),
@@ -2243,7 +2244,7 @@ const LABS = [
     parentAllocations: [allocation('SOC-101.6', 60)], objective: 'Translate a bounded technical incident record into accurate case, escalation, executive, and closure communication.',
     description: 'Transform technical evidence into an executive summary, timeline, impact assessment, root cause, and recommendations.',
     skills: ['Reporting', 'Executive Briefing', 'Communication'], simEntry: '#/defender/incidents' }),
-  labRecord({ key: 'lab-soc-metrics', module: 'soc-11', title: 'SOC Metrics Dashboard', difficulty: 'Intermediate', minutes: 60,
+  labRecord({ key: 'lab-soc-metrics', optional: true, module: 'soc-11', title: 'SOC Metrics Dashboard', difficulty: 'Intermediate', minutes: 60,
     parentAllocations: [allocation('SOC-101.7', 60)], objective: 'Interpret SOC workload and response metrics, identify an operational risk, and prepare an actionable shift handoff.',
     description: 'Review alert volume, false-positive rate, vulnerability backlog, MTTD and MTTR, and identify areas requiring improvement.',
     skills: ['Security Metrics', 'SOC Operations'], simEntry: '#/sentinel/workbooks' }),
