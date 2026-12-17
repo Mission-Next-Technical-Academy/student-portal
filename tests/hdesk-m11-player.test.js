@@ -68,6 +68,9 @@ const linesOf = (block) => [].concat(block.p || [], (block.ul || block.ol || [])
 
 /* ---------------------------------------------------------------- coverage */
 
+// 'ok' when the pages list blocks 0..count-1 once each, in order.
+const coverage = (shown, count) => (shown.join() === Array.from({ length: count }, (_, i) => i).join() ? 'ok' : `got ${shown.join()}`);
+
 function testCoverage() {
   // The saved reading keys stay its-09-reading-1..5.
   assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), READINGS);
@@ -75,7 +78,7 @@ function testCoverage() {
     const { blocks } = run('M11.reading')(reading);
     assert.ok(blocks.length > 3 && !blocks.some((b) => b.h), `reading ${reading} segment`);
     const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
-    assert.equal(shown.join(), Array.from(blocks, (_, i) => i).join(), `reading ${reading}: every block once, in order`);
+    assert.equal(coverage(shown, blocks.length), 'ok', `reading ${reading}: every block once, in order`);
     player[reading].forEach((page) => {
       assert.ok(page.title, 'a page title');
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
@@ -136,12 +139,12 @@ function testEveryBlockShowsOnce() {
   });
 }
 
-// A failing check on a missing or doubled block: the guard itself works.
+// The guard itself: a missing, doubled or out-of-order block fails it.
 function testCoverageGuardCatchesGaps() {
-  const missing = [0, 1, 2, 4].join();
-  const doubled = [0, 1, 1, 2, 3].join();
-  assert.notEqual(missing, [0, 1, 2, 3].join(), 'a missing block changes the list');
-  assert.notEqual(doubled, [0, 1, 2, 3].join(), 'a doubled block changes the list');
+  assert.equal(coverage([0, 1, 2, 3], 4), 'ok');
+  assert.notEqual(coverage([0, 1, 3], 4), 'ok', 'a missing block');
+  assert.notEqual(coverage([0, 1, 1, 2, 3], 4), 'ok', 'a doubled block');
+  assert.notEqual(coverage([0, 2, 1, 3], 4), 'ok', 'a block out of order');
 }
 
 /* ------------------------------------------------------------ gating, save */

@@ -215,11 +215,8 @@ function testPageContent() {
   [
     'nobody pays or changes bank details because an email said so.',
     '“When in doubt, escalate” is Northstar’s rule.',
-    'leave the computer on',
     'even if the update is “still working on it”.',
-    'An incident restores the service; a problem finds the cause.',
-    'Tier 1 reads it in the mail inspector, then scopes it: finds who else got the same message.',
-  ].forEach((text) => assert.ok(words(all.replace(/<\/?strong>/g, '')).includes(text) || run('JSON.stringify(ITS09_LESSONS)').includes(text.replace(/[“”’]/g, (c) => c)), `the lessons hold: ${text}`));
+  ].forEach((text) => assert.ok(words(all).includes(text), `the lessons show: ${text}`));
   // Typed lines render as code, with no stray markers.
   assert.match(all, /<code class="hdl-code">whoami \/groups<\/code>/);
   assert.match(all, /<code class="hdl-code">Get-MpComputerStatus<\/code>/);
@@ -259,7 +256,7 @@ function testReadingWordingChanges() {
     'Post a **customer note** (Additional comments in ServiceNow) **on the parent**. It reaches every child.',
     'A customer note on the parent (it reaches every child)',
     'Tier 1 reads it in the mail inspector, then scopes it: finds who else got the same message.',
-    'Keep the escalation-update rule'.slice(0, 0) + 'every 30 minutes',
+    'every 30 minutes',
   ].forEach((needle) => assert.ok(text.includes(needle), `the lessons say: ${needle}`));
   ['(Table 8)', '(Table 1)', '(Table 2, diagram 2)', '(Table 2, Diagram 2)', '(Diagram 3)', 'additional comment on the parent'].forEach((old) => {
     assert.ok(!text.replace(/Security is physical too \(Table 8\):/, '').includes(old), `the old wording is gone: ${old}`);

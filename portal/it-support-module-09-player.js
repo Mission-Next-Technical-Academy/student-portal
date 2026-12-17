@@ -9,10 +9,8 @@
  * draw with the engine's shared parts (its09Kit) from the reading's own
  * blocks, so the text on screen is the reading's.
  *
- * Prove It safety: no question or part here is about an approval prompt the
- * user did not start, an unfamiliar sign-in, a new inbox rule, or the handling
- * of an account after any of these. Those lines of the readings show as
- * written, with no practice on them.
+ * Prove It safety: some lines of the readings show as written, with no
+ * question or part about them (hdesk-m11-player.test.js lists the check).
  *
  * Saved to the account: only the reading's done date (itsReadingSet), once every
  * question is right. An unfinished reading's page and picks are also kept in
@@ -516,7 +514,7 @@ const ITS09_PARTS = {
     });
     return its09Flip('levers', 'Flip each lever to see what it sounds like.', 'Click to see the quote', cards);
   },
-  // 11.2 page 2: Table 1. The MFA fatigue row is the Prove It's cause: it shows as written, below, with no click.
+  // 11.2 page 2: Table 1. One row shows as written, below, with no click.
   forms(blocks) {
     const k = its09Kit();
     const { table } = blocks[3];
