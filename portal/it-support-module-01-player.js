@@ -374,7 +374,7 @@ const ITS01_PARTS = {
   // Block 1 (1.1 slide 1): four layers, one per list item.
   stack(blocks) {
     const k = its01Kit();
-    return `<ol class="its01-stack" aria-label="What the company runs on">${blocks[1].ul.map((item, i) => `<li style="--its01-layer:${i}">${k.text(item)}</li>`).join('')}</ol>`;
+    return `<ol class="its01-stack" aria-label="What the company runs on">${blocks[1].ul.map((item) => `<li>${k.text(item)}</li>`).join('')}</ol>`;
   },
   // Block 2: the paragraph beside a tag card that shows its example ID.
   assetTag(blocks) {
@@ -403,6 +403,8 @@ const ITS01_PARTS = {
   },
   // Block 1's seven steps; a click shows the matching line of block 4's example.
   method(blocks) {
+    // Each step needs its example line; if the lists ever differ, show the filed blocks as they are.
+    if (blocks[1].ol.length !== blocks[4].ul.length) return its01Kit().blocks([blocks[1], blocks[4]]);
     const steps = blocks[1].ol.map((name, i) => ({ name, detail: blocks[4].ul[i] }));
     return its01Kit().pipeline('method', 'Click a step to see it in the example', steps, { from: 2, label: 'Not confirmed? Loop back: form a new theory (step 2) or escalate.' });
   },
@@ -438,6 +440,7 @@ const ITS01_PARTS = {
       ['Audience', 'An article is marked for a higher tier. What do you do?'],
       ['Where steps happen', 'Where does the work happen in some articles?'],
     ];
+    if (blocks[7].ul.length !== cards.length) return k.blocks([blocks[7]]);
     return k.cards('kb', blocks[7].ul.map((item, i) => ({ name: cards[i][0], front: cards[i][1], back: `<p>${k.text(item)}</p>` })), 'Click to see the answer');
   },
   chips(blocks) {
@@ -461,6 +464,7 @@ const ITS01_PARTS = {
   router(blocks) {
     const k = its01Kit();
     const tags = [['ri-user-follow-line', 'Tier 1'], ['ri-arrow-up-circle-line', 'Tier 2'], ['ri-shield-user-line', 'SOC']];
+    if (blocks[19].ul.length !== tags.length) return k.blocks([blocks[19]]);
     return `<div class="its01-router" role="group" aria-label="Where a ticket goes"><div class="its01-router-ticket"><i class="ri-ticket-2-line" aria-hidden="true"></i><strong>New ticket</strong></div>
       <ul class="its01-router-paths">${blocks[19].ul.map((item, i) => `<li><span class="its01-router-tag"><i class="${tags[i][0]}" aria-hidden="true"></i>${tags[i][1]}</span><p>${k.text(item)}</p></li>`).join('')}</ul></div>`;
   },
