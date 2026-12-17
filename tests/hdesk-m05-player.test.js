@@ -9,7 +9,7 @@
 //     Done card of the last lesson of each filed lesson (5.1 and 5.3).
 //   - The interactive parts show all the text they cover, after clicks.
 //   - New example names never collide with the simulator or other modules,
-//     and nothing here rehearses the Prove It ticket (HD-2126).
+//     and nothing here rehearses the Prove It ticket.
 //
 // Synthetic data only. The portal runs in tests/portal-vm.js.
 const assert = require('node:assert/strict');
@@ -272,7 +272,7 @@ function testNamesDontCollide() {
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b/);
 }
 
-// HD-2126 (a slow start-up from an unapproved startup app) is the Prove It:
+// The Prove It is a slow start-up from an unapproved startup app:
 // no check or part practices it.
 function testProveItSafety() {
   const checks = [1, 2, 3].flatMap((n) => player[n].flatMap(questionsOf));

@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -129,9 +129,10 @@ screen and goes back to the last saved values.
 
 ## Prove It
 
-`prove: { labKey, prepLabKey, prepLabName, summary, nextModule }`. The screen
-shows the summary and the steps to start. With `prepLabKey`, it tells the
-student to work that lab first until it is complete.
+`prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
+The screen shows the summary and the steps to start. With `prepLabKey`, it
+tells the student to work that lab first until it is complete. `pendingText`
+is the status line before a submit (default: "…when you finish the queue.").
 
 ## Sources
 

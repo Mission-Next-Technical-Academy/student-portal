@@ -731,7 +731,7 @@ const its03Learn = HdeskLearn.register({
   // Reading 3 ends the filed lesson its-03-lesson-02: its "Coming up" shows on 5.3's Done card only.
   comingUpOnLast: true,
   checks: { check: { data: ITS03_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: ITS03_CHECK_PASS_TENTHS } },
-  prove: { labKey: ITS03_PROVE_KEY, prepLabKey: ITS03_LAB1_KEY, prepLabName: 'Lab 5.5', summary: ITS03_PROVE_SUMMARY, nextModule: 6 },
+  prove: { labKey: ITS03_PROVE_KEY, prepLabKey: ITS03_LAB1_KEY, prepLabName: 'Lab 5.5', summary: ITS03_PROVE_SUMMARY, nextModule: 6, pendingText: 'Press Submit in the simulator when you finish the ticket.' },
   state: { id: ITS03_STATE_ID, load: its03Load, save: its03Save, get: () => its03State },
 });
 // A saved "done" from elsewhere (itsReadingSet) redraws Module Home.

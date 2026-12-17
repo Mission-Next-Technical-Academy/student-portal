@@ -332,6 +332,7 @@ function testProveScreen() {
   // Start opens the simulator exactly as before; Not Yet goes back to Module Home.
   assert.match(card, /<a class="hdl-continue" data-hdl-prove-launch href="[^"]*\?prove=its-03&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
   assert.match(card, /<a class="hdl-back" href="#\/program\/it-support\/module\/5">Not Yet<\/a>/);
+  assert.match(statusLine(card, PROVE), /Press Submit in the simulator when you finish the ticket\./, 'one ticket, not a queue');
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 

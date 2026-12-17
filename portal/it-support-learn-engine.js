@@ -1127,7 +1127,7 @@ const HdeskLearn = (() => {
       <p class="hdl-prove-summary">${esc(prove.summary)}</p>
       <ul class="hdl-prove-facts">${facts.map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>
       ${before}
-      ${itsLabStatusHtml(user, prove.labKey, { label: 'Prove It', prefix: 'its01', pendingText: 'Press Submit in the simulator when you finish the queue.' })}
+      ${itsLabStatusHtml(user, prove.labKey, { label: 'Prove It', prefix: 'its01', pendingText: prove.pendingText || 'Press Submit in the simulator when you finish the queue.' })}
       ${itsLabStatus(user, prove.labKey) === 'passed' && typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(prove.labKey, 'See your score and feedback')}</p>` : ''}
       ${itsRedoNoticeHtml(user, [{ key: prove.labKey, action: 'Reopen the Prove It, make your changes, then press Resubmit in the simulator. You can resubmit once for each return.' }])}
     </section>`;
