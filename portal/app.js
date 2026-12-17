@@ -7479,11 +7479,12 @@ function viewProgram(user, slug) {
         ${
           program.compliance
             ? `<div class="mt-12 border-t border-gray-100 pt-8 max-w-4xl">
-                 <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mb-2">Secondary Security+ alignment</p>
+                 <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mb-2">Secondary CompTIA Security+ alignment</p>
                  <p class="text-gray-600 text-xs leading-relaxed">
-                   Some SOC concepts may overlap with CompTIA Security+ objectives. Any future crosswalk is secondary
-                   metadata only and does not define this syllabus. Mission Next is independent of CompTIA, and
-                   Security+ is not required for program completion.
+                   Some SOC concepts may overlap with CompTIA Security+ certification objectives. Any future crosswalk is secondary
+                   metadata only and does not define this syllabus. Mission Next is independent of CompTIA and is not affiliated
+                   with, endorsed by, or authorized by CompTIA. CompTIA Security+ certification is not required for program completion.
+                   CompTIA and CompTIA Security+ are registered trademarks of CompTIA, Inc.
                  </p>
                </div>`
             : ''

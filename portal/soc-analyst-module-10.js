@@ -333,7 +333,7 @@ const MODULE_TEN_SOURCES_LIST = [
     note: `Practical guidance on recognizing, collecting, packaging, and transporting digital evidence — the physical-handling half of this module's custody lab.`,
   },
   {
-    title: `Security+ (SY0-701) Certification Overview & Objectives Summary`,
+    title: `CompTIA Security+ certification overview (public reference, SY0-701 objectives)`,
     org: `CompTIA`,
     url: `https://www.comptia.org/certifications/security`,
     note: `Supplementary public reference only. The §2 crosswalk is a developer draft pending curriculum, compliance, and faculty review; this study aid is not an approval, affiliation, endorsement, or pass guarantee.`,
