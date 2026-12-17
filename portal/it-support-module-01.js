@@ -972,8 +972,8 @@ async function its01ReceiveCoachCompletion(event) {
   }
   itsConfirmCoachReceipt(event, received);
 
-  const mounted = Boolean(document.querySelector('.its01-shell'));
-  if (!mounted) return;
+  // Another student signed in meanwhile: their page is not redrawn or scrolled.
+  if (!stillSignedIn || !document.querySelector('.its01-shell')) return;
   its01Learn.rerender();
   const section = document.getElementById('its01-lab-1-2');
   if (section) section.scrollIntoView({ block: 'start' });
@@ -1028,7 +1028,9 @@ async function its01ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-01', ITS01_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
-  if (await itsStillSignedIn(user)) its01Learn.user = user;
+  // Another student signed in meanwhile: their page is not redrawn.
+  if (!(await itsStillSignedIn(user))) return;
+  its01Learn.user = user;
   if (document.querySelector('.its01-shell')) its01Learn.rerender();
 }
 

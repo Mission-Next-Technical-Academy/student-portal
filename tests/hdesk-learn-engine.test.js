@@ -381,6 +381,33 @@ function testParts() {
   M.ui = {};
 }
 
+// page.parts: a practice page that shows no block of the reading draws its parts.
+// A page with blocks draws them first, then its parts.
+function testPageParts() {
+  const u = user('pageparts');
+  fresh(u, { startDone: true });
+  const pages = M.config.player['2b'];
+  const parts = M.config.parts;
+  parts.hello = (blocks) => `<p>Part sees ${blocks.length} blocks.</p>`;
+  parts.bye = () => '<p>Last part.</p>';
+  pages.push({ title: 'Practice Page', at: [], parts: ['hello', 'bye'] }, { title: 'Mixed Page', at: [1], parts: ['bye'] });
+  try {
+    M.player = { reading: '2b', page: 1 };
+    let html = view(u);
+    assert.match(html, /<h2[^>]*data-hdl-page-title>Practice Page<\/h2>/);
+    assert.match(html, /<p>Part sees 2 blocks\.<\/p><p>Last part\.<\/p>/, 'the parts draw in order, given the reading’s blocks');
+    assert.doesNotMatch(html, /Beta block/, 'no block of the reading on a page with at: []');
+    M.player = { reading: '2b', page: 2 };
+    html = view(u);
+    assert.match(html, /Beta block two\.<\/p>[\s\S]*<p>Last part\.<\/p>/, 'blocks first, then the parts');
+  } finally {
+    pages.length = 1;
+    delete parts.hello;
+    delete parts.bye;
+    M.player = null;
+  }
+}
+
 // `...` in the data shows as inline code in text, tables and page checks;
 // it runs on escaped text, so no markup gets in.
 function testInlineCode() {
@@ -416,6 +443,26 @@ function testCheckChoiceCode() {
     question.why = beforeWhy;
     M.screen = null;
   }
+}
+
+// The Prove It screen's "what opens next" line: a plain next module opens on
+// submit; the capstone opens only when Modules 1 to 11 are complete and
+// approved (2026-12-17).
+function testNextModuleLine() {
+  const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
+  const screen = (key) => {
+    const mod = run(`HdeskLearn.get('${key}')`);
+    const u = user(`next-${key}`);
+    mod.view(u, hd);
+    mod.screen = 'prove';
+    try { return mod.view(u, hd); } finally { mod.screen = null; }
+  };
+  const ten = screen('its-08');
+  assert.match(ten, /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.doesNotMatch(ten, /the capstone/);
+  const eleven = screen('its-09');
+  assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
+  assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
 }
 
 // itsStillSignedIn: a late save keeps the page only for the student still signed in.
@@ -591,7 +638,7 @@ function testHomeRefreshKeepsFocus() {
 
 // Start Here's options (2026-12-17): a source lesson with its own eyebrow,
 // heading, breadcrumb and no check count; links and in-page jumps in text; a
-// page with no blocks that names a part (page.body); a step with its own
+// page with no blocks that names a part (page.parts); a step with its own
 // circle icon; and a check drawn inside a lesson page (checkBegin, checkSet).
 run(`
 var fixture2State = { done: false };
@@ -602,7 +649,7 @@ var fixture2 = HdeskLearn.register({
   lessons: [{ title: 'Hello Lesson', learn: [], blocks: [{ p: 'Open [the docs](https://example.test/docs), [jump down](jump:its98-here), [mail us](mailto:help@example.test) and [bad](javascript:alert(1)).' }, { p: 'Second block.' }] }],
   player: { start: [
     { title: 'Welcome', at: [0, 1] },
-    { title: 'Last Page', at: [], body: 'extra' },
+    { title: 'Last Page', at: [], parts: ['extra'] },
   ] },
   sources: { start: { lesson: 0, isDone: (state) => state.done === true, doneTitle: 'Done Here', doneText: 'Finished.', eyebrow: 'Module 8 · Start Here', heading: 'Start Here · Hello', crumb: 'Start Here', noCount: true } },
   parts: { extra: () => '<p>EXTRA PART TEXT</p>' },
@@ -703,6 +750,7 @@ function testModuleTwoUnchanged() {
   await testLock();
   testNoMinutes();
   testParts();
+  testPageParts();
   testInlineCode();
   testLastReading();
   await testReadingHeadingExtras();
@@ -710,6 +758,7 @@ function testModuleTwoUnchanged() {
   testCheckInsideAPage();
   testCheckChoiceCode();
   await testStillSignedIn();
+  testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

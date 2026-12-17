@@ -787,7 +787,8 @@ async function its10ReceiveCoachCompletion(event) {
   }
   itsConfirmCoachReceipt(event, received);
 
-  if (!document.querySelector('.its10-shell')) return;
+  // Another student signed in meanwhile: their page is not redrawn or scrolled.
+  if (!stillSignedIn || !document.querySelector('.its10-shell')) return;
   its10Learn.rerender();
   const section = document.getElementById('its10-lab-2-1');
   if (section) section.scrollIntoView({ block: 'start' });
@@ -847,7 +848,9 @@ async function its10ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-10', ITS10_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
-  if (await itsStillSignedIn(user)) its10Learn.user = user;
+  // Another student signed in meanwhile: their page is not redrawn.
+  if (!(await itsStillSignedIn(user))) return;
+  its10Learn.user = user;
   if (document.querySelector('.its10-shell')) its10Learn.rerender();
 }
 
