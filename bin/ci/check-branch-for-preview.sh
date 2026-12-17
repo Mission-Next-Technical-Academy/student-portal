@@ -66,6 +66,9 @@ preview="${branch/\//-}"
   echo "preview=$preview"
 } >> "$output"
 behind="$(git rev-list --count "$sha..$master_sha")"
+if [ "$behind" -gt 0 ]; then
+  echo "::warning::Branch $branch is $behind commits behind master, so its preview runs older front-end code against the current staging database. Merge master first unless it is stacked on an open pull request."
+fi
 {
   echo "### Staging preview: \`$branch\`"
   echo "- Commit: \`$sha\` ($behind commits behind master \`${master_sha:0:12}\`)"

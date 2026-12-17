@@ -853,6 +853,7 @@ function checkPreview(branch) {
   assert.equal(res.status, 0, res.out);
   assert.deepEqual(res.outputs, { sha, preview: 'hdesk-behind-front-end' });
   assert.match(res.summary, /1 commits behind master/);
+  assert.match(res.out, /::warning::Branch hdesk\/behind-front-end is 1 commits behind master/);
   const behind = checkPreview('shared/behind');
   assert.equal(behind.status, 1, behind.out);
   assert.match(behind.out, /changes files under supabase\/ \(supabase\/migrations\/20260301000000_x\.sql\)/);
