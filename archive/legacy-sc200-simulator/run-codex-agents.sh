@@ -1,4 +1,5 @@
 #!/bin/bash
+# ARCHIVED 2026-12-17: retired SC-200 numbered-agents runner (see PR #44). Not used by the student portal.
 # Run numbered AGENTS.md agents via Codex CLI, sequentially, one git commit each.
 # Usage: bin/run-codex-agents.sh 12 13 14
 # Sequential on purpose: agents share ui/data.js / ui/views.js / ui/app.js.
