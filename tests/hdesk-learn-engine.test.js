@@ -519,6 +519,96 @@ function testHomeRefreshKeepsFocus() {
   }
 }
 
+// Start Here's options (2026-12-17): a source lesson with its own eyebrow,
+// heading, breadcrumb and no check count; links and in-page jumps in text; a
+// page with no blocks that names a part (page.body); a step with its own
+// circle icon; and a check drawn inside a lesson page (checkBegin, checkSet).
+run(`
+var fixture2State = { done: false };
+var fixture2 = HdeskLearn.register({
+  moduleKey: 'its-98', moduleNumber: 8, program: 'it-support',
+  keepPrefix: 'its98-player-',
+  sections: [{ id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' }],
+  lessons: [{ title: 'Hello Lesson', learn: [], blocks: [{ p: 'Open [the docs](https://example.test/docs), [jump down](jump:its98-here), [mail us](mailto:help@example.test) and [bad](javascript:alert(1)).' }, { p: 'Second block.' }] }],
+  player: { start: [
+    { title: 'Welcome', at: [0, 1] },
+    { title: 'Last Page', at: [], body: 'extra' },
+  ] },
+  sources: { start: { lesson: 0, isDone: (state) => state.done === true, doneTitle: 'Done Here', doneText: 'Finished.', eyebrow: 'Module 8 · Start Here', heading: 'Start Here · Hello', crumb: 'Start Here', noCount: true } },
+  parts: { extra: () => '<p>EXTRA PART TEXT</p>' },
+  steps: [{ num: 'Start Here', section: 'learn', icon: 'ri-compass-3-line', circle: 'ri-flag-line', start: 'start', target: 'its98-start', short: 'Hi', title: 'Hello' }],
+  objective: 'Say hello.',
+  checks: {},
+  state: {
+    id: 'its98-v1',
+    load: (user) => { fixture2State = LabRuntime.loadCaseState('its98-v1', 'its-98', user, { done: false }); return fixture2State; },
+    save: (onResult) => { if (onResult) onResult(true); },
+    get: () => fixture2State,
+  },
+});
+`);
+function testStartHereOptions() {
+  const M2 = run('fixture2');
+  const prog = { slug: 'it-support', weekGroups: [], modules: { 'its-98': { number: 8, title: 'Fixture Two', durationMinutes: 60 } } };
+  const u = user('start-options');
+  ctx.localStorage.clear();
+  ctx.history.state = null;
+  M2.loadedFor = null;
+  M2.view(u, prog);
+  // The step's own circle icon shows on Module Home.
+  assert.match(M2.view(u, prog), /ri-flag-line/);
+  M2.player = { reading: 'start', page: 0 };
+  let html = M2.view(u, prog);
+  assert.match(html, /Module 8 · Start Here/, 'the source’s own eyebrow');
+  assert.match(html, />Start Here · Hello<\/h1>/, 'the source’s own heading');
+  assert.doesNotMatch(html, /Learn It · Lesson/);
+  assert.match(html, /<span aria-current="page">Start Here<\/span>/, 'the source’s own breadcrumb');
+  // Links in text: https opens in a new tab, mailto is a link, jump is a button; nothing else.
+  assert.match(html, /<a href="https:\/\/example\.test\/docs" target="_blank" rel="noopener noreferrer">the docs<\/a>/);
+  assert.match(html, /<a href="mailto:help@example\.test">mail us<\/a>/);
+  assert.match(html, /<button type="button" class="hdl-jump" data-hdl-jump="its98-here">jump down<\/button>/);
+  assert.doesNotMatch(html, /href="javascript:/, 'no other address becomes a link');
+  // A page with no blocks draws its named part, with no check box.
+  M2.player = { reading: 'start', page: 1 };
+  html = M2.view(u, prog);
+  assert.match(html, /EXTRA PART TEXT/);
+  assert.doesNotMatch(html, /Check Your Understanding/);
+  // The done card counts no checks.
+  fixture2Done(u);
+  html = M2.view(u, prog);
+  assert.match(html, /Done Here[\s\S]*Finished\./);
+  assert.doesNotMatch(html, /All \d+ checks? answered/);
+  M2.player = null;
+}
+function fixture2Done(u) {
+  LabRuntime.save('its98-v1', u, Object.assign(run('fixture2State'), { done: true }));
+}
+
+// A check drawn inside a lesson page: checkBegin starts the attempt once (a new
+// shuffle, so a later draw keeps the same order); checkSet records one answer and
+// ignores one while it saves or after the results show.
+function testCheckInsideAPage() {
+  const u = user('inside');
+  fresh(u, { startDone: true });
+  assert.equal(M.checks.one.at, 'intro');
+  M.checkBegin('one');
+  assert.equal(M.checks.one.at, 0);
+  const order = plain(M.checkOrder('one'));
+  M.checkBegin('one');
+  assert.deepEqual(plain(M.checkOrder('one')), order, 'a second begin keeps the attempt');
+  M.checkSet('one', 0, 2);
+  assert.equal(M.checks.one.answers[0], 2);
+  M.checks.one.at = 'results';
+  M.checkSet('one', 0, 1);
+  assert.equal(M.checks.one.answers[0], 2, 'no new answer after the results show');
+  M.checks.one.at = 0;
+  M.checks.one.saving = true;
+  M.checkSet('one', 0, 3);
+  assert.equal(M.checks.one.answers[0], 2, 'no new answer while it saves');
+  M.checks.one.saving = false;
+  M.screen = null;
+}
+
 function testModuleTwoUnchanged() {
   // Module 2 registers the same way and keeps its own saved-place prefix.
   const m2 = run("HdeskLearn.get('its-10')");
@@ -545,6 +635,8 @@ function testModuleTwoUnchanged() {
   testParts();
   testInlineCode();
   testLastReading();
+  testStartHereOptions();
+  testCheckInsideAPage();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
