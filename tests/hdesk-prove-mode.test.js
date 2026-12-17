@@ -449,7 +449,7 @@ function testSettingsAddDeviceAddsThePrinter() {
   tab.run("hdState.selectedComputer = 'NS-LT-0188'");
   assert.doesNotMatch(tab.view('helpdesk/windows'), /settings-printers/, 'NS-LT-0188 has no Settings in Prove It');
   assert.deepEqual([...tab.run("hdSettingsPrinterPaths('NS-LT-0188')")], []);
-  // Lab 1.2's printer article (KB-0059, practiceOnly) is never in a Prove It
+  // Lab 1.6's printer article (KB-0059, practiceOnly) is never in a Prove It
   // search: it would hand over the fix. Practice still finds it.
   for (const query of ['printer', 'add printer', 'admin rights', 'printer missing', 'KB-0059']) {
     const ids = [...tab.run(`hdKbSearchArticles(${JSON.stringify(query)}, hdKbArticles()).map((a) => a.id)`)];
@@ -464,7 +464,7 @@ function testSettingsAddDeviceAddsThePrinter() {
 // server's note check (prove_note_missing) uses the same rule, so
 // "Reported - …" counts there too.
 function testProveNeverRunsThePracticeNoteCheck() {
-  const DASH_NOTE = 'Reported - wants admin rights to add the Finance printer. Tried - added NS-FIN-PRN01 from Settings. Result - user printed a test page.';
+  const DASH_NOTE = 'Reported - a user cannot open a shared folder. Tried - checked the share path and re-added it. Result - the folder opens for the user.';
   const tab = sim(proveUrl('student-notedash01', '#/helpdesk/ticket'));
   tab.run('globalThis.noteChecks = 0; const realCheck = hdNoteMissingParts; hdNoteMissingParts = function () { globalThis.noteChecks += 1; return realCheck.apply(this, arguments); }');
   // The one Work notes box (sent as resolutionNote).

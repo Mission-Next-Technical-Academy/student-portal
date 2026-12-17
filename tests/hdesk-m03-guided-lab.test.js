@@ -1,9 +1,9 @@
 'use strict';
-// Help Desk Module 3 (key its-11) Practice It, Lab 3.1 · Guided Lab: a
+// Help Desk Module 3 (key its-11) Practice It, Lab 3.5 · Guided Lab: a
 // frustrated caller. HD-2164 (shown as INC0010440) in the coached set
 // 'its-11-guided' (ui/helpdesk-data.js), the hd-m11 coach
 // (ui/helpdesk-coaches.js), the portal's cleaner (portal/it-support-shared.js)
-// and the Lab 3.1 instructor sheet (portal/admin-sheets/hdesk.js).
+// and the Lab 3.5 instructor sheet (portal/admin-sheets/hdesk.js).
 //
 //   - The lab opens on its own set: one ticket, Wednesday 10:10, kept out of
 //     the shared Practice shift.
@@ -13,7 +13,7 @@
 //     explanation, note and comments pass their own checks.
 //   - A student who sets a second follow-up after the update still finishes.
 //   - The portal keeps the call work and never the mood meter; the sheet
-//     shows it in full; an older Lab 3.1 attempt keeps its old sheet.
+//     shows it in full; an older Lab 3.5 attempt keeps its old sheet.
 //   - A run saved under the old two-ticket coach starts fresh.
 //   - Nothing from the graded Prove It ticket appears in any Module 3 file.
 //

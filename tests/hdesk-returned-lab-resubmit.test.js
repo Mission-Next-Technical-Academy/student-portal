@@ -1,10 +1,10 @@
 // Help Desk: a lab faculty returned for revision can be resubmitted, and a
 // resubmission sends exactly one new lab_attempts row.
 //
-//   - Evidence labs (Module 1 Lab 1.1, Module 4 (its-02) Labs 4.1/4.2): an explicit
+//   - Evidence labs (Module 1's retired validation lab, Module 4 (its-02) Labs 4.1/4.2): an explicit
 //     "Resubmit" button, disabled until the student has added or replaced at
 //     least one evidence file since the lab was returned.
-//   - Guided walkthrough labs (Module 1 Lab 1.2, Module 4 (its-02) Labs 4.3/4.4,
+//   - Guided walkthrough labs (Module 1 Lab 1.5, Module 4 (its-02) Labs 4.3/4.4,
 //     Modules 3-11): finishing the walkthrough again resubmits only the
 //     returned lab(s); waiting or approved labs send nothing.
 //   - Every Help Desk module page shows the instructor's return notes,
@@ -245,17 +245,19 @@ async function testModuleOne() {
   const LAB2 = 'lab-its-01-ticket-triage';
   const user = hdUser({ attempts: { [LAB1]: returned(), [LAB2]: returned() }, feedback: { [LAB1]: note('Upload the sandbox screenshot, not the LMS one.'), [LAB2]: note('Unlock the account before resetting.') } });
   fresh(user);
-  seed('its01-lms-validation-v1', user, { aupAcknowledged: true, consoleStarted: true, consoleCompleted: true });
+  // Start Here is done (the module's labs are open); the old validation lab is retired.
+  const version = run('ITS01_AUP_VERSION');
+  seed('its01-lms-validation-v1', user, { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true, consoleStarted: true, consoleCompleted: true });
   const html = moduleLab(1).view(user, HD);
   assert.match(html, /Unlock the account before resetting\./);
-  // Lab 1.1 is off the page: an old returned attempt shows no notice and no Resubmit.
+  // The old validation lab is off the page: an old returned attempt shows no notice and no Resubmit.
   assert.doesNotMatch(html, /Upload the sandbox screenshot/);
   assert.equal(resubmitButton(html, LAB1), null);
 
   await moduleLab(1).onMessage(coachDone('hd-m01'));
   await moduleLab(1).onMessage(coachDone('hd-m01'));
-  assert.equal(inserts(LAB2).length, 1, 'Lab 1.2: exactly one new attempt');
-  assert.equal(inserts(LAB1).length, 0, 'nothing is ever saved for Lab 1.1');
+  assert.equal(inserts(LAB2).length, 1, 'Lab 1.5: exactly one new attempt');
+  assert.equal(inserts(LAB1).length, 0, 'nothing is ever saved for the old validation lab');
 }
 
 /* ------------------------------------------------------------------ Module 12 */

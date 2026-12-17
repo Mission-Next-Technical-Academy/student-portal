@@ -47,6 +47,9 @@ const pick = (choice, question = 0) => run('M8.pick')(question, choice);
 const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-06', n);
 const lessons = run('ITS06_ENGINE_LESSONS');
+// Each reading's own lines, from the module's source data (Lessons 8.3 and 8.4
+// share one filed lesson; their lines sit on each reading's heading block).
+const readingOf = (n) => run('ITS06_LESSONS').flatMap((lesson) => lesson.readings).find((r) => r.number === n);
 const steps = copy(run('ITS06_STEPS'));
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
@@ -105,9 +108,9 @@ function testEveryPageDraws() {
     // (8.3 and 8.4 share one filed lesson but not one list).
     const learn = html.includes('What You’ll Learn');
     assert.equal(learn, i === 0, `lesson ${reading} page ${i + 1}: What You’ll Learn`);
-    if (learn) lessons[reading <= 3 ? reading - 1 : 2].learnFor[reading].forEach((line) => assert.ok(html.includes(esc(line)), line));
+    if (learn) readingOf(reading).learn.forEach((line) => assert.ok(html.includes(esc(line)), line));
   }));
-  assert.notDeepEqual(copy(lessons[2].learnFor[3]), copy(lessons[2].learnFor[4]), '8.3 and 8.4 list different things');
+  assert.notDeepEqual(copy(readingOf(3).learn), copy(readingOf(4).learn), '8.3 and 8.4 list different things');
 }
 
 async function testGatingAndSave() {
@@ -136,13 +139,13 @@ async function testGatingAndSave() {
     assert.match(dateOf(u, n), /^\d{4}-/, `its-06-reading-${n} has its own saved date`);
     html = view(u);
     assert.match(html, new RegExp(`8\\.${n} · Done[\\s\\S]*You Finished the Lesson[\\s\\S]*All ${checkCount(n)} checks answered`));
-    const own = lessons[n <= 3 ? n - 1 : 2].comingUpFor[n];
+    const own = readingOf(n).comingUp;
     assert.ok(own, `lesson 8.${n} has its own Coming up line`);
     assert.ok(html.includes(esc(own)), `8.${n}’s Done card shows its own Coming up`);
     const next = steps[n];
     assert.match(html, new RegExp(`Next: ${next.num.replace('.', '\\.')} · ${next.title.replace(/[+()]/g, '\\$&')}`));
   }
-  assert.notEqual(lessons[2].comingUpFor[3], lessons[2].comingUpFor[4], '8.3 and 8.4 each show their own Coming up');
+  assert.notEqual(readingOf(3).comingUp, readingOf(4).comingUp, '8.3 and 8.4 each show their own Coming up');
 }
 
 async function testFailedSave() {
