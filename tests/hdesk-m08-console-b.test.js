@@ -110,6 +110,9 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
   // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned by the sim part (2026-11-26), tickets only: SR-2107 and HD-2118
@@ -123,8 +126,8 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '5a13813b6164d449ddd262c0be95747ce40c86fa6d68462a72931f15effeae3e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '8d867e3b27af13ff4e5d308758d74741c390be8919ff9efddb60f18bdb69d375', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  shared: { tickets: '8fdccae1a9a2fed193e633788149a1c43e13af34106e01012636de0c66470930', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-01': { tickets: '2bacca9c5454b35ee164856ef2ecd4926d49228cecd7b189d51b6d8d5feaa4ea', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-10': { tickets: 'cfb717c183811a9377dd2c90e825bdc5f255da4f9532c98d88a9319eeae8f11d', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
