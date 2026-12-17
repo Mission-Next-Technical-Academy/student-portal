@@ -644,7 +644,7 @@ function testGroupName() {
   const data = fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8');
   const hd9 = coach.slice(coach.indexOf("id: 'hd-m09'"), coach.indexOf("/* hd-m10"));
   assert.doesNotMatch(hd9, /Cybersecurity/, 'the coach');
-  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.1'));
+  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.6'));
   assert.doesNotMatch(mod11, /Cybersecurity/, 'the tickets');
   assert.doesNotMatch(data.slice(data.indexOf('const HD_ITS09_KB_ARTICLES'), data.indexOf('const HD_ITS09_USERS')), /Cybersecurity/, 'the articles');
   const tab = startLab();
