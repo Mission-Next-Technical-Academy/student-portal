@@ -46,7 +46,7 @@ const HdeskLearn = (() => {
   // module's pages use (it-support-module-10.css), so it keeps its name.
   function table(data) {
     const caption = esc(data.caption);
-    const head = data.head.map((cell) => `<th scope="col">${esc(cell)}</th>`).join('');
+    const head = data.head.map((cell) => `<th scope="col">${text(cell)}</th>`).join('');
     const rows = data.rows.map((row) => `<tr>${row.map((cell) => `<td>${text(cell)}</td>`).join('')}</tr>`).join('');
     return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="its10-table"><caption>${caption}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }

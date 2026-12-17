@@ -382,7 +382,7 @@ function testParts() {
 function testInlineCode() {
   const k = M.kit;
   assert.equal(k.text('Run `sfc /scannow` **now** <b>'), 'Run <code class="hdl-code">sfc /scannow</code> <strong>now</strong> &lt;b&gt;');
-  assert.match(k.table({ caption: 'Tools', head: ['Tool'], rows: [['Services (`services.msc`)']] }), /<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
+  assert.match(k.table({ caption: 'Tools', head: ['`cmd` Tool'], rows: [['Services (`services.msc`)']] }), /<th scope="col"><code class="hdl-code">cmd<\/code> Tool<\/th>[\s\S]*<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
 }
 
 // A reading knows whether it is its lesson's last, for comingUpOnLast.
