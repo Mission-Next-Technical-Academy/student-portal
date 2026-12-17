@@ -817,7 +817,7 @@ const HdeskLearn = (() => {
       return `<div class="hdl-part"><p class="hdl-part-label">${esc(data.caption)}. ${esc(hint)}</p>
     <div class="hdl-explore">${data.rows.map((cells, i) => partButton('add', key, i, current === String(i), `hdl-explore-item${found.includes(String(i)) ? ' is-seen' : ''}`,
     `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
-    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${esc(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${esc(cell)}</p>`).join('')}` : ''}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${esc(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${text(cell)}</p>`).join('')}` : ''}</div>
     <p class="hdl-count">${found.length} of ${data.rows.length} ${noun} explored</p></div>`;
     }
 
