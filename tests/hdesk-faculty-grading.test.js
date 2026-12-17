@@ -310,13 +310,24 @@ function testCriticalErrorModulePageAndNotice() {
   assert.match(notice, new RegExp(`${CRITICAL}\\. Returned for revision`));
   assert.match(notice, /Critical error:<\/strong> A student-facing critical line\./);
   assert.doesNotMatch(notice, /%/);
-  // The Module 1 course page's Prove It section.
-  portal.__criticalUser = user;
-  prun('its01User = __criticalUser');
-  const section = prun('its01Prove()');
+  // The Module 1 Prove It screen (the shared Learn It engine draws it).
+  const program = prun(`PROGRAMS.find((p) => p.slug === 'it-support')`);
+  const page = prun(`MODULE_LABS['it-support/1']`);
+  user.enrollments = [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }];
+  // Start Here is finished, so the module's steps are open.
+  const version = prun('ITS01_AUP_VERSION');
+  user.remoteCaseState = { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true } } };
+  page.view(user, program);
+  prun(`its01Learn.screen = 'prove'`);
+  const screen = page.view(user, program);
+  prun('its01Learn.screen = null');
+  const from = screen.indexOf('id="its01-prove-it"');
+  assert.ok(from >= 0, 'the Prove It card');
+  const section = screen.slice(from, screen.indexOf('</section>', from));
   assert.match(section, new RegExp(`Prove It: ${CRITICAL}`));
   assert.match(section, new RegExp(`${CRITICAL}\\. Returned for revision`));
-  assert.doesNotMatch(section, /0%|See your score/);
+  // The card's "under 70%" line is the pass mark, not this student's score.
+  assert.doesNotMatch(section.replace('under 70%', ''), /0%|See your score/);
   // A return without a critical error keeps its wording.
   user.latestLabAttemptByKey[LAB].criticalError = false;
   assert.match(prun('itsLabStatusHtml')(user, LAB, { label: 'Prove It', prefix: 'its01', pendingText: 'x' }), /Prove It returned for revision/);

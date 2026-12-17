@@ -125,7 +125,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   },
   // Module 9 (its-04) until 2026-11-26: the coach walked HD-2104 and HD-2105;
   // HD-2113 was free practice. An attempt saved then keeps this sheet
-  // (EARLIER_TICKETS_BY_LAB); the new Lab 9.1 cases are further down.
+  // (EARLIER_TICKETS_BY_LAB); the new Lab 9.8 cases are further down.
   {
     name: 'Module 9 (its-04) grades only the two coached tickets',
     row: coachRow('hdesk-m04-worked', 'lab-its-04-connectivity', [
@@ -342,10 +342,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m06-worked', 'lab-its-06-identity-access', [savedTicket('SR-2107', { worked: true }), savedTicket('HD-2118', { worked: true, priority: 'P2' })]),
     expect: { html: ['data-sheet-section="scenario-sr-2107"', 'data-sheet-section="scenario-hd-2118"'], notHtml: ['data-sheet-section="scenario-hd-2196"'] },
   },
-  // Module 9 from 2026-11-26: Lab 9.1 grades HD-2212, HD-2213 and the request
+  // Module 9 from 2026-11-26: Lab 9.8 grades HD-2212, HD-2213 and the request
   // SR-2222 (RITM0010164), which ends Closed Complete on its request.
   {
-    name: 'Lab 9.1 new attempt grades HD-2212, HD-2213 and the closed request SR-2222',
+    name: 'Lab 9.8 new attempt grades HD-2212, HD-2213 and the closed request SR-2222',
     row: coachRow('hdesk-m04-lab91', 'lab-its-04-connectivity', [
       savedTicket('HD-2212', { worked: true, priority: 'P3' }),
       savedTicket('HD-2213', { worked: true, priority: 'P4' }),
@@ -359,14 +359,14 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-26 holds HD-2104 and HD-2105 and keeps
   // the sheet it was worked against.
   {
-    name: 'Lab 9.1 older attempt keeps HD-2104 and HD-2105',
+    name: 'Lab 9.8 older attempt keeps HD-2104 and HD-2105',
     row: coachRow('hdesk-m04-older', 'lab-its-04-connectivity', [savedTicket('HD-2104', { worked: true }), savedTicket('HD-2105', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"'], notHtml: ['data-sheet-section="scenario-hd-2212"'] },
   },
-  // Module 10 (its-08) from 2026-11-27: Lab 10.1 grades HD-2255 (Part A,
+  // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
   {
-    name: 'Lab 10.1 new attempt grades HD-2255 and HD-2110',
+    name: 'Lab 10.6 new attempt grades HD-2255 and HD-2110',
     row: coachRow('hdesk-m08-lab101', 'lab-its-08-unfamiliar-problems', [
       savedTicket('HD-2255', { worked: true, priority: 'P4' }),
       savedTicket('HD-2110', { worked: true, priority: 'P3', status: 'In Progress' }),
@@ -379,14 +379,14 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-27 holds HD-2110 and HD-2111 and keeps the
   // sheet it was worked against.
   {
-    name: 'Lab 10.1 older attempt keeps HD-2110 and HD-2111',
+    name: 'Lab 10.6 older attempt keeps HD-2110 and HD-2111',
     row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
   },
-  // Module 11 (its-09) from 2026-11-29: Lab 11.1 grades SEC-2135 and SEC-2226
+  // Module 11 (its-09) from 2026-11-29: Lab 11.8 grades SEC-2135 and SEC-2226
   // (both with Security Operations) and HD-2232 with its five children.
   {
-    name: 'Lab 11.1 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
+    name: 'Lab 11.8 new attempt grades SEC-2135, SEC-2226 and HD-2232 with its children',
     row: coachRow('hdesk-m09-lab111', 'lab-its-09-security-incidents', [
       savedTicket('SEC-2135', { worked: true, priority: 'P2', status: 'Escalated' }),
       savedTicket('SEC-2226', { worked: true, priority: 'P2', status: 'Escalated' }),
@@ -403,7 +403,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // The five Part C children take the parent's updates: a child with no note
   // of its own shows no "missing" work note line, while the parent still does.
   {
-    name: 'Lab 11.1 Part C child with no note shows no missing work-note line; the parent still does',
+    name: 'Lab 11.8 Part C child with no note shows no missing work-note line; the parent still does',
     row: coachRow('hdesk-m09-children', 'lab-its-09-security-incidents', [
       savedTicket('HD-2232', { worked: true, priority: 'P1', status: 'Resolved', notes: [] }),
       savedTicket('HD-2233', { worked: true, priority: 'P1', notes: [] }),
@@ -424,14 +424,14 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   },
   // A child that does carry a note keeps the work-note check (evidence is not hidden).
   {
-    name: 'Lab 11.1 Part C child with a note still shows its work-note check',
+    name: 'Lab 11.8 Part C child with a note still shows its work-note check',
     row: coachRow('hdesk-m09-child-note', 'lab-its-09-security-incidents', [savedTicket('HD-2232', { worked: true, priority: 'P1' }), savedTicket('HD-2233', { worked: true, priority: 'P1' })]),
     expect: { html: ['data-sheet-section="work-notes-hd-2233"', 'Evidence for HD-2233 confirmed the cause'] },
   },
   // An attempt saved before 2026-11-29 holds SEC-2114 and SEC-2115 and keeps the
   // sheet it was worked against.
   {
-    name: 'Lab 11.1 older attempt keeps SEC-2114 and SEC-2115',
+    name: 'Lab 11.8 older attempt keeps SEC-2114 and SEC-2115',
     row: coachRow('hdesk-m09-older', 'lab-its-09-security-incidents', [savedTicket('SEC-2114', { worked: true }), savedTicket('SEC-2115', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-sec-2114"', 'data-sheet-section="scenario-sec-2115"'], notHtml: ['data-sheet-section="scenario-sec-2135"', 'data-sheet-section="lab-work-sec-2114"'] },
   },
