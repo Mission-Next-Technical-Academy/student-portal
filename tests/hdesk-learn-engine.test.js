@@ -527,7 +527,64 @@ function testModuleTwoUnchanged() {
   assert.equal(m2.config.gates, undefined, 'or gates');
 }
 
+// Module 4's opt-in keys (2026-12-17), on a second invented module: a heading
+// that names a reading (`headingReadings`), a lesson's "What You'll Learn"
+// split between two readings (`learnOf`), a page titled by an h5 block, a hook
+// on part clicks (`onPart`), inline text in an explorer, and a box with no title.
+function testHeadingReadingsAndLearnOf() {
+  run(`
+  var partCalls = [];
+  var fixtureB = HdeskLearn.register({
+    moduleKey: 'its-98', moduleNumber: 8, program: 'it-support', keepPrefix: 'its98-player-',
+    headingReadings: { '1b': 'Before You Start' },
+    learnOf: { 1: [0], '1b': [1] },
+    onPart: (key, value) => partCalls.push([key, value]),
+    lessons: [{ title: 'Fixture B', learn: ['First idea', 'Second idea'], blocks: [
+      { h: 'Reading 1 · Alpha' }, { p: 'Alpha text.' },
+      { h: 'Before You Start' }, { p: 'Beta text.' }, { h5: 'Titled by block' },
+    ] }],
+    player: { 1: [{ title: 'Alpha Page', at: [0] }], '1b': [{ h: 1, at: [0] }] },
+    steps: [
+      { num: '8.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its98-reading-1', short: 'Alpha', title: 'Alpha' },
+      { num: '8.2', section: 'learn', icon: 'ri-flag-line', reading: '1b', target: 'its98-reading-1b', short: 'Beta', title: 'Beta' },
+    ],
+    state: { id: 'its98-page-v1', load: (user) => LabRuntime.loadCaseState('its98-page-v1', 'its-98', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const B = run('fixtureB');
+  const u = user('heading');
+  // The mapped heading starts reading '1b'; the heading with a "Reading N" number starts reading 1.
+  assert.deepEqual(plain(B.reading(1).blocks.map((b) => b.p)), ['Alpha text.'], 'reading 1 ends at the mapped heading');
+  assert.deepEqual(plain(B.reading('1b').blocks.map((b) => b.p || b.h5)), ['Beta text.', 'Titled by block']);
+  assert.match(B.kit.blocks([{ h: 'Before You Start' }]), /<h4 id="its98-reading-1b">Lesson 8\.2 · Before You Start<\/h4>/, 'the heading shows the step number, never Reading');
+  assert.match(B.kit.blocks([{ h: 'Not a reading' }]), /<h4>Not a reading<\/h4>/, 'another heading stays as written');
+  // learnOf: each reading shows its own lines of the filed lesson's list.
+  B.user = u;
+  B.player = { reading: 1, page: 0 };
+  let html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.ok(html.includes('First idea') && !html.includes('Second idea'), 'Lesson 8.1 shows the first line only');
+  B.player = { reading: '1b', page: 0 };
+  html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.ok(html.includes('Second idea') && !html.includes('First idea'), 'Lesson 8.2 shows the second line only');
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by block<\/h2>/, 'a page may be titled by an h5 block');
+  // onPart hears a part click once, with its key and value.
+  const button = { dataset: { hdlSet: 'sort0', value: 'IaaS', k: 'sort0:IaaS' }, closest: () => null };
+  B.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-set') ? button : null) } });
+  assert.deepEqual(plain(run('partCalls')), [['sort0', 'IaaS']]);
+  B.player = null;
+  B.ui = {};
+  // An explorer shows **bold** and `code` in its labels and details; a box with no title draws no title line.
+  const k = B.kit;
+  B.ui = { rows: ['0'], 'rows-current': '0' };
+  const explorer = k.explorer('rows', { caption: 'Rows', head: ['Name', 'Detail'], rows: [['**Bold** `cmd`', 'a `b` **c**']] }, 'Click a row.', 'rows');
+  assert.match(explorer, /<strong><strong>Bold<\/strong> <code class="hdl-code">cmd<\/code><\/strong>/);
+  assert.match(explorer, /<b>Detail:<\/b> a <code class="hdl-code">b<\/code> <strong>c<\/strong>/);
+  B.ui = {};
+  assert.deepEqual(plain(run('HdeskLearn.svg.boxLines')({ text: 'Only words' }, 300, { pad: 12, title: 19, text: 18, lh: 24, charW: 0.56 })), [{ text: 'Only words', cls: 'its01-dg-text' }]);
+}
+
 (async () => {
+  testHeadingReadingsAndLearnOf();
   testLessonsAndStringIds();
   testShuffles();
   await testStringIdSaves();

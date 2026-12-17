@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (Module 4: `headingReadings`, `learnOf`, `onPart`, inline text in the explorer, boxes with no title in diagrams). Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -75,11 +75,15 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `lock` | A module lock (see Lock). |
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
+| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2 saves `its-02-reading-1b`). Students see `Lesson N.M · <heading>`. |
+| `learnOf` | `{ <readingId>: [indexes] }` (2026-12-17). Which lines of the filed lesson's `learn` list "What You'll Learn" shows for that reading. Default: the whole list on the lesson's first reading only. Module 4 splits one filed lesson between 4.3 and 4.4. |
+| `onPart` | `(key, value, ui) => void` (2026-12-17). Called after a `data-hdl-set` or `data-hdl-add` click records its pick, so a module can act on it (Module 4 saves its finished cloud card sort). |
 
 ## Pages
 
 A page is `{ title, at, check?, more?, swap?, after? }`.
 
+- `title` or `h`: the page title. `h` is the index of an `h5` (or `h`) block in the reading, used as the title instead of showing in the page (2026-12-17: an `h` block works too).
 - `at`: the indexes of the reading's blocks on this page.
 - `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
 - `swap: { <index>: 'partName' }` draws a part in place of that block. `after: { <index>: 'partName' }` draws a part after it.

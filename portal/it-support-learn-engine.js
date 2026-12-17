@@ -103,7 +103,8 @@ const HdeskLearn = (() => {
     const titleMax = Math.max(8, Math.floor(inner / (g.title * g.charW)));
     const textMax = Math.max(8, Math.floor(inner / (g.text * g.charW)));
     const out = [];
-    wrap(box.title, titleMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-title' }));
+    // A box may have words only (a numbered fix step): no title line then.
+    if (box.title) wrap(box.title, titleMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-title' }));
     if (box.sub) wrap(box.sub, textMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-sub' }));
     (box.lines || []).forEach((item) => {
       wrap(item, textMax).forEach((line) => out.push({ text: line, cls: 'its01-dg-text' }));
@@ -178,6 +179,15 @@ const HdeskLearn = (() => {
     const sections = cfg.sections || SECTIONS;
     const players = cfg.player;
     const rid = (reading) => itsReadingParse(String(reading));
+    // A reading's ID from its heading block: the "Reading N" number, or, for a
+    // filed lesson with no such heading, the ID cfg.headingReadings gives that
+    // heading's exact text ({ '1b': 'Before You Build: …' }). 0 if none.
+    const readingOf = (block) => {
+      const filed = itsReadingNumberOf(block);
+      if (filed || !cfg.headingReadings || !block || typeof block.h !== 'string') return filed;
+      const found = Object.keys(cfg.headingReadings).find((key) => cfg.headingReadings[key] === block.h);
+      return found === undefined ? 0 : rid(found);
+    };
 
     const m = {
       config: cfg, hash: HASH,
@@ -595,11 +605,12 @@ const HdeskLearn = (() => {
     function blocks(list) {
       return list.map((block) => {
         if (block.h) {
-          const reading = itsReadingNumberOf(block);
+          const reading = readingOf(block);
           // Students see the lesson numbers, from the steps. The data keeps
           // 'Reading N', which names the saved done mark.
           const step = reading && stepOfReading(reading);
-          const heading = !reading ? block.h : step ? block.h.replace(/^Reading \S+/, `Lesson ${step.num}`) : block.h.replace(/^Reading /, `Lesson ${N}.`);
+          const named = itsReadingNumberOf(block);
+          const heading = !reading ? block.h : !named ? `Lesson ${step ? step.num : `${N}.${reading}`} · ${block.h}` : step ? block.h.replace(/^Reading \S+/, `Lesson ${step.num}`) : block.h.replace(/^Reading /, `Lesson ${N}.`);
           return `<h4${reading ? ` id="${P}-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
         }
         if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
@@ -630,7 +641,7 @@ const HdeskLearn = (() => {
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
-          const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
+          const number = i < lesson.blocks.length ? readingOf(lesson.blocks[i]) : -1;
           if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length };
           if (number === want) start = i + 1;
         }
@@ -816,8 +827,8 @@ const HdeskLearn = (() => {
       const row = current === undefined ? null : data.rows[Number(current)];
       return `<div class="hdl-part"><p class="hdl-part-label">${esc(data.caption)}. ${esc(hint)}</p>
     <div class="hdl-explore">${data.rows.map((cells, i) => partButton('add', key, i, current === String(i), `hdl-explore-item${found.includes(String(i)) ? ' is-seen' : ''}`,
-    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
-    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${esc(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${esc(cell)}</p>`).join('')}` : ''}</div>
+    `<strong>${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${text(cells[0])}</strong>${samples ? `<span>${esc(samples[i])}</span>` : ''}`)).join('')}</div>
+    <div class="hdl-detail" data-live="${key}" aria-live="polite">${row ? `<strong>${text(row[0])}</strong>${row.slice(1).map((cell, i) => `<p><b>${esc(data.head[i + 1])}:</b> ${text(cell)}</p>`).join('')}` : ''}</div>
     <p class="hdl-count">${found.length} of ${data.rows.length} ${noun} explored</p></div>`;
     }
 
@@ -984,6 +995,15 @@ const HdeskLearn = (() => {
     </ol></nav>`;
     }
 
+    // The lesson's "What You'll Learn" items for the reading that opens: all of
+    // them on a filed lesson's first reading, or the ones cfg.learnOf names for
+    // that reading ({ 2: [0, 1, 2], '2b': [3] }) when a lesson holds two readings.
+    function learnItems(id, lesson, first) {
+      const own = cfg.learnOf && cfg.learnOf[id];
+      if (own) return own.map((i) => lesson.learn[i]);
+      return first ? lesson.learn : null;
+    }
+
     function playerHtml(prog) {
       const { reading: id, page: index } = m.player;
       const pages = players[id];
@@ -993,7 +1013,7 @@ const HdeskLearn = (() => {
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
       const right = done ? pages.length : pages.filter((_, i) => pageRight(id, i)).length;
-      const pageTitle = (p) => p.title || list[p.h].h5;
+      const pageTitle = (p) => p.title || list[p.h].h5 || list[p.h].h;
       const last = index === pages.length - 1;
       const canGo = !last && (done || pageRight(id, index));
       const rows = pages.map((p, i) => {
@@ -1016,7 +1036,7 @@ const HdeskLearn = (() => {
         <article class="hdl-card hdl-page its01-lesson-body">
           <p class="hdl-page-eyebrow">Page ${index + 1} of ${pages.length}</p>
           <h2 tabindex="-1" data-hdl-page-title>${esc(pageTitle(page))}</h2>
-          ${index === 0 && first ? `<h4>What You’ll Learn</h4><ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+          ${index === 0 && learnItems(id, lesson, first) ? `<h4>What You’ll Learn</h4><ul>${learnItems(id, lesson, first).map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
           ${pageBlocks(page, list)}
           ${pageCheck(id, index)}
         </article>
@@ -1413,6 +1433,8 @@ ${options.after ? options.after() : ''}
           m.ui[key] = [...new Set([...seen(key), value])];
           m.ui[`${key}-current`] = value;
         }
+        // The module may act on a part's pick (cfg.onPart), such as saving a finished sort.
+        if (typeof cfg.onPart === 'function') cfg.onPart(key, value, m.ui);
         // A switch above a ticket card announces the card itself.
         const holder = part.closest('.hdl-part');
         const ticketed = part.dataset.hdlSet && holder && holder.querySelector('[data-live="ticket"]');
