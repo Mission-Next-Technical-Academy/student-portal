@@ -253,7 +253,7 @@ function testTimedArrivalsAreLinkedNotRanked() {
   // The advance has a limit, and a reload keeps the clock.
   t.run('hdCapstoneAdvance(); hdCapstoneAdvance(); hdCapstoneAdvance()');
   assert.equal(t.run('hdState.prove.advancedMinutes'), 90);
-  assert.ok(t.toasts.some((x) => /can't move on any further/.test(x)));
+  assert.ok(t.toasts.some((x) => /can’t move on any further/.test(x)));
   assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.advancedMinutes'), 90);
 }
 
@@ -573,7 +573,7 @@ function testOffByDefault() {
   assert.equal(p.run('hdMajorAdvanceSet()'), null);
   assert.equal(p.run("hdProveWork() === hdState.prove"), true);
   const page = p.open('HD-9811');
-  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Additional comments/);
+  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Customer notes/);
   assert.equal(p.run("hdProveSpec().id"), 'HD-9811');
   p.run("hdPracticeEvent('major_proposed', {})");
   assert.equal(json(p, 'hdState.prove.events').length, 0, 'practice events still do nothing in Prove');

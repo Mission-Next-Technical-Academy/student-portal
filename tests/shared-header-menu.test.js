@@ -22,7 +22,7 @@ const code = [
   grab('function headerMenuToggleHtml'), grab('function headerMenuPanelHtml'),
   grab('function headerMenuUserHtml'), grab('function headerMenuItemsHtml'),
   grab('function header(user, options = {})'),
-  grab('function moduleTopbarModule'), grab('function moduleTopbarTitle'), grab('function moduleTopbar(user'),
+  grab('function moduleTopbarHdeskV2'), grab('function moduleTopbarModule'), grab('function moduleTopbarTitle'), grab('function moduleTopbar(user'),
 ].join('\n');
 const ctx = vm.createContext({ location: { hash: '#/program/it-support/module/1' } });
 vm.runInContext(code, ctx, { filename: 'app.js(slice)' });
@@ -262,3 +262,45 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
 }
 
 console.log('ok   shared header and module top bar menu');
+
+// Help Desk Module 2's opt-in bar (2026-12-12): the logo, one account button and four menu items.
+{
+  const html = topbar(student, program, { variant: 'hdesk-v2', moduleNumber: 2 });
+  assert.equal(count(html, /data-menu-toggle/g), 1);
+  assert.equal(count(html, /data-menu-panel/g), 1);
+  assert.ok(/class="([^"]*)"/.exec(panelOf(html))[1].split(/\s+/).includes('hidden'));
+  assert.match(html, /href="#\/program\/it-support\/module\/2"[^>]*>.*Module Home/);
+  assert.match(html, /href="#\/program\/it-support"[^>]*>.*Curriculum Home/);
+  assert.equal(count(html, /data-message-instructor/g), 1);
+  assert.equal(count(html, /data-action="signout"/g), 1);
+  assert.doesNotMatch(html, /Back to Modules|Program \d/);
+  assert.match(html, /<strong>Test Account<\/strong><span>7226425008-HDESK<\/span>/);
+}
+console.log('hdesk-v2 top bar: ok');
+
+// Two menus on one page (Module 2: the account menu and Your Modules): the click that opens one
+// must not close it again because the other was open.
+{
+  const make = (id, open) => {
+    const classes = new Set(open ? [] : ['hidden']);
+    const attrs = { 'aria-controls': id, 'aria-expanded': String(open) };
+    const panel = { id, contains: () => false, classList: { contains: (c) => classes.has(c), add: (c) => classes.add(c) } };
+    const toggle = { contains: (el) => el === toggle, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    return { panel, toggle };
+  };
+  const [first, second] = [make('a', true), make('b', true)];
+  const clicks = [];
+  const doc = {
+    addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); },
+    querySelectorAll: (sel) => (sel === '[data-menu-panel]:not(.hidden)' ? [first, second].map((m) => m.panel).filter((p) => !p.classList.contains('hidden')) : []),
+    querySelector: (sel) => (sel.includes('"a"') ? first : second).toggle,
+  };
+  const wctx = vm.createContext({ document: doc, window: {} });
+  vm.runInContext(['let headerMenuDocumentWired = false;', 'let headerMenuFocusPanelId = null;', grab('function wireHeaderMenus')].join('\n'), wctx);
+  vm.runInContext('wireHeaderMenus()', wctx);
+  clicks[0]({ target: second.toggle });
+  assert.ok(first.panel.classList.contains('hidden'), 'the other menu closes');
+  assert.equal(first.toggle.getAttribute('aria-expanded'), 'false');
+  assert.ok(!second.panel.classList.contains('hidden'), 'the menu just opened stays open');
+}
+console.log('two menus on one page: ok');

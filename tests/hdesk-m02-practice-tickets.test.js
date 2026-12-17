@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 2 (key its-10) Practice It, Lab 2.2 · Practice tickets
+// Help Desk Module 2 (key its-10) Practice It, Lab 2.6 · Practice tickets
 // (not graded): practice set 'its-10' (ui/helpdesk-data.js), opened with
 // ?practice=its-10. Wednesday 13:00 on the set's own clock.
 //
@@ -10,7 +10,7 @@
 //     each missed link; "Next day" never points at them (answer 13).
 //   - 2-C INC0010377 (HD-2157): three contact attempts across "Next day",
 //     then No response from caller.
-//   - Lab 2.2 is done once 2-A, 2-B and 2-C are closed, whatever happens to
+//   - Lab 2.6 is done once 2-A, 2-B and 2-C are closed, whatever happens to
 //     the two related tickets. Feedback only, never points.
 // Synthetic data only.
 const assert = require('node:assert/strict');
@@ -176,9 +176,9 @@ function testTicket2CThreeAttemptsThenResolve() {
   tab.note('HD-2157', 'Reported: Outlook keeps asking for the user\'s password; screenshot requested Monday.\nTried: 3 contact attempts – Monday comment, Wednesday phone (voicemail left), Thursday comment; no response.\nResult: resolved per Northstar no-response policy; caller may reopen within 3 business days by replying.');
   tab.run("hdSetResolutionCode('HD-2157', 'No response from caller')");
   tab.state('HD-2157', 'Resolved', { 'hd-resolution-notes': 'No response from the caller after three contact attempts.' });
-  assert.match(tab.open('HD-2157'), /Mon 09:40[\s\S]*Wed 13:00 · Phone – voicemail left[\s\S]*Thu 13:00 · Customer comment/);
+  assert.match(tab.open('HD-2157'), /Mon 09:40[\s\S]*Wed 13:00 · Phone – voicemail left[\s\S]*Thu 13:00 · Customer note/);
   tab.feedback('HD-2157').areas.forEach((a) => assert.equal(a.ok, true, `${a.area}: ${a.text}`));
-  // Lab 2.2 is done with the two related tickets still open.
+  // Lab 2.6 is done with the two related tickets still open.
   assert.equal(tab.ticket('HD-2184').status, 'New');
   assert.equal(tab.run('hdPracticeClosed()'), true, '2-A converted, 2-B escalated, 2-C resolved');
 }

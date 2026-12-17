@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 5 (key its-03) Practice It, Lab 5.1 (ui/helpdesk-coaches.js
+// Help Desk Module 5 (key its-03) Practice It, Lab 5.5 (ui/helpdesk-coaches.js
 // "hd-m03"): the slow-computer sequence and system repair on HD-2180
 // (INC0010480), coached set its-03-guided, on NS-WS-0277.
 //
@@ -283,7 +283,7 @@ function testLab51() {
   assert.match(tab.open(NOAH), /Everything opens straight away now/);
   tab.note(NOAH, NOTE);
   tab.comment(NOAH, COMMENT);
-  assert.doesNotMatch(tab.lastToast(), /won't know/, 'the model comment has no flagged term');
+  assert.doesNotMatch(tab.lastToast(), /won['’]t know/, 'the model comment has no flagged term');
   at(tab, 15, '16 waits for Resolved');
   tab.resolve(NOAH, 'Freed space, finished the update, repairs clean; boot 52 s.');
   assert.equal(tab.ticket(NOAH).status, 'Resolved');

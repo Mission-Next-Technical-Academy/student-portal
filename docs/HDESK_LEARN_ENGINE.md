@@ -1,0 +1,217 @@
+# Help Desk Learn It engine: the data contract
+
+Updated 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+`portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
+(an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
+How the 2026-12-17 changes were checked: read against the engine source, and
+`bash bin/ci-check.sh` passed with the tests named above.
+
+The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
+the Knowledge Check screens, the Prove It instructions screen and the shared
+interactive parts. A module keeps its own content, labs and lab handlers, and
+registers once. Module 2 (`its-10`) is the first module on the engine.
+
+This repo is public. Never put answer keys or Prove It content in this doc.
+
+## Load order
+
+In `portal/index.html`: `lab-runtime.js`, then `it-support-shared.js`, then
+`it-support-learn-engine.js`, then the module's files. The engine CSS link goes
+before the module CSS. Bump `?v=` on every changed file.
+
+## Register a module
+
+```js
+const its10Learn = HdeskLearn.register({
+  moduleKey: 'its-10', moduleNumber: 2, program: 'it-support',
+  keepPrefix: 'its10-player-',  // saved-place key prefix (never rename it)
+  lessons: ITS10_LESSONS,       // the filed lessons, unchanged
+  player: ITS10_PLAYER,         // { <readingId>: [pages] }
+  parts: ITS10_PARTS,           // the module's own parts, by name
+  diagrams: { data, draw, words },
+  steps: ITS10_STEPS,           // Module Home rows, in order
+  objective: '…',               // the header's one line
+  checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
+  // Optional: sources, gates, lock, sections, idPrefix (below).
+});
+itsReadingsRegister('its-10', () => its10Learn.user, () => its10Learn.refreshHome());
+```
+
+Then the module's page calls `its10Learn.view(user, program, { after })` and
+its wiring calls `its10Learn.wire(onClick)`. `after` is HTML drawn under Module
+Home (labs, practice, further reading). `onClick(event)` gets the clicks the
+engine does not handle. `HdeskLearn.get(moduleKey)` returns the module object.
+
+The module calls `itsReadingsRegister` itself, after `register`.
+
+## The keys
+
+### Required
+
+| Key | What it is |
+| --- | --- |
+| `moduleKey` | The module key, for example `'its-10'`. Never rename it. |
+| `moduleNumber` | The number students see. It builds the page address and lesson numbers. |
+| `program` | The program slug, `'it-support'`. |
+| `keepPrefix` | The prefix of the saved-place key in the browser. Sign Out clears it. |
+| `lessons` | The filed lessons. Each reading starts at a block `{ h: 'Reading N · Title' }`. |
+| `player` | Pages per lesson: `{ <lessonId>: [page, …] }`. A filed reading's ID is its number from the `Reading N` heading: digits, with at most one lowercase letter after them (`2`, `'2b'`; never `'2B'`). A `sources` lesson uses its `sources` key as its ID (`'start'`). |
+| `steps` | Module Home rows (see Steps). |
+| `state` | The module's saved state (see State). |
+
+### Optional
+
+| Key | What it is |
+| --- | --- |
+| `idPrefix` | The prefix of element IDs and history keys. Default: the module key without dashes (`its10`). |
+| `objective` | The header's objective line. |
+| `sections` | Step groups: `[{ id, title, icon, verb }]`. Default: Learn It, Practice It, Prove It. |
+| `parts` | The module's own interactive parts: `{ name: (blocks, kit) => html }`. |
+| `diagrams` | `{ data: { key: { title, caption } }, draw: { key: (layout) => svg }, words: (key) => text }`. `draw` is called with `'wide'` and `'narrow'`. |
+| `checks` | Knowledge Checks (see Checks). |
+| `prove` | The Prove It instructions screen (see Prove It). |
+| `sources` | Lessons built from a whole filed lesson (see Sources). |
+| `gates` | Page gates (see Gates). |
+| `lock` | A module lock (see Lock). |
+| `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
+| `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
+
+A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
+
+## Pages
+
+A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)
+
+- `at`: the indexes of the reading's blocks on this page.
+- `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
+- `swap: { <index>: 'partName' }` draws a part in place of that block. `after: { <index>: 'partName' }` draws a part after it.
+
+A wrong pick shows its own feedback line. Feedback for a wrong pick never names
+the right answer.
+
+Page checks shuffle (2026-12-16). Each time a page opens, its questions and
+each question's choices show in a new random order. The order stays while the
+student retries a wrong pick on that page. Picks and saved places keep the
+written question and choice numbers, so older saved places still restore.
+
+Two readings in one filed lesson (Modules 9 and 10, 2026-12-17): put a reading's own
+"What You'll Learn" and "Coming up" on its heading block,
+`{ h: 'Reading 2 · …', learn: [...], comingUp: '…' }`. They win over the filed
+lesson's. Without them, the filed lesson's `learn` shows on its first reading
+only, and its `comingUp` shows on every reading, or only on the last one when
+`comingUpOnLast` is true. A `learn` item takes `**bold**` and `` `code` ``. A note's `text` may be
+one string or a list of paragraphs, and each paragraph takes inline code.
+
+Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
+`table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
+table cells, `**text**` is emphasized and `` `text` `` is inline code. Page
+questions, options and feedback lines show inline code too.
+
+## Steps
+
+A step is `{ num, section, icon, target, short, title, about? }` plus one of:
+
+- `reading: id`: a lesson in the player.
+- `start: id`: a lesson from `sources`. It opens like a reading.
+- `check: id`: a Knowledge Check screen.
+- `labKey`: a lab or the Prove It. Its state comes from the lab attempts. An
+  approval below the pass mark counts as returned, unless the lab takes an
+  official grade (a Prove It rubric), whose approval is a pass. Module Home and
+  the Prove It screen use this one rule, the module cards' rule
+  (`helpDeskProveStates` in `portal/app.js`), 2026-12-17.
+
+Students see `num` as the lesson number, also in the reading headings. With
+no `about`, the row shows no time.
+
+## State
+
+- `state.id`: the case-state ID in `LabRuntime`. Never rename it.
+- `state.load(user, options)`: loads and returns the state. Pass `options` on to `LabRuntime.loadCaseState`. Its `onResult` tells the engine when a resent save lands.
+- `state.save(onResult)`: saves the state and calls `onResult(ok)`.
+- `state.get()`: returns the loaded state.
+
+After a reload, a pass that this browser saved but the server did not confirm
+shows "Saving…". Then it shows Done, or Try Again if the resend fails. A check
+with no `picksField` has no answers to show: its intro shows the status, and Try
+Again sends the same pass again.
+
+## Checks
+
+`checks: { <id>: { data, saved, passTenths, isDone? } }`. One to three checks.
+
+- `data`: `{ title, questions: [{ q, choices, answer, why, ifWrong }] }`. `ifWrong` has `null` on the right answer.
+- `saved`: the fields the check writes, `[doneField, atField, picksField?]`. A list of these sets writes each set. The check is done when every set's done field is true, or when `isDone(state)` says so.
+- `passTenths`: 7 means 70%. 10 means every answer right.
+
+A lower retake never undoes a saved pass. A failed save keeps the results on
+screen and goes back to the last saved values.
+
+Checks shuffle (2026-12-16). Every attempt (Start, and every Retake) shows the
+questions and each question's choices in a new random order. The order stays
+fixed within the attempt and on its results, which list the questions as they
+were shown. A saved pass reopened later shows its results in the written order.
+Saved picks keep the written question and choice numbers, so older saves still
+read correctly. Never write a choice that depends on its place ("All of the
+above", "Both A and B"): name the choices in words.
+
+The one random source is `HdeskLearn.random` (`Math.random` by default). Tests
+replace it: a seeded function for the shuffle tests, or `() => 0.999999`
+to keep the written order.
+
+## Prove It
+
+`prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
+The screen shows the summary and the steps to start. With `prepLabKey`, it
+tells the student to work that lab first until it is complete. `pendingText`
+is the status line before a submit (default: "…when you finish the queue.").
+
+## Sources
+
+`sources: { <id>: { lesson, isDone, doneTitle?, doneText?, eyebrow?, heading?,
+crumb?, noCount? } }`. The lesson is every block of `lessons[lesson]`. The
+engine never saves it: `isDone(state, user)` says when it is done, from the
+module's own saved state.
+
+Added 2026-12-17 (Module 1's Start Here, which is not a numbered lesson):
+
+- `eyebrow`, `heading` and `crumb` replace "Learn It · Lesson N", "N · Title" and the breadcrumb's last item.
+- `noCount: true` leaves "All N checks answered." off the Done card.
+- A step may set `circle: 'ri-…'`: the icon in its Module Home path circle (default: its `num`).
+- A page with no blocks may set `parts: ['partName']` (see Lesson pages): the parts are drawn after the page's blocks. Such a page has no Check Your Understanding box. Module 1 used `body` until 2026-12-17; `parts` replaces it.
+- In text, `[label](https://…)` and `[label](mailto:…)` are links (https opens in a new tab), and `[label](jump:id)` is a button that opens that Module Home item. No other address becomes a link.
+- A check drawn inside a lesson page (a part) uses `module.checkBegin(id)` (starts one attempt), `module.checkSet(id, q, choice)` (records an answer), and `module.checkAction`. Results and saves redraw the open lesson page.
+
+## Gates
+
+`gates: { '<readingId>.<pageIndex>': (state, user, module) => boolean }`. Next
+waits for the page's questions and its gate. When the module's own save changes
+what a gate reads, call `module.refresh()`. Reaching a last page with no
+questions saves the lesson.
+
+## Lock
+
+`lock: { isOpen: (state, user) => boolean, message, startStep }`. While
+`isOpen` is false, every step but `startStep` is closed: on Module Home, by
+link, by a saved place, by a history entry and by Back. Home shows the message
+and a button to the start step. The lock reads saved state only. Admins and
+instructors are never locked.
+
+The lock closes the engine's steps only. Links the module draws itself (in
+`after`, such as lab launch buttons) are not closed: the module must check
+`module.locked(step)` for those.
+
+## Shared parts
+
+A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
+`seen`, `button`, `toggle`, `cards`, `explorer`, `finder`, `ticket`,
+`sorter`, `walk`, and these:
+
+- `pipeline(key, heading, steps, loop?)`: steps `{ name, detail }`. A click shows the detail. `loop: { from, label }` adds a note under one step.
+- `verifyFlow(heading, nodes)`: nodes `{ title?, block | text, tone? }`, every word shown. `tone` is `'go'` or `'stop'`.
+- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
+- `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
+- `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
+
+Part memory lives only in the page. It is not saved.

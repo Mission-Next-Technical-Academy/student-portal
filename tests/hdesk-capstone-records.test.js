@@ -206,8 +206,8 @@ function testLiveMessageWaitsForTheGate() {
   assert.deepEqual(plain(describe(before, after, closed)), ['Module 11 is complete.'], 'the gate is closed: Module 12 is not open yet');
   assert.deepEqual(plain(describe(before, after, null)), ['Module 11 is complete.'], 'no gate answer: not open');
   assert.deepEqual(plain(describe(before, after, open)), ['Module 12 is now open.']);
-  // Another module's next module is unchanged.
-  assert.deepEqual(plain(describe(before, { ...after, complete: [keyOf(4)] }, closed)), ['Module 5 is now open.']);
+  // 2026-12-13: other Help Desk modules opened on submit, so approval only completes.
+  assert.deepEqual(plain(describe(before, { ...after, complete: [keyOf(4)] }, closed)), ['Module 4 is complete.']);
 }
 
 async function testSavingAReviewSignsItAsTheReviewer() {

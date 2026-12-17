@@ -28,20 +28,20 @@
 
 /* A command or path inside reading text and tables. It may wrap anywhere,
    so a long command never makes the page scroll sideways. */
-.its06-code { padding: 1px 5px; color: var(--mn-theme-text, #172d42); background: var(--mn-theme-surface-raised, #edf3f8); border: 1px solid var(--mn-theme-border, #cfdae5); border-radius: 5px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.its06-code { padding: 1px 5px; color: var(--mn-theme-text, #172d42); background: var(--mn-theme-surface-raised, #edf3f8); border: 1px solid var(--mn-theme-border, #cfdae5); border-radius: 5px; font: 12.5px/1.5 var(--mn-font-technical); overflow-wrap: anywhere; }
 
 /* The saved-progress line under the hero's description. */
-.its06-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 Inter, sans-serif; }
+.its06-hero-status { margin: 14px 0 0; color: rgba(255, 255, 255, .76); font: 13px/1.6 var(--mn-font-body); }
 
 /* Diagrams: access taken away (a group removed, an account disabled) gets a
    dashed outline, so it never relies on colour alone. */
 .its01-dg-box.its06-dg-gone { fill: #fef2f2; stroke: #dc2626; stroke-width: 2; stroke-dasharray: 6 4; }
 /* The small labels beside an arrow or over a branch. */
-.its06-dg-label { fill: var(--its-navy); font: 700 13px Inter, sans-serif; }
+.its06-dg-label { fill: var(--its-navy); font: 700 13px var(--mn-font-body); }
 /* The person on the joiner, mover, leaver diagram. */
 .its06-dg-icon { fill: #f8fafc; stroke: #475569; stroke-width: 1.75; }
 /* The marker word under a group's name: added, removed or stays. */
-.its06-dg-tag { font: 700 12px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.its06-dg-tag { font: 700 12px var(--mn-font-body); letter-spacing: .04em; text-transform: uppercase; }
 .its06-dg-tag-added { fill: var(--its-accent-hover); }
 .its06-dg-tag-removed { fill: var(--mn-theme-danger, var(--its-navy)); }
 .its06-dg-tag-stays { fill: var(--its-navy); }

@@ -33,7 +33,7 @@ const ITS07_LESSONS = [
       'Choose the lightest fix for one misbehaving app',
     ],
     blocks: [
-      { h: 'Reading 1 · Installing, updating and removing software, the approved way' },
+      { h: 'Reading 1 · Installing, Updating and Removing Software, the Approved Way' },
       { p: 'Northstar users install approved software themselves from Company Portal (some companies use Software Center).' },
       { p: 'Company Portal lists the apps in the **Software Catalog**: every app Northstar has approved. Technicians can also use `winget`, Windows’ package manager.' },
       { diagram: 'routes' },
@@ -61,7 +61,7 @@ const ITS07_LESSONS = [
       } },
       { p: 'Remove software through Settings › Apps › Installed apps (or `winget`), never by deleting its folder, because the uninstaller also cleans up its settings.' },
       { p: 'Before removing anything, ask whether another process or team depends on it.' },
-      { h5: 'When one app misbehaves' },
+      { h5: 'When One App Misbehaves' },
       { p: 'When one app crashes, won’t open or freezes while everything else works, suspect the app first, but check its update state and whether the problem follows the user.' },
       { p: 'Many apps offer Modify › Repair or Reset in Installed apps, which fixes the app without losing data.' },
       { p: 'Windows Update keeps Windows current; apps update separately (their own updater, the Store, `winget` or company tools), so a fully updated Windows can still run an outdated app.' },
@@ -88,14 +88,14 @@ const ITS07_LESSONS = [
     title: 'Diagnosing Application Problems & Endpoint Security Hygiene', minutes: 60,
     parts: [
       {
-        number: '6.2', heading: 'Admin rights, UAC and least privilege', icon: 'ri-shield-keyhole-line',
+        number: '6.2', heading: 'Admin Rights, UAC and Least Privilege', icon: 'ri-shield-keyhole-line',
         learn: [
           'Say what UAC is, and why standard users can’t approve it',
           'Say why admin rights are never given to users',
           'Say where a request for software that isn’t in the Software Catalog goes',
         ],
         blocks: [
-          { h: 'Reading 2 · Admin rights, UAC and least privilege' },
+          { h: 'Reading 2 · Admin Rights, UAC and Least Privilege' },
           { p: 'UAC (User Account Control) asks for admin approval before a system change. Northstar users are standard users, and local admin rights are never given to users (KB-0058), not even “just for today.”' },
           { p: 'A user with admin rights can be tricked into installing malware that then controls the whole machine.' },
           { p: 'Instead, the technician installs the app if it is in the Software Catalog, or the user installs it from Company Portal. Software that isn’t in the Software Catalog goes through a software request (RITM) for review.' },
@@ -106,15 +106,15 @@ const ITS07_LESSONS = [
         comingUp: 'In the guided lab (Lab 6.1) a user asks you for the admin password. Choose your response.',
       },
       {
-        number: '6.3', heading: 'Endpoint hygiene and cloud file sync', icon: 'ri-cloud-line',
+        number: '6.3', heading: 'Endpoint Hygiene and Cloud File Sync', icon: 'ri-cloud-line',
         learn: [
           'Run a Tier 1 endpoint check: protection, updates and extensions',
           'Tell an unwanted app from malware, and say who handles each',
           'Read OneDrive’s icons and fix the cause of a red X',
         ],
         blocks: [
-          { h: 'Reading 3 · Endpoint hygiene and cloud file sync' },
-          { h5: 'Endpoint hygiene' },
+          { h: 'Reading 3 · Endpoint Hygiene and Cloud File Sync' },
+          { h5: 'Endpoint Hygiene' },
           { p: 'Endpoint hygiene is part of Tier 1. Check these:' },
           { ul: [
             'Microsoft Defender is on and current.',
@@ -140,7 +140,7 @@ const ITS07_LESSONS = [
             ],
           } },
           { diagram: 'pua' },
-          { h5: 'File synchronization (A+ 4.2)' },
+          { h5: 'File Synchronization (A+ 4.2)' },
           { p: 'OneDrive keeps files the same across devices and in the cloud. Its icons tell the story.' },
           { table: {
             caption: 'OneDrive status icons',
@@ -493,7 +493,7 @@ function its07Table(table) {
 
 function its07Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(6, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its07Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its07Text(item)}</li>`).join('')}</ul>`;
@@ -509,7 +509,7 @@ function its07LessonCard(card) {
   return `<details class="its01-lesson" data-its07-lesson="${esc(card.id)}"${card.part ? ` data-its07-part="${esc(card.part)}"` : ''}>
     <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its07Blocks, its07User, 'its-07')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -527,28 +527,28 @@ function its07LessonCard(card) {
  * shuffled per student (its07ChoiceOrder), so an ifWrong line never starts
  * with a letter. */
 const ITS07_CHECK = {
-  title: 'Knowledge check',
-  intro: 'Five questions on this module’s readings. The first is in the style of the A+ Core 1 exam (objective 4.2, file synchronization); the other four are program checks. It’s complete when 4 or more of your first answers are right. Retake it as often as you like.',
+  title: 'Knowledge Check',
+  intro: 'Five questions on this module’s lessons. The first is in the style of the A+ Core 1 exam (objective 4.2, file synchronization); the other four are program checks. It’s complete when 4 or more of your first answers are right. Retake it as often as you like.',
   questions: [
     { q: 'A user edits a file on their laptop and wants the same version on their phone and in the cloud automatically. Which cloud feature provides this?',
       choices: ['Rapid elasticity', 'File synchronization', 'Metered utilization', 'High availability'], answer: 1,
-      why: 'File synchronization keeps one file the same on every device and in the cloud, which is what OneDrive does (Reading 3).',
+      why: 'File synchronization keeps one file the same on every device and in the cloud, which is what OneDrive does (Lesson 6.3).',
       ifWrong: ['Rapid elasticity is a cloud service growing or shrinking its capacity quickly.', null, 'Metered utilization means paying for what you use.', 'High availability means the service stays up.'] },
     { q: 'A user asks you to type an admin password so they can install a free tool. What do you do?',
       choices: ['Type it', 'Grant temporary admin rights', 'Decline, and deliver it the approved way', 'Tell them to use a personal laptop'], answer: 2,
-      why: 'Local admin rights and admin passwords are never given to users (KB-0058). You decline, then deliver it the approved way: Company Portal if it’s in the Software Catalog, a software request if it isn’t (Reading 2).',
+      why: 'Local admin rights and admin passwords are never given to users (KB-0058). You decline, then deliver it the approved way: Company Portal if it’s in the Software Catalog, a software request if it isn’t (Lesson 6.2).',
       ifWrong: ['Typing it lets an installer you haven’t checked change the whole machine.', '“Temporary” admin rights are still admin rights, and KB-0058 allows none.', null, 'Work on a personal laptop puts company data on a device nobody manages.'] },
     { q: 'One app crashes on launch after an update; everything else works. What’s the best first fix?',
       choices: ['Reimage the PC', 'Repair the app from Installed apps', 'Delete its folder', 'Turn off Defender'], answer: 1,
-      why: 'Repair fixes the app’s files and keeps its data, so it is the lightest fix that can work (Reading 1).',
+      why: 'Repair fixes the app’s files and keeps its data, so it is the lightest fix that can work (Lesson 6.1).',
       ifWrong: ['Reimaging wipes the whole PC for a one-app problem.', null, 'Deleting the folder leaves broken settings behind and skips the uninstaller.', 'Security tools are never turned off to fix an app.'] },
     { q: 'OneDrive shows a red X on one file named Plan: v2?.docx. What’s the cause?',
       choices: ['No license', 'Invalid characters in the file name', 'The PC is offline', 'The disk is full'], answer: 1,
-      why: 'OneDrive won’t sync a name that contains : or ?, and this one has both (Reading 3).',
+      why: 'OneDrive won’t sync a name that contains : or ?, and this one has both (Lesson 6.3).',
       ifWrong: ['A license problem would stop every file, not one.', null, 'Offline shows as paused or not connected, not a red X on one file.', 'A full disk or a full quota gives a storage warning for every new file.'] },
     { q: 'Which of these do you stop and escalate to the SOC instead of fixing yourself?',
       choices: ['7-Zip is two versions behind', 'A browser search add-on that Defender lists as a potentially unwanted app', 'Files renamed overnight, with a ransom note on the desktop', 'A OneDrive file with a red X'], answer: 2,
-      why: 'Renamed files and a ransom note are malware signs, so you stop and escalate (Reading 3).',
+      why: 'Renamed files and a ransom note are malware signs, so you stop and escalate (Lesson 6.3).',
       ifWrong: ['An outdated app is a routine update.', 'An unwanted app isn’t an attack, and Tier 1 removes it the approved way (KB-0080).', null, 'A red X is a sync problem with a cause you can fix.'] },
   ],
 };
@@ -556,7 +556,7 @@ const ITS07_CHECK = {
 /* ------------------------------------------------------- Objective, sources */
 
 // The weekly objective, shown in the hero.
-const ITS07_OBJECTIVE = 'By Friday you can install, update, repair and remove software the approved way, and handle requests for admin rights without granting them. You can check that a machine’s protection and updates are current, fix common OneDrive sync problems, and spot an app problem that is really a security problem. A+ Core 1: 4.2 (file synchronization) where marked; the other checks are program knowledge checks. Competencies: 3 Ticketing discipline · 8 Security hygiene & escalation · 9 Triage & escalation judgment.';
+const ITS07_OBJECTIVE = 'By Friday you can install, update, repair and remove software the approved way, and handle requests for admin rights without granting them. You can check that a machine’s protection and updates are current, fix common OneDrive sync problems, and spot an app problem that is really a security problem. A+ Core 1: 4.2 (file synchronization) where marked; the other checks are program Knowledge Checks. Competencies: 3 Ticketing discipline · 8 Security hygiene & escalation · 9 Triage & escalation judgment.';
 
 const ITS07_SOURCES = [
   { title: 'Windows Package Manager (winget)', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows/package-manager/winget/', note: 'Official reference for installing, updating and removing software with winget.' },
@@ -737,14 +737,14 @@ function its07Check() {
 function its07Learn() {
   return `<section class="its01-section" id="its07-lessons" aria-labelledby="its07-lessons-title">
     <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its07-lessons-title">Lessons 6.1 to 6.3</h2></div></div>
-    <p class="its01-instruction">Three lessons, one reading each. Open each lesson for its reading, the tables and the diagrams, then try the knowledge check below.</p>
+    <p class="its01-instruction">Open each lesson for its text, the tables and the diagrams, then try the Knowledge Check below.</p>
     <div class="its01-lesson-grid">${its07Cards().map(its07LessonCard).join('')}</div>
   </section>`;
 }
 
 function its07Checks() {
   return `<section class="its01-section" id="its07-checks" aria-labelledby="its07-checks-title">
-    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its07-checks-title">Check your understanding</h2></div></div>
+    <div class="its01-section-heading"><span><i class="ri-question-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Learn It · not graded</p><h2 id="its07-checks-title">Check Your Understanding</h2></div></div>
     <p class="its01-instruction">Choose an answer. A wrong answer tells you why it’s wrong, and you try again; a right one tells you why it’s right. Your first answer to each question is the one that counts. Not graded: your answers aren’t sent to your instructor, and only that you completed the check is saved to your account.</p>
     ${its07Check()}
   </section>`;
@@ -831,7 +831,7 @@ function its07Sources() {
  * neverLocked keeps it open while Lab 6.1 isn't done. */
 function its07NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-07', ITS07_READING_NUMBERS), nonBlocking: true, scrollId: 'its07-lessons' },
     { id: 'guided-lab', title: 'Guided endpoint-check walkthrough', navTitle: 'Lab 6.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS07_LAB1_KEY]), scrollId: 'its07-lab-6-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -854,7 +854,7 @@ function viewItsModuleSixPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its07Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its07-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its07-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS07_OBJECTIVE)}</p><p class="its07-hero-status" id="its07-status">Your progress: ${itsLabCounterText(user, ITS07_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its07Cards().length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its07-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its07-title">${esc(module.title)}</h1><p class="its01-lede">${esc(ITS07_OBJECTIVE)}</p><p class="its07-hero-status" id="its07-status">Your progress: ${itsLabCounterText(user, ITS07_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its07Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its07Learn()}
       ${its07Checks()}

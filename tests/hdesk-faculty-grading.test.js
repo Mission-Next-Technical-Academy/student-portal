@@ -104,8 +104,8 @@ function testTotalAndApproveRules() {
 function testCardOrderAndContent() {
   const html = prun('adminAttemptReviewCard')(item(row()), false);
   const at = (text) => { const i = html.indexOf(text); assert.ok(i >= 0, text); return i; };
-  assert.ok(at("Student's written work") < at("Student's choices"), 'writing first');
-  assert.ok(at("Student's choices") < at('What the student did in the simulator'), 'then choices and actions');
+  assert.ok(at("Student’s written work") < at("Student’s choices"), 'writing first');
+  assert.ok(at("Student’s choices") < at('What the student did in the simulator'), 'then choices and actions');
   assert.ok(at('What the student did in the simulator') < at('Rubric hdesk-its-01-prove-v2'), 'then the rubric');
   assert.ok(at('Rubric hdesk-its-01-prove-v2') < at('Efficiency feedback (earns no points)'));
   assert.ok(at('Efficiency feedback') < at('data-its-prove-critical'));
@@ -253,7 +253,7 @@ function testStudentResult() {
 
   html = marked(row({ redo_requested: true }), { decision: 'returned', official_score: 60, competency_scores: scores }, notes);
   assert.match(html, /Returned for revision/);
-  assert.match(html, /Your instructor's score: <strong>60%/, 'the instructor\'s score, when one was entered');
+  assert.match(html, /Your instructor’s score: <strong>60%/, 'the instructor’s score, when one was entered');
   assert.doesNotMatch(html, /Passed|Failed|Your score/, 'no pass/fail on a return');
 
   html = marked(row({ redo_requested: true }), { decision: 'returned', official_score: null, competency_scores: [] }, notes);
@@ -289,14 +289,14 @@ function testCriticalErrorMarkedLab() {
   const html = prun('itsProveMarkedLabHtml')(row({ redo_requested: true }), criticalGrade, criticalNotes);
   assert.match(html, new RegExp(`: ${CRITICAL}</p>`));
   assert.match(html, /data-its-prove-marked="critical"/);
-  assert.doesNotMatch(html, /0%|\d+ \/ \d+|Your instructor's score|Your score|: Passed</, 'no 0% and no competency points');
+  assert.doesNotMatch(html, /0%|\d+ \/ \d+|Your instructor’s score|Your score|: Passed</, 'no 0% and no competency points');
   assert.match(html, /Critical error:<\/strong> A student-facing critical line\./, 'the critical error\'s student line');
   assert.match(html, /Triage:<\/strong> Check who owns it\./, 'the instructor\'s notes');
   assert.match(html, /Redo it the approved way\./);
   // Without a critical error, a return is shown as before.
   const plain = prun('itsProveMarkedLabHtml')(row({ redo_requested: true }), { ...criticalGrade, critical_error: false, official_score: 40 }, criticalNotes);
   assert.match(plain, /Returned for revision/);
-  assert.match(plain, /Your instructor's score: <strong>40%/);
+  assert.match(plain, /Your instructor’s score: <strong>40%/);
   assert.doesNotMatch(plain, new RegExp(CRITICAL));
 }
 
@@ -310,13 +310,24 @@ function testCriticalErrorModulePageAndNotice() {
   assert.match(notice, new RegExp(`${CRITICAL}\\. Returned for revision`));
   assert.match(notice, /Critical error:<\/strong> A student-facing critical line\./);
   assert.doesNotMatch(notice, /%/);
-  // The Module 1 course page's Prove It section.
-  portal.__criticalUser = user;
-  prun('its01User = __criticalUser');
-  const section = prun('its01Prove()');
+  // The Module 1 Prove It screen (the shared Learn It engine draws it).
+  const program = prun(`PROGRAMS.find((p) => p.slug === 'it-support')`);
+  const page = prun(`MODULE_LABS['it-support/1']`);
+  user.enrollments = [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }];
+  // Start Here is finished, so the module's steps are open.
+  const version = prun('ITS01_AUP_VERSION');
+  user.remoteCaseState = { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true } } };
+  page.view(user, program);
+  prun(`its01Learn.screen = 'prove'`);
+  const screen = page.view(user, program);
+  prun('its01Learn.screen = null');
+  const from = screen.indexOf('id="its01-prove-it"');
+  assert.ok(from >= 0, 'the Prove It card');
+  const section = screen.slice(from, screen.indexOf('</section>', from));
   assert.match(section, new RegExp(`Prove It: ${CRITICAL}`));
   assert.match(section, new RegExp(`${CRITICAL}\\. Returned for revision`));
-  assert.doesNotMatch(section, /0%|See your score/);
+  // The card's "under 70%" line is the pass mark, not this student's score.
+  assert.doesNotMatch(section.replace('under 70%', ''), /0%|See your score/);
   // A return without a critical error keeps its wording.
   user.latestLabAttemptByKey[LAB].criticalError = false;
   assert.match(prun('itsLabStatusHtml')(user, LAB, { label: 'Prove It', prefix: 'its01', pendingText: 'x' }), /Prove It returned for revision/);
@@ -450,7 +461,7 @@ async function testHistoryReadsOnlyForOfficialGradeLabs() {
   assert.equal(failed.official_grade_history, null);
   const panel = prun('itsProveReviewPanel')(failed);
   assert.match(panel, /Official grade: 82%/);
-  assert.match(panel, /couldn't be loaded/);
+  assert.match(panel, /couldn’t be loaded/);
   portal.supabaseResponder = () => ({ data: [], error: null });
 }
 
@@ -458,18 +469,20 @@ async function testHistoryReadsOnlyForOfficialGradeLabs() {
 // before official grades; it must not change for a tab without one.
 function testLabAttemptsInstructions() {
   const unchanged = "Each pill is a module phase's latest attempt — click one to open it. The score is the system's pregrade; your approval is what unlocks the next module.";
+  // 2026-12-13: on a Help Desk tab, approval no longer unlocks; a return locks.
+  const helpDeskText = unchanged.replace('your approval is what unlocks the next module', "returning an attempt locks the student’s other modules until they resubmit");
   const panel = prun('adminLabAttemptsPanel');
   const soc = { id: 's', user_id: 'u', student_id: '9900000002-SOCAN', track_code: 'SOCAN', lab_key: 'lab-identity-investigation', score: 90, pass_threshold: 70, completed_at: '2026-10-30T10:00:00Z' };
   const helpDesk = { ...soc, id: 'h', track_code: 'HDESK', lab_key: 'lab-its-02-vm-build' };
   assert.ok(panel().includes(`Nothing awaiting review. ${unchanged}`), 'no attempts');
   assert.ok(panel({ pendingRows: [soc] }).includes(`1 awaiting your review.</strong> ${unchanged}`), 'SOC');
-  assert.ok(panel({ gradedRows: [helpDesk] }).includes(unchanged), 'another Help Desk lab');
+  assert.ok(panel({ gradedRows: [helpDesk] }).includes(helpDeskText), 'another Help Desk lab');
   assert.doesNotMatch(panel({ pendingRows: [soc] }), /official-grade|grading sheet/);
 
   const official = row({ pass_threshold: '70.00' });
   const mixed = panel({ pendingRows: [official], gradedRows: [helpDesk] });
   assert.match(mixed, /your grade on the grading sheet is the official score, and Approve is only available at 70 or more with no critical error\./);
-  assert.match(mixed, /On every other lab, the score is the system's pregrade; your approval is what unlocks the next module\./);
+  assert.match(mixed, /On every other lab, the score is the system's pregrade; returning an attempt locks the student’s other modules until they resubmit\./);
   assert.doesNotMatch(mixed, /click one to open it\. The score is the system's pregrade/, 'the old sentence no longer speaks for every lab');
   assert.match(panel({ gradedRows: [row({ pass_threshold: 75 })] }), /available at 75 or more/, 'the mark comes from the attempt, not this file');
 }

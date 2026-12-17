@@ -31,14 +31,14 @@ const ITS06_LESSONS = [
     title: 'Password Resets, Account Unlocks & Reading Account Status Correctly', minutes: 120,
     readings: [
       {
-        number: 1, icon: 'ri-lock-unlock-line', heading: 'Read the account status before you touch it',
+        number: 1, icon: 'ri-lock-unlock-line', heading: 'Read the Account Status Before You Touch It',
         learn: [
           'Name the four account states from what the user sees and what the account shows',
           'Choose the right action for each state, and say who approves it',
           'Pick how strong a check each action needs (Table 2)',
         ],
         blocks: [
-          { h: 'Reading 1 · Read the account status before you touch it' },
+          { h: 'Reading 1 · Read the Account Status Before You Touch It' },
           { p: 'Most identity tickets start with “I can’t sign in.” Before you click anything, read the account. Four states look alike to the user, and each needs a different fix (Table 1).' },
           { table: {
             caption: 'Table 1 · Read the account status before you touch it',
@@ -106,15 +106,15 @@ const ITS06_LESSONS = [
     title: 'Group Membership & Access Troubleshooting', minutes: 120,
     readings: [
       {
-        number: 2, icon: 'ri-team-line', heading: 'Groups grant access; least privilege keeps it tight',
+        number: 2, icon: 'ri-team-line', heading: 'Groups Grant Access; Least Privilege Keeps It Tight',
         learn: [
           'Read a user’s Member Of list and say which access it explains',
           'Change a mover’s groups the least-privilege way: add the new role’s, remove the old role’s',
-          'Say why a mover keeps the licence group, and why the user signs out and back in',
+          'Say why a mover keeps the license group, and why the user signs out and back in',
         ],
         blocks: [
-          { h: 'Reading 2 · Groups grant access; least privilege keeps it tight' },
-          { p: 'People get folders, apps, mailboxes and their Microsoft 365 licence through **groups**, not through settings on their own account.' },
+          { h: 'Reading 2 · Groups Grant Access; Least Privilege Keeps It Tight' },
+          { p: 'People get folders, apps, mailboxes and their Microsoft 365 license through **groups**, not through settings on their own account.' },
           { ul: [
             '“I can’t open X” usually means they aren’t in X’s group.',
             'Check the account’s **Member Of** list (or `Get-ADPrincipalGroupMembership`).',
@@ -133,8 +133,8 @@ const ITS06_LESSONS = [
             caption: 'Table 3 · Joiners, movers and leavers',
             head: ['Event', 'What changes', 'Who approves', 'Don’t forget'],
             rows: [
-              ['**Joiner**', 'Account, role groups, licence group, distribution lists', 'The hiring manager', 'Least privilege: the role’s groups only'],
-              ['**Mover**', 'New role’s groups **added**, old role’s groups **removed**, licence group kept', 'The HR record and each resource owner', 'Remove the old access; keep the licence group (it isn’t a department group)'],
+              ['**Joiner**', 'Account, role groups, license group, distribution lists', 'The hiring manager', 'Least privilege: the role’s groups only'],
+              ['**Mover**', 'New role’s groups **added**, old role’s groups **removed**, license group kept', 'The HR record and each resource owner', 'Remove the old access; keep the license group (it isn’t a department group)'],
               ['**Leaver**', 'Account disabled, groups removed, mailbox handled', 'HR', 'Disabled is a decision: never re-enable without HR'],
             ],
           } },
@@ -172,10 +172,10 @@ const ITS06_LESSONS = [
           { diagram: 'hybrid' },
           { p: 'You’ll use two consoles.' },
           { ul: [
-            'The **Microsoft 365 admin center** has users and their licences, shared mailboxes, distribution lists, and **Service health**.',
-            'The **Entra admin center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
+            'The **Microsoft 365 Admin Center** has users and their licenses, shared mailboxes, distribution lists, and **Service health**.',
+            'The **Entra Admin Center** has each user’s sign-in methods (MFA), their self-service password reset registration, **sign-in logs** and audit logs.',
           ] },
-          { p: 'A **licence** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No licence means “you don’t have a license” or Teams won’t load.' },
+          { p: 'A **license** (Microsoft 365 E3) turns on Outlook, Teams and the Office apps. No license means “you don’t have a license” or Teams won’t load.' },
           { p: 'Before fixing anything locally, check **Service health**: if Microsoft has an advisory for that service, tell the user and leave their account alone.' },
           { p: '**MFA** (multifactor authentication) adds a second check to a sign-in, usually an approval in the Microsoft Authenticator app.' },
           { p: 'When a user’s phone has been replaced, after strong verification (KB-0065, Table 2) you **require re-registration**:' },
@@ -191,7 +191,7 @@ const ITS06_LESSONS = [
           { p: 'A **sign-in log** row shows when, which app, where from, and whether it worked or why it didn’t.' },
           { p: 'Four Microsoft 365 objects sound alike (Table 4).' },
           { ul: [
-            'A **shared mailbox** such as support@ is one inbox several people use; it needs no licence of its own.',
+            'A **shared mailbox** such as support@ is one inbox several people use; it needs no license of its own.',
             '**Read and manage (Full Access)** lets someone open it; **Send as** lets their replies come from it.',
             'A **distribution list** is one address that copies to many inboxes.',
             'A **Microsoft 365 group** is a shared inbox, calendar, files and team together.',
@@ -199,26 +199,26 @@ const ITS06_LESSONS = [
           { p: 'Mailbox and list changes need the owner’s approval and can take up to an hour to show in Outlook (KB-0107).' },
           { table: {
             caption: 'Table 4 · Four Microsoft 365 objects that sound alike',
-            head: ['Object', 'What it is', 'Example', 'Needs a licence?', 'How people get it'],
+            head: ['Object', 'What it is', 'Example', 'Needs a license?', 'How people get it'],
             rows: [
               ['**Shared mailbox**', 'One inbox several people open', 'support@', 'No', '**Read and manage (Full Access)** opens it; **Send as** sends from it'],
               ['**Distribution list**', 'One address that copies to many inboxes', 'DL-Finance-Team', 'No', 'Membership'],
-              ['**Microsoft 365 group**', 'Shared inbox, calendar, files and a team together', 'The Finance team’s Teams team', 'Members need their own licence', 'Membership'],
-              ['**Security group**', 'Grants access to folders, apps and licences', 'GG-Finance-Users, GG-M365-E3-License', '—', 'Membership, read at sign-in'],
+              ['**Microsoft 365 group**', 'Shared inbox, calendar, files and a team together', 'The Finance team’s Teams team', 'Members need their own license', 'Membership'],
+              ['**Security group**', 'Grants access to folders, apps and licenses', 'GG-Finance-Users, GG-M365-E3-License', '—', 'Membership, read at sign-in'],
             ],
           } },
         ],
         comingUp: 'Re-register Sam’s MFA in the Entra admin center and give him Send as on support@ in the guided lab (Lab 8.1, Part B). Then work an MFA request from a personal email address in practice ticket 8-B (Lab 8.2).',
       },
       {
-        number: 4, icon: 'ri-smartphone-line', heading: 'Phones at work',
+        number: 4, icon: 'ri-smartphone-line', heading: 'Phones at Work',
         learn: [
           'Pair a Bluetooth device in order: on, pairing mode, find it, PIN, test',
           'Tell a company phone from a personal phone, and say what a wipe removes from each',
           'Work out why work mail stopped on a phone, in order: Service health, compliance, sign-in log, the app’s account',
         ],
         blocks: [
-          { h: 'Reading 4 · Phones at work' },
+          { h: 'Reading 4 · Phones at Work' },
           { p: 'Phones connect in several ways, and each can be switched on or off: **cellular data** (4G or 5G), **Wi-Fi**, and **airplane mode**, which turns them all off.' },
           { ul: [
             'A **hotspot** shares the phone’s cellular data with a laptop.',
@@ -235,7 +235,7 @@ const ITS06_LESSONS = [
           ] },
           { p: 'Intune checks every company phone against Northstar’s rules.' },
           { ul: [
-            'The **Intune admin center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
+            'The **Intune Admin Center** › Devices shows each company phone, who it belongs to and whether it is compliant, with the rule it fails.',
             'A phone that falls behind gets a short grace period, then becomes **not compliant**, and **Conditional Access** blocks work mail and Teams on it until it’s fixed.',
             'The fix is on the phone: install what’s missing, then open **Company Portal › Check status** (KB-0105).',
             'Never take a user out of the policy to get them working.',
@@ -267,7 +267,7 @@ const ITS06_LESSONS = [
           } },
           { p: 'When work mail stops on a phone but works on the laptop, check in this order: Service health, the phone’s compliance in Intune, the sign-in log, then the app’s account on the phone.' },
         ],
-        comingUp: 'Enrol Sam’s new phone, set up Outlook, set OneDrive to Wi-Fi only and pair his headset in the guided lab (Lab 8.1, Part B). Then find out why a company phone gets no work mail in practice ticket 8-D (Lab 8.2).',
+        comingUp: 'Enroll Sam’s new phone, set up Outlook, set OneDrive to Wi-Fi only and pair his headset in the guided lab (Lab 8.1, Part B). Then find out why a company phone gets no work mail in practice ticket 8-D (Lab 8.2).',
       },
     ],
   },
@@ -280,7 +280,7 @@ function its06Cards() {
   return ITS06_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: lesson.readings.length > 1
-      ? `Readings ${lesson.readings.map((r) => r.number).join(' and ')} share Lesson ${lesson.number}’s ${formatInstructionalMinutes(lesson.minutes)}`
+      ? `Lessons ${lesson.readings.map((r) => itsLessonNumber(8, r.number)).join(' and ')} together: ${formatInstructionalMinutes(lesson.minutes)}`
       : formatInstructionalMinutes(lesson.minutes),
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
@@ -319,7 +319,7 @@ const ITS06_DIAGRAMS = {
       { label: 'Mover', items: [
         { text: 'GG-Sales-Users', mark: 'removed', kind: 'removed' },
         { text: 'GG-Finance-Users', mark: 'added', kind: 'added' },
-        { text: 'GG-M365-E3-License', mark: 'stays', kind: 'stays', lock: true, note: 'It’s the licence, not the department.' },
+        { text: 'GG-M365-E3-License', mark: 'stays', kind: 'stays', lock: true, note: 'It’s the license, not the department.' },
       ] },
       { label: 'Leaver', items: [
         { text: 'Account', mark: 'disabled', kind: 'removed' },
@@ -335,7 +335,7 @@ const ITS06_DIAGRAMS = {
     apps: ['Outlook', 'Teams', 'OneDrive'],
     consolesLabel: 'Where you work',
     consoles: [
-      { title: 'Microsoft 365 admin center', text: 'Licences, shared mailboxes, lists, Service health' },
+      { title: 'Microsoft 365 admin center', text: 'Licenses, shared mailboxes, lists, Service health' },
       { title: 'Entra admin center', text: 'Sign-in methods, MFA, sign-in logs' },
     ],
   },
@@ -360,9 +360,9 @@ function its06DiagramWords(key) {
     return `Three columns. ${columns}.`;
   }
   if (key === 'hybrid') {
-    return `From left to right. A box: ${d.left.title}, ${d.left.sub}: ${d.left.lines.join('; ')}. An arrow labelled ${d.arrow}, into a box: ${d.right.title}, ${d.right.sub}. From it, arrows to three app tiles: ${d.apps.join(', ')}. Under them, ${d.consolesLabel}: ${d.consoles.map((c) => `${c.title}: ${c.text}`).join('. ')}.`;
+    return `From left to right. A box: ${d.left.title}, ${d.left.sub}: ${d.left.lines.join('; ')}. An arrow labeled ${d.arrow}, into a box: ${d.right.title}, ${d.right.sub}. From it, arrows to three app tiles: ${d.apps.join(', ')}. Under them, ${d.consolesLabel}: ${d.consoles.map((c) => `${c.title}: ${c.text}`).join('. ')}.`;
   }
-  return `Two phones side by side. ${d.company.label}: the whole phone sits inside a shaded box labelled ${d.company.zone}. ${d.personal.label}: only two app icons, ${d.personal.apps.join(' and ')}, sit inside a small shaded box labelled ${d.personal.zone}. An arrow from each phone goes through a gate labelled ${d.gate} to a tile: ${d.mail}.`;
+  return `Two phones side by side. ${d.company.label}: the whole phone sits inside a shaded box labeled ${d.company.zone}. ${d.personal.label}: only two app icons, ${d.personal.apps.join(' and ')}, sit inside a small shaded box labeled ${d.personal.zone}. An arrow from each phone goes through a gate labeled ${d.gate} to a tile: ${d.mail}.`;
 }
 
 // Splits text into lines of at most max characters, at word breaks.
@@ -712,7 +712,7 @@ function its06Table(table) {
 
 function its06Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(8, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its06Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>`;
@@ -727,9 +727,9 @@ function its06Blocks(blocks) {
 
 function its06LessonCard(card) {
   return `<details class="its01-lesson" data-its06-lesson="${esc(card.id)}" data-its06-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(8, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its06Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its06Blocks, its06User, 'its-06')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -782,12 +782,12 @@ const ITS06_CARD_SORT = {
  *     after Reading 4. Complete at 6 of 8. */
 const ITS06_CHECKS = {
   learn: {
-    title: 'Learn It knowledge check',
-    intro: 'Six questions on this module’s first three readings: account states and lockouts, groups and movers, MFA requests and shared mailboxes. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    title: 'Learn It Knowledge Check',
+    intro: 'Six questions on this module’s first three lessons: account states and lockouts, groups and movers, MFA requests and shared mailboxes. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'You unlocked a user’s account ten minutes ago, and it is locked again. What do you do next?',
         choices: ['Unlock it again', 'Read Lockout details for the source before you unlock it', 'Reset the password', 'Disable the account'], answer: 1,
-        why: 'Something is still trying an old password; unlock only after the source is fixed (Reading 1, KB-0103).',
+        why: 'Something is still trying an old password; unlock only after the source is fixed (Lesson 8.1, KB-0103).',
         ifWrong: ['It will lock again within minutes.', null, 'A new password doesn’t stop a device trying the old one.', 'Disabling stops the user working and fixes nothing.'] },
       { q: 'An account is disabled, and its history says “Leaver — HR”. The caller’s former manager asks you to re-enable it for one week. What do you do?',
         choices: ['Enable it for a week', 'Leave it disabled; re-enabling a leaver is HR’s decision, so send the manager to HR', 'Reset the password', 'Unlock it'], answer: 1,
@@ -795,20 +795,20 @@ const ITS06_CHECKS = {
         ifWrong: ['A manager’s word doesn’t override HR’s offboarding.', null, 'This doesn’t apply: the account isn’t locked, and its password isn’t the problem.', 'This doesn’t apply: the account isn’t locked, and its password isn’t the problem.'] },
       { q: 'A user moved from Sales to Finance. Which change follows least privilege?',
         choices: ['Add the Finance groups and keep the Sales groups in case they’re needed', 'Add the Finance groups and remove the Sales groups', 'Add them to Domain Admins until it settles', 'Make them a local administrator'], answer: 1,
-        why: 'A mover gains the new role’s access and loses the old role’s (Reading 2, Table 3).',
+        why: 'A mover gains the new role’s access and loses the old role’s (Lesson 8.2, Table 3).',
         ifWrong: ['Old access left behind is what attackers look for.', null, 'This gives far more than the job needs (KB-0058).', 'This gives far more than the job needs (KB-0058).'] },
       { q: 'You added a user to the group for a folder. They still can’t open it. What is the most likely reason?',
-        choices: ['The file server is down', 'They haven’t signed out and back in', 'Their licence was removed', 'Their password expired'], answer: 1,
-        why: 'Windows reads groups at sign-in; `whoami /groups` shows what their sign-in has (Reading 2).',
-        ifWrong: ['Everyone else would be affected.', null, 'A licence controls Microsoft 365 apps, not a file share.', 'They’d be asked to change it at sign-in.'] },
+        choices: ['The file server is down', 'They haven’t signed out and back in', 'Their license was removed', 'Their password expired'], answer: 1,
+        why: 'Windows reads groups at sign-in; `whoami /groups` shows what their sign-in has (Lesson 8.2).',
+        ifWrong: ['Everyone else would be affected.', null, 'A license controls Microsoft 365 apps, not a file share.', 'They’d be asked to change it at sign-in.'] },
       { q: 'An email from a personal address says “It’s Priya from Sales, please reset my MFA ASAP.” What do you do first?',
         choices: ['Reset it; she sounds rushed', 'Reply to the personal address to ask for her employee ID', 'Verify Priya through the directory and open the ticket under her real account; don’t act on the email', 'Forward the email to her manager'], answer: 2,
         why: 'An MFA reset is how accounts are taken over, so it needs strong verification through the directory (KB-0065, Table 2).',
         ifWrong: ['Anyone can type a name into an email.', 'Replying to the personal address talks to whoever sent it.', null, 'Her manager can confirm, but only after you’ve reached Priya through the directory.'] },
       { q: 'A user opens the support@ mailbox but her replies go out from her own address. What is missing?',
-        choices: ['Read and manage (Full Access)', 'Send as', 'Distribution list membership', 'A licence for the mailbox'], answer: 1,
+        choices: ['Read and manage (Full Access)', 'Send as', 'Distribution list membership', 'A license for the mailbox'], answer: 1,
         why: 'Full Access opens the mailbox; Send as sends from it (Table 4, KB-0107).',
-        ifWrong: ['She has it: she can open the mailbox.', null, 'A list copies mail; it doesn’t send as anyone.', 'A shared mailbox needs no licence.'] },
+        ifWrong: ['She has it: she can open the mailbox.', null, 'A list copies mail; it doesn’t send as anyone.', 'A shared mailbox needs no license.'] },
     ],
   },
   aplus: {
@@ -817,7 +817,7 @@ const ITS06_CHECKS = {
     questions: [
       { q: 'A company wants to enforce a PIN on its company phones and be able to wipe one that is lost. What should it use?',
         choices: ['A VPN', 'Mobile device management (MDM)', 'NFC', 'A hotspot'], answer: 1,
-        why: 'MDM (Northstar uses Intune) enrols the whole company phone, enforces settings such as the PIN, and can wipe it (Reading 4, Table 5).',
+        why: 'MDM (Northstar uses Intune) enrols the whole company phone, enforces settings such as the PIN, and can wipe it (Lesson 8.4, Table 5).',
         ifWrong: ['A VPN protects network traffic; it doesn’t manage the phone.', null, 'NFC is a short-range tap connection, such as paying with a phone.', 'A hotspot shares the phone’s cellular data with another device.'] },
       { q: 'On employees’ personal phones, a company wants to protect only its work apps and their data, not the whole phone. Which approach fits?',
         choices: ['A full-device wipe policy', 'App protection for the work apps (MAM)', 'Turning off the camera', 'Removing the app store'], answer: 1,
@@ -825,28 +825,28 @@ const ITS06_CHECKS = {
         ifWrong: ['Wiping a personal phone would erase the employee’s own photos and apps.', null, 'This controls the whole phone, which a company doesn’t do on a personal one.', 'This controls the whole phone, which a company doesn’t do on a personal one.'] },
       { q: 'A user is pairing a new Bluetooth headset with their phone. The phone finds the headset and asks for a code. What should the user do?',
         choices: ['Enter the PIN from the headset’s guide (often 0000), then test with a call', 'Turn Wi-Fi off', 'Reset the phone’s network settings', 'Turn on location services'], answer: 0,
-        why: 'Pairing is: on, pairing mode, find it, PIN, test (Reading 4, Table 6).',
+        why: 'Pairing is: on, pairing mode, find it, PIN, test (Lesson 8.4, Table 6).',
         ifWrong: [null, 'This doesn’t affect Bluetooth pairing.', 'Resetting network settings removes every saved Wi-Fi and Bluetooth device; it’s a last resort, not a pairing step.', 'This doesn’t affect Bluetooth pairing.'] },
       { q: 'A user’s company phone stopped getting work mail this morning. Their laptop is fine. Intune shows the phone is **not compliant: OS version below minimum**. What fixes it?',
         choices: ['Remove the user from the compliance policy', 'Install the update on the phone, then tap Check status in Company Portal', 'Reset the user’s password', 'Have the user add their work mail to a personal mail app'], answer: 1,
-        why: 'Conditional Access lets only compliant company phones get work mail; the fix is on the phone (Reading 4, KB-0105).',
+        why: 'Conditional Access lets only compliant company phones get work mail; the fix is on the phone (Lesson 8.4, KB-0105).',
         ifWrong: ['Taking someone out of a security policy to get them working is never Tier 1’s call.', null, 'The password isn’t the problem; the laptop proves it works.', 'That moves company mail outside company protection.'] },
       { q: 'A user has a 5 GB monthly data plan, and OneDrive uploads their work photos all day. Which setting helps most?',
         choices: ['Turn on the hotspot', 'Set OneDrive to upload on Wi-Fi only', 'Turn on location services', 'Pair a Bluetooth device'], answer: 1,
         why: 'A data cap limits cellular data each month; large uploads belong on Wi-Fi (Table 6).',
         ifWrong: ['A hotspot uses more cellular data, not less.', null, 'This doesn’t change how much data uploads use.', 'This doesn’t change how much data uploads use.'] },
-      { q: 'A maps app shows a user’s position to within a few metres outdoors, but only roughly inside a large building. What explains it?',
+      { q: 'A maps app shows a user’s position to within a few meters outdoors, but only roughly inside a large building. What explains it?',
         choices: ['GPS is precise outdoors; indoors the phone falls back to cellular location', 'The SIM card is failing', 'Bluetooth is off', 'The data cap has been reached'], answer: 0,
         why: 'GPS uses satellites and needs a view of the sky; cellular location uses nearby towers and is rougher (Table 6).',
         ifWrong: [null, 'A failing SIM drops calls and data; it doesn’t change accuracy.', 'Bluetooth isn’t used for outdoor position.', 'A reached cap slows data; GPS still works.'] },
       { q: 'Northstar pays per user per month for Microsoft 365 apps that Microsoft hosts and updates. Which cloud model is this?',
         choices: ['IaaS', 'PaaS', 'SaaS', 'A private cloud'], answer: 2,
-        why: 'A finished app you just use, with the provider running everything behind it, is software as a service (Reading 3).',
-        ifWrong: ['With IaaS you rent servers and manage the operating system.', 'PaaS is a platform for code you write.', null, 'A private cloud is run for one organisation; Microsoft 365 is shared by many.'] },
+        why: 'A finished app you just use, with the provider running everything behind it, is software as a service (Lesson 8.3).',
+        ifWrong: ['With IaaS you rent servers and manage the operating system.', 'PaaS is a platform for code you write.', null, 'A private cloud is run for one organization; Microsoft 365 is shared by many.'] },
       { q: 'Northstar keeps user accounts in its own Active Directory and syncs them to Entra ID for Microsoft 365. Which cloud deployment is this?',
         choices: ['Public', 'Private', 'Hybrid', 'Community'], answer: 2,
-        why: 'On-site systems and a public cloud service used together are a hybrid cloud (Reading 3, One identity, two places).',
-        ifWrong: ['Public alone would mean no on-site directory.', 'Private means a cloud run for Northstar alone.', null, 'A community cloud is shared by organisations with the same needs.'] },
+        why: 'On-site systems and a public cloud service used together are a hybrid cloud (Lesson 8.3, One identity, two places).',
+        ifWrong: ['Public alone would mean no on-site directory.', 'Private means a cloud run for Northstar alone.', null, 'A community cloud is shared by organizations with the same needs.'] },
     ],
   },
 };
@@ -854,14 +854,14 @@ const ITS06_CHECKS = {
 /* ------------------------------------------------------- Objective, sources */
 
 // The weekly objective, shown in the hero.
-const ITS06_OBJECTIVE = 'By the end of this module you can tell a locked account, a disabled account and an account with an expired password apart, and read an account’s end date and its sponsor. When a lockout keeps coming back, you can find its source and fix it, or hand it on with what you found when it is Tier 2’s. You can reset a password only when self-service can’t be used, enable an account only against the HR record, and change a person’s groups the least-privilege way. You can re-register a user’s MFA after strong verification, give Send as on a shared mailbox, and set up a company phone. A+ Core 1: **1.3** mobile device network connectivity and application support · **4.2** cloud models and SaaS (reinforced). Competencies: **1** AD/Entra basics · **4** M365/Entra admin center · **8** Security hygiene; practised: **3** Ticketing discipline · **7** Communication under pressure · **9** Triage and escalation judgment.';
+const ITS06_OBJECTIVE = 'By the end of this module you can tell a locked account, a disabled account and an account with an expired password apart, and read an account’s end date and its sponsor. When a lockout keeps coming back, you can find its source and fix it, or hand it on with what you found when it is Tier 2’s. You can reset a password only when self-service can’t be used, enable an account only against the HR record, and change a person’s groups the least-privilege way. You can re-register a user’s MFA after strong verification, give Send as on a shared mailbox, and set up a company phone. A+ Core 1: **1.3** mobile device network connectivity and application support · **4.2** cloud models and SaaS (reinforced). Competencies: **1** AD/Entra basics · **4** M365/Entra admin center · **8** Security hygiene; practiced: **3** Ticketing discipline · **7** Communication under pressure · **9** Triage and escalation judgment.';
 
 const ITS06_SOURCES = [
   { title: 'Digital Identity Guidelines: Authentication and Lifecycle Management (SP 800-63B)', org: 'NIST', url: 'https://pages.nist.gov/800-63-3/sp800-63b.html', note: 'Federal guidance on verifying people, passwords and multifactor sign-in.' },
   { title: 'How it works: Microsoft Entra multifactor authentication', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mfa-howitworks', note: 'The sign-in methods and prompts you read and re-register in the Entra admin center.' },
   { title: 'Device compliance policies in Microsoft Intune', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/mem/intune/protect/device-compliance-get-started', note: 'How Intune marks a phone compliant or not, and what Conditional Access does with the result.' },
-  { title: 'About shared mailboxes', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/microsoft-365/admin/email/about-shared-mailboxes', note: 'Full Access and Send as, and why a shared mailbox needs no licence of its own.' },
-  { title: 'Group-based licensing in Microsoft Entra ID', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/entra/identity/users/licensing-groups-assign', note: 'Why taking someone out of a licence group takes their licence away.' },
+  { title: 'About shared mailboxes', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/microsoft-365/admin/email/about-shared-mailboxes', note: 'Full Access and Send as, and why a shared mailbox needs no license of its own.' },
+  { title: 'Group-based licensing in Microsoft Entra ID', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/entra/identity/users/licensing-groups-assign', note: 'Why taking someone out of a license group takes their license away.' },
 ];
 
 /* ----------------------------------------------------------- Page state */
@@ -1137,8 +1137,8 @@ const ITS06_CHECK_AFTER_READING = { 4: ['learn', 'aplus'] };
 
 function its06Learn() {
   return `<section class="its01-section" id="its06-lessons" aria-labelledby="its06-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its06-lessons-title">Lessons 8.1 to 8.3</h2></div></div>
-    <p class="its01-instruction">Three lessons and four readings. Lesson 8.3 has two readings that share its time. Open each reading for its text, tables and diagram. The account-status card sort is in Reading 1. The Learn It check and the A+ check come after Reading 4.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its06-lessons-title">Lessons 8.1 to 8.4</h2></div></div>
+    <p class="its01-instruction">Lessons 8.3 and 8.4 share their time. Open each lesson for its text, tables and diagram. The account-status card sort is in Lesson 8.1. The Learn It check and the A+ check come after Lesson 8.4.</p>
     ${its06Cards().map((card) => `<div class="its01-lesson-grid">${its06LessonCard(card)}</div>${(ITS06_CHECK_AFTER_READING[card.reading] || []).map(its06Check).join('')}`).join('')}
   </section>`;
 }
@@ -1152,7 +1152,7 @@ function its06Lab1() {
   const button = itsWalkthroughButton(its06User, [ITS06_LAB1_KEY]);
   return `<section class="its01-section its01-lab-section" id="its06-lab-8-1" aria-labelledby="its06-lab-8-1-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its06-lab-8-1-title">${esc(itsLabTitle(ITS06_LAB1_KEY))}</h2></div></div>
-    <p class="its01-instruction">It is early afternoon at the Service Desk, and two people need you. In the IT Service Desk simulator you work two tickets. Part A is HD-2196: Noah Williams in Sales is locked out again. You read his account, find the source of the wrong passwords on NS-WS-0277, remove the saved password with him, unlock the account once, and check that it stays unlocked. Part B is HD-2197 and its request SR-2207 (RITM0010162): Sam Rivera walks up with a new work phone. You verify him in person, re-register his MFA, enrol the phone, set up Outlook, set OneDrive to upload on Wi-Fi only, pair his headset, and add Send as on support@. A coach guides you through each step.</p>
+    <p class="its01-instruction">It is early afternoon at the Service Desk, and two people need you. In the IT Service Desk simulator you work two tickets. Part A is HD-2196: Noah Williams in Sales is locked out again. You read his account, find the source of the wrong passwords on NS-WS-0277, remove the saved password with him, unlock the account once, and check that it stays unlocked. Part B is HD-2197 and its request SR-2207 (RITM0010162): Sam Rivera walks up with a new work phone. You verify him in person, re-register his MFA, enroll the phone, set up Outlook, set OneDrive to upload on Wi-Fi only, pair his headset, and add Send as on support@. A coach guides you through each step.</p>
     <p class="its01-instruction">The coach names the goal of each typed step; open Show me the command if you need it. Practice: not graded. Feedback only, no score.</p>
     <p class="its01-instruction" data-its06-lab-minutes>Time: ${formatInstructionalMinutes(its06LabMinutes(ITS06_LAB1_KEY))}</p>
     <a class="itsw-evidence-button" data-its06-console-launch href="${esc(itsCoachLaunchHref(ITS06_COACH_ID, its06User))}" target="_blank" rel="opener">
@@ -1239,7 +1239,7 @@ function its06Sources() {
  * closed card. */
 function its06NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-06', ITS06_READING_NUMBERS), nonBlocking: true, scrollId: 'its06-lessons' },
     { id: 'guided-lab', title: 'Guided identity morning walkthrough', navTitle: 'Lab 8.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS06_LAB1_KEY]), scrollId: 'its06-lab-8-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1263,7 +1263,7 @@ function viewItsModuleEightPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its06Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p><p class="its06-hero-status" id="its06-status">Your progress: ${itsLabCounterText(user, ITS06_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS06_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its06-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its06-title">${esc(module.title)}</h1><p class="its01-lede">${its06Text(ITS06_OBJECTIVE)}</p><p class="its06-hero-status" id="its06-status">Your progress: ${itsLabCounterText(user, ITS06_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its06Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its06Learn()}
       ${its06Lab1()}

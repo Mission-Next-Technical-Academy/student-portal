@@ -406,10 +406,10 @@ function testDomainJoin() {
   assert.doesNotMatch(view, /type="password"|password field|Password:/i, 'no password field');
   tab.withFields({ 'hd-join-domain': 'northstar.example' }, "hdJoinDomain({ preventDefault() {} }, 'TEST-LT-14')");
   view = tab.view('helpdesk/settings-about');
-  assert.match(view, /data-hd-join="account"[\s\S]*data-hd-join-provisioning[^>]*>Use the provisioning account \(KB-0097\)<\/button>/);
+  assert.match(view, /data-hd-join="account"[\s\S]*data-hd-join-provisioning[^>]*>Use the Provisioning Account \(KB-0097\)<\/button>/);
   assert.doesNotMatch(view, /<input/i, 'the account step has no field at all');
   const dialog = /data-hd-join="account"[\s\S]*?<\/div><\/div>/.exec(view)[0];
-  assert.deepEqual([...dialog.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1]), ['Use the provisioning account (KB-0097)', 'Cancel'], 'the vault or Cancel, nothing else');
+  assert.deepEqual([...dialog.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1]), ['Use the Provisioning Account (KB-0097)', 'Cancel'], 'the vault or Cancel, nothing else');
   tab.run("hdJoinAccount('TEST-LT-14')");
   view = tab.view('helpdesk/settings-about');
   const ous = [...view.matchAll(/<option value="([^"]+)">/g)].map((m) => m[1]);
@@ -603,7 +603,7 @@ function testProveShift() {
   other.run(`hdJoinStart(${JSON.stringify(name)})`);
   other.withFields({ 'hd-join-domain': 'northstar.example' }, `hdJoinDomain({ preventDefault() {} }, ${JSON.stringify(name)})`);
   const account = other.view('helpdesk/settings-about');
-  assert.match(account, /Use the provisioning account \(KB-0097\)/);
+  assert.match(account, /Use the Provisioning Account \(KB-0097\)/);
   assert.doesNotMatch(account, /vault|never type/i);
   tab.run("hdProveServer.status = 'waiting'");
   tab.run(`hdVpnConnect(${JSON.stringify(name)})`);

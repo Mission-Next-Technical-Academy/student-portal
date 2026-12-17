@@ -128,6 +128,24 @@ function testChip() {
   assert.equal(s.run('hdState.openedTicketId'), 'HD-2152');
 }
 
+// The back arrow moves into its own span; the button still reads the same, and runs only once.
+function testBackArrowAccent() {
+  const text = { nodeType: 3, data: '← Queue' };
+  const nodes = [text];
+  const button = {
+    get firstChild() { return nodes[0]; },
+    ownerDocument: { createElement: () => ({ nodeType: 1 }) },
+    insertBefore: (node) => nodes.unshift(node),
+  };
+  const main = { querySelectorAll: () => [button] };
+  const accent = practice().run('hdAccentArrows');
+  accent(main);
+  accent(main);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].className, 'hd-arrow');
+  assert.equal(nodes[0].textContent + text.data, '← Queue');
+}
+
 function testSlaTargetAgreesWithCountdown() {
   const s = practice();
   const check = (id, priority, text, minutes) => {
@@ -276,7 +294,7 @@ function testPhoneNoticeBlocksTheLab() {
   assert.match(out.html, />Return to Module<\/a>/);
 }
 
-const tests = { testPhoneNoticeLeavesSocLabsAlone, testPhoneNoticeBlocksTheLab, testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
+const tests = { testPhoneNoticeLeavesSocLabsAlone, testPhoneNoticeBlocksTheLab, testChip, testBackArrowAccent,testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { fn(); console.log(`ok - ${name}`); } catch (error) { failed += 1; console.log(`not ok - ${name}`); console.log(error && error.stack ? error.stack : error); }

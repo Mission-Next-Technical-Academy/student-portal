@@ -29,14 +29,14 @@ const ITS05_LESSONS = [
     title: 'Windows Server Roles & Server Manager', minutes: 180,
     readings: [
       {
-        number: 1, icon: 'ri-server-line', heading: 'What servers do, and where your job stops',
+        number: 1, icon: 'ri-server-line', heading: 'What Servers Do, and Where Your Job Stops',
         learn: [
           'Say what each server role does, and what breaks for users when it stops',
-          'Recognise the appliances and edge servers you meet by name',
+          'Recognize the appliances and edge servers you meet by name',
           'Say what a Tier 1 technician may and may not do on a server',
         ],
         blocks: [
-          { h: 'Reading 1 · What servers do, and where your job stops' },
+          { h: 'Reading 1 · What Servers Do, and Where Your Job Stops' },
           { p: 'A server does jobs for everyone. Each job is called a **role**.' },
           { ul: [
             '**AD DS** (Active Directory Domain Services) stores every user, computer and group and checks sign-ins; a server running it is a **domain controller**.',
@@ -106,15 +106,15 @@ const ITS05_LESSONS = [
     title: 'File Sharing, Permissions & DNS/DHCP Role Awareness', minutes: 180,
     readings: [
       {
-        number: 2, icon: 'ri-folder-shared-line', heading: 'File shares, and the shape of an “access denied”',
+        number: 2, icon: 'ri-folder-shared-line', heading: 'File Shares, and the Shape of an “access denied”',
         learn: [
           'Read a share’s two permission layers and say what a named person can actually do',
           'Say why permissions are given to security groups, never to one person',
           'Decide whether a missing share is one person’s problem or everyone’s',
         ],
         blocks: [
-          { h: 'Reading 2 · File shares, and the shape of an “access denied”' },
-          { p: 'A shared folder is reached by its **UNC path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**.' },
+          { h: 'Reading 2 · File Shares, and the Shape of an “access denied”' },
+          { p: 'A shared folder is reached by its **UNC Path**, `\\\\SERVER\\Share`, over a protocol called **SMB**, which uses **TCP port 445**.' },
           { p: 'If you can’t tell whether a share is broken or a server is unreachable, that port is the answer: `Test-NetConnection NS-FILE01 -Port 445`.' },
           { p: 'Two layers of permission apply to every share, and they are set in two different places.' },
           { ul: [
@@ -147,14 +147,14 @@ const ITS05_LESSONS = [
         comingUp: 'Read a file share’s two permission layers in the guided lab (Lab 7.1), then work the Finance drive ticket in Lab 7.2.',
       },
       {
-        number: 3, icon: 'ri-router-line', heading: 'DNS and DHCP, as roles',
+        number: 3, icon: 'ri-router-line', heading: 'DNS and DHCP, as Roles',
         learn: [
           'Read the five DNS record types you will meet',
           'Say what a scope, lease, reservation, exclusion and VLAN are on the DHCP screen',
           'Tell a device’s address problem from a server’s',
         ],
         blocks: [
-          { h: 'Reading 3 · DNS and DHCP, as roles' },
+          { h: 'Reading 3 · DNS and DHCP, as Roles' },
           { p: '**DNS** turns names into addresses, and the zone is the list it reads from. You will read five record types.' },
           { ul: [
             'An **A** record maps a name to an IPv4 address (`files` → 10.20.0.30).',
@@ -212,19 +212,19 @@ const ITS05_LESSONS = [
     title: 'Logs, Services & Change Discipline', minutes: 120,
     readings: [
       {
-        number: 4, icon: 'ri-file-list-3-line', heading: 'Logs, services and change discipline',
+        number: 4, icon: 'ri-file-list-3-line', heading: 'Logs, Services and Change Discipline',
         learn: [
           'Read a service’s status and the account it logs on as',
-          'Recognise System events 7031, 7034 and 7038, and put them in a ticket',
+          'Recognize System events 7031, 7034 and 7038, and put them in a ticket',
           'Read the change log before you build a theory',
           'Say when to start a service once, and when to escalate',
         ],
         blocks: [
-          { h: 'Reading 4 · Logs, services and change discipline' },
+          { h: 'Reading 4 · Logs, Services and Change Discipline' },
           { p: 'Every role runs as one or more **services**: background programs that start with the server and keep running with nobody signed in.' },
           { p: 'On the Services screen you read a service’s name, whether it is Running, whether it starts automatically, and the column that matters most on a server — **Log On As**.' },
           { p: 'Most services sign in as the machine itself. Some sign in as a **service account**: an account created for a program rather than a person, with a password nobody types.' },
-          { p: 'When that account’s password expires, or it gets locked out, the service simply won’t start, and nothing about the application will tell you that. It is one of the few server faults you can recognise from the desk in seconds, once you know where to look.' },
+          { p: 'When that account’s password expires, or it gets locked out, the service simply won’t start, and nothing about the application will tell you that. It is one of the few server faults you can recognize from the desk in seconds, once you know where to look.' },
           { p: 'Where to look is the server’s **System log**. Three event IDs are worth knowing by sight.' },
           { ul: [
             '**7031** and **7034** both mean a service stopped unexpectedly — 7031 when Windows tried to recover it, 7034 when it didn’t.',
@@ -261,22 +261,22 @@ const ITS05_LESSONS = [
     title: 'Active Directory Structure: Domains, OUs, Users, Groups & Computer Objects', minutes: 240,
     readings: [
       {
-        number: 5, icon: 'ri-organization-chart', heading: 'How Active Directory is organised',
+        number: 5, icon: 'ri-organization-chart', heading: 'How Active Directory Is Organized',
         learn: [
           'Say what a domain, an OU, a Group Policy Object and a computer object are',
           'Say why an OU does not grant access, and a security group does',
           'Run `gpresult /r` and `gpupdate /force`, and say what they show',
         ],
         blocks: [
-          { h: 'Reading 5 · How Active Directory is organised' },
-          { p: '`northstar.example` is the **domain**: the whole managed environment of users, computers and groups. Inside it, objects are organised into **organizational units** (OUs), which look like folders and do one job folders don’t: an OU is where **Group Policy Objects** are linked.' },
+          { h: 'Reading 5 · How Active Directory Is Organized' },
+          { p: '`northstar.example` is the **domain**: the whole managed environment of users, computers and groups. Inside it, objects are organized into **organizational units** (OUs), which look like folders and do one job folders don’t: an OU is where **Group Policy Objects** are linked.' },
           { diagram: 'tree' },
           { p: 'A **Group Policy Object** (GPO) is a set of central settings — a drive mapping, a password rule, a security baseline — applied to everything in the OU it is linked to. Northstar has two you will meet:' },
           { ul: [
             'Northstar’s `Operations Drive Mapping` GPO is what puts the O: drive on an Operations user’s desktop.',
             'Northstar’s `Workstation Security Baseline` GPO is what sets the firewall, Defender and the lock screen on every workstation.',
           ] },
-          { p: 'An OU does **not** grant access to anything. Security groups do that (Reading 2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
+          { p: 'An OU does **not** grant access to anything. Security groups do that (Lesson 7.2). Putting someone in a different OU changes which policies apply to them; it does not change what they can open. Mixing those two up is the most common wrong diagnosis in this whole module.' },
           { p: 'A **computer object** is created in the directory when a PC joins the domain. Where it lands decides which policies reach it.' },
           { p: 'If it ends up in the default `CN=Computers` container instead of its department’s OU — which is exactly what happens when a laptop is rebuilt or replaced — the policies linked to that OU don’t apply to it.' },
           { p: 'Policies linked to the whole domain, such as the Default Domain Policy, still do.' },
@@ -301,7 +301,7 @@ function its05Cards() {
   return ITS05_LESSONS.flatMap((lesson) => lesson.readings.map((reading) => ({
     id: lesson.id, number: lesson.number, reading: reading.number, icon: reading.icon, heading: reading.heading,
     minutesText: lesson.readings.length > 1
-      ? `Readings ${lesson.readings.map((r) => r.number).join(' and ')} share Lesson ${lesson.number}’s ${formatInstructionalMinutes(lesson.minutes)}`
+      ? `Lessons ${lesson.readings.map((r) => itsLessonNumber(7, r.number)).join(' and ')} together: ${formatInstructionalMinutes(lesson.minutes)}`
       : formatInstructionalMinutes(lesson.minutes),
     learn: reading.learn, blocks: reading.blocks, comingUp: reading.comingUp,
   })));
@@ -341,12 +341,12 @@ const ITS05_DIAGRAMS = {
     strip: 'The same question answers a missing drive, a name that won’t resolve and a device with no address.',
   },
   timeline: {
-    title: 'Before you theorise, read what changed',
+    title: 'Before you theorize, read what changed',
     marks: ['22:40 last night · CHG-7801 completed', '08:05 · first ticket arrives', '08:12 · service stopped'],
     notes: ['A change that lines up with the symptom is evidence, not proof. Name it in the ticket and let the change’s owner confirm it.', 'No change in the window? Say that too. It is just as useful to the next tier.'],
   },
   tree: {
-    title: 'How Active Directory is organised',
+    title: 'How Active Directory is organized',
     caption: 'An OU is where policy is linked. A security group is what grants access. They are not the same thing.',
     // parent: the index of the node this one hangs from.
     nodes: [
@@ -369,7 +369,7 @@ function its05DiagramWords(key) {
     return `Five boxes in a row, one for each server. ${boxes}. Under them, in a red outline: ${d.strip}`;
   }
   if (key === 'permissions') {
-    return `From left to right. A person icon: the user. An arrow labelled ${d.arrow} into a box: ${d.share}. An arrow into a second box: ${d.ntfs}. An arrow into a result box with a red outline: ${d.result}.`;
+    return `From left to right. A person icon: the user. An arrow labeled ${d.arrow} into a box: ${d.share}. An arrow into a second box: ${d.ntfs}. An arrow into a result box with a red outline: ${d.result}.`;
   }
   if (key === 'scope') {
     return `At the top, a question: ${d.decision}. Two branches. ${d.left.label}: ${d.left.text} ${d.right.label}: ${d.right.text} Under both: ${d.strip}`;
@@ -377,7 +377,7 @@ function its05DiagramWords(key) {
   if (key === 'timeline') {
     return `A timeline running from left to right, with three marks. ${d.marks.join('. ')}. Under the timeline, two boxes. ${d.notes.join(' ')}`;
   }
-  const nodes = d.nodes.map((n) => `${n.title}${n.sub ? `, labelled ${n.sub}` : ''}${n.lines ? `, with ${n.lines.join('; ')}` : ''}${n.parent !== undefined ? `, inside ${d.nodes[n.parent].title}` : ''}`).join('. ');
+  const nodes = d.nodes.map((n) => `${n.title}${n.sub ? `, labeled ${n.sub}` : ''}${n.lines ? `, with ${n.lines.join('; ')}` : ''}${n.parent !== undefined ? `, inside ${d.nodes[n.parent].title}` : ''}`).join('. ');
   return `A tree drawn as boxes joined by lines. ${nodes}. The CN=Computers box has a red outline.`;
 }
 
@@ -676,7 +676,7 @@ function its05Table(table) {
 
 function its05Blocks(blocks) {
   return blocks.map((block) => {
-    if (block.h) return `<h4>${esc(block.h)}</h4>`;
+    if (block.h) return `<h4>${esc(itsLessonTitle(7, block.h))}</h4>`;
     if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
     if (block.p) return `<p>${its05Text(block.p)}</p>`;
     if (block.ul) return `<ul>${block.ul.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>`;
@@ -690,9 +690,9 @@ function its05Blocks(blocks) {
 
 function its05LessonCard(card) {
   return `<details class="its01-lesson" data-its05-lesson="${esc(card.id)}" data-its05-reading="${esc(String(card.reading))}">
-    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(card.number)} · Reading ${esc(String(card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
+    <summary><span class="its01-lesson-icon"><i class="${esc(card.icon)}" aria-hidden="true"></i></span><span><strong>Lesson ${esc(itsLessonNumber(7, card.reading))} · ${esc(card.heading)}</strong><small>${esc(card.minutesText)}</small></span><i class="ri-arrow-down-s-line its01-chevron" aria-hidden="true"></i></summary>
     <div class="its01-lesson-body">
-      <h4>What You'll Learn</h4>
+      <h4>What You’ll Learn</h4>
       <ul>${card.learn.map((item) => `<li>${its05Text(item)}</li>`).join('')}</ul>
       ${itsBlocksWithReadings(card.blocks, its05Blocks, its05User, 'its-05')}
       ${card.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(card.comingUp)}</span></div>` : ''}
@@ -712,8 +712,8 @@ function its05LessonCard(card) {
  *     Reading 5. Complete at 6 of 8. */
 const ITS05_CHECKS = {
   learn: {
-    title: 'Learn It knowledge check',
-    intro: 'Six questions on this module’s readings: Active Directory, permissions, services, change discipline, and DHCP and VLANs. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
+    title: 'Learn It Knowledge Check',
+    intro: 'Six questions on this module’s lessons: Active Directory, permissions, services, change discipline, and DHCP and VLANs. They are program checks, not A+ questions. It’s complete when 5 of your first answers are right. Retake it as often as you like.',
     questions: [
       { q: 'An OU and a security group both hold users. Which one grants access to a shared folder?',
         choices: ['The OU', 'The security group', 'Both', 'Neither'], answer: 1,
@@ -997,8 +997,8 @@ const ITS05_CHECK_AFTER_READING = { 5: ['learn', 'aplus'] };
 
 function its05Learn() {
   return `<section class="its01-section" id="its05-lessons" aria-labelledby="its05-lessons-title">
-    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its05-lessons-title">Lessons 7.1 to 7.4</h2></div></div>
-    <p class="its01-instruction">Four lessons and five readings. Lesson 7.2 has two readings that share its time. Open each reading for its text, tables and diagram. The Learn It check and the A+ check come after Reading 5.</p>
+    <div class="its01-section-heading"><span>L</span><div><p class="its01-kicker">Learn It</p><h2 id="its05-lessons-title">Lessons 7.1 to 7.5</h2></div></div>
+    <p class="its01-instruction">Lessons 7.2 and 7.3 share their time. Open each lesson for its text, tables and diagram. The Learn It check and the A+ check come after Lesson 7.5.</p>
     ${its05Cards().map((card) => `<div class="its01-lesson-grid">${its05LessonCard(card)}</div>${(ITS05_CHECK_AFTER_READING[card.reading] || []).map(its05Check).join('')}`).join('')}
   </section>`;
 }
@@ -1084,7 +1084,7 @@ function its05Sources() {
  * Lab 7.1 isn't done. */
 function its05NavSections(user) {
   return [
-    { id: 'lessons', title: 'Readings', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
+    { id: 'lessons', title: 'Lessons', type: 'lecture', phase: 'learn', isComplete: itsReadingsComplete(user, 'its-05', ITS05_READING_NUMBERS), nonBlocking: true, scrollId: 'its05-lessons' },
     { id: 'guided-lab', title: 'Guided morning server check walkthrough', navTitle: 'Lab 7.1 · Guided Lab', type: 'lab', ...itsLabRail(user, [ITS05_LAB1_KEY]), scrollId: 'its05-lab-7-1' },
     // Counts toward the percent, but never locked: the practice tickets can
     // be opened at any time.
@@ -1108,7 +1108,7 @@ function viewItsModuleSevenPage(user, program) {
     ${moduleTopbar(user, program)}
     ${its05Rail(user)}
     <main class="its01-main">
-      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${String(module.number).padStart(2, '0')} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p><p class="its05-hero-status" id="its05-status">Your progress: ${itsLabCounterText(user, ITS05_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${ITS05_LESSONS.length}</dd></div><div><dt>Practice labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
+      <section class="its01-hero" aria-labelledby="its05-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its05-title">${esc(module.title)}</h1><p class="its01-lede">${its05Text(ITS05_OBJECTIVE)}</p><p class="its05-hero-status" id="its05-status">Your progress: ${itsLabCounterText(user, ITS05_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>${its05Cards().length}</dd></div><div><dt>Practice Labs</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>
 
       ${its05Learn()}
       ${its05Lab1()}

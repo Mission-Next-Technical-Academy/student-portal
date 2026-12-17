@@ -476,7 +476,8 @@ const AdminSubmissionSheet = (() => {
    * else, including notes from before per-section notes, is an overall note.
    * → { bySection: Map(sectionId → [{ item_label, comment }]), overall: [...] } */
   function notesBySection(sections, feedback) {
-    const key = (text) => String(text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+    // Help Desk headings were renamed 2026-12-16; notes sent before then keep the old one.
+    const key = (text) => String(text ?? '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/^customer comment ·/, 'customer note ·');
     const ids = new Map(sections.map((section) => [key(section.title), section.id]));
     const bySection = new Map();
     const overall = [];

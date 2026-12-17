@@ -1,3 +1,49 @@
+**2026-12-17 (Megan; PR #288 "Per-branch staging previews for front-end-only branches" and student-portal-staging PR #2; shared `.github/workflows/staging-preview.yml` (new), `bin/ci/check-branch-for-preview.sh` (new), `tests/staging-sync-scripts.test.js`, `docs/operations/STAGING_AUTOMATION.md`, `.claude/rules/staging-deploy.md`, and student-portal-staging `deploy-staging.yml` — please review those):**
+A branch that changes nothing under `supabase/` can now be published to its own staging preview at `https://mission-next-technical-academy.github.io/student-portal-staging/preview/<branch-with-dashes>/`, without waiting in the `staging-sync` queue. Every preview uses the staging database. Staging sync and Staging test branch work as before.
+- **Start a preview:** `gh workflow run staging-preview.yml --ref master -f ref=<branch>`. It is live when that folder's `deploy-sha.txt` shows the branch's full SHA. A green run only means the deploy started.
+- **Root deploys changed under the hood:** Deploy staging site now keeps built files on a `site` branch in student-portal-staging and uploads that whole branch. A root deploy replaces everything except `preview/`. Never edit the `site` branch by hand.
+- **Imported labs:** the staging build now leaves out nested `.git` and `.github` folders, so `portal/imported-labs/mission-next-labs/.github/workflows/ci.yml` is no longer served on staging. Nothing in `portal/imported-labs/` changed. Production deploys are unchanged.
+- **Clean-up:** a preview is removed when its branch is deleted, or when every PR for the branch is closed after the previewed commit. This runs on every root deploy and once an hour.
+- **Agents:** `.claude/rules/staging-deploy.md` now tells agents to use a preview for front-end-only branches. Branches with migrations or Edge Function changes still use Staging test branch.
+- **Shared origin:** previews and the root staging site share browser storage (one web address). Test each branch in its own browser profile.
+- **Verified by:** `bin/ci-check.sh` with new preflight and workflow-boundary tests, and a local run of the staging repo's publish step against a throwaway remote. The live run on GitHub happens after both PRs merge (staging PR #2 first).
+- **No migration.**
+
+**2026-12-16 (Megan; PR #275 "Help Desk: shared Learn It engine, Module 2 first"; shared `portal/lab-runtime.js`, `portal/index.html` (`?v=` bumps), `bin/ci-check.sh`, `tests/case-state-unload-recovery.test.js` — FYI):**
+`LabRuntime` gains two additions that change nothing for existing callers, and one fix that applies to every caller, SOC labs included.
+- **`isCaseStateUnsynced(labId, user)`:** new, read-only. True while this browser's last case-state save for the lab has not been confirmed by the server.
+- **`loadCaseState(labId, moduleKey, user, defaults, options)`:** new optional fifth argument. `options.onResult(ok)` hears the result when the load sends the cached copy to the server again; a load that sends nothing never calls it. No caller passed a fifth argument before, so SOC labs behave as before.
+- **Fix (updated 2026-12-16):** `loadCaseState` no longer removes the unsynced marker when the profile copy it reads is this session's own unconfirmed save (waiting for its debounce, in flight, or failed). Before, any redraw in that window removed it (the profile copy has the same `savedAt`), so a reload before the write landed let the older server row win. A confirmed write clears the marker, as before, and a fresh page whose server copy holds that save clears it too. Found by CodeRabbit on PR #275.
+- **Verified by:** `bin/ci-check.sh` with new unit cases in `tests/case-state-unload-recovery.test.js` (cases 9 and 10 run a Help Desk and a SOC lab ID); cases 1–8 are unchanged.
+- **No migration.**
+
+**2026-12-13 (Megan; PR #261 "Help Desk: open the next module when the Prove It is submitted"; shared `portal/app.js`, `portal/index.html` (`?v=` bump), `tests/`, `CLAUDE.md`, the lab standard and grading rule — please review those):**
+Help Desk only: submitting a module’s Prove It now opens the next module. A returned Prove It locks every other Help Desk module until the student resubmits. Pablo’s decision.
+- **`hasModuleAccess()`:** new Help Desk branch. SOC, AI/ML and Electrical behave as before. The capstone gate, completion and hours did not change.
+- **Browser only:** the server does not check module order (except the capstone), so there is no migration.
+- **Verified by:** `bin/ci-check.sh` with new tests. Hosted staging at 1,280 and 1,512 px: submit opens the next module, a return locks the others, resubmit reopens them. The SOC message was not checked there.
+
+**2026-12-12 (Megan; PR #260 "Help Desk: redesign the Module 2 home page"; Help Desk `portal/it-support-module-10.js` and `.css`; shared `portal/app.js`, `portal/index.html` (`?v=` bumps), `tests/shared-header-menu.test.js` — please review those):**
+Help Desk Module 2's home page is redesigned: a new top bar, breadcrumb, header card, step path, progress card and step groups replace the left rail on that page only. No other page changes its look.
+- **`moduleTopbar()`:** new opt-in `options.variant: 'hdesk-v2'` (with `moduleNumber`), used only by Module 2. The default bar's HTML is unchanged.
+- **Header menus:** a click outside now closes only the menu it is outside of. Before, it closed every open menu, so on a page with two menus the one just opened closed again. Pages with one menu behave as before.
+- **Module 2 numbers:** students now see Reading 2.1 to 2.3, Lab 2.5 and Lab 2.6 (before: Reading 1 to 3, Lab 2.1 and 2.2). Display text only, in `portal/data.js`, `portal/admin-sheets/hdesk.js` and `ui/helpdesk-data.js`; lab keys and reading keys did not change. Older documents use the old numbers.
+- **Verified by:** `bin/ci-check.sh`, and hosted staging checks of the home page before the renumbering. The Module 2 end-to-end journey was not run.
+- **No migration.**
+
+**2026-12-09 (Megan; PR #257 "Brand colors, buttons and fonts on M360"; M360 `portal/m360/**`, `portal/m360-preview.css`, `portal/m360-demo-refinements.css`, `portal/m360-entry.js`; shared `portal/index.html` (`?v=` bump for `m360-entry.js`) — please review):**
+M360 pages, the My Programs page drawn by `portal/m360-entry.js` (every student sees that page) and its M360 card (only students on an eligible track with an active enrollment, per `ensureEntry()`) now use the Brand Book v4.1 colors and fonts. Colors, fonts and label sizes only: no M360 grading, saves, navigation, review states or portfolio records changed.
+- **Buttons:** M360 primary buttons and the "Open M360 →" button are white on Mission Blue. Orange stays on bars, dots and borders. Labels under 12 px are now 12 px.
+- **Fonts:** `portal/m360-preview.css` imports `portal/vendor/fonts.css`.
+- **Wave 6 guard:** its scope step fails on this PR by design (the entry file changes together with other M360 files). The workflow was not changed.
+- **No migration.**
+
+**2026-12-09 (Megan; PR #256 "Help Desk brand colors and fonts"; shared `ui/styles.css`, `ui/index.html` and `portal/index.html` (`?v=` bumps), `tests/modal-overlays.test.js` (version pin) — please review those):**
+Help Desk module pages and the IT Service Desk simulator now use the Brand Book v4.1 colors and fonts. No SOC file changed.
+- **Files that are Help Desk only:** `portal/it-support-*.css`, `portal/it-support-shared.js`, `ui/helpdesk.js` (one color).
+- **`ui/styles.css`:** it now imports `../vendor/fonts.css` (the published site serves the simulator from `/sim/`). Only `.wl-helpdesk` and `.hd-*` rules use the new fonts and colors; the other simulator portals' rules are unchanged. If the simulator is served some other way, the import fails quietly and the text falls back to Arial.
+- **No migration.**
+
 **2026-12-09 (Megan; PR #253 "Brand colors, buttons and fonts on the general pages"; shared `portal/app.js`, `portal/theme.css`, `portal/index.html`, `portal/module-labs.css`, `portal/module-frame.css`, `portal/orientation.css`, `portal/admin-submission-sheet.css`, `portal/lab-maximize.css`, `portal/prove-it-gate.css`, `ui/styles.css`, `ui/index.html` (`?v=` bump), `tests/fixtures/module-card-legacy-snapshot.json` — please review):**
 Shared pages now use the Brand Book v4.1 colors and fonts. No SOC lab, lesson or curriculum file changed, but shared code that SOC pages also render did.
 - **Tokens:** `portal/theme.css` has the `--mn-*` block (Brand Kit names). Primary buttons are white on Mission Blue (no orange-filled buttons with text); orange stays on bars, dots and progress. Muted gray text is darker; labels under 12 px are now 12 px.

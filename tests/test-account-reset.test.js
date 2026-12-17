@@ -34,6 +34,9 @@ async function main() {
     local[`mnt-portal.lab-state.v1.its01-ticket-v1.${anon}`] = '{}';
     local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${anon}`] = '{}';
     local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`] = '{}';
+    // Module 1's old "Lesson 1.1 closed" memory, per student (user id, not the anonymous id).
+    local['its01-lesson-closed:u-test'] = '1';
+    local['its01-lesson-closed:u-other'] = '1';
     // Simulator keys as ui/helpdesk.js names them: <prefix>.<module or set>.<student id from the launch>.
     local[`defender-lab.helpdesk.prove.v1.its-01.${anon}`] = '{}';
     local[`defender-lab.helpdesk.prove.v1.its-02.${anon}`] = '{}';
@@ -60,6 +63,7 @@ async function main() {
   seed(local, session);
   ctx.clearLocalProgressForReset(user, ['its-02']);
   assert.ok(local[`mnt-portal.lab-state.v1.its01-ticket-v1.${anon}`], 'its-01 lab state kept');
+  assert.ok(local['its01-lesson-closed:u-test'], 'a reset of another module keeps Module 1’s closed-lesson memory');
   assert.equal(local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${anon}`], undefined, 'its-02 lab state cleared');
   assert.ok(local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`], "another account's lab state on this browser is kept");
   assert.ok(local[`defender-lab.helpdesk.prove.v1.its-01.${anon}`], 'its-01 Prove It state kept');
@@ -84,8 +88,15 @@ async function main() {
     `defender-lab.helpdesk.practice.v1.its-01.${otherAnon}`,
     `defender-lab.helpdesk.prove.v1.its-02.${otherAnon}`,
     `mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`,
+    'its01-lesson-closed:u-other',
   ].sort(), "erase all clears this account's browser progress and shared state, and keeps only the other student's own");
   assert.deepEqual(Object.keys(session), [`defender-lab.helpdesk.prove.v1.its-02.${otherAnon}`]);
+  // A Module 1 reset clears this student's old closed-lesson memory, and only theirs.
+  ({ local, session } = freshStores(ctx));
+  seed(local, session);
+  ctx.clearLocalProgressForReset(user, ['its-01']);
+  assert.equal(local['its01-lesson-closed:u-test'], undefined, 'Module 1 reset clears the closed-lesson memory');
+  assert.ok(local['its01-lesson-closed:u-other'], "another student's closed-lesson memory is kept");
 
   // The coach resume record is cleared only when it is this account's or names no one.
   ({ local, session } = freshStores(ctx));

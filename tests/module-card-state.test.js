@@ -119,8 +119,8 @@ const LAB_1 = 'lab-its-01-practice-tickets';
 const LAB_2 = 'lab-its-01-ticket-triage';
 const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
-const TITLE_1 = 'Lab 1.2 · Practice tickets';
-const TITLE_2 = 'Lab 1.1 · Guided Lab: A Day in the Life of an L1 Technician';
+const TITLE_1 = 'Lab 1.6 · Practice tickets';
+const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
 const PROVE_TITLE = 'Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
@@ -186,7 +186,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.deepEqual([c.state, c.label], ['in_progress', 'In Progress']);
   assert.match(c.panel, /1 of 2 required labs submitted/);
   assert.deepEqual(c.lines, [['waiting', `${TITLE_1}: waiting on your instructor.`], ['not_submitted', `${TITLE_2}: not submitted yet.`]]);
-  assert.match(c.panel, /The next module unlocks once every required lab is submitted and approved\./);
+  assert.match(c.panel, /The next module unlocks once every required lab is submitted\./);
   assert.doesNotMatch(c.panel, /as soon as/);
 }
 
@@ -195,7 +195,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   const c = card(hdUser2({ latestLabAttemptByKey: { [LAB_1]: finished(), [LAB_2]: finished() } }));
   assert.deepEqual([c.state, c.label], ['awaiting_approval', 'Submitted for Faculty Review']);
   assert.match(c.panel, /2 of 2 required labs submitted/);
-  assert.match(c.panel, /The next module unlocks as soon as your instructor approves the remaining labs\./);
+  assert.match(c.panel, /You can keep going while your instructor reviews\./);
 }
 
 // One approved, one waiting: still Submitted for Faculty Review; singular promise.
@@ -203,7 +203,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   const c = card(hdUser2({ latestLabAttemptByKey: { [LAB_1]: approved(), [LAB_2]: finished() } }));
   assert.equal(c.state, 'awaiting_approval');
   assert.deepEqual(c.lines, [['passed', `${TITLE_1} passed.`], ['waiting', `${TITLE_2}: waiting on your instructor.`]]);
-  assert.match(c.panel, /approves the remaining lab\./);
+  assert.match(c.panel, /You can keep going while your instructor reviews\./);
 }
 
 // A superseded latest attempt does not count as submitted.
@@ -358,13 +358,13 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
     ['Module 1 · PRACTICE IT', 'Module 1 · PRACTICE IT', 'Module 1 · PROVE IT']);
   assert.equal(meta(PROVE).labTitle, PROVE_TITLE);
   // Every other Help Desk lab, and SOC, keep their labels.
-  // Module 10's Lab 10.1 too, since its Prove It moved the gate.
+  // Module 10's Lab 10.6 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-08-unfamiliar-problems').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-08-prove-it').kind, 'PROVE IT');
-  // Module 11's Lab 11.1 is Practice It since its Prove It moved the gate.
+  // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
-  // Module 4's older labs, Module 5's Lab 5.1 and Module 6's Lab 6.1 are
+  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.1 are
   // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');
@@ -377,7 +377,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 8's Lab 8.1 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-06-identity-access').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-06-prove-it').kind, 'PROVE IT');
-  // Module 9's Lab 9.1 too, since its Prove It moved the gate.
+  // Module 9's Lab 9.8 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-04-connectivity').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-04-prove-it').kind, 'PROVE IT');
   assert.equal(meta('lab-its-12-capstone').kind, 'PROVE IT');

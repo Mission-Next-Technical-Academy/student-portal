@@ -142,9 +142,9 @@ function testPageContent() {
   fresh(user);
   const html = page().view(user, HD);
   assert.match(html, /class="its05-shell"/);
-  assert.match(html, /Module 07 · 12 Hours · Week 4/, 'the hero shows Module 07, 720 minutes, week 4');
-  assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd>/, 'the hero counts the four filed lessons');
-  assert.match(html, /<dt>Practice labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
+  assert.match(html, /Module 7 · 12 Hours · Week 4/, 'the hero shows Module 7, 720 minutes, week 4');
+  assert.match(html, /<dt>Lessons<\/dt><dd>5<\/dd>/, 'the hero counts the four filed lessons');
+  assert.match(html, /<dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the hero counts practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
   // A diagram's caption shows once: in its figcaption, not again in the screen-reader text.
   const OU_CAPTION = 'An OU is where policy is linked. A security group is what grants access. They are not the same thing.';
@@ -165,13 +165,13 @@ function testPageContent() {
   assert.match(shown, /A\+ Core 1: 2\.3 services provided by networked hosts · 2\.4 common network configuration concepts \(DNS, DHCP, VLAN\)/);
   assert.match(shown, /Competencies: 1 AD basics · 3 Ticketing discipline · 9 Triage and escalation judgment\./);
   // Four filed lessons as five reading cards; Lesson 7.2 holds Readings 2 and 3.
-  assert.deepEqual([...html.matchAll(/<strong>Lesson (7\.\d) · Reading (\d) · /g)].map((m) => `${m[1]}/${m[2]}`), ['7.1/1', '7.2/2', '7.2/3', '7.3/4', '7.4/5']);
+  assert.deepEqual([...html.matchAll(/<strong>Lesson (7\.\d) · /g)].map((m) => m[1]), ['7.1', '7.2', '7.3', '7.4', '7.5']);
   assert.deepEqual([...html.matchAll(/data-its05-lesson="([^"]+)"/g)].map((m) => m[1]), ['its-05-lesson-01', 'its-05-lesson-02', 'its-05-lesson-02', 'its-05-lesson-03', 'its-05-lesson-04']);
-  assert.equal((html.match(/Readings 2 and 3 share Lesson 7\.2’s 3 Hours/g) || []).length, 2, 'Readings 2 and 3 say they share the lesson’s minutes');
-  [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Reading ${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
+  assert.equal((html.match(/Lessons 7\.2 and 7\.3 together: 3 Hours/g) || []).length, 2, 'Readings 2 and 3 say they share the lesson’s minutes');
+  [1, 2, 3, 4, 5].forEach((n) => assert.equal((html.match(new RegExp(`<h4>Lesson 7.${n} · `, 'g')) || []).length, 1, `Reading ${n}`));
   // Spec section 6: five diagrams, each a wide and a narrow drawing.
   assert.equal((html.match(/<figure /g) || []).length, 5, 'five diagrams');
-  ['One office, five servers, and what each one is responsible for', 'Two permission layers, and the one that wins', 'One person, or everyone?', 'Before you theorise, read what changed', 'How Active Directory is organised'].forEach((title) => {
+  ['One office, five servers, and what each one is responsible for', 'Two permission layers, and the one that wins', 'One person, or everyone?', 'Before you theorize, read what changed', 'How Active Directory is organized'].forEach((title) => {
     assert.equal((html.match(new RegExp(`role="img" aria-label="${esc(title).replace(/[?+]/g, '\\$&')}"`, 'g')) || []).length, 2, `${title}: a wide and a narrow drawing`);
   });
   // Spec section 5's six tables, placed by reading.
@@ -315,7 +315,7 @@ function testCheckContent() {
   fresh(user);
   const html = page().view(user, HD);
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('<h4>Reading 5 · ') < at('id="its05-check-learn"'), 'Learn It check after Reading 5');
+  assert.ok(at('<h4>Lesson 7.5 · ') < at('id="its05-check-learn"'), 'Learn It check after Reading 5');
   assert.ok(at('id="its05-check-learn"') < at('id="its05-check-aplus"') && at('id="its05-check-aplus"') < at('id="its05-lab-7-1"'), 'then the A+ check, then the labs');
   // The disk-space boundary that ticket 7-C needs is taught.
   assert.ok(html.includes(esc('Delete nothing and move nothing')), 'Reading 4 teaches the disk-space boundary');
@@ -438,7 +438,7 @@ async function testCheckSaveThatFails() {
   await flush();
   html = page().view(user, HD);
   assert.doesNotMatch(html, /didn’t save/);
-  assert.match(checkBlock(html, 'learn'), /Learn It knowledge check complete \(/);
+  assert.match(checkBlock(html, 'learn'), /Learn It Knowledge Check complete \(/);
   const write = ctx.supabaseCalls.filter((c) => c.op === 'update' && c.payload && c.payload.case_state).pop();
   assert.equal(copy(write.payload.case_state[STATE_ID]).learnCheckCompleted, true);
 }

@@ -2,7 +2,7 @@
 // worked on one laptop with Module 5's Windows tool screens (ui/helpdesk.js,
 // HD_PROVE_SHIFTS['its-03']), and the course page's side of it
 // (portal/it-support-shared.js: the cleaner, the prefill, the review panel;
-// portal/it-support-module-03.js: the Prove card and the submit message).
+// portal/it-support-module-03.js: the Prove It screen and the submit message).
 //
 //   - A fresh shift: one ticket, INC number only, empty fields, the shift
 //     clock, no coach, no hints, the Windows tools on the laptop.
@@ -383,14 +383,23 @@ async function send(data) {
   return replies;
 }
 
+// The Prove It instructions screen (step 5.7), drawn by the shared engine.
+function proveScreen(user) {
+  page().view(user, HD);
+  prun("HdeskLearn.get('its-03').screen = 'prove'");
+  const html = page().view(user, HD);
+  prun("HdeskLearn.get('its-03').screen = null");
+  return html;
+}
+
 async function testModuleFivePageSubmit(work) {
   freshDb();
   const user = hdUser('m05prove');
   signedIn = user;
-  const html = page().view(user, HD);
+  const html = proveScreen(user);
   const start = html.indexOf('id="its03-prove-it"');
   const card = html.slice(start, html.indexOf('</section>', start));
-  const link = /data-its03-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-03&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
@@ -414,11 +423,11 @@ async function testModuleFivePageSubmit(work) {
   const { source, ...stored } = plain(rows[0].result);
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-03', LAB).work, 'the cleaned work');
-  // Submitted: the card opens nothing more and shows no score.
-  const after = page().view(user, HD);
+  // Submitted: the screen opens nothing more and shows no score.
+  const after = proveScreen(user);
   const done = after.slice(after.indexOf('id="its03-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its03-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 
