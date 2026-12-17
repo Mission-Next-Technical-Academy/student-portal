@@ -3,7 +3,7 @@
 -- tickets (XA-0001 to XA-0006): nothing here is the real lab's answer key.
 -- Rolls everything back.
 --
---   - the migration: Lab 2.1 no longer gates Module 2, the Prove It gates it
+--   - the migration: Lab 2.5 no longer gates Module 2, the Prove It gates it
 --     and takes an official grade, and the backup table has no API access;
 --   - the engine on a queue package: a class and a link (path_equals), a
 --     priority one band off for partial points (partial with a check), "P1
@@ -26,13 +26,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-10-priority-queue'),
-  'Lab 2.1 stays mapped but no longer gates Module 2');
+  'Lab 2.5 stays mapped but no longer gates Module 2');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-10' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-10-prove-it'),
   'the Prove It gates Module 2 and takes an official grade');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-10-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check(not public.prove_attempt_scorable('HDESK', 'lab-its-10-priority-queue', '{"kind":"hdesk-prove"}'::jsonb),
-  'Lab 2.1 is never scored');
+  'Lab 2.5 is never scored');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its10_gate_backup'::regclass),
   'the backup table has RLS on');
 select pg_temp.check(not has_table_privilege('anon', 'public.module_progress_its10_gate_backup', 'select')

@@ -382,12 +382,16 @@ async function testModuleElevenPageSubmit(work) {
   freshDb();
   const user = hdUser('m11prove');
   signedIn = user;
+  // The Prove It is its own screen on the shared Help Desk engine (11.10).
+  prun("var M11 = HdeskLearn.get('its-09')");
   const html = page().view(user, HD);
-  const start = html.indexOf('id="its09-prove-it"');
-  const card = html.slice(start, html.indexOf('</section>', start));
+  const proveScreen = () => { prun("M11.screen = 'prove'"); const shown = page().view(user, HD); prun('M11.screen = null'); return shown; };
+  const proveHtml = proveScreen();
+  const start = proveHtml.indexOf('id="its09-prove-it"');
+  const card = proveHtml.slice(start, proveHtml.indexOf('</section>', start));
   assert.doesNotMatch(card, /opens soon/i);
-  assert.match(card, /20 minutes/);
-  const link = /data-its09-prove-launch href="([^"]+)"/.exec(card);
+  assert.match(card, /20 minutes/, 'the old card sentence is kept word for word');
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-09&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
@@ -410,10 +414,10 @@ async function testModuleElevenPageSubmit(work) {
   const rows = db.attempts.filter((r) => r.lab_key === LAB);
   assert.equal(rows.length, 1, 'one lab_attempts row');
   assert.equal(rows[0].score, null, 'no score from the browser');
-  const after = page().view(user, HD);
+  const after = proveScreen();
   const done = after.slice(after.indexOf('id="its09-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its09-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 

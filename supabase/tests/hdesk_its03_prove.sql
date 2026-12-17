@@ -4,8 +4,8 @@
 -- computer XW-01, invented apps Gadget One and Gadget Two): nothing here is
 -- the real lab's answer key. Rolls everything back.
 --
---   - the migration: Lab 5.1 no longer gates Module 5, the Prove It gates it
---     and takes an official grade, Lab 5.2 has no row, and the backup table
+--   - the migration: Lab 5.5 no longer gates Module 5, the Prove It gates it
+--     and takes an official grade, Lab 5.6 has no row, and the backup table
 --     has no API access;
 --   - the engine on a package of Module 5's shape: screens opened with their
 --     computer (evidence_opened sources), the same check typed instead, two
@@ -28,13 +28,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion and module_key = 'its-03' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-03-blank-desktop'),
-  'Lab 5.1 stays mapped but no longer gates Module 5');
+  'Lab 5.5 stays mapped but no longer gates Module 5');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-03' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-03-prove-it'),
   'the Prove It gates Module 5 and takes an official grade');
 select pg_temp.check((select array_agg(lab_key) from public.course_module_labs where track_code = 'HDESK' and module_key = 'its-03' and gates_completion) = array['lab-its-03-prove-it'],
   'Module 5 gates on its Prove It only');
 select pg_temp.check(not exists (select 1 from public.course_module_labs where lab_key = 'lab-its-03-practice-tickets'),
-  'Lab 5.2 (practice tickets) has no row: it never gates');
+  'Lab 5.6 (practice tickets) has no row: it never gates');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-03-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its03_gate_backup'::regclass),
