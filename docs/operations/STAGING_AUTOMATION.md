@@ -285,10 +285,14 @@ stacked on an open pull request's branch can be previewed too.
 
 **What it does.** `preflight` (read-only, no secrets) checks the branch.
 `deploy-preview` starts **Deploy staging site** in student-portal-staging
-with `-f ref=<full SHA> -f preview=<folder>`. It is **not** in the
-`staging-sync` queue: a preview never waits for a master sync or a branch
-test. A newer run for the same branch replaces an older one; runs for
-different branches go in parallel.
+with `-f ref=<full SHA> -f preview=<folder>`, and finishes as soon as that
+deploy has started: a green Staging preview run does not mean the preview is
+live (see "When it is live"). It is **not** in the `staging-sync` queue: a
+preview never waits for a master sync or a branch test. Deploy staging site
+gives each preview folder its own queue, so a newer run for the same branch
+cancels an older one and an older commit never overwrites a newer one; runs
+for different branches go in parallel. Publish refuses a build that holds a
+link, a `.git` folder or a `preview/` folder.
 
 **When it is live.** The preview is ready when
 `.../preview/<folder>/deploy-sha.txt` shows the branch's full commit SHA.
@@ -311,9 +315,12 @@ uploads that whole branch each time:
   `supabase-config.js`.
 
 **When a preview is removed.** When its branch no longer exists on GitHub,
-or when the branch has a closed pull request and no open one. This check
-runs on every root deploy (every merge to master starts one) and once an
-hour. A branch with no pull request yet keeps its preview.
+or when every pull request for the branch is closed and the newest one
+closed after the previewed commit. This check runs on every root deploy
+(every merge to master starts one) and once an hour. A branch with no pull
+request yet keeps its preview, and so does a reused branch whose new commit
+is newer than its old closed pull request. If GitHub can't be read, the
+preview is kept.
 
 **Shared browser storage.** The root site and every preview share one web
 address, so a browser signed in on one is signed in on all of them, and
