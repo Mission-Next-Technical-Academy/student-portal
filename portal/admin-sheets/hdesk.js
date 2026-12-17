@@ -34,7 +34,7 @@
     'lab-its-06-identity-access': ['HD-2196', 'HD-2197', 'SR-2207'],
     // Module 6 (key its-07), from 2026-11-24: Lab 6.1 is HD-2176.
     'lab-its-07-app-cert': ['HD-2176'],
-    // Module 10 (key its-08), from 2026-11-27: Lab 10.1 is HD-2255 (Part A,
+    // Module 10 (key its-08), from 2026-11-27: Lab 10.6 is HD-2255 (Part A,
     // Quick Assist) and HD-2110 rewritten (Part B, Remote Support).
     'lab-its-08-unfamiliar-problems': ['HD-2255', 'HD-2110'],
     // Module 11 (key its-09), from 2026-11-29: Lab 11.1 is SEC-2135 (Part A),
@@ -77,7 +77,7 @@
     'lab-its-07-practice-tickets': 'Module 06 · Lab 6.2 · Practice tickets (not graded)',
     'lab-its-07-prove-it': 'Module 06 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',
-    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.2 · Practice tickets (not graded)',
+    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
     'lab-its-09-practice-tickets': 'Module 11 · Lab 11.2 · Practice tickets (not graded)',
@@ -479,15 +479,15 @@
       prompt: 'Lab 9.1 Part B. Look for: ipconfig /all on both adapters, the Wi-Fi network’s Properties, ping to intranet (10.20.0.45, timed out) and nslookup (10.20.0.50), CHG-7802 and the intranet DNS record, then ipconfig /flushdns, ping and port 443 again, and Farah confirming it opens. The customer note should have no internal terms.' },
     'SR-2222': { articles: ['KB-0097'], questions: [], comment: false, requestState: 'Closed Complete',
       prompt: 'Lab 9.1 Part C, the request: a new starter’s laptop NS-LT-0416 for Kenji Watanabe, approved by Monica Hall. Look for: company DNS checked (ipconfig /all, nslookup northstar.example), the join with the provisioning account into OU=Logistics,OU=Workstations, the restart, gpupdate /force, the computer object read in Active Directory, a close note and the request closed.' },
-    // Module 10 Lab 10.1 (from 2026-11-27). Part A: Marisol's headset after
+    // Module 10 Lab 10.6 (from 2026-11-27). Part A: Marisol's headset after
     // docking, over Quick Assist, on HD-2255. Part B: Sofia's laptop that won't
     // sign in after a restore, over Remote Support, handed to Desktop Support on
     // HD-2110 (it ends Escalated, not Resolved). The session asks are not chat
     // questions, so none is listed.
     'HD-2255': { articles: [], questions: [],
-      prompt: 'Lab 10.1 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
+      prompt: 'Lab 10.6 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
     'HD-2110': { articles: ['KB-0095'], questions: [], expectedStatus: 'Escalated',
-      prompt: 'Lab 10.1 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
+      prompt: 'Lab 10.6 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
     // Module 11 Lab 11.1 (from 2026-11-29). Part A: Grace's reported phish on
     // SEC-2135. Part B: Andre's stolen phone on SEC-2226. Both end handed to
     // Security Operations (SOC), not Resolved. Part C: the floor 4 major

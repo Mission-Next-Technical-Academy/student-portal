@@ -147,7 +147,7 @@ function fakeOpener() {
   return { sent, names, closed: false, focus() {}, postMessage: (data, origin) => (data && data.type === 'mnt-hd-name' ? names : sent).push({ data: JSON.parse(JSON.stringify(data)), origin }) };
 }
 
-// hd-m08 (Module 10's Lab 10.1, two tickets: HD-2255 then HD-2110, last step
+// hd-m08 (Module 10's Lab 10.6, two tickets: HD-2255 then HD-2110, last step
 // 24): triage HD-2255 and verify Marisol — the student is then on step 3, the
 // opening script. Until 2026-11-24 these tests used hd-m03 on HD-2109; Module
 // 5's lab replaced that coach. Until 2026-11-27 hd-m08 walked HD-2110 then
@@ -175,7 +175,7 @@ function testFirstLaunchStartsFreshAndCleansAddress() {
   assert.deepEqual(tab.screenTickets().sort(), ['HD-2110', 'HD-2255'], 'the page is redrawn after the reset, not left showing the old queue');
   assert.equal(tab.coachState().step, 0);
   assert.equal(tab.location.search, '?coach=hd-m08', 'restart and student leave the address bar');
-  // Lab 10.1's first step lives on the ticket (HD-2255 starts open).
+  // Lab 10.6's first step lives on the ticket (HD-2255 starts open).
   assert.equal(tab.location.hash, '#/helpdesk/ticket');
   assert.deepEqual(tab.resume(), { id: 'hd-m08', step: 0, student: STUDENT_A });
 }

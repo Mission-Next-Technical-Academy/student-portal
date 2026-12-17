@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (Module 10: a reading's heading block can carry its own `learn` and `comingUp`; "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -91,6 +91,11 @@ Page checks shuffle (2026-12-16). Each time a page opens, its questions and
 each question's choices show in a new random order. The order stays while the
 student retries a wrong pick on that page. Picks and saved places keep the
 written question and choice numbers, so older saved places still restore.
+
+When two readings share one filed lesson, the lesson's `learn` and `comingUp`
+belong to its first reading. Give a later reading its own by putting `learn`
+and `comingUp` on that reading's heading block (`{ h: 'Reading 3 · …', learn: [...], comingUp: '…' }`).
+They win over the lesson's for that reading (Module 10).
 
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
 `table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
