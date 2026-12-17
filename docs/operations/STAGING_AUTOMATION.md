@@ -291,7 +291,9 @@ live (see "When it is live"). It is **not** in the `staging-sync` queue: a
 preview never waits for a master sync or a branch test. Deploy staging site
 gives each preview folder its own queue, so a newer run for the same branch
 cancels an older one and an older commit never overwrites a newer one; runs
-for different branches go in parallel. Publish refuses a build that holds a
+for different branches go in parallel. That holds for new runs only: if a
+Staging preview run fails, start a new run, never "Re-run failed jobs" on an
+old one, which sends the old run's commit and can overwrite a newer preview. Publish refuses a build that holds a
 link, a `.git` folder or a `preview/` folder.
 
 **When it is live.** The preview is ready when
