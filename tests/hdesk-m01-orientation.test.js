@@ -131,7 +131,7 @@ function testCoverage() {
     [...Object.keys(p.swap || {}), ...Object.keys(p.after || {})].forEach((at) => assert.ok(p.at.includes(Number(at)), `page ${i + 1}: a part sits on a block of its page`));
   });
   const parts = Object.keys(run('ITS01_PARTS')).concat(['aup', 'orientation']);
-  player.start.forEach((p) => [...Object.values(p.swap || {}), ...Object.values(p.after || {}), p.body].filter(Boolean).forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`)));
+  player.start.forEach((p) => [...Object.values(p.swap || {}), ...Object.values(p.after || {}), ...(p.parts || [])].filter(Boolean).forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`)));
   // Lessons 1.1 to 1.3 keep every block of their readings.
   [1, 2, 3].forEach((n) => {
     const { blocks: reading } = run('M1.reading')(n);
