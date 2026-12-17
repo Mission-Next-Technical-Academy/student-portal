@@ -34,10 +34,12 @@ const HdeskLearn = (() => {
 
   /* ------------------------------------------------------ Text and blocks */
 
-  // Escaped text; **...** becomes emphasized text. It runs on the escaped
-  // text, so no markup gets in.
+  // Escaped text; **...** becomes emphasized text and `...` inline code. Both
+  // run on the escaped text, so no markup gets in.
   function text(value) {
-    return esc(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return esc(value)
+      .replace(/`([^`]+)`/g, '<code class="hdl-code">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   }
 
   // The reference table. its10-table is the Help Desk table class every
@@ -45,7 +47,7 @@ const HdeskLearn = (() => {
   function table(data) {
     const caption = esc(data.caption);
     const head = data.head.map((cell) => `<th scope="col">${esc(cell)}</th>`).join('');
-    const rows = data.rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
+    const rows = data.rows.map((row) => `<tr>${row.map((cell) => `<td>${text(cell)}</td>`).join('')}</tr>`).join('');
     return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="its10-table"><caption>${caption}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
@@ -600,12 +602,12 @@ const HdeskLearn = (() => {
     function reading(id) {
       const want = rid(id);
       const source = sourceOf(want);
-      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true };
+      if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true, last: true };
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
           const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
-          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1 };
+          if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), first: start === 1, last: i === lesson.blocks.length };
           if (number === want) start = i + 1;
         }
       }
@@ -897,12 +899,12 @@ const HdeskLearn = (() => {
         const last = picks[picks.length - 1];
         const options = check.options.map(([name], c) => {
           const picked = picks.includes(c);
-          return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-hdl-pick="${q}.${c}" data-k="pick:${q}.${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${LETTERS[c]}</span> ${esc(name)}</button>`;
+          return `<button type="button" class="its01-choice${picked ? (c === check.answer ? ' is-answer' : ' is-wrong') : ''}" data-hdl-pick="${q}.${c}" data-k="pick:${q}.${c}" aria-pressed="${picked}"${settled || picked ? ' aria-disabled="true"' : ''}><span>${LETTERS[c]}</span> ${text(name)}</button>`;
         }).join('');
-        const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${esc(check.options[last][1])}</p>`;
+        const feedback = last === undefined ? '' : `<p class="its01-check-result ${settled ? 'is-right' : 'is-wrong'}"><i class="${settled ? 'ri-check-line' : 'ri-close-line'}" aria-hidden="true"></i> <strong>${settled ? 'Correct.' : 'Not quite.'}</strong> ${text(check.options[last][1])}</p>`;
         return `<div class="hdl-question">
       ${questions.length > 1 ? `<p class="hdl-question-num">Question ${q + 1} of ${questions.length}</p>` : ''}
-      <p class="its01-check-prompt" id="${P}-page-q${q}">${esc(check.q)}</p>
+      <p class="its01-check-prompt" id="${P}-page-q${q}">${text(check.q)}</p>
       <div class="its01-choices" role="group" aria-labelledby="${P}-page-q${q}">${options}</div>
       <div data-live="pick${q}" aria-live="polite">${feedback}</div>
     </div>`;
@@ -913,7 +915,7 @@ const HdeskLearn = (() => {
   </section>`;
     }
 
-    function playerDone(id, lesson) {
+    function playerDone(id, lesson, lastReading) {
       const pages = players[id];
       const save = m.saves[id];
       const unsaved = !sourceOf(id) && !doneDate(id) && pages.every((_, i) => pageRight(id, i));
@@ -932,7 +934,7 @@ const HdeskLearn = (() => {
     <span class="hdl-done-pill">${step.num} · Done</span>
     <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
     <p>${all && total ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
-    ${lesson.comingUp ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
+    ${lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
     }
@@ -950,7 +952,7 @@ const HdeskLearn = (() => {
       const { reading: id, page: index } = m.player;
       const pages = players[id];
       const page = pages[index];
-      const { lesson, blocks: list, first } = reading(id);
+      const { lesson, blocks: list, first, last: lastReading } = reading(id);
       const step = stepOfReading(id);
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
@@ -987,7 +989,7 @@ const HdeskLearn = (() => {
           ${!last && !canGo ? `<p>${pageQuestions(id, index).length && !pageQuestions(id, index).every((check, q) => (m.picks[`${id}.${index}.${q}`] || []).includes(check.answer)) ? 'Answer the check at the end of this page to go on.' : 'Finish this page to go on.'}</p>` : ''}
           <button type="button" class="hdl-continue" data-hdl-page="${index + 1}" data-k="forward"${canGo ? '' : ' disabled'}>${last ? 'Last Page' : 'Next Page'}</button>
         </div>
-        ${last ? playerDone(id, lesson) : ''}
+        ${last ? playerDone(id, lesson, lastReading) : ''}
       </div>
     </div>`;
     }

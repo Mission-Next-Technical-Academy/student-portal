@@ -377,6 +377,20 @@ function testParts() {
   M.ui = {};
 }
 
+// `...` in the data shows as inline code in text, tables and page checks;
+// it runs on escaped text, so no markup gets in.
+function testInlineCode() {
+  const k = M.kit;
+  assert.equal(k.text('Run `sfc /scannow` **now** <b>'), 'Run <code class="hdl-code">sfc /scannow</code> <strong>now</strong> &lt;b&gt;');
+  assert.match(k.table({ caption: 'Tools', head: ['Tool'], rows: [['Services (`services.msc`)']] }), /<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
+}
+
+// A reading knows whether it is its lesson's last, for comingUpOnLast.
+function testLastReading() {
+  assert.deepEqual([M.reading(1).last, M.reading('2b').last, M.reading('start').last], [false, true, true]);
+  assert.equal(run("HdeskLearn.get('its-10')").config.comingUpOnLast, undefined, 'Module 2 shows Coming up on every reading, as before');
+}
+
 function testModuleTwoUnchanged() {
   // Module 2 registers the same way and keeps its own saved-place prefix.
   const m2 = run("HdeskLearn.get('its-10')");
@@ -400,6 +414,8 @@ function testModuleTwoUnchanged() {
   await testLock();
   testNoMinutes();
   testParts();
+  testInlineCode();
+  testLastReading();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });
