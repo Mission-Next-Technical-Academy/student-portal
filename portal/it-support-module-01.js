@@ -223,7 +223,7 @@ const ITS01_LESSONS = [
       { ul: [
         'Resolve it at Tier 1.',
         'Escalate to Tier 2 when the KB says so.',
-        'Route it to Security Operations (SOC) when the caller can’t be verified (Lessons 1.2 and 1.4).',
+        'Route it to Security Operations (SOC) when the caller can’t be verified (Lesson 1.3).',
       ] },
     ],
     comingUp: 'Work Sam Rivera’s account-lockout ticket end to end in the IT Service Desk simulator (Lab 1.5, the guided lab), applying everything from these lessons.',
@@ -1090,7 +1090,8 @@ const its01Learn = HdeskLearn.register({
   // Until the policy is acknowledged and the orientation check passed, only Start Here opens.
   lock: { isOpen: () => its01StartDone(), message: ITS01_LOCK_MESSAGE, startStep: 'Start Here' },
   gates: {
-    'start.1': (state, user, mod) => ((mod.ui && mod.ui.find) || []).length === 6,
+    // An acknowledged AUP means the student already passed this page, so a reload doesn't send them back to re-tick.
+    'start.1': (state, user, mod) => its01AupCurrent() || ((mod.ui && mod.ui.find) || []).length === 6,
     'start.5': () => its01AupConfirmed(),
     'start.8': () => its01StartDone(),
   },
