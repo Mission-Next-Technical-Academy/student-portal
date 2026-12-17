@@ -309,7 +309,10 @@ function its04Reveal(key, labelHtml, items, nextLabel, noun, listClass) {
   return `<div class="hdl-part"><p class="hdl-part-label">${labelHtml}</p>
       <ol class="hdl-lines ${listClass}">${items.slice(0, shown).map((item) => `<li>${k.text(item)}</li>`).join('')}</ol>
       <p class="hdl-count" data-live="${key}" aria-live="polite">${shown} of ${items.length} ${noun}</p>
-      ${more ? `<button type="button" class="hdl-continue" data-hdl-set="${key}" data-value="${shown + 1}" data-k="${key}-next">${nextLabel} ${shown + 1}</button>` : ''}</div>`;
+      ${more
+    ? `<button type="button" class="hdl-continue" data-hdl-set="${key}" data-value="${shown + 1}" data-k="${key}-next">${nextLabel} ${shown + 1}</button>`
+    // The button stays, switched off, so keyboard focus is not lost on the last click.
+    : `<button type="button" class="hdl-continue" aria-disabled="true" data-k="${key}-next">All ${items.length} shown</button>`}</div>`;
 }
 
 // A hub and its spokes: the hub's text shows when the hub is clicked, each
@@ -407,7 +410,7 @@ const ITS04_PARTS = {
     const [r, c] = picked === undefined ? [] : picked.split('.').map(Number);
     const detail = picked === undefined ? '<p>Pick a cell to read it here.</p>' : `<p><strong>${k.text(table.rows[r][0])} · ${k.text(table.head[c])}</strong></p><p>${k.text(table.rows[r][c])}</p>`;
     return `<div class="hdl-part"><p class="hdl-part-label">${k.text(table.caption)}. Click any cell to read it.</p>
-      <div class="its10-table-wrap" tabindex="0" role="region" aria-label="${k.text(table.caption)}"><table class="its10-table hdl-matrix"><thead><tr>${table.head.map((cell) => `<th scope="col">${k.text(cell)}</th>`).join('')}</tr></thead>
+      <div class="its10-table-wrap" tabindex="0" role="region" aria-label="${esc(table.caption)}"><table class="its10-table hdl-matrix"><thead><tr>${table.head.map((cell) => `<th scope="col">${k.text(cell)}</th>`).join('')}</tr></thead>
       <tbody>${table.rows.map((cells, y) => `<tr><th scope="row">${k.text(cells[0])}</th>${cells.slice(1).map((cell, x) => `<td>${k.button('set', 'grid', `${y}.${x + 1}`, picked === `${y}.${x + 1}`, 'hdl-p its04-cell', k.text(cell))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="hdl-detail" data-live="grid" aria-live="polite">${detail}</div></div>`;
   },

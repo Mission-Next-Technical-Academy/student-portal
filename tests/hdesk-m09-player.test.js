@@ -302,7 +302,8 @@ function testParts() {
   run("M9.ui = { sizes: '6' }");
   html = view(u);
   assert.match(html, /6 of 6 sizes/);
-  assert.doesNotMatch(html, /sizes-next/, 'no button once every size shows');
+  assert.doesNotMatch(html, /data-hdl-set="sizes" data-value="7"/, 'no climb button once every size shows');
+  assert.match(html, /<button type="button" class="hdl-continue" aria-disabled="true" data-k="sizes-next">All 6 shown</, 'a switched-off button keeps keyboard focus');
   assert.ok(html.includes('its04-ladder'), 'the sizes climb from the bottom');
   r1[13].ul.forEach((item) => assert.ok(words(html).includes(plain(item)), `size: ${item}`));
 
