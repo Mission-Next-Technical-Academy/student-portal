@@ -951,6 +951,17 @@ const HdeskLearn = (() => {
   </section>`;
     }
 
+    // A filed lesson that holds two readings may name each reading's own lines:
+    // lesson.learnFor and lesson.comingUpFor, keyed by the reading's ID (Module 8).
+    function learnList(lesson, id, first) {
+      if (lesson.learnFor && lesson.learnFor[id]) return lesson.learnFor[id];
+      return first ? lesson.learn : null;
+    }
+    function comingUpText(lesson, id, lastReading) {
+      if (lesson.comingUpFor && lesson.comingUpFor[id]) return lesson.comingUpFor[id];
+      return lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? lesson.comingUp : '';
+    }
+
     function playerDone(id, lesson, lastReading) {
       const pages = players[id];
       const save = m.saves[id];
@@ -970,7 +981,7 @@ const HdeskLearn = (() => {
     <span class="hdl-done-pill">${step.num} · Done</span>
     <h2>${esc((sourceOf(id) && sourceOf(id).doneTitle) || 'You Finished the Lesson')}</h2>
     <p>${all && total ? `All ${total} checks answered. ` : ''}${esc((sourceOf(id) && sourceOf(id).doneText) || `This lesson now counts as done on Module ${N} Home.`)}</p>
-    ${lesson.comingUp && (lastReading || !cfg.comingUpOnLast) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(lesson.comingUp)}</span></div>` : ''}
+    ${comingUpText(lesson, id, lastReading) ? `<div class="its01-preview"><i class="ri-arrow-right-circle-line" aria-hidden="true"></i><span><strong>Coming up in your lab:</strong> ${esc(comingUpText(lesson, id, lastReading))}</span></div>` : ''}
     ${next ? `<button type="button" class="hdl-continue" data-hdl-next="${next.num}" data-k="next-step">Next: ${next.num} · ${esc(next.title)}</button>` : ''}
   </div>`;
     }
@@ -1016,7 +1027,7 @@ const HdeskLearn = (() => {
         <article class="hdl-card hdl-page its01-lesson-body">
           <p class="hdl-page-eyebrow">Page ${index + 1} of ${pages.length}</p>
           <h2 tabindex="-1" data-hdl-page-title>${esc(pageTitle(page))}</h2>
-          ${index === 0 && first ? `<h4>What You’ll Learn</h4><ul>${lesson.learn.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
+          ${index === 0 && (learnList(lesson, id, first) || []).length ? `<h4>What You’ll Learn</h4><ul>${learnList(lesson, id, first).map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : ''}
           ${pageBlocks(page, list)}
           ${pageCheck(id, index)}
         </article>

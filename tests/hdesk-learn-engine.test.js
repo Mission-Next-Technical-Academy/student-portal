@@ -395,6 +395,14 @@ function testLastReading() {
   assert.equal(run("HdeskLearn.get('its-10')").config.comingUpOnLast, undefined, 'Module 2 shows Coming up on every reading, as before');
 }
 
+// learnFor and comingUpFor: one filed lesson, a reading's own lines; modules
+// without them keep the old defaults (Module 8 uses them, hdesk-m08-player.test.js).
+function testPerReadingLines() {
+  const lesson = run("HdeskLearn.get('its-06')").config.lessons[2];
+  assert.ok(lesson.learnFor[3] && lesson.learnFor[4] && lesson.comingUpFor[3] && lesson.comingUpFor[4]);
+  assert.equal(run("HdeskLearn.get('its-10')").config.lessons.some((l) => l.learnFor || l.comingUpFor), false, 'Module 2 has none: defaults apply');
+}
+
 // Shuffles (Megan, 2026-12-16), with a seeded random source in place of
 // Math.random. A Knowledge Check shows its questions and each question's
 // choices in a new order on every attempt, fixed within the attempt and on
@@ -545,6 +553,7 @@ function testModuleTwoUnchanged() {
   testParts();
   testInlineCode();
   testLastReading();
+  testPerReadingLines();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

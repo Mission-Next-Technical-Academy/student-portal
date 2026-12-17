@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (`learnFor` and `comingUpFor` on a lesson; Module 8 is on the engine). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -74,6 +74,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `gates` | Page gates (see Gates). |
 | `lock` | A module lock (see Lock). |
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
+| `lesson.learnFor`, `lesson.comingUpFor` | On a lesson (2026-12-17): `{ <readingId>: value }`. A filed lesson with more than one reading (Module 8's third, with Lessons 8.3 and 8.4) shows each reading's own "What You'll Learn" list and "Coming up" line. A reading with no entry uses `learn` (first page only) and `comingUp`, as before. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
 
 ## Pages

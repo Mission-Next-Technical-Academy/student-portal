@@ -28,7 +28,7 @@
     // incident the student raises from it, HD-2190 (the student writes its
     // short description, triage and note, so the instructor sees them).
     'lab-its-05-server-ad': ['HD-2189', 'HD-2190'],
-    // Module 8 (key its-06), from 2026-11-26: Lab 8.1 is HD-2196 (Part A),
+    // Module 8 (key its-06), from 2026-11-26: Lab 8.7 is HD-2196 (Part A),
     // HD-2197 (Part B) and SR-2207, the linked request RITM0010162 the student
     // closes in Part B. The optional HD-2101 extension sends nothing.
     'lab-its-06-identity-access': ['HD-2196', 'HD-2197', 'SR-2207'],
@@ -70,8 +70,8 @@
     'lab-its-05-server-ad': 'Module 07 · Lab 7.1 · Guided Lab: the morning server check',
     'lab-its-05-practice-tickets': 'Module 07 · Lab 7.2 · Practice tickets (not graded)',
     'lab-its-05-prove-it': 'Module 07 · Prove It: Independent Ticket',
-    'lab-its-06-identity-access': 'Module 08 · Lab 8.1 · Guided Lab: an identity morning',
-    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.2 · Practice tickets (not graded)',
+    'lab-its-06-identity-access': 'Module 08 · Lab 8.7 · Guided Lab: an identity morning',
+    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.8 · Practice tickets (not graded)',
     'lab-its-06-prove-it': 'Module 08 · Prove It: Independent Ticket',
     'lab-its-07-app-cert': 'Module 06 · Lab 6.1 · Guided Lab: endpoint check',
     'lab-its-07-practice-tickets': 'Module 06 · Lab 6.2 · Practice tickets (not graded)',
@@ -460,15 +460,15 @@
     // expectedStatus: it ends with Server & Identity, not Resolved.
     'HD-2190': { articles: [], questions: [], comment: false, expectedStatus: 'Escalated',
       prompt: 'The student raised this incident from HD-2189 and wrote it: the short description should name the Guest Wi-Fi scope, 95% and the risk; Impact 2 × Urgency 2 is P3; it goes to Server & Identity; the note says nothing was changed.' },
-    // Module 8 Lab 8.1 (from 2026-11-26). Part A: Noah's repeat lockout on
+    // Module 8 Lab 8.7 (from 2026-11-26). Part A: Noah's repeat lockout on
     // HD-2196. Part B: Sam's replacement phone on HD-2197, and the approved
     // request SR-2207 (RITM0010162), which ends Closed Complete on its request.
     'HD-2196': { articles: ['KB-0103'], questions: ['device'],
-      prompt: 'Lab 8.1 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
+      prompt: 'Lab 8.7 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
     'HD-2197': { articles: ['KB-0065'], questions: [],
-      prompt: 'Lab 8.1 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
+      prompt: 'Lab 8.7 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
     'SR-2207': { articles: [], questions: [], comment: false, requestState: 'Closed Complete',
-      prompt: 'Lab 8.1 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
+      prompt: 'Lab 8.7 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
     // Module 9 Lab 9.1 (from 2026-11-26). Part A: Jonah's unpatched wall jack on
     // HD-2212. Part B: Farah's old cached intranet address on HD-2213. Part C:
     // the approved request SR-2222 (RITM0010164), a domain join that ends
