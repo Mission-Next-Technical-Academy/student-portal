@@ -27,6 +27,14 @@ echo "$out" | grep -q 'FAIL fail.test.js (exit 3)' || fail "failing test name or
 echo "$out" | grep -q 'BOOM-OUTPUT' || fail "failing test output missing"
 echo "$out" | grep -q '^pass  pass2.test.js$' || fail "tests after a failure did not run"
 
+# 2b. Paths that differ only by / versus _ keep separate results.
+mkdir -p a
+printf "process.exit(1);\n" > a/b.test.js
+printf "console.log('ok');\n" > a_b.test.js
+if out="$(bash "$RUN" a_b.test.js a/b.test.js 2>&1)"; then fail "a failing test in a subfolder was hidden by a similar name"; fi
+echo "$out" | grep -q 'FAIL a/b.test.js (exit 1)' || fail "subfolder test failure not reported"
+echo "$out" | grep -q '^pass  a_b.test.js$' || fail "similar-name test not reported as passing"
+
 # 3. A missing file counts as a failure.
 if out="$(bash "$RUN" pass.test.js missing.test.js 2>&1)"; then fail "a missing test file did not fail the run"; fi
 
