@@ -1,3 +1,13 @@
+**2026-12-17 (Megan; PR #288 "Per-branch staging previews for front-end-only branches" and student-portal-staging PR #2; shared `.github/workflows/staging-preview.yml` (new), `bin/ci/check-branch-for-preview.sh` (new), `tests/staging-sync-scripts.test.js`, `docs/operations/STAGING_AUTOMATION.md`, `.claude/rules/staging-deploy.md`, and student-portal-staging `deploy-staging.yml` — please review those):**
+A branch that changes nothing under `supabase/` can now be published to its own staging preview at `https://mission-next-technical-academy.github.io/student-portal-staging/preview/<branch-with-dashes>/`, without waiting in the `staging-sync` queue. Every preview uses the staging database. Staging sync and Staging test branch work as before.
+- **Start a preview:** `gh workflow run staging-preview.yml --ref master -f ref=<branch>`. It is live when that folder's `deploy-sha.txt` shows the branch's full SHA. A green run only means the deploy started.
+- **Root deploys changed under the hood:** Deploy staging site now keeps built files on a `site` branch in student-portal-staging and uploads that whole branch. A root deploy replaces everything except `preview/`. Never edit the `site` branch by hand.
+- **Clean-up:** a preview is removed when its branch is deleted, or when every PR for the branch is closed after the previewed commit. This runs on every root deploy and once an hour.
+- **Agents:** `.claude/rules/staging-deploy.md` now tells agents to use a preview for front-end-only branches. Branches with migrations or Edge Function changes still use Staging test branch.
+- **Shared origin:** previews and the root staging site share browser storage (one web address). Test each branch in its own browser profile.
+- **Verified by:** `bin/ci-check.sh` with new preflight and workflow-boundary tests, and a local run of the staging repo's publish step against a throwaway remote. The live run on GitHub happens after both PRs merge (staging PR #2 first).
+- **No migration.**
+
 **2026-12-16 (Megan; PR #275 "Help Desk: shared Learn It engine, Module 2 first"; shared `portal/lab-runtime.js`, `portal/index.html` (`?v=` bumps), `bin/ci-check.sh`, `tests/case-state-unload-recovery.test.js` — FYI):**
 `LabRuntime` gains two additions that change nothing for existing callers, and one fix that applies to every caller, SOC labs included.
 - **`isCaseStateUnsynced(labId, user)`:** new, read-only. True while this browser's last case-state save for the lab has not been confirmed by the server.
