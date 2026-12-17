@@ -1218,10 +1218,16 @@ ${options.after ? options.after() : ''}
       const boxesEl = document.querySelector(`${SHELL} [data-hdl-boxes]`);
       if (!boxesEl || !m.user) return;
       const list = stepsOf(m.user);
+      const parts = [['[data-hdl-path]', path], ['[data-hdl-progress]', progress], ['[data-hdl-groups]', groups]]
+        .map(([attr, html]) => [document.querySelector(`${SHELL} ${attr}`), html]);
+      // A keyboard user on a step link keeps focus on the same link after the redraw.
+      const active = document.activeElement;
+      const held = parts.find(([el]) => active && el.contains && el.contains(active) === true);
+      const at = held ? [...held[0].querySelectorAll('a, button')].indexOf(active) : -1;
       boxesEl.innerHTML = boxes(list);
-      document.querySelector(`${SHELL} [data-hdl-path]`).innerHTML = path(list);
-      document.querySelector(`${SHELL} [data-hdl-progress]`).innerHTML = progress(list);
-      document.querySelector(`${SHELL} [data-hdl-groups]`).innerHTML = groups(list);
+      parts.forEach(([el, html]) => { el.innerHTML = html(list); });
+      const again = at >= 0 && held[0].querySelectorAll('a, button')[at];
+      if (again) again.focus({ preventScroll: true });
     }
 
     // Redraws the player in place. Focus stays on the control that was used, and

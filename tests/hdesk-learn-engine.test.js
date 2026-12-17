@@ -491,6 +491,34 @@ function testShuffles() {
   }
 }
 
+// A reading save that lands while Module Home is open redraws the step list:
+// a keyboard user on a step link keeps focus on the same link.
+function testHomeRefreshKeepsFocus() {
+  const u = user('focus');
+  fresh(u, { startDone: true });
+  const control = (name) => ({ name, focused: 0, focus() { this.focused += 1; } });
+  const box = (names) => {
+    const el = { controls: names.map(control), set innerHTML(html) { el.controls = names.map(control); el.html = html; } };
+    el.contains = (node) => el.controls.includes(node);
+    el.querySelectorAll = () => el.controls;
+    return el;
+  };
+  const els = { '[data-hdl-boxes]': box([]), '[data-hdl-path]': box(['p1', 'p2']), '[data-hdl-progress]': box([]), '[data-hdl-groups]': box(['g1', 'g2', 'g3']) };
+  const realDocument = ctx.document;
+  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], activeElement: els['[data-hdl-groups]'].controls[1] };
+  ctx.document = fake;
+  try {
+    M.refreshHome();
+    assert.match(els['[data-hdl-groups]'].html, /hdl-row/, 'the step list is redrawn');
+    assert.equal(els['[data-hdl-groups]'].controls[1].focused, 1, 'focus goes back to the same step link');
+    fake.activeElement = null;
+    M.refreshHome();
+    assert.ok(els['[data-hdl-groups]'].controls.every((c) => !c.focused), 'no focus moves when none was in the list');
+  } finally {
+    ctx.document = realDocument;
+  }
+}
+
 function testModuleTwoUnchanged() {
   // Module 2 registers the same way and keeps its own saved-place prefix.
   const m2 = run("HdeskLearn.get('its-10')");
@@ -517,6 +545,7 @@ function testModuleTwoUnchanged() {
   testParts();
   testInlineCode();
   testLastReading();
+  testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });
