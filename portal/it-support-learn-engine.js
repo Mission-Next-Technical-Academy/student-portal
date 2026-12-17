@@ -1064,7 +1064,7 @@ const HdeskLearn = (() => {
       const picked = m.checks[id].answers[q];
       const has = picked !== undefined;
       // Roving tabindex: the picked choice, or the first one shown, takes Tab.
-      const options = order.c[q].map((c, spot) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : spot === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[spot]}</span><span>${esc(question.choices[c])}</span></button>`).join('');
+      const options = order.c[q].map((c, spot) => `<button type="button" role="radio" class="hdl-option" aria-checked="${picked === c}" tabindex="${(has ? picked === c : spot === 0) ? 0 : -1}" data-hdl-choice="${c}" data-k="choice:${c}"><span class="hdl-option-letter" aria-hidden="true">${LETTERS[spot]}</span><span>${text(question.choices[c])}</span></button>`).join('');
       const last = index === total - 1;
       return `<p class="hdl-page-eyebrow">Question ${index + 1} of ${total}</p>
     <h2 id="${P}-quiz-q" tabindex="-1" data-hdl-quiz-focus>${text(question.q)}</h2>
@@ -1110,7 +1110,7 @@ const HdeskLearn = (() => {
         return `<li class="hdl-result ${ok ? 'is-right' : 'is-wrong'}">
       <p class="hdl-page-eyebrow">Question ${i + 1}</p>
       <p class="hdl-result-q">${text(question.q)}</p>
-      <p class="hdl-result-answer"><span>Your answer: <strong>${esc(question.choices[answer])}</strong></span> <span class="hdl-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
+      <p class="hdl-result-answer"><span>Your answer: <strong>${text(question.choices[answer])}</strong></span> <span class="hdl-result-chip">${ok ? '<i class="ri-check-line" aria-hidden="true"></i> Correct' : '<i class="ri-close-line" aria-hidden="true"></i> Incorrect'}</span></p>
       <p class="hdl-result-why">${esc(why)}</p>
     </li>`;
       }).join('');

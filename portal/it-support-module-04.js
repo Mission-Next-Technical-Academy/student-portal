@@ -200,7 +200,7 @@ const ITS04_LESSONS = [
             '**Dynamic**: DHCP hands one out and renews it automatically; `ipconfig /all` says **DHCP Enabled: Yes**. Every Northstar PC is dynamic.',
             '**Static**: someone typed the address in; it says **DHCP Enabled: No**. Only servers, printers and network equipment have static addresses here.',
           ] },
-          { p: 'If DHCP doesn’t answer at all, Windows gives itself an **APIPA** address, 169.254.x.x, which can reach nothing.' },
+          { p: 'If DHCP doesn’t answer at all, Windows gives itself an **APIPA** address, 169.254.x.x. It reaches other 169.254 devices on the same local network, nothing past the router.' },
           { p: '**One cause to know by sight: a static address left from another network.** A laptop that was given a fixed address for a home setup or another office keeps it when it comes back.' },
           { p: 'For example, an adapter with 192.168.0.20, gateway 192.168.0.1 and DHCP Enabled: No can’t talk to anything at Northstar, because nothing here uses those addresses.' },
           { p: 'Windows then sends traffic through any other adapter that does work, such as guest Wi-Fi. The user sees “the internet works, but nothing at work does”: guest Wi-Fi reaches websites, but not company names or file shares.' },
@@ -221,7 +221,7 @@ const ITS04_LESSONS = [
               ['`10.20.10.141`', 'A **private** IPv4 address (Northstar uses 10.20.x.x)', 'Inside the company. Private ranges: 10.x.x.x, 172.16–31.x.x, 192.168.x.x'],
               ['`203.0.113.40`', 'A **public** IPv4 address', 'On the internet; Northstar’s router shares one with everyone inside'],
               ['`192.168.0.20` at the office', 'A private address from **another** network, usually a home router', 'It doesn’t belong here; nothing at Northstar will answer it'],
-              ['`169.254.33.10`', '**APIPA** (automatic private IP addressing)', 'The PC asked DHCP for an address, got no answer, and gave itself one. It can reach nothing'],
+              ['`169.254.33.10`', '**APIPA** (automatic private IP addressing)', 'The PC asked DHCP for an address, got no answer, and gave itself one. It reaches other 169.254 devices on the same local network, nothing past the router'],
               ['`fe80::4a1c:…`', 'An **IPv6** link-local address (128 bits, written in hex)', 'Every adapter has one; it’s normal to see it next to IPv4'],
               ['Subnet mask `255.255.255.0` (also written /24)', 'Which part of the address is the network', 'Devices with the same first three numbers here are “local”'],
               ['Default gateway `10.20.10.1`', 'The router’s address on this network', 'No gateway means the PC can’t leave its own network'],
@@ -1124,7 +1124,7 @@ const ITS04_CHECKS = {
       { q: 'A user’s Teams calls break up and freeze, but web pages and email feel fine. Which network symptoms fit best?',
         choices: ['APIPA', 'Jitter and high latency', 'A DNS failure', 'A duplicate MAC address'], answer: 1,
         why: 'Voice and video need steady, fast replies. Replies that arrive late (latency) or unevenly (jitter) break up calls while a web page just loads a little slower (Lesson 9.3).',
-        ifWrong: ['With APIPA nothing works at all.', null, 'A DNS failure stops names from working, not calls from flowing.', 'A duplicate MAC is rare and drops the connection entirely.'] },
+        ifWrong: ['With APIPA the PC reaches other 169.254 devices on the same local network, nothing past the router, so web pages and email would fail too.', null, 'A DNS failure stops names from working, not calls from flowing.', 'A duplicate MAC is rare and drops the connection entirely.'] },
       { q: '`ping intranet.northstar.example` shows `[10.20.0.45]` and times out. `nslookup intranet.northstar.example` returns `10.20.0.50`. What’s most likely?',
         choices: ['The intranet server is down', 'The PC has an old answer cached, so `ipconfig /flushdns` should fix it', 'The DNS server is wrong', 'The network cable is faulty'], answer: 1,
         why: '`ping` uses the PC’s cache; `nslookup` asks the DNS server. Two addresses for one name means the PC remembered an old one (Lesson 9.4; Table 8 in Lesson 9.3).',
@@ -1238,6 +1238,7 @@ function its04Load(user, options) {
     its04SortPicks = {};
     its04SortFailed = false;
     its04SortSaving = false;
+    its04SortSaveToken += 1;
   }
   its04State = LabRuntime.loadCaseState(ITS04_STATE_ID, 'its-04', user, ITS04_DEFAULT_STATE, options);
   // The simulator's popup message is the only way a walkthrough is recorded;
@@ -1268,6 +1269,8 @@ let its04SortUser = null;
 // True once the account reported it didn't save the finished sort; True while a save is on its way.
 let its04SortFailed = false;
 let its04SortSaving = false;
+// Counts sort saves: only the newest one, for the same student, clears its04SortSaving.
+let its04SortSaveToken = 0;
 function its04SortCard(card) {
   const picks = its04SortPicks[card.id] || [];
   const last = picks.length ? picks[picks.length - 1] : undefined;
@@ -1308,7 +1311,7 @@ function its04SortFooter() {
     const day = its04Day(its04State[ITS04_SORT_SAVED[1]]);
     status = `<i class="ri-check-line" aria-hidden="true"></i> ${esc(ITS04_CARD_SORT.title)} complete${day ? ` (${esc(day)})` : ''}. You can do it again any time.`;
   }
-  return `<div class="its01-check-footer" data-live="sort-status"><p class="its01-check-status" role="status" tabindex="-1">${status}</p><span class="its01-check-actions">${retry}${reset}</span></div>`;
+  return `<div class="its01-check-footer" data-live="sort-status"><p class="its01-check-status" role="status" tabindex="-1" data-k="sort-status">${status}</p><span class="its01-check-actions">${retry}${reset}</span></div>`;
 }
 
 // The card sort part (Lesson 9.1, page 10): drawn in place of its block.
@@ -1339,7 +1342,8 @@ function its04SortDone() {
 // Ticks the sort and saves it. Only an explicit false from the save takes the
 // tick off again (an unknown result leaves it), and only if the same student
 // still has the same completion (matched by its time, not by object).
-function its04SaveSort() {
+// fromRetry: a failed retry puts focus back on Try again.
+function its04SaveSort(fromRetry) {
   const [done, doneAt] = ITS04_SORT_SAVED;
   const userId = its04Learn.user && its04Learn.user.userId;
   const at = new Date().toISOString();
@@ -1347,15 +1351,17 @@ function its04SaveSort() {
   its04State[doneAt] = at;
   its04SortFailed = false;
   its04SortSaving = true;
+  const token = ++its04SortSaveToken;
   its04Save((ok) => {
-    its04SortSaving = false;
+    const sameUser = Boolean(its04Learn.user && its04Learn.user.userId === userId);
+    if (token === its04SortSaveToken && sameUser) its04SortSaving = false;
     const state = its04State;
     if (ok !== false || !state || !its04Learn.user || its04Learn.user.userId !== userId || state[doneAt] !== at) { its04Learn.draw(); return; }
     state[done] = false;
     state[doneAt] = null;
     its04SortFailed = true;
     its04Save();
-    its04Learn.draw();
+    its04Learn.draw(fromRetry ? 'sort-retry' : undefined);
   });
 }
 
@@ -1474,7 +1480,7 @@ function wireItsModuleNinePage() {
       return;
     }
     if (event.target.closest('[data-its04-sort-retry]')) {
-      if (its04State && its04SortDone() && its04SortFailed) { its04SaveSort(); its04Learn.draw('sort-retry'); }
+      if (its04State && its04SortDone() && its04SortFailed) { its04SaveSort(true); its04Learn.draw('sort-status'); }
       return;
     }
     const launch = event.target.closest('[data-its04-console-launch]');
@@ -1527,13 +1533,14 @@ async function its04ReceiveCoachCompletion(event) {
   // Submit first: Lab 9.8 counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
   const received = await itsSubmitWalkthroughLabs(user, 'its-04', [ITS04_LAB1_KEY], work);
-  its04Learn.user = user;
+  const stillSignedIn = await itsStillSignedIn(user);
+  if (stillSignedIn) its04Learn.user = user;
   if (received) {
     const saved = LabRuntime.load(ITS04_STATE_ID, user, ITS04_DEFAULT_STATE);
     saved.consoleStarted = true;
     saved.consoleCompleted = true;
     LabRuntime.save(ITS04_STATE_ID, user, saved);
-    its04State = saved;
+    if (stillSignedIn) its04State = saved;
     if (typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-04', ITS04_LAB1_KEY);
   }
   itsConfirmCoachReceipt(event, received);
@@ -1598,7 +1605,7 @@ async function its04ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-04', ITS04_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
-  its04Learn.user = user;
+  if (await itsStillSignedIn(user)) its04Learn.user = user;
   if (document.querySelector('.its04-shell')) its04Learn.rerender();
 }
 

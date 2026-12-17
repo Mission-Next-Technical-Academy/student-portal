@@ -881,13 +881,14 @@ async function its08ReceiveCoachCompletion(event) {
   // Submit first: Lab 10.6 counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
   const received = await itsSubmitWalkthroughLabs(user, 'its-08', [ITS08_LAB1_KEY], work);
-  its08Learn.user = user;
+  const stillSignedIn = await itsStillSignedIn(user);
+  if (stillSignedIn) its08Learn.user = user;
   if (received) {
     const saved = LabRuntime.load(ITS08_STATE_ID, user, ITS08_DEFAULT_STATE);
     saved.consoleStarted = true;
     saved.consoleCompleted = true;
     LabRuntime.save(ITS08_STATE_ID, user, saved);
-    its08State = saved;
+    if (stillSignedIn) its08State = saved;
     if (typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-08', ITS08_LAB1_KEY);
   }
   itsConfirmCoachReceipt(event, received);
@@ -952,7 +953,7 @@ async function its08ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-08', ITS08_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
-  its08Learn.user = user;
+  if (await itsStillSignedIn(user)) its08Learn.user = user;
   if (document.querySelector('.its08-shell')) its08Learn.rerender();
 }
 

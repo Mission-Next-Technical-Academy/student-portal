@@ -328,6 +328,13 @@ function itsLabCritical(user, labKey) {
   return itsLabReturned(user, labKey) && itsLabAttempt(user, labKey).criticalError === true;
 }
 
+// After an await: true only while the student the work started for is still
+// the one signed in, so a late save never points the page at the wrong account.
+async function itsStillSignedIn(user) {
+  const now = typeof currentUser === 'function' ? await currentUser() : null;
+  return Boolean(user && now && now.userId === user.userId);
+}
+
 function itsLabReturned(user, labKey) {
   const attempt = itsLabAttempt(user, labKey);
   return !!(attempt && attempt.completedAt && !attempt.supersededAt && attempt.redoRequested === true);
