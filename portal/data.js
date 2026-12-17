@@ -2340,12 +2340,12 @@ const LABS = [
     parentAllocations: [allocation('ITHD-101.4', 20)], objective: 'Independently work a new Windows ticket: find what is wrong from the tool screens, fix it, verify it, and write for both the next technician and the user.',
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Windows Support', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/5' }),
-  // Module 9's guided lab. Students see it as Lab 9.1; the key is older than
+  // Module 9's guided lab. Students see it as Lab 9.8; the key is older than
   // that numbering. Since 2026-11-27 Module 9's Prove It gates completion (the
-  // its04 Prove It migration) and Lab 9.1 is Practice It. Its 180 filed
+  // its04 Prove It migration) and Lab 9.8 is Practice It. Its 180 filed
   // minutes are split 75 / 70 / 35 across the three labs; ITHD-101.7 keeps
   // all 180.
-  itsLab({ key: 'lab-its-04-connectivity', module: 'its-04', title: 'Lab 9.1 · Guided Lab: the connectivity checklist', difficulty: 'Foundational', minutes: 75, phase: 'practice',
+  itsLab({ key: 'lab-its-04-connectivity', module: 'its-04', title: 'Lab 9.8 · Guided Lab: the connectivity checklist', difficulty: 'Foundational', minutes: 75, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.7', 75)], objective: 'Work the connectivity checklist on two calls and a request: find a dead wall jack and renew the address it left, clear a stale name lookup after a change, and join a new starter’s laptop to the domain in the right OU.',
     description: 'Two coach-guided tickets and a request in the IT Service Desk simulator, each step with a why and what success looks like. Feedback only, no score.',
     skills: ['Networking Fundamentals', 'DHCP', 'DNS', 'Domain Join'], portalEntry: '#/program/it-support/module/9' }),
@@ -2353,7 +2353,7 @@ const LABS = [
   // simulator reports when all five are done and the course page saves a
   // completion record (it-support-module-04.js). No course_module_labs row:
   // it never gates completion.
-  itsLab({ key: 'lab-its-04-practice-tickets', module: 'its-04', title: 'Lab 9.2 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 70, phase: 'practice',
+  itsLab({ key: 'lab-its-04-practice-tickets', module: 'its-04', title: 'Lab 9.9 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 70, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.7', 70)], objective: 'Work five tickets on your own: Teams calls that keep breaking up, a whole site on slow internet, a new laptop that won’t join the domain, a phone that won’t connect to the work Wi-Fi, and a remote worker who can’t reach company files.',
     description: 'Five unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all five and a completion record is saved to your account.',
     skills: ['Networking Fundamentals', 'Wi-Fi', 'VPN', 'Escalation Judgment'], portalEntry: '#/program/it-support/module/9' }),

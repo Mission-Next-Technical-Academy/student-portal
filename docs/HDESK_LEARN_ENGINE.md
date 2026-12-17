@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -91,6 +91,12 @@ Page checks shuffle (2026-12-16). Each time a page opens, its questions and
 each question's choices show in a new random order. The order stays while the
 student retries a wrong pick on that page. Picks and saved places keep the
 written question and choice numbers, so older saved places still restore.
+
+Two readings in one filed lesson (Module 9, 2026-12-17): put a reading's own
+"What You'll Learn" and "Coming up" on its heading block,
+`{ h: 'Reading 2 · …', learn: [...], comingUp: '…' }`. They win over the filed
+lesson's. A `learn` item takes `**bold**` and `` `code` ``. A note's `text` may be
+one string or a list of paragraphs, and each paragraph takes inline code.
 
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
 `table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
@@ -184,7 +190,8 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 
 - `pipeline(key, heading, steps, loop?)`: steps `{ name, detail }`. A click shows the detail. `loop: { from, label }` adds a note under one step.
 - `verifyFlow(heading, nodes)`: nodes `{ title?, block | text, tone? }`, every word shown. `tone` is `'go'` or `'stop'`.
-- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub? }` on a three-column grid. One column on a phone.
+- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
+- `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
 
 Part memory lives only in the page. It is not saved.

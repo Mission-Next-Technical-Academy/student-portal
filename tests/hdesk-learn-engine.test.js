@@ -41,7 +41,7 @@ var fixture = HdeskLearn.register({
   lessons: [
     { title: 'Fixture Lesson', learn: ['Name the fixture colors'], blocks: [
       { h: 'Reading 1 · Alpha' }, { p: 'Alpha block one.' }, { p: 'Alpha block two.' },
-      { h: 'Reading 2b · Beta' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
+      { h: 'Reading 2b · Beta', learn: ['Name the **Beta** page'], comingUp: 'Beta comes next in the lab.' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
     ] },
     { title: 'Start Here', learn: ['Find your way around'], blocks: [{ p: 'Welcome block.' }, { p: 'Rules block.' }] },
   ],
@@ -389,6 +389,33 @@ function testInlineCode() {
   assert.match(k.table({ caption: 'Tools', head: ['`cmd` Tool'], rows: [['Services (`services.msc`)']] }), /<th scope="col"><code class="hdl-code">cmd<\/code> Tool<\/th>[\s\S]*<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
 }
 
+// A reading's heading block can carry its own "What You'll Learn" and "Coming
+// up" (two readings in one filed lesson), and a note can have several
+// paragraphs with inline code (Module 9, 2026-12-17).
+async function testReadingHeadingExtras() {
+  const u = user('head');
+  fresh(u, { startDone: true });
+  M.player = { reading: '2b', page: 0 };
+  const html = M.playerHtml(PROG);
+  assert.match(html, /What You’ll Learn<\/h4><ul><li>Name the <strong>Beta<\/strong> page<\/li>/, 'the second reading shows its own list, with bold');
+  M.pick(0, 1);
+  await flush();
+  assert.match(M.playerHtml(PROG), /Coming up in your lab:<\/strong> Beta comes next in the lab\./, 'and its own Coming up once it is done');
+  M.player = null;
+  const note = M.kit.blocks([{ note: { title: 'Why', text: ['First `ping` idea.', 'Second idea.'] } }]);
+  assert.equal((note.match(/<p>/g) || []).length, 2, 'a note with two paragraphs draws two');
+  assert.match(note, /<code class="hdl-code">ping<\/code>/);
+  assert.equal((M.kit.blocks([{ note: { title: 'One', text: 'Only one.' } }]).match(/<p>/g) || []).length, 1, 'a note with a string still draws one');
+  M.ui = { rows: ['0'], 'rows-current': '0', hub: ['0'], 'hub-current': '0' };
+  const explore = M.kit.explorer('rows', { caption: 'Tools', head: ['Tool', 'Use', 'Who'], rows: [['**Tap**', 'Copies `traffic`', '']] }, 'Click it.', 'tools');
+  assert.match(explore, /<strong>Tap<\/strong>/, 'explorer cells take bold');
+  assert.match(explore, /<b>Use:<\/b> Copies <code class="hdl-code">traffic<\/code>/, 'and inline code');
+  assert.doesNotMatch(explore, /<b>Who:<\/b>/, 'an empty cell is left out');
+  const hub = M.kit.hub('hub', 'Hub.', [{ name: 'Hub', owns: 'The **whole** idea.', label: '', row: 1, col: 1, hub: true }]);
+  assert.match(hub, /<p>The <strong>whole<\/strong> idea\.<\/p>/, 'a hub detail with an empty label has no label');
+  M.ui = {};
+}
+
 // A reading knows whether it is its lesson's last, for comingUpOnLast.
 function testLastReading() {
   assert.deepEqual([M.reading(1).last, M.reading('2b').last, M.reading('start').last], [false, true, true]);
@@ -545,6 +572,7 @@ function testModuleTwoUnchanged() {
   testParts();
   testInlineCode();
   testLastReading();
+  await testReadingHeadingExtras();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
