@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -87,6 +87,11 @@ A page is `{ title, at, check?, more?, swap?, after? }`.
 A wrong pick shows its own feedback line. Feedback for a wrong pick never names
 the right answer.
 
+Page checks shuffle (2026-12-16). Each time a page opens, its questions and
+each question's choices show in a new random order. The order stays while the
+student retries a wrong pick on that page. Picks and saved places keep the
+written question and choice numbers, so older saved places still restore.
+
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
 `table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
 table cells, `**text**` is emphasized and `` `text` `` is inline code. Page
@@ -126,6 +131,18 @@ Again sends the same pass again.
 
 A lower retake never undoes a saved pass. A failed save keeps the results on
 screen and goes back to the last saved values.
+
+Checks shuffle (2026-12-16). Every attempt (Start, and every Retake) shows the
+questions and each question's choices in a new random order. The order stays
+fixed within the attempt and on its results, which list the questions as they
+were shown. A saved pass reopened later shows its results in the written order.
+Saved picks keep the written question and choice numbers, so older saves still
+read correctly. Never write a choice that depends on its place ("All of the
+above", "Both A and B"): name the choices in words.
+
+The one random source is `HdeskLearn.random` (`Math.random` by default). Tests
+replace it: a seeded function for the shuffle tests, or `() => 0.999999`
+to keep the written order.
 
 ## Prove It
 

@@ -20,6 +20,10 @@ const { loadPortal } = require('./portal-vm');
 
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
+// The check and page tests here read questions and choices in their written
+// order: a random source of 0.999999 keeps every shuffle in that order. The
+// shuffle itself is tested in hdesk-learn-engine.test.js (testShuffles).
+run('HdeskLearn.random = () => 0.999999');
 ctx.render = () => {};
 const LabRuntime = run('LabRuntime');
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -391,6 +395,102 @@ function testLastReading() {
   assert.equal(run("HdeskLearn.get('its-10')").config.comingUpOnLast, undefined, 'Module 2 shows Coming up on every reading, as before');
 }
 
+// Shuffles (Megan, 2026-12-16), with a seeded random source in place of
+// Math.random. A Knowledge Check shows its questions and each question's
+// choices in a new order on every attempt, fixed within the attempt and on
+// its results; a page check shows a new order each time its page opens, kept
+// while the student retries. Answers, saved picks and saved places keep the
+// written question and choice numbers.
+function seeded(seed) {
+  let n = seed;
+  return () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
+}
+const shownChoices = (html) => [...html.matchAll(/data-hdl-choice="(\d)"/g)].map((m) => Number(m[1]));
+const shownLetters = (html) => [...html.matchAll(/<span class="hdl-option-letter" aria-hidden="true">(\w)<\/span>/g)].map((m) => m[1]);
+const isOrder = (list, n) => list.length === n && [...list].sort().join() === Array.from({ length: n }, (_, i) => i).join();
+
+function testShuffles() {
+  run("HdeskLearn").random = seeded(7);
+  try {
+    const u = user('shuffle');
+    fresh(u, { startDone: true });
+    // One attempt: read each question as shown, answer it right by its words.
+    const attempt = () => {
+      M.screen = 'full';
+      M.checkAction(M.checks.full.at === 'results' ? 'retake' : 'start');
+      const seen = [];
+      for (let i = 0; i < 4; i += 1) {
+        const html = view(u);
+        const q = Number(/data-hdl-quiz-focus>Color (\d)\?<\/h2>/.exec(html)[1]);
+        const choices = shownChoices(html);
+        assert.ok(isOrder(choices, 4), 'every choice once');
+        assert.deepEqual(shownLetters(html), ['A', 'B', 'C', 'D'], 'letters follow the places on screen');
+        assert.match(html, new RegExp(`Question ${i + 1} of 4`));
+        seen.push({ q, choices });
+        M.checkChoose(q); // the answer to "Color q?" is choice q
+        if (i) {
+          // Back and forward again: the same question in the same order.
+          M.checkAction('back');
+          M.checkAction('next');
+          assert.deepEqual(shownChoices(view(u)), choices, 'the order stays within an attempt');
+        }
+        M.checkAction(i < 3 ? 'next' : 'submit');
+      }
+      return seen;
+    };
+    const first = attempt();
+    assert.ok(isOrder(first.map((x) => x.q), 4), 'every question once');
+    let html = view(u);
+    assert.match(html, /CONGRATULATIONS!/);
+    assert.deepEqual(plain(state().fullPicks), { 0: [0], 1: [1], 2: [2], 3: [3] }, 'saved picks keep the written numbers');
+    // Results in the attempt's order, numbered as shown.
+    const results = [...html.matchAll(/Question (\d)<\/p>\s*<p class="hdl-result-q">Color (\d)\?/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert.deepEqual(results, first.map((x, i) => [i + 1, x.q]));
+    const second = attempt();
+    const key = (seen) => JSON.stringify(seen);
+    assert.notEqual(key(second), key(first), 'a retake shuffles again');
+    assert.ok([first, second].some((seen) => seen.some((x, i) => x.q !== i || x.choices.join() !== '0,1,2,3')), 'not the written order');
+    M.screen = null;
+
+    // A saved pass opens on its results in the written order.
+    M.loadedFor = null;
+    M.checks.full.order = null;
+    view(u);
+    M.screen = 'full';
+    html = view(u);
+    assert.deepEqual([...html.matchAll(/<p class="hdl-result-q">Color (\d)\?/g)].map((m) => Number(m[1])), [0, 1, 2, 3]);
+    M.screen = null;
+
+    // A page check: a new order each time the page opens, kept on a retry.
+    const picksShown = (h) => [...h.matchAll(/data-hdl-pick="0\.(\d)"/g)].map((m) => Number(m[1]));
+    const open = () => { M.player = { reading: 1, page: 1 }; return M.playerHtml(PROG); };
+    const orders = new Set();
+    for (let i = 0; i < 8; i += 1) {
+      const shown = picksShown(open());
+      assert.ok(isOrder(shown, 3), 'every option once');
+      orders.add(shown.join());
+    }
+    assert.ok(orders.size > 1, 'opening the page again shows a new order');
+    const shown = picksShown(open());
+    const wrong = shown.find((c) => c !== 0);
+    M.pick(0, wrong);
+    const retry = M.playerHtml(PROG);
+    assert.deepEqual(picksShown(retry), shown, 'a wrong pick keeps the order for the retry');
+    assert.match(retry, new RegExp(`class="its01-choice is-wrong" data-hdl-pick="0\\.${wrong}"`));
+    assert.deepEqual(plain(M.picks['1.1.0']), [wrong], 'the pick keeps its written number');
+    // The saved place comes back with the written numbers, in any order.
+    M.keep(1);
+    M.picks = {};
+    M.recall(1);
+    assert.deepEqual(plain(M.picks['1.1.0']), [wrong]);
+    assert.match(open(), new RegExp(`class="its01-choice is-wrong" data-hdl-pick="0\\.${wrong}"`));
+    M.player = null;
+    M.picks = {};
+  } finally {
+    run("HdeskLearn").random = () => 0.999999;
+  }
+}
+
 function testModuleTwoUnchanged() {
   // Module 2 registers the same way and keeps its own saved-place prefix.
   const m2 = run("HdeskLearn.get('its-10')");
@@ -401,6 +501,7 @@ function testModuleTwoUnchanged() {
 
 (async () => {
   testLessonsAndStringIds();
+  testShuffles();
   await testStringIdSaves();
   testGateAndPageWithoutQuestions();
   testSourceLessonDoneByItsModule();

@@ -34,6 +34,10 @@ const { loadPortal } = require('./portal-vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
+// The check and page tests here read questions and choices in their written
+// order: a random source of 0.999999 keeps every shuffle in that order. The
+// shuffle itself is tested in hdesk-learn-engine.test.js (testShuffles).
+run('HdeskLearn.random = () => 0.999999');
 // Module 5's page memory and player live in the shared Help Desk engine.
 run("var M5 = HdeskLearn.get('its-03')");
 ctx.render = () => {};
