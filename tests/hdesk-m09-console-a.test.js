@@ -145,6 +145,9 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04 (shared and practice:its-01): older tickets now
   // show the Northstar SLA target and countdown. Only the rendered SLA text moved;
   // every screen and command hash is unchanged.
@@ -152,8 +155,8 @@ const PINNED = {
   // and coached:its-06-extension): HD-2110 and HD-2111 left the shared shift
   // (ownSet), and five new templates move the seeded created times. Every
   // screen and command hash is unchanged.
-  shared: { tickets: '2b4938844bc60ee6b8851f2230c3e05e50873c4ff933968547ba3c77a92d2711', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
-  'practice:its-01': { tickets: 'd544997b242ca79626f0d983fe89a1bb093f35735063ed2fa669d127cb2dd015', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  shared: { tickets: '454b2299421bd7723e6763afd3a315be2f73fc78436c6b50c9028d12675e2ab4', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  'practice:its-01': { tickets: 'f6ab2b1a2ee3e654fd155b1a53d946e8e8adb488b34f2f7583d6e445b981de2f', screens: 'db0589042c823cfaa177c4f0f7b166bac15218c5b6b1cb5e087a0235149204c3', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-10': { tickets: 'b4fe9768e5552dab2bc6bb4f4a474b20b55137c7da481888accc89fe4534f166', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'practice:its-02': { tickets: '696e56d4937e87fc333d22ae438eac7850bbad5c5ad223a5d5d66eeefcf5302e', screens: '119644067e939c8719109cb81dbabd863253ff97978a48bdca56446ef280e475', commands: '61fa527e27e79571da3909aaebbd57fbad5a273980c44ee59537cb28b561b7b9' },

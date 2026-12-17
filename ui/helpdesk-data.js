@@ -769,7 +769,7 @@ const HD_PRACTICE_SETS = {
   'its-10': { title:'Module 2 practice tickets', tickets:['HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'], complete:['HD-2155', 'HD-2156', 'HD-2157'], now:'2026-08-19T13:00:00Z', queue:true, queueList:'mine',
     intro:{ title:'Lab 2.6 · Practice It', text:'Work these 3 tickets: INC0010155 (Omar Haddad, calendar access for his assistant), INC0010412 (Ines Calder, reception badge printer) and INC0010377 (Marcus Lee, Outlook password prompts). Open each one and do the work. When you are done with a ticket, press “Check my work” on it to see feedback. If a ticket is not in your list, change the List to All incidents. Practice is not graded.' },
     nextDay:{ unlock:[{ ticket:'HD-2155', done:['converted', 'resolved', 'escalated'] }, { ticket:'HD-2156', done:['resolved', 'escalated'] }, { ticket:'HD-2157', attempts:2 }] } },
-  // Module 3 Lab 3.2: each ticket runs on its own clock (console.now), so the
+  // Module 3 Lab 3.6: each ticket runs on its own clock (console.now), so the
   // set has none. HD-2165 counts as done when it is Resolved; the other two
   // count as done by their rules (handed on, with the follow-up set).
   'its-11': { title:'Module 3 practice tickets', tickets:['HD-2165', 'HD-2166', 'HD-2167'], complete:['HD-2165', 'HD-2166', 'HD-2167'], queue:true, queueList:'all',
@@ -848,8 +848,8 @@ const HD_PRACTICE_SETS = {
 const HD_COACHED_SETS = {
   'its-10-guided': { title:'Lab 2.5 · Guided Lab: Queue Shift', tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], now:'2026-08-18T08:35:00Z', queue:true,
     workOrder:{ tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], groups:[['HD-2158'], ['HD-2159', 'HD-2160', 'SEC-2163'], ['HD-2162'], ['SR-2161']] } },
-  // Module 3 Lab 3.1: one live call on a fixed clock (Wednesday 10:10).
-  'its-11-guided': { title:'Lab 3.1 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },
+  // Module 3 Lab 3.5: one live call on a fixed clock (Wednesday 10:10).
+  'its-11-guided': { title:'Lab 3.5 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },
   // Module 4: Lab 4.3 (coach hd-m02) on Wednesday 09:15, and the virtual
   // desktop ticket that ends Lab 4.2 (coach hd-m02-server).
   'its-02-guided': { title:'Lab 4.3 · Guided Lab: printers and peripherals', tickets:['HD-2134'], now:'2026-08-19T09:15:00Z' },
@@ -1108,7 +1108,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ note:true }, { comment:true }], good:'A complete Reported / Tried / Result note, and a friendly customer note in plain words.', fix:'Write a Reported / Tried / Result note and a friendly, plain-words customer note for Leah.' },
       ],
     } }),
-  hdTicket({ id:'HD-2152', requester:'Ravi Shah', department:'Sales', category:'Hardware', subcategory:'Laptop – damage', priority:'P3', contactType:'Email', ci:'NS-LT-0215', businessImpact:'Client demo on Thursday', sla:'2 business days', createdMinutesAgo:31,
+  hdTicket({ id:'HD-2152', requester:'Ravi Shah', department:'Sales', category:'Hardware', subcategory:'Laptop – damage', priority:'P4', contactType:'Email', ci:'NS-LT-0215', businessImpact:'Client demo on Thursday', sla:'5 business days', createdMinutesAgo:31,
     description:'Subject: dropped my laptop. I knocked my laptop off the desk and the screen is cracked across one corner. I can still see most of it. I have a client demo on Thursday. Can you fix it?',
     symptoms:['Screen cracked across one corner','Most of the screen still visible'], logs:[], systemState:['Laptop NS-LT-0215 assigned to Ravi Shah'],
     plausibleCauses:['Display driver fault','Physical damage: a Tier 2 repair','Screen brightness setting'], correctPath:['Identify: the four questions, safety first','Search the KB by symptom words','Verify Ravi before the loaner (KB-0071, KB-0024)','Offer a loaner','Escalate to Desktop Support with a full handoff','Tell Ravi what happens next','Document'],
@@ -1138,7 +1138,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'soc', text:'Route to Security Operations (SOC): Category Security › Suspicious request, Caller Unverified', status:'Escalated', group:'Security Operations (SOC)', code:'Routed to Security Operations', category:'Security', subcategory:'Suspicious request', caller:'Unverified', feedback:'Not the right owner: nothing here is suspicious. Physical damage goes to Desktop Support (KB-0071).' },
       ] },
       comments: true,
-      priorityReason:'P3: one person, with a deadline this week.',
+      priorityReason:'P4: one person, with a deadline this week.',
       notes: { parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0071', 'Tier 2', 'CI', 'NS-LT-0215'] },
       simpleStates: true,
       feedback: [
@@ -1549,8 +1549,8 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note that lists all three attempts.' }, { commentPattern:'reopen|reply', missing:'Tell Marcus in a customer note how to reopen the ticket by replying.' }], good:'A complete note, and a customer note that tells Marcus how to reopen the ticket.', fix:'Write a Reported / Tried / Result note with all three attempts. Tell Marcus in a customer note how to reopen the ticket by replying.' },
       ],
     } }),
-  // Module 3 Practice It. Lab 3.1 (coach, HD_COACHED_SETS 'its-11-guided') is
-  // one live call; Lab 3.2 (HD_PRACTICE_SETS 'its-11') is three tickets, each
+  // Module 3 Practice It. Lab 3.5 (coach, HD_COACHED_SETS 'its-11-guided') is
+  // one live call; Lab 3.6 (HD_PRACTICE_SETS 'its-11') is three tickets, each
   // on its own clock (console.now). Worked with the communication features in
   // ui/helpdesk.js. No typed commands. Practice feedback only, never points.
   hdTicket({ id:'HD-2164', ownSet:true, number:'INC0010440', requester:'Wes Turner', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:10:00Z', shortDescription:'Laptop very slow',

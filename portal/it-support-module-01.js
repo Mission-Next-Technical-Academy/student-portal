@@ -22,7 +22,7 @@
  *     the keys are older than the numbering.
  *   - Prove It (HD-2125), reviewed by the instructor.
  *
- * The old Lab 1.1 (LMS & Environment Validation, lab-its-01-lms-validation)
+ * The retired LMS & Environment Validation lab (lab-its-01-lms-validation)
  * is retired: no longer on this page or in the lab lists. Its lab record,
  * past attempts and instructor sheet are kept; it never gated completion.
  */
@@ -470,7 +470,7 @@ const ITS01_DIAGRAM_DRAW = { tiers: its01TiersSvg, method: its01MethodSvg, verif
 /* ------------------------------------------------ Acceptable Use Policy */
 
 /* An orientation task, not a lab: the acknowledgement is saved to the
- * student's account (module_progress.case_state) under the id Lab 1.1 used,
+ * student's account (module_progress.case_state) under the id the retired validation lab used,
  * so acknowledgements already given are still found. The policy text last
  * changed on 2026-11-15 (the confidentiality wording), so an acknowledgement
  * of an earlier version asks the student to acknowledge again. */
@@ -482,7 +482,7 @@ const ITS01_AUP_PARAGRAPHS = [
   'Confidentiality: the people, company and data in the labs are fictional. Treat them as real personal data anyway: never share, post or screenshot them for use outside this course.',
 ];
 
-// The case-state id Lab 1.1 used; kept so earlier acknowledgements carry over.
+// The case-state id the retired validation lab used; kept so earlier acknowledgements carry over.
 const ITS01_STATE_ID = 'its01-lms-validation-v1';
 // Students see the guided lab as Lab 1.5 and the practice tickets as Lab 1.6;
 // the keys are older than that numbering.
@@ -670,27 +670,27 @@ const ITS01_CHECKS = {
     title: 'Learn It knowledge check',
     intro: 'Eight questions in all, after the lessons they cover. It’s complete when 6 of your first answers are right.',
     questions: [
-      { reading: 1, q: 'A user calls with a problem Tier 1 can’t fix because it needs server access. What does escalating mean here?', choices: ['The technician failed', 'The problem goes to the tier with the right access, with the notes attached', 'The user must call back later', 'The ticket is closed'], answer: 1,
+      { reading: 1, q: 'A user calls with a problem Tier 1 can’t fix because it needs server access. What does escalating mean here?', choices: ['The technician failed to solve it, so the problem now counts against them', 'The problem goes to the tier with the right access, with the notes attached', 'The user must hang up and call back later, when someone else is free to help', 'The ticket is closed, and the user is told to open a new one with that team'], answer: 1,
         why: 'Escalating isn’t failing: the ticket goes to the tier with the access or skills the problem needs, and your notes travel with it so the user never re-explains (Lesson 1.1).',
-        ifWrong: ['Escalating isn’t failing; it’s how the tiers are designed to work.', null, 'Asking the user to call back leaves the problem with nobody.', 'Closing it leaves the problem unfixed.'] },
-      { reading: 3, q: 'A caller gives their name and department and asks for an unlock. Under KB-0024, is that enough?', choices: ['Yes, if they sound sure', 'Yes, for executives', 'No: call back on the directory number and confirm the employee ID', 'No: ask for their current password'], answer: 2,
-        why: 'A name and department alone are not verification. KB-0024: call back on the number in the directory, never one the caller gives you, and confirm the employee ID. Never ask for a password (Lesson 1.3).',
-        ifWrong: ['Sounding sure proves nothing; anyone can learn a name and a department.', 'Executives are verified the same way, and they’re the most common target.', null, 'Never ask for a password, for any reason.'] },
-      { reading: 3, q: 'A user reads you the error on their screen: 0x80070005. Which is the best KB search?', choices: ['“computer broken”', '“0x80070005”', '“help”', '“Windows”'], answer: 1,
-        why: 'Search the KB by symptom words and error codes, not vague phrases. When the user gives you an error code, search with the exact code: it finds the article that covers it (Lesson 1.3).',
-        ifWrong: ['Vague words match too many articles or none; use the code the user gave you.', null, 'Vague words match too many articles or none; use the code the user gave you.', 'A product name matches hundreds of articles; the code narrows it to one.'] },
-      { reading: 3, q: 'A KB article says “Tier 2 only.” What should a Tier 1 technician do?', choices: ['Try the steps anyway', 'Escalate to Tier 2', 'Ask the user to try', 'Skip the article'], answer: 1,
-        why: '“Tier 2 only” means the steps need access or skills Tier 1 doesn’t have. Escalate with your notes instead of improvising (Lesson 1.3).',
-        ifWrong: ['“Tier 2 only” means the steps need access or skills Tier 1 doesn’t have; trying them can make it worse.', null, 'Users shouldn’t run Tier 2 steps either.', 'Skipping it leaves you improvising; the article tells you to escalate.'] },
-      { reading: 3, q: 'Which customer message is written correctly?', choices: ['“badPwdCount hit threshold; cleared.”', '“Your account was locked after too many wrong passwords. I’ve unlocked it.”', '“Fixed.”', '“Per KB-0024 step 3, unlocked.”'], answer: 1,
+        ifWrong: ['Nothing went wrong on the technician’s part.', null, 'Asking the user to call back leaves the problem with nobody.', 'Closing it leaves the problem unfixed.'] },
+      { reading: 3, q: 'A caller gives their name and department and asks for an unlock. Is that enough?', choices: ['Yes, if they sound sure and can tell you which team they work with', 'Yes, if the person says they are an executive who needs it quickly', 'No: call back on the directory number and confirm the employee ID', 'No: ask them to read you their current password so you can match it'], answer: 2,
+        why: 'A name and department alone are not verification. Always call back on the number in the directory, never one the caller gives you, and confirm the employee ID. Never ask for a password (Lesson 1.3).',
+        ifWrong: ['Sounding sure proves nothing; anyone can learn a name and a department.', 'A senior title proves nothing, and executives are the most common target.', null, 'Never ask for a password, for any reason.'] },
+      { reading: 3, q: 'The caller is a senior executive who says they are in a hurry and asks for a password reset. What do you do?', choices: ['Skip the check, since a senior executive is trusted already', 'Reset the password now and check who they are afterwards', 'Verify their identity first, exactly as you would for anyone', 'Ask a teammate whether this caller may skip the check'], answer: 2,
+        why: 'Identity is always verified, whoever is calling and however urgent it sounds. Executives are the most common target, so the check stays the same (Lesson 1.3).',
+        ifWrong: ['Seniority and hurry are the pressure an impersonator relies on.', 'Once the password changes, whoever is on the line has the account.', null, 'A teammate has no authority to grant an exception.'] },
+      { reading: 3, q: 'You recognize the caller’s voice and have helped them twice this week. They ask you to unlock their account. What do you do?', choices: ['Unlock it: you know who it is', 'Verify their identity again, as every time', 'Unlock it if they know their manager’s name', 'Ask them to email you instead'], answer: 1,
+        why: 'Verification happens every time, no matter how well you know the caller. A familiar voice can be copied, and the rule never has an exception (Lesson 1.3).',
+        ifWrong: ['A voice can be copied, so knowing it proves nothing.', null, 'A manager’s name is easy for a stranger to learn.', 'An email address can be faked too.'] },
+      { reading: 3, q: 'Which customer message is written correctly?', choices: ['“badPwdCount hit the lockout threshold on the DC; counter cleared and flag reset.”', '“Your account was locked after too many wrong passwords. I’ve unlocked it.”', '“Fixed. I’m closing your ticket now. Thank you for contacting the Service Desk.”', '“Per KB-0024 step 3, unlock applied. Step 4 noted. No further action required.”'], answer: 1,
         why: 'Use plain words that tell the user what happened and what you did. Codes, jargon and one-word replies don’t (Lesson 1.3).',
-        ifWrong: ['badPwdCount is internal jargon the user won’t understand.', null, '“Fixed” doesn’t say what happened or what to do next.', 'KB step numbers are internal; the user needs plain words.'] },
-      { reading: 3, q: 'A caller can’t be verified and refuses a callback, but insists on a reset. What does KB-0024 say to do?', choices: ['Reset it to avoid a complaint', 'Make no change; log it as Security › Suspicious request and assign it to the SOC', 'Hang up and do nothing', 'Email the new password to the account owner'], answer: 1,
-        why: 'No verification, no account change. KB-0024’s last step: log it as Security › Suspicious request, set Caller to Unverified, and assign it to Security Operations (SOC) with the caller’s exact words, number and time (Lesson 1.3).',
-        ifWrong: ['A threatened complaint is never a reason to skip verification; that pressure is a red flag.', null, 'Hanging up loses the evidence; log it and route it.', 'No verification means no account change, wherever the password would go.'] },
-      { reading: 2, q: 'Your first theory is confirmed. What comes next in the method?', choices: ['Document', 'Establish a plan of action and identify who else is affected', 'Escalate', 'Close the ticket'], answer: 1,
+        ifWrong: ['badPwdCount is internal jargon the user won’t understand.', null, 'It doesn’t say what happened.', 'KB step numbers mean nothing to the user.'] },
+      { reading: 3, q: 'A caller can’t be verified and refuses a callback, but insists on a reset. What do you do?', choices: ['Reset the password this once, so the caller does not file a complaint about the desk', 'Make no change; log it as Security › Suspicious request and assign it to the SOC', 'Hang up on the caller and do nothing else, since no account was changed in the end', 'Email a new password to the account owner and let them decide whether to use it'], answer: 1,
+        why: 'No verification, no account change. Always: log it as Security › Suspicious request, set Caller to Unverified, and assign it to Security Operations (SOC) with the caller’s exact words, number and time (Lesson 1.3).',
+        ifWrong: ['A threatened complaint doesn’t prove who is calling; that pressure is a red flag.', null, 'Nothing is left for anyone to follow up.', 'A new password is still a change to the account, and nobody has shown who asked for it.'] },
+      { reading: 2, q: 'Your first theory is confirmed. What comes next in the method?', choices: ['Document your findings and outcome, then wait for the user', 'Establish a plan of action and identify who else is affected', 'Escalate the ticket to Tier 2 and let them take it from here', 'Close the ticket, because the cause has now been confirmed'], answer: 1,
         why: 'After a confirmed theory comes step 4: plan the fix and ask who else it affects before you change anything (Lesson 1.2).',
-        ifWrong: ['Documenting comes last, after the fix is done and verified.', null, 'A theory you can fix at Tier 1 doesn’t need escalating; plan the fix first.', 'Closing now skips the plan, the fix and the check with the user.'] },
+        ifWrong: ['Documenting comes last, after the fix is done and verified.', null, 'Confirming a theory doesn’t show that the fix is beyond Tier 1.', 'Knowing the cause doesn’t solve anything yet; the user still has the problem.'] },
       { reading: 2, q: 'Which part of a work note records what happened and how you confirmed it?', choices: ['Reported', 'Tried', 'Next action', 'Result'], answer: 3,
         why: 'Result is what happened and how you confirmed it. Reported is what the user said, Tried is what you checked and did, and Next action is who does what next (Lesson 1.2).',
         ifWrong: ['Reported is what the user said, in their words.', 'Tried is what you checked and did.', 'Next action is who does what next, when the ticket stays open.', null] },
@@ -700,18 +700,18 @@ const ITS01_CHECKS = {
     title: 'A+ check',
     intro: 'Four questions in the style of the A+ exams. It’s complete when 3 of your first answers are right.',
     questions: [
-      { q: 'A user says their laptop won’t connect to Wi-Fi. What should a technician do first?', choices: ['Replace the wireless card', 'Question the user and identify any recent changes', 'Reinstall the driver', 'Escalate to Tier 2'], answer: 1,
+      { q: 'A user says their laptop won’t connect to Wi-Fi. What should a technician do first?', choices: ['Replace the laptop’s wireless card with a new one', 'Question the user and identify any recent changes', 'Reinstall the wireless driver and restart the laptop', 'Escalate to Tier 2 and ask them to take a look at it'], answer: 1,
         why: 'Step 1 is identify the problem: question the user and find out what changed.',
-        ifWrong: ['Replacing hardware before you know the cause skips step 1, identify the problem.', null, 'Reinstalling a driver is a fix to test later, not the first step.', 'Nothing yet shows Tier 2 is needed; start by questioning the user.'] },
+        ifWrong: ['Nothing yet shows the card is the cause.', null, 'Nothing yet points to the driver.', 'Nothing yet shows the problem is beyond Tier 1.'] },
       { q: 'A technician’s first theory is not confirmed by testing. What is the next step?', choices: ['Document findings', 'Implement the solution anyway', 'Establish a new theory or escalate', 'Verify full system functionality'], answer: 2,
         why: 'When testing doesn’t confirm the theory, the method loops back: establish a new theory, or escalate. It’s the only place the method loops (step 3).',
         ifWrong: ['Documenting comes at the end, once the problem is solved.', 'An untested fix can make things worse.', null, 'There’s nothing to verify yet: the theory didn’t hold.'] },
-      { q: 'After fixing a problem and confirming the user can work, what remains?', choices: ['Establish a theory', 'Document findings, actions and outcomes', 'Question the obvious', 'Back up data'], answer: 1,
+      { q: 'After fixing a problem and confirming the user can work, what remains?', choices: ['Establish a theory of the probable cause', 'Document findings, actions and outcomes', 'Question the obvious and check it again', 'Back up the user’s data before you finish'], answer: 1,
         why: 'Documentation is the final step.',
         ifWrong: ['You form a theory before the fix, not after it.', null, 'Questioning the obvious is part of forming a theory.', 'Backups come before you make changes.'] },
       { q: 'Before replacing a user’s hard drive, which step protects the user?', choices: ['Test the theory', 'Perform a backup', 'Implement preventive measures', 'Escalate'], answer: 1,
         why: 'Back up data before making changes (part of identify the problem).',
-        ifWrong: ['Testing a theory doesn’t protect the user’s data.', null, 'Preventive measures come after the fix.', 'Escalating doesn’t protect the data either; back it up first.'] },
+        ifWrong: ['Testing tells you about the cause, and nothing more.', null, 'Preventive measures come after the fix.', 'Escalating changes who works the ticket, and nothing else.'] },
     ],
   },
 };
@@ -835,7 +835,9 @@ function its01Lab2() {
   const button = itsWalkthroughButton(user, [ITS01_LAB2_KEY]);
   return `<section class="its01-section its01-lab-section" id="its01-lab-1-2" aria-labelledby="its01-lab-1-2-title">
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its01-lab-1-2-title">${esc(itsLabTitle(ITS01_LAB2_KEY))}</h2></div></div>
-    <p class="its01-instruction">Practice: not graded. Work your first ticket end to end in the IT Service Desk simulator: INC0010150, Sam Rivera’s account lockout. Take the ticket, verify Sam the way KB-0024 says, find out what changed, unlock the account, confirm Sam can sign in, tell Sam what to do if it happens again, and write the work note. A coach walks you through every step. No commands needed.</p>
+    <p class="its01-instruction">Practice: not graded. Work your first ticket end to end in the IT Service Desk simulator: INC0010150, Sam Rivera’s account lockout.</p>
+    <p class="its01-instruction">Take the ticket, verify Sam the way KB-0024 says, find out what changed, unlock the account, confirm Sam can sign in, tell Sam what to do if it happens again, and write the work note.</p>
+    <p class="its01-instruction">A coach walks you through every step. No commands needed.</p>
     ${locked ? its01LockedNote() : `<a class="itsw-evidence-button" data-its01-console-launch href="${esc(itsCoachLaunchHref('hd-m01', user))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS01_LAB2_START }[button.mode]}
     </a>
@@ -859,7 +861,8 @@ function its01PracticeTickets() {
   const locked = its01Learn.locked(ITS01_STEPS.find((step) => step.labKey === ITS01_PRACTICE_KEY));
   return `<section class="its01-section its01-lab-section" id="its01-practice-tickets" aria-labelledby="its01-practice-tickets-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its01-practice-tickets-title">${esc(itsLabTitle(ITS01_PRACTICE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Four more tickets to work on your own: Leah Brooks has forgotten her password, Ravi Shah has cracked his laptop screen, a caller wants an executive’s password reset in a hurry, and Hana Okafor needs her team printer added to her laptop. Use the method, search the knowledge base and verify callers with KB-0024. Press Check my work on a ticket for feedback.</p>
+    <p class="its01-instruction">Four more tickets to work on your own: Leah Brooks has forgotten her password, Ravi Shah has cracked his laptop screen, a caller wants an executive’s password reset in a hurry, and Hana Okafor needs her team printer added to her laptop.</p>
+    <p class="its01-instruction">Use the method, search the knowledge base and verify callers with KB-0024. Press Check my work on a ticket for feedback.</p>
     <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all four tickets: resolve, escalate or route each one. The simulator then tells this page, and your account records that you completed Lab 1.6.</p>
     ${locked ? its01LockedNote() : `<a class="itsw-evidence-button" data-its01-practice-launch href="${esc(its01PracticeTicketsHref(user))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets
@@ -972,8 +975,8 @@ async function its01ReceiveCoachCompletion(event) {
   }
   itsConfirmCoachReceipt(event, received);
 
-  const mounted = Boolean(document.querySelector('.its01-shell'));
-  if (!mounted) return;
+  // Another student signed in meanwhile: their page is not redrawn or scrolled.
+  if (!stillSignedIn || !document.querySelector('.its01-shell')) return;
   its01Learn.rerender();
   const section = document.getElementById('its01-lab-1-2');
   if (section) section.scrollIntoView({ block: 'start' });
@@ -1028,7 +1031,9 @@ async function its01ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-01', ITS01_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
-  if (await itsStillSignedIn(user)) its01Learn.user = user;
+  // Another student signed in meanwhile: their page is not redrawn.
+  if (!(await itsStillSignedIn(user))) return;
+  its01Learn.user = user;
   if (document.querySelector('.its01-shell')) its01Learn.rerender();
 }
 

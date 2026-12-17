@@ -82,7 +82,7 @@ A "Reading N" heading block may carry its own `learn` (the What You'll Learn lis
 
 ## Pages
 
-A page is `{ title, at, check?, more?, swap?, after? }`.
+A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)
 
 - `at`: the indexes of the reading's blocks on this page.
 - `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
@@ -179,7 +179,7 @@ Added 2026-12-17 (Module 1's Start Here, which is not a numbered lesson):
 - `eyebrow`, `heading` and `crumb` replace "Learn It · Lesson N", "N · Title" and the breadcrumb's last item.
 - `noCount: true` leaves "All N checks answered." off the Done card.
 - A step may set `circle: 'ri-…'`: the icon in its Module Home path circle (default: its `num`).
-- A page with no blocks may set `body: 'partName'`: the part is drawn after the page's blocks. Such a page has no Check Your Understanding box.
+- A page with no blocks may set `parts: ['partName']` (see Lesson pages): the parts are drawn after the page's blocks. Such a page has no Check Your Understanding box. Module 1 used `body` until 2026-12-17; `parts` replaces it.
 - In text, `[label](https://…)` and `[label](mailto:…)` are links (https opens in a new tab), and `[label](jump:id)` is a button that opens that Module Home item. No other address becomes a link.
 - A check drawn inside a lesson page (a part) uses `module.checkBegin(id)` (starts one attempt), `module.checkSet(id, q, choice)` (records an answer), and `module.checkAction`. Results and saves redraw the open lesson page.
 

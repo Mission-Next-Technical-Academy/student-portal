@@ -143,24 +143,145 @@ const ITS01_PLAYER = {
       ],
     },
     // No blocks, no Check Your Understanding box: the orientation check is the page.
-    { title: 'Orientation Check', at: [], body: 'orientation' },
+    { title: 'Orientation Check', at: [], parts: ['orientation'] },
   ],
-  // Lessons 1.1 to 1.3: plain pages for now.
+  // Lessons 1.1 to 1.3. `at` counts from the block after the lesson's "Reading N" heading.
   1: [
-    { title: 'What the Company Runs On', at: [0, 1, 2] },
-    { title: 'Support Tiers', at: [3, 4, 5, 6] },
+    {
+      title: 'What the Company Runs On', at: [0, 1, 2], swap: { 1: 'stack', 2: 'assetTag' },
+      check: {
+        q: 'Which of these is an endpoint?',
+        answer: 1,
+        options: [
+          ['The office Wi-Fi', 'Wi-Fi is part of what links devices to each other and to the internet.'],
+          ['A conference-room tablet', 'It is a device that people use.'],
+          ['The company’s shared storage', 'Something that does one job for everyone is not a device a person uses.'],
+        ],
+      },
+      more: [
+        {
+          q: 'Two laptops in a department look exactly alike. Which detail tells the desk precisely which one has the problem?',
+          answer: 2,
+          options: [
+            ['The user’s name', 'A person can use more than one device, so a name does not point to a single one.'],
+            ['The department', 'Many devices share a department.'],
+            ['The asset tag', 'The tag’s ID links the device to its record, so there is no guessing.'],
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Support Tiers', at: [3, 4, 5, 6], swap: { 4: 'tiers', 5: 'callout' }, after: { 4: 'tierSort' },
+      check: {
+        q: 'A caller’s Wi-Fi icon shows “no internet” on one laptop. Who takes the first look?',
+        answer: 2,
+        options: [
+          ['Tier 3, because it is a network problem', 'Tier 3 owns the systems underneath, such as network design. This is one laptop.'],
+          ['Tier 2, because it needs hands-on work', 'Tier 2 handles deeper work, such as reimaging and complex software.'],
+          ['Tier 1', 'Tier 1 takes every new contact and handles basic connectivity.'],
+        ],
+      },
+    },
   ],
   2: [
-    { title: 'The Method, Step by Step', at: [0, 1, 2, 3, 4] },
-    { title: 'Same Method, Different Ticket', at: [5] },
-    { title: 'How to Write It Down', at: [6, 7, 8, 9, 10] },
+    {
+      title: 'The Method, Step by Step', at: [0, 1, 2, 3, 4], swap: { 1: 'method', 4: 'shown' },
+      check: {
+        q: 'A user says their phone keeps dropping Wi-Fi. Which question helps you identify the problem?',
+        answer: 1,
+        options: [
+          ['“Have you tried turning it off and on?”', 'That is a fix to try. At this point you are still finding out what is wrong.'],
+          ['“What changed before it started?”', 'What changed is often the quickest route to the cause.'],
+          ['“Shall I just replace it?”', 'Replacing parts before you know the cause wastes time and can lose data.'],
+        ],
+      },
+    },
+    {
+      title: 'Same Method, Different Ticket', at: [5], swap: { 5: 'callout' },
+      check: {
+        q: 'You will clear a setting that several teams share. Which question belongs in your plan before you do it?',
+        answer: 0,
+        options: [
+          ['“Who else will this change affect?”', 'Step 4 is to plan the fix and ask who else it touches.'],
+          ['“Can I skip the write-up this time?”', 'Writing it down always happens. It just comes at the end.'],
+          ['“Whose ticket has waited the longest?”', 'Ticket age says nothing about this fix.'],
+        ],
+      },
+    },
+    {
+      title: 'How to Write It Down', at: [6, 7, 8, 9, 10], swap: { 7: 'noteToggle', 9: 'shown', 10: 'shown' },
+      check: {
+        q: 'A ticket must go to another team before it is fixed. Which line must your work note add?',
+        answer: 2,
+        options: [
+          ['A second “Reported” line in the user’s own words', 'Reported records what the user said, and you already have that.'],
+          ['A closing line that says the ticket is now done', 'The ticket stays open, so nothing closes yet.'],
+          ['“Next action” with who does what, and by when', 'The next technician needs to know exactly what to do and by when.'],
+        ],
+      },
+    },
   ],
   3: [
-    { title: 'Verify Before You Act', at: [0, 1, 2, 3] },
-    { title: 'Confidentiality and Tone', at: [4, 5] },
-    { title: 'The Knowledge Base', at: [6, 7, 8, 9] },
-    { title: 'When You Can’t Verify the Caller', at: [10, 11, 12, 13] },
-    { title: 'Ticket States and Triage', at: [14, 15, 16, 17, 18, 19] },
+    {
+      title: 'Verify Before You Act', at: [0, 1, 2, 3], swap: { 0: 'verifyFirst', 1: 'shown', 2: 'shown', 3: 'shown' },
+      check: {
+        q: 'A caller offers a mobile number “where I can always be reached” for the verification call. What do you do?',
+        answer: 1,
+        options: [
+          ['Call it: they gave it to you', 'Never use a number the caller gives you.'],
+          ['Call the number in the directory', 'The directory number belongs to the real employee, so a caller cannot choose it.'],
+          ['Skip the callback if they sound calm', 'A calm voice is not verification.'],
+        ],
+      },
+    },
+    {
+      title: 'Confidentiality and Tone', at: [4, 5],
+      check: {
+        q: 'A user reads their password aloud and says, “Put it in the ticket so IT can try it.” What do you do?',
+        answer: 2,
+        options: [
+          ['Write it in the work notes, for staff only', 'Other staff can read work notes, so the password would still be recorded.'],
+          ['Write it in the customer note, then delete it', 'The caller’s ticket history would hold the password.'],
+          ['Do not write it down, and do not ask for it', 'Passwords are never asked for, typed or recorded.'],
+        ],
+      },
+    },
+    {
+      title: 'The Knowledge Base', at: [6, 7, 8, 9], swap: { 7: 'kbCards', 9: 'chips' },
+      check: {
+        q: 'A search for “printer” in the knowledge base returns dozens of articles. What narrows it best?',
+        answer: 1,
+        options: [
+          ['Opening the first result and following its steps from the top', 'The first result is not always the one that fits.'],
+          ['Adding the symptom words or the exact error text you were given', 'Specific words match the article that covers that problem.'],
+          ['Searching the user’s name to find what they reported before', 'Articles are not filed by who reported them.'],
+        ],
+      },
+    },
+    {
+      title: 'When You Can’t Verify the Caller', at: [10, 11, 12, 13], swap: { 10: 'verifyNot', 11: 'shown', 12: 'shown' },
+      check: {
+        q: 'You log an unverified caller’s request for the SOC. Besides their exact words, what goes with it?',
+        answer: 0,
+        options: [
+          ['Their number and the time', 'Those two let the SOC trace the call.'],
+          ['Their asset tag and model', 'Asset details describe a device, and no device fault was reported.'],
+          ['Their department and office', 'These describe the real employee, who may not be the person calling.'],
+        ],
+      },
+    },
+    {
+      title: 'Ticket States and Triage', at: [14, 15, 16, 17, 18, 19], swap: { 16: 'states', 19: 'router' },
+      check: {
+        q: 'You fixed the problem and the user confirmed they can work. Which Module 1 state do you set?',
+        answer: 2,
+        options: [
+          ['Closed', 'Check who moves a ticket to Closed, and when.'],
+          ['Escalated', 'Escalated means handing the ticket to another team, and nothing was handed over.'],
+          ['Resolved', 'Resolved means fixed and confirmed with the user.'],
+        ],
+      },
+    },
   ],
 };
 
@@ -248,6 +369,104 @@ const ITS01_PARTS = {
   more(blocks) {
     const k = its01Kit();
     return k.cards('more', [22, 24, 26].map((at, i) => ({ name: blocks[at].h5 || blocks[at].h, front: ITS01_MORE_FRONTS[i], back: `<p>${k.text(blocks[at + 1].p)}</p>` })), 'Click to see the policy');
+  },
+  /* ---- Lessons 1.1 to 1.3. Every part shows its blocks' own words. ---- */
+  // Block 1 (1.1 slide 1): four layers, one per list item.
+  stack(blocks) {
+    const k = its01Kit();
+    return `<ol class="its01-stack" aria-label="What the company runs on">${blocks[1].ul.map((item) => `<li>${k.text(item)}</li>`).join('')}</ol>`;
+  },
+  // Block 2: the paragraph beside a tag card that shows its example ID.
+  assetTag(blocks) {
+    const k = its01Kit();
+    const id = /\(for example ([^)]+)\)/.exec(blocks[2].p);
+    return `<div class="its01-tagrow"><p>${k.text(blocks[2].p)}</p>${id ? `<div class="its01-tag" aria-hidden="true"><i class="ri-price-tag-3-line"></i><span>Asset tag</span><strong>${esc(id[1])}</strong></div>` : ''}</div>`;
+  },
+  // Block 4's three tiers as rungs; the ticket token climbs to the one clicked.
+  tiers(blocks) {
+    const k = its01Kit();
+    const at = Number(k.ui('tiers', 0));
+    return `<div class="hdl-part"><p class="hdl-part-label">Try it: click a tier to send the ticket up the ladder.</p>
+      <ol class="its01-tiers" reversed>${blocks[4].ul.map((item, i) => `<li value="${i + 1}">${k.button('set', 'tiers', i, at === i, `its01-rung${i === at ? ' is-here' : ''}`, `<span class="its01-token" aria-hidden="true">${i === at ? '<i class="ri-ticket-2-line"></i>' : ''}</span><span>${k.text(item)}</span>`)}</li>`).reverse().join('')}</ol>
+      <p class="hdl-count" data-live="tiers" aria-live="polite">The ticket is with Tier ${at + 1}.</p></div>`;
+  },
+  tierSort() {
+    return its01Kit().sorter('tiersort', 'Try it: does Tier 1 take it, or does it go up? Pick one for each line.', [
+      ['Clear a stuck print queue', 'Tier 1', 'Printer queues are on the Tier 1 list.'],
+      ['Reimage a laptop', 'Escalate', 'Reimaging is Tier 2 work: hands-on and deeper.'],
+      ['Redesign how the office network is built', 'Escalate', 'Network design sits with Tier 3, the tier that owns the systems underneath.'],
+    ], [['Tier 1', 'Tier 1'], ['Escalate', 'Escalate']]);
+  },
+  // Block 5 of lessons 1.1 and 1.2: the paragraph the lesson wants noticed.
+  callout(blocks) {
+    return `<div class="its01-callout">${its01Kit().text(blocks[5].p)}</div>`;
+  },
+  // Block 1's seven steps; a click shows the matching line of block 4's example.
+  method(blocks) {
+    // Each step needs its example line; if the lists ever differ, show the filed blocks as they are.
+    if (blocks[1].ol.length !== blocks[4].ul.length) return its01Kit().blocks([blocks[1], blocks[4]]);
+    const steps = blocks[1].ol.map((name, i) => ({ name, detail: blocks[4].ul[i] }));
+    return its01Kit().pipeline('method', 'Click a step to see it in the example', steps, { from: 2, label: 'Not confirmed? Loop back: form a new theory (step 2) or escalate.' });
+  },
+  // Blocks 7 and 9 to 10: the three parts, or the example note under its caption.
+  noteToggle(blocks) {
+    const k = its01Kit();
+    const which = k.ui('note', 'parts');
+    const body = which === 'parts' ? k.blocks([blocks[7]]) : `<p class="its01-caption">${k.text(blocks[9].p)}</p>${k.blocks([blocks[10]])}`;
+    return `<div class="hdl-part">${k.toggle('note', [['parts', 'The three parts'], ['example', 'Example note']], which)}
+      <div class="its01-notebox" data-live="note" aria-live="polite">${body}</div></div>`;
+  },
+  verifyFirst(blocks) {
+    return its01Kit().verifyFlow('Follow the steps from top to bottom', [
+      { title: 'Stop first', block: blocks[0] },
+      { title: 'Use the procedure', block: blocks[1] },
+      { title: 'Call back and confirm', block: blocks[2], tone: 'go' },
+      { title: 'Not enough on its own', block: blocks[3], tone: 'stop' },
+    ]);
+  },
+  verifyNot(blocks) {
+    return its01Kit().verifyFlow('If the caller can’t be verified', [
+      { title: 'Can’t verify', block: blocks[10], tone: 'stop' },
+      { title: 'The route', block: blocks[11] },
+      { title: 'Where it ends', block: blocks[12], tone: 'go' },
+    ]);
+  },
+  // Block 7's four items are the backs; the fronts are questions.
+  kbCards(blocks) {
+    const k = its01Kit();
+    const cards = [
+      ['Searching', 'What do you type into the KB search box?'],
+      ['Error codes', 'The user reads you the error on their screen. What do you search with?'],
+      ['Audience', 'An article is marked for a higher tier. What do you do?'],
+      ['Where steps happen', 'Where does the work happen in some articles?'],
+    ];
+    if (blocks[7].ul.length !== cards.length) return k.blocks([blocks[7]]);
+    return k.cards('kb', blocks[7].ul.map((item, i) => ({ name: cards[i][0], front: cards[i][1], back: `<p>${k.text(item)}</p>` })), 'Click to see the answer');
+  },
+  chips(blocks) {
+    const k = its01Kit();
+    return `<ul class="its01-chips" aria-label="Articles you’ll use this week">${blocks[9].ul.map((item) => `<li>${k.text(item)}</li>`).join('')}</ul>`;
+  },
+  // Block 16's five states, one button each; the detail is the state's own line.
+  states(blocks) {
+    const k = its01Kit();
+    const items = blocks[16].ul;
+    const names = items.map((item) => /^\*\*([^*:]+):\*\*/.exec(item));
+    if (!names.every(Boolean)) return k.blocks([blocks[16]]);
+    const seen = k.seen('states');
+    const current = k.ui('states-current');
+    return `<div class="hdl-part"><p class="hdl-part-label">Click each state to see what it means.</p>
+      <div class="hdl-finds">${names.map((m, i) => k.button('add', 'states', i, current === String(i), `hdl-find${seen.includes(String(i)) ? ' is-seen' : ''}`, `${seen.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(m[1])}`)).join('')}</div>
+      <div class="hdl-detail its01-notebox" data-live="states" aria-live="polite">${current === undefined ? '' : `<p>${k.text(items[Number(current)])}</p>`}</div>
+      <p class="hdl-count">${seen.length} of ${items.length} states explored</p></div>`;
+  },
+  // Block 19's three routes, drawn from one ticket.
+  router(blocks) {
+    const k = its01Kit();
+    const tags = [['ri-user-follow-line', 'Tier 1'], ['ri-arrow-up-circle-line', 'Tier 2'], ['ri-shield-user-line', 'SOC']];
+    if (blocks[19].ul.length !== tags.length) return k.blocks([blocks[19]]);
+    return `<div class="its01-router" role="group" aria-label="Where a ticket goes"><div class="its01-router-ticket"><i class="ri-ticket-2-line" aria-hidden="true"></i><strong>New ticket</strong></div>
+      <ul class="its01-router-paths">${blocks[19].ul.map((item, i) => `<li><span class="its01-router-tag"><i class="${tags[i][0]}" aria-hidden="true"></i>${tags[i][1]}</span><p>${k.text(item)}</p></li>`).join('')}</ul></div>`;
   },
   // A block another part on its page already shows.
   shown() {
