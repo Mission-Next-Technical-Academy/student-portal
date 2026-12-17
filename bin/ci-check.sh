@@ -212,6 +212,8 @@ node tests/soc-m12-capstone-risks.test.js
 node tests/staging-sync-scripts.test.js
 # M360 Wave 6 navigation actions workflow
 node tests/m360-wave6-navigation-actions-check.test.js
+# Module rail lock policy
+node tests/module-nav-lock.test.js
 NODE_TESTS
 )"
 set --
