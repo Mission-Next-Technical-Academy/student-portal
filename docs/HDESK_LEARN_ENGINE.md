@@ -78,7 +78,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
 
-A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
+A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
 ## Pages
 

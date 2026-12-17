@@ -333,7 +333,7 @@ const HD_ITS06_CATEGORIES = {
   Security:['Suspicious request'],
 };
 // Module 8 (key its-06): the people, computers, servers, directory and tenant of
-// Lab 8.1 and Lab 8.2. The users and computers are set-level only (a set's
+// Lab 8.7 and Lab 8.8. The users and computers are set-level only (a set's
 // users and computers), never in HD_USERS or HD_COMPUTERS, so no older shift
 // sees them. u-1035 to u-1037 are the Learn It card sort's snapshots and live
 // here as directory records only. Every function below returns fresh objects,
@@ -802,7 +802,7 @@ const HD_PRACTICE_SETS = {
     servers:HD_ITS05_PRACTICE_SERVERS, directory:HD_ITS05_PRACTICE_DIRECTORY, changes:HD_ITS05_PRACTICE_CHANGES,
     done:{ 'HD-2191':[{ group:'Server & Identity' }, { note:true }], 'HD-2193':[{ group:'Server & Identity' }, { note:true }],
       'HD-2194':[{ group:'Server & Identity' }, { note:true }], 'HD-2195':[{ converted:true }, { requestItem:'Network device reservation' }, { note:true }] } },
-  // Module 8 Lab 8.2: each ticket runs on its own clock (console.now), so the
+  // Module 8 Lab 8.8: each ticket runs on its own clock (console.now), so the
   // set has none. Every ticket counts as done when it is Resolved. The people,
   // computers, servers, directory and tenant are the set's (HD_ITS06_*).
   'its-06': { title:'Module 8 practice tickets', tickets:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], complete:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], queue:true, queueList:'all', kbArticles:HD_ITS06_KB_ARTICLES,
@@ -862,13 +862,13 @@ const HD_COACHED_SETS = {
   // the student raises from HD-2189; it stays out of the shift until then.
   'its-05-guided': { title:'Lab 7.1 · Guided Lab: the morning server check', tickets:['HD-2189', 'HD-2190'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_KB_ARTICLES,
     servers:HD_ITS05_LAB_SERVERS, directory:HD_ITS05_LAB_DIRECTORY, changes:HD_ITS05_LAB_CHANGES },
-  // Module 8: Lab 8.1 (coach hd-m06) on Wednesday 13:05. Part A is HD-2196, Part B
+  // Module 8: Lab 8.7 (coach hd-m06) on Wednesday 13:05. Part A is HD-2196, Part B
   // is HD-2197 and the request RITM0010162 (SR-2207) linked to it.
-  'its-06-guided': { title:'Lab 8.1 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
+  'its-06-guided': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
     users:HD_ITS06_USERS, computers:HD_ITS06_COMPUTERS, servers:HD_ITS06_SERVERS, directory:HD_ITS06_LAB_DIRECTORY, cloud:HD_ITS06_LAB_CLOUD },
-  // Module 8: the optional HD-2101 extension of Lab 8.1 (coach hd-m06-ext). The
+  // Module 8: the optional HD-2101 extension of Lab 8.7 (coach hd-m06-ext). The
   // lockout source is Tier 2 work here. It is no part of the lab record.
-  'its-06-extension': { title:'Lab 8.1 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
+  'its-06-extension': { title:'Lab 8.7 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
     ticketOverrides:{ 'HD-2101':{ priority:'', businessImpact:'', sla:'', subcategory:'General', console:HD_ITS06_HD2101_CONSOLE } } },
   // Module 9: Lab 9.8 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
   // is HD-2213 (its own clock, 09:05) and Part C is the request RITM0010164
@@ -2887,10 +2887,10 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ attached:'KB-0102', missing:'Attach KB-0102 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { comment:true, missing:'Write a customer note for Monica in plain words, with no internal terms.' }], good:'KB-0102 attached, a complete note and a plain-words customer note for Monica.', fix:'Attach KB-0102, write a Reported / Tried / Result / Next action note, and write a plain-words customer note, for example: "Hi Monica, badges are being recorded again. Payroll has the clock’s current address, so nothing is lost from this morning, including the night shift’s clock-outs. The cause is that the clock is picking up a new address each time it restarts, instead of keeping one of its own. I’ve put in a request for our server team to reserve its proper address, and once that’s in place it’ll stay put after any restart. I’ll confirm when it’s done. – Riley"' },
       ],
     } }),
-  // Module 8 (key its-06) Practice It. Lab 8.1 (coach hd-m06, HD_COACHED_SETS
+  // Module 8 (key its-06) Practice It. Lab 8.7 (coach hd-m06, HD_COACHED_SETS
   // 'its-06-guided') is HD-2196 (Part A), HD-2197 and the request SR-2207 /
   // RITM0010162 linked to it (Part B). The optional HD-2101 extension is in
-  // HD_COACHED_SETS 'its-06-extension' (ticketOverrides). Lab 8.2
+  // HD_COACHED_SETS 'its-06-extension' (ticketOverrides). Lab 8.8
   // (HD_PRACTICE_SETS 'its-06') is tickets 8-A to 8-D (HD-2198 to HD-2201). The
   // people, computers, servers, directory and tenant are the set's
   // (HD_ITS06_*). expectedResolution holds the model work note. Practice

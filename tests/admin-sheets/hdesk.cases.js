@@ -321,10 +321,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m05-worked', 'lab-its-05-server-ad', [savedTicket('HD-2108', { worked: true }), savedTicket('HD-2117', { worked: true, priority: 'P2' })]),
     expect: { html: ['data-sheet-section="scenario-hd-2108"', 'data-sheet-section="scenario-hd-2117"'], notHtml: ['data-sheet-section="scenario-hd-2189"'] },
   },
-  // Module 8 from 2026-11-26: Lab 8.1 grades HD-2196, HD-2197 and the request
+  // Module 8 from 2026-11-26: Lab 8.7 grades HD-2196, HD-2197 and the request
   // SR-2207, which ends Closed Complete on its request.
   {
-    name: 'Lab 8.1 new attempt grades HD-2196, HD-2197 and the closed request SR-2207',
+    name: 'Lab 8.7 new attempt grades HD-2196, HD-2197 and the closed request SR-2207',
     row: coachRow('hdesk-m06-lab81', 'lab-its-06-identity-access', [
       savedTicket('HD-2196', { worked: true, priority: 'P3' }),
       savedTicket('HD-2197', { worked: true, priority: 'P4' }),
@@ -338,7 +338,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-26 holds SR-2107 and HD-2118 and keeps
   // the sheet it was worked against.
   {
-    name: 'Lab 8.1 older attempt keeps SR-2107 and HD-2118',
+    name: 'Lab 8.7 older attempt keeps SR-2107 and HD-2118',
     row: coachRow('hdesk-m06-worked', 'lab-its-06-identity-access', [savedTicket('SR-2107', { worked: true }), savedTicket('HD-2118', { worked: true, priority: 'P2' })]),
     expect: { html: ['data-sheet-section="scenario-sr-2107"', 'data-sheet-section="scenario-hd-2118"'], notHtml: ['data-sheet-section="scenario-hd-2196"'] },
   },

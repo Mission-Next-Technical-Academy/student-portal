@@ -482,17 +482,27 @@ async function testModuleEightPageSubmit(work) {
   freshDb();
   const user = hdUser('m08prove');
   signedIn = user;
+  // Since Module 8 moved to the shared Learn It engine the Prove It is its own
+  // screen (step 8.9), opened from Module Home.
+  const proveScreen = () => {
+    page().view(user, HD);
+    prun("HdeskLearn.get('its-06').screen = 'prove'");
+    const screen = page().view(user, HD);
+    prun("HdeskLearn.get('its-06').screen = null");
+    return screen;
+  };
   const html = page().view(user, HD);
-  const start = html.indexOf('id="its06-prove-it"');
-  const card = html.slice(start, html.indexOf('</section>', start));
+  const screen = proveScreen();
+  const start = screen.indexOf('id="its06-prove-it"');
+  const card = screen.slice(start, screen.indexOf('</section>', start));
   assert.doesNotMatch(card, /Opens soon/);
   assert.match(card, /You don’t need to type any command/);
   assert.match(card, /30 minutes/);
-  const link = /data-its06-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-06&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 8.1 is Practice It now.
+  // Lab 8.7 is Practice It now.
   const lab1 = html.slice(html.indexOf('id="its06-lab-8-1"'), html.indexOf('</section>', html.indexOf('id="its06-lab-8-1"')));
   assert.match(lab1, /Practice It · coached/);
   assert.match(lab1, /Practice: not graded/);
@@ -518,10 +528,10 @@ async function testModuleEightPageSubmit(work) {
   const { source, ...stored } = plain(rows[0].result);
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-06', LAB).work, 'the cleaned work');
-  const after = page().view(user, HD);
+  const after = proveScreen();
   const done = after.slice(after.indexOf('id="its06-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its06-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 
