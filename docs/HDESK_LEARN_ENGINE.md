@@ -54,7 +54,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `moduleNumber` | The number students see. It builds the page address and lesson numbers. |
 | `program` | The program slug, `'it-support'`. |
 | `keepPrefix` | The prefix of the saved-place key in the browser. Sign Out clears it. |
-| `lessons` | The filed lessons. Each reading starts at a block `{ h: 'Reading N · Title' }`. |
+| `lessons` | The filed lessons. Each reading starts at a block `{ h: 'Reading N · Title' }`. A filed lesson may hold `parts: [{ learn, comingUp, blocks }]` instead of `blocks` (Module 6's second lesson): each part is one reading with its own "What You'll Learn" and "Coming up" (added 2026-12-17). |
 | `player` | Pages per lesson: `{ <lessonId>: [page, …] }`. A filed reading's ID is its number from the `Reading N` heading: digits, with at most one lowercase letter after them (`2`, `'2b'`; never `'2B'`). A `sources` lesson uses its `sources` key as its ID (`'start'`). |
 | `steps` | Module Home rows (see Steps). |
 | `state` | The module's saved state (see State). |

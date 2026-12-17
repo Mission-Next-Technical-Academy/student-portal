@@ -787,7 +787,7 @@ async function testModuleOnePage() {
   assert.doesNotMatch(html, /data-module-assessment-form|Assessment Lab submission/i);
   assert.equal((html.match(/<span class="munified-row-label">Assessment Lab<\/span>/g) || []).length, 1);
   assert.equal(railRow(html).locked, false, 'not locked behind Practice It');
-  assert.match(html, /id="its01-status">3 labs · 0 practice complete · 0 passed</);
+  assert.match(html, /id="its01-status">2 Practice Labs · 1 Prove It · 0 practice complete · 0 passed</);
   // The rail doesn't call the module done with only Practice It passed.
   user = resetWorld(hdUser({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': { ...WAITING, reviewedAt: 'x' } } }));
   assert.doesNotMatch(moduleOneHtml(user), /100%/);

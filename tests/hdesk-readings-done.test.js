@@ -75,9 +75,9 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
   && (c.payload.case_state || {})[stateId(moduleKey)]);
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
-  // Modules on the shared engine (2 and 5) have no rail: their three reading
+  // Modules on the shared engine (2, 5 and 6) have no rail: their three reading
   // rows stand in for the Readings row.
-  const engine = /^(its10|its03)-lessons$/.exec(scrollId);
+  const engine = /^(its10|its03|its07)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-\\d">`, 'g'))];
     assert.equal(rows.length, 3, 'three reading rows');
@@ -257,11 +257,12 @@ async function testPages() {
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
     let html = viewOf(moduleKey, user);
-    // Modules 2 and 5 have no buttons: their players save the same keys
-    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js).
-    if (moduleKey === 'its-10' || moduleKey === 'its-03') {
+    // Modules 2, 5 and 6 have no buttons: their players save the same keys
+    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js, hdesk-m06-player.test.js).
+    if (moduleKey === 'its-10' || moduleKey === 'its-03' || moduleKey === 'its-07') {
       assert.deepEqual(controlsIn(html), []);
-      assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), numbers);
+      // Module 6's second filed lesson holds Readings 2 and 3 as its two parts.
+      assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => (lesson.parts ? lesson.parts.flatMap((part) => part.blocks) : lesson.blocks)))`)), numbers);
       assert.equal(railRow(html, scrollId).ticked, false);
       for (const n of numbers) await done(user, moduleKey, n);
       await flush();

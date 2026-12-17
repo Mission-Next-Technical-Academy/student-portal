@@ -627,7 +627,9 @@ const HdeskLearn = (() => {
       const want = rid(id);
       const source = sourceOf(want);
       if (source) return { lesson: cfg.lessons[source.lesson], blocks: cfg.lessons[source.lesson].blocks, first: true, last: true };
-      for (const lesson of cfg.lessons) {
+      // A filed lesson with `parts` (Module 6's second) holds one reading per part, each with its own learn list and comingUp.
+      const lessons = cfg.lessons.flatMap((filed) => (filed.parts ? filed.parts.map((part) => ({ ...filed, learn: part.learn, comingUp: part.comingUp, blocks: part.blocks })) : [filed]));
+      for (const lesson of lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
           const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;

@@ -1,0 +1,331 @@
+// Module 6's Learn It player (portal/it-support-module-07-player.js), on the
+// shared Help Desk engine.
+//
+//   - Every block of each reading is on exactly one page (an h5 is its page's
+//     title; the "Reading N" heading is the screen's own title). Readings 2
+//     and 3 are the two parts of the filed lesson its-07-lesson-02.
+//   - Every check has 3 or more options; Next waits until each one is right.
+//   - The last right check saves the reading's existing done date, once; a
+//     failed save keeps the answers and says so. Each lesson's own "Coming
+//     up" shows on its Done card.
+//   - The six interactive parts show all the text they cover, after clicks.
+//   - New example names never collide with the simulator or other modules,
+//     and nothing here rehearses the Prove It ticket (an unwanted browser
+//     add-on on a slow PC).
+//
+// Synthetic data only. The portal runs in tests/portal-vm.js.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { loadPortal } = require('./portal-vm');
+
+const ROOT = path.join(__dirname, '..');
+const ctx = loadPortal();
+const run = (code) => vm.runInContext(code, ctx);
+run("var M6 = HdeskLearn.get('its-07')");
+ctx.render = () => {};
+const HD = run(`PROGRAMS.find((p) => p.slug === 'it-support')`);
+const LabRuntime = run('LabRuntime');
+const player = run('ITS07_PLAYER');
+const copy = (value) => JSON.parse(JSON.stringify(value));
+const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const user = (name) => ({
+  userId: `user-${name}`, email: `${name}@test.invalid`, trackCode: 'HDESK',
+  enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
+  remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
+  latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+});
+async function flush() {
+  LabRuntime.flushAllCaseStateWrites();
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+const view = (u) => run(`MODULE_LABS['it-support/6']`).view(u, HD);
+const open = (reading, page = 0) => run(`M6.player = { reading: ${reading}, page: ${page} }`);
+const pick = (choice, question = 0) => run('M6.pick')(question, choice);
+const questionsOf = (page) => [page.check, ...(page.more || [])];
+const dateOf = (u, n) => run('itsReadingDate')(u, 'its-07', n);
+const lessons = run('ITS07_LESSONS');
+// Each lesson's learn list and Coming up: 6.1 is lesson-01; 6.2 and 6.3 are the two parts of lesson-02.
+const lessonOf = (reading) => (reading === 1 ? lessons[0] : lessons[1].parts[reading - 2]);
+function fresh(u, responder = () => ({ data: null, error: null })) {
+  ctx.localStorage.clear();
+  ctx.supabaseResponder = responder;
+  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M6.reset(); M6.ui = {}');
+  view(u);
+}
+function answerAll(reading) {
+  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+}
+
+function testCoverage() {
+  // The saved reading keys stay its-07-reading-1..3.
+  const readingBlocks = lessons.flatMap((lesson) => (lesson.parts ? lesson.parts.flatMap((part) => part.blocks) : lesson.blocks));
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(readingBlocks)), [1, 2, 3]);
+  [1, 2, 3].forEach((reading) => {
+    const { blocks } = run('M6.reading')(reading);
+    assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
+    const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
+    assert.equal(shown.join(), Array.from(blocks, (_, i) => i).join(), `reading ${reading}: every block once, in order`);
+    player[reading].forEach((page) => {
+      assert.ok(page.title || blocks[page.h].h5, 'a page title');
+      [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
+      [...Object.values(page.swap || {}), ...Object.values(page.after || {})].forEach((name) => assert.equal(typeof run(`ITS07_PARTS.${name}`), 'function', `part ${name}`));
+      questionsOf(page).forEach((check) => {
+        assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
+        assert.ok(check.options[check.answer], 'the answer is an option');
+        check.options.forEach(([, line]) => assert.ok(line, 'every option has a feedback line'));
+        // The choices move, so none may name a place.
+        check.options.forEach(([text]) => assert.doesNotMatch(text, /all of the above|both a/i));
+      });
+    });
+  });
+  // Pages and questions per page, as the plan lists them.
+  assert.equal([1, 2, 3].map((n) => player[n].length).join(), '4,2,4');
+  assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '2332,22,2122');
+  // The page titles students see.
+  const titles = (n) => copy(player[n].map((page) => page.title || run('M6.reading')(n).blocks[page.h].h5));
+  assert.deepEqual(titles(1), ['Getting Software the Approved Way', 'The Software Catalog, winget and Removing Software', 'When One App Misbehaves', 'Office Safe Mode and the Lightest Fix']);
+  assert.deepEqual(titles(2), ['UAC and Admin Rights', 'Least Privilege']);
+  assert.deepEqual(titles(3), ['Endpoint Hygiene', 'Unwanted App or Malware?', 'File Synchronization (A+ 4.2)', 'When a File Won’t Sync']);
+}
+
+function testEveryPageDraws() {
+  const u = user('draw');
+  fresh(u);
+  [1, 2, 3].forEach((reading) => player[reading].forEach((page, i) => {
+    open(reading, i);
+    const html = view(u);
+    assert.match(html, new RegExp(`Page ${i + 1} of ${player[reading].length}`));
+    assert.match(html, new RegExp(`Learn It · Lesson 6\\.${reading}<`));
+    assert.match(html, /Check Your Understanding/);
+    const text = html.replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, /undefined|\[object|\*\*|`|Reading \d/, `reading ${reading} page ${i + 1}`);
+    // What You'll Learn: on page 1 of each lesson, from that lesson's own list.
+    const learn = html.includes('What You’ll Learn');
+    assert.equal(learn, i === 0, `reading ${reading} page ${i + 1}: What You’ll Learn`);
+    if (learn) lessonOf(reading).learn.forEach((line) => assert.ok(html.includes(esc(line)), line));
+  }));
+  // Commands in a check show as code.
+  open(1, 1);
+  assert.match(view(u), /<code class="hdl-code">winget search &lt;name&gt;<\/code>/);
+}
+
+async function testGatingAndSave() {
+  const u = user('gate');
+  fresh(u);
+  open(1);
+  let html = view(u);
+  assert.match(html, /0 of 4 Complete/);
+  assert.match(html, /data-hdl-page="1" data-k="forward" disabled/);
+  const first = player[1][0];
+  pick(0);
+  html = view(u);
+  assert.match(html, /Not quite\./);
+  assert.ok(!html.includes(esc(first.check.options[first.check.answer][1])), 'a wrong pick never shows the right answer’s line');
+  pick(first.check.answer);
+  assert.match(view(u), /data-k="forward" disabled/, 'one of two questions right is not enough');
+  pick(first.more[0].answer, 1);
+  assert.match(view(u), /Correct\.[\s\S]*data-hdl-page="1" data-k="forward">Next Page/);
+  assert.equal(dateOf(u, 1), '', 'one page is not the lesson');
+
+  answerAll(1);
+  assert.match(view(u), /Saving…/);
+  assert.equal(dateOf(u, 1), '', 'not done until the write is confirmed');
+  await flush();
+  assert.match(dateOf(u, 1), /^\d{4}-/);
+  html = view(u);
+  assert.match(html, /6\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 10 checks answered/);
+  assert.ok(html.includes(esc(lessons[0].comingUp)), '6.1’s Done card shows its Coming up');
+  assert.match(html, /Next: 6\.2 · Admin Rights, UAC and Least Privilege/);
+
+  // 6.2 and 6.3 each show their own Coming up.
+  answerAll(2);
+  await flush();
+  html = view(u);
+  assert.match(html, /6\.2 · Done/);
+  assert.ok(html.includes(esc(lessons[1].parts[0].comingUp)), '6.2’s Coming up');
+  assert.match(html, /Next: 6\.3 · Endpoint Hygiene and Cloud File Sync/);
+  answerAll(3);
+  await flush();
+  html = view(u);
+  assert.match(html, /6\.3 · Done/);
+  assert.ok(html.includes(esc(lessons[1].parts[1].comingUp)), '6.3’s Coming up');
+  assert.match(html, /Next: 6\.4 · Knowledge Check/);
+  // Each reading has its own saved date, and they stay after a reload (the state reads back from the saved copy).
+  [1, 2, 3].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-07-reading-${n}`));
+  run('M6.reset()');
+  [1, 2, 3].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-07-reading-${n} after a redraw`));
+}
+
+async function testFailedSave() {
+  const u = user('fail');
+  fresh(u, (call) => (call.table === 'module_progress' && ['insert', 'update'].includes(call.op)
+    ? { data: null, error: { message: 'offline' } } : { data: null, error: null }));
+  const log = ctx.console.error;
+  ctx.console.error = () => {};
+  answerAll(3);
+  await flush();
+  ctx.console.error = log;
+  assert.equal(dateOf(u, 3), '');
+  open(3, 3);
+  assert.match(view(u), /That didn’t save, so this lesson is not marked done yet[\s\S]*Try Again/);
+  assert.match(view(u), /4 of 4 Complete/, 'the answers are kept');
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+}
+
+/* ---------------------------------------------------- interactive parts */
+
+const words = (html) => html.replace(/<\/?(code|strong|b)[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
+// A block's text as the page shows it (code marks dropped).
+const plain = (text) => words(esc(text).replace(/`|\*\*/g, ''));
+const pageWords = (u, reading, page) => { open(reading, page); return words(view(u)); };
+const setUi = (ui) => run(`M6.ui = ${JSON.stringify(ui)}`);
+
+function testParts() {
+  const u = user('parts');
+  fresh(u);
+  const r1 = run('M6.reading')(1).blocks;
+  const r3 = run('M6.reading')(3).blocks;
+
+  // Explorer, 6.1 page 1: one button per route; the detail shows the row's cells; the diagram stays.
+  open(1, 0);
+  let html = view(u);
+  assert.match(html, /How software gets onto a Northstar PC\. Click each route\./);
+  assert.equal((html.match(/data-hdl-add="routes"/g) || []).length, 3);
+  assert.match(html, /0 of 3 routes explored/);
+  assert.match(html, /Three approved ways to get software, and one that is never used/, 'the diagram stays');
+  assert.doesNotMatch(html, /<table/, 'the table is the explorer');
+  r1[3].table.rows.forEach((row, i) => {
+    setUi({ routes: ['0', '1', '2'].slice(0, i + 1), 'routes-current': String(i) });
+    const text = pageWords(u, 1, 0);
+    assert.match(text, new RegExp(`${i + 1} of 3 routes explored`));
+    ['Who does it:', 'Admin password?', 'Use it for:'].forEach((label) => assert.ok(text.includes(label), label));
+    row.forEach((cell) => assert.ok(text.includes(plain(cell).trim()), `route cell: ${cell}`));
+  });
+
+  // Explorer, 6.1 page 2: five commands.
+  setUi({});
+  open(1, 1);
+  html = view(u);
+  assert.match(html, /winget quick reference\. Click each command\./);
+  assert.equal((html.match(/data-hdl-add="winget"/g) || []).length, 5);
+  r1[6].table.rows.forEach((row, i) => {
+    setUi({ winget: [String(i)], 'winget-current': String(i) });
+    const text = pageWords(u, 1, 1);
+    assert.ok(text.includes('What it does:'));
+    row.forEach((cell) => assert.ok(text.includes(plain(cell).trim()), `winget cell: ${cell}`));
+    assert.match(text, /1 of 5 commands explored/);
+  });
+  assert.match((setUi({ winget: ['1'], 'winget-current': '1' }), open(1, 1), view(u)), /<code class="hdl-code">winget install --id &lt;ID&gt; -e<\/code>/, 'commands show as code in the detail');
+
+  // Ladder, 6.1 page 4: four rungs, all in order; a click shows Where and What it keeps.
+  setUi({});
+  open(1, 3);
+  html = view(u);
+  assert.match(html, /One app misbehaves: lightest fix first\. Click each step\./);
+  const rungs = [...html.matchAll(/data-hdl-set="rung" data-value="(\d)"/g)].map((m) => m[1]);
+  assert.deepEqual(rungs, ['0', '1', '2', '3'], 'four rungs in order');
+  r1[16].table.rows.forEach((row, i) => {
+    setUi({ rung: String(i) });
+    const text = pageWords(u, 1, 3);
+    assert.ok(text.includes('Where:') && text.includes('What it keeps:'));
+    row.forEach((cell) => assert.ok(text.includes(plain(cell).trim()), `rung cell: ${cell}`));
+  });
+
+  // Sorter, 6.2 page 2: Approved or Not Approved.
+  setUi({});
+  open(2, 1);
+  html = view(u);
+  assert.match(html, /Try it: is this the approved way\?/);
+  assert.equal((html.match(/data-hdl-set="approved\d"/g) || []).length, 8, 'two buttons on each of four lines');
+  setUi({ approved0: 'Approved', approved1: 'Approved', approved2: 'Not Approved', approved3: 'Not Approved' });
+  html = view(u);
+  assert.match(html, /<strong>Right\.<\/strong> Users install approved software themselves there\./);
+  assert.match(html, /<strong>Not quite\.<\/strong> Never use an admin account to install something that isn’t approved\./);
+  assert.match(html, /<strong>Not quite\.<\/strong> That software goes through a request for review\./);
+  assert.match(html, /<strong>Right\.<\/strong> Local admin rights are never given to users, not even for a day\./);
+  setUi({});
+
+  // State picker, 6.3 page 3: four buttons with icons; Meaning and What to do.
+  open(3, 2);
+  html = view(u);
+  assert.match(html, /OneDrive status icons\. Click each icon\./);
+  assert.equal((html.match(/data-hdl-set="icons"/g) || []).length, 4);
+  ['ri-cloud-line', 'ri-checkbox-circle-line', 'ri-refresh-line', 'ri-close-circle-line'].forEach((icon) => assert.ok(html.includes(icon), icon));
+  r3[11].table.rows.forEach((row, i) => {
+    setUi({ icons: String(i) });
+    const text = pageWords(u, 3, 2);
+    assert.ok(text.includes('Meaning:') && text.includes('What to do:'));
+    row.forEach((cell) => assert.ok(text.includes(plain(cell).trim()), `icon cell: ${cell}`));
+  });
+
+  // Sorter, 6.3 page 4: Syncs or Won't Sync.
+  setUi({ syncnames0: 'Syncs', syncnames1: 'Syncs', syncnames2: 'Won’t Sync', syncnames3: 'Won’t Sync' });
+  open(3, 3);
+  html = view(u);
+  assert.match(html, /Try it: will OneDrive sync this file name\?/);
+  assert.equal((html.match(/data-hdl-set="syncnames\d"/g) || []).length, 8);
+  assert.match(html, /<strong>Right\.<\/strong> Nothing in the name is on the list of characters\./);
+  assert.match(html, /<strong>Not quite\.<\/strong> The name contains &lt; and &gt;\./);
+  assert.match(html, /<strong>Right\.<\/strong> The name contains \|\./);
+  assert.match(html, /<strong>Not quite\.<\/strong> A space and a hyphen are not on the list\./);
+  ['Rota week 6.xlsx', 'Rota &lt;week 6&gt;.xlsx', 'Minutes | draft.docx', 'Floor plan - final.pdf'].forEach((name) => assert.ok(html.includes(name), name));
+  setUi({});
+
+  // Pages without a part show their blocks only; 6.3 page 2 keeps its table and diagram with no click action.
+  [[1, 2], [2, 0], [3, 0], [3, 1]].forEach(([n, i]) => assert.ok(!player[n][i].swap && !player[n][i].after, `6.${n} page ${i + 1} has no interactive part`));
+  open(3, 1);
+  html = view(u);
+  assert.match(html, /<caption>Unwanted app or malware\?<\/caption>/);
+  assert.match(html, /Unwanted app or malware\? Who handles it/, 'the diagram shows');
+  assert.doesNotMatch(html, /data-hdl-(set|add)=/, 'no click action on this page');
+}
+
+/* ------------------------------------------- names and Prove It safety */
+
+function testNamesDontCollide() {
+  const names = ['Hamish', 'Isolde', 'Gulliver', 'Hyacinth', 'Ignatius', 'Giovanni', 'Hollis', 'Gwendolyn', 'Audacity'];
+  const added = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-07-player.js'), 'utf8');
+  names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
+  const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
+  const others = ['ui/helpdesk.js', 'ui/helpdesk-coaches.js', ...fs.readdirSync(path.join(ROOT, 'portal')).filter((f) => /^it-support-module-\d+(-player)?\.js$/.test(f) && !/^it-support-module-07(-player)?\.js$/.test(f)).map((f) => `portal/${f}`)]
+    .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  [...names, 'Rota week 6', 'Minutes \\| draft', 'Floor plan - final'].forEach((name) => {
+    assert.doesNotMatch(sim, new RegExp(`\\b${name}\\b`), `${name} is not in ui/helpdesk-data.js`);
+    assert.doesNotMatch(others, new RegExp(`\\b${name}\\b`), `${name} is not used by another module or the simulator`);
+  });
+  // No new ticket or article numbers.
+  assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b/);
+}
+
+// The Prove It is an unwanted browser add-on on a slow PC: no page
+// check or part practices it. The lesson text that teaches it shows as written.
+function testProveItSafety() {
+  const cause = /slow (PC|computer|browser|laptop)|extension|toolbar|unwanted|PUA|add-on|protection history|quick scan|\bAllowed\b/i;
+  const checks = [1, 2, 3].flatMap((n) => player[n].flatMap(questionsOf));
+  assert.doesNotMatch(JSON.stringify(checks), cause);
+  // The parts' own lines too (the reading text they show is as written).
+  const parts = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-07-player.js'), 'utf8');
+  const partsCode = parts.slice(parts.indexOf('/* ---------------------------------------------------- Interactive parts */'));
+  assert.doesNotMatch(partsCode, cause);
+  // The pages that teach the cause (6.3 pages 1 and 2) have no interactive part.
+  [0, 1].forEach((i) => assert.ok(!player[3][i].swap && !player[3][i].after, `6.3 page ${i + 1} has no interactive part`));
+}
+
+function testCiRunsThisFile() {
+  assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m06-player\.test\.js$/m);
+}
+
+(async () => {
+  testCoverage();
+  testEveryPageDraws();
+  await testGatingAndSave();
+  await testFailedSave();
+  testParts();
+  testNamesDontCollide();
+  testProveItSafety();
+  testCiRunsThisFile();
+  console.log('hdesk-m06-player tests passed');
+})().catch((error) => { console.error(error); process.exit(1); });

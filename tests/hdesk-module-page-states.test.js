@@ -5,7 +5,7 @@
 //
 //   - Status lines: "Lab 4.1 submitted <day>, waiting for instructor review",
 //     "Lab 4.1 passed", "Lab 4.1 returned for revision ...", else the prompt.
-//   - Hero counter: "5 labs · 3 waiting for review · 1 passed" (waiting and
+//   - Hero counter: "4 Practice Labs · 1 Prove It · 3 waiting for review · 1 passed" (waiting and
 //     returned parts only when non-zero).
 //   - Rail: ticked only when passed; "In review" / "Returned" otherwise.
 //   - Evidence labs submit only with an explicit "Submit Lab X.Y" button once
@@ -127,7 +127,7 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
   assert.equal(statusLine(html, LAB22), `Lab 4.2: Complete · ${DAY}`);
   assert.equal(statusLine(html, LAB23), `Lab 4.3: Complete · ${DAY}`);
   assert.equal(statusLine(html, LAB24), `Lab 4.4: Complete · ${DAY}`);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 4 practice complete · 0 passed');
+  assert.equal(counter(html, 'its02-status'), '4 Practice Labs · 1 Prove It · 4 practice complete · 0 passed');
   assert.doesNotMatch(html, /waiting for instructor review/);
   assert.doesNotMatch(html, /Labs complete/, 'the counter never says complete');
 
@@ -159,7 +159,7 @@ async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
   assert.equal(statusLine(html, LAB21), 'Finish Lab 4.1 in the simulator to complete this lab.');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button until the files are chosen again');
   assert.match(section(html, 'its02-lab-2-1'), /Choose this file again — “d\.png”/);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 0 practice complete · 0 passed');
+  assert.equal(counter(html, 'its02-status'), '4 Practice Labs · 1 Prove It · 0 practice complete · 0 passed');
   assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.3 walkthrough/);
   for (const id of ['its02-lab-2-1', 'its02-lab-2-2', 'its02-lab-2-3']) assert.equal(railRow(html, id).ticked, false, `${id} not ticked`);
 }
@@ -171,7 +171,7 @@ async function testModuleTwoReturnedLab() {
   assert.equal(statusLine(html, LAB21), 'Lab 4.1 returned for revision — see your instructor’s notes below.');
   assert.match(section(html, 'its02-lab-2-1'), /data-itsw-evidence-input/, 'a returned lab shows its upload boxes again');
   assert.match(section(html, 'its02-lab-2-1'), /data-its-resubmit/, 'PR #61 Resubmit button stays');
-  assert.equal(counter(html, 'its02-status'), '5 labs · 1 practice complete · 0 passed · 1 returned');
+  assert.equal(counter(html, 'its02-status'), '4 Practice Labs · 1 Prove It · 1 practice complete · 0 passed · 1 returned');
   assert.match(railRow(html, 'its02-lab-2-1').text, /Returned/);
 }
 
@@ -207,7 +207,7 @@ async function testEvidenceUploadNeverCompletes() {
 
   html = moduleLab(2).view(user, HD);
   assert.match(statusLine(html, LAB21), /^Lab 4\.1: Complete · .+$/);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 1 practice complete · 0 passed');
+  assert.equal(counter(html, 'its02-status'), '4 Practice Labs · 1 Prove It · 1 practice complete · 0 passed');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button once submitted');
   assert.match(railRow(html, 'its02-lab-2-1').text, /Complete/);
 }
@@ -224,7 +224,7 @@ async function testEvidenceSubmitFailure() {
   const html = moduleLab(2).view(user, HD);
   assert.equal(statusLine(html, LAB21), 'Lab 4.1 wasn’t submitted. Check your connection, then press Submit Lab 4.1.');
   assert.ok(submitButton(html, LAB21), 'the Submit button stays so the student can retry');
-  assert.equal(counter(html, 'its02-status'), '5 labs · 0 practice complete · 0 passed');
+  assert.equal(counter(html, 'its02-status'), '4 Practice Labs · 1 Prove It · 0 practice complete · 0 passed');
 }
 
 /* ------------------------------------------------------------------ Module 1 */
@@ -245,7 +245,7 @@ async function testModuleOneClearedStorage() {
   fresh(user);
   const html = moduleLab(1).view(user, HD);
   assert.equal(statusLine(html, LAB12), `Lab 1.1: Complete · ${DAY}`);
-  assert.equal(counter(html, 'its01-status'), '3 labs · 1 practice complete · 0 passed');
+  assert.equal(counter(html, 'its01-status'), '2 Practice Labs · 1 Prove It · 1 practice complete · 0 passed');
   assert.match(section(html, 'its01-lab-1-2'), /Review the walkthrough/);
   assert.match(html, /<dt>Lessons<\/dt><dd>4<\/dd><\/div><div><dt>Practice Labs<\/dt><dd>2<\/dd><\/div><div><dt>Prove It<\/dt><dd>1<\/dd>/, 'the Module 1 hero counts Lessons 1.1 to 1.4, the practice labs and the Prove It');
   assert.doesNotMatch(html, /Guided labs/);
@@ -260,7 +260,7 @@ async function testModuleOneClearedStorage() {
   const page = moduleLab(1).view(both, HD);
   assert.equal(statusLine(page, LAB12), `Lab 1.1: Complete · ${DAY}`);
   assert.equal(statusLine(page, PRACTICE), `Lab 1.2: Complete · ${DAY}`);
-  assert.equal(counter(page, 'its01-status'), '3 labs · 2 practice complete · 0 passed');
+  assert.equal(counter(page, 'its01-status'), '2 Practice Labs · 1 Prove It · 2 practice complete · 0 passed');
   assert.equal(railRow(page, 'its01-practice-tickets').ticked, true);
   assert.doesNotMatch(page, /waiting for instructor review|In review/);
 
@@ -279,7 +279,7 @@ async function testModuleOneHasNoEvidenceLab() {
     // The one allowed mention: technology setup says there is no virtual machine to build.
     const words = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace('Every lab runs in the browser-based IT Service Desk simulator. There is nothing to install and no virtual machine to build.', '');
     assert.doesNotMatch(words, /sandbox|virtual machine|\bVM\b|lab login|lab-environment login|two logins/i, 'no other sandbox, VM or second login');
-    assert.equal(counter(html, 'its01-status'), '3 labs · 0 practice complete · 0 passed', 'the counter has the guided lab, the practice tickets and the Prove It');
+    assert.equal(counter(html, 'its01-status'), '2 Practice Labs · 1 Prove It · 0 practice complete · 0 passed', 'the counter has the guided lab, the practice tickets and the Prove It');
   }
 }
 

@@ -154,7 +154,7 @@ function testPageBeforeCompletion() {
   assert.match(html, /<p class="its01-kicker">Practice It · coached<\/p>/);
   assert.match(html, /<p class="its01-kicker">Practice It · on your own<\/p>/);
   assert.match(html, /Start Lab 1\.1 walkthrough/);
-  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '3 labs · 0 practice complete · 0 passed');
+  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '2 Practice Labs · 1 Prove It · 0 practice complete · 0 passed');
   assert.equal(railRow(html, 'its01-lab-1-2').text, 'Lab 1.1 · Guided Lab');
   const row = railRow(html, 'its01-practice-tickets');
   assert.equal(row.text, 'Lab 1.2 · Practice tickets');
@@ -177,7 +177,7 @@ function testPageAfterCompletion() {
   assert.equal(statusLine(html, PRACTICE), `Lab 1.2: Complete · ${DAY}`);
   assert.equal(railRow(html, 'its01-practice-tickets').ticked, true);
   assert.ok(percent(html) > before, `the rail percent counts Lab 1.2 (${before}% → ${percent(html)}%)`);
-  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '3 labs · 1 practice complete · 0 passed');
+  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '2 Practice Labs · 1 Prove It · 1 practice complete · 0 passed');
   assert.doesNotMatch(html, /waiting for instructor review|In review/);
 }
 
