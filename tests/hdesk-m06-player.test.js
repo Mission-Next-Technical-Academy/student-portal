@@ -10,8 +10,7 @@
 //     up" shows on its Done card.
 //   - The six interactive parts show all the text they cover, after clicks.
 //   - New example names never collide with the simulator or other modules,
-//     and nothing here rehearses the Prove It ticket (an unwanted browser
-//     add-on on a slow PC).
+//     and nothing here rehearses the Prove It ticket.
 //
 // Synthetic data only. The portal runs in tests/portal-vm.js.
 const assert = require('node:assert/strict');
@@ -300,8 +299,8 @@ function testNamesDontCollide() {
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b/);
 }
 
-// The Prove It is an unwanted browser add-on on a slow PC: no page
-// check or part practices it. The lesson text that teaches it shows as written.
+// No page check or part practices the Prove It ticket's topic.
+// The lesson text shows as written.
 function testProveItSafety() {
   const cause = /slow (PC|computer|browser|laptop)|extension|toolbar|unwanted|PUA|add-on|protection history|quick scan|\bAllowed\b/i;
   const checks = [1, 2, 3].flatMap((n) => player[n].flatMap(questionsOf));
