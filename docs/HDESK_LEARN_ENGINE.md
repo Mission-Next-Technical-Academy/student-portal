@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-17 (Module 10: a reading's heading block can carry its own `learn` and `comingUp`; "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-17 (Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 
@@ -92,10 +92,11 @@ each question's choices show in a new random order. The order stays while the
 student retries a wrong pick on that page. Picks and saved places keep the
 written question and choice numbers, so older saved places still restore.
 
-When two readings share one filed lesson, the lesson's `learn` and `comingUp`
-belong to its first reading. Give a later reading its own by putting `learn`
-and `comingUp` on that reading's heading block (`{ h: 'Reading 3 · …', learn: [...], comingUp: '…' }`).
-They win over the lesson's for that reading (Module 10).
+Two readings in one filed lesson (Modules 9 and 10, 2026-12-17): put a reading's own
+"What You'll Learn" and "Coming up" on its heading block,
+`{ h: 'Reading 2 · …', learn: [...], comingUp: '…' }`. They win over the filed
+lesson's. A `learn` item takes `**bold**` and `` `code` ``. A note's `text` may be
+one string or a list of paragraphs, and each paragraph takes inline code.
 
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
 `table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
@@ -158,9 +159,19 @@ is the status line before a submit (default: "…when you finish the queue.").
 
 ## Sources
 
-`sources: { <id>: { lesson, isDone, doneTitle?, doneText? } }`. The lesson is
-every block of `lessons[lesson]`. The engine never saves it: `isDone(state,
-user)` says when it is done, from the module's own saved state.
+`sources: { <id>: { lesson, isDone, doneTitle?, doneText?, eyebrow?, heading?,
+crumb?, noCount? } }`. The lesson is every block of `lessons[lesson]`. The
+engine never saves it: `isDone(state, user)` says when it is done, from the
+module's own saved state.
+
+Added 2026-12-17 (Module 1's Start Here, which is not a numbered lesson):
+
+- `eyebrow`, `heading` and `crumb` replace "Learn It · Lesson N", "N · Title" and the breadcrumb's last item.
+- `noCount: true` leaves "All N checks answered." off the Done card.
+- A step may set `circle: 'ri-…'`: the icon in its Module Home path circle (default: its `num`).
+- A page with no blocks may set `body: 'partName'`: the part is drawn after the page's blocks. Such a page has no Check Your Understanding box.
+- In text, `[label](https://…)` and `[label](mailto:…)` are links (https opens in a new tab), and `[label](jump:id)` is a button that opens that Module Home item. No other address becomes a link.
+- A check drawn inside a lesson page (a part) uses `module.checkBegin(id)` (starts one attempt), `module.checkSet(id, q, choice)` (records an answer), and `module.checkAction`. Results and saves redraw the open lesson page.
 
 ## Gates
 
@@ -189,7 +200,8 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 
 - `pipeline(key, heading, steps, loop?)`: steps `{ name, detail }`. A click shows the detail. `loop: { from, label }` adds a note under one step.
 - `verifyFlow(heading, nodes)`: nodes `{ title?, block | text, tone? }`, every word shown. `tone` is `'go'` or `'stop'`.
-- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub? }` on a three-column grid. One column on a phone.
+- `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
+- `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
 
 Part memory lives only in the page. It is not saved.

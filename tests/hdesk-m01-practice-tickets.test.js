@@ -688,10 +688,12 @@ portal.render = () => {};
 const HD = prun(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 function testModuleOnePageLinksTheSet() {
   const user = { userId: 'user-m01t', email: 'm01t@test.invalid', trackCode: 'HDESK', enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
-    remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {}, latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {} };
+    remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {}, latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+    // Start Here is done, so Module 1's labs are open.
+    remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: prun('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: prun('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } } };
   const html = prun("MODULE_LABS['it-support/1']").view(user, HD);
   const student = prun('LabRuntime').anonymousStudentId(user);
-  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.2 · Practice tickets<\/h2>/);
+  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.6 · Practice tickets<\/h2>/);
   assert.ok(html.includes(`?practice=its-01&amp;student=${student}#/helpdesk/tickets`) || html.includes(`?practice=its-01&student=${student}#/helpdesk/tickets`));
   assert.match(html, /data-its01-practice-launch[^>]*rel="opener"/);
   assert.match(html, /Practice: not graded\. Your answers aren’t sent\./);
