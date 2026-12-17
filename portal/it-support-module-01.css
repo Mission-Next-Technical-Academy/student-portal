@@ -235,7 +235,7 @@
 .hdl-shell .its01-tag { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; color: #123754; background: #fff; border: 2px dashed #1F4E79; border-radius: 16px; text-align: center; }
 .hdl-shell .its01-tag i { font-size: 28px; color: #1F4E79; }
 .hdl-shell .its01-tag strong { font: 700 18px/1.3 monospace; }
-.hdl-shell .its01-tiers { display: flex; flex-direction: column-reverse; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.hdl-shell .its01-tiers { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
 .hdl-shell .its01-rung { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 10px 16px; color: #123754; text-align: left; background: #fff; border: 1px solid #1F4E79; border-radius: 12px; font: 16px/1.6 var(--mn-font-body); cursor: pointer; }
 .hdl-shell .its01-rung.is-here { background: #E6EDF3; border-width: 2px; }
 .hdl-shell .its01-token { flex: 0 0 28px; color: #F26A2E; font-size: 24px; line-height: 1.2; }

@@ -387,7 +387,7 @@ const ITS01_PARTS = {
     const k = its01Kit();
     const at = Number(k.ui('tiers', 0));
     return `<div class="hdl-part"><p class="hdl-part-label">Try it: click a tier to send the ticket up the ladder.</p>
-      <ol class="its01-tiers">${blocks[4].ul.map((item, i) => `<li>${k.button('set', 'tiers', i, at === i, `its01-rung${i === at ? ' is-here' : ''}`, `<span class="its01-token" aria-hidden="true">${i === at ? '<i class="ri-ticket-2-line"></i>' : ''}</span><span>${k.text(item)}</span>`)}</li>`).join('')}</ol>
+      <ol class="its01-tiers" reversed>${blocks[4].ul.map((item, i) => `<li value="${i + 1}">${k.button('set', 'tiers', i, at === i, `its01-rung${i === at ? ' is-here' : ''}`, `<span class="its01-token" aria-hidden="true">${i === at ? '<i class="ri-ticket-2-line"></i>' : ''}</span><span>${k.text(item)}</span>`)}</li>`).reverse().join('')}</ol>
       <p class="hdl-count" data-live="tiers" aria-live="polite">The ticket is with Tier ${at + 1}.</p></div>`;
   },
   tierSort() {
