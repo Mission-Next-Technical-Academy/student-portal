@@ -8802,9 +8802,11 @@ function renderAttackStory(inc, incAlerts) {
         </div>
         <ol class="attack-story-events">
           ${story.steps.map((step, index) => `
-            <li class="${index === 0 ? 'active' : ''}" data-story-step="${index}" onclick="setAttackStoryStep('${esc(inc.id)}', ${index})">
-              <span>${fmtTime(step.time)}</span>
-              <strong>${esc(step.title)}</strong>
+            <li class="${index === 0 ? 'active' : ''}" data-story-step="${index}">
+              <button type="button" class="attack-story-step-btn" onclick="setAttackStoryStep('${esc(inc.id)}', ${index})">
+                <span>${fmtTime(step.time)}</span>
+                <strong>${esc(step.title)}</strong>
+              </button>
               <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); openAlert('${esc(step.alertId)}')">${esc(step.alertId)}</button>
             </li>
           `).join('')}
