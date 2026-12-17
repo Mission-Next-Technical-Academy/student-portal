@@ -758,39 +758,47 @@ async function testWrittenPasswordReachesTheInstructorAsAFlag() {
   assert.doesNotMatch(prun('itsProveReviewPanel')(savedRow({ ...saved, passwordWritten: 'yes' })), /data-its-prove-password-written/, 'only a real true counts');
 }
 
-function moduleOneHtml(user) {
-  return moduleLab(1).view(user, HD);
+// Module 1 runs on the shared Learn It engine: Module Home, and the Prove It
+// screen (1.7) which opens from Home. The module's steps are open once Start
+// Here is done, so these students have finished it.
+function startedStudent(extra = {}) {
+  const version = prun('ITS01_AUP_VERSION');
+  return hdUser({ remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true } } }, ...extra });
+}
+function moduleOneHtml(user, screen = null) {
+  moduleLab(1).view(user, HD);
+  prun(`its01Learn.screen = ${screen ? `'${screen}'` : 'null'}`);
+  const html = moduleLab(1).view(user, HD);
+  prun('its01Learn.screen = null');
+  return html;
 }
 const proveSection = (html) => { const start = html.indexOf('id="its01-prove-it"'); assert.ok(start >= 0); return html.slice(start, html.indexOf('</section>', start)); };
-const railRow = (html) => {
-  const match = /<a href="#its01-prove-it" class="munified-row ([^"]*)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
-  assert.ok(match, 'a rail row');
-  return { cls: match[1], text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), locked: /mnav-lock-icon|mnav-chip-locked/.test(match[0]) };
+const homeRow = (html) => {
+  const match = /<a class="hdl-row is-(\w+)" href="[^"]*" data-hdl-go="its01-prove-it">/.exec(html);
+  assert.ok(match, 'a Module Home row for 1.7');
+  return match[1];
 };
 const WAITING = { completedAt: '2026-10-01T15:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
 
 async function testModuleOnePage() {
-  let user = resetWorld();
+  let user = resetWorld(startedStudent());
   let html = moduleOneHtml(user);
-  const card = proveSection(html);
-  assert.match(card, /Prove It · Assessment Lab/);
-  assert.match(card, /Complete Lab 1\.1, the guided lab, first: it prepares you for this\./);
-  const link = /data-its01-prove-launch href="([^"]+)"/.exec(card);
+  const card = proveSection(moduleOneHtml(user, 'prove'));
+  assert.match(card, /Prove It · Graded by Your Instructor/);
+  assert.match(card, /Work Lab 1\.5, the guided lab, first: it prepares you for this\./);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link with no Practice It submitted: no lock');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-01&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  assert.doesNotMatch(card, /\b(lock|disabled)\b/i);
 
-  // The generic box is gone, rail entry included; exactly one Assessment Lab.
+  // The generic box is gone; the Prove It is one row on Module Home.
   assert.doesNotMatch(html, /standard-its-01-assessment-module/);
   assert.doesNotMatch(html, /data-standard-assessment="true"/);
   assert.doesNotMatch(html, /data-module-assessment-form|Assessment Lab submission/i);
-  assert.equal((html.match(/<span class="munified-row-label">Assessment Lab<\/span>/g) || []).length, 1);
-  assert.equal(railRow(html).locked, false, 'not locked behind Practice It');
-  assert.match(html, /id="its01-status">2 Practice Labs · 1 Prove It · 0 practice complete · 0 passed</);
-  // The rail doesn't call the module done with only Practice It passed.
-  user = resetWorld(hdUser({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': { ...WAITING, reviewedAt: 'x' } } }));
-  assert.doesNotMatch(moduleOneHtml(user), /100%/);
+  assert.equal(homeRow(html), 'todo', 'open (not locked behind Practice It)');
+  // Practice It done alone doesn't make the Prove It done.
+  user = resetWorld(startedStudent({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': { ...WAITING, reviewedAt: 'x' } } }));
+  assert.notEqual(homeRow(moduleOneHtml(user)), 'done');
 
   // Another Help Desk module keeps its generic box until its own Prove It.
   // Module 11 (key its-09) still uses the shared walkthrough page.
@@ -798,27 +806,26 @@ async function testModuleOnePage() {
   assert.match(ten, /standard-its-09-assessment-module/);
 
   // Waiting: nothing to open, and the status is the server's.
-  user = resetWorld(hdUser({ latestLabAttemptByKey: { [LAB]: WAITING } }));
-  html = moduleOneHtml(user);
-  assert.doesNotMatch(proveSection(html), /data-its01-prove-launch/);
+  user = resetWorld(startedStudent({ latestLabAttemptByKey: { [LAB]: WAITING } }));
+  html = moduleOneHtml(user, 'prove');
+  assert.doesNotMatch(proveSection(html), /data-hdl-prove-launch/);
   assert.match(proveSection(html), /Prove It submitted .*waiting for instructor review/);
-  assert.match(railRow(html).text, /In review/);
+  assert.equal(homeRow(moduleOneHtml(user)), 'review');
 
   // Passed.
-  user = resetWorld(hdUser({ latestLabAttemptByKey: { [LAB]: { ...WAITING, reviewedAt: '2026-10-02T15:00:00Z' } } }));
-  html = moduleOneHtml(user);
-  assert.match(proveSection(html), /Prove It passed/);
-  assert.match(railRow(html).cls, /mnav-chip-complete/);
+  user = resetWorld(startedStudent({ latestLabAttemptByKey: { [LAB]: { ...WAITING, reviewedAt: '2026-10-02T15:00:00Z' } } }));
+  assert.match(proveSection(moduleOneHtml(user, 'prove')), /Prove It passed/);
+  assert.equal(homeRow(moduleOneHtml(user)), 'done');
 
   // Returned: reopen, the notes, and the marked-lab link only with notes.
   const returned = { ...WAITING, reviewedAt: '2026-10-02T15:00:00Z', redoRequested: true };
-  user = resetWorld(hdUser({ latestLabAttemptByKey: { [LAB]: returned }, openLabRedoFeedbackByLabKey: { [LAB]: [{ item_label: 'Overall', comment: 'Say what the check proved.' }] } }));
-  html = proveSection(moduleOneHtml(user));
+  user = resetWorld(startedStudent({ latestLabAttemptByKey: { [LAB]: returned }, openLabRedoFeedbackByLabKey: { [LAB]: [{ item_label: 'Overall', comment: 'Say what the check proved.' }] } }));
+  html = proveSection(moduleOneHtml(user, 'prove'));
   assert.match(html, /Reopen the Prove It/);
   assert.match(html, /Say what the check proved\./);
   assert.match(html, /data-action="open-marked-lab"/);
-  user = resetWorld(hdUser({ latestLabAttemptByKey: { [LAB]: returned } }));
-  html = proveSection(moduleOneHtml(user));
+  user = resetWorld(startedStudent({ latestLabAttemptByKey: { [LAB]: returned } }));
+  html = proveSection(moduleOneHtml(user, 'prove'));
   assert.match(html, /without written notes/);
   assert.doesNotMatch(html, /open-marked-lab/, 'no link with nothing behind it');
 }
@@ -1154,7 +1161,7 @@ async function testReturnMessageOnlyAfterASave() {
     assert.deepEqual(said, ['mnt-prove-submit']);
   } finally { portal.itsAnnounceLabReturn = real; }
   const message = prun('itsReturnMessage');
-  assert.equal(message('mnt-coach-complete', 'Lab 1.2', 'Practice tickets'), 'Lab 1.2 complete. Next: Practice tickets');
+  assert.equal(message('mnt-coach-complete', 'Lab 1.6', 'Practice tickets'), 'Lab 1.6 complete. Next: Practice tickets');
   assert.doesNotMatch(message('mnt-prove-submit', 'Prove It', 'x'), /complete|Next:/);
 }
 

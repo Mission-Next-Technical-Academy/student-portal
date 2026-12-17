@@ -46,8 +46,10 @@ const pick = (choice, question = 0) => run('M6.pick')(question, choice);
 const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-07', n);
 const lessons = run('ITS07_LESSONS');
-// Each lesson's learn list and Coming up: 6.1 is lesson-01; 6.2 and 6.3 are the two parts of lesson-02.
-const lessonOf = (reading) => (reading === 1 ? lessons[0] : lessons[1].parts[reading - 2]);
+// Each lesson's learn list and Coming up: 6.1 is lesson-01; 6.2 and 6.3 share lesson-02,
+// and each keeps its own on its heading block.
+const headOf = (reading) => lessons[1].blocks.find((b) => b.h && b.h.startsWith(`Reading ${reading} ·`));
+const lessonOf = (reading) => (reading === 1 ? lessons[0] : headOf(reading));
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
   ctx.supabaseResponder = responder;
@@ -60,7 +62,7 @@ function answerAll(reading) {
 
 function testCoverage() {
   // The saved reading keys stay its-07-reading-1..3.
-  const readingBlocks = lessons.flatMap((lesson) => (lesson.parts ? lesson.parts.flatMap((part) => part.blocks) : lesson.blocks));
+  const readingBlocks = lessons.flatMap((lesson) => lesson.blocks);
   assert.deepEqual(copy(run('itsReadingNumbersIn')(readingBlocks)), [1, 2, 3]);
   [1, 2, 3].forEach((reading) => {
     const { blocks } = run('M6.reading')(reading);
@@ -144,13 +146,13 @@ async function testGatingAndSave() {
   await flush();
   html = view(u);
   assert.match(html, /6\.2 · Done/);
-  assert.ok(html.includes(esc(lessons[1].parts[0].comingUp)), '6.2’s Coming up');
+  assert.ok(html.includes(esc(headOf(2).comingUp)), '6.2’s Coming up');
   assert.match(html, /Next: 6\.3 · Endpoint Hygiene and Cloud File Sync/);
   answerAll(3);
   await flush();
   html = view(u);
   assert.match(html, /6\.3 · Done/);
-  assert.ok(html.includes(esc(lessons[1].parts[1].comingUp)), '6.3’s Coming up');
+  assert.ok(html.includes(esc(headOf(3).comingUp)), '6.3’s Coming up');
   assert.match(html, /Next: 6\.4 · Knowledge Check/);
   // Each reading has its own saved date, and they stay after a reload (the state reads back from the saved copy).
   [1, 2, 3].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-07-reading-${n}`));

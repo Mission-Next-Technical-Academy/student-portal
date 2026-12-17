@@ -4,7 +4,7 @@
  * at a time, each ending in one to three ungraded questions. Reading text is
  * never copied here: a page lists the positions of its blocks within its
  * reading (the blocks after that reading's "Reading N" heading in
- * ITS07_LESSONS; Readings 2 and 3 are the two `parts` of its-07-lesson-02).
+ * ITS07_LESSONS; Readings 2 and 3 share its-07-lesson-02).
  * An h5 block named by `h` is the page's title. `parts` adds Module 6's own
  * interactive parts below: `swap` replaces a block, `after` follows one. They
  * draw with the engine's shared parts (its07Kit).
