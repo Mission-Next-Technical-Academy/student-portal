@@ -41,7 +41,7 @@ var fixture = HdeskLearn.register({
   lessons: [
     { title: 'Fixture Lesson', learn: ['Name the fixture colors'], blocks: [
       { h: 'Reading 1 · Alpha' }, { p: 'Alpha block one.' }, { p: 'Alpha block two.' },
-      { h: 'Reading 2b · Beta' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
+      { h: 'Reading 2b · Beta', learn: ['Name the **Beta** page'], comingUp: 'Beta comes next in the lab.' }, { p: 'Beta block one.' }, { p: 'Beta block two.' },
     ] },
     { title: 'Start Here', learn: ['Find your way around'], blocks: [{ p: 'Welcome block.' }, { p: 'Rules block.' }] },
   ],
@@ -381,12 +381,129 @@ function testParts() {
   M.ui = {};
 }
 
+// page.parts: a practice page that shows no block of the reading draws its parts.
+// A page with blocks draws them first, then its parts.
+function testPageParts() {
+  const u = user('pageparts');
+  fresh(u, { startDone: true });
+  const pages = M.config.player['2b'];
+  const parts = M.config.parts;
+  parts.hello = (blocks) => `<p>Part sees ${blocks.length} blocks.</p>`;
+  parts.bye = () => '<p>Last part.</p>';
+  pages.push({ title: 'Practice Page', at: [], parts: ['hello', 'bye'] }, { title: 'Mixed Page', at: [1], parts: ['bye'] });
+  try {
+    M.player = { reading: '2b', page: 1 };
+    let html = view(u);
+    assert.match(html, /<h2[^>]*data-hdl-page-title>Practice Page<\/h2>/);
+    assert.match(html, /<p>Part sees 2 blocks\.<\/p><p>Last part\.<\/p>/, 'the parts draw in order, given the reading’s blocks');
+    assert.doesNotMatch(html, /Beta block/, 'no block of the reading on a page with at: []');
+    M.player = { reading: '2b', page: 2 };
+    html = view(u);
+    assert.match(html, /Beta block two\.<\/p>[\s\S]*<p>Last part\.<\/p>/, 'blocks first, then the parts');
+  } finally {
+    pages.length = 1;
+    delete parts.hello;
+    delete parts.bye;
+    M.player = null;
+  }
+}
+
 // `...` in the data shows as inline code in text, tables and page checks;
 // it runs on escaped text, so no markup gets in.
 function testInlineCode() {
   const k = M.kit;
   assert.equal(k.text('Run `sfc /scannow` **now** <b>'), 'Run <code class="hdl-code">sfc /scannow</code> <strong>now</strong> &lt;b&gt;');
   assert.match(k.table({ caption: 'Tools', head: ['`cmd` Tool'], rows: [['Services (`services.msc`)']] }), /<th scope="col"><code class="hdl-code">cmd<\/code> Tool<\/th>[\s\S]*<td>Services \(<code class="hdl-code">services\.msc<\/code>\)<\/td>/);
+}
+
+// A Knowledge Check choice shows inline code, on its question and in the
+// results, like the question itself (2026-12-17).
+function testCheckChoiceCode() {
+  const u = user('choice-code');
+  fresh(u, { startDone: true });
+  const question = run('fixture.config.checks.one.data.questions[0]');
+  const before = question.choices[2];
+  const beforeWhy = question.why;
+  question.choices[2] = 'Run `ipconfig /all` <b>';
+  question.why = 'That shows `ipconfig /all` output.';
+  try {
+    M.screen = 'one';
+    M.checkAction('start');
+    const code = /<code class="hdl-code">ipconfig \/all<\/code> &lt;b&gt;/;
+    assert.match(view(u), code, 'the choice shows code, and other markup stays escaped');
+    M.checkChoose(2);
+    M.checkAction('next');
+    M.checkChoose(1);
+    M.checkAction('submit');
+    const results = view(u);
+    assert.match(results, new RegExp(`Your answer: <strong>Run ${code.source}</strong>`), 'the results show the code too');
+    assert.match(results, /That shows <code class="hdl-code">ipconfig \/all<\/code> output\./, 'and so does the why line');
+  } finally {
+    question.choices[2] = before;
+    question.why = beforeWhy;
+    M.screen = null;
+  }
+}
+
+// The Prove It screen's "what opens next" line: a plain next module opens on
+// submit; the capstone opens only when Modules 1 to 11 are complete and
+// approved (2026-12-17).
+function testNextModuleLine() {
+  const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
+  const screen = (key) => {
+    const mod = run(`HdeskLearn.get('${key}')`);
+    const u = user(`next-${key}`);
+    mod.view(u, hd);
+    mod.screen = 'prove';
+    try { return mod.view(u, hd); } finally { mod.screen = null; }
+  };
+  const ten = screen('its-08');
+  assert.match(ten, /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.doesNotMatch(ten, /the capstone/);
+  const eleven = screen('its-09');
+  assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
+  assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+}
+
+// itsStillSignedIn: a late save keeps the page only for the student still signed in.
+async function testStillSignedIn() {
+  const before = ctx.currentUser;
+  try {
+    ctx.currentUser = async () => ({ userId: 'user-a' });
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), true);
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-b' }), false, 'another student signed in');
+    ctx.currentUser = async () => null;
+    assert.equal(await run('itsStillSignedIn')({ userId: 'user-a' }), false, 'signed out');
+  } finally {
+    ctx.currentUser = before;
+  }
+}
+
+// A reading's heading block can carry its own "What You'll Learn" and "Coming
+// up" (two readings in one filed lesson), and a note can have several
+// paragraphs with inline code (Module 9, 2026-12-17).
+async function testReadingHeadingExtras() {
+  const u = user('head');
+  fresh(u, { startDone: true });
+  M.player = { reading: '2b', page: 0 };
+  const html = M.playerHtml(PROG);
+  assert.match(html, /What You’ll Learn<\/h4><ul><li>Name the <strong>Beta<\/strong> page<\/li>/, 'the second reading shows its own list, with bold');
+  M.pick(0, 1);
+  await flush();
+  assert.match(M.playerHtml(PROG), /Coming up in your lab:<\/strong> Beta comes next in the lab\./, 'and its own Coming up once it is done');
+  M.player = null;
+  const note = M.kit.blocks([{ note: { title: 'Why', text: ['First `ping` idea.', 'Second idea.'] } }]);
+  assert.equal((note.match(/<p>/g) || []).length, 2, 'a note with two paragraphs draws two');
+  assert.match(note, /<code class="hdl-code">ping<\/code>/);
+  assert.equal((M.kit.blocks([{ note: { title: 'One', text: 'Only one.' } }]).match(/<p>/g) || []).length, 1, 'a note with a string still draws one');
+  M.ui = { rows: ['0'], 'rows-current': '0', hub: ['0'], 'hub-current': '0' };
+  const explore = M.kit.explorer('rows', { caption: 'Tools', head: ['Tool', 'Use', 'Who'], rows: [['**Tap**', 'Copies `traffic`', '']] }, 'Click it.', 'tools');
+  assert.match(explore, /<strong>Tap<\/strong>/, 'explorer cells take bold');
+  assert.match(explore, /<b>Use:<\/b> Copies <code class="hdl-code">traffic<\/code>/, 'and inline code');
+  assert.doesNotMatch(explore, /<b>Who:<\/b>/, 'an empty cell is left out');
+  const hub = M.kit.hub('hub', 'Hub.', [{ name: 'Hub', owns: 'The **whole** idea.', label: '', row: 1, col: 1, hub: true }]);
+  assert.match(hub, /<p>The <strong>whole<\/strong> idea\.<\/p>/, 'a hub detail with an empty label has no label');
+  M.ui = {};
 }
 
 // A reading knows whether it is its lesson's last, for comingUpOnLast.
@@ -521,7 +638,7 @@ function testHomeRefreshKeepsFocus() {
 
 // Start Here's options (2026-12-17): a source lesson with its own eyebrow,
 // heading, breadcrumb and no check count; links and in-page jumps in text; a
-// page with no blocks that names a part (page.body); a step with its own
+// page with no blocks that names a part (page.parts); a step with its own
 // circle icon; and a check drawn inside a lesson page (checkBegin, checkSet).
 run(`
 var fixture2State = { done: false };
@@ -532,7 +649,7 @@ var fixture2 = HdeskLearn.register({
   lessons: [{ title: 'Hello Lesson', learn: [], blocks: [{ p: 'Open [the docs](https://example.test/docs), [jump down](jump:its98-here), [mail us](mailto:help@example.test) and [bad](javascript:alert(1)).' }, { p: 'Second block.' }] }],
   player: { start: [
     { title: 'Welcome', at: [0, 1] },
-    { title: 'Last Page', at: [], body: 'extra' },
+    { title: 'Last Page', at: [], parts: ['extra'] },
   ] },
   sources: { start: { lesson: 0, isDone: (state) => state.done === true, doneTitle: 'Done Here', doneText: 'Finished.', eyebrow: 'Module 8 · Start Here', heading: 'Start Here · Hello', crumb: 'Start Here', noCount: true } },
   parts: { extra: () => '<p>EXTRA PART TEXT</p>' },
@@ -633,10 +750,15 @@ function testModuleTwoUnchanged() {
   await testLock();
   testNoMinutes();
   testParts();
+  testPageParts();
   testInlineCode();
   testLastReading();
+  await testReadingHeadingExtras();
   testStartHereOptions();
   testCheckInsideAPage();
+  testCheckChoiceCode();
+  await testStillSignedIn();
+  testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

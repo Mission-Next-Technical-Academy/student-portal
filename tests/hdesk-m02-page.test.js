@@ -202,7 +202,34 @@ function testHome() {
   assert.match(proveRow({ ...submitted(), redoRequested: true }).row.text, /Returned/);
   const reviewed = { ...submitted(), reviewedAt: '2026-11-20T15:00:00Z' };
   assert.match(proveRow(reviewed).view, /1\/1 Passed/);
-  assert.match(proveRow({ ...reviewed, belowPass: true }).view, /0\/1 Passed/);
+  // An approval below the pass mark follows helpDeskProveStates (app.js): the
+  // Prove It takes an official grade, so the instructor's approval is a pass, on
+  // Home and on the Prove It screen alike (2026-12-17). Without an official
+  // grade the same approval counts as returned.
+  const belowPass = proveRow({ ...reviewed, belowPass: true });
+  assert.match(belowPass.view, /1\/1 Passed/);
+  assert.equal(belowPass.row.look, 'done');
+  // The Prove It screen agrees: passed, no Reopen.
+  {
+    const u = hdUser({ [PROVE]: { ...reviewed, belowPass: true } });
+    fresh(u);
+    const engine = run("HdeskLearn.get('its-10')");
+    engine.screen = 'prove';
+    const screen = page().view(u, HD);
+    engine.screen = null;
+    assert.match(screen, /data-status="passed"/);
+    assert.doesNotMatch(screen, /Reopen the Prove It/);
+  }
+  const rubric = vm.runInContext(`HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
+  vm.runInContext(`delete HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
+  try {
+    const notOfficial = proveRow({ ...reviewed, belowPass: true });
+    assert.match(notOfficial.row.text, /Returned/);
+    assert.match(notOfficial.view, /0\/1 Passed/);
+  } finally {
+    ctx.restoreRubric = rubric;
+    vm.runInContext(`HDESK_PROVE_RUBRICS['${PROVE}'] = restoreRubric`, ctx);
+  }
 }
 
 // The page has no rail to restore the scroll, so a redraw after a lab save must keep it.
