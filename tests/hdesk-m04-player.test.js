@@ -122,10 +122,14 @@ function testEveryPageDraws() {
   const learnOn = (reading) => { open(reading, 0); return view(u); };
   lessons[0].learn.forEach((line) => assert.ok(learnOn(1).includes(esc(line))));
   lessons[1].learn.forEach((line) => assert.ok(learnOn('1b').includes(esc(line))));
-  lessons[2].learn.slice(0, 3).forEach((line) => assert.ok(learnOn(2).includes(esc(line))));
-  assert.ok(!learnOn(2).includes(esc(lessons[2].learn[3])), 'the fourth line belongs to Lesson 4.4');
-  assert.ok(learnOn('2b').includes(esc(lessons[2].learn[3])));
-  assert.ok(!learnOn('2b').includes(esc(lessons[2].learn[0])));
+  // Lessons 4.3 and 4.4 share one filed lesson: each shows the lines on its own heading block.
+  const own = (n) => lessons[2].blocks.find((b) => b.h && b.h.startsWith(`Reading ${n} ·`)).learn;
+  assert.equal(own(2).length, 3);
+  assert.equal(own('2b').length, 1);
+  own(2).forEach((line) => assert.ok(learnOn(2).includes(esc(line))));
+  assert.ok(!learnOn(2).includes(esc(own('2b')[0])), 'Lesson 4.4\'s line is not on Lesson 4.3');
+  assert.ok(learnOn('2b').includes(esc(own('2b')[0])));
+  assert.ok(!learnOn('2b').includes(esc(own(2)[0])));
   lessons[3].learn.forEach((line) => assert.ok(learnOn(3).includes(esc(line))));
   // Commands in a check show as code.
   open('1b', 2);
