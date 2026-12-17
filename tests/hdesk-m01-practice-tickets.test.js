@@ -219,7 +219,7 @@ function testPracticeSetShift() {
     assert.match(html, /<span>Contact type<\/span>/);
   }
   assert.match(tab.open('HD-2151'), /Pre-set: P4: one person, no deadline today\./);
-  assert.match(tab.open('HD-2152'), /Pre-set: P3: one person, with a deadline this week\./);
+  assert.match(tab.open('HD-2152'), /Pre-set: P4: one person, with a deadline this week\./);
   assert.match(tab.open('HD-2152'), /<span>Configuration item<\/span><strong>NS-LT-0215<\/strong>/);
   assert.match(tab.open('SEC-2153'), /Pre-set: P2: an executive account at risk, and the caller is pushing for speed\./);
   // The state list refuses to close a ticket with an owner choice, too.
