@@ -292,10 +292,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m05-lab51', 'lab-its-03-blank-desktop', [savedTicket('HD-2180', { worked: true, priority: 'P4' })]),
     expect: { html: ['data-sheet-section="scenario-hd-2180"'], notHtml: ['data-sheet-section="scenario-hd-2109"'] },
   },
-  // Module 6 from 2026-11-24: Lab 6.1 grades HD-2176; older attempts keep
+  // Module 6 from 2026-11-24: Lab 6.5 grades HD-2176; older attempts keep
   // HD-2119 ('Module 6 (its-07) older attempt grades only HD-2119', above).
   {
-    name: 'Lab 6.1 new attempt grades HD-2176',
+    name: 'Lab 6.5 new attempt grades HD-2176',
     row: coachRow('hdesk-m07-lab61', 'lab-its-07-app-cert', [savedTicket('HD-2176', { worked: true, priority: 'P4' })]),
     expect: { html: ['data-sheet-section="scenario-hd-2176"', 'data-sheet-section="lab-work-hd-2176"'], notHtml: ['data-sheet-section="scenario-hd-2119"', 'data-sheet-section="troubleshooting-hd-2176"', 'data-sheet-section="customer-comment-hd-2176"'] },
   },

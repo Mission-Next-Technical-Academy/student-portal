@@ -546,6 +546,41 @@ async function testCardSort() {
   changed('modes', '1', { modes: ['1'] });
 }
 
+// The sort's completion doesn't save: the part says so and offers Try again,
+// which saves again without changing the picks (2026-12-17).
+async function testCardSortSaveFails() {
+  const user = hdUser({}, 'm04sortfail');
+  fresh(user);
+  page().view(user, HD);
+  await settle();
+  const sort = copy(run('ITS02_CARD_SORT'));
+  const sortPage = run('ITS02_PLAYER[1]').findIndex((p) => Object.values(p.swap || {}).includes('cloudSort'));
+  const partHtml = () => {
+    run(`M4.player = { reading: 1, page: ${sortPage} }`);
+    const html = run('M4.playerHtml')(HD);
+    run('M4.player = null');
+    return html;
+  };
+  ctx.supabaseResponder = (call) => (call.table === 'module_progress' && call.op !== 'select' ? { data: null, error: { message: 'network' } } : { data: null, error: null });
+  const ui = run('M4.ui');
+  sort.cards.forEach((card, i) => { ui[`sort${i}`] = card.answer; });
+  run('its02SortChanged')('sort2', ui.sort2, ui);
+  await flushSaves();
+  assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'a failed save takes the tick off');
+  let html = partHtml();
+  assert.match(html, /3 of 3 in the right box/);
+  assert.match(html, /Your result didn’t save\. Try again\./);
+  assert.match(html, /data-its02-sort-retry/);
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  run('its02SortRetry')();
+  await flushSaves();
+  assert.equal(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'Try again saves it');
+  assert.deepEqual(sort.cards.map((card, i) => run('M4.ui')[`sort${i}`]), sort.cards.map((card) => card.answer), 'the picks are unchanged');
+  html = partHtml();
+  assert.doesNotMatch(html, /didn’t save|data-its02-sort-retry/);
+  assert.match(html, /data-k="sort-status"/, 'the status line stays as a focus target');
+}
+
 // Same browser, no sign-out: a second student sees none of the first student's
 // card sort, check or reading picks.
 async function testSecondStudentStartsFresh() {
@@ -588,7 +623,7 @@ function testCiRunsThisFile() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testCardSort, testSecondStudentStartsFresh, testInstructorSheets, testCiRunsThisFile];
+  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testCardSort, testCardSortSaveFails, testSecondStudentStartsFresh, testInstructorSheets, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m04-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -364,7 +364,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
-  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.1 are
+  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.5 are
   // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');

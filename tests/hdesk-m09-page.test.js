@@ -673,6 +673,8 @@ async function testCardSort() {
   // The right box shows the card's line and settles it.
   pick('usbc', DESK);
   assert.ok(sortBlock(draw()).includes(esc(dev.why)), 'the right box shows the card’s line');
+  // Every engine card sort uses the same words (2026-12-17): "Right." and "Not quite.".
+  assert.match(sortBlock(draw()), /<strong>Right\.<\/strong><\/p><p class="its01-check-why">/);
   // Eleven of twelve: still not complete.
   sort.cards.filter((c) => c.id !== 'usbc' && c.id !== 'analyzer').forEach((c) => pick(c.id, c.answer));
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'eleven of twelve is not done');
@@ -689,7 +691,7 @@ async function testCardSort() {
   assert.equal(inserts().length, 0, 'the card sort saves no lab attempt');
   // Start again: every card goes back to no box.
   run('its04ResetSort')();
-  assert.doesNotMatch(sortBlock(draw()), /Right box:/);
+  assert.doesNotMatch(sortBlock(draw()), /is-right/);
   // The status line is a stable focus target (Try again goes away once pressed).
   assert.match(sortBlock(draw()), /data-k="sort-status"/);
   // A late save clears "saving" only for the newest save; a failed retry puts

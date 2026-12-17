@@ -86,7 +86,7 @@ A "Reading N" heading block may carry its own `learn` (the What You'll Learn lis
 
 A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)
 
-- `title` or `h`: the page title. `h` is the index of an `h5` (or `h`) block in the reading, used as the title instead of showing in the page (2026-12-17: an `h` block works too).
+- `title` or `h`: the page title. `h` is the index of an `h5` (or `h`) block in the reading, used as the title instead of showing in the page (2026-12-17: an `h` block works too). Leave that block's index out of `at`, or the heading shows twice (Module 4's Lesson 4.2 page 1: `h: 0, at: [1, 2, 3]`; 2026-12-17).
 - `at`: the indexes of the reading's blocks on this page.
 - `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
 - `swap: { <index>: 'partName' }` draws a part in place of that block. `after: { <index>: 'partName' }` draws a part after it.

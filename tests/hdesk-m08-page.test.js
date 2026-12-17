@@ -353,6 +353,8 @@ function testCardSort() {
   pick('dev', 'Locked');
   let html = block();
   assert.ok(html.includes(esc(sort.whyNot.Locked)));
+  // Every engine card sort uses the same words (2026-12-17): "Not quite." and "Right.".
+  assert.match(html, /<strong>Not quite\.<\/strong> Try another\./);
   assert.match(html, /id="its06-sort-dev-feedback"[^>]*data-live="sort-dev" aria-live="polite"/, 'the explanation is the live region the pick names');
   assert.ok(!html.includes(esc(dev.why)));
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true);
@@ -360,6 +362,7 @@ function testCardSort() {
   pick('wes', 'Locked');
   pick('kofi', 'Disabled');
   assert.ok(block().includes(esc(dev.why)), 'the right box shows the card’s line');
+  assert.match(block(), /<strong>Right\.<\/strong><\/p>/);
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'three of four is not done');
   pick('ruth', 'Password expired');
   const state = LabRuntime.load(STATE_ID, user, {});
