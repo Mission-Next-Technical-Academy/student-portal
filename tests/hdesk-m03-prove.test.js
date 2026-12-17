@@ -546,15 +546,24 @@ async function send(data) {
   return replies;
 }
 
+// The Prove It instructions screen (step 3.7), drawn by the shared engine.
+function proveScreen(user) {
+  page().view(user, HD);
+  prun("HdeskLearn.get('its-11').screen = 'prove'");
+  const html = page().view(user, HD);
+  prun("HdeskLearn.get('its-11').screen = null");
+  return html;
+}
+
 async function testModuleThreePageSubmit() {
   freshDb();
   const user = hdUser('m03prove');
   signedIn = user;
-  const html = page().view(user, HD);
+  const html = proveScreen(user);
   const start = html.indexOf('id="its11-prove-it"');
   assert.ok(start >= 0, 'the Prove It card');
   const card = html.slice(start, html.indexOf('</section>', start));
-  const link = /data-its11-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-11&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);

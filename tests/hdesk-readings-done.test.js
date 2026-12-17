@@ -75,9 +75,9 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
   && (c.payload.case_state || {})[stateId(moduleKey)]);
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
-  // Modules on the shared engine (2 and 5) have no rail: their three reading
+  // Modules on the shared engine (2, 3 and 5) have no rail: their three reading
   // rows stand in for the Readings row.
-  const engine = /^(its10|its03)-lessons$/.exec(scrollId);
+  const engine = /^(its10|its11|its03)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-\\d">`, 'g'))];
     assert.equal(rows.length, 3, 'three reading rows');
@@ -257,9 +257,9 @@ async function testPages() {
     const user = hdUser(`page-${moduleKey}`);
     fresh(user);
     let html = viewOf(moduleKey, user);
-    // Modules 2 and 5 have no buttons: their players save the same keys
-    // (hdesk-m02-player.test.js, hdesk-m05-player.test.js).
-    if (moduleKey === 'its-10' || moduleKey === 'its-03') {
+    // Modules 2, 3 and 5 have no buttons: their players save the same keys
+    // (hdesk-m02-player.test.js, hdesk-m03-player.test.js, hdesk-m05-player.test.js).
+    if (moduleKey === 'its-10' || moduleKey === 'its-11' || moduleKey === 'its-03') {
       assert.deepEqual(controlsIn(html), []);
       assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), numbers);
       assert.equal(railRow(html, scrollId).ticked, false);
