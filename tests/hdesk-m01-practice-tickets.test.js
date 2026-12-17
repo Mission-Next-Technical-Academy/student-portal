@@ -203,6 +203,19 @@ function workHana(tab) {
 
 /* ------------------------------------------------------ the practice set */
 
+// A shift saved when HD-2152 was pre-set P3 opens with today's P4 and its
+// target, so the badge matches the pre-set reason; the student's work stays.
+function testSavedPresetPriorityFollowsTheData() {
+  const local = store();
+  const first = sim(practiceUrl(), { local });
+  first.run("const t = hdState.tickets.find((x) => x.id === 'HD-2152'); t.priority = 'P3'; t.sla = '2 business days'; t.notes.push({ text: 'kept' }); hdSave()");
+  const again = sim(practiceUrl(), { local });
+  const ravi = again.ticket('HD-2152');
+  assert.deepEqual([ravi.priority, ravi.sla], ['P4', '5 business days']);
+  assert.ok(ravi.notes.some((n) => n.text === 'kept'), 'the saved work stays');
+  assert.match(again.open('HD-2152'), /Pre-set: P4: one person, with a deadline this week\./);
+}
+
 function testPracticeSetShift() {
   const tab = sim(practiceUrl());
   assert.deepEqual(Array.from(tab.hd().tickets, (t) => t.id).sort(), [...SET].sort(), 'only the four practice tickets');
@@ -703,7 +716,7 @@ function testModuleOnePageLinksTheSet() {
 
 (async () => {
   const tests = [testThreeTicketSetGetsHd2154,
-    testPracticeSetShift, testGuidedLabProgressUntouched,
+    testPracticeSetShift, testSavedPresetPriorityFollowsTheData, testGuidedLabProgressUntouched,
     testLeahCorrect, testLeahCriticalErrors, testRaviCorrect, testRaviCriticalErrors, testOwnerCardNamesOnlyWhatIsMissing, testOwnerChoiceWaitsAndRestoresFields, testClosingOpensTheFeedback,
     testKarenCorrect, testKarenCriticalErrors, testFeedbackNeverScoresCategoryOrPriority,
     testCompletionSentOnceAllClosed, testCompletionRetry, testOnlyThePracticeSetReports, testModuleOnePageLinksTheSet,
