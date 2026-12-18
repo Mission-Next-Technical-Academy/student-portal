@@ -1400,7 +1400,8 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
       <p class="text-gray-600 text-sm">${pendingCount ? `<strong class="text-[var(--mn-mission-blue-dark)]">${pendingCount} awaiting your review.</strong> ` : 'Nothing awaiting review. '}Each pill is a module phase's latest attempt — click one to open it. ${adminLabAttemptsGuidance([...pendingRows, ...gradedRows, ...supersededRows, ...autogradedRows])}</p>
       <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600" aria-label="Status key">
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Under review</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Passed or completed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Passed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--mn-mission-blue)]"></span>Completed (practice, no score)</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Returned / failed</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Not reviewed (replaced)</span>
       </div>
@@ -1419,7 +1420,8 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     if (!autograded.has(row.id) && row.redo_requested) return { label: 'Returned', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' };
     if (!autograded.has(row.id) && hasScore && !passing) return { label: 'Approved below pass', tone: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-400' };
     // A completion-only practice lab has no score to pass: it is done, not passed.
-    if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
+    // Not green: green means passed (style guide).
+    if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-blue-50 text-[var(--mn-mission-blue-dark)] border-blue-200', dot: 'bg-[var(--mn-mission-blue)]' };
     return autograded.has(row.id) && hasScore && !passing
       ? { label: 'Failed', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' }
       : { label: 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
@@ -10908,9 +10910,11 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const chip = Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === adminOpenAttemptPanel);
     if (chip) setAttemptPanel(chip.closest('[data-grading-student]'), adminOpenAttemptPanel);
     // Once, after "Open attempt" switched program: bring the pill into view.
-    if (chip && adminFocusOpenAttempt) chip.focus();
+    if (chip && adminFocusOpenAttempt) {
+      chip.focus();
+      adminFocusOpenAttempt = false;
+    }
   }
-  adminFocusOpenAttempt = false;
 
   document.querySelectorAll('[data-action="admin-grading-approve"]').forEach((btn) => {
     btn.addEventListener('click', () => submitGradingDecision(btn.dataset.attemptId, btn.closest('article'), { redo: false }));
@@ -11594,7 +11598,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
           const key = openAttemptBtn.getAttribute('data-admin-open-attempt');
           const findChip = () => Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === key);
           // A student filter on the Lab Attempts tab can hide the card: clear it.
-          const filteredCard = findChip() && findChip().closest('[data-grading-student]');
+          const foundChip = findChip();
+          const filteredCard = foundChip && foundChip.closest('[data-grading-student]');
           if (filteredCard && filteredCard.hidden) {
             document.querySelectorAll('[data-grading-filter]').forEach((input) => { input.value = ''; input.dispatchEvent(new Event('input')); });
           }
