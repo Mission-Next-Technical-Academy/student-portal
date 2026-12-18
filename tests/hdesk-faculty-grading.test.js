@@ -618,9 +618,10 @@ async function testOtherLabsRecordsAreUnchanged() {
   const low = await transcriptFor('soc-analyst', 'SOCAN', [{ id: 's', lab_key: lab, state: 'complete', score: 40, started_at: started, completed_at: finished, result: {} }], [{ module_key: key, state: 'in_progress', percent: 50, started_at: started, completed_at: null }]);
   assert.equal(low.transcript.modules.find((m) => m.moduleKey === key).grade, 'Fail');
 
-  // Student detail keeps its cells word for word on other labs.
+  // Student detail on other labs: a finished lab with no official grade is
+  // Submitted, not a green Complete; the module row keeps Complete.
   const cells = prun('adminLabRecordCells')({ id: 's', lab_key: lab, state: 'complete', score: 85, completed_at: finished }, []);
-  assert.ok(cells.includes('>Complete</span>'));
+  assert.ok(cells.includes('>Submitted</span>'));
   assert.ok(cells.includes('85.0'));
   assert.ok(prun('adminModuleStatusHtml')({ module_key: key, state: 'complete' }, []).includes('>Complete</span>'));
 }
@@ -654,13 +655,13 @@ function testStudentDetailUsesTheStandingDecision() {
   assert.match(cells(critical, [critical], student), />Critical Error - Not Passed</);
   const approved = recordRow({ official_grade: graded('approved', 83), score: 83 });
   const passed = cells(approved, [approved]);
-  assert.match(passed, />Pass</);
+  assert.match(passed, />Passed</);
   assert.match(passed, /83\.0/);
   const moduleStatus = prun('adminModuleStatusHtml');
   assert.match(moduleStatus(moduleRow, [returned]), />Returned</);
   assert.match(moduleStatus(moduleRow, [waiting]), />Awaiting review</);
   assert.match(moduleStatus(moduleRow, [critical]), />Critical Error - Not Passed</);
-  assert.match(moduleStatus(moduleRow, [approved]), />Pass</);
+  assert.match(moduleStatus(moduleRow, [approved]), />Passed</);
   assert.match(moduleStatus(moduleRow, []), />Complete</, 'nothing attempted: as before');
 }
 
