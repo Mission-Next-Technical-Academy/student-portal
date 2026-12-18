@@ -38,6 +38,7 @@ const publicName = (ref) => {
 const created = new Map(); // name -> first migration that creates it
 const covered = new Set();
 const CREATE = /\bcreate\s+(?:or\s+replace\s+)?(?:unlogged\s+)?(?:materialized\s+)?(?:table|view)\s+(?:if\s+not\s+exists\s+)?([a-z0-9_."]+)/gi;
+const DROP = /^drop\s+(?:materialized\s+)?(?:table|view)\s+(?:if\s+exists\s+)?(.+?)(?:\s+(?:cascade|restrict))?$/;
 const GRANT = /^(grant|revoke)\s+(.+?)\s+on\s+(?:table\s+)?(.+?)\s+(?:to|from)\s/;
 
 for (const file of files) {
@@ -52,10 +53,16 @@ for (const file of files) {
       const name = publicName(match[1]);
       if (name && !created.has(name)) created.set(name, file);
     }
+    // A dropped table or view needs no grant (a later create adds it again).
+    const drop = DROP.exec(text);
+    if (drop) {
+      for (const ref of drop[1].split(',')) created.delete(publicName(ref));
+      continue;
+    }
     const grant = GRANT.exec(text);
     if (!grant) continue;
     const [, verb, privileges, targets] = grant;
-    if (/^(function|procedure|routine|schema|sequence|all |type|domain|large|foreign)/.test(targets)) continue;
+    if (/^(function|procedure|routine|schema|sequence|all|type|domain|large|foreign)\s/.test(targets)) continue;
     if (verb === 'revoke' && !/^all( privileges)?$/.test(privileges)) continue;
     for (const ref of targets.split(',')) {
       const name = publicName(ref);

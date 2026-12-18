@@ -63,10 +63,18 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
     // The grant may come in a later migration.
     '20260102000000_b.sql': 'create view public.later as select 1;\n',
     '20260103000000_c.sql': 'grant select on public.later to authenticated;\n',
+    // A name that starts with "type" is still a table; a dropped table needs no grant.
+    '20260104000000_d.sql': [
+      'create table types_catalog (id int);',
+      'grant select on types_catalog to authenticated;',
+      'create table public.scratch (id int);',
+      'drop table if exists public.scratch cascade;',
+      '',
+    ].join('\n'),
   });
   const ok = grants(good);
   assert.equal(ok.status, 0, ok.out);
-  assert.match(ok.out, /Table grants OK: 6 public tables and views/);
+  assert.match(ok.out, /Table grants OK: 7 public tables and views/);
 
   // A new table with RLS and a policy but no grant fails, and so does one that
   // only has a function grant or a partial revoke with its name.
@@ -84,7 +92,7 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
   });
   const no = grants(bad);
   assert.equal(no.status, 1, no.out);
-  assert.match(no.out, /public\.ticket_notes is created in supabase\/migrations\/20260201000000_ticket_notes\.sql|public\.ticket_notes is created in .*20260201000000_ticket_notes\.sql/);
+  assert.match(no.out, /public\.ticket_notes is created in .*20260201000000_ticket_notes\.sql/);
   assert.match(no.out, /public\.ticket_notes_view is created in .*20260201000000_ticket_notes\.sql/);
   assert.doesNotMatch(no.out, /public\.plain is created/);
 
@@ -199,14 +207,13 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
   // A push of several commits: the range catches a bad file in an earlier
   // commit, which the no-argument run (last commit only) misses.
   git(work, 'checkout', '-q', 'master');
-  const bad = commit(work, mig('20260101000000', 'late'));
+  commit(work, mig('20260101000000', 'late'));
   commit(work, 'portal/x.js', '1');
   git(work, 'push', '-q', 'origin', 'master');
   assert.equal(order(work).status, 0, 'the last commit alone adds no migration');
   const range = order(work, master, 'HEAD');
   assert.equal(range.status, 1, range.out);
   assert.match(range.out, /20260101000000_late\.sql/);
-  assert.ok(bad);
 
   // The wiring: a push to master runs the range step; an all-zeros "before"
   // (a new branch) skips it, and bin/ci-check.sh still runs the last-commit check.
