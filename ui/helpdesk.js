@@ -14033,7 +14033,7 @@ function hdProveSyncSubmit() {
 }
 function hdProveSubmitCard() {
   if (hdProveServer.status === 'passed') return '<p role="status"><strong>Reviewed by your instructor</strong> Your course page has the result.</p>';
-  if (hdProveSubmitted()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser\'s copy.</p>';
+  if (hdProveSubmitted()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser’s copy.</p>';
   const state = hdProveSubmitState();
   return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmitClick()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
 }
