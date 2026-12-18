@@ -624,7 +624,7 @@ const ITS05_CHECKS = {
         ifWrong: ['The user can sign in. Think about what depends on where the computer object sits.', null, 'The laptop keeps its name. Only its place in the directory is different.', 'Where a computer object sits does matter. Think about what is linked to an OU.'] },
       { q: 'A new screen-lock rule must reach the HR department’s computers and no others. Where is its policy linked?',
         choices: ['The whole `northstar.example` domain', 'The OU that holds the HR computers', 'The default `CN=Computers` container', 'A distribution group of HR staff'], answer: 1,
-        why: 'Linking a policy to an OU puts the computers in that OU in its scope, and no others. Within that scope, its settings still apply only where they fit: computer settings to computers.',
+        why: 'Linking the policy to the HR computers’ OU puts those computers in its scope, and no other department’s.',
         ifWrong: ['A link there puts every computer in the domain in scope, not only one department’s.', null, 'Department policies do not apply to computers in that container.', 'That kind of group is an email list. It does not carry policy.'] },
       { q: 'A runbook let you start a stopped service on a shared server once. Twenty minutes later it stops again. What do you do?',
         choices: ['Start it again', 'Restart the server', 'Escalate with both events and don’t start it again', 'Set the service’s startup type to Automatic'], answer: 2,
