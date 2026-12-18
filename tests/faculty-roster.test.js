@@ -34,4 +34,29 @@ const fn = src.slice(src.indexOf('async function submitGradingDecision'));
 const body = fn.slice(0, fn.indexOf('\n  }\n'));
 assert.match(body, /render\(\{ reuseAdminRoster: false \}\)/);
 assert.doesNotMatch(body, /reuseAdminRoster: true/);
-console.log('faculty-roster: ok');
+
+// The test-account checkbox and Reset Progress sit in the student-ID cell, so
+// they are on screen without scrolling the roster sideways.
+const rosterRow = src.slice(src.indexOf('<tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors admin-table-row'));
+const idCell = rosterRow.slice(0, rosterRow.indexOf('</td>'));
+assert.match(idCell, /\$\{testAccountRosterControlsHtml\(row, instructorDashboard\)\}/, 'test-account controls in the student-ID cell');
+assert.equal(src.split('${testAccountRosterControlsHtml(row, instructorDashboard)}').length, 2, 'and only there');
+
+// A saved capstone review redraws the page; the detail panel then opens the
+// same student again instead of staying empty.
+const reviewSave = src.slice(src.indexOf("const form = event.target.closest('[data-capstone-review-form]');"));
+const afterRender = reviewSave.slice(reviewSave.indexOf('await render({ reuseAdminRoster: false, silent: true, preserveView: true });'), reviewSave.indexOf('\n      });\n'));
+assert.match(afterRender, /getElementById\('student-detail-select'\)[\s\S]*select\.value = studentId;[\s\S]*dispatchEvent\(new Event\('change'\)\)/, 'main panel reloads the student');
+assert.match(afterRender, /data-admin-progress-detail="\$\{CSS\.escape\(studentId\)\}"\]`\)\?\.click\(\)/, 'a track-card panel reopens the student');
+
+(async () => {
+  // Provisional Completion needs the M360 requirement too: the view's
+  // "completed" is technical work only.
+  ctx.supabaseCalls.length = 0;
+  const noM360 = [{ track_code: 'HDESK', status: 'completed', user_id: 'u-m', student_id: 'S-M', program_requirements_complete: false, completionDate: null }];
+  await ctx.mergeProvisionalCompletion(noM360);
+  assert.equal(noM360[0].status, 'completed', 'M360 not done: no Provisional Completion');
+  assert.equal(noM360[0].provisionalCompletion, undefined);
+  assert.equal(ctx.supabaseCalls.length, 0, 'no capstone reads for a student who is not a candidate');
+  console.log('faculty-roster: ok');
+})().catch((err) => { console.error(err); process.exit(1); });
