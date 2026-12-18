@@ -464,7 +464,8 @@ function testSettingsAddDeviceAddsThePrinter() {
 // server's note check (prove_note_missing) uses the same rule, so
 // "Reported - …" counts there too.
 function testProveNeverRunsThePracticeNoteCheck() {
-  const DASH_NOTE = 'Reported - a user cannot open a shared folder. Tried - checked the share path and re-added it. Result - the folder opens for the user.';
+  // Made up, and about no Prove It ticket: only its dash labels matter here.
+  const DASH_NOTE = 'Reported - the lobby clock app shows the wrong week. Tried - refreshed the view and signed in again. Result - the clock app shows this week.';
   const tab = sim(proveUrl('student-notedash01', '#/helpdesk/ticket'));
   tab.run('globalThis.noteChecks = 0; const realCheck = hdNoteMissingParts; hdNoteMissingParts = function () { globalThis.noteChecks += 1; return realCheck.apply(this, arguments); }');
   // The one Work notes box (sent as resolutionNote).
@@ -507,6 +508,28 @@ function testOnlyTheKbSearchInProve() {
   assert.equal(JSON.stringify(tab.hd()), before);
 }
 
+// Module 2's queue (key its-10): a parent link never makes a loop, at any
+// depth, when set or when a returned attempt's links come back. Structure only.
+function testQueueParentLinksNeverLoop() {
+  const tab = sim(`${SIM_URL}?prove=its-10&student=student-loop01#/helpdesk/tickets`);
+  const [a, b, c] = tab.run('hdState.tickets.slice(0, 3).map((t) => t.id + "|" + t.number)').map((s) => s.split('|'));
+  const parent = (t) => tab.run(`hdTicketById('${t[0]}').parentId`);
+  tab.run(`hdProveQueueSet('${a[1]}', 'parent', '${b[1]}'); hdProveQueueSet('${b[1]}', 'parent', '${c[1]}')`);
+  assert.equal(parent(a), b[0]);
+  assert.equal(parent(b), c[0]);
+  tab.run(`hdProveQueueSet('${c[1]}', 'parent', '${a[1]}')`);
+  assert.equal(parent(c), '', 'a three-ticket loop is refused');
+  // A returned attempt whose links make a three-ticket loop loses the closing link.
+  const order = tab.run('hdState.prove.order.slice()');
+  const tickets = Object.fromEntries(tab.run('hdState.tickets.map((t) => t.id)').map((id) => [id, { parentId: '' }]));
+  tickets[a[0]].parentId = b[0]; tickets[b[0]].parentId = c[0]; tickets[c[0]].parentId = a[0];
+  const work = { shape: 'queue', completedAt: '2026-12-01T10:00:00Z', tickets, order: [...order] };
+  tab.run(`delete hdState.prove.editedAt; hdProveQueuePrefill(${JSON.stringify(work)})`);
+  const links = [a, b, c].map(parent);
+  assert.equal(links.filter(Boolean).length, 2, `one link is dropped: ${links}`);
+  [a, b, c].forEach((t) => assert.equal(tab.run(`hdIsAncestorOf('${t[0]}', hdTicketById('${t[0]}'))`), false, 'no ticket is its own ancestor'));
+}
+
 // A draft saved before this version (no rubric version, v1 steps and fields)
 // starts from the current ticket and keeps the student's writing.
 function testV1DraftStartsFromTheCurrentTicket() {
@@ -537,7 +560,7 @@ function testV1DraftStartsFromTheCurrentTicket() {
 }
 
 const tests = [
-  testPresetFieldsAreReadOnly, testSettingsAddDeviceAddsThePrinter, testProveNeverRunsThePracticeNoteCheck, testOnlyTheKbSearchInProve, testV1DraftStartsFromTheCurrentTicket,
+  testPresetFieldsAreReadOnly, testSettingsAddDeviceAddsThePrinter, testProveNeverRunsThePracticeNoteCheck, testOnlyTheKbSearchInProve, testQueueParentLinksNeverLoop, testV1DraftStartsFromTheCurrentTicket,
   testSelectedChoiceIsNeutral,
   testLaunchWithoutStudentOpensNothing,
   testPracticeNeverGetsProveMaterial, testProveLaunchOpensOnlyItsTicketWithNoCoach, testProveTicketViewRevealsNothing,
