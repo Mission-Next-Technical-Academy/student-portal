@@ -103,7 +103,7 @@ function testEarlierAttemptLabelIsStaffOnly() {
   const unfinished = recordRow({ id: 'u', completed_at: null, reviewed_at: null });
   const rows = [older, newer, unfinished];
   const s = standing(LAB, rows);
-  assert.equal(record(older, s, true).status, "Earlier attempt: doesn't count toward the grade");
+  assert.equal(record(older, s, true).status, 'Earlier attempt: doesn’t count toward the grade');
   assert.equal(record(older, s, true).score, null);
   assert.equal(record(older, s, false).status, 'In progress', 'student views keep "In progress"');
   assert.equal(record(newer, s, true).status, 'Awaiting review');

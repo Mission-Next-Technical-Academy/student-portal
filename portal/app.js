@@ -213,7 +213,7 @@ function officialLabStanding(labKey, attemptRows) {
 
 const OFFICIAL_AWAITING_REVIEW = 'Awaiting review';
 const OFFICIAL_RETURNED = 'Returned';
-const OFFICIAL_EARLIER_ATTEMPT = "Earlier attempt: doesn't count toward the grade";
+const OFFICIAL_EARLIER_ATTEMPT = 'Earlier attempt: doesn’t count toward the grade';
 
 // One attempt's line in the records, from the decision that stands.
 // staffLabels (staff views only): the newest attempt says "Awaiting review"
