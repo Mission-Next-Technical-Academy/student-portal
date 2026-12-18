@@ -456,7 +456,7 @@ function testRetiredTicketsLeaveTheSharedShift() {
 function testFlagsFirstWithTypedStars() {
   const tab = sim({ withTest: false });
   const redact = (line) => tab.run(`hdRedactCommand(${JSON.stringify(line)})`);
-  for (const line of ['ConvertTo-SecureString -AsPlainText -Force ******** Winter2026!', 'ConvertTo-SecureString -AsPlainText ******** -Force Winter2026!', "ConvertTo-SecureString -AsPlainText -Force ******** | Set-ADAccountPassword mchen -NewPassword (ConvertTo-SecureString -AsPlainText -Force Winter2026!)"]) {
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force ******** Winter2026!', 'ConvertTo-SecureString -AsPlainText ******** -Force Winter2026!', "ConvertTo-SecureString -AsPlainText -Force ******** | Set-ADAccountPassword mchen -NewPassword (ConvertTo-SecureString -AsPlainText -Force Winter2026!)", 'New-LocalUser tester -Password (ConvertTo-SecureString -AsPlainText -Force Winter2026!)']) {
     assert.ok(!redact(line).includes('Winter2026'), line);
   }
   for (const line of ['ConvertTo-SecureString -AsPlainText -Force Winter2026!', "ConvertTo-SecureString -String 'Winter2026!' -AsPlainText -Force", 'ConvertTo-SecureString Winter2026! -AsPlainText -Force']) {
