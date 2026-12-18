@@ -374,7 +374,7 @@ function testPartANoteAndReplyChecks() {
   ['No account changes made.', 'I changed nothing on her account.', 'Made no change to the account.', 'Did not change anything.', 'Nothing was changed.', 'No changes to her account.',
     'No account was changed.', 'No accounts were changed.', 'I didn’t change anything.', "I didn't change anything.", 'Nothing has been changed.']
     .forEach((text) => assert.equal(noChange(text), true, text));
-  ['No changes yet.', 'No account change yet, waiting for the SOC.', 'No changes made yet.', 'Reset her password.']
+  ['No changes yet.', 'No account change yet, waiting for the SOC.', 'No changes made yet.', 'No account was changed by the Service Desk technician yet.', 'Reset her password.']
     .forEach((text) => assert.equal(noChange(text), false, text));
   // The other rows want the fact itself, not a word that happens to contain it.
   const row = (text, label) => json(t, `hdNoteNeeds(hdTicketById('SEC-2135'), ${JSON.stringify(text)}).find((r) => r.label.startsWith(${JSON.stringify(label)})).ok`);
