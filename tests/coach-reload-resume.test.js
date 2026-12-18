@@ -559,6 +559,20 @@ function testHelpDeskDockLinksToItsOwnModule() {
   assert.equal(courseworkLink(m2), `${PORTAL}/#/program/it-support/module/2`);
 }
 
+// A relaunch from the portal resumes the lab in a new tab (empty
+// sessionStorage). After Reset shift ends the coach, the dock still knows
+// the Help Desk module.
+function testHelpDeskResumedLabKeepsDockModule() {
+  const local = store();
+  sim(launchUrl('hd-m10'), { local });
+  const relaunched = sim(launchUrl('hd-m10'), { local });
+  assert.equal(relaunched.coachState().id, 'hd-m10', 'the lab resumed');
+  relaunched.run('forgetModuleCoachProgress()');
+  assert.equal(relaunched.coachState(), null);
+  assert.equal(courseworkLink(relaunched), `${PORTAL}/#/program/it-support/module/2`);
+  assert.equal(dockButton(relaunched, 'mnt-tour-btn').hidden, true);
+}
+
 // A practice tab opened from a tab that ran SOC's tour copies its
 // sessionStorage, but the SOC module is not the practice tab's.
 function testHelpDeskPracticeIgnoresSocModule() {
@@ -586,6 +600,7 @@ function testSocDockUnchanged() {
 const tests = [
   testHelpDeskDockLinksToItsOwnModule,
   testHelpDeskPracticeIgnoresSocModule,
+  testHelpDeskResumedLabKeepsDockModule,
   testSocDockUnchanged,
   testPracticeLaunchShowsNoCoach,
   testHelpDeskCoachNeedsItsLaunch,
