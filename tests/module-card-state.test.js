@@ -524,7 +524,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // line, which must not show a pointer (the card's click handler skips it).
   const liveLine = run('liveLessonLine');
   assert.match(liveLine('https://example.com/live'), /<a data-live-lesson href="https:\/\/example\.com\/live"/);
-  ['', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
+  ['', 'https://', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
     const html = liveLine(url);
     assert.doesNotMatch(html, /<a /, `"${url}" is not a link`);
     assert.match(html, /Link coming soon/);

@@ -336,6 +336,9 @@ async function testPortalWiring() {
 async function testNoticeActionWaitsForModal() {
   const nodes = new Map();
   let modalOpen = true;
+  const app = { contains: (node) => node === labCard };
+  const labCard = { inApp: true }; // a maximized lab card: aria-modal="true", but inside #app
+  const overlay = { inApp: false }; // a tour step, pane or overlay over the page
   const el = (tag) => {
     const node = {
       tagName: tag, id: '', children: [], attrs: {}, handlers: {}, style: {},
@@ -347,16 +350,17 @@ async function testNoticeActionWaitsForModal() {
   const doc = {
     body: el('BODY'),
     createElement: el,
-    getElementById: (id) => nodes.get(id) || null,
-    querySelector: (selector) => (selector === '[aria-modal="true"]' && modalOpen ? {} : null),
+    getElementById: (id) => (id === 'app' ? app : nodes.get(id) || null),
+    querySelectorAll: (selector) => (selector === '[aria-modal="true"]' ? [labCard, ...(modalOpen ? [overlay] : [])] : []),
   };
   let applied = 0;
   const box = LiveRefresh.showNotice(doc, { message: 'Update ready', actionLabel: 'Update now', onAction: () => { applied += 1; } });
   const action = box.children[1].children.find((child) => 'data-live-refresh-action' in child.attrs);
   action.handlers.click();
-  assert.equal(applied, 0, 'Update now is ignored while a modal dialog is open');
+  assert.equal(applied, 0, 'Update now is ignored while a dialog is open over the page');
   assert.equal(doc.getElementById('mnt-live-refresh-notice'), box, 'the notice stays');
-  modalOpen = false;
+  assert.match(box.children[0].textContent, /close the open window first/i, 'and says why nothing happened');
+  modalOpen = false; // only the maximized lab card is left: it does not block the update
   action.handlers.click();
   assert.equal(applied, 1, 'Update now works once the dialog closes');
   assert.equal(doc.getElementById('mnt-live-refresh-notice'), null, 'and the notice goes');

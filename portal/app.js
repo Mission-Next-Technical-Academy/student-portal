@@ -6811,7 +6811,7 @@ const PROGRAM_BUTTON_NAMES = { 'it-support': 'IT Help Desk', 'soc-analyst': 'SOC
 // (no scheme would be a broken relative link) renders plain muted text instead.
 function liveLessonLine(url) {
   const cls = 'inline-flex items-center gap-1.5 text-xs font-semibold self-start';
-  return /^https:\/\//i.test(String(url || ''))
+  return /^https:\/\/[^\s/]/i.test(String(url || ''))
     ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[var(--mn-mission-blue-dark)] underline">
          <span aria-hidden="true">🎥</span>LIVE LESSON<span class="sr-only"> (opens in a new tab)</span>
        </a>`
