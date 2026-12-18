@@ -95,13 +95,18 @@
   function courseworkModule() {
     const coach = activeCoach();
     if (coach) return { module: coach.module, program: coachProgram(coach) };
-    const match = new URLSearchParams(location.search).get('module');
+    const search = new URLSearchParams(location.search);
+    const match = search.get('module');
     const fromUrl = match && /^soc-(\d+)$/.exec(match);
     if (fromUrl) return { module: Number(fromUrl[1]), program: 'soc-analyst' };
     const fromSession = sessionStorage.getItem('mnt.coach.lastModule');
     // A save from before the program was kept is SOC's.
     const program = sessionStorage.getItem('mnt.coach.lastProgram') || 'soc-analyst';
-    return fromSession ? { module: Number(fromSession), program } : null;
+    // A Help Desk practice or Prove It tab copies its opener's sessionStorage;
+    // a SOC module saved there is not this tab's.
+    const helpDeskLaunch = search.has('practice') || search.has('prove');
+    if (!fromSession || (helpDeskLaunch && program !== 'it-support')) return null;
+    return { module: Number(fromSession), program };
   }
 
   function courseworkHref() {

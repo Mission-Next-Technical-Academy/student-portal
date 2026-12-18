@@ -553,6 +553,19 @@ function testHelpDeskDockLinksToItsOwnModule() {
   const later = sim(`${SIM_URL}#/helpdesk/tickets`, { local: store(), session: store(tab.ctx.sessionStorage.map) });
   assert.equal(courseworkLink(later), `${PORTAL}/#/program/it-support/module/1`);
   assert.equal(dockButton(later, 'mnt-tour-btn').hidden, true);
+  // The coach's module, not the number in its id: hd-m10 is Module 2.
+  const m2 = sim(launchUrl('hd-m10'), { local: store() });
+  assert.match(m2.panelHtml(), /Module 2 · step 1 of/);
+  assert.equal(courseworkLink(m2), `${PORTAL}/#/program/it-support/module/2`);
+}
+
+// A practice tab opened from a tab that ran SOC's tour copies its
+// sessionStorage, but the SOC module is not the practice tab's.
+function testHelpDeskPracticeIgnoresSocModule() {
+  const session = store([['mnt.coach.lastModule', '1'], ['mnt.coach.lastProgram', 'soc-analyst']]);
+  const tab = sim(PRACTICE_URL, { local: store(), session });
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/portal`, 'no SOC module link');
+  assert.equal(dockButton(tab, 'mnt-tour-btn').hidden, true, 'no SOC tour');
 }
 
 function testSocDockUnchanged() {
@@ -572,6 +585,7 @@ function testSocDockUnchanged() {
 
 const tests = [
   testHelpDeskDockLinksToItsOwnModule,
+  testHelpDeskPracticeIgnoresSocModule,
   testSocDockUnchanged,
   testPracticeLaunchShowsNoCoach,
   testHelpDeskCoachNeedsItsLaunch,
