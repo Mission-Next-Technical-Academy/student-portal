@@ -100,4 +100,82 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
   assert.match(ciCheck, /^bash bin\/ci\/check-table-grants\.sh$/m);
 }
 
+// ---------------------------------- check-migration-order.sh: the three gaps
+// The older cases are in tests/staging-sync-scripts.test.js.
+{
+  const git = (cwd, ...args) => {
+    const res = run('git', args, { cwd });
+    assert.equal(res.status, 0, `git ${args.join(' ')} failed:\n${res.out}`);
+    return res.out.trim();
+  };
+  const commit = (cwd, file, text = 'select 1;\n') => {
+    write(cwd, { [file]: text });
+    git(cwd, 'add', '--', file);
+    git(cwd, 'commit', '-q', '-m', `add ${file}`);
+    return git(cwd, 'rev-parse', 'HEAD');
+  };
+  const order = (cwd, ...args) => run('bash', [path.join(CI, 'check-migration-order.sh'), ...args], { cwd });
+  const mig = (ts, name) => `supabase/migrations/${ts}_${name}.sql`;
+  const remote = path.join(tmp, 'order.git');
+  const work = path.join(tmp, 'order');
+  git(tmp, 'init', '-q', '--bare', '-b', 'master', remote);
+  git(tmp, 'clone', '-q', remote, work);
+  git(work, 'checkout', '-q', '-b', 'master');
+  const master = commit(work, mig('20260201000000', 'base'));
+  git(work, 'push', '-q', 'origin', 'master');
+
+  // Two new files with the same timestamp: fails even though both are newer.
+  git(work, 'checkout', '-q', '-b', 'duplicate');
+  commit(work, mig('20260301000000', 'one'));
+  commit(work, mig('20260301000000', 'two'));
+  const dup = order(work);
+  assert.equal(dup.status, 1, dup.out);
+  assert.match(dup.out, /20260301000000_two\.sql, which has the same timestamp as another new migration, supabase\/migrations\/20260301000000_one\.sql/);
+  // Different timestamps pass.
+  git(work, 'checkout', '-q', '-B', 'distinct', master);
+  commit(work, mig('20260301000000', 'one'));
+  commit(work, mig('20260301000001', 'two'));
+  assert.equal(order(work).status, 0);
+
+  // Uncommitted files count in a local run: untracked and staged.
+  git(work, 'checkout', '-q', '-B', 'local', master);
+  commit(work, 'portal/local.js', '1');
+  write(work, { [mig('20260101000000', 'untracked_old')]: 'x' });
+  const untracked = order(work);
+  assert.equal(untracked.status, 1, untracked.out);
+  assert.match(untracked.out, /Adds supabase\/migrations\/20260101000000_untracked_old\.sql, which sorts before/);
+  git(work, 'add', '--', mig('20260101000000', 'untracked_old'));
+  const staged = order(work);
+  assert.equal(staged.status, 1, staged.out);
+  assert.match(staged.out, /20260101000000_untracked_old\.sql, which sorts before/);
+  git(work, 'rm', '-q', '--cached', '--', mig('20260101000000', 'untracked_old'));
+  fs.rmSync(path.join(work, mig('20260101000000', 'untracked_old')));
+  write(work, { [mig('20260401000000', 'untracked_new')]: 'x' });
+  const fresh = order(work);
+  assert.equal(fresh.status, 0, fresh.out);
+  assert.match(fresh.out, /Migration order OK: 1 new migration/);
+  // Explicit commits (Staging test branch, the push range) ignore the working tree.
+  assert.match(order(work, master, 'HEAD').out, /Migration order OK: 0 new migration/);
+  fs.rmSync(path.join(work, mig('20260401000000', 'untracked_new')));
+
+  // A push of several commits: the range catches a bad file in an earlier
+  // commit, which the no-argument run (last commit only) misses.
+  git(work, 'checkout', '-q', 'master');
+  const bad = commit(work, mig('20260101000000', 'late'));
+  commit(work, 'portal/x.js', '1');
+  git(work, 'push', '-q', 'origin', 'master');
+  assert.equal(order(work).status, 0, 'the last commit alone adds no migration');
+  const range = order(work, master, 'HEAD');
+  assert.equal(range.status, 1, range.out);
+  assert.match(range.out, /20260101000000_late\.sql/);
+  assert.ok(bad);
+
+  // The wiring: a push to master runs the range step; an all-zeros "before"
+  // (a new branch) skips it, and bin/ci-check.sh still runs the last-commit check.
+  const ci = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, /if: github\.event_name == 'push' && github\.event\.before != '0{40}'\n/);
+  assert.match(ci, /BEFORE: \$\{\{ github\.event\.before \}\}\n\s+AFTER: \$\{\{ github\.sha \}\}\n\s+run: bash bin\/ci\/check-migration-order\.sh "\$BEFORE" "\$AFTER"\n/);
+  assert.ok(ci.indexOf('check-migration-order.sh "$BEFORE"') < ci.indexOf('run: bash bin/ci-check.sh'), 'the range step runs before the main checks');
+}
+
 console.log('ci-scripts tests passed');
