@@ -100,6 +100,44 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
   assert.match(ciCheck, /^bash bin\/ci\/check-table-grants\.sh$/m);
 }
 
+// ------------------------------------------------------- check-rules-index.sh
+{
+  const index = (dir) => run('bash', [path.join(CI, 'check-rules-index.sh'), ...(dir ? [dir] : [])]);
+  const claude = [
+    '# Rules',
+    'The testing rules are in `.claude/rules/testing.md` (prose, not the index).',
+    '',
+    '| When you touch | Read |',
+    '| --- | --- |',
+    '| `supabase/**`, admin scripts | `.claude/rules/database.md` |',
+    '| anything else, worded freely | `.claude/rules/docs-handoffs.md` |',
+    '',
+  ].join('\n');
+  const rules = { '.claude/rules/database.md': '---\npaths:\n  - "supabase/**"\n---\n', '.claude/rules/docs-handoffs.md': 'x' };
+
+  const good = write(path.join(tmp, 'rules-good'), { 'CLAUDE.md': claude, ...rules });
+  const ok = index(good);
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /Rules index OK: 2 rules files/);
+
+  // A rules file named only in prose, not in a table row, fails.
+  const bad = write(path.join(tmp, 'rules-bad'), { 'CLAUDE.md': claude, ...rules, '.claude/rules/testing.md': 'x' });
+  const no = index(bad);
+  assert.equal(no.status, 1, no.out);
+  assert.match(no.out, /\.claude\/rules\/testing\.md is not named in the rules index table in CLAUDE\.md/);
+  assert.doesNotMatch(no.out, /database\.md is not named/);
+
+  // No rules files, or no CLAUDE.md: fails, never passes.
+  assert.equal(index(write(path.join(tmp, 'rules-none'), { 'CLAUDE.md': claude })).status, 1);
+  assert.equal(index(write(path.join(tmp, 'rules-no-index'), rules)).status, 1);
+
+  // This checkout.
+  const real = index();
+  assert.equal(real.status, 0, real.out);
+  assert.match(real.out, /Rules index OK: \d+ rules files/);
+  assert.match(ciCheck, /^bash bin\/ci\/check-rules-index\.sh$/m);
+}
+
 // ---------------------------------- check-migration-order.sh: the three gaps
 // The older cases are in tests/staging-sync-scripts.test.js.
 {

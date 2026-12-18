@@ -40,6 +40,9 @@ bash bin/ci/check-migration-order.sh
 echo '== Every public table and view has a grant or a revoke all =='
 bash bin/ci/check-table-grants.sh
 
+echo '== Every .claude/rules file is in the CLAUDE.md rules index =='
+bash bin/ci/check-rules-index.sh
+
 echo '== Diff whitespace =='
 git diff --check
 
