@@ -2808,7 +2808,7 @@
             const cfg = typeof hdConsole === 'function' ? hdConsole(t).notes : null;
             const needs = cfg && Array.isArray(cfg.needs) ? cfg.needs : [];
             const text = mine.map((n) => String((n && n.text) || '')).join('\n');
-            const gaps = needs.filter((item) => { try { return !new RegExp(item.pattern, 'i').test(text); } catch { return false; } })
+            const gaps = needs.filter((item) => { try { return !new RegExp(item.pattern, 'i').test(text); } catch { return true; } })
               .map((item) => item.label.charAt(0).toLowerCase() + item.label.slice(1));
             if (gaps.length) missing.push(`the work note needs ${typeof hdJoinWords === 'function' ? hdJoinWords(gaps) : gaps.join(', ')}`);
           }

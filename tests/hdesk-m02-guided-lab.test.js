@@ -398,6 +398,9 @@ function testPortalAndSheet(work) {
 // a range, so this file names none of its requesters or story words (not even
 // as hashes: a short hash of a word can be reversed). The scan skips that one
 // block and checks that the graded tickets are there and in no Practice set.
+// It no longer scans Practice text for graded words or names: that was the
+// price of removing the hashes, so keep graded story text out of Practice
+// content in review.
 const PROVE_QUEUE_START = "\n  'its-10': {";
 function outsideProveQueue(file, source) {
   if (file !== 'ui/helpdesk-data.js') return source;
@@ -506,19 +509,6 @@ function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
   assert.equal(stepCheck(tab, 5), false);
   assert.equal(hint(), 'Still missing: set Category to Security; add a work note; set Assignment group to Security Operations (SOC) and click Assign to Group.');
   tab.triage('SEC-2163', 'Security', 'Suspicious email', 'NS-LT-0042', '2', '1');
-  tab.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
-  // Any note used to pass. A vague one now names what it lacks.
-  tab.note('SEC-2163', 'Looks suspicious, please check.');
-  assert.equal(stepCheck(tab, 5), false, 'a vague note does not pass');
-  assert.match(hint(), /^Still missing: the work note needs the sender’s address, the attachment name \(Invoice_8841\), what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
-  // Reworded and split across two notes: the indicators still count.
-  tab.note('SEC-2163', 'Maya got a mail from accounts@brightfield-supply.example with Invoice_8841.');
-  assert.equal(stepCheck(tab, 5), false);
-  assert.match(hint(), /^Still missing: the work note needs what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
-  tab.note('SEC-2163', 'She clicked ENABLE CONTENT at 8.20 on NS-LT-0042.');
-  assert.equal(stepCheck(tab, 5), true, 'reworded, split notes pass');
-  assert.equal(hint(), '');
-  tab.run("hdTicketById('SEC-2163').notes = []; hdTicketById('SEC-2163').assignmentGroup = 'Service Desk'");
   tab.note('SEC-2163', SEC_NOTE);
   stepCheck(tab, 5);
   assert.equal(hint(), 'Still missing: set Assignment group to Security Operations (SOC) and click Assign to Group.');
@@ -531,8 +521,18 @@ function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
   other.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
   assert.equal(stepCheck(other, 5), false, 'no note yet');
   assert.match(other.run("hdQueueListTickets('all').map((t) => t.id).join()"), /SEC-2163/, 'All incidents still lists it');
-  other.note('SEC-2163', SEC_NOTE);
-  assert.equal(stepCheck(other, 5), true);
+  // Any note used to pass. A vague one now names what it lacks.
+  const hintOther = fakeBar(other);
+  other.note('SEC-2163', 'Looks suspicious, please check.');
+  assert.equal(stepCheck(other, 5), false, 'a vague note does not pass');
+  assert.match(hintOther(), /^Still missing: the work note needs the sender’s address, the attachment name \(Invoice_8841\), what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
+  // Reworded and split across two notes: the indicators still count.
+  other.note('SEC-2163', 'Maya got a mail from accounts@brightfield-supply.example with Invoice_8841.');
+  assert.equal(stepCheck(other, 5), false);
+  assert.match(hintOther(), /^Still missing: the work note needs what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
+  other.note('SEC-2163', 'She clicked ENABLE CONTENT at 8.20 on NS-LT-0042.');
+  assert.equal(stepCheck(other, 5), true, 'reworded, split notes pass');
+  assert.equal(hintOther(), '');
 }
 
 function testSlaBadgeNamesTheTarget() {
