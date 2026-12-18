@@ -4548,7 +4548,7 @@ async function openTestResetModal(row, trigger, onDone) {
     const confirmed = testResetConfirmed(form.elements.confirm.value);
     const hasTarget = scope() === 'all' || (scope() === 'modules' && selectedModules().length > 0);
     submit.disabled = busy || !confirmed || !hasTarget;
-    submit.textContent = !scope() ? 'Erase progress' : scope() === 'all'
+    submit.textContent = !scope() ? 'Erase Progress' : scope() === 'all'
       ? 'Erase all progress'
       : `Erase ${selectedModules().length || ''} module${selectedModules().length === 1 ? '' : 's'}`.replace('  ', ' ');
   };
