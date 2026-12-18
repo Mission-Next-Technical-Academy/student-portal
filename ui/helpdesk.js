@@ -5112,7 +5112,11 @@ function hdDisplayKeep(computerName, monitorId, keep) {
   const pendingRes = machine => { const res = machine && hdDisplayRes(hdDockMonitors(machine).find(item => item && item.id === monitorId)); return res && res.pending ? res : null; };
   // Revert changes nothing on the PC, so a view-only session allows it too.
   const reverting = !keep && !hdProveLocked() && pendingRes(hdFeatureMachine(computerName));
-  if (reverting) { delete reverting.pending; hdSave(); render(); }
+  if (reverting) {
+    // A save from before Keep-only (current already the pick) goes back too.
+    if (reverting.current === reverting.pending.to) reverting.current = reverting.pending.from;
+    delete reverting.pending; hdSave(); render();
+  }
   else if (keep) hdMachineChange(computerName, machine => {
     const res = pendingRes(machine); if (!res) return false;
     const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId);

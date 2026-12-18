@@ -290,6 +290,10 @@ function testDisplaysAndProjector() {
   assert.deepEqual([reverted.current, reverted.pending], ['2560 × 1600', undefined]);
   assert.match(tab.view('helpdesk/dock'), /<strong>TEST Projector<\/strong><span class="muted">Fuzzy and cut off<\/span>/);
   assert.equal(actions(tab, 'HD-9962').length, 0);
+  // A save from before Keep-only, reloaded mid-box (current already the pick): Revert puts it back.
+  tab.run("Object.assign(hdMachine('TEST-LT-62').dock.monitors[0].resolution, { current:'1920 × 1080', pending:{ from:'2560 × 1600', to:'1920 × 1080' } })");
+  tab.run("hdDisplayKeep('TEST-LT-62', 'proj', false)");
+  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '2560 × 1600');
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', 'not a choice')");
   assert.doesNotMatch(tab.view('helpdesk/dock'), /data-hd-resolution-keep/);
   // Keep changes: logged with the old and new value; the picture is Sharp.
