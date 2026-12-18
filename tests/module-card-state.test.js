@@ -121,7 +121,7 @@ const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
 const TITLE_1 = 'Lab 1.6 · Practice tickets';
 const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
-const PROVE_TITLE = 'Prove It: Independent Ticket';
+const PROVE_TITLE = 'Module 1 · Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
 const REGISTRY = Object.fromEntries(Object.keys(HD.modules).map((key) => [key, run('LABS').filter((l) => l.module === key && l.phase !== 'practice').map((l) => l.key)]));
