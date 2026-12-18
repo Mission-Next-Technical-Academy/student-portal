@@ -476,6 +476,13 @@ function testKbSearchShutAfterSubmit() {
   prove.run("hdKbSearch(null, 'HD-2125')");
   assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 0);
   assert.ok(!prove.run('hdState.prove.events').some((e) => e.type === 'kb_search'), 'no search event');
+  // Results already on screen can't be opened or attached either.
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = 'locked out'");
+  assert.match(prove.open('HD-2125'), /onclick="hdKbOpen\([^"]*" disabled>Open/);
+  const id = prove.run("hdKbSearchArticles('locked out', hdKbArticles())[0].id");
+  prove.run(`hdKbOpen('HD-2125', '${id}')`);
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbOpen"), '');
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = ''");
   // Before submit the same search works.
   prove.run("hdProveServer.status = ''");
   prove.run("hdKbSearch(null, 'HD-2125')");
