@@ -5,8 +5,8 @@
 -- GX-Two, change CX-0001): nothing here is the real lab's answer key. Rolls
 -- everything back.
 --
---   - the migration: Lab 7.1 no longer gates Module 7, the Prove It gates it
---     and takes an official grade, Lab 7.2 has no row, and the backup table
+--   - the migration: Lab 7.8 no longer gates Module 7, the Prove It gates it
+--     and takes an official grade, Lab 7.9 has no row, and the backup table
 --     has no API access;
 --   - the engine on a package of Module 7's shape: screens recorded by their
 --     source (a screen and the typed line record the same source, so both
@@ -30,13 +30,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion and module_key = 'its-05' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-05-server-ad'),
-  'Lab 7.1 stays mapped but no longer gates Module 7');
+  'Lab 7.8 stays mapped but no longer gates Module 7');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-05' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-05-prove-it'),
   'the Prove It gates Module 7 and takes an official grade');
 select pg_temp.check((select array_agg(lab_key) from public.course_module_labs where track_code = 'HDESK' and module_key = 'its-05' and gates_completion) = array['lab-its-05-prove-it'],
   'Module 7 gates on its Prove It only');
 select pg_temp.check(not exists (select 1 from public.course_module_labs where lab_key = 'lab-its-05-practice-tickets'),
-  'Lab 7.2 (practice tickets) has no row: it never gates');
+  'Lab 7.9 (practice tickets) has no row: it never gates');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-05-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its05_gate_backup'::regclass),
