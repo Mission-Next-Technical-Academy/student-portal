@@ -415,8 +415,9 @@ function testKnowledgeCheckData() {
   const q4 = all.learn.questions[3];
   assert.equal(q4.q, 'A new screen-lock rule must reach the HR department’s computers and no others. Where is its policy linked?');
   assert.deepEqual(q4.choices, ['The whole `northstar.example` domain', 'The OU that holds the HR computers', 'The default `CN=Computers` container', 'A distribution group of HR staff']);
-  assert.equal(q4.why, 'A Group Policy Object applies to everything in the OU it is linked to.');
-  assert.deepEqual(q4.ifWrong, ['A link there reaches every computer in the domain, not only one department’s.', null, 'Department policies do not apply to computers in that container.', 'That kind of group is an email list. It does not carry policy.']);
+  // An OU link puts its computers in scope; it never says the policy applies to everything (2026-12-17).
+  assert.equal(q4.why, 'Linking a policy to an OU puts the computers in that OU in its scope, and no others. Within that scope, its settings still apply only where they fit: computer settings to computers.');
+  assert.deepEqual(q4.ifWrong, ['A link there puts every computer in the domain in scope, not only one department’s.', null, 'Department policies do not apply to computers in that container.', 'That kind of group is an email list. It does not carry policy.']);
   assert.doesNotMatch(JSON.stringify(all.learn), /shared drive is missing|Can anyone else on your team open it/);
   // The If wrong lines that hinted at the answer, rewritten.
   assert.equal(all.learn.questions[0].ifWrong[2], 'Check what each one is used for before you count both.');

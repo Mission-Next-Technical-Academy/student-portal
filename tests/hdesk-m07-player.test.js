@@ -237,16 +237,23 @@ function testParts() {
   run('M7.ui = {}');
   assert.match(part('where', 5), /CN=Computers/);
   run("M7.ui = { where: 'ou' }");
-  assert.match(part('where', 5), /Policies linked to that OU apply to it\./);
+  assert.match(part('where', 5), /It is in scope for the policies linked to that OU\./);
 
   // Steps, 7.5: one at a time; all three show at the end.
   run('M7.ui = {}');
   assert.match(part('apply', 5), /1 of 3 steps/);
+  assert.doesNotMatch(run('ITS05_PARTS.apply')(r5), /data-live="apply"/, 'nothing to announce before a click');
+  // Step 2 is announced: it is its own live region, and the button keeps focus.
+  run("M7.ui = { apply: '2' }");
+  assert.match(run('ITS05_PARTS.apply')(r5), /<li data-live="apply" aria-live="polite"><strong>Step 2 · Apply again<\/strong>/);
+  assert.match(run('ITS05_PARTS.apply')(r5), /<button[^>]*data-k="apply-next">Go to Step 3</);
+  // Step 3 replaces the button, so it takes focus (the button's data-k).
   run("M7.ui = { apply: '3' }");
+  assert.match(run('ITS05_PARTS.apply')(r5), /<li tabindex="-1" data-k="apply-next"><strong>Step 3 · Say what you found<\/strong>/);
   const steps = part('apply', 5);
   assert.match(steps, /3 of 3 steps/);
   [r5[10].ul[0], r5[10].ul[1], r5[11].p].forEach((line) => assert.ok(steps.includes(plain(line).trim()), `step: ${line}`));
-  assert.doesNotMatch(run('ITS05_PARTS.apply')(r5), /data-k="apply-next"/, 'no button once every step shows');
+  assert.doesNotMatch(run('ITS05_PARTS.apply')(r5), /<button[^>]*data-k="apply-next"/, 'no button once every step shows');
   assert.equal(run('ITS05_PARTS.shown')(), '');
   assert.ok(r2.length > 0);
   run('M7.ui = {}');
