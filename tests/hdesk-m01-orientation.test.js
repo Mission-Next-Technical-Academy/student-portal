@@ -514,6 +514,8 @@ async function testFailedProgressReadShowsRetry() {
     ? { data: [{ case_state: { [STATE_ID]: serverState } }], error: null } : { data: null, error: null });
   oc('reload', { k: 'oc-reload' });
   await flush();
+  // Before any full view: the page state itself now holds the account's copy.
+  assert.equal(run('its01AupConfirmed()'), true, 'the account’s acknowledgement is taken in without a reload');
   html = draw(u);
   assert.equal((html.match(/data-its01-oc="pick"/g) || []).length, 24, 'the check is open');
   assert.doesNotMatch(text(html), /couldn’t load your progress|Acknowledge the AUP/);
