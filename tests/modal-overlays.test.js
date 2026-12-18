@@ -104,8 +104,38 @@ assert.match(maxJs, /MntModal\.open\(found, \{[\s\S]*scope: found/, 'a maximized
 assert.match(maxJs, /scope: found,\s*base: true/, 'the card layer stays under a pane after a re-render');
 assert.match(maxJs, /aria-labelledby/, 'a maximized card is named by its heading');
 assert.match(maxJs, /event\.defaultPrevented \|\| layer\) return/, 'the old Escape handler steps aside while the layer handles Escape');
+assert.match(maxJs, /const focusLost = !document\.activeElement \|\| document\.activeElement === document\.body;/, 'a re-render that dropped focus to <body> is detected');
+assert.match(maxJs, /moveFocus: focusOnOpen \|\| focusLost,/, 'the re-attached card takes focus back only when focus was lost (never from a field)');
 const html = read('portal', 'index.html');
 assert.ok(html.indexOf('modal-a11y.js') < html.indexOf('lab-maximize.js'), 'modal-a11y.js loads before lab-maximize.js');
+
+// 4b. Without modal-a11y.js (it failed to load), Escape still closes the marked-lab dialog, the
+// Message Instructor pane and the tour, and the stand-in handler is removed again on close.
+const fallbackFn = /function plainEscapeLayer[\s\S]*?\n}\n/.exec(appJs);
+assert.ok(fallbackFn, 'app.js has the plain Escape fallback');
+const listeners = new Set();
+const fbDoc = { addEventListener: (t, fn) => listeners.add(fn), removeEventListener: (t, fn) => listeners.delete(fn) };
+const fbCtx = vm.createContext({ document: fbDoc });
+vm.runInContext(`${fallbackFn[0]}\n;this.plainEscapeLayer = plainEscapeLayer;`, fbCtx);
+const dialogEl = { isConnected: true };
+let closes = 0;
+const fbLayer = fbCtx.plainEscapeLayer(dialogEl, () => { closes += 1; fbLayer.close(false); });
+const press2 = (k, extra = {}) => Array.from(listeners).forEach((fn) => fn({ key: k, defaultPrevented: false, preventDefault() {}, ...extra }));
+press2('Enter'); assert.equal(closes, 0, 'only Escape closes');
+press2('Escape', { defaultPrevented: true }); assert.equal(closes, 0, 'an Escape already handled is left alone');
+press2('Escape'); assert.equal(closes, 1, 'Escape closes the dialog');
+assert.equal(listeners.size, 0, 'closing removes the handler');
+const stale = fbCtx.plainEscapeLayer({ isConnected: false }, () => { closes += 1; });
+press2('Escape'); assert.equal(closes, 1, 'a dialog removed some other way is not closed again');
+assert.equal(listeners.size, 0, 'and its handler removes itself');
+stale.close();
+const markedLab = appJs.slice(appJs.indexOf('async function openMarkedLab'), appJs.indexOf('async function openMarkedLab') + 2000);
+assert.match(markedLab, /else \{\s*layer = plainEscapeLayer\(backdrop, close\);/, 'the marked-lab dialog has the Escape fallback');
+const messagePane = appJs.slice(appJs.indexOf('function openInstructorMessagePane'), appJs.indexOf('function wireStudentMessages'));
+assert.match(messagePane, /else \{\s*layer = plainEscapeLayer\(pane, close\);/, 'the Message Instructor pane has the Escape fallback');
+const tourJs = read('portal', 'orientation.js');
+assert.match(tourJs, /\} else \{[\s\S]{0,900}document\.addEventListener\('keydown', onKey\);\s*els\.layer = \{ close: \(\) => document\.removeEventListener\('keydown', onKey\) \};/, 'the tour has the Escape fallback, removed by teardown');
+assert.match(tourJs, /\[aria-modal="true"\][\s\S]{0,80}el !== card/, 'the tour fallback stands down while another dialog is open');
 
 // 5. Simulator cards.
 const hd = read('ui', 'helpdesk.js');

@@ -144,7 +144,13 @@
       action.className = 'rounded-lg bg-[#1e3a5f] hover:bg-[#16324a] px-3 py-1.5 text-xs font-semibold text-white';
       action.textContent = actionLabel;
       action.setAttribute('data-live-refresh-action', '');
-      action.addEventListener('click', () => { hideNotice(doc); onAction(); });
+      // The notice is outside the inert #app: never redraw the page under an open modal dialog
+      // (a modal tour step, a pane). The notice stays, so the update can be taken afterwards.
+      action.addEventListener('click', () => {
+        if (doc.querySelector && doc.querySelector('[aria-modal="true"]')) return;
+        hideNotice(doc);
+        onAction();
+      });
       row.appendChild(action);
     }
     const dismiss = doc.createElement('button');
