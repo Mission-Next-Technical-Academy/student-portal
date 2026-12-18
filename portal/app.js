@@ -11928,7 +11928,7 @@ function adminLabRecordCells(l, labRows, student) {
     // Records keep "Pass"; this staff table says "Passed", as the rail does.
     return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.state === 'complete' ? 'Passed' : record.status}</span>${openLink}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(record.score)}</td>
-                 <td class="px-4 py-2 text-gray-600">${adminDate(l.completed_at)}</td>`;
+                 <td class="px-4 py-2 text-gray-600">${record.date ? adminDate(record.date) : '—'}</td>`;
   }
   // Without an official grade a finished lab is only submitted, not passed:
   // only an official pass (above) reads green.
