@@ -184,7 +184,7 @@ function testPageContent() {
     'You don’t need to know what DHCP or a spooler is yet.',
     'Need the priority matrix or the SLA table? They’re in Module 2, Lesson 2.2.',
     'as you practiced in Lab 1.6 with the caller from the CFO’s office',
-    'The exact ask: which team, what you need them to do, and by when.',
+    'The exact ask: which team, what you need them to do, and by when, and when the user was told they’ll hear back.',
     'Security Operations (SOC)',
   ].forEach((text) => assert.ok(all.includes(esc(text)), `the lessons show: ${text}`));
   // No typed command is asked for anywhere in the module.

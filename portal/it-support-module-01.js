@@ -510,6 +510,37 @@ const ITS01_LOCK_MESSAGE = 'Finish Start Here first: acknowledge the AUP and pas
 // stays shut, and after it fails the box is unticked and says so.
 const its01AupSave = { saving: false, failed: false, userId: null };
 
+// The orientation check's lock reads saved state. When the progress read at
+// sign-in failed, that state is empty, and the lock would tell a student who
+// already acknowledged to do it again. So before the lock message shows, this
+// page reads the account's saved copy once (idle, loading, ok or failed). A
+// failed read shows a retry; only the account's own "acknowledged" unlocks.
+const its01Progress = { userId: null, status: 'idle' };
+
+async function its01ReadProgress(user) {
+  const userId = user.userId;
+  Object.assign(its01Progress, { userId, status: 'loading' });
+  let status = 'failed';
+  try {
+    const { data, error } = typeof mntSupabase === 'undefined' ? { error: true } : await mntSupabase.from('module_progress')
+      .select('case_state').eq('user_id', userId).eq('track_code', user.trackCode).eq('module_key', 'its-01');
+    if (error) console.error('Module 1 progress read failed', error);
+    else {
+      status = 'ok';
+      const saved = Array.isArray(data) && data[0] ? data[0].case_state : null;
+      // The next draw loads this copy, as it does the one read at sign-in.
+      if (saved && typeof saved === 'object') user.remoteCaseState = { ...(user.remoteCaseState || {}), 'its-01': saved };
+    }
+  } catch (error) {
+    console.error('Module 1 progress read threw', error);
+  }
+  // Another student may have signed in on this tab while the read ran.
+  if (its01Progress.userId !== userId || !its01Learn.user || its01Learn.user.userId !== userId) return;
+  its01Progress.status = status;
+  its01Learn.refresh();
+  its01Learn.refreshHome();
+}
+
 // Called by the engine on every draw. options.onResult hears a resend of this
 // browser's unconfirmed save (LabRuntime.loadCaseState).
 function its01Load(user, options) {
@@ -742,6 +773,11 @@ function its01OrientationPart() {
       <div class="its01-oc-actions"><button type="button" class="hdl-back" data-its01-oc="retake" data-k="oc-retake"><i class="ri-restart-line" aria-hidden="true"></i> Retake</button></div>`;
   }
   if (!completed && !its01AupConfirmed()) {
+    if (its01Progress.userId !== learn.user.userId) Object.assign(its01Progress, { userId: learn.user.userId, status: 'idle' });
+    if (its01Progress.status === 'idle') its01ReadProgress(learn.user);
+    if (its01Progress.status === 'loading') return `${intro}<div class="its01-oc-lock" role="status"><i class="ri-loader-4-line" aria-hidden="true"></i> Checking your saved progress…</div>`;
+    if (its01Progress.status === 'failed') return `${intro}<div class="its01-oc-lock" role="alert"><i class="ri-error-warning-line" aria-hidden="true"></i> We couldn’t load your progress. Try again.</div>
+      <div class="its01-oc-actions"><button type="button" class="hdl-back" data-its01-oc="reload" data-k="oc-reload"><i class="ri-restart-line" aria-hidden="true"></i> Try Again</button></div>`;
     return `${intro}<div class="its01-oc-lock" role="status"><i class="ri-lock-line" aria-hidden="true"></i> Acknowledge the AUP to unlock this check (page 6).</div>`;
   }
   learn.checkBegin(ITS01_OC);
@@ -802,7 +838,11 @@ function its01PageClick(event) {
   const oc = event.target.closest('[data-its01-oc]');
   if (!oc || oc.disabled) return;
   const action = oc.dataset.its01Oc;
-  if (action === 'pick') {
+  if (action === 'reload') {
+    // Read again; the draw below shows "Checking…" until the account answers.
+    its01Progress.status = 'idle';
+    learn.draw(oc.dataset.k);
+  } else if (action === 'pick') {
     if (oc.getAttribute('aria-disabled') === 'true') return;
     learn.checkSet(ITS01_OC, Number(oc.dataset.q), Number(oc.dataset.c));
     learn.draw(oc.dataset.k);
