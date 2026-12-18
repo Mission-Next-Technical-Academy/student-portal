@@ -9742,15 +9742,26 @@ function markedLabLinkHtml(labKey, label = 'See your marked lab') {
 
 // modal-a11y.js failed to load: a plain document Escape handler stands in for the MntModal layer.
 // close() removes it, so the dialog's own close (which calls layer.close) cleans it up. A dialog
-// removed some other way (reopened over itself) drops its handler on the next key.
+// removed some other way (reopened over itself) drops its handler on the next key. As in MntModal,
+// only the top dialog still on screen acts on Escape.
+const plainEscapeLayers = [];
 function plainEscapeLayer(dialog, onEscape) {
-  const layer = { close: () => document.removeEventListener('keydown', onKey) };
+  const layer = {
+    dialog,
+    close() {
+      document.removeEventListener('keydown', onKey);
+      const index = plainEscapeLayers.indexOf(layer);
+      if (index >= 0) plainEscapeLayers.splice(index, 1);
+    },
+  };
   function onKey(event) {
     if (!dialog.isConnected) { layer.close(); return; }
     if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (plainEscapeLayers.filter((other) => other.dialog.isConnected).pop() !== layer) return;
     event.preventDefault();
     onEscape();
   }
+  plainEscapeLayers.push(layer);
   document.addEventListener('keydown', onKey);
   return layer;
 }

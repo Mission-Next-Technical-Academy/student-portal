@@ -111,7 +111,7 @@ assert.ok(html.indexOf('modal-a11y.js') < html.indexOf('lab-maximize.js'), 'moda
 
 // 4b. Without modal-a11y.js (it failed to load), Escape still closes the marked-lab dialog, the
 // Message Instructor pane and the tour, and the stand-in handler is removed again on close.
-const fallbackFn = /function plainEscapeLayer[\s\S]*?\n}\n/.exec(appJs);
+const fallbackFn = /const plainEscapeLayers = \[\];\n[\s\S]*?function plainEscapeLayer[\s\S]*?\n}\n/.exec(appJs);
 assert.ok(fallbackFn, 'app.js has the plain Escape fallback');
 const listeners = new Set();
 const fbDoc = { addEventListener: (t, fn) => listeners.add(fn), removeEventListener: (t, fn) => listeners.delete(fn) };
@@ -129,6 +129,18 @@ const stale = fbCtx.plainEscapeLayer({ isConnected: false }, () => { closes += 1
 press2('Escape'); assert.equal(closes, 1, 'a dialog removed some other way is not closed again');
 assert.equal(listeners.size, 0, 'and its handler removes itself');
 stale.close();
+// Two fallback dialogs (a pane opened by keyboard over the marked lab): Escape closes the top one only.
+const lowerLog = []; const lower = fbCtx.plainEscapeLayer({ isConnected: true }, () => { lowerLog.push('lower'); lower.close(); });
+const upper = fbCtx.plainEscapeLayer({ isConnected: true }, () => { lowerLog.push('upper'); upper.close(); });
+press2('Escape'); assert.deepEqual(lowerLog, ['upper'], 'the top dialog gets Escape first');
+press2('Escape'); assert.deepEqual(lowerLog, ['upper', 'lower'], 'then the one under it');
+assert.equal(listeners.size, 0);
+// A top dialog removed some other way does not swallow the next Escape.
+const under = fbCtx.plainEscapeLayer({ isConnected: true }, () => { lowerLog.push('under'); under.close(); });
+const gone = { isConnected: true }; fbCtx.plainEscapeLayer(gone, () => lowerLog.push('gone'));
+gone.isConnected = false;
+press2('Escape'); assert.deepEqual(lowerLog.slice(-1), ['under'], 'Escape reaches the dialog still on screen');
+assert.equal(listeners.size, 0);
 const markedLab = appJs.slice(appJs.indexOf('async function openMarkedLab'), appJs.indexOf('async function openMarkedLab') + 2000);
 assert.match(markedLab, /else \{\s*layer = plainEscapeLayer\(backdrop, close\);/, 'the marked-lab dialog has the Escape fallback');
 const messagePane = appJs.slice(appJs.indexOf('function openInstructorMessagePane'), appJs.indexOf('function wireStudentMessages'));
