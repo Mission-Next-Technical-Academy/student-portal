@@ -546,10 +546,11 @@ async function its01ReadProgress(user) {
   } finally {
     clearTimeout(timer);
   }
-  // Another student may have signed in on this tab while the read ran, or this
-  // student may have left Module 1.
-  if (its01Progress.userId !== userId || !its01Learn.user || its01Learn.user.userId !== userId) return;
+  // Another student may have signed in on this tab while the read ran: theirs is the status now.
+  if (its01Progress.userId !== userId) return;
   its01Progress.status = status;
+  // Signed out, or on another student, or left Module 1: nothing to redraw.
+  if (!its01Learn.user || its01Learn.user.userId !== userId) return;
   // The engine's redraws don't load saved state (only a full view does), so take the account's copy in here.
   if (status === 'ok' && !its01AupSave.saving) its01Load(user);
   if (!document.querySelector('.its01-shell')) return;
