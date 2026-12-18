@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
 const ctx = loadPortal();
@@ -42,21 +43,76 @@ const idCell = rosterRow.slice(0, rosterRow.indexOf('</td>'));
 assert.match(idCell, /\$\{testAccountRosterControlsHtml\(row, instructorDashboard\)\}/, 'test-account controls in the student-ID cell');
 assert.equal(src.split('${testAccountRosterControlsHtml(row, instructorDashboard)}').length, 2, 'and only there');
 
-// A saved capstone review redraws the page; the detail panel then opens the
-// same student again instead of staying empty.
-const reviewSave = src.slice(src.indexOf("const form = event.target.closest('[data-capstone-review-form]');"));
-const afterRender = reviewSave.slice(reviewSave.indexOf('await render({ reuseAdminRoster: false, silent: true, preserveView: true });'), reviewSave.indexOf('\n      });\n'));
-assert.match(afterRender, /getElementById\('student-detail-select'\)[\s\S]*select\.value = studentId;[\s\S]*dispatchEvent\(new Event\('change'\)\)/, 'main panel reloads the student');
-assert.match(afterRender, /data-admin-progress-detail="\$\{CSS\.escape\(studentId\)\}"\]`\)\?\.click\(\)/, 'a track-card panel reopens the student');
-
 (async () => {
   // Provisional Completion needs the M360 requirement too: the view's
   // "completed" is technical work only.
-  ctx.supabaseCalls.length = 0;
-  const noM360 = [{ track_code: 'HDESK', status: 'completed', user_id: 'u-m', student_id: 'S-M', program_requirements_complete: false, completionDate: null }];
-  await ctx.mergeProvisionalCompletion(noM360);
-  assert.equal(noM360[0].status, 'completed', 'M360 not done: no Provisional Completion');
-  assert.equal(noM360[0].provisionalCompletion, undefined);
-  assert.equal(ctx.supabaseCalls.length, 0, 'no capstone reads for a student who is not a candidate');
+  // The view still gives such a student a completion date: it must go either way.
+  const hd = (id, m360) => ({ track_code: 'HDESK', status: 'completed', user_id: id, student_id: `S-${id}`, program_requirements_complete: m360, completionDate: '2026-11-30', completion_date: '2026-11-30' });
+  ctx.supabaseResponder = (call) => {
+    if (call.table === 'portfolio_artifacts') return { data: ['u-m', 'u-r', 'u-p'].map((id) => ({ id: `art-${id}`, user_id: id, submitted_at: '2026-11-30T10:00:00Z' })), error: null };
+    if (call.table === 'capstone_reviews') return { data: [{ artifact_id: 'art-u-r', user_id: 'u-r', review_status: 'changes_requested' }], error: null };
+    if (call.table === 'capstone_submissions') return { data: ['u-m', 'u-r', 'u-p'].map((id) => ({ user_id: id, answers: {} })), error: null };
+    return { data: null, error: null };
+  };
+  const [noM360, returned, provisional] = [hd('u-m', false), hd('u-r', false), hd('u-p', true)];
+  await ctx.mergeProvisionalCompletion([noM360, returned, provisional]);
+  assert.equal(noM360.status, 'active', 'M360 not done: not Provisional Completion');
+  assert.equal(noM360.provisionalCompletion, undefined);
+  assert.equal(noM360.completionDate, null, 'and no completion date');
+  assert.equal(noM360.completion_date, null);
+  assert.equal(returned.status, 'active', 'a returned capstone without M360 is still active');
+  assert.equal(returned.capstoneChangesRequested, true);
+  assert.equal(returned.completionDate, null);
+  assert.equal(provisional.status, 'provisional_completion', 'M360 done: still Provisional Completion');
+  // A failed read fails closed: no date, never final, and no Provisional without M360.
+  ctx.supabaseResponder = (call) => (call.table === 'capstone_reviews' ? { data: null, error: { message: 'nope' } } : { data: [], error: null });
+  const failed = hd('u-f', false);
+  const quiet = console.error; console.error = () => {};
+  await ctx.mergeProvisionalCompletion([failed]);
+  console.error = quiet;
+  assert.equal(failed.status, 'active');
+  assert.equal(failed.completionDate, null);
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+
+  // The real review-save handler, run with stubs: after the redraw the same
+  // student opens again (main panel or track card); a student no longer listed
+  // leaves the main select empty, which clears the panel.
+  const saveStart = src.indexOf("      detailPanel.addEventListener('submit', async (event) => {");
+  const saveEnd = src.indexOf('\n    });\n  }\n}', saveStart);
+  assert.ok(saveStart !== -1 && saveEnd > saveStart, 'review-save handler found');
+  async function saveReview({ panelId, listed }) {
+    const local = loadPortal();
+    const log = [];
+    let handler;
+    local.detailPanel = { id: panelId, addEventListener: (type, fn) => { if (type === 'submit') handler = fn; } };
+    local.activeStudents = [{ student_id: 'S-1', user_id: 'u-1', track_code: 'HDESK' }];
+    local.currentUser = async () => ({ userId: 'staff-1' });
+    local.saveCapstoneReview = async () => { log.push('save'); return null; };
+    local.render = async () => { log.push('render'); };
+    let selectValue = 'S-1';
+    const select = {
+      get value() { return selectValue; },
+      set value(v) { selectValue = listed.includes(v) ? v : ''; log.push(`select=${selectValue}`); },
+      dispatchEvent: (e) => { log.push(`dispatch:${e.type}`); },
+    };
+    local.document = {
+      getElementById: (id) => (id === 'student-detail-select' ? select : null),
+      querySelector: (sel) => (sel === '[data-admin-progress-detail="S-1"]' && listed.includes('S-1') ? { click: () => log.push('card-click') } : null),
+    };
+    local.CSS = { escape: (s) => s };
+    local.Event = class { constructor(type) { this.type = type; } };
+    vm.runInContext(src.slice(saveStart, saveEnd), local);
+    const attrs = { 'data-artifact-id': 'art-1', 'data-student-id': 'S-1', 'data-review-id': '' };
+    const form = {
+      getAttribute: (name) => attrs[name],
+      querySelector: () => ({ textContent: '' }),
+      elements: { review_status: { value: 'approved' }, official_outcome: { value: 'pass' }, reviewer_notes: { value: '' } },
+    };
+    await handler({ target: { closest: () => form }, preventDefault() {} });
+    return log;
+  }
+  assert.deepEqual(await saveReview({ panelId: 'student-detail-panel', listed: ['S-1'] }), ['save', 'render', 'select=S-1', 'dispatch:change'], 'main panel: the same student loads again after the redraw');
+  assert.deepEqual(await saveReview({ panelId: 'student-detail-panel', listed: [] }), ['save', 'render', 'select=', 'dispatch:change'], 'student no longer listed: the select is empty, so the panel clears');
+  assert.deepEqual(await saveReview({ panelId: '', listed: ['S-1'] }), ['save', 'render', 'card-click'], 'track card: the same student opens again');
   console.log('faculty-roster: ok');
 })().catch((err) => { console.error(err); process.exit(1); });
