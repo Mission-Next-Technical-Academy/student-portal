@@ -89,12 +89,14 @@ const ciCheck = fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8');
       'revoke insert, update on public.ticket_notes_view from anon;',
       '',
     ].join('\n'),
+    // Dropped and created again: the grant from before the drop is gone.
+    '20260202000000_recreate.sql': 'drop table public.plain;\ncreate table public.plain (id int);\n',
   });
   const no = grants(bad);
   assert.equal(no.status, 1, no.out);
   assert.match(no.out, /public\.ticket_notes is created in .*20260201000000_ticket_notes\.sql/);
   assert.match(no.out, /public\.ticket_notes_view is created in .*20260201000000_ticket_notes\.sql/);
-  assert.doesNotMatch(no.out, /public\.plain is created/);
+  assert.match(no.out, /public\.plain is created in .*20260202000000_recreate\.sql/);
 
   // No migrations found is a failure, never a pass.
   const empty = grants(write(path.join(tmp, 'grants-empty'), { 'README.md': 'x' }));

@@ -53,10 +53,14 @@ for (const file of files) {
       const name = publicName(match[1]);
       if (name && !created.has(name)) created.set(name, file);
     }
-    // A dropped table or view needs no grant (a later create adds it again).
+    // A dropped table or view needs no grant, and loses the grants it had:
+    // if it is created again, it needs a new grant.
     const drop = DROP.exec(text);
     if (drop) {
-      for (const ref of drop[1].split(',')) created.delete(publicName(ref));
+      for (const ref of drop[1].split(',')) {
+        created.delete(publicName(ref));
+        covered.delete(publicName(ref));
+      }
       continue;
     }
     const grant = GRANT.exec(text);
