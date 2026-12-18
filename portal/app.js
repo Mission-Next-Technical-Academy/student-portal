@@ -874,8 +874,22 @@ function moduleEngagementKey(user) {
   return `${MODULE_ENGAGEMENT_PREFIX}.${LabRuntime.anonymousStudentId(user)}`;
 }
 
+// Engagement saved under the pre-D2 (email-derived) id moves to the current id.
+function migrateLegacyModuleEngagement(user) {
+  try {
+    const legacy = `${MODULE_ENGAGEMENT_PREFIX}.${LabRuntime.legacyAnonymousStudentId(user)}`;
+    const current = moduleEngagementKey(user);
+    if (legacy === current) return;
+    const raw = localStorage.getItem(legacy);
+    if (raw === null) return;
+    if (localStorage.getItem(current) === null) localStorage.setItem(current, raw);
+    localStorage.removeItem(legacy);
+  } catch (_) { /* storage unavailable */ }
+}
+
 function loadModuleEngagement(user) {
   const fallback = { openedModules: [], completedLabs: [] };
+  migrateLegacyModuleEngagement(user);
   try {
     const saved = JSON.parse(localStorage.getItem(moduleEngagementKey(user)) || 'null');
     if (!saved) return fallback;
@@ -907,7 +921,8 @@ function moduleLabEngagementId(programSlug, moduleKey, labKey) {
  * course_progress, pass/fail gates, or technical program completion counts. */
 
 function m360ProgressKey(user) {
-  return `mnt.m360-101.progress.v1.${LabRuntime.anonymousStudentId(user)}`;
+  // M360 is out of scope for the D2 id change: keep its key on the legacy id.
+  return `mnt.m360-101.progress.v1.${LabRuntime.legacyAnonymousStudentId(user)}`;
 }
 
 function loadM360Progress(user) {
@@ -4602,6 +4617,7 @@ const LAB_STATE_PREFIX = 'mnt-portal.lab-state.v1.';
 
 function clearLocalProgressForReset(user, moduleKeys) {
   const anon = LabRuntime.anonymousStudentId(user);
+  const ownIds = LabRuntime.studentIdsFor(user); // current and pre-D2 legacy id
   const programSlug = TRACK_CODE_TO_PROGRAM_SLUG[user.trackCode];
   const all = !Array.isArray(moduleKeys);
   const mods = all ? [] : moduleKeys;
@@ -4610,7 +4626,7 @@ function clearLocalProgressForReset(user, moduleKeys) {
 
   // Per-lab runtime state: mnt-portal.lab-state.v1.<labId>.<anon>; labIds
   // look like 'aim01-cli-utility-v1' (module key without its hyphen).
-  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && k.endsWith(`.${anon}`)
+  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && ownIds.some((id) => k.endsWith(`.${id}`))
     && (all || compact.some((c) => k.slice(LAB_STATE_PREFIX.length).startsWith(c))));
 
   // Module 1's old "Lesson 1.1 closed" memory (before Start Here moved to the player).
@@ -4626,7 +4642,7 @@ function clearLocalProgressForReset(user, moduleKeys) {
   // name the module.
   const otherStudentsKey = (k) => {
     const owner = /\.(student-[A-Za-z0-9_-]+)$/.exec(k);
-    return !!owner && owner[1] !== anon;
+    return !!owner && !ownIds.includes(owner[1]);
   };
   [localStorage, sessionStorage].forEach((store) => remove(store, (k) => k.startsWith('defender-lab.')
     && !otherStudentsKey(k)
@@ -4636,6 +4652,7 @@ function clearLocalProgressForReset(user, moduleKeys) {
   const engagementKey = moduleEngagementKey(user);
   if (all) {
     localStorage.removeItem(engagementKey);
+    localStorage.removeItem(`${MODULE_ENGAGEMENT_PREFIX}.${LabRuntime.legacyAnonymousStudentId(user)}`);
   } else {
     const engagement = loadModuleEngagement(user);
     const prefixes = mods.map((mk) => moduleEngagementId(programSlug, mk));
@@ -4668,7 +4685,7 @@ function clearLocalProgressForReset(user, moduleKeys) {
       const resume = JSON.parse(localStorage.getItem('mnt.coach.resume') || 'null');
       resumeStudent = (resume && typeof resume.student === 'string') ? resume.student : '';
     } catch (_) { /* unreadable: nobody's, clear it */ }
-    if (!resumeStudent || resumeStudent === anon) localStorage.removeItem('mnt.coach.resume');
+    if (!resumeStudent || ownIds.includes(resumeStudent)) localStorage.removeItem('mnt.coach.resume');
   }
 }
 
