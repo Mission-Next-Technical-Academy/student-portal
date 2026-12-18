@@ -467,6 +467,21 @@ function testFlagsFirstWithTypedStars() {
   }
 }
 
+// A submitted Prove It: the knowledge base search is shut and records nothing.
+function testKbSearchShutAfterSubmit() {
+  const prove = sim({ url: 'https://academy.test/sim/?prove=its-01&student=student-prove002#/helpdesk/tickets' });
+  prove.run("hdProveServer.status = 'waiting'");
+  assert.match(prove.open('HD-2125'), /id="hd-kb-input"[^>]*disabled><button class="btn btn-primary btn-sm" type="submit" disabled>Search/);
+  prove.input('hd-kb-input', 'locked out');
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 0);
+  assert.ok(!prove.run('hdState.prove.events').some((e) => e.type === 'kb_search'), 'no search event');
+  // Before submit the same search works.
+  prove.run("hdProveServer.status = ''");
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 1);
+}
+
 function testEmployeeIdsInTheDirectory() {
   const tab = sim({ withTest: false });
   const users = tab.run('HD_USERS');
@@ -495,7 +510,7 @@ const tests = [
   testExistingTicketsTurnNothingOn, testKnowledgeBaseSearch, testVerificationGatesUnlock, testCallerChat,
   testCustomerCommentsStaySeparate, testResolutionCodeAndReadOnlyPriority, testNoteChecking,
   testPasswordRefusalsInEveryTextField, testOldDraftsAreMaskedOnLoad, testEmployeeIdsInTheDirectory,
-  testRetiredTicketsLeaveTheSharedShift, testFlagsFirstWithTypedStars,
+  testRetiredTicketsLeaveTheSharedShift, testFlagsFirstWithTypedStars, testKbSearchShutAfterSubmit,
 ];
 let failed = 0;
 for (const test of tests) {

@@ -565,6 +565,28 @@ function testSayRefusesPassword() {
   assert.equal(tab.run('JSON.stringify(hdState)').includes('Winter2026'), false, 'the search is not saved');
 }
 
+// A Say line typed but not sent survives a redraw; sending clears it, and a
+// password is never kept as a draft.
+function testSayDraftSurvivesRedraw() {
+  const tab = onTicket('HD-9951');
+  tab.run("hdKeepDraft('HD-9951', 'say', 'TEST: I am checking your dock now.')");
+  assert.match(tab.view('helpdesk/remote-support'), /id="hd-remote-say"[^>]*value="TEST: I am checking your dock now\."/);
+  say(tab, 'TEST: I am checking your dock now.');
+  assert.match(tab.view('helpdesk/remote-support'), /id="hd-remote-say"[^>]*value=""/);
+  tab.run("hdKeepDraft('HD-9951', 'say', 'Your new password: Winter2026!')");
+  assert.equal(tab.run('JSON.stringify(hdState)').includes('Winter2026'), false);
+}
+
+// A Prove It decision redraws the close card: the keyboard stays on the choice.
+function testDecisionKeepsFocus() {
+  const tab = sim({ url: proveUrl('its-08') });
+  const focused = [];
+  tab.ctx.requestAnimationFrame = (fn) => fn();
+  tab.ctx.document.querySelector = (css) => ({ focus() { focused.push(css); } });
+  tab.run("hdProveChoose('decision', 'Resolve')");
+  assert.equal(focused.at(-1), 'input[name="hd-prove-decision"]:checked');
+}
+
 // An older ticket in the same shift as a remote one keeps the placeholder.
 function testPlaceholderPerTicket() {
   const tab = onTicket('HD-9956');
@@ -685,6 +707,8 @@ else {
   testOfflineAndDeny();
   testWrongClockAndResync();
   testSayRefusesPassword();
+  testSayDraftSurvivesRedraw();
+  testDecisionKeepsFocus();
   testPlaceholderPerTicket();
   testConsoleLimitsAndSecrets();
   testProveShift();

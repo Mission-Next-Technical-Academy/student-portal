@@ -635,8 +635,10 @@ function hdPracticeSetUpgrade(saved) {
   if (!saved || !Array.isArray(saved.tickets)) return saved;
   // The shared shift: a ticket since moved to its own set (ownSet, as HD-2110
   // and HD-2111 were) or removed from the data leaves an old save. The shared
-  // shift reports nothing to the course page, so no graded work is lost.
+  // shift reports nothing to the course page, so no graded work is lost. A
+  // coached set (ticketSet) shares the key but holds its own tickets: kept.
   if (!HD_PRACTICE_SET) {
+    if (saved.ticketSet) return saved;
     const shared = hdSharedTemplates().map(template => template.id);
     const kept = saved.tickets.filter(ticket => ticket && (shared.includes(ticket.id) || ticket.raisedFrom));
     if (kept.length && kept.length < saved.tickets.length) {
@@ -1544,7 +1546,7 @@ function hdDraft(ticket, kind) {
   return drafts && typeof drafts[kind] === 'string' ? drafts[kind] : '';
 }
 function hdKeepDraft(id, kind, value) {
-  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem'].includes(kind)) return;
+  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem', 'say'].includes(kind)) return;
   const text = String(value || '').slice(0, HD_DRAFT_MAX);
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
@@ -1644,7 +1646,7 @@ function hdKbSearchArticles(query, articles) {
 }
 function hdKbSearch(event, id) {
   if (event && event.preventDefault) event.preventDefault();
-  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb || hdProveLocked()) return;
   const input = document.getElementById('hd-kb-input');
   const query = String(input ? input.value : '').trim().slice(0, 80);
   const state = hdConsoleState(ticket);
@@ -2271,9 +2273,11 @@ function hdKbBody(text) {
 function hdConsoleKbCard(ticket) {
   if (!hdConsole(ticket).kb) return '';
   const state = hdConsoleState(ticket);
+  // A submitted Prove It: the search is shut, as every other control is.
+  const off = hdProveLocked() ? ' disabled' : '';
   const results = state.kbQuery ? hdKbSearchArticles(state.kbQuery, hdKbArticles()) : [];
   const list = !state.kbQuery ? '' : results.length ? `<div class="hd-note-list hd-kb-results">${results.map(article => `<div data-kb="${hdEsc(article.id)}"><strong>${hdEsc(article.id)} · ${hdEsc(article.title)}</strong><small class="muted"> ${hdEsc(article.audience)}</small> <button type="button" class="btn btn-ghost btn-sm" onclick="hdKbOpen('${ticket.id}','${hdEsc(article.id)}')">${state.kbOpen === article.id ? 'Close' : 'Open'}</button>${state.kbOpen === article.id ? `${hdKbBody(article.summary)}${hdKbConfig(ticket).attach ? ((state.kbAttached || []).includes(article.id) ? '<p class="muted" data-hd-kb-attached>✓ Attached to this ticket</p>' : `<button type="button" class="btn btn-secondary btn-sm" onclick="hdKbAttach('${ticket.id}','${hdEsc(article.id)}')">Attach Knowledge</button>`) : ''}` : ''}</div>`).join('')}</div>` : `<p class="muted">No articles match “${hdEsc(state.kbQuery)}”. Try the symptom words or the exact error code.</p>`;
-  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"><button class="btn btn-primary btn-sm" type="submit">Search</button></form>${list}</div></div>`;
+  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"${off}><button class="btn btn-primary btn-sm" type="submit"${off}>Search</button></form>${list}</div></div>`;
 }
 function hdConsoleVerifyCard(ticket) {
   const config = hdConsole(ticket).verification; if (!config) return '';
@@ -7417,9 +7421,17 @@ function hdVmFinishInstall(name, quiet) {
   hdVmChanged();
 }
 function hdVmPowerOff(name) { const vm = hdVmByName(name); if (!vm || vm.state !== 'Running') return; vm.state = 'Off'; hdVmChanged(); }
-function hdVmDelete(name) {
+// The VM whose "Delete?" box is open: the page's own dialog, as for "Keep
+// these display settings?", not the browser's. Never saved.
+let hdVmDeleteAsk = '';
+function hdVmDeleteCancel() {
+  const name = hdVmDeleteAsk; hdVmDeleteAsk = ''; hdVmRefresh();
+  hdFocusSoon(`[data-hd-vm-detail="${String(name).replace(/"/g, '')}"] [data-hd-vm-delete]`);
+}
+function hdVmDelete(name, sure) {
   const state = hdVmState(); const vm = hdVmByName(name); if (!vm) return;
-  if (typeof confirm === 'function' && !confirm(`Delete ${vm.name}? Its disk and snapshots go with it.`)) return;
+  if (sure !== true) { hdVmDeleteAsk = vm.name; hdVmRefresh(); hdFocusSoon('[data-hd-vm-delete-ask]'); return; }
+  hdVmDeleteAsk = '';
   state.vms = state.vms.filter(item => item !== vm);
   if (state.selected === vm.name) state.selected = '';
   delete hdVmConsoleLines[vm.name];
@@ -7478,7 +7490,13 @@ function hdVmCommand(name, command) {
     const ok = hdVmReaches(vm, target);
     output = hdPingText(target, ok ? [] : null);
     vm.pings.push({ to:target.slice(0, 40), ok, mode:vm.network });
-    if (vm.pings.length > 20) vm.pings.splice(0, vm.pings.length - 20);
+    // Still 20 at most (the course page keeps 20), but each address's first
+    // reply stays: the lab checks read it, so later pings never trim it away.
+    if (vm.pings.length > 20) {
+      const replied = new Set();
+      const sticky = vm.pings.map(item => item.ok && !replied.has(item.to) && !!replied.add(item.to));
+      vm.pings.splice(Math.max(sticky.indexOf(false), 0), vm.pings.length - 20);
+    }
     hdVmSave();
   } else if (/^ipconfig$/i.test(text)) output = `Ethernet adapter Ethernet:\n\n   IPv4 Address. . . . . . . . . . . : ${hdVmAddress(vm)}\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0`;
   else if (/^hostname$/i.test(text)) output = vm.name;
@@ -7565,7 +7583,8 @@ function hdVmDetail(vm) {
   const snapshots = vm.snapshots.map((snapshot, index) => `<li data-hd-vm-snapshot="${hdEsc(snapshot.name)}">📸 ${hdEsc(snapshot.name)} <button type="button" class="btn btn-secondary btn-sm" onclick="hdVmRestore('${name}',${index})">Restore</button></li>`).join('');
   const network = HD_VM_MODES.map(mode => `<option ${vm.network === mode ? 'selected' : ''}>${hdEsc(mode)}</option>`).join('');
   return `<div class="card" data-hd-vm-detail="${hdEsc(vm.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(vm.name)}</strong>${hdBadge(vm.state === 'Running' ? 'Running' : vm.state === 'Installing' ? 'Installing' : 'Powered off', vm.state === 'Running' ? 'ok' : 'warn')}
-    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power Off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power Off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-hd-vm-delete onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    ${hdVmDeleteAsk === vm.name ? `<div class="callout warning" role="alertdialog" tabindex="-1" aria-labelledby="hd-vm-delete-title" data-hd-vm-delete-ask><p><strong id="hd-vm-delete-title">Delete ${hdEsc(vm.name)}?</strong> Its disk and snapshots go with it.</p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="hdVmDelete('${name}',true)">Delete VM</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdVmDeleteCancel()">Cancel</button></div></div>` : ''}
     <dl class="hd-dl"><dt>Install image</dt><dd>${hdEsc(image.label || '—')}</dd><dt>Memory</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().ramGb}" value="${vm.memoryGb}" aria-label="Memory in GB" onchange="hdVmSet('${name}','memoryGb',this.value)"> GB` : `${vm.memoryGb} GB`}</dd><dt>CPU cores</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().cores}" value="${vm.cores}" aria-label="CPU cores" onchange="hdVmSet('${name}','cores',this.value)">` : vm.cores}</dd><dt>Disk</dt><dd>${vm.diskGb} GB, ${vm.diskType === 'fixed' ? 'fixed size' : 'dynamically allocated'}</dd><dt>Network</dt><dd><select class="select" aria-label="Network mode for ${hdEsc(vm.name)}" onchange="hdVmSet('${name}','network',this.value)">${network}</select></dd></dl>
     ${hdVmHintsHtml(vm, true)}
     ${hdVmModeDiagram(vm.network)}
@@ -7607,7 +7626,7 @@ function hdVmDashboardCard() {
   return `<div class="card" data-hd-vm-card><div class="card-header"><strong>Virtualization lab</strong></div><div class="card-body"><p>Build and test practice VMs on ${hdEsc(hdVmHost().name)}.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="navigate('#/helpdesk/vm-manager')">VM Manager</button><button class="btn btn-secondary btn-sm" onclick="navigate('#/helpdesk/task-manager')">Task Manager</button></div></div></div>`;
 }
 window.hdVmNew=hdVmNew; window.hdVmCancelNew=hdVmCancelNew; window.hdVmFormSet=hdVmFormSet; window.hdVmViewMode=hdVmViewMode; window.hdVmCreate=hdVmCreate;
-window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete;
+window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete; window.hdVmDeleteCancel=hdVmDeleteCancel;
 window.hdVmSnapshot=hdVmSnapshot; window.hdVmRestore=hdVmRestore; window.hdVmDeleteShortcut=hdVmDeleteShortcut; window.hdVmRunConsole=hdVmRunConsole; window.hdVmTaskTab=hdVmTaskTab;
 window.hdVmState=hdVmState; window.hdVmByName=hdVmByName; window.hdVmSummary=hdVmSummary; window.hdVmAddress=hdVmAddress;
 if (HD_VM) hdVmAskServer();
@@ -12288,6 +12307,7 @@ function hdRemoteSay(event) {
   const state = hdRemoteState(ticket); const time = hdRemoteTick(ticket); const session = hdRemoteActive(state);
   // opening: said before the first session started (the opening script).
   state.say.push({ time, text, during:session ? session.computer : '', opening:state.sessions.length === 0 });
+  hdClearDraft(ticket, 'say');
   if (state.say.length > 200) state.say.splice(0, state.say.length - 200);
   hdPracticeEvent('remote_say', { ticket:ticket.id, time, text });
   hdProveEvent('remote_say', { time, text, computer:session ? session.computer : '' });
@@ -12441,7 +12461,7 @@ function hdRemoteSayCard(ticket, state, name) {
   const opening = HD_PROVE ? null : hdRemoteOpening(ticket);
   const check = opening && opening.said ? `<p class="muted" data-hd-remote-opening="${opening.found.join(' ')}">Opening script: ${HD_REMOTE_OPENING.map(([id]) => `${opening.found.includes(id) ? '✓' : '✗'} ${id}`).join(' · ')}${opening.missing.length ? `. Missing: ${opening.missing.join(', ')}.` : '.'}</p>` : '';
   const locked = hdProveLocked() ? ' disabled' : '';
-  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
+  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user" value="${hdEsc(hdDraft(ticket, 'say'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','say',this.value)"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
 }
 function hdRemoteScreenHtml(ticket, name, machine, control) {
   const spec = hdRemoteSpec(machine) || {}; const computer = hdComputerByName(name) || { user:'' };
@@ -13350,6 +13370,8 @@ function hdProveChoose(field, value) {
     hdState.tickets.filter(ticket => (!hdCapstone() || ticket.id === hdCurrentTicket().id) && hdProveClosed(ticket) && ticket.status !== HD_PROVE_CLOSE[work.decision]).forEach(ticket => { ticket.status = 'In Progress'; });
     hdSave();
     render();
+    // The redraw replaced the radio: keep the keyboard on the chosen one.
+    hdFocusSoon('input[name="hd-prove-decision"]:checked');
     return;
   }
   hdSave();
