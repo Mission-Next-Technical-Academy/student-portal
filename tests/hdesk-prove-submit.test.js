@@ -1333,6 +1333,12 @@ async function testReloadOnAScreenIsNotNewWork() {
   tab.run(kb);
   assert.deepEqual([...tab.run('hdState.prove.opened')], ['screen:helpdesk/directory', 'screen:helpdesk/knowledge-base'], 'and so is going back to it');
   assert.equal(tab.submitState().enabled, true);
+  // A first attempt that launches on a screen records it as usual.
+  resetWorld();
+  const first = sim({ student: studentOf(signedIn), opener: bridge(), local: store(), hash });
+  first.run(kb);
+  await flush();
+  assert.deepEqual([...first.run('hdState.prove.opened')], ['screen:helpdesk/knowledge-base']);
 }
 
 const tests = [

@@ -14185,14 +14185,16 @@ if (HD_PROVE) {
   if (HD_PROVE.shift.servers) Object.assign(HD_PROVE_EVIDENCE_ROUTES, { 'helpdesk/server-services':'Services', 'helpdesk/server-events':'Server event logs' });
   if (Array.isArray(HD_PROVE.shift.changes) && HD_PROVE.shift.changes.length) HD_PROVE_EVIDENCE_ROUTES['helpdesk/change-log'] = 'Change log';
   if (hdMonitoringShift()) HD_PROVE_EVIDENCE_ROUTES['helpdesk/monitoring'] = 'Monitoring';
-  // The screen the page loads on is not an opening, nor are its redraws (the
-  // status check's answer redraws it), or a reload alone would count as new
-  // work. Every other screen is, and so is that one after the first move.
+  // On a returned or held attempt, the screen the page loads on is not an
+  // opening, nor are its redraws (the status check's answer redraws it), or a
+  // reload alone would count as new work. Every other screen is, and so is
+  // that one after the first move. A first attempt records it as usual.
   let hdProveLoadRoute = typeof location !== 'undefined' ? String(location.hash || '').replace(/^#\//, '') : '';
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('hashchange', () => { hdProveLoadRoute = ''; });
+  const hdProveReloadScreen = route => route === hdProveLoadRoute && !!(hdState.prove && (hdState.prove.freshFor || hdState.prove.waiting));
   Object.entries(HD_PROVE_EVIDENCE_ROUTES).forEach(([route, label]) => {
     const view = VIEWS[route];
-    if (typeof view === 'function') VIEWS[route] = (...args) => { if (route !== hdProveLoadRoute) hdProveOpened(`screen:${route}`, label); return view(...args); };
+    if (typeof view === 'function') VIEWS[route] = (...args) => { if (!hdProveReloadScreen(route)) hdProveOpened(`screen:${route}`, label); return view(...args); };
   });
   // A queue shift: the dashboard is the queue (the dashboard would list the
   // tickets by internal id). A ticket waiting to arrive is checked now and
