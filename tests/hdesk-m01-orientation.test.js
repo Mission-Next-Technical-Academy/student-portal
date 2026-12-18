@@ -500,6 +500,8 @@ async function testFailedProgressReadShowsRetry() {
   assert.doesNotMatch(html, /data-its01-oc="pick"/, 'never unlocked on a failed read');
   assert.equal(run('its01StartDone()'), false);
   const reads = progressReads();
+  draw(u);
+  await flush();
   assert.equal(progressReads(), reads, 'a redraw does not read again');
 
   // Try Again while still failing: asks again and still shows the retry.

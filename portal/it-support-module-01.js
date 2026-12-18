@@ -517,26 +517,40 @@ const its01AupSave = { saving: false, failed: false, userId: null };
 // failed read shows a retry; only the account's own "acknowledged" unlocks.
 const its01Progress = { userId: null, status: 'idle' };
 
+const ITS01_PROGRESS_TIMEOUT_MS = 12000;
+
 async function its01ReadProgress(user) {
   const userId = user.userId;
   Object.assign(its01Progress, { userId, status: 'loading' });
   let status = 'failed';
+  let timer;
   try {
-    const { data, error } = typeof mntSupabase === 'undefined' ? { error: true } : await mntSupabase.from('module_progress')
+    // A read that never answers counts as failed, so Try Again shows.
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), ITS01_PROGRESS_TIMEOUT_MS); });
+    const query = typeof mntSupabase === 'undefined' ? Promise.resolve({ error: true }) : mntSupabase.from('module_progress')
       .select('case_state').eq('user_id', userId).eq('track_code', user.trackCode).eq('module_key', 'its-01');
+    const { data, error } = await Promise.race([query, timeout]);
     if (error) console.error('Module 1 progress read failed', error);
     else {
       status = 'ok';
       const saved = Array.isArray(data) && data[0] ? data[0].case_state : null;
-      // The next draw loads this copy, as it does the one read at sign-in.
-      if (saved && typeof saved === 'object') user.remoteCaseState = { ...(user.remoteCaseState || {}), 'its-01': saved };
+      // The next draw loads this copy, as it does the one read at sign-in. What
+      // this session already saved stays on top, as in the profile's own merge.
+      if (saved && typeof saved === 'object') {
+        const live = user.remoteCaseState && user.remoteCaseState['its-01'];
+        user.remoteCaseState = { ...(user.remoteCaseState || {}), 'its-01': { ...saved, ...(live && typeof live === 'object' && !live.labId ? live : {}) } };
+      }
     }
   } catch (error) {
-    console.error('Module 1 progress read threw', error);
+    console.error('Module 1 progress read failed', error);
+  } finally {
+    clearTimeout(timer);
   }
-  // Another student may have signed in on this tab while the read ran.
+  // Another student may have signed in on this tab while the read ran, or this
+  // student may have left Module 1.
   if (its01Progress.userId !== userId || !its01Learn.user || its01Learn.user.userId !== userId) return;
   its01Progress.status = status;
+  if (!document.querySelector('.its01-shell')) return;
   its01Learn.refresh();
   its01Learn.refreshHome();
 }
