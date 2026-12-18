@@ -61,7 +61,7 @@ const practiceHtml = ctx.adminLabAttemptsPanel({ autogradedRows: [practice] });
 assert.match(practiceHtml, /Module 2 · PRACTICE IT<\/span><\/span>\s*<span class="flex-shrink-0 tabular-nums">Completed/);
 const approved = { ...hdeskRows[0], reviewed_at: '2026-12-02T10:00:00Z', redo_requested: false };
 assert.match(ctx.adminLabAttemptsPanel({ gradedRows: [approved] }), /tabular-nums">Passed/);
-assert.match(practiceHtml, /Completed \(practice, no score\)/, 'the legend names it');
+assert.match(practiceHtml, /Completed \(Practice, No Score\)/, 'the legend names it');
 const completedChip = practiceHtml.slice(practiceHtml.indexOf('data-attempt-chip='), practiceHtml.indexOf('</button>'));
 assert.doesNotMatch(completedChip, /green/, 'green means passed; Completed is not green');
 
