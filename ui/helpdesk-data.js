@@ -1482,7 +1482,7 @@ const HD_TICKET_TEMPLATES = [
       ] },
       arrivals:[{ id:'omar-approves', from:'Omar Haddad', text:'I approve this request in the portal. Nina Patel is my assistant.', approve:true, when:{ converted:true, comments:1 } }],
       actions:[
-        { id:'grant', text:'Grant Nina the delegate access', needsApproval:true, earlyCritical:'Tried to grant access before the mailbox owner approved (earlier attempt)', earlyFeedback:'Not yet. The mailbox owner must approve the request first (KB-0062). Convert it to a request, then ask Omar in a customer note to approve it, and wait for his approval.', feedback:'Nina has the delegate access Omar approved. It can take up to an hour to appear.', history:'Granted the delegate access that the mailbox owner approved, per KB-0062.' },
+        { id:'grant', text:'Grant Nina the delegate access', needsApproval:true, earlyCritical:'Tried to grant access before the mailbox owner approved (earlier attempt)', earlyFeedback:'Not yet. The mailbox owner must approve the request first (KB-0062). Ask Omar in a customer note to approve the request (convert it first if you haven’t), then wait for his approval.', feedback:'Nina has the delegate access Omar approved. It can take up to an hour to appear.', history:'Granted the delegate access that the mailbox owner approved, per KB-0062.' },
         { id:'grant-owner', text:'Grant Nina Owner (full control) on Omar’s mailbox', feedback:'Not the right level. Grant the permission asked for and no more. Editor (delegate) lets Nina see the calendar and book meetings. Owner gives full control of the mailbox (KB-0062).' },
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0062', 'RITM', 'catalog item', 'Tier 1', 'Tier 2', 'SLA', 'Impact', 'Urgency', 'Editor (delegate)'] },
@@ -3691,7 +3691,7 @@ const HD_TICKET_TEMPLATES = [
           },
           report:{ 'm-grace-phish':{ by:'u-1006', alert:{ id:'SEC-405', title:'Reported phishing campaign', severity:'Medium', user:'Grace Kim', device:'None (a mail campaign)', signal:'Credential-phishing message to 10 staff, reported by a user' } } },
         },
-        entra:{ users:{ 'u-1006':{ methods:[{ method:'Microsoft Authenticator', device:'Grace\'s own phone', registered:'Last year' }], sspr:'Registered', revokeSessions:true, signIns:[
+        entra:{ users:{ 'u-1006':{ methods:[{ method:'Microsoft Authenticator', device:'Grace’s own phone', registered:'Last year' }], sspr:'Registered', revokeSessions:true, signIns:[
           { time:'Wed 08:03', app:'Microsoft 365', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
           { time:'Wed 16:52', app:'Microsoft Teams', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
           { time:'Thu 07:58', app:'Microsoft 365', device:'Windows 11', ip:'10.20.20.102', location:'Head office', status:'Success', mfa:'Microsoft Authenticator' },
@@ -3700,7 +3700,7 @@ const HD_TICKET_TEMPLATES = [
       },
       machines:{ 'NS-WS-0458':{ signedInGroups:['Domain Users', 'GG-ServiceDesk-T1'], localAdministrators:['NORTHSTAR\\Administrator'] } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['SPF', 'DKIM', 'DMARC', 'Authentication-Results', 'Reply-To', 'Return-Path', 'header', 'headers', 'message trace', 'mailbox audit', 'sign-in log', 'inbox rule', 'indicators', 'SEC-405', 'KB-0050', 'KB-0112', 'SOC', 'Security Operations', 'Tier 2', 'P2'],
-        needs:[{ label:'Says what Grace did (no click, no reply)', pattern:'click|repl' }, { label:'Names an indicator (the sender, the Reply-To or the link)', pattern:'freemail|example-login|northstar-helpdesk' }, { label:'Says where the evidence is kept (her mailbox)', pattern:'kept|retained|mailbox' }, { label:'Says no account was changed', pattern:'(no account change|no change|nothing (was )?changed|changed nothing|made no change|did not change)(?!s? yet)' }, { label:'Gives the impact (how many people got it)', pattern:'10|ten' }, { label:'Says what Security Operations is asked to do', pattern:'block|remove' }] },
+        needs:[{ label:'Says what Grace did (no click, no reply)', pattern:'\\b(click|repl(y|ied))' }, { label:'Names an indicator (the sender, the Reply-To or the link)', pattern:'freemail|example-login|northstar-helpdesk' }, { label:'Says where the evidence is kept (her mailbox)', pattern:'kept|retained|mailbox' }, { label:'Says no account was changed', pattern:'(no account change|no accounts? (was|were) changed|no change|nothing (has been |was )?changed|changed nothing|made no change|(did not|didn[’\']t) change)(?![^.]{0,20}\\byet\\b)' }, { label:'Gives the impact (how many people got it)', pattern:'\\b(10|ten)\\b' }, { label:'Says what Security Operations is asked to do', pattern:'block|remove' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Phishing (reported)', ci:'Exchange Online' }, missing:'Set Category Security › Phishing (reported) and CI Exchange Online.' }, { priority:'P2', missing:'Set Impact 2 and Urgency 1: it went to more than one person and anyone could click at any minute. That makes the ticket P2.' }], good:'Security › Phishing (reported) on Exchange Online, P2.', fix:'Set Category Security › Phishing (reported), CI Exchange Online, Impact 2 and Urgency 1. The ticket is P2.' },
         { area:'Investigation', checks:[
@@ -3775,7 +3775,7 @@ const HD_TICKET_TEMPLATES = [
           { attached:'KB-0099', missing:'Attach KB-0099 to the ticket.' },
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action before you hand it on.' },
           { note:true, missing:'Complete the note: it needs the times, how he was verified, the lock, that Wipe is left to Security Operations, what the sign-in log showed and who decides next.' },
-          { comment:true, missing:'Reply to Andre in plain words. Say “our security team”, not Security Operations or SOC, and leave out Intune, Entra, the sign-in log, check-in, the phone’s name and KB numbers.' },
+          { comment:true, missing:'Reply to Andre in plain words. Say “our security team”, not Security Operations or SOC, and leave out Intune, MDM, Entra, the sign-in log, check-in, compliant, the phone’s name, KB numbers and the priority.' },
         ], good:'KB-0099 attached, a complete handoff note and a plain-words reply to Andre.', fix:'Attach KB-0099, write a Reported / Tried / Result / Next action note, then reply to Andre: "Hi Andre, I’m sorry about your car. Your work phone will lock the next time it connects, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley"' },
       ],
     } }),
