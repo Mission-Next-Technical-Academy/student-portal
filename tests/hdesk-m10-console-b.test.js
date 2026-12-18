@@ -275,9 +275,19 @@ function testDisplaysAndProjector() {
   screen = tab.view('helpdesk/dock');
   assert.match(screen, /data-hd-resolution-keep><p><strong id=\"hd-keep-title-proj\">Keep these display settings\?<\/strong>/);
   assert.match(screen, /<strong>TEST Projector<\/strong><span class="muted">Sharp<\/span>/);
+  assert.match(screen, /<option value="1920 × 1080" selected>/, 'the list shows the pick');
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', '1280 × 720')");
-  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '1920 × 1080', 'one change at a time');
+  const waiting = json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution');
+  assert.deepEqual([waiting.current, waiting.pending.to], ['2560 × 1600', '1920 × 1080'], 'one change at a time, and nothing kept before Keep');
+  // A view-only session refuses Keep but allows Revert: Revert changes nothing.
+  const viewOnly = tab.run('hdRemoteViewOnly');
+  tab.run('hdRemoteViewOnly = () => true');
+  tab.run("hdDisplayKeep('TEST-LT-62', 'proj', true)");
+  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '2560 × 1600', 'Keep refused');
   tab.run("hdDisplayKeep('TEST-LT-62', 'proj', false)");
+  tab.ctx.hdRemoteViewOnly = viewOnly;
+  const reverted = json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution');
+  assert.deepEqual([reverted.current, reverted.pending], ['2560 × 1600', undefined]);
   assert.match(tab.view('helpdesk/dock'), /<strong>TEST Projector<\/strong><span class="muted">Fuzzy and cut off<\/span>/);
   assert.equal(actions(tab, 'HD-9962').length, 0);
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', 'not a choice')");

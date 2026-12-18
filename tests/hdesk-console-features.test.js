@@ -434,6 +434,39 @@ function testOldDraftsAreMaskedOnLoad() {
   assert.equal(tab.run("hdConsoleProgress('HD-9150').verification.passed"), false);
 }
 
+// An old shared-shift save still holding tickets that moved to their own set
+// (ownSet: HD-2110, HD-2111) or left the data: they go on load; the rest keep their work.
+function testRetiredTicketsLeaveTheSharedShift() {
+  const first = sim();
+  const saved = JSON.parse(first.saved());
+  const template = (id) => JSON.parse(JSON.stringify(first.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)})`)));
+  saved.tickets.push(template('HD-2110'), template('HD-2111'), { ...template('HD-2111'), id: 'HD-0001' });
+  saved.selectedTicketId = 'HD-2110';
+  saved.tickets.find((t) => t.id === 'HD-2101').notes.push({ time: '08:00', author: 'Riley Morgan', text: 'TEST kept note.' });
+  const tab = sim({ local: store([['defender-lab.helpdesk.state.v1', JSON.stringify(saved)]]) });
+  const ids = tab.run('hdState.tickets.map((t) => t.id)');
+  ['HD-2110', 'HD-2111', 'HD-0001'].forEach((id) => assert.ok(!ids.includes(id), id));
+  assert.equal(ids.length, saved.tickets.length - 3);
+  assert.ok(ids.includes(tab.run('hdState.selectedTicketId')), 'a ticket still in the shift is selected');
+  assert.equal(tab.ticket('HD-2101').notes.at(-1).text, 'TEST kept note.');
+}
+
+// Flags first with a typed ******** still masks the real word, and a line
+// masked once stays the same when masked again (a save scrubbed on load).
+function testFlagsFirstWithTypedStars() {
+  const tab = sim({ withTest: false });
+  const redact = (line) => tab.run(`hdRedactCommand(${JSON.stringify(line)})`);
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force ******** Winter2026!', 'ConvertTo-SecureString -AsPlainText ******** -Force Winter2026!', "ConvertTo-SecureString -AsPlainText -Force ******** | Set-ADAccountPassword mchen -NewPassword (ConvertTo-SecureString -AsPlainText -Force Winter2026!)"]) {
+    assert.ok(!redact(line).includes('Winter2026'), line);
+  }
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force Winter2026!', "ConvertTo-SecureString -String 'Winter2026!' -AsPlainText -Force", 'ConvertTo-SecureString Winter2026! -AsPlainText -Force']) {
+    const once = redact(line);
+    assert.ok(!once.includes('Winter2026') && once.includes('********'), line);
+    assert.equal(redact(once), once, `stable: ${line}`);
+    assert.ok(!/\*{16}/.test(once), `masked once: ${line}`);
+  }
+}
+
 function testEmployeeIdsInTheDirectory() {
   const tab = sim({ withTest: false });
   const users = tab.run('HD_USERS');
@@ -462,6 +495,7 @@ const tests = [
   testExistingTicketsTurnNothingOn, testKnowledgeBaseSearch, testVerificationGatesUnlock, testCallerChat,
   testCustomerCommentsStaySeparate, testResolutionCodeAndReadOnlyPriority, testNoteChecking,
   testPasswordRefusalsInEveryTextField, testOldDraftsAreMaskedOnLoad, testEmployeeIdsInTheDirectory,
+  testRetiredTicketsLeaveTheSharedShift, testFlagsFirstWithTypedStars,
 ];
 let failed = 0;
 for (const test of tests) {

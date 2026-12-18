@@ -638,6 +638,38 @@ function testProveShift() {
   assert.equal(tab.ps('w32tm /stripchart'), 'The following error occurred: The parameter is incorrect. (0x80070057)');
 }
 
+// Module 10's Prove shift: the caller signs in on the phone once the clock is
+// right, and the PC's card, session screen and package all say so.
+function testCallerSignsInAfterClockFix() {
+  const tab = sim({ url: proveUrl('its-08') });
+  const id = JSON.stringify(tab.run('hdCurrentTicket().id'));
+  const pc = 'NS-WS-0211';
+  const signedIn = () => tab.run(`hdMachine('${pc}').remote.signedIn`);
+  tab.run("hdRemoteSetTool('remote-support')");
+  find(tab, pc);
+  tab.run(`hdRemoteRequest('${pc}', false)`);
+  tab.run(`hdChatAsk(${id}, 'q5')`);
+  assert.equal(signedIn(), false, 'the clock is still wrong');
+  tab.run("hdRemoteTab('console')");
+  assert.match(cmd(tab, 'w32tm /resync'), /completed successfully/);
+  tab.run(`hdChatAsk(${id}, 'q5')`);
+  assert.equal(tab.run('hdConsoleState(hdCurrentTicket()).chat.slice(-1)[0].reply'), 'I’m in!');
+  assert.equal(signedIn(), true);
+  assert.equal(tab.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).screen'), 'desktop');
+  assert.equal(tab.run(`hdProveRemoteSummary('${pc}').remote.signedIn`), true, 'the package');
+  tab.run('hdRemoteEnd()');
+  assert.match(tab.view('helpdesk/remote-support'), /Desktop \(user signed in\)/);
+  assert.doesNotMatch(tab.view('helpdesk/remote-support'), /nobody signed in/);
+  // A returned attempt keeps the sign-in, as it keeps the clock, here and in another browser.
+  const work = json(tab, 'hdProvePackage()');
+  tab.run("hdProveFreshLog('2026-09-14T10:00:00.000Z')");
+  assert.deepEqual(json(tab, 'hdProvePackage().machine'), work.machine);
+  work.completedAt = '2026-09-14T09:40:00.000Z';
+  const other = sim({ url: proveUrl('its-08') });
+  assert.equal(other.run(`hdProvePrefill(${JSON.stringify(work)})`), true);
+  assert.equal(other.run(`hdMachine('${pc}').remote.signedIn`), true);
+}
+
 if (require.main !== module) module.exports = { sim };
 else {
   testOldShiftsUnchanged();
@@ -656,5 +688,6 @@ else {
   testPlaceholderPerTicket();
   testConsoleLimitsAndSecrets();
   testProveShift();
+  testCallerSignsInAfterClockFix();
   console.log('hdesk-m10-console-a: ok');
 }

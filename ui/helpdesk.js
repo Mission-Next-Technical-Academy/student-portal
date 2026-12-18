@@ -491,13 +491,14 @@ function hdRedactCommand(command) {
   const text = String(command);
   const match = new RegExp(HD_PASSWORD_ARG, 'i').exec(text);
   const masked = match ? `${text.slice(0, match.index)}${match[1]}${match[2]}${match[3]}********` : text;
-  const partly = HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
-    masked.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
   // Flags first (ConvertTo-SecureString -AsPlainText -Force Secret): no pattern
-  // above finds the bare word, so mask from the cmdlet to the end of that
-  // pipeline segment unless a pattern above already masked it.
-  return partly.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
-    (all, cmdlet, rest) => (rest.includes('********') ? all : `${cmdlet} ********`));
+  // below finds the bare word, so mask from the cmdlet to the end of that
+  // pipeline segment unless a pattern below will mask a value in it. Decided
+  // before they run, so a typed ******** never passes for a masked value.
+  const flagsFirst = masked.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
+    (all, cmdlet) => ([HD_PASSWORD_LITERAL, ...HD_PASSWORD_BARE].some(source => new RegExp(source, 'i').test(all)) ? all : `${cmdlet} ********`));
+  return HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
+    flagsFirst.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
 }
 // A password written into a ticket field (work note, customer comment, Prove
 // resolution note or reply): a label (password, passwd, pwd, pw, passcode)
@@ -631,7 +632,19 @@ function hdProveUpgrade(saved) {
 // tickets until HD-2154 joined on 2026-11-15) gets the new ticket fresh; the
 // other tickets keep their work. A completion already saved stays saved.
 function hdPracticeSetUpgrade(saved) {
-  if (!HD_PRACTICE_SET || !saved || !Array.isArray(saved.tickets)) return saved;
+  if (!saved || !Array.isArray(saved.tickets)) return saved;
+  // The shared shift: a ticket since moved to its own set (ownSet, as HD-2110
+  // and HD-2111 were) or removed from the data leaves an old save. The shared
+  // shift reports nothing to the course page, so no graded work is lost.
+  if (!HD_PRACTICE_SET) {
+    const shared = hdSharedTemplates().map(template => template.id);
+    const kept = saved.tickets.filter(ticket => ticket && (shared.includes(ticket.id) || ticket.raisedFrom));
+    if (kept.length && kept.length < saved.tickets.length) {
+      saved.tickets = kept;
+      if (!kept.some(ticket => ticket.id === saved.selectedTicketId)) saved.selectedTicketId = kept[0].id;
+    }
+    return saved;
+  }
   // A pre-set priority (console.priorityReason) is the data's, and the student
   // can't change it: a saved ticket takes the current priority and target, so
   // the badge matches the reason (HD-2152 moved P3 to P4 on 2026-12-17).
@@ -1720,6 +1733,10 @@ function hdChatAsk(id, questionId) {
   state.chat.push({ id:question.id, question:question.text, reply, whileLocked, time:hdConsoleTime(ticket) });
   // Module 09 (console B): the user moves a cable (link), as asked.
   if (!whileLocked) hdNetLinkChange(question.link);
+  // Module 10 (Prove It): a reply that waited on a PC at the sign-in screen
+  // means the user tried again and got in (HD-2131's "I'm in!").
+  const waitedOn = when && when.when && when.when.machine && when.when.machine.computer;
+  if (waitedOn) hdRemoteSignIn(ticket, waitedOn);
   hdPracticeEvent('caller_question', { ticket:ticket.id, question:question.id });
   // Module 6 (Prove It): the question asked, by its neutral id and its text.
   hdProveEvent('caller_question', { value:question.id, label:question.text });
@@ -5068,30 +5085,35 @@ function hdDisplayRes(monitor) {
   const res = monitor && monitor.resolution;
   return res && typeof res === 'object' && !Array.isArray(res) && Array.isArray(res.choices) && res.choices.length ? res : null;
 }
+// current is the kept resolution; a pick waiting for Keep changes only shows.
 function hdDisplayCurrent(res) { return String(res.current || res.native || res.choices[0]); }
+function hdDisplayShown(res) { return res.pending && res.pending.to ? String(res.pending.to) : hdDisplayCurrent(res); }
 function hdDisplayProjector(monitor) { return monitor && monitor.projector && typeof monitor.projector === 'object' && !Array.isArray(monitor.projector) ? monitor.projector : null; }
 function hdDisplayPicture(machine, monitor) {
   if (!hdMonitorShows(machine, monitor)) return 'No signal';
   const res = hdDisplayRes(monitor);
-  return !res || !res.native || hdDisplayCurrent(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
+  return !res || !res.native || hdDisplayShown(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
 }
 function hdDisplayResolution(computerName, monitorId, value) {
   hdMachineChange(computerName, machine => {
     const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
     if (!res || res.pending || !res.choices.map(String).includes(String(value)) || hdDisplayCurrent(res) === String(value)) return false;
     res.pending = { from:hdDisplayCurrent(res), to:String(value) };
-    res.current = String(value);
     return false;
   });
   // The "Keep these display settings?" box is a dialog: focus lands on it, not on a button, so no key press acts by accident.
   hdFocusSoon('[data-hd-resolution-keep]');
 }
 function hdDisplayKeep(computerName, monitorId, keep) {
-  hdMachineChange(computerName, machine => {
-    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
-    if (!res || !res.pending) return false;
+  const pendingRes = machine => { const res = machine && hdDisplayRes(hdDockMonitors(machine).find(item => item && item.id === monitorId)); return res && res.pending ? res : null; };
+  // Revert changes nothing on the PC, so a view-only session allows it too.
+  const reverting = !keep && !hdProveLocked() && pendingRes(hdFeatureMachine(computerName));
+  if (reverting) { delete reverting.pending; hdSave(); render(); }
+  else if (keep) hdMachineChange(computerName, machine => {
+    const res = pendingRes(machine); if (!res) return false;
+    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId);
     const { from, to } = res.pending; delete res.pending;
-    if (!keep) { res.current = from; return false; }
+    res.current = to;
     hdMachineAction(computerName, 'display-resolution', `changed ${monitor.name || monitor.id}'s resolution from ${from} to ${to}`, { monitor:monitor.id, from, to, picture:hdDisplayPicture(machine, monitor) });
     return undefined;
   });
@@ -5103,7 +5125,7 @@ function hdDisplayExtra(machine, monitor, name, locked) {
   const id = `'${hdJsArg(monitor.id)}'`;
   const info = projector ? `<dl class="hd-dl" data-hd-projector="${hdEsc(monitor.id)}"><dt>Native resolution</dt><dd>${hdEsc((res && res.native) || '')}</dd><dt>Input</dt><dd>${hdEsc(monitor.input || '')}</dd><dt>Lamp hours</dt><dd>${hdEsc(projector.lampHours == null ? '' : projector.lampHours)}</dd><dt>Filter</dt><dd>${hdEsc(projector.filter || 'Clean')}</dd><dt>Picture</dt><dd data-hd-picture>${hdEsc(hdDisplayPicture(machine, monitor))}</dd></dl>` : '';
   if (!res) return info;
-  const current = hdDisplayCurrent(res);
+  const current = hdDisplayShown(res);
   const options = res.choices.map(choice => `<option value="${hdEsc(choice)}" ${String(choice) === current ? 'selected' : ''}>${hdEsc(choice)}${String(choice) === String(res.native) ? ' (Recommended)' : ''}</option>`).join('');
   const keep = res.pending ? `<div class="callout info" role="alertdialog" tabindex="-1" aria-labelledby="hd-keep-title-${hdEsc(monitor.id)}" data-hd-resolution-keep><p><strong id="hd-keep-title-${hdEsc(monitor.id)}">Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep Changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
   return `${info}<label data-hd-resolution="${hdEsc(monitor.id)}">Display resolution <select class="select" ${locked || (res.pending ? 'disabled' : '')} onchange="hdDisplayResolution(${name},${id},this.value)">${options}</select></label>${keep}`;
@@ -12283,6 +12305,14 @@ function hdRemoteSay(event) {
   }
   hdSave(); render();
 }
+// The user signs in at the PC: only from the sign-in screen, and only once the
+// clock is right and the trust holds (the domain refuses her otherwise).
+function hdRemoteSignIn(ticket, name) {
+  const machine = hdFeatureMachine(name); const spec = hdRemoteSpec(machine);
+  if (!spec || spec.signedIn !== false || machine.secureChannel === false || !hdRemoteClockCorrect(name, machine)) return;
+  spec.signedIn = true;
+  const session = hdRemoteActive(hdRemoteState(ticket)); if (session && session.computer === name) session.screen = 'desktop';
+}
 function hdRemoteAsk(id) {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const state = hdRemoteState(ticket); const session = hdRemoteActive(state);
@@ -12292,7 +12322,7 @@ function hdRemoteAsk(id) {
   const after = ask.ifClockCorrect && typeof ask.ifClockCorrect === 'object' && hdRemoteClockCorrect(name, machine) ? ask.ifClockCorrect : null;
   const answer = String((after && after.answer) || ask.answer || '');
   if (ask.desktop) spec.desktop = ask.desktop;
-  if (after && after.signIn) { spec.signedIn = true; if (session) session.screen = 'desktop'; }
+  if (after && after.signIn) hdRemoteSignIn(ticket, name);
   state.asks.push({ id, label:ask.label || '', answer, time });
   hdWinSeenSave(machine, [`ask:${id}`]);
   hdPracticeEvent('remote_ask', { ticket:ticket.id, id, time });
@@ -13491,6 +13521,8 @@ function hdProvePrefillRemote(summary, machine) {
     machine.clock = next;
   }
   if (typeof saved.secureChannel === 'boolean') machine.secureChannel = saved.secureChannel;
+  const spec = hdRemoteSpec(machine);
+  if (spec && saved.remote && saved.remote.signedIn === true) spec.signedIn = true;
 }
 // Module 9 (shift networkSummary): each adapter of the selected computer at
 // submit, by name: its IP assignment (dhcp), address, manual IPv4 settings,
@@ -13877,13 +13909,17 @@ function hdProveFreshLog(returnedAt) {
     if (usedMajor && hdMajorConfig(ticket) && !hdCommsOpen(ticket)) ticket.status = 'In Progress';
   });
   if (hdCapstone()) prove.logTrimmed = false;
-  // The PC's remote block (who is signed in, the desktop) starts as the shift
-  // began; its clock and trust stay as the student left them (hdProvePrefillActions).
+  // The PC's remote block (the desktop, the answers) starts as the shift
+  // began; its clock, trust and a user who signed in stay as the student left
+  // them (hdProvePrefillRemote), so the package matches the one returned.
   const remoteShift = HD_PROVE && HD_PROVE.shift;
   if (remoteShift && remoteShift.machines && hdState.machines) {
     Object.keys(remoteShift.machines).forEach(name => {
       const fixture = remoteShift.machines[name];
-      if (fixture && fixture.remote && hdState.machines[name]) hdState.machines[name].remote = hdClone(fixture.remote);
+      if (!fixture || !fixture.remote || !hdState.machines[name]) return;
+      const signedIn = (hdRemoteSpec(hdState.machines[name]) || {}).signedIn === true;
+      hdState.machines[name].remote = hdClone(fixture.remote);
+      if (signedIn) hdState.machines[name].remote.signedIn = true;
     });
   }
   // Module 8: account and Entra changes are actions on the accounts, not the
