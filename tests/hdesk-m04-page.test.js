@@ -145,7 +145,7 @@ function testCatalogue() {
     'Snapshot, Recover & Connect Client to Server',
     'Lab 4.11 · Guided Lab: printers and peripherals',
     'Lab 4.12 · Practice tickets (not graded)',
-    'Prove It: Independent Ticket',
+    'Module 4 · Prove It: Independent Ticket',
   ], 'the two VM labs keep their filed titles; the others carry their step numbers');
   assert.deepEqual(labs.map((l) => l.phase || null), ['practice', 'practice', 'practice', 'practice', null]);
   const byParent = {};
@@ -200,6 +200,8 @@ function testPageContent() {
   // The file the curriculum check reads: four lessons with the filed titles
   // and page minutes (lesson plus lab).
   const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-02.js'), 'utf8');
+  // The older upload boxes (shown only to a student who already uploaded) describe the simulated VM, not VirtualBox.
+  assert.doesNotMatch([...source.matchAll(/hint: '((?:[^'\\]|\\.)*)'/g)].map((x) => x[1]).join(' '), /VirtualBox/, 'no evidence hint names VirtualBox');
   const pairs = [...source.matchAll(/title:\s*'((?:[^'\\]|\\.)*)',\s*minutes:\s*(\d+)/g)].map((x) => [x[1].replace(/\\'/g, "'"), Number(x[2])]);
   assert.deepEqual(pairs, [
     ['Virtualization Fundamentals & Building Your First VM', 240], ['VM Snapshots, Recovery & Building a Server Environment', 240],
@@ -324,7 +326,7 @@ function testProveScreen() {
   const card = section(html, 'its02-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/4">Module 4<\/a><\/li>\s*<li><span aria-current="page">4\.13<\/span>/, 'breadcrumb … › Module 4 › 4.13');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 4 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS02_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',

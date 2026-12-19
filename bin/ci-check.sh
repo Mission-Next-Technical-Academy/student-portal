@@ -184,6 +184,7 @@ node tests/hdesk-student-name-display.test.js
 node tests/hdesk-prove-submit.test.js
 node tests/hdesk-prove-resubmit-fresh-log.test.js
 node tests/hdesk-faculty-grading.test.js
+node tests/transcript-records-text.test.js
 node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js
@@ -214,6 +215,7 @@ node tests/signout-clears-local-state.test.js
 node tests/faculty-roster.test.js
 # Grading badge counts only gradable Prove It
 node tests/grading-badge.test.js
+node tests/staff-lab-labels.test.js
 # Approved below pass
 node tests/approved-below-pass.test.js
 node tests/login-announcements.test.js
