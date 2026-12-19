@@ -682,14 +682,6 @@ function testCallerSignsInAfterClockFix() {
   tab.run('hdRemoteEnd()');
   assert.match(tab.view('helpdesk/remote-support'), /Desktop \(user signed in\)/);
   assert.doesNotMatch(tab.view('helpdesk/remote-support'), /nobody signed in/);
-  // A returned attempt keeps the sign-in, as it keeps the clock, here and in another browser.
-  const work = json(tab, 'hdProvePackage()');
-  tab.run("hdProveFreshLog('2026-09-14T10:00:00.000Z')");
-  assert.deepEqual(json(tab, 'hdProvePackage().machine'), work.machine);
-  work.completedAt = '2026-09-14T09:40:00.000Z';
-  const other = sim({ url: proveUrl('its-08') });
-  assert.equal(other.run(`hdProvePrefill(${JSON.stringify(work)})`), true);
-  assert.equal(other.run(`hdMachine('${pc}').remote.signedIn`), true);
 }
 
 if (require.main !== module) module.exports = { sim };

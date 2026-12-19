@@ -164,7 +164,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 12, 'practice', [['ITHD-101.8', 12]]],
     [PRACTICE, 'Lab 11.9 · Practice tickets (not graded)', 8, 'practice', [['ITHD-101.8', 8]]],
-    [PROVE, 'Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
+    [PROVE, 'Module 11 · Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 30, 'ITHD-101.8 keeps the old lab’s 30 minutes');
@@ -359,7 +359,7 @@ function testLabCards() {
   assert.match(practice, /“Check my work” feedback and no score/);
   assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: work each to its handoff and give it your work note.');
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map(labTitle), [
-    'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.9 · Practice tickets (not graded)', 'Prove It: Independent Ticket',
+    'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.9 · Practice tickets (not graded)', 'Module 11 · Prove It: Independent Ticket',
   ]);
   ['its09-check-security', 'its09-check-escalation', 'its09-lab-11-1', 'its09-lab-11-2', 'its09-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
   // Lab 11.8 is Practice It: a saved attempt reads Complete at once, with no instructor review.
@@ -429,7 +429,7 @@ function testProveScreen() {
   const card = section(html, 'its09-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/11">Module 11<\/a><\/li>\s*<li><span aria-current="page">11\.10<\/span>/, 'breadcrumb … › Module 11 › 11.10');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 11 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS09_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /<li>No coach<\/li>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',

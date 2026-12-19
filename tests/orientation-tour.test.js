@@ -84,6 +84,16 @@ assert.ok(socSteps.find((s) => s.id === 'prove-it').selectors[0].includes('data-
 run('LiveRefresh.busyState = () => null');
 assert.equal(run('(AcademyOrientation.isOpen = () => true, portalLiveBusy())'), 'viewing');
 
+// 4b. A target hidden by a resize (still connected, no client rects) is treated as missing: the
+// ring hides and the card switches to the centred layout, and back again when it reappears.
+const tourSource = fs.readFileSync(path.join(PORTAL, 'orientation.js'), 'utf8');
+const placeFn = /const place = \(\) => \{[\s\S]*?\n    \};/.exec(tourSource)[0];
+assert.match(placeFn, /const shown = isVisible\(target\);/, 'place() checks visibility, not only isConnected');
+assert.match(placeFn, /if \(!shown\) \{\s*const now = resolveTarget\(step\);\s*if \(now && now !== target\) \{ mount\(ctx, steps, index, location\.hash \|\| hash\); return; \}/,
+  'a hidden target whose step now has another visible control (the Menu button on a phone) re-mounts the step, so its ring and text match');
+assert.match(placeFn, /classList\.toggle\('mnt-orient-card-center', !shown\)/, 'a hidden target centres the card');
+assert.match(placeFn, /classList\.toggle\('mnt-orient-card-anchored', shown\)/, 'a visible target anchors the card again');
+
 // 5. MntModal on a small fake page
 function fakeEl(name) {
   const attrs = {};
