@@ -143,7 +143,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
     [GUIDED, 'Lab 6.5 · Guided Lab: Endpoint Check', 12, 'practice'],
     [PRACTICE, 'Lab 6.6 · Practice tickets (not graded)', 8, 'practice'],
-    [PROVE, 'Prove It: Independent Ticket', 10, null],
+    [PROVE, 'Module 6 · Prove It: Independent Ticket', 10, null],
   ]);
   labs.forEach((l) => assert.deepEqual(l.parentAllocations.map((a) => [a.code, a.minutes]), [['ITHD-101.4', l.instructionalMinutes]], `${l.key} allocates to ITHD-101.4`));
   const lessons = m.curriculumItems.reduce((sum, item) => sum + item.durationMinutes, 0);
@@ -333,7 +333,7 @@ function testProveScreen() {
   const card = section(html, 'its07-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/6">Module 6<\/a><\/li>\s*<li><span aria-current="page">6\.7<\/span>/, 'breadcrumb … › Module 6 › 6.7');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 6 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS07_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no minutes row and no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',

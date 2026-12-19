@@ -213,11 +213,12 @@ function officialLabStanding(labKey, attemptRows) {
 
 const OFFICIAL_AWAITING_REVIEW = 'Awaiting review';
 const OFFICIAL_RETURNED = 'Returned';
+const OFFICIAL_EARLIER_ATTEMPT = 'Earlier attempt: doesn’t count toward the grade';
 
 // One attempt's line in the records, from the decision that stands.
 // staffLabels (staff views only): the newest attempt says "Awaiting review"
-// or "Returned" instead of "In progress". Students' own downloads keep
-// "In progress".
+// or "Returned", and an older finished attempt says it doesn't count,
+// instead of "In progress". Students' own downloads keep "In progress".
 function officialAttemptRecord(row, standing, staffLabels = false) {
   return standing.passed && row.id === standing.newestId
     ? { status: 'Pass', state: 'complete', score: standing.score, date: standing.decidedAt }
@@ -227,7 +228,9 @@ function officialAttemptRecord(row, standing, staffLabels = false) {
         ? { status: OFFICIAL_AWAITING_REVIEW, state: 'in_progress', score: null, date: null, awaiting: true }
         : staffLabels && standing.returned && row.id === standing.newestId
           ? { status: OFFICIAL_RETURNED, state: 'in_progress', score: null, date: null }
-          : { status: 'In progress', state: 'in_progress', score: null, date: null };
+          : staffLabels && row.completed_at && row.id !== standing.newestId
+            ? { status: OFFICIAL_EARLIER_ATTEMPT, state: 'earlier_attempt', score: null, date: null }
+            : { status: 'In progress', state: 'in_progress', score: null, date: null };
 }
 
 // A correction gives an attempt a second decision. The student sees only the
@@ -1369,6 +1372,7 @@ function adminOpenRedoRequestsHtml(redoRows) {
  * it has one, with earlier attempts folded underneath. The tab badge counts
  * attempts awaiting review. */
 let adminOpenAttemptPanel = null; // reopened after a decision re-renders the tab
+let adminFocusOpenAttempt = false; // "Open attempt" from another program: focus the pill after render
 
 // A tab can list official-grade labs and other labs together, so it names both
 // only when it does. A tab with no official-grade lab keeps its wording as it was.
@@ -1397,6 +1401,7 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
       <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600" aria-label="Status key">
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Under review</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Passed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--mn-mission-blue)]"></span>Completed (Practice, No Score)</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Returned / failed</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Not reviewed (replaced)</span>
       </div>
@@ -1414,6 +1419,9 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     // A faculty send-back is "Returned" (the student is redoing it), not a fail.
     if (!autograded.has(row.id) && row.redo_requested) return { label: 'Returned', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' };
     if (!autograded.has(row.id) && hasScore && !passing) return { label: 'Approved below pass', tone: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-400' };
+    // A completion-only practice lab has no score to pass: it is done, not passed.
+    // Not green: green means passed (style guide).
+    if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-blue-50 text-[var(--mn-mission-blue-dark)] border-blue-200', dot: 'bg-[var(--mn-mission-blue)]' };
     return autograded.has(row.id) && hasScore && !passing
       ? { label: 'Failed', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' }
       : { label: 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
@@ -3631,8 +3639,8 @@ function computeFixedCreditHours(program, moduleScores, awardRows, awardError) {
       creditedProgramHours: toHours(creditedProgramMinutes),
       fullyReconciledForCompletion: creditedProgramMinutes === programRequiredMinutes,
       note: careerRequiredMinutes
-        ? 'Technical module allocations reconcile to 70 hours. The separately catalogued 12-hour M360 companion brings the approved programme baseline to 82 hours, but its browser-local checklist is not durable evidence and is not counted as an institutional credit award.'
-        : 'All approved programme hours are allocated across the available course records.',
+        ? `Technical module allocations reconcile to ${toHours(technicalRequiredMinutes)} hours. The separately catalogued ${toHours(careerRequiredMinutes)}-hour M360 companion brings the approved program baseline to ${toHours(programRequiredMinutes)} hours, but its browser-local checklist is not durable evidence and is not counted as an institutional credit award.`
+        : 'All approved program hours are allocated across the available course records.',
     },
   };
 }
@@ -3890,7 +3898,7 @@ function assessProgressGradesCompletion(program,moduleScores, capstoneRecord, ho
     progressPercentage: Number(progressPercentage.toFixed(1)),
     academicAverage: academicAverage === null ? null : Number(academicAverage.toFixed(1)),
     moduleGrades,
-    gradeScale: `${passingThreshold}/100 passing threshold per module (docs/specs/ASSESSMENT_REPORTING_SPEC.md §2)`,
+    gradeScale: `${passingThreshold}/100 passing threshold per module`,
     capstoneOutcome: capstoneRecord.status,
     programCompletionAssessment: {
       status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : (provisionalCompletion ? 'provisional_completion' : 'incomplete'),
@@ -4021,6 +4029,12 @@ async function buildTranscriptData(studentId, identity) {
   };
 }
 
+// The evaluator's display name; the user ID when no name is loaded (a
+// student's own download only loads the student's own name).
+function evaluatorName(userId) {
+  return accountNameText({ user_id: userId }) || userId;
+}
+
 /* --------------------------------------------------------------- G2 / B3 */
 /* Pure(ish) data builder for the supporting-evidence record (labs, rubric
  * breakdowns, capstone critical-error detail, evaluator/artifact fields).
@@ -4055,7 +4069,7 @@ async function buildEvidencePacketData(studentId, identity) {
       competenciesEvaluated: a.rubricResult && typeof a.rubricResult === 'object' ? Object.keys(a.rubricResult) : [],
       submittedArtifactReference: (() => { const artifact = bundle.artifactRows.find((x) => x.lab_key === a.labKey); return artifact ? `Portfolio artifact ${artifact.id}` : 'No durable artifact recorded for this attempt'; })(),
       artifactIntegrityMetadata: (() => { const artifact = bundle.artifactRows.find((x) => x.lab_key === a.labKey); return artifact && artifact.content_sha256 ? `SHA-256 ${artifact.content_sha256}` : 'Not available'; })(),
-      evaluatorReviewer: a.officialGrade ? a.officialGrade.created_by : a.labKey === capstoneRecord.labKey ? capstoneRecord.review.reviewedBy : 'Not applicable — optional faculty review begins with capstone',
+      evaluatorReviewer: a.officialGrade ? evaluatorName(a.officialGrade.created_by) : a.labKey === capstoneRecord.labKey ? evaluatorName(capstoneRecord.review.reviewedBy) : 'Not applicable — optional faculty review begins with capstone',
       reviewDate: a.officialGrade ? a.officialGrade.created_at : a.labKey === capstoneRecord.labKey ? capstoneRecord.review.reviewedAt : null,
       reviewNotes: a.labKey === capstoneRecord.labKey ? capstoneRecord.review.notes : null,
       supervisionMethod: a.labKey === capstoneRecord.labKey ? capstoneRecord.review.supervisionMethod : 'Automated scoring; no faculty review required for this module',
@@ -4073,7 +4087,7 @@ async function buildEvidencePacketData(studentId, identity) {
     labs,
     capstone: {
       ...capstoneRecord,
-      evaluatorReviewer: capstoneRecord.review.reviewedBy,
+      evaluatorReviewer: evaluatorName(capstoneRecord.review.reviewedBy),
       supervisionMethod: capstoneRecord.review.supervisionMethod,
     },
     correctionsOrOverrides: [],
@@ -4273,11 +4287,14 @@ async function mergeProvisionalCompletion(rows) {
     const status = readFailed ? null : outcome.get(row.user_id);
     if (!readFailed && !passed.has(row.user_id)) return;
     if (status === 'approved') return; // final
+    // The view's "completed" counts technical work only: Provisional also needs M360 done.
+    const m360Done = programRequirementsComplete(row);
     // Not final: no completion date and no diploma.
     row.completionDate = null;
     row.completion_date = null;
     row.program_requirements_complete = false;
     if (status === 'changes_requested') { row.status = 'active'; row.capstoneChangesRequested = true; return; }
+    if (!m360Done) { row.status = 'active'; return; }
     row.status = 'provisional_completion';
     row.provisionalCompletion = true;
   });
@@ -4388,18 +4405,18 @@ async function removeTestEvidenceFiles(row, moduleKeys) {
 function testResetSummaryText(result) {
   const deleted = (result && result.deleted) || {};
   const labels = {
-    module_progress: 'module records',
-    lab_attempts: 'lab attempts',
-    module_completion_evidence: 'completion evidence items',
-    portfolio_artifacts: 'portfolio items',
-    capstone_reviews: 'capstone reviews',
-    capstone_submissions: 'capstone submissions',
-    student_course_hour_awards: 'hour awards',
-    sim_state: 'saved lab environments',
+    module_progress: ['module record', 'module records'],
+    lab_attempts: ['lab attempt', 'lab attempts'],
+    module_completion_evidence: ['completion evidence item', 'completion evidence items'],
+    portfolio_artifacts: ['portfolio item', 'portfolio items'],
+    capstone_reviews: ['capstone review', 'capstone reviews'],
+    capstone_submissions: ['capstone submission', 'capstone submissions'],
+    student_course_hour_awards: ['hour award', 'hour awards'],
+    sim_state: ['saved lab environment', 'saved lab environments'],
   };
   const parts = Object.entries(labels)
     .filter(([key]) => Number(deleted[key]) > 0)
-    .map(([key, label]) => `${deleted[key]} ${label}`);
+    .map(([key, [one, many]]) => `${deleted[key]} ${Number(deleted[key]) === 1 ? one : many}`);
   const evidence = result && result.evidence;
   if (evidence && evidence.removed > 0) parts.push(`${evidence.removed} evidence file${evidence.removed === 1 ? '' : 's'}`);
   let text = parts.length ? `Erased ${parts.join(', ')}.` : 'There was no saved progress to erase.';
@@ -4421,7 +4438,7 @@ function testAccountRosterControlsHtml(row, instructorDashboard) {
   if (instructorDashboard || !TEST_ACCOUNTS.available) return '';
   const id = esc(row.student_id);
   return `
-                             <div class="mt-2 flex items-center gap-3">
+                             <div class="mt-2 flex items-center gap-3 font-sans">
                                <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer" title="Only test accounts can have their progress reset">
                                  <input type="checkbox" data-admin-test-account="${id}" ${row.is_test_account ? 'checked' : ''} aria-label="Test account: ${id}" />
                                  Test account
@@ -4440,6 +4457,7 @@ function testResetConfirmed(value) {
 }
 
 // The reset dialog. onDone runs after a successful reset (re-renders the roster).
+// No scope is preselected, so one stray click can't choose "Erase all progress".
 async function openTestResetModal(row, trigger, onDone) {
   document.getElementById('test-reset-modal')?.remove();
   const { modules } = testResetModulesForRow(row);
@@ -4451,6 +4469,7 @@ async function openTestResetModal(row, trigger, onDone) {
     .from('module_progress')
     .select('module_key, state')
     .eq('user_id', row.user_id);
+  if (!trigger?.isConnected) return; // signed out during the read
   if (progressResult.error) console.error('test reset: module_progress read failed', progressResult.error);
   (progressResult.data || []).forEach((r) => stateByModule.set(r.module_key, r.state));
   const stateLabel = (key) => {
@@ -4476,7 +4495,7 @@ async function openTestResetModal(row, trigger, onDone) {
         <fieldset class="space-y-2">
           <legend class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-1">What should be erased?</legend>
           <label class="flex items-start gap-3 rounded-lg border border-gray-200 px-3 py-2.5 cursor-pointer" data-test-reset-option>
-            <input type="radio" name="scope" value="all" class="mt-1" checked />
+            <input type="radio" name="scope" value="all" class="mt-1" />
             <span><span class="block text-sm font-semibold text-gray-900">Erase all progress</span>
             <span class="block text-xs text-gray-600">Every module, lab attempt, grade, uploaded evidence file, portfolio item and capstone submission for this student.</span></span>
           </label>
@@ -4523,7 +4542,7 @@ async function openTestResetModal(row, trigger, onDone) {
     pane.remove();
     trigger?.focus();
   };
-  const scope = () => form.querySelector('input[name="scope"]:checked').value;
+  const scope = () => form.querySelector('input[name="scope"]:checked')?.value || '';
   const selectedModules = () => [...form.querySelectorAll('input[name="module"]:checked')].map((el) => el.value);
   const refresh = () => {
     modulesBox.hidden = scope() !== 'modules';
@@ -4534,9 +4553,9 @@ async function openTestResetModal(row, trigger, onDone) {
       option.style.backgroundColor = on ? '#fff7ed' : '';
     });
     const confirmed = testResetConfirmed(form.elements.confirm.value);
-    const hasTarget = scope() === 'all' || selectedModules().length > 0;
+    const hasTarget = scope() === 'all' || (scope() === 'modules' && selectedModules().length > 0);
     submit.disabled = busy || !confirmed || !hasTarget;
-    submit.textContent = scope() === 'all'
+    submit.textContent = !scope() ? 'Erase Progress' : scope() === 'all'
       ? 'Erase all progress'
       : `Erase ${selectedModules().length || ''} module${selectedModules().length === 1 ? '' : 's'}`.replace('  ', ' ');
   };
@@ -4605,12 +4624,14 @@ function clearLocalProgressForReset(user, moduleKeys) {
   const programSlug = TRACK_CODE_TO_PROGRAM_SLUG[user.trackCode];
   const all = !Array.isArray(moduleKeys);
   const mods = all ? [] : moduleKeys;
-  const compact = mods.map((mk) => mk.replace('-', ''));
+  // SOC lab ids drop the program prefix ('m01-first-soc-alert-v2' for soc-01).
+  const compact = mods.flatMap((mk) => (/^soc-\d+$/.test(mk) ? [mk.replace('-', ''), `m${mk.slice(4)}-`] : [mk.replace('-', '')]));
   const remove = (store, test) => Object.keys(store).filter(test).forEach((k) => store.removeItem(k));
 
-  // Per-lab runtime state: mnt-portal.lab-state.v1.<labId>.<anon>; labIds
-  // look like 'aim01-cli-utility-v1' (module key without its hyphen).
-  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && k.endsWith(`.${anon}`)
+  // Per-lab runtime state: mnt-portal.lab-state.v1.<labId>.<anon>, plus its
+  // ".unsynced" save marker; labIds look like 'aim01-cli-utility-v1' (module
+  // key without its hyphen).
+  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && (k.endsWith(`.${anon}`) || k.endsWith(`.${anon}.unsynced`))
     && (all || compact.some((c) => k.slice(LAB_STATE_PREFIX.length).startsWith(c))));
 
   // Module 1's old "Lesson 1.1 closed" memory (before Start Here moved to the player).
@@ -6786,15 +6807,15 @@ function viewLogin() {
 
 const PROGRAM_BUTTON_NAMES = { 'it-support': 'IT Help Desk', 'soc-analyst': 'SOC Analyst' };
 
-// Live Lesson line. An empty URL renders plain muted text: no href="#", so
-// students never click a link that does nothing.
+// Live Lesson line. Only an https:// URL becomes a link; an empty or malformed one
+// (no scheme would be a broken relative link) renders plain muted text instead.
 function liveLessonLine(url) {
   const cls = 'inline-flex items-center gap-1.5 text-xs font-semibold self-start';
-  return url
+  return /^https:\/\/[^\s/]/i.test(String(url || ''))
     ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[var(--mn-mission-blue-dark)] underline">
          <span aria-hidden="true">🎥</span>LIVE LESSON<span class="sr-only"> (opens in a new tab)</span>
        </a>`
-    : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600">
+    : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600 cursor-default">
          <span aria-hidden="true">🎥</span>LIVE LESSON · Link coming soon
        </span>`;
 }
@@ -7308,7 +7329,7 @@ function viewProgram(user, slug) {
         ${
           !program.isPublished
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-tools-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
+                 <i class="ri-tools-line text-white/80 text-lg mt-0.5" aria-hidden="true"></i>
                  <p class="text-white/80 text-sm">
                    ${program.slug === 'it-support'
                      ? 'This <strong class="text-white">12-module Help Desk outline is in development</strong>. Lesson and lab allocations remain unresolved, including the approved virtualization requirement; no training-hour claim is shown here.'
@@ -7320,7 +7341,7 @@ function viewProgram(user, slug) {
         ${
           enrollment.accessMode === 'partial'
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-information-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
+                 <i class="ri-information-line text-white/80 text-lg mt-0.5" aria-hidden="true"></i>
                  <p class="text-white/80 text-sm">
                    Your enrollment covers <strong class="text-white">${enrollment.modules.length} of ${prog.total} modules</strong>.
                    Remaining modules stay visible but locked.
@@ -8302,6 +8323,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                              ${!instructorDashboard && row.is_test_account ? '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>' : ''}
                              ${cheatingFlagsByStudentId.has(row.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(row.student_id).join(' · '))}">Review</span>` : ''}
                              ${accountNameHtml(row)}
+                             ${testAccountRosterControlsHtml(row, instructorDashboard)}
                            </td>
                            <td class="px-6 py-4 text-sm text-gray-600">${esc(row.track_code)}</td>
                            <td class="px-6 py-4 text-sm text-gray-600">${esc(row.program_slug || '—')}</td>
@@ -8330,7 +8352,6 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            </td>
                            <td class="px-6 py-4 text-sm whitespace-nowrap">
                              <button type="button" data-admin-snapshot="${esc(row.student_id)}" class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline" title="Download a recoverable progress snapshot for this student">Save Progress File</button>
-                             ${testAccountRosterControlsHtml(row, instructorDashboard)}
                            </td>
                          </tr>
                          <tr class="admin-cred-row" data-cred-row="${esc(row.student_id)}">
@@ -9719,6 +9740,32 @@ function markedLabLinkHtml(labKey, label = 'See your marked lab') {
   return `<button type="button" class="mnt-marked-lab-link" data-action="open-marked-lab" data-lab-key="${esc(labKey)}">${esc(label)} <i class="ri-arrow-right-line" aria-hidden="true"></i></button>`;
 }
 
+// modal-a11y.js failed to load: a plain document Escape handler stands in for the MntModal layer.
+// close() removes it, so the dialog's own close (which calls layer.close) cleans it up. A dialog
+// removed some other way (reopened over itself) drops its handler on the next key. As in MntModal,
+// only the top dialog still on screen acts on Escape.
+const plainEscapeLayers = [];
+function plainEscapeLayer(dialog, onEscape) {
+  const layer = {
+    dialog,
+    close() {
+      document.removeEventListener('keydown', onKey);
+      const index = plainEscapeLayers.indexOf(layer);
+      if (index >= 0) plainEscapeLayers.splice(index, 1);
+    },
+  };
+  function onKey(event) {
+    if (!dialog.isConnected) { layer.close(); return; }
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (plainEscapeLayers.filter((other) => other.dialog.isConnected).pop() !== layer) return;
+    event.preventDefault();
+    onEscape();
+  }
+  plainEscapeLayers.push(layer);
+  document.addEventListener('keydown', onKey);
+  return layer;
+}
+
 async function openMarkedLab(labKey, trigger) {
   document.getElementById('marked-lab-dialog')?.remove();
   const backdrop = document.createElement('div');
@@ -9740,7 +9787,10 @@ async function openMarkedLab(labKey, trigger) {
   document.body.appendChild(backdrop);
   // MntModal: Escape goes to the top layer only (so it never also reaches an open tour), Tab stays inside.
   if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-close-marked-lab]'), restoreFocus: null });
-  else backdrop.querySelector('[data-close-marked-lab]').focus();
+  else {
+    layer = plainEscapeLayer(backdrop, close);
+    backdrop.querySelector('[data-close-marked-lab]').focus();
+  }
   const body = backdrop.querySelector('[data-marked-lab-body]');
   const fail = (message) => { body.innerHTML = `<p class="mnt-marked-lab-status">${esc(message)}</p>`; };
   try {
@@ -9866,7 +9916,10 @@ function openInstructorMessagePane(trigger) {
   document.body.appendChild(pane);
   // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
   if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: form.elements.subject, restoreFocus: null });
-  else form.elements.subject.focus();
+  else {
+    layer = plainEscapeLayer(pane, close);
+    form.elements.subject.focus();
+  }
 }
 
 function wireStudentMessages() {
@@ -10888,6 +10941,11 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
   if (adminOpenAttemptPanel) {
     const chip = Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === adminOpenAttemptPanel);
     if (chip) setAttemptPanel(chip.closest('[data-grading-student]'), adminOpenAttemptPanel);
+    // Once, after "Open attempt" switched program: bring the pill into view.
+    if (chip && adminFocusOpenAttempt) {
+      chip.focus();
+      adminFocusOpenAttempt = false;
+    }
   }
 
   document.querySelectorAll('[data-action="admin-grading-approve"]').forEach((btn) => {
@@ -11188,6 +11246,13 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const message = document.getElementById('admin-report-status');
       if (!row) return;
       const desired = testToggle.checked;
+      // Ticking makes Reset Progress able to erase this account, so a wrong row
+      // must be caught here. Unticking stays one click.
+      if (desired && !confirm(`Mark ${accountLabelText(studentId)} as a test account? Reset Progress can then erase all of this account’s coursework and evidence files. Only tick this for a test account, never a real student.`)) {
+        testToggle.checked = false;
+        testToggle.focus();
+        return;
+      }
       testToggle.disabled = true;
       const error = await setTestAccountRemote(studentId, desired);
       testToggle.disabled = false;
@@ -11327,7 +11392,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
             <button type="button" data-action="admin-confirm-generate-report" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Confirm &amp; Download PDF</button>
             <button type="button" data-action="admin-download-compliance-gap-pdf" class="bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download Internal Gap Report (PDF)</button>
             <button type="button" data-action="admin-download-report-json" class="bg-white border border-gray-200 text-gray-600 hover:text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download data (JSON, secondary)</button>
-            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-600 hover:text-gray-600 text-sm px-2 cursor-pointer">Cancel</button>
+            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-600 hover:text-gray-800 text-sm px-2 cursor-pointer">Cancel</button>
           </div>
         </div>`;
 
@@ -11563,9 +11628,26 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         const openAttemptBtn = event.target.closest('[data-admin-open-attempt]');
         if (openAttemptBtn) {
           const key = openAttemptBtn.getAttribute('data-admin-open-attempt');
+          const findChip = () => Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === key);
+          // A student filter on the Lab Attempts tab can hide the card: clear it.
+          const foundChip = findChip();
+          const filteredCard = foundChip && foundChip.closest('[data-grading-student]');
+          if (filteredCard && filteredCard.hidden) {
+            document.querySelectorAll('[data-grading-filter]').forEach((input) => { input.value = ''; input.dispatchEvent(new Event('input')); });
+          }
+          // No program selected (All Students has no Lab Attempts tab): open the
+          // student's program on that tab; render() reopens and focuses the attempt.
+          const trackCode = resolveAdminTrackCode([null, openAttemptBtn.getAttribute('data-admin-open-attempt-track')]);
+          if (!findChip() && trackCode && location.hash !== `#/admin/track/${trackCode}`) {
+            adminActiveTab = 'grading';
+            adminOpenAttemptPanel = key;
+            adminFocusOpenAttempt = true;
+            location.hash = `#/admin/track/${trackCode}`;
+            return;
+          }
           const tab = document.querySelector('[data-admin-tab="grading"]');
           if (tab) tab.click();
-          const chip = Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === key);
+          const chip = findChip();
           if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
           else if (chip) chip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           // The button is now in the hidden Progress tab: move focus to the pill.
@@ -11651,7 +11733,16 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         // The roster's Provisional Completion and the diploma list depend on this
         // review: reload the roster and redraw, so no stale row stays on screen.
         adminRosterSnapshot = null;
+        const inMainPanel = detailPanel.id === 'student-detail-panel';
         await render({ reuseAdminRoster: false, silent: true, preserveView: true });
+        // The redraw empties the panel: open the same student again with the
+        // new page's handlers. A student no longer listed leaves it empty.
+        if (inMainPanel) {
+          const select = document.getElementById('student-detail-select');
+          if (select) { select.value = studentId; select.dispatchEvent(new Event('change')); }
+        } else {
+          document.querySelector(`[data-admin-progress-detail="${CSS.escape(studentId)}"]`)?.click();
+        }
       });
     });
   }
@@ -11679,9 +11770,20 @@ function adminModuleOrder(trackCode, moduleKey) {
   return module && Number.isFinite(module.number) ? module.number : Infinity;
 }
 
-function adminLabLabel(labKey) {
+// The generic Assessment Lab saves as `<module key>-assessment-module`
+// (moduleAssessmentLabKey), which has no LABS entry.
+function adminAssessmentModuleKey(labKey) {
+  const match = /^(.+)-assessment-module$/.exec(String(labKey || ''));
+  return match ? match[1] : '';
+}
+
+function adminLabLabel(labKey, trackCode) {
   const lab = LABS.find((l) => l.key === labKey);
-  return lab ? lab.title : labKey;
+  if (lab) return lab.title;
+  const assessmentModule = adminAssessmentModuleKey(labKey);
+  if (!assessmentModule) return labKey;
+  const number = trackCode ? adminModuleOrder(trackCode, assessmentModule) : Infinity;
+  return Number.isFinite(number) ? `Module ${number} · Assessment Lab` : 'Assessment Lab';
 }
 
 /* Grading/Graded tabs group attempts student → module → item so faculty can
@@ -11701,7 +11803,8 @@ function adminGradingLabMeta(row) {
   const lab = LABS.find((l) => l.key === row.lab_key);
   // Knowledge checks are recorded as `<module key>-knowledge-check`.
   const knowledgeCheck = !lab && /^(.+)-knowledge-check$/.exec(String(row.lab_key || ''));
-  const moduleKey = lab ? lab.module : knowledgeCheck ? knowledgeCheck[1] : '';
+  const assessmentModule = !lab && adminAssessmentModuleKey(row.lab_key);
+  const moduleKey = lab ? lab.module : knowledgeCheck ? knowledgeCheck[1] : assessmentModule || '';
   const slug = TRACK_CODE_TO_PROGRAM_SLUG[row.track_code];
   const program = PROGRAMS.find((p) => p.slug === slug);
   const module = program && program.modules && program.modules[moduleKey];
@@ -11719,10 +11822,13 @@ function adminGradingLabMeta(row) {
   return {
     moduleKey: module ? moduleKey : 'other',
     number: number === null ? 999 : number,
-    moduleLabel: module ? `Module ${String(number).padStart(2, '0')} · ${module.title}` : 'Other labs',
-    labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : row.lab_key,
+    moduleLabel: module ? `Module ${number} · ${module.title}` : 'Other labs',
+    labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : assessmentModule ? 'Assessment Lab' : row.lab_key,
     kind,
-    itemName: module ? `Module ${number} · ${kind}` : (lab ? lab.title : row.lab_key),
+    // The Assessment Lab keeps its own item name, so its pill never merges
+    // with the module's Prove It pill (both are keyed by this name).
+    itemName: module && assessmentModule ? `Module ${number} · Assessment Lab`
+      : module ? `Module ${number} · ${kind}` : (lab ? lab.title : row.lab_key),
   };
 }
 
@@ -11831,7 +11937,7 @@ function adminModuleStatusHtml(m, labRows) {
   const labKey = officialLabForModule(m.module_key);
   const standing = labKey ? officialLabStanding(labKey, labRows) : null;
   if (standing && standing.attempted) {
-    const label = standing.passed ? 'Pass'
+    const label = standing.passed ? 'Passed'
       : standing.awaiting ? OFFICIAL_AWAITING_REVIEW
       : standing.critical ? OFFICIAL_CRITICAL_RESULT
       : standing.returned ? OFFICIAL_RETURNED
@@ -11850,22 +11956,27 @@ function adminLabRecordCells(l, labRows, student) {
     const attemptKey = record.awaiting && student && student.student_id
       ? `${student.student_id}|${adminGradingLabMeta({ lab_key: l.lab_key, track_code: student.track_code }).itemName}`
       : '';
-    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]" data-admin-open-attempt="${esc(attemptKey)}">Open attempt</button>` : '';
-    return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.status}</span>${openLink}</td>
+    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]" data-admin-open-attempt="${esc(attemptKey)}" data-admin-open-attempt-track="${esc(student.track_code)}">Open attempt</button>` : '';
+    // Records keep "Pass"; this staff table says "Passed", as the rail does.
+    return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.state === 'complete' ? 'Passed' : record.status}</span>${openLink}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(record.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${record.date ? adminDate(record.date) : '—'}</td>`;
   }
-  return `<td class="px-4 py-2"><span style="color:${adminStateColor(l.state)}">${adminStateLabel(l.state)}</span></td>
+  // Help Desk: without an official grade a finished lab is only submitted, not
+  // passed; only an official pass (above) reads green. Other programs take no
+  // official grade, so their finished labs keep green "Complete".
+  const state = l.state === 'complete' && student && student.track_code === 'HDESK' ? 'submitted' : l.state;
+  return `<td class="px-4 py-2"><span style="color:${adminStateColor(state)}">${adminStateLabel(state)}</span></td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(l.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${adminDate(l.completed_at)}</td>`;
 }
 
 function adminStateLabel(state) {
-  return state === 'complete' ? 'Complete' : state === 'in_progress' ? 'In Progress' : 'Not Started';
+  return state === 'complete' ? 'Complete' : state === 'in_progress' ? 'In Progress' : state === 'submitted' ? 'Submitted' : 'Not Started';
 }
 
 function adminStateColor(state) {
-  return state === 'complete' ? '#22c55e' : state === 'in_progress' ? '#f97316' : '#9ca3af';
+  return state === 'complete' ? '#22c55e' : state === 'in_progress' ? '#f97316' : state === 'submitted' ? '#4b5563' : '#9ca3af';
 }
 
 function adminScore(value) {
@@ -11959,19 +12070,22 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Lab</th>
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Status</th>
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Score</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Completed</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Submitted</th>
              </tr>
            </thead>
            <tbody>
              ${labRows.slice()
-               .sort((a, b) => String(a.lab_key).localeCompare(String(b.lab_key)) || new Date(a.started_at || a.completed_at || 0) - new Date(b.started_at || b.completed_at || 0))
+               // Module display order first (its-10 is Module 2), then lab key, so
+               // a lab's attempts stay together, oldest first, for the numbering below.
+               .sort((a, b) => (adminGradingLabMeta({ lab_key: a.lab_key, track_code: row.track_code }).number - adminGradingLabMeta({ lab_key: b.lab_key, track_code: row.track_code }).number)
+                 || String(a.lab_key).localeCompare(String(b.lab_key)) || new Date(a.started_at || a.completed_at || 0) - new Date(b.started_at || b.completed_at || 0))
                .map((l) => {
                  const attemptNumber = (labAttemptIndex.get(l.lab_key) || 0) + 1;
                  labAttemptIndex.set(l.lab_key, attemptNumber);
                  const attemptLabel = labAttemptCounts.get(l.lab_key) > 1 ? ` <span class="text-xs text-gray-600">(Attempt ${attemptNumber} of ${labAttemptCounts.get(l.lab_key)})</span>` : '';
                  return `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">${esc(adminLabLabel(l.lab_key))}${attemptLabel}</td>
+                 <td class="px-4 py-2 text-gray-900">${esc(adminLabLabel(l.lab_key, row.track_code))}${attemptLabel}</td>
                  ${adminLabRecordCells(l, labRows, row)}
                </tr>`;
                }).join('')}
