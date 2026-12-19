@@ -11822,7 +11822,7 @@ function adminGradingLabMeta(row) {
   return {
     moduleKey: module ? moduleKey : 'other',
     number: number === null ? 999 : number,
-    moduleLabel: module ? `Module ${String(number).padStart(2, '0')} · ${module.title}` : 'Other labs',
+    moduleLabel: module ? `Module ${number} · ${module.title}` : 'Other labs',
     labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : assessmentModule ? 'Assessment Lab' : row.lab_key,
     kind,
     // The Assessment Lab keeps its own item name, so its pill never merges
@@ -11962,9 +11962,10 @@ function adminLabRecordCells(l, labRows, student) {
                  <td class="px-4 py-2 text-gray-600">${adminScore(record.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${record.date ? adminDate(record.date) : '—'}</td>`;
   }
-  // Without an official grade a finished lab is only submitted, not passed:
-  // only an official pass (above) reads green.
-  const state = l.state === 'complete' ? 'submitted' : l.state;
+  // Help Desk: without an official grade a finished lab is only submitted, not
+  // passed; only an official pass (above) reads green. Other programs take no
+  // official grade, so their finished labs keep green "Complete".
+  const state = l.state === 'complete' && student && student.track_code === 'HDESK' ? 'submitted' : l.state;
   return `<td class="px-4 py-2"><span style="color:${adminStateColor(state)}">${adminStateLabel(state)}</span></td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(l.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${adminDate(l.completed_at)}</td>`;
