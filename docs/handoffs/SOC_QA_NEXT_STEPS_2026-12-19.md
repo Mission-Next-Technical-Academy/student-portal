@@ -1,13 +1,15 @@
 # SOC QA — agent handoff
 
-Updated 2026-12-19 (progress pass, 09:00 CET). Coordinate existing work before opening new PRs.
+Updated 2026-12-19 (10:15 CET: #277 merged). Coordinate existing work before opening new PRs.
 
 ## #277 — SOC Learn It and answer recovery
 
 - [x] Reconcile with master. Merge commit `53716c6` on `shared/soc-pablo-qa-2026-12-16`. Only conflict: `?v=` cache tags in `portal/index.html`. `app.js`, `orientation.js` and `module-labs.css` changed on both sides, so each got a new `20261219-pr277-sync` tag. `bash bin/ci-check.sh` on the merge: 157 run, 157 passed, 0 failed.
 - [ ] On staging, verify Learn It readings, formative retry/reset (modules 1–12), Practice It and Prove It tasks, scoring, instructor review and progression are unchanged, and that passed work and drafts survive retry. Blocked: needs synthetic staging accounts and a signed-in session.
 - [x] Code review of the roster migration `20261216223000_soc_instructor_roster_cohort_filter.sql`. It keeps the existing `can_manage_course_messages()` assignment scope, appends cohort metadata columns to `faculty_course_student_progress` (column order kept, so `create or replace view` is valid), and the new `cohorts` policy exposes cohort metadata only, with no membership or student rows.
-- [ ] Apply that migration to staging, then test authorized and unauthorized roster access with synthetic accounts. Blocked: a person applies it, normally through Staging test branch and Staging sync (`.claude/rules/database.md`). `bin/db-security-check.sh` was not run: it needs local Supabase (Docker), which the agent workspace lacks.
+- [x] Merged 2026-12-19 as `b492d06` (master `3ec0428` merged in first as `5726a4f`, CI 157/157). Staging sync on `b492d06` succeeded at 07:40 UTC, so the migration is on staging through the normal path and Staging sync is unblocked.
+- [ ] Test authorized and unauthorized roster access on staging with synthetic accounts. Not yet run.
+- [ ] Run `bin/db-security-check.sh` on local Supabase. Not run: the agent workspace has no Docker.
 
 ## #254 — theme fonts on the portal shell only
 
