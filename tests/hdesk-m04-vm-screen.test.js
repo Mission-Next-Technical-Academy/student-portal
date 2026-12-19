@@ -259,8 +259,23 @@ function testSnapshotServerAndPing() {
   const pings = tab.vm('TEST-CLI').pings.map((p) => [p.to, p.ok, p.mode]);
   assert.deepEqual(pings, [['10.99.5.10', false, 'NAT'], ['10.99.5.10', false, 'Internal'], ['10.99.5.10', true, 'Internal'], ['10.99.5.10', false, 'NAT'], ['10.99.5.10', true, 'Internal'], ['10.99.5.10', false, 'Internal']]);
   assert.deepEqual(tab.vm('TEST-SRV').pings.map((p) => p.ok), [true]);
+  // More than 20 pings: still 20, and each address's first reply stays.
+  for (let i = 0; i < 25; i += 1) tab.console('TEST-CLI', 'ping 10.99.5.77');
+  const kept = tab.vm('TEST-CLI').pings;
+  assert.equal(kept.length, 20);
+  assert.ok(kept.some((p) => p.ok && p.to === '10.99.5.10'), 'the first reply to the server is kept');
+  assert.ok(JSON.stringify(tab.run('hdVmCleanVm(hdVmByName("TEST-CLI"))').pings).includes('"ok":true'), 'and survives the save rules');
+  // Delete asks in the page's own dialog, not the browser's; Cancel keeps the VM.
+  tab.run('confirm = () => { throw new Error("no browser box"); }');
+  tab.run("hdVmSelect('TEST-SRV')");
+  tab.run("hdVmDelete('TEST-SRV')");
+  assert.match(tab.view('helpdesk/vm-manager'), /role="alertdialog"[^>]*data-hd-vm-delete-ask><p><strong id="hd-vm-delete-title">Delete TEST-SRV\?<\/strong>/);
+  tab.run('hdVmDeleteCancel()');
+  assert.ok(tab.vm('TEST-SRV'), 'Cancel keeps it');
+  assert.doesNotMatch(tab.view('helpdesk/vm-manager'), /data-hd-vm-delete-ask/);
   // Delete and the host gets its memory back.
   tab.run("hdVmDelete('TEST-SRV')");
+  tab.run("hdVmDelete('TEST-SRV', true)");
   assert.equal(tab.vm('TEST-SRV'), null);
   assert.equal(tab.run('hdVmRamLeft()'), 12);
 }

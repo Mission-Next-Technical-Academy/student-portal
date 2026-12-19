@@ -461,7 +461,8 @@ function testReturnedAttemptStartsClean() {
   same(tab.events('remote_session_end'), [], 'ending nothing records nothing');
   tab.run("hdRemoteTab('console')");
   assert.equal(tab.cmd('w32tm /query /status'), '', 'no console without a new session');
-  same(plain(tab.run('hdProvePackage()')).machine, left, 'the PC\'s clock is as the student left it');
+  // The clock and trust stay as the student left them; the caller is back at the sign-in screen.
+  same(plain(tab.run('hdProvePackage()')).machine, { ...left, remote: { signedIn: false } }, 'the PC\'s clock is as the student left it');
   // The retry must ask permission again.
   connect(tab);
   assert.equal(tab.events('action_taken').filter((e) => e.value === 'remote-request').length, 1);
