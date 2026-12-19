@@ -154,7 +154,7 @@ Separate companion course; excluded from technical SOC module progress and the 7
 ## Review boundary
 
 - The technical theory/lab and parent allocations are developer mappings, not approved Form 301 wording or allocations.
-- Security+ tags remain empty until a curriculum reviewer supplies a secondary crosswalk.
+- CompTIA Security+ tags remain empty until a curriculum reviewer supplies a secondary crosswalk.
 - Curriculum, compliance, and qualified-faculty review are required before student release.
 - Real authenticated persistence, attendance/time evidence, artifacts, feedback, history, and exports remain outside this map and require separate verification.
 

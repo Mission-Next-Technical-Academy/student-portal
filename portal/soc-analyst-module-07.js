@@ -392,7 +392,7 @@ const MODULE_SEVEN_SOURCES_LIST = [
     note: 'Standard reference for using network traffic and other data sources as forensic evidence during incident response — the network-correlation half of this lab.',
   },
   {
-    title: 'Security+ (SY0-701) supplementary domain reference: Email Security and Threat Investigation',
+    title: 'CompTIA Security+ supplementary public reference (SY0-701): Email Security and Threat Investigation',
     org: 'CompTIA',
     url: 'https://www.comptia.org/certifications/security',
     note: 'Supplementary public reference only. The §2 crosswalk is a developer draft pending curriculum, compliance, and faculty review; this study aid is not an approval, affiliation, endorsement, or pass guarantee.',
