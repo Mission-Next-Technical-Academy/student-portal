@@ -520,5 +520,16 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
 
+  // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
+  // line, which must not show a pointer (the card's click handler skips it).
+  const liveLine = run('liveLessonLine');
+  assert.match(liveLine('https://example.com/live'), /<a data-live-lesson href="https:\/\/example\.com\/live"/);
+  ['', 'https://', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
+    const html = liveLine(url);
+    assert.doesNotMatch(html, /<a /, `"${url}" is not a link`);
+    assert.match(html, /Link coming soon/);
+    assert.match(html, /cursor-default/, 'the muted line shows no pointer');
+  });
+
   console.log('module-card-state: ok');
 })().catch((error) => { console.error(error); process.exit(1); });
