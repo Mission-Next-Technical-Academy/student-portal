@@ -122,12 +122,45 @@ function testCardOrderAndContent() {
   assert.match(approve, /bg-green-700 hover:bg-green-800 text-white/);
   assert.doesNotMatch(approve, /bg-green-50\b/);
   [approve, ret].forEach((button) => assert.match(button, /disabled:opacity-50/));
+  // Return is red, so it can't be mistaken for Approve.
+  assert.match(ret, /bg-red-700 hover:bg-red-800 text-white/);
+  assert.doesNotMatch(ret, /mission-blue/);
+  // The critical-error Reason row hides by its hidden attribute, so it carries
+  // no display class (a display class overrides hidden and keeps it on screen).
+  const reasonRow = html.match(/<[^>]*data-its-prove-critical-reason-row[^>]*>/)[0];
+  assert.match(reasonRow, / hidden>/);
+  assert.doesNotMatch(reasonRow, /\b(block|flex|inline-flex|inline-block|grid)\b/);
   assert.match(html, /data-pass-mark="70"/, 'the pass mark comes from the attempt');
   assert.doesNotMatch(html, /Approve counts as a pass/);
   assert.doesNotMatch(html, /admin-grading-approve|admin-grading-send-back|No score/);
   const hostile = prun('adminAttemptReviewCard')(item(row({ result: { ...row().result, userReply: '<img src=x onerror=1>' } })), false);
   assert.doesNotMatch(hostile.replace(/<pre[\s\S]*?<\/pre>/, ''), /<img/);
   assert.doesNotMatch(hostile, /<img/, 'not in the raw result either');
+}
+
+// The sheet heading shows the ticket number when the package sends one (older
+// packages send only the id), and a command a view-only session refused is
+// marked, not listed as if it ran. The cleaner keeps both; nothing else changes.
+function testTicketNumberAndBlockedCommands() {
+  const sent = {
+    version: 1, kind: 'hdesk-prove', moduleKey: 'its-01', labKey: LAB, rubricVersion: rubric.version, ticketId: 'HD-2125', ticketNumber: 'INC0010001', startedAt: '2026-11-19T10:00:00Z',
+    fields: rubric.presetFields, diagnosis: 'd', steps: [], stepTexts: [], decision: 'Resolve', resolutionNote: 'r', userReply: 'u', workNotes: [], events: [], machine: {},
+    commands: [{ command: 'read-one', computer: 'PC-1', at: 't1' }, { command: 'write-one', computer: 'PC-1', at: 't2', blocked: true }, { command: 'read-two', computer: 'PC-1', at: 't3', blocked: 'yes' }],
+  };
+  const { work } = prun('itsCleanProveWork')(sent, 'its-01', LAB);
+  assert.equal(work.ticketNumber, 'INC0010001');
+  assert.deepEqual(JSON.parse(JSON.stringify(work.commands)), [
+    { command: 'read-one', computer: 'PC-1', at: 't1' }, { command: 'write-one', computer: 'PC-1', at: 't2', blocked: true }, { command: 'read-two', computer: 'PC-1', at: 't3' },
+  ], 'only a real true is kept');
+  assert.equal(prun('itsCleanProveWork')({ ...sent, ticketNumber: '<b>x</b>' }, 'its-01', LAB).work.ticketNumber, undefined, 'a malformed number is dropped');
+  const old = { ...sent }; delete old.ticketNumber;
+  assert.equal(prun('itsCleanProveWork')(old, 'its-01', LAB).work.ticketNumber, undefined, 'an older package still saves, with no number');
+
+  const panel = prun('itsProveReviewPanel')(row({ result: work }));
+  assert.match(panel, /Student’s written work · INC0010001</);
+  assert.match(panel, /<li>write-one \(on PC-1\) \(blocked, view-only\)<\/li>/);
+  assert.match(panel, /<li>read-one \(on PC-1\)<\/li>/);
+  assert.match(prun('itsProveReviewPanel')(row()), /Student’s written work · TICKET</, 'no number: the id, as before');
 }
 
 function testOtherLabsKeepTheirCard() {
@@ -236,6 +269,7 @@ function testDecidedRecordAndReturnButton() {
   assert.match(panel, /Close\./);
   const action = prun('itsProveReturnActionHtml');
   assert.match(action(row({ official_grade: grade }), true), /Return for another attempt/);
+  assert.match(action(row({ official_grade: grade }), true).match(/<button[^>]*data-its-prove-correction-submit[^>]*>/)[0], /bg-red-700 hover:bg-red-800 text-white/, 'the correction Return is red too');
   assert.equal(action(row({ official_grade: grade }), false), '', 'only on the newest attempt');
   assert.equal(action(row({ official_grade: { ...grade, decision: 'returned' } }), true), '', 'a returned attempt is already open');
   assert.equal(action(row(), true), '', 'nothing to correct without a grade');
@@ -665,7 +699,7 @@ function testStudentDetailUsesTheStandingDecision() {
 }
 
 const tests = [
-  testRubricIsTheApprovedOne, testTotalAndApproveRules, testCardOrderAndContent, testOtherLabsKeepTheirCard,
+  testRubricIsTheApprovedOne, testTotalAndApproveRules, testCardOrderAndContent, testTicketNumberAndBlockedCommands, testOtherLabsKeepTheirCard,
   testSubmitSendsTheGradeOnce, testReturnWithNoScoreSendsNone, testIncompleteScoresStayInTheBrowser, testFailedSaveKeepsTheWork,
   testDecidedRecordAndReturnButton, testStudentResult, testStudentSeesOnlyTheLatestDecisionsNotes, testPanelShowsEveryDecisionWithItsNotes, testHistoryReadsOnlyForOfficialGradeLabs, testLabAttemptsInstructions, testRecordsUseTheStandingDecision, testOtherLabsRecordsAreUnchanged, testStudentDetailUsesTheStandingDecision, testStudentReadsTheScoreFromTheServerAtSignIn, testRecordsReportTheOfficialScore,
   testCriticalErrorMarkedLab, testCriticalErrorModulePageAndNotice, testCriticalErrorProgramCard, testCriticalErrorLoadedAtSignIn, testCriticalErrorRecords,
