@@ -13552,7 +13552,7 @@ function hdProveRemoteSummary(name) {
     remote: { signedIn:spec.signedIn !== false },
   };
 }
-// A returned attempt's clock and sign-in back onto the PC, as the student left
+// A returned attempt's clock and trust back onto the PC, as the student left
 // them, also in another browser: only the clock's own fields, each with the
 // fixture's type.
 function hdProvePrefillRemote(summary, machine) {
@@ -13569,8 +13569,6 @@ function hdProvePrefillRemote(summary, machine) {
     machine.clock = next;
   }
   if (typeof saved.secureChannel === 'boolean') machine.secureChannel = saved.secureChannel;
-  const spec = hdRemoteSpec(machine);
-  if (spec && saved.remote && saved.remote.signedIn === true) spec.signedIn = true;
 }
 // Module 9 (shift networkSummary): each adapter of the selected computer at
 // submit, by name: its IP assignment (dhcp), address, manual IPv4 settings,
@@ -13957,17 +13955,13 @@ function hdProveFreshLog(returnedAt) {
     if (usedMajor && hdMajorConfig(ticket) && !hdCommsOpen(ticket)) ticket.status = 'In Progress';
   });
   if (hdCapstone()) prove.logTrimmed = false;
-  // The PC's remote block (the desktop, the answers) starts as the shift
-  // began; its clock, trust and a user who signed in stay as the student left
-  // them (hdProvePrefillRemote), so the package matches the one returned.
+  // The PC's remote block (who is signed in, the desktop) starts as the shift
+  // began; its clock and trust stay as the student left them (hdProvePrefillActions).
   const remoteShift = HD_PROVE && HD_PROVE.shift;
   if (remoteShift && remoteShift.machines && hdState.machines) {
     Object.keys(remoteShift.machines).forEach(name => {
       const fixture = remoteShift.machines[name];
-      if (!fixture || !fixture.remote || !hdState.machines[name]) return;
-      const signedIn = (hdRemoteSpec(hdState.machines[name]) || {}).signedIn === true;
-      hdState.machines[name].remote = hdClone(fixture.remote);
-      if (signedIn) hdState.machines[name].remote.signedIn = true;
+      if (fixture && fixture.remote && hdState.machines[name]) hdState.machines[name].remote = hdClone(fixture.remote);
     });
   }
   // Module 8: account and Entra changes are actions on the accounts, not the
