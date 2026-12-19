@@ -1538,7 +1538,7 @@ function hdNoteMissingParts(text, parts = HD_NOTE_DEFAULT_PARTS) {
   const keys = parts.filter(key => HD_NOTE_PARTS[key]);
   if (!keys.length) return [];
   // JavaScript's \s counts U+FEFF, Postgres's counts U+0085 and U+001C-U+001F:
-  // a space first, here and on the server, so both checks agree.
+  // a space first, here and on the server, so both checks agree on them.
   const value = String(text || '').replace(/[\u001C-\u001F\u0085\uFEFF]/g, ' ');
   const marks = hdNoteLabels(value, keys);
   const found = {};

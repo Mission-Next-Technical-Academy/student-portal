@@ -1,6 +1,6 @@
 -- Prove It work-note check: six invisible characters count as a space, so the
 -- server and the simulator's Practice check (ui/helpdesk.js,
--- hdNoteMissingParts) agree on every note.
+-- hdNoteMissingParts) agree on notes that contain them.
 --
 -- What changes: only public.prove_note_missing, used by the note_parts check
 -- in prove_check. Its first step now turns U+FEFF, U+0085 and U+001C to
@@ -14,7 +14,9 @@
 -- JavaScript's does not. A note with one of them between a label and its
 -- colon, inside "Next action", or in the 8-character count got different
 -- answers in Practice and in the Prove It recommendation. The browser makes
--- the same change in the same pull request.
+-- the same change in the same pull request. On staging (2026-12-19) these six
+-- were the only space characters where the two engines differed; a database
+-- with another locale provider may differ on others (for example U+00A0).
 --
 -- Recommendations already saved do not change: the note is checked when the
 -- attempt is scored, at submit or on a staff rescore of an undecided attempt.
@@ -37,7 +39,7 @@ declare
   v_alt text;
   v_pattern text;
   -- JavaScript's \s counts U+FEFF, Postgres's counts U+0085 and U+001C-U+001F:
-  -- a space first, here and in the browser, so both checks agree.
+  -- a space first, here and in the browser, so both checks agree on them.
   v_text text := regexp_replace(left(coalesce(p_text, ''), 8000), '[\u001c-\u001f\u0085\ufeff]', ' ', 'g');
   v_marks text[][];
   v_pieces text[];

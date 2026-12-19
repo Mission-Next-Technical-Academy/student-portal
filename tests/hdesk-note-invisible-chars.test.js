@@ -3,7 +3,7 @@
 // notes with invisible characters beside a label. JavaScript's \s counts
 // U+FEFF as white space; Postgres's \s (the server copy, prove_note_missing)
 // counts U+0085 and U+001C to U+001F instead. Both checks now turn these six
-// characters into a space first, so they agree.
+// characters into a space first, so they agree on them.
 //
 // The same 11 notes, with the same expected parts, are in
 // supabase/tests/prove_it_auto_scoring.sql ("invisible characters"). Change
