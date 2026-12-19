@@ -209,6 +209,7 @@ node tests/signout-clears-local-state.test.js
 node tests/faculty-roster.test.js
 # Grading badge counts only gradable Prove It
 node tests/grading-badge.test.js
+node tests/staff-lab-labels.test.js
 # Approved below pass
 node tests/approved-below-pass.test.js
 node tests/login-announcements.test.js

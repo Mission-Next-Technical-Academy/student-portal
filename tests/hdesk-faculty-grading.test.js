@@ -654,13 +654,13 @@ function testStudentDetailUsesTheStandingDecision() {
   assert.match(cells(critical, [critical], student), />Critical Error - Not Passed</);
   const approved = recordRow({ official_grade: graded('approved', 83), score: 83 });
   const passed = cells(approved, [approved]);
-  assert.match(passed, />Pass</);
+  assert.match(passed, />Passed</);
   assert.match(passed, /83\.0/);
   const moduleStatus = prun('adminModuleStatusHtml');
   assert.match(moduleStatus(moduleRow, [returned]), />Returned</);
   assert.match(moduleStatus(moduleRow, [waiting]), />Awaiting review</);
   assert.match(moduleStatus(moduleRow, [critical]), />Critical Error - Not Passed</);
-  assert.match(moduleStatus(moduleRow, [approved]), />Pass</);
+  assert.match(moduleStatus(moduleRow, [approved]), />Passed</);
   assert.match(moduleStatus(moduleRow, []), />Complete</, 'nothing attempted: as before');
 }
 
