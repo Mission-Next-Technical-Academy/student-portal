@@ -114,6 +114,9 @@ if (process.argv.includes('--print-pins')) {
 // views re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
 // priority is now its Impact x Urgency result, P4 (5 business days). Only that
 // ticket moved; every other hash is unchanged.
+// coached:its-09-guided re-pinned 2026-12-18: Grace Kim's Entra methods screen
+// (SEC-2135) now shows Revoke sessions as "Security Operations only", and its
+// method's device reads "Grace’s own phone" with a curly apostrophe. Only that pin moved.
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;
@@ -347,7 +350,53 @@ function testProve() {
   assert.doesNotMatch(second.view('helpdesk/intune'), /data-hd-lock-status/);
 }
 
-const tests = [testOldShiftsUnchanged, testLock, testLockWaitsForItsRule, testSecurityOperationsOnly, testSignInKinds, testAlertsFollowTheShift, testAlertDetail, testRaisedAlertJoinsTheList, testOffByDefault, testProve];
+// Lab 11.8 Part A (real data): Grace's Entra page shows Revoke sessions as
+// "Security Operations only", like Part B's, and pressing it changes and marks nothing.
+function testGraceRevokeSessions() {
+  const t = sim({ withTest: false });
+  assert.equal(t.run("hdUseTicketSet('its-09-guided')"), true);
+  t.open('SEC-2135');
+  t.run("hdState.cloudView = { entraTab: 'methods', entraUser: 'u-1006' }");
+  assert.match(t.view('helpdesk/entra-admin'), /data-hd-revoke-sessions[^>]*>Revoke sessions <span class="muted">· Security Operations only/);
+  const before = t.run('JSON.stringify(hdState.cloud)');
+  assert.match(t.run("hdEntraRevokeSessions('u-1006')"), /^Security Operations only/);
+  assert.equal(t.run('JSON.stringify(hdState.cloud)'), before, 'Revoke sessions changes nothing');
+  assert.deepEqual(json(t, "(hdTicketById('SEC-2135').consoleState || { critical: [] }).critical"), [], 'Part A scores nothing for the try');
+}
+
+// Lab 11.8 Part A (real data): the "no account was changed" note check takes
+// the wordings other tickets take, but not a change still to come; and the
+// reply checks name the internal words to leave out.
+function testPartANoteAndReplyChecks() {
+  const t = sim({ withTest: false });
+  assert.equal(t.run("hdUseTicketSet('its-09-guided')"), true);
+  const noChange = (text) => json(t, `hdNoteNeeds(hdTicketById('SEC-2135'), ${JSON.stringify(text)}).find((row) => /no account was changed/.test(row.label)).ok`);
+  ['No account changes made.', 'I changed nothing on her account.', 'Made no change to the account.', 'Did not change anything.', 'Nothing was changed.', 'No changes to her account.',
+    'No account was changed.', 'No accounts were changed.', 'I didn’t change anything.', "I didn't change anything.", 'Nothing has been changed.']
+    .forEach((text) => assert.equal(noChange(text), true, text));
+  ['No changes yet.', 'No account change yet, waiting for the SOC.', 'No changes made yet.', 'No account was changed by the Service Desk technician yet.', 'Reset her password.']
+    .forEach((text) => assert.equal(noChange(text), false, text));
+  // The other rows want the fact itself, not a word that happens to contain it.
+  const row = (text, label) => json(t, `hdNoteNeeds(hdTicketById('SEC-2135'), ${JSON.stringify(text)}).find((r) => r.label.startsWith(${JSON.stringify(label)})).ok`);
+  assert.equal(row('It was sent to 10 staff.', 'Gives the impact'), true);
+  assert.equal(row('Written often.', 'Gives the impact'), false);
+  assert.equal(row('She did not click or reply.', 'Says what Grace did'), true);
+  assert.equal(row('Replaced the toner.', 'Says what Grace did'), false);
+  const docs = (id) => json(t, `hdConsoleFeedback(hdTicketById(${JSON.stringify(id)})).areas.find((a) => a.area === 'Documentation').text`);
+  assert.match(docs('SEC-2135'), /Reply to Grace in plain words\. Say “our security team”, not Security Operations or SOC/);
+  assert.match(docs('SEC-2226'), /Reply to Andre in plain words\. Say “our security team”, not Security Operations or SOC/);
+}
+
+// The Module 11 Prove shift's own alert (real data) gives a first-seen time on the shift clock.
+function testProveAlertFirstSeen() {
+  const t = sim({ url: proveUrl('its-09'), withTest: false });
+  t.run("hdAlertOpen('SEC-402')");
+  const seen = /data-hd-alert-first-seen>([^<]*)</.exec(t.view('helpdesk/endpoint-security'));
+  assert.ok(seen, 'the alert detail opens');
+  assert.match(seen[1], /^Today \d{2}:\d{2}$/);
+}
+
+const tests = [testOldShiftsUnchanged, testLock, testLockWaitsForItsRule, testSecurityOperationsOnly, testSignInKinds, testAlertsFollowTheShift, testAlertDetail, testRaisedAlertJoinsTheList, testOffByDefault, testProve, testGraceRevokeSessions, testPartANoteAndReplyChecks, testProveAlertFirstSeen];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }
