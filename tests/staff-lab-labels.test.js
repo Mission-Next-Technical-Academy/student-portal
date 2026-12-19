@@ -21,7 +21,7 @@ assert.equal(ctx.adminLabLabel('its-03-assessment-module'), 'Assessment Lab');
 assert.equal(ctx.adminLabLabel('lab-its-10-practice-tickets', 'HDESK'), 'Lab 2.6 · Practice Tickets');
 const meta = ctx.adminGradingLabMeta({ lab_key: 'its-03-assessment-module', track_code: 'HDESK' });
 assert.equal(meta.itemName, 'Module 5 · Assessment Lab');
-assert.match(meta.moduleLabel, /^Module 05 · /);
+assert.match(meta.moduleLabel, /^Module 5 · /);
 assert.equal(meta.kind, 'LAB', 'the queue split reads kind; it stays as it was');
 // The Assessment Lab still waits on an instructor, as before.
 const hdeskRows = [

@@ -11790,7 +11790,7 @@ function adminGradingLabMeta(row) {
   return {
     moduleKey: module ? moduleKey : 'other',
     number: number === null ? 999 : number,
-    moduleLabel: module ? `Module ${String(number).padStart(2, '0')} · ${module.title}` : 'Other labs',
+    moduleLabel: module ? `Module ${number} · ${module.title}` : 'Other labs',
     labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : assessmentModule ? 'Assessment Lab' : row.lab_key,
     kind,
     // The Assessment Lab keeps its own item name, so its pill never merges
