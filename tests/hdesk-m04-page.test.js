@@ -202,7 +202,7 @@ function testPageContent() {
   const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-02.js'), 'utf8');
   // The older upload boxes (shown only to a student who already uploaded) describe the simulated VM, not VirtualBox.
   assert.doesNotMatch([...source.matchAll(/hint: '((?:[^'\\]|\\.)*)'/g)].map((x) => x[1]).join(' '), /VirtualBox/, 'no evidence hint names VirtualBox');
-  const pairs =[...source.matchAll(/title:\s*'((?:[^'\\]|\\.)*)',\s*minutes:\s*(\d+)/g)].map((x) => [x[1].replace(/\\'/g, "'"), Number(x[2])]);
+  const pairs = [...source.matchAll(/title:\s*'((?:[^'\\]|\\.)*)',\s*minutes:\s*(\d+)/g)].map((x) => [x[1].replace(/\\'/g, "'"), Number(x[2])]);
   assert.deepEqual(pairs, [
     ['Virtualization Fundamentals & Building Your First VM', 240], ['VM Snapshots, Recovery & Building a Server Environment', 240],
     ['Windows Device & Storage Management', 90], ['Printer & Peripheral Triage', 90],
