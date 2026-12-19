@@ -16,7 +16,7 @@
 //   - The portal keeps the queue work, the rewrite and the knowledge draft;
 //     the sheet shows them in full. An older P1-note attempt keeps its sheet.
 //   - A run saved under the old four-step coach starts fresh.
-//   - No graded Prove It ticket, requester or story is in any Module 2 file.
+//   - The graded Prove It tickets stay in their own block and in no Practice set.
 //
 // The simulator runs in a Node vm with a small fake DOM; the portal runs in
 // tests/portal-vm.js. Synthetic data only.
