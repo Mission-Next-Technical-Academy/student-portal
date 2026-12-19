@@ -1,6 +1,6 @@
 # SOC QA — agent handoff
 
-Updated 2026-12-19 (10:15 CET: #277 merged). Coordinate existing work before opening new PRs.
+Updated 2026-12-19 (10:20 CET: added the "Sent for grading" task). Coordinate existing work before opening new PRs.
 
 ## #277 — SOC Learn It and answer recovery
 
@@ -15,6 +15,22 @@ Updated 2026-12-19 (10:15 CET: #277 merged). Coordinate existing work before ope
 
 - [x] Code review and CI. It merges cleanly with master at `56395c4`. `bash bin/ci-check.sh` on the merge: 137 run, 137 passed, 0 failed. Fonts now apply only under `body.mn-portal`, and `:where()` keeps module code fonts winning. No migration.
 - [ ] Verify portal fonts and range/imported lab rendering on staging. Blocked: needs a staging session. Low-risk note: M360 pages still load `theme.css` with the old `?v=` tag, so browsers holding a cached copy may keep the old global fonts until the cache expires.
+
+## HIGH PRIORITY: students see only "Sent for grading" until an instructor decides
+
+Added 2026-12-19 by Alex (owner). All scoring and pass/fail logic belongs to the instructor page. Until an instructor approves or returns an attempt, the student sees only that it was sent for grading. No score, result, pass mark or below-pass outcome may reach the student's browser, on screen or in any network response. Same root cause as #282; build it as part of that fix.
+
+Evidence on master `56395c4` (read from code, not yet tested on staging):
+
+- `portal/app.js:363` fetches `score, pass_threshold` with the student's attempts at sign-in; `:3529` fetches whole rows (`select('*')`).
+- `portal/app.js:413` computes `belowPass` from the browser-side score whether or not the attempt was reviewed.
+- `portal/app.js:829` appears to show a lab as "returned" to the student when `belowPass` is true on labs without an official grade, so a machine score, not an instructor, decides what the student sees. Confirm on staging.
+
+- [ ] Inventory every student-side read and display of `score`, `result`, `pass_threshold`, `belowPass` and derived states across SOC, Help Desk (`it-support-*`) and M360, including capstone and portfolio JSON.
+- [ ] Database: a student read returns no score, result or pass mark for an unreviewed attempt (RLS or a server-side read function, per the #282 design). Staff reads are unchanged.
+- [ ] Student UI: one state before review, "Sent for grading". Approved, returned and resubmit states come only from the instructor's decision.
+- [ ] Instructor page: keeps the score, pass mark, below-pass note and recommendations, unchanged.
+- [ ] Staging acceptance with synthetic accounts: as a student, submit a below-pass and an above-pass attempt and confirm both show only "Sent for grading", with no score in network responses (DevTools). As an instructor, see the scores, then approve one and return one, and confirm the student sees each decision.
 
 ## Pending grades (#282)
 
