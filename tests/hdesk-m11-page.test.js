@@ -753,6 +753,21 @@ async function testGuidedLabSave() {
     assert.ok(trimmed.tickets.find((t) => t.id === id).notes.length >= 1, `${id} keeps a work note`);
   }
   assert.equal(run('its09Lab1Complete')(trimmed), true, 'a finished lab with long notes is still complete');
+  assert.ok(JSON.stringify(trimmed).length <= 48 * 1024, 'the trimmed work fits the limit');
+  assert.ok(trimmed.tickets.every((t) => t.notes.length >= 1 && !t.statusHistory.length && !t.customerComments.length), 'every ticket keeps its last note; history and comments go first');
+
+  // Every ticket's history and customer comments go before any student note:
+  // one ticket's long notes stay whole while other tickets' clicks are dropped.
+  const clicks = Array.from({ length: 20 }, (_, n) => ({ time: '10:' + String(n).padStart(2, '0'), action: 'a'.repeat(180) }));
+  const noisy = labWork([
+    ticket('SEC-2135', 'Escalated', Array.from({ length: 8 }, (_, n) => longNote(n))),
+    ...['SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'].map((id) => ({ ...(id.startsWith('SEC') ? handed(id) : ticket(id)), statusHistory: clicks })),
+  ]);
+  noisy.tickets[1].customerComments = Array.from({ length: 3 }, () => ({ author: 'Riley Morgan', time: '10:10', text: 'c'.repeat(2000) }));
+  assert.ok(JSON.stringify(noisy).length > 48 * 1024, 'the second fixture is over the limit');
+  const kept = run('itsCleanCoachWork')(noisy);
+  assert.ok(JSON.stringify(kept).length <= 48 * 1024, 'the second trimmed work fits the limit');
+  assert.equal(kept.tickets[0].notes.length, 8, 'the student\'s notes stay whole while history can go');
 
   // The save fails: not received, nothing shows submitted.
   user = hdUser();

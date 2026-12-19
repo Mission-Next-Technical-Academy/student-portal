@@ -16,14 +16,6 @@ const { loadPortal } = require('./portal-vm');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
 
-// Module 11 (key its-09) has its own page now (it-support-module-09.js, covered
-// by tests/hdesk-m11-page.test.js). No module uses the shared walkthrough page
-// any more. It is still shared code (itsRegisterCoachModule), so this test
-// builds one stand-in page from it, in Module 11's place.
-run(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
-  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
-  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
-
 // The page re-render and the signed-in user are app.js concerns; stub both.
 ctx.render = () => {};
 let signedIn = null;
@@ -43,7 +35,11 @@ const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Reso
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
 // Module 4's Lab 4.11 counts only finished work too: HD-2134 resolved.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
-const coachDone = (id) => ({ data: { type: 'mnt-coach-complete', id, student: vm.runInContext('LabRuntime', ctx).anonymousStudentId(signedIn), ...(id === 'hd-m01' ? { work: M01_FINISHED_WORK } : id === 'hd-m02' ? { work: M02_FINISHED_WORK } : {}) }, origin: SIM });
+// Module 11's Lab 11.8 too: SEC-2135 and SEC-2226 handed off with a note, HD-2232 resolved.
+const handedOff = (id) => ({ id, status: 'Escalated', notes: [{ author: 'Student', time: '10:00', text: 'Handed to Security Operations.' }] });
+const M11_FINISHED_WORK = { version: 1, tickets: [handedOff('SEC-2135'), handedOff('SEC-2226'), { id: 'HD-2232', status: 'Resolved' }] };
+const FINISHED_WORK = { 'hd-m01': M01_FINISHED_WORK, 'hd-m02': M02_FINISHED_WORK, 'hd-m09': M11_FINISHED_WORK };
+const coachDone = (id) => ({ data: { type: 'mnt-coach-complete', id, student: vm.runInContext('LabRuntime', ctx).anonymousStudentId(signedIn), ...(FINISHED_WORK[id] ? { work: FINISHED_WORK[id] } : {}) }, origin: SIM });
 
 const SUBMITTED = '2026-10-01T10:00:00Z';
 const REVIEWED = '2026-10-02T10:00:00Z';
@@ -234,14 +230,14 @@ async function testWalkthroughResubmitsOnlyReturnedLab() {
   assert.equal(inserts(LAB24).length, 0, 'the approved lab is not resubmitted');
 }
 
-/* ------------------------------------------ Modules 3-11 (shared walkthrough) */
+/* ------------------------------------------ Modules 3-11 (walkthrough labs) */
 
-// Module 11 (key its-09) is the example of the shared walkthrough page.
-async function testSharedWalkthroughModule() {
+// Module 11 (key its-09), Lab 11.8, is the example walkthrough lab.
+async function testModuleElevenWalkthroughResubmit() {
   const LAB = 'lab-its-09-security-incidents';
   const user = hdUser({ attempts: { [LAB]: returned() }, feedback: { [LAB]: note('Check the sender address before you escalate the message.') } });
   fresh(user);
-  seed('its-coach-its-09-v1', user, { consoleStarted: true, consoleCompleted: true });
+  seed('its09-page-v1', user, { consoleStarted: true, consoleCompleted: true });
   let html = moduleLab(9).view(user, HD);
   assert.match(html, /Check the sender address before you escalate the message\./, 'Module 11 shows the return note');
   assert.match(html, /Redo the walkthrough/);
@@ -255,7 +251,7 @@ async function testSharedWalkthroughModule() {
   assert.doesNotMatch(html, /Check the sender address before you escalate the message\./, 'note clears after resubmitting');
   assert.doesNotMatch(html, /Redo the walkthrough/);
 
-  // Every Modules 3-11 page gets the same handling from the shared factory.
+  // Every Modules 3-11 page shows its own return note.
   for (let n = 3; n <= 11; n += 1) {
     const key = `its-${String(n).padStart(2, '0')}`;
     const labKeys = run('LABS').filter((l) => l.module === key).map((l) => l.key);
@@ -314,7 +310,7 @@ async function testModuleTwelveNotice() {
     testFirstSubmissionUsesSubmitButton,
     testEvidenceSubmitRefreshesHome,
     testWalkthroughResubmitsOnlyReturnedLab,
-    testSharedWalkthroughModule,
+    testModuleElevenWalkthroughResubmit,
     testNoNoticeWhenNothingReturned,
     testModuleOne,
     testModuleTwelveNotice,
