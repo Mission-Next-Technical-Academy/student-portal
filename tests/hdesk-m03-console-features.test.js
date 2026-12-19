@@ -631,9 +631,9 @@ function testOldTicketResolutionIsTheStudentsOwn() {
   tab.run(`hdResolveTicket('${id}')`);
   assert.equal(tab.ticket(id).resolution, 'TEST rolled back the driver and printed one label.', 'the student note, not the customer update');
   assert.notEqual(tab.ticket(id).resolution, expected);
-  // The student's own note is marked so the name swap leaves it; the customer update is not.
+  // The student's own note and resolution are marked so the name swap leaves them; the customer update is not.
   const html = tab.open(id);
-  assert.match(html, /<p data-hd-own-words>TEST rolled back/);
+  assert.equal((html.match(/<p data-hd-own-words>TEST rolled back/g) || []).length, 2, 'the work note and the Resolution card');
   assert.match(html, /<p>Contacted /);
 }
 

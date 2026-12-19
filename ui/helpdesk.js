@@ -1274,7 +1274,7 @@ VIEWS['helpdesk/ticket'] = () => {
         <div class="card"><div class="card-header"><strong>Ticket controls</strong></div><div class="card-body hd-control-stack">${controls}</div></div>
         ${matrix && !(ticket.escalationCriteria || []).length ? '' : `<div class="card"><div class="card-header"><strong>Escalation criteria</strong></div><div class="card-body">${hdList(ticket.escalationCriteria)}</div></div>`}
         <div class="card"><div class="card-header"><strong>History</strong></div><div class="card-body hd-history">${ticket.troubleshootingHistory.slice().reverse().map(row=>`<div><time>${hdEsc(row.time)}</time><p>${hdEsc(row.action)}</p></div>`).join('')}</div></div>
-        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
+        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p data-hd-own-words>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
       </aside>
     </div>`;
 };
@@ -14464,6 +14464,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 // The launching student's anonymous id (student= in the portal's launch link),
 // read when this script loads: ui/coach.js removes it from the address later.
 // A coached lab reloaded in this tab finds it in the coach's saved state.
+// With neither, the portal sends no name and the screen keeps "Riley Morgan".
 const HD_LAUNCH_STUDENT = (() => {
   const clean = value => (typeof value === 'string' ? value : '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
   try {
