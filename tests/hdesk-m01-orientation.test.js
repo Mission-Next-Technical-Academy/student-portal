@@ -54,7 +54,7 @@ function fresh(user, responder = () => ({ data: null, error: null })) {
   ctx.supabaseResponder = responder;
   ctx.localStorage.clear();
   // loadedFor = null: this tab loads the student again, as after a sign-in.
-  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null');
+  run("itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null; its01Progress.userId = null; its01Progress.status = 'idle'");
   page().view(user, HD);
 }
 const calls = (table, op) => ctx.supabaseCalls.filter((c) => c.table === table && (!op || c.op === op));
@@ -390,6 +390,9 @@ async function testOrientationCheckFlow() {
   fresh(u);
   // Locked until the policy is acknowledged.
   let html = pageHtml(u, 'start', 8);
+  assert.match(text(html), /Checking your saved progress/, 'the account is asked before the lock shows');
+  await flush();
+  html = draw(u);
   assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
   assert.doesNotMatch(html, /data-its01-oc="pick"/, 'no answer to pick while locked');
   assert.match(text(html), /Answer without the assistance of AI\. No AI tools for this check\./);
@@ -479,6 +482,52 @@ async function testOrientationCheckFailedSave() {
   html = draw(u);
   assert.match(text(html), /CONGRATULATIONS! Orientation complete\./);
   assert.equal(run('its01StartDone()'), true);
+}
+
+// A progress read that fails must not show the AUP lock to a student who
+// already acknowledged (2026-12-18): it says so and offers Try Again, and the
+// check opens only once the account itself says "acknowledged".
+async function testFailedProgressReadShowsRetry() {
+  const u = hdUser();
+  const serverState = { aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION, aupAcknowledgedAt: '2026-12-01T10:00:00Z' };
+  const progressReads = () => calls('module_progress', 'select').length;
+  fresh(u, (call) => (call.table === 'module_progress' ? { data: null, error: { message: 'timeout' } } : { data: null, error: null }));
+  await quiet(async () => { pageHtml(u, 'start', 8); await flush(); });
+  let html = draw(u);
+  assert.match(text(html), /We couldn’t load your progress\. Try again\./);
+  assert.doesNotMatch(text(html), /Acknowledge the AUP/, 'not the lock message');
+  assert.match(html, /data-its01-oc="reload"/, 'a Try Again button');
+  assert.doesNotMatch(html, /data-its01-oc="pick"/, 'never unlocked on a failed read');
+  assert.equal(run('its01StartDone()'), false);
+  const reads = progressReads();
+  draw(u);
+  await flush();
+  assert.equal(progressReads(), reads, 'a redraw does not read again');
+
+  // Try Again while still failing: asks again and still shows the retry.
+  await quiet(async () => { oc('reload', { k: 'oc-reload' }); await flush(); });
+  assert.ok(progressReads() > reads, 'Try Again reads again');
+  assert.match(text(draw(u)), /We couldn’t load your progress/);
+
+  // Try Again when the account answers: it says acknowledged, so the check opens.
+  ctx.supabaseResponder = (call) => (call.table === 'module_progress' && call.op === 'select'
+    ? { data: [{ case_state: { [STATE_ID]: serverState } }], error: null } : { data: null, error: null });
+  oc('reload', { k: 'oc-reload' });
+  await flush();
+  // Before any full view: the page state itself now holds the account's copy.
+  assert.equal(run('its01AupConfirmed()'), true, 'the account’s acknowledgement is taken in without a reload');
+  html = draw(u);
+  assert.equal((html.match(/data-its01-oc="pick"/g) || []).length, 24, 'the check is open');
+  assert.doesNotMatch(text(html), /couldn’t load your progress|Acknowledge the AUP/);
+
+  // An answered read with nothing acknowledged keeps the lock.
+  const other = hdUser({ userId: '9f3a4b5c-3333-4444-8555-b66677778888', email: 'hdesk-m01c@test.invalid' });
+  fresh(other, (call) => (call.table === 'module_progress' ? { data: [], error: null } : { data: null, error: null }));
+  pageHtml(other, 'start', 8);
+  await flush();
+  html = draw(other);
+  assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
+  assert.doesNotMatch(html, /data-its01-oc="reload"|data-its01-oc="pick"/);
 }
 
 async function testSecondStudentSeesNoAnswers() {
@@ -595,7 +644,7 @@ async function testDoneCard() {
   const tests = [
     testCoverage, testStartHereWords, testLongParagraphsSplit, testPagesDraw, testReadingsAndDiagrams, testPageGates,
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
-    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testSecondStudentSeesNoAnswers,
+    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testFailedProgressReadShowsRetry, testSecondStudentSeesNoAnswers,
     testLock, testUnlocksWithoutAReload, testStepNumbers, testDoneCard,
   ];
   let failed = 0;
