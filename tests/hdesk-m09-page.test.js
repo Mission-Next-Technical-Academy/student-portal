@@ -187,7 +187,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 9.8 · Guided Lab: the connectivity checklist', 75, 'practice', [['ITHD-101.7', 75]]],
     [PRACTICE, 'Lab 9.9 · Practice tickets (not graded)', 70, 'practice', [['ITHD-101.7', 70]]],
-    [PROVE, 'Prove It: Independent Ticket', 35, null, [['ITHD-101.7', 35]]],
+    [PROVE, 'Module 9 · Prove It: Independent Ticket', 35, null, [['ITHD-101.7', 35]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 180, 'ITHD-101.7 keeps the old lab’s 180 minutes');
@@ -590,7 +590,7 @@ function testProveScreen() {
   const card = section(html, 'its04-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/9">Module 9<\/a><\/li>\s*<li><span aria-current="page">9\.10<\/span>/, 'breadcrumb … › Module 9 › 9.10');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 9 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS04_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /Type the checklist’s commands in PowerShell/);
   assert.match(card, /35 minutes/);
@@ -673,6 +673,8 @@ async function testCardSort() {
   // The right box shows the card's line and settles it.
   pick('usbc', DESK);
   assert.ok(sortBlock(draw()).includes(esc(dev.why)), 'the right box shows the card’s line');
+  // Every engine card sort uses the same words (2026-12-17): "Right." and "Not quite.".
+  assert.match(sortBlock(draw()), /<strong>Right\.<\/strong><\/p><p class="its01-check-why">/);
   // Eleven of twelve: still not complete.
   sort.cards.filter((c) => c.id !== 'usbc' && c.id !== 'analyzer').forEach((c) => pick(c.id, c.answer));
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'eleven of twelve is not done');
@@ -689,7 +691,7 @@ async function testCardSort() {
   assert.equal(inserts().length, 0, 'the card sort saves no lab attempt');
   // Start again: every card goes back to no box.
   run('its04ResetSort')();
-  assert.doesNotMatch(sortBlock(draw()), /Right box:/);
+  assert.doesNotMatch(sortBlock(draw()), /is-right/);
   // The status line is a stable focus target (Try again goes away once pressed).
   assert.match(sortBlock(draw()), /data-k="sort-status"/);
   // A late save clears "saving" only for the newest save; a failed retry puts

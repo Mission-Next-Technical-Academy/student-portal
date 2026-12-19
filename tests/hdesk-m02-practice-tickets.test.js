@@ -93,14 +93,21 @@ function testTicket2ARequestAndApproval() {
   // Granting before the owner approves: refused, and recorded as feedback.
   tab.run("hdConsoleAction('HD-2155', 'grant')");
   assert.match(tab.lastToast(), /approve/i);
-  assert.ok(tab.feedback('HD-2155').critical.some((text) => /before the mailbox owner approved/.test(text)));
+  assert.ok(tab.feedback('HD-2155').critical.some((text) => /before the mailbox owner approved \(earlier attempt\)/.test(text)));
   assert.equal(tab.area('HD-2155', 'Triage').text, 'Use the Convert to Request card on this ticket. Nina never had access, so nothing is broken. In Convert to Request, set Requested for to Nina Patel, the person who needs the access.');
   // The right path.
   tab.ask('HD-2155', 'access'); tab.ask('HD-2155', 'invites');
   tab.input('hd-kb-input', 'calendar delegate'); tab.run("hdKbSearch({ preventDefault() {} }, 'HD-2155'); hdKbOpen('HD-2155', 'KB-0062')");
   tab.run("hdConvertSet('HD-2155', 'item', 'Calendar delegate access'); hdConvertSet('HD-2155', 'requestedFor', 'Nina Patel'); hdConvertSet('HD-2155', 'mailbox', 'Omar Haddad'); hdConvertSet('HD-2155', 'permission', 'Editor (delegate)'); hdConvertToRequest('HD-2155')");
   const t = tab.ticket('HD-2155');
-  assert.deepEqual([t.status, t.cancelReason, t.request.number, t.request.approval], ['Canceled', 'Converted', 'RITM0010088', 'Approved']);
+  // Converting alone doesn't approve it: Omar approves once he is asked in a customer note.
+  assert.deepEqual([t.status, t.cancelReason, t.request.number, t.request.approval], ['Canceled', 'Converted', 'RITM0010088', 'Requested']);
+  assert.doesNotMatch(tab.open('HD-2155'), /data-hd-arrival="omar-approves"/);
+  tab.run("hdConsoleAction('HD-2155', 'grant')");
+  assert.match(tab.lastToast(), /customer note/);
+  assert.equal(tab.ticket('HD-2155').request.approval, 'Requested', 'still waiting');
+  tab.comment('HD-2155', 'Hi Omar, I\'ve raised a request for Nina to see and book on your calendar. Please approve it in the portal, and I\'ll set it up straight away. – Riley');
+  assert.equal(tab.ticket('HD-2155').request.approval, 'Approved');
   assert.match(tab.open('HD-2155'), /data-hd-arrival="omar-approves"/);
   tab.run("hdConsoleAction('HD-2155', 'grant')");
   tab.note('HD-2155', 'Reported: new assistant cannot see or book the manager\'s calendar.\nTried: confirmed no existing delegate; converted to RITM0010088 (Calendar delegate access); owner O. Haddad approved in the portal; granted N. Patel Editor delegate, invitations copied per owner.\nResult: Nina confirmed she can view and book.\nNext action: none; close the request.');
@@ -200,7 +207,24 @@ function testCompletionNeedsAllThree() {
   assert.doesNotMatch(m01.view('helpdesk/tickets'), /Incidents ›/);
 }
 
-const tests = [testTheSetOpensOnWednesday, testTicket2ARequestAndApproval, testTicket2BLinksAndNextDay, testTicket2CThreeAttemptsThenResolve, testCompletionNeedsAllThree];
+// A run saved when Omar approved at conversion (before 2026-12-18) keeps its
+// approval and its early-grant line, and the grant still works after a reload.
+function testSavedRunApprovedAtConversionStillLoads() {
+  const local = store();
+  const first = sim({ local });
+  first.run("hdConsoleAction('HD-2155', 'grant')");
+  first.run("hdConvertSet('HD-2155', 'item', 'Calendar delegate access'); hdConvertSet('HD-2155', 'requestedFor', 'Nina Patel'); hdConvertSet('HD-2155', 'mailbox', 'Omar Haddad'); hdConvertSet('HD-2155', 'permission', 'Editor (delegate)'); hdConvertToRequest('HD-2155')");
+  first.run("const t = hdTicketById('HD-2155'); t.request.approval = 'Approved'; t.consoleState.arrived.push({ id: 'omar-approves', from: 'Omar Haddad', text: 'I approve this request in the portal. Nina Patel is my assistant.', time: 'Wed 13:00' }); t.consoleState.critical[0].text = 'Granted access before the mailbox owner approved'; hdSave()");
+  const again = sim({ local });
+  const t = again.ticket('HD-2155');
+  assert.equal(t.request.approval, 'Approved');
+  assert.match(again.open('HD-2155'), /data-hd-arrival="omar-approves"/);
+  assert.deepEqual(again.feedback('HD-2155').critical, ['Granted access before the mailbox owner approved'], 'the saved line stays as saved');
+  again.run("hdConsoleAction('HD-2155', 'grant')");
+  assert.ok(again.ticket('HD-2155').consoleState.actions.some((a) => a.id === 'grant'), 'the grant goes through');
+}
+
+const tests = [testTheSetOpensOnWednesday, testTicket2ARequestAndApproval, testTicket2BLinksAndNextDay, testTicket2CThreeAttemptsThenResolve, testCompletionNeedsAllThree, testSavedRunApprovedAtConversionStillLoads];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

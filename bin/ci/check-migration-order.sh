@@ -39,12 +39,19 @@ fi
 # is not mistaken for one the branch adds.
 added="$(git diff --no-renames --diff-filter=A --name-only "$base_sha...$head_sha" -- ':(glob)supabase/migrations/*.sql')" \
   || cannot_check "no common history between $base and $head. In a workflow: checkout with fetch-depth: 0."
+if [ "$#" -eq 0 ]; then
+  # A local run also checks new migrations not committed yet (staged or untracked).
+  uncommitted="$(git diff --cached --no-renames --diff-filter=A --name-only -- ':(glob)supabase/migrations/*.sql')"
+  uncommitted="$uncommitted"$'\n'"$(git ls-files --others --exclude-standard -- ':(glob)supabase/migrations/*.sql')"
+  added="$added"$'\n'"$uncommitted"
+fi
 on_base="$(git ls-tree --name-only "$base_sha" supabase/migrations/)"
 newest="$(printf '%s\n' "$on_base" | sed 's#.*/##' | grep -E '^[0-9]{14}_.*\.sql$' | sort | tail -n 1 || true)"
 newest_ts="${newest:0:14}"
 
 count=0
 failed=0
+seen=""
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   # Added on both sides (for example, the branch already merged): not new.
@@ -61,7 +68,11 @@ while IFS= read -r file; do
   elif [ -n "$newest" ] && [ "$ts" = "$newest_ts" ]; then
     echo "Adds $file, which has the same timestamp as master's newest migration $newest (timestamp $ts; master's newest is $newest_ts)."
     failed=1
+  elif other="$(grep -m 1 -- "^$ts " <<< "$seen")"; then
+    echo "Adds $file, which has the same timestamp as another new migration, ${other#* } (timestamp $ts). Each migration needs its own timestamp."
+    failed=1
   fi
+  seen="$seen"$'\n'"$ts $file"
 done <<< "$added"
 
 if [ "$failed" -ne 0 ]; then

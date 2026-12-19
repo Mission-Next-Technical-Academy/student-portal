@@ -12,8 +12,8 @@
   // show as ungraded context.
   const TICKETS_BY_LAB = {
     'lab-its-01-ticket-triage': ['HD-2150'],
-    // Module 4 (key its-02), from 2026-11-23: Lab 4.3 is HD-2134 and Lab 4.2
-    // ends with HD-2173. Lab 4.4 is a practice-set completion now; its
+    // Module 4 (key its-02), from 2026-11-23: Lab 4.11 is HD-2134 and Lab 4.10
+    // ends with HD-2173. Lab 4.12 is a practice-set completion now; its
     // walkthrough attempts from before then hold HD-2112 (see the
     // registrations at the end of this file).
     'lab-its-02-device-manager': ['HD-2134'],
@@ -24,15 +24,15 @@
     // Module 9 (key its-04), from 2026-11-26: Lab 9.8 is HD-2212 (Part A),
     // HD-2213 (Part B) and SR-2222, the request RITM0010164 (Part C).
     'lab-its-04-connectivity': ['HD-2212', 'HD-2213', 'SR-2222'],
-    // Module 7 (key its-05), from 2026-11-25: Lab 7.1 is HD-2189 and the
+    // Module 7 (key its-05), from 2026-11-25: Lab 7.8 is HD-2189 and the
     // incident the student raises from it, HD-2190 (the student writes its
     // short description, triage and note, so the instructor sees them).
     'lab-its-05-server-ad': ['HD-2189', 'HD-2190'],
-    // Module 8 (key its-06), from 2026-11-26: Lab 8.1 is HD-2196 (Part A),
+    // Module 8 (key its-06), from 2026-11-26: Lab 8.7 is HD-2196 (Part A),
     // HD-2197 (Part B) and SR-2207, the linked request RITM0010162 the student
     // closes in Part B. The optional HD-2101 extension sends nothing.
     'lab-its-06-identity-access': ['HD-2196', 'HD-2197', 'SR-2207'],
-    // Module 6 (key its-07), from 2026-11-24: Lab 6.1 is HD-2176.
+    // Module 6 (key its-07), from 2026-11-24: Lab 6.5 is HD-2176.
     'lab-its-07-app-cert': ['HD-2176'],
     // Module 10 (key its-08), from 2026-11-27: Lab 10.6 is HD-2255 (Part A,
     // Quick Assist) and HD-2110 rewritten (Part B, Remote Support).
@@ -45,7 +45,7 @@
   };
   // Lab 1.5 used HD-2101 until 2026-11-09: an attempt saved before then holds
   // HD-2101 and no HD-2150, and keeps the sheet it was worked against.
-  // Lab 4.3 walked HD-2106 until 2026-11-23, and Module 5's lab walked HD-2109
+  // Lab 4.11 walked HD-2106 until 2026-11-23, and Module 5's lab walked HD-2109
   // and Module 6's lab HD-2119 until 2026-11-24, the same way. Module 7's lab
   // walked HD-2108 and HD-2117 until 2026-11-25, Module 8's lab SR-2107
   // and HD-2118 until 2026-11-26, and Module 9's lab HD-2104 and HD-2105 until
@@ -57,24 +57,24 @@
     'lab-its-01-lms-validation': 'Module 01 · LMS & Environment Validation',
     'lab-its-01-ticket-triage': 'Module 01 · Guided Ticket Triage',
     'lab-its-01-practice-tickets': 'Module 01 · Lab 1.6 · Practice tickets',
-    'lab-its-02-vm-build': 'Module 04 · Lab 4.1 · Guided Lab: build a Windows client VM (checked, not graded)',
-    'lab-its-02-vm-snapshot-server': 'Module 04 · Lab 4.2 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
-    'lab-its-02-device-manager': 'Module 04 · Lab 4.3 · Guided Lab: printers and peripherals',
-    'lab-its-02-print-spooler': 'Module 04 · Lab 4.4 · Practice tickets (not graded)',
+    'lab-its-02-vm-build': 'Module 04 · Lab 4.9 · Guided Lab: build a Windows client VM (checked, not graded)',
+    'lab-its-02-vm-snapshot-server': 'Module 04 · Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
+    'lab-its-02-device-manager': 'Module 04 · Lab 4.11 · Guided Lab: printers and peripherals',
+    'lab-its-02-print-spooler': 'Module 04 · Lab 4.12 · Practice tickets (not graded)',
     'lab-its-03-blank-desktop': 'Module 05 · Lab 5.5 · Guided Lab: the slow-computer sequence and system repair',
     'lab-its-03-practice-tickets': 'Module 05 · Lab 5.6 · Practice tickets (not graded)',
     'lab-its-03-prove-it': 'Module 05 · Prove It: Independent Ticket',
     'lab-its-04-connectivity': 'Module 09 · Lab 9.8 · Guided Lab: the connectivity checklist',
     'lab-its-04-practice-tickets': 'Module 09 · Lab 9.9 · Practice tickets (not graded)',
     'lab-its-04-prove-it': 'Module 09 · Prove It: Independent Ticket',
-    'lab-its-05-server-ad': 'Module 07 · Lab 7.1 · Guided Lab: the morning server check',
-    'lab-its-05-practice-tickets': 'Module 07 · Lab 7.2 · Practice tickets (not graded)',
+    'lab-its-05-server-ad': 'Module 07 · Lab 7.8 · Guided Lab: the morning server check',
+    'lab-its-05-practice-tickets': 'Module 07 · Lab 7.9 · Practice tickets (not graded)',
     'lab-its-05-prove-it': 'Module 07 · Prove It: Independent Ticket',
-    'lab-its-06-identity-access': 'Module 08 · Lab 8.1 · Guided Lab: an identity morning',
-    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.2 · Practice tickets (not graded)',
+    'lab-its-06-identity-access': 'Module 08 · Lab 8.7 · Guided Lab: an identity morning',
+    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.8 · Practice tickets (not graded)',
     'lab-its-06-prove-it': 'Module 08 · Prove It: Independent Ticket',
-    'lab-its-07-app-cert': 'Module 06 · Lab 6.1 · Guided Lab: endpoint check',
-    'lab-its-07-practice-tickets': 'Module 06 · Lab 6.2 · Practice tickets (not graded)',
+    'lab-its-07-app-cert': 'Module 06 · Lab 6.5 · Guided Lab: Endpoint Check',
+    'lab-its-07-practice-tickets': 'Module 06 · Lab 6.6 · Practice tickets (not graded)',
     'lab-its-07-prove-it': 'Module 06 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',
     'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
@@ -448,27 +448,27 @@
   const LAB_CONSOLE = {
     'HD-2180': { articles: ['KB-0084', 'KB-0083'], questions: ['lumencam', 'recycle', 'restart', 'apps'],
       prompt: 'Lab 5.5 runs on NS-WS-0277’s tool screens. Look in the ticket history for the order: measure (Task Manager, Storage, Windows Update, Event ID 100), then fix (startup app with Noah’s OK, temporary files with his OK for the Recycle Bin, DISM then sfc, chkdsk, restart), then verify (Event ID 100 again, Noah confirms).' },
-    // Module 6 Lab 6.1 (from 2026-11-24), worked the same way on NS-WS-0233.
+    // Module 6 Lab 6.5 (from 2026-11-24), worked the same way on NS-WS-0233.
     // The lab ends with a note and Resolve, no customer comment (comment:false).
     'HD-2176': { articles: ['KB-0080', 'KB-0058'], questions: ['teams'], comment: false,
-      prompt: 'Lab 6.1 runs on NS-WS-0233’s tool screens and PowerShell. Look in the ticket history for: Notepad++ installed and later removed with winget, 7-Zip updated, Teams repaired (Leah confirms it opens), Windows Security read and a quick scan, Weather Now Tab removed after KB-0080, the admin password declined with a software request, and the OneDrive file renamed.' },
-    // Module 7 Lab 7.1 (from 2026-11-25): a read-only morning server check on
+      prompt: 'Lab 6.5 runs on NS-WS-0233’s tool screens and PowerShell. Look in the ticket history for: Notepad++ installed and later removed with winget, 7-Zip updated, Teams repaired (Leah confirms it opens), Windows Security read and a quick scan, Weather Now Tab removed after KB-0080, the admin password declined with a software request, and the OneDrive file renamed.' },
+    // Module 7 Lab 7.8 (from 2026-11-25): a read-only morning server check on
     // HD-2189, and HD-2190, the incident the student raises and writes. Both
     // end with a note, no customer comment.
     'HD-2189': { articles: [], questions: [], comment: false,
-      prompt: 'Lab 7.1 is read-only on every server. Look in the note for: the five servers, NS-DC01’s roles, Purchasing Service and its service account, the NS-FILE01 System log, CHG-7801, the HR share’s two layers and Priya Shah’s effective access, GG-HR-Contributors, Jordan Bell’s account, NS-LT-0215’s OU, gpresult /r and gpupdate /force, the DNS records, both DHCP scopes, the Spooler and port 445 checks, and a pointer to HD-2190.' },
+      prompt: 'Lab 7.8 is read-only on every server. Look in the note for: the servers, NS-DC01’s roles, Purchasing Service and its service account, the NS-FILE01 System log, CHG-7801, the HR share’s two layers and Priya Shah’s effective access, GG-HR-Contributors, Jordan Bell’s account, NS-LT-0215’s OU, gpresult /r and gpupdate /force, the DNS records, both DHCP scopes, the Spooler and port 445 checks, and a pointer to HD-2190.' },
     // expectedStatus: it ends with Server & Identity, not Resolved.
     'HD-2190': { articles: [], questions: [], comment: false, expectedStatus: 'Escalated',
       prompt: 'The student raised this incident from HD-2189 and wrote it: the short description should name the Guest Wi-Fi scope, 95% and the risk; Impact 2 × Urgency 2 is P3; it goes to Server & Identity; the note says nothing was changed.' },
-    // Module 8 Lab 8.1 (from 2026-11-26). Part A: Noah's repeat lockout on
+    // Module 8 Lab 8.7 (from 2026-11-26). Part A: Noah's repeat lockout on
     // HD-2196. Part B: Sam's replacement phone on HD-2197, and the approved
     // request SR-2207 (RITM0010162), which ends Closed Complete on its request.
     'HD-2196': { articles: ['KB-0103'], questions: ['device'],
-      prompt: 'Lab 8.1 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
+      prompt: 'Lab 8.7 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
     'HD-2197': { articles: ['KB-0065'], questions: [],
-      prompt: 'Lab 8.1 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
+      prompt: 'Lab 8.7 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
     'SR-2207': { articles: [], questions: [], comment: false, requestState: 'Closed Complete',
-      prompt: 'Lab 8.1 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
+      prompt: 'Lab 8.7 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
     // Module 9 Lab 9.8 (from 2026-11-26). Part A: Jonah's unpatched wall jack on
     // HD-2212. Part B: Farah's old cached intranet address on HD-2213. Part C:
     // the approved request SR-2222 (RITM0010164), a domain join that ends
@@ -572,7 +572,7 @@
       const call = workTickets(result).find((ticket) => ticket.id === CALL_ID);
       if (call) return callSections(call);
     }
-    // A card holding Lab 4.3 and Lab 4.4 grades both labs' tickets, in course order.
+    // A card holding Lab 4.11 and Lab 4.12 grades both labs' tickets, in course order.
     const cardKeys = new Set([key].concat(ctx.rows.map((row) => row && row.lab_key)));
     // Tickets shown from a lab's earlier list. Module 10 keeps HD-2110 in both
     // its lists, so only the tickets new to the lab decide which list an
@@ -588,7 +588,7 @@
       return current;
     };
     // Another lab in the card counts only when its tickets were saved: a
-    // newer Lab 4.4 practice record holds none.
+    // newer Lab 4.12 practice record holds none.
     const savedAny = (list) => list.some((id) => tickets.some((ticket) => ticket.id === id));
     const ids = Array.from(new Set(Object.keys(TICKETS_BY_LAB).filter((labKey) => cardKeys.has(labKey) && (labKey === key || savedAny(ticketsFor(labKey)))).flatMap(ticketsFor)));
     return ids.flatMap((id) => {
@@ -773,7 +773,7 @@
     const describe = (vm) => `${VM_IMAGES[vm.image] || vm.image || 'no image'} · ${vm.memoryGb} GB · ${vm.cores} cores · ${vm.diskGb} GB ${vm.diskType === 'fixed' ? 'fixed' : 'dynamic'} disk · ${vm.network} · ${vm.installed ? 'installed' : 'not installed'}`;
     const pings = (vm) => (Array.isArray(vm.pings) ? vm.pings : []).map((p) => `${p.to} on ${p.mode || '?'}: ${p.ok ? 'replies' : 'timed out'}`);
     const client = find('NS-TEST-W11');
-    // Lab 4.2 moves the client to Internal on purpose, so its network isn't checked there.
+    // Lab 4.10 moves the client to Internal on purpose, so its network isn't checked there.
     const fields = Object.keys(VM_TARGET).filter((field) => ctx.row.lab_key === 'lab-its-02-vm-build' || field !== 'network');
     const checks = fields.map((field) => ({
       label: `NS-TEST-W11 ${field}`, expected: String(VM_TARGET[field]),
@@ -806,7 +806,7 @@
       sections: practiceCompletionSections,
     });
   });
-  // Module 4's Lab 4.4 (from 2026-11-23): a practice-set completion; an
+  // Module 4's Lab 4.12 (from 2026-11-23): a practice-set completion; an
   // earlier walkthrough attempt keeps its HD-2112 sheet.
   AdminSubmissionSheet.register('lab-its-02-print-spooler', {
     title: TITLES['lab-its-02-print-spooler'],

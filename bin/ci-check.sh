@@ -37,6 +37,12 @@ node scripts/soc-entity-identity-lint.js --strict --no-write
 echo "== New migrations are dated after master's newest =="
 bash bin/ci/check-migration-order.sh
 
+echo '== Every public table and view has a grant or a revoke all =='
+bash bin/ci/check-table-grants.sh
+
+echo '== Every .claude/rules file is in the CLAUDE.md rules index =='
+bash bin/ci/check-rules-index.sh
+
 echo '== Diff whitespace =='
 git diff --check
 
@@ -97,6 +103,7 @@ node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
 node tests/hdesk-m06-practice-tickets.test.js
 node tests/hdesk-m06-page.test.js
+node tests/hdesk-m06-player.test.js
 node tests/hdesk-m06-prove.test.js
 node tests/hdesk-m07-console-a.test.js
 node tests/hdesk-m07-console-b.test.js
@@ -109,6 +116,7 @@ node tests/hdesk-m08-console-b.test.js
 node tests/hdesk-m08-guided-lab.test.js
 node tests/hdesk-m08-practice-tickets.test.js
 node tests/hdesk-m08-page.test.js
+node tests/hdesk-m08-player.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m09-player.test.js
 node tests/hdesk-m10-page.test.js
@@ -119,6 +127,7 @@ node tests/hdesk-m12-page.test.js
 node tests/hdesk-m07-guided-lab.test.js
 node tests/hdesk-m07-practice-tickets.test.js
 node tests/hdesk-m07-page.test.js
+node tests/hdesk-m07-player.test.js
 node tests/hdesk-m07-prove.test.js
 node tests/hdesk-m08-prove.test.js
 node tests/hdesk-m09-prove.test.js
@@ -143,6 +152,7 @@ node tests/hdesk-m04-vm-screen.test.js
 node tests/hdesk-m04-guided-labs.test.js
 node tests/hdesk-m04-practice-tickets.test.js
 node tests/hdesk-m04-page.test.js
+node tests/hdesk-m04-player.test.js
 node tests/hdesk-m04-prove.test.js
 node tests/hdesk-m03-guided-lab.test.js
 node tests/hdesk-m03-practice-tickets.test.js
@@ -174,6 +184,7 @@ node tests/hdesk-student-name-display.test.js
 node tests/hdesk-prove-submit.test.js
 node tests/hdesk-prove-resubmit-fresh-log.test.js
 node tests/hdesk-faculty-grading.test.js
+node tests/transcript-records-text.test.js
 node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js
@@ -204,6 +215,7 @@ node tests/signout-clears-local-state.test.js
 node tests/faculty-roster.test.js
 # Grading badge counts only gradable Prove It
 node tests/grading-badge.test.js
+node tests/staff-lab-labels.test.js
 # Approved below pass
 node tests/approved-below-pass.test.js
 node tests/login-announcements.test.js
@@ -215,6 +227,7 @@ node tests/lab-attempt-evidence-panel.test.js
 node tests/soc-m12-capstone-risks.test.js
 # Staging automation scripts and workflow boundaries (offline, throwaway git repos)
 node tests/staging-sync-scripts.test.js
+node tests/ci-scripts.test.js
 # M360 Wave 6 navigation actions workflow
 node tests/m360-wave6-navigation-actions-check.test.js
 # SOC Pablo QA tests (PR #277)

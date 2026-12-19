@@ -51,7 +51,7 @@ select pg_temp.check((select array_agg(lab_key order by lab_key) from public.cou
             'lab-its-02-device-manager', 'lab-its-02-print-spooler', 'lab-its-02-vm-build', 'lab-its-02-vm-snapshot-server',
             'lab-its-03-blank-desktop', 'lab-its-04-connectivity', 'lab-its-05-server-ad', 'lab-its-06-identity-access', 'lab-its-07-app-cert', 'lab-its-08-unfamiliar-problems', 'lab-its-09-security-incidents',
             'lab-its-10-priority-queue', 'lab-its-11-handoff-documentation'],
-  'only the Practice It labs (Module 1''s two, Module 2''s Lab 2.5 since 20261120213000, Module 3''s handoff lab since 20261123022947, Module 4''s four older labs since 20261123190000, Module 5''s Lab 5.5 since 20261124200131, Module 6''s Lab 6.1 since 20261125052435, Module 7''s Lab 7.1 since 20261126021451, Module 8''s Lab 8.1 since 20261126162912, Module 9''s Lab 9.1 since 20261127060125, Module 10''s Lab 10.1 since 20261127220000, Module 11''s Lab 11.1 since 20261129120000) have gates_completion = false');
+  'only the Practice It labs (Module 1''s two, Module 2''s Lab 2.5 since 20261120213000, Module 3''s handoff lab since 20261123022947, Module 4''s four older labs since 20261123190000, Module 5''s Lab 5.5 since 20261124200131, Module 6''s Lab 6.1 since 20261125052435, Module 7''s Lab 7.8 since 20261126021451, Module 8''s Lab 8.1 since 20261126162912, Module 9''s Lab 9.1 since 20261127060125, Module 10''s Lab 10.1 since 20261127220000, Module 11''s Lab 11.1 since 20261129120000) have gates_completion = false');
 select pg_temp.check((select array_agg(lab_key) from public.course_module_labs where track_code = 'HDESK' and module_key = 'its-01' and gates_completion)
     = array['lab-its-01-prove-it'],
   'Module 1 gates on lab-its-01-prove-it only');

@@ -1415,7 +1415,8 @@ async function itsNameReceiveMessage(event) {
   try {
     const user = await currentUser();
     if (!user || user.trackCode !== 'HDESK') return;
-    if (typeof data.student === 'string' && data.student && itsCoachStudentMismatch(event, user)) return;
+    // Only the window the portal launched for this student gets the name.
+    if (itsCoachStudentMismatch(event, user)) return;
     event.source.postMessage({
       type: ITS_NAME_REPLY, nonce: data.nonce,
       firstName: typeof user.firstName === 'string' ? user.firstName : '',
@@ -2370,8 +2371,14 @@ function itsLabCounterText(user, labKeys) {
   const waitingCount = count('waiting');
   const returnedCount = count('returned');
   const hasPractice = labKeys.some(itsLabIsPractice);
+  // The page header's words: "2 Practice Labs · 1 Prove It" (a module with no Practice It labs says "N labs").
+  const practiceCount = labKeys.filter(itsLabIsPractice).length;
+  const proveCount = labKeys.length - practiceCount;
+  const labsText = hasPractice
+    ? [`${practiceCount} Practice Lab${practiceCount === 1 ? '' : 's'}`, proveCount ? `${proveCount} Prove It` : ''].filter(Boolean).join(' · ')
+    : `${labKeys.length} lab${labKeys.length === 1 ? '' : 's'}`;
   return [
-    `${labKeys.length} lab${labKeys.length === 1 ? '' : 's'}`,
+    labsText,
     hasPractice ? `${count('practice')} practice complete` : '',
     waitingCount ? `${waitingCount} waiting for review` : '',
     `${count('passed')} passed`,
@@ -2598,7 +2605,7 @@ function itsReadingNumberOf(block) {
 // Students see each reading as "Lesson N.M": its place among the module's
 // lessons. The saved keys and the data's "Reading N" headings don't change.
 // Module 1 has no entry: Start Here is not a numbered lesson, so Reading N is Lesson 1.N.
-const ITS_LESSON_ORDER = { 4: { 2: 3, '2b': 4, 3: 5 } };
+const ITS_LESSON_ORDER = { 4: { 1: 1, '1b': 2, 2: 3, '2b': 4, 3: 5 } };
 function itsLessonNumber(moduleNumber, reading) {
   return `${moduleNumber}.${(ITS_LESSON_ORDER[moduleNumber] || {})[reading] || reading}`;
 }

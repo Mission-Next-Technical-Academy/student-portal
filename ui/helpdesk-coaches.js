@@ -35,7 +35,7 @@
   // deliberately excluded; this is only the student's recorded work.
   const HD_COACH_TICKET_IDS = {
     'hd-m01': ['HD-2150'],
-    // Module 4 (key its-02) Lab 4.3. Older attempts keep HD-2106 and HD-2112
+    // Module 4 (key its-02) Lab 4.11. Older attempts keep HD-2106 and HD-2112
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m02': ['HD-2134'],
     'hd-m02-server': ['HD-2173'],
@@ -45,14 +45,14 @@
     // Module 9 (key its-04) Lab 9.8. Older attempts keep HD-2104 and HD-2105
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m04': ['HD-2212', 'HD-2213', 'SR-2222'],
-    // Module 7 (key its-05) Lab 7.1. Older attempts keep HD-2108 and HD-2117
+    // Module 7 (key its-05) Lab 7.8. Older attempts keep HD-2108 and HD-2117
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m05': ['HD-2189', 'HD-2190'],
-    // Module 8 (key its-06) Lab 8.1. Older attempts keep SR-2107 and HD-2118
+    // Module 8 (key its-06) Lab 8.7. Older attempts keep SR-2107 and HD-2118
     // on their sheet (portal/admin-sheets/hdesk.js). The optional extension
     // (hd-m06-ext) sends nothing, so it has no entry.
     'hd-m06': ['HD-2196', 'HD-2197', 'SR-2207'],
-    // Module 6 (key its-07) Lab 6.1. Older attempts keep HD-2119 on their
+    // Module 6 (key its-07) Lab 6.5. Older attempts keep HD-2119 on their
     // sheet (portal/admin-sheets/hdesk.js).
     'hd-m07': ['HD-2176'],
     // Module 10 (key its-08) Lab 10.6. Older attempts keep HD-2110 and HD-2111
@@ -63,7 +63,7 @@
     'hd-m09': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'],
     'hd-m10': ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163'],
     'hd-m11': ['HD-2164'],
-    // Module 4 (key its-02) Lab 4.1 builds a VM and works no ticket. An
+    // Module 4 (key its-02) Lab 4.9 builds a VM and works no ticket. An
     // empty list, not a missing one: no tickets are sent.
     'hd-m02-vm': [],
   };
@@ -339,10 +339,10 @@
 
   /* ---------------------------------------------------------- hd-m02 ---- */
   /* Module 4 (key its-02). Three coached labs, feedback only, no points:
-   *   hd-m02-vm      Lab 4.1, build a Windows 11 client VM (the VM screen).
-   *   hd-m02-server  Lab 4.2, snapshot, a server VM, ping both ways, then the
+   *   hd-m02-vm      Lab 4.9, build a Windows 11 client VM (the VM screen).
+   *   hd-m02-server  Lab 4.10, snapshot, a server VM, ping both ways, then the
    *                  virtual desktop ticket HD-2173 (coached set its-02-server).
-   *   hd-m02         Lab 4.3, printers and peripherals on HD-2134 (coached
+   *   hd-m02         Lab 4.11, printers and peripherals on HD-2134 (coached
    *                  set its-02-guided). Its old two-ticket steps (HD-2106 and
    *                  HD-2112) were replaced on 2026-11-23; both tickets stay in
    *                  the data for Module 12 and older attempts.
@@ -389,12 +389,12 @@
   hd2ForgetStale('hd-m02', 'its-02-guided');
   hd2ForgetStale('hd-m02-server', 'its-02-server');
 
-  /* ------------------------------------------------------- Lab 4.1 ------ */
+  /* ------------------------------------------------------- Lab 4.9 ------ */
   MODULE_COACHES.push({
     id: 'hd-m02-vm', module: 4, name: 'Guided Lab: build a Windows client VM', role: 'Tier 1 Help Desk Technician',
     summary: 'Build a Windows 11 client VM on a simulated host: check the host’s CPU, then choose the name, install image, memory, CPU cores, disk and network mode, and start it. Nothing is installed on your computer. The lab checks your settings; there is no score.',
     completionToken: 'hd-m02-vm', home: '#/helpdesk/vm-manager',
-    // Your VMs are kept: Lab 4.2 uses this one. A redo shows what you built.
+    // Your VMs are kept: Lab 4.10 uses this one. A redo shows what you built.
     resetState: () => {},
     allow: HD2_VM_ROUTES,
     steps: [
@@ -465,26 +465,26 @@
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-finish]',
         title: 'Finish the Lab',
         instruction: 'VM built. Read the four cards on where Tier 1 meets VMs at work, then press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your VM settings count once your course page confirms it saved them. There is no score. Keep NS-TEST-W11: Lab 4.2 uses it.',
+        body: 'Your VM settings count once your course page confirms it saved them. There is no score. Keep NS-TEST-W11: Lab 4.10 uses it.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/4', 'hd-m02-vm') },
       },
     ],
   });
 
-  /* ------------------------------------------------------- Lab 4.2 ------ */
+  /* ------------------------------------------------------- Lab 4.10 ------ */
   const HD2_SERVER_TICKET = 'HD-2173';
   MODULE_COACHES.push({
     id: 'hd-m02-server', module: 4, name: 'Guided Lab: snapshot, server and a virtual desktop', role: 'Tier 1 Help Desk Technician',
     summary: 'Take a snapshot of NS-TEST-W11 and undo a change with it, build a server VM, put both VMs on an Internal network and ping both ways, then help a user whose virtual desktop is stuck. Checked, not graded.',
     completionToken: 'hd-m02-server', home: '#/helpdesk/vm-manager',
-    // The ticket set is fresh; the VMs from Lab 4.1 are kept.
+    // The ticket set is fresh; the VMs from Lab 4.9 are kept.
     resetState: () => { if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-02-server'); },
     allow: [...HD2_VM_ROUTES, '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/virtual-desktops', '#/helpdesk/knowledge-base'],
     steps: [
       {
         route: '#/helpdesk/vm-manager', target: '#hd-vm-snapshot-name, [data-hd-vm-snapshot]',
         title: 'Take a Snapshot',
-        instruction: 'Select <strong>NS-TEST-W11</strong>. Click <strong>Take Snapshot</strong> and name it <code>Before-change</code>. (No NS-TEST-W11 in the list? Build it as in Lab 4.1 first.)',
+        instruction: 'Select <strong>NS-TEST-W11</strong>. Click <strong>Take Snapshot</strong> and name it <code>Before-change</code>. (No NS-TEST-W11 in the list? Build it as in Lab 4.9 first.)',
         body: 'Why: a snapshot is a checkpoint before a risky change, not a backup: it lives on the same disk. Success looks like: the snapshot is listed.',
         waitLabel: 'Next Step: Snapshot Taken',
         check: () => { const vm = hd2Vm('NS-TEST-W11'); return Boolean(vm && vm.installed) && vm.snapshots.some((s) => s.name.toLowerCase() === 'before-change'); },
@@ -596,7 +596,7 @@
     ],
   });
 
-  /* ------------------------------------------------------- Lab 4.3 ------ */
+  /* ------------------------------------------------------- Lab 4.11 ------ */
   const HD2_ID = 'HD-2134';
   MODULE_COACHES.push({
     id: 'hd-m02', module: 4, name: 'Guided Lab: printers and peripherals', role: 'Tier 1 Help Desk Technician',
@@ -949,7 +949,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m07 ---- */
-  /* Module 6 (key its-07) Lab 6.1, the endpoint check on HD-2176 (coached set
+  /* Module 6 (key its-07) Lab 6.5, the endpoint check on HD-2176 (coached set
    * its-07-guided). Feedback only, no points. Every check reads saved state
    * (the ticket, the computer, the command history), never a tick box, so a
    * step done early passes when it comes up. The five winget lines are typed:
@@ -1124,7 +1124,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m05 ---- */
-  /* Module 7 (key its-05) Lab 7.1, the morning server check on HD-2189 (coached
+  /* Module 7 (key its-05) Lab 7.8, the morning server check on HD-2189 (coached
    * set its-05-guided). Feedback only, no points. Every check reads saved state
    * (the shift's server and directory screens, the command history, the two
    * tickets), never a tick box, so a step done early passes when it comes up.
@@ -1175,7 +1175,7 @@
 
   MODULE_COACHES.push({
     id: 'hd-m05', module: 7, name: 'Guided Lab: the morning server check', role: 'Tier 1 Help Desk Technician',
-    summary: 'It is Wednesday, 08:00, and the daily server check is yours. Read the five servers, their services and logs, the change log, a file share’s permissions, Active Directory, Group Policy, DNS and DHCP. You change nothing. When you find something that another team owns, you raise a ticket for it and hand it on. Feedback only, no score.',
+    summary: 'It is Wednesday, 08:00, and the daily server check is yours. Read the servers, their services and logs, the change log, a file share’s permissions, Active Directory, Group Policy, DNS and DHCP. You change nothing. When you find something that another team owns, you raise a ticket for it and hand it on. Feedback only, no score.',
     completionToken: 'hd-m05', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-05-guided');
@@ -1198,7 +1198,7 @@
       },
       {
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-warnings]',
-        title: 'Read All Five Servers',
+        title: 'Read All the Servers',
         instruction: 'Open <strong>Server Manager</strong> from the left menu. Read each server’s name, role and status. For each one, ask what breaks for users if it stops.',
         body: 'Why: before anything is wrong, learn what each server is responsible for. Success looks like: you can say what breaks if each one stops. Sign-ins and names (NS-DC01). New addresses (NS-DHCP01). Shared folders (NS-FILE01). Printing (NS-PRINT01). One application (NS-APP01). One warning tile is showing.',
         continueLabel: 'I can say what each one does',
@@ -1330,7 +1330,7 @@
         route: '#/helpdesk/tickets', target: 'tr[onclick*="HD-2189"], #hd-note-input, #hd-resolution-code',
         title: 'Write INC0010500’s Note and Resolve It',
         instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Ticket Queue</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name INC0010501. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at INC0010501. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as INC0010501 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. INC0010501 carries the scope.',
+        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at INC0010501. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on the servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as INC0010501 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. INC0010501 carries the scope.',
         waitLabel: 'Next Step: Noted and Resolved',
         check: () => hd2Rule(HD5_ID, { note: true }) && hd5NoteNamesRaised()
           && hd2Rule(HD5_ID, { code: 'Solution provided' }) && hd2Rule(HD5_ID, { status: 'Resolved' }),
@@ -1345,12 +1345,12 @@
   });
 
   /* ---------------------------------------------------------- hd-m06 ---- */
-  /* Module 8 (key its-06) Lab 8.1, an identity morning (coached set
+  /* Module 8 (key its-06) Lab 8.7, an identity morning (coached set
    * its-06-guided): Part A on HD-2196 (Noah Williams, a lockout that comes
    * back), Part B on HD-2197 and its request SR-2207 (Sam Rivera, a new work
    * phone). Feedback only, no points. Every check reads saved state (the
    * tickets, the shift's screen list, the command history, the phone), never
-   * a tick box, so a step done early passes when it comes up. Lab 8.1 types
+   * a tick box, so a step done early passes when it comes up. Lab 8.7 types
    * cmdkey /list (required) and Get-ADUser (or reads the same pane); ticket
    * 8-C types the third line, whoami /groups. Every other step passes from its
    * screen or from its optional command, which earn the same evidence key. Phone and cloud changes record on whichever ticket is
@@ -1629,7 +1629,7 @@
     ],
   });
 
-  /* hd-m06-ext: the optional extension of Lab 8.1 (coached set
+  /* hd-m06-ext: the optional extension of Lab 8.7 (coached set
    * its-06-extension), HD-2101 with its lockout source shown as Tier 2 work.
    * It has no completion token and is not in HD_COACH_TICKET_IDS, so nothing
    * is sent and nothing reaches the lab record. Tier 1 reads the source and
@@ -1649,7 +1649,7 @@
     home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-extension');
-      // HD-2101 starts open, for the same reason as Lab 8.1's HD-2196.
+      // HD-2101 starts open, for the same reason as Lab 8.7's HD-2196.
       if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD6E_ID; hdState.openedTicketId = HD6E_ID; }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/active-directory',
@@ -2608,12 +2608,13 @@
         instruction: 'Post a <strong>customer note (Additional comments in ServiceNow) on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
         waitLabel: 'Next Step: Update Posted on the Parent',
-        nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40.',
-        // A parent update, copied to every child, that gives a workaround (checked
-        // in general terms) and the next update time.
+        nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40. If you already resolved the parent, post the update on it anyway. Its children are resolved too, so they can no longer receive a copy, and the update on the parent counts.',
+        // A parent update that gives a workaround (checked in general terms) and
+        // the next update time, copied to every child that is still open. A child
+        // that was resolved with the parent can't take a copy, so it is skipped.
         check: () => hd2Rule(HD9_P, { comment: true }) && hd9Comments(HD9_P).some((c) => c && typeof c.text === 'string'
           && /workaround|in the meantime|meanwhile|for now|until then/i.test(c.text) && /10[:.]40/.test(c.text)
-          && HD9_KIDS.every((id) => hd9Comments(id).some((k) => k && k.fromParent === HD9_P && k.text === c.text.slice(0, 2000)))),
+          && HD9_KIDS.every((id) => hd9Resolved(id) || hd9Comments(id).some((k) => k && k.fromParent === HD9_P && k.text === c.text.slice(0, 2000)))),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], .hd-comments',
@@ -2685,6 +2686,7 @@
     if (t.cancelReason === 'Converted' && t.request) return [];
     const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
     const out = [];
+    if (t.assignedTechnician === 'Unassigned') out.push('Assign to Me');
     if (!c || !c.category) out.push('Category');
     if (!c || !c.ci) out.push('Configuration item');
     if (!t.priority) out.push('Impact and Urgency');
@@ -2799,7 +2801,17 @@
           const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
           const missing = [];
           if (!c || !/security/i.test(c.category || '')) missing.push('set Category to Security');
-          if (!hd10Mine(t.notes).length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
+          const mine = hd10Mine(t.notes);
+          if (!mine.length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
+          else {
+            // The ticket's own "Your note needs" list, read across all of the student's notes.
+            const cfg = typeof hdConsole === 'function' ? hdConsole(t).notes : null;
+            const needs = cfg && Array.isArray(cfg.needs) ? cfg.needs : [];
+            const text = mine.map((n) => String((n && n.text) || '')).join('\n');
+            const gaps = needs.filter((item) => { try { return !new RegExp(item.pattern, 'i').test(text); } catch { return true; } })
+              .map((item) => item.label.charAt(0).toLowerCase() + item.label.slice(1));
+            if (gaps.length) missing.push(`the work note needs ${typeof hdJoinWords === 'function' ? hdJoinWords(gaps) : gaps.join(', ')}`);
+          }
           if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to Group');
           hd10Hint(missing.length ? `Still missing: ${missing.join('; ')}.` : '');
           return missing.length === 0;

@@ -121,7 +121,7 @@ const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
 const TITLE_1 = 'Lab 1.6 · Practice tickets';
 const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
-const PROVE_TITLE = 'Prove It: Independent Ticket';
+const PROVE_TITLE = 'Module 1 · Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
 const REGISTRY = Object.fromEntries(Object.keys(HD.modules).map((key) => [key, run('LABS').filter((l) => l.module === key && l.phase !== 'practice').map((l) => l.key)]));
@@ -364,17 +364,17 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
-  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.1 are
+  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.5 are
   // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-prove-it').kind, 'PROVE IT');
   assert.equal(meta('lab-its-07-app-cert').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-07-prove-it').kind, 'PROVE IT');
-  // Module 7's Lab 7.1 too, since its Prove It moved the gate.
+  // Module 7's Lab 7.8 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-05-server-ad').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-05-prove-it').kind, 'PROVE IT');
-  // Module 8's Lab 8.1 too, since its Prove It moved the gate.
+  // Module 8's Lab 8.7 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-06-identity-access').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-06-prove-it').kind, 'PROVE IT');
   // Module 9's Lab 9.8 too, since its Prove It moved the gate.
@@ -519,6 +519,17 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
+
+  // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
+  // line, which must not show a pointer (the card's click handler skips it).
+  const liveLine = run('liveLessonLine');
+  assert.match(liveLine('https://example.com/live'), /<a data-live-lesson href="https:\/\/example\.com\/live"/);
+  ['', 'https://', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
+    const html = liveLine(url);
+    assert.doesNotMatch(html, /<a /, `"${url}" is not a link`);
+    assert.match(html, /Link coming soon/);
+    assert.match(html, /cursor-default/, 'the muted line shows no pointer');
+  });
 
   console.log('module-card-state: ok');
 })().catch((error) => { console.error(error); process.exit(1); });

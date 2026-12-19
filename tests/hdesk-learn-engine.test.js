@@ -734,7 +734,144 @@ function testModuleTwoUnchanged() {
   assert.equal(m2.config.gates, undefined, 'or gates');
 }
 
+// Module 4's opt-in keys (2026-12-17), on a second invented module: a heading
+// that names a reading (`headingReadings`), a page titled by an h5 or an h
+// block, a hook on part clicks (`onPart`), inline text in an explorer, and a box
+// with no title. (A reading's own What You'll Learn: testReadingHeadingExtras.)
+function testModuleFourKeys() {
+  run(`
+  var partCalls = [];
+  var fixtureB = HdeskLearn.register({
+    moduleKey: 'its-98', moduleNumber: 8, program: 'it-support', keepPrefix: 'its98-player-',
+    headingReadings: { '1b': 'Before You Start' },
+    onPart: (key, value) => partCalls.push([key, value]),
+    lessons: [{ title: 'Fixture B', learn: ['First idea', 'Second idea'], blocks: [
+      { h: 'Reading 1 · Alpha' }, { p: 'Alpha text.' },
+      { h: 'Before You Start' }, { p: 'Beta text.' }, { h5: 'Titled by block' }, { h: 'Titled by heading' },
+    ] }],
+    player: { 1: [{ title: 'Alpha Page', at: [0] }], '1b': [{ h: 1, at: [0] }, { h: 2, at: [0] }] },
+    steps: [
+      { num: '8.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its98-reading-1', short: 'Alpha', title: 'Alpha' },
+      { num: '8.2', section: 'learn', icon: 'ri-flag-line', reading: '1b', target: 'its98-reading-1b', short: 'Beta', title: 'Beta' },
+    ],
+    state: { id: 'its98-page-v1', load: (user) => LabRuntime.loadCaseState('its98-page-v1', 'its-98', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const B = run('fixtureB');
+  const u = user('heading');
+  // The mapped heading starts reading '1b'; the heading with a "Reading N" number starts reading 1.
+  assert.deepEqual(plain(B.reading(1).blocks.map((b) => b.p)), ['Alpha text.'], 'reading 1 ends at the mapped heading');
+  assert.deepEqual(plain(B.reading('1b').blocks.map((b) => b.p || b.h5 || b.h)), ['Beta text.', 'Titled by block', 'Titled by heading']);
+  assert.match(B.kit.blocks([{ h: 'Before You Start' }]), /<h4 id="its98-reading-1b">Lesson 8\.2 · Before You Start<\/h4>/, 'the heading shows the step number, never Reading');
+  assert.match(B.kit.blocks([{ h: 'Not a reading' }]), /<h4>Not a reading<\/h4>/, 'another heading stays as written');
+  B.user = u;
+  B.player = { reading: '1b', page: 0 };
+  let html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by block<\/h2>/, 'a page may be titled by an h5 block');
+  B.player = { reading: '1b', page: 1 };
+  html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by heading<\/h2>/, 'or by an h block');
+  // onPart hears a part click once, with its key and value.
+  const button = { dataset: { hdlSet: 'sort0', value: 'IaaS', k: 'sort0:IaaS' }, closest: () => null };
+  B.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-set') ? button : null) } });
+  assert.deepEqual(plain(run('partCalls')), [['sort0', 'IaaS']]);
+  B.player = null;
+  B.ui = {};
+  // An explorer shows **bold** and `code` in its labels and details; a box with no title draws no title line.
+  const k = B.kit;
+  B.ui = { rows: ['0'], 'rows-current': '0' };
+  const explorer = k.explorer('rows', { caption: 'Rows', head: ['Name', 'Detail'], rows: [['**Bold** `cmd`', 'a `b` **c**']] }, 'Click a row.', 'rows');
+  assert.match(explorer, /<strong><strong>Bold<\/strong> <code class="hdl-code">cmd<\/code><\/strong>/);
+  assert.match(explorer, /<b>Detail:<\/b> a <code class="hdl-code">b<\/code> <strong>c<\/strong>/);
+  B.ui = {};
+  assert.deepEqual(plain(run('HdeskLearn.svg.boxLines')({ text: 'Only words' }, 300, { pad: 12, title: 19, text: 18, lh: 24, charW: 0.56 })), [{ text: 'Only words', cls: 'its01-dg-text' }]);
+}
+
+// Flip cards and the pending announcement (2026-12-17). Each flip card has its
+// own live region, so opening one card never repeats another. A redraw of the
+// same page before the refill (a save landing) keeps the announcement on the
+// region now on the page; a newer pick replaces it; leaving the page cancels it.
+async function testFlipCardAnnouncements() {
+  run(`
+  var fixtureF = HdeskLearn.register({
+    moduleKey: 'its-97', moduleNumber: 7, program: 'it-support', keepPrefix: 'its97-player-',
+    lessons: [{ title: 'Flips', learn: [], blocks: [{ h: 'Reading 1 · Flips' }, { p: 'Text.' }] }],
+    player: { 1: [{ title: 'Cards', at: [0], parts: ['flips'] }, { title: 'Next', at: [] }] },
+    parts: { flips: (list, k) => k.cards('flip', [{ name: 'A', front: '', back: '<p>Back A</p>' }, { name: 'B', front: '', back: '<p>Back B</p>' }], 'Open') },
+    steps: [{ num: '7.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its97-reading-1', short: 'Flips', title: 'Flips' }],
+    state: { id: 'its97-page-v1', load: (user) => LabRuntime.loadCaseState('its97-page-v1', 'its-97', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const F = run('fixtureF');
+  F.user = user('flips');
+  F.ui = {};
+  F.player = { reading: 1, page: 0 };
+  // A page whose live regions are rebuilt on every redraw, each keeping its own writes.
+  const main = {
+    set innerHTML(html) {
+      this.html = html;
+      this.live = [...html.matchAll(/data-live="([^"]+)"[^>]*>([\s\S]*?)<\/div>/g)].map(([, key, inner]) => {
+        const region = { key, inner, writes: [], get innerHTML() { return this.inner; }, set innerHTML(v) { this.inner = v; this.writes.push(v); } };
+        return region;
+      });
+    },
+    get innerHTML() { return this.html; },
+    querySelector: () => null,
+    querySelectorAll(selector) { const key = /data-live="([^"]+)"/.exec(selector)[1]; return this.live.filter((r) => r.key === key); },
+    contains: () => false,
+  };
+  const live = (key) => main.live.find((r) => r.key === key);
+  const realDocument = ctx.document;
+  ctx.document = { querySelector: (sel) => (sel.endsWith('[data-hdl-main]') ? main : null), activeElement: null };
+  const click = (i) => {
+    const button = { className: 'hdl-flip', dataset: { hdlAdd: 'flip', value: String(i), k: `flip:${i}` }, closest: () => null };
+    F.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-add') ? button : null) } });
+  };
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+  try {
+    main.innerHTML = F.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+    assert.deepEqual(main.live.map((r) => r.key), ['flip:0', 'flip:1'], 'each card has its own live region');
+    click(0);
+    await wait();
+    click(1);
+    assert.deepEqual(live('flip:0').writes, [], 'opening card B leaves card A alone');
+    assert.deepEqual(live('flip:1').writes, [''], 'card B is cleared for its announcement');
+    // A save lands and redraws the same page before the refill.
+    const before = live('flip:1');
+    F.draw();
+    await wait();
+    assert.deepEqual(before.writes, [''], 'nothing is written to the region that left the page');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>'], 'the region on the page is cleared and refilled');
+    assert.deepEqual(live('flip:0').writes, []);
+    // A newer pick replaces the pending one.
+    click(0);
+    click(1);
+    await wait();
+    assert.deepEqual(live('flip:0').writes, [], 'the replaced announcement is not refilled');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>']);
+    // Another page, or Module Home, cancels it.
+    click(1);
+    let cleared = live('flip:1');
+    F.player = { reading: 1, page: 1 };
+    F.draw();
+    F.player = { reading: 1, page: 0 };
+    F.draw();
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'going to another page cancels the refill');
+    assert.deepEqual(live('flip:1').writes, [], 'and coming back announces nothing');
+    click(1);
+    cleared = live('flip:1');
+    F.player = null;
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'leaving for Module Home cancels the refill');
+  } finally {
+    ctx.document = realDocument;
+    F.player = null;
+  }
+}
+
 (async () => {
+  testModuleFourKeys();
   testLessonsAndStringIds();
   testShuffles();
   await testStringIdSaves();
@@ -758,6 +895,7 @@ function testModuleTwoUnchanged() {
   testCheckInsideAPage();
   testCheckChoiceCode();
   await testStillSignedIn();
+  await testFlipCardAnnouncements();
   testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
