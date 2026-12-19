@@ -556,10 +556,111 @@ function testTimerRedrawsOnceAfterFocusLeaves() {
   assert.equal(renders, 2);
 }
 
+// A hold that runs over redraws through the 1-second timer, once.
+function testTimerRedrawsOnHoldOverrun() {
+  const tab = coached();
+  const id = 'HD-9301';
+  let renders = 0;
+  tab.ctx.render = () => { renders += 1; };
+  tab.setNow(T0);
+  tab.open(id);
+  tab.run('hdCommsTimerTick()');
+  tab.run(`hdHoldAsk('${id}')`);
+  tab.run(`hdHoldStart('${id}')`);
+  renders = 0;
+  tab.setNow(T0 + 60000);
+  assert.equal(tab.run('hdCommsTimerTick()'), false, 'a hold in time only changes its timer text');
+  assert.equal(renders, 0);
+  tab.setNow(T0 + 121000);
+  assert.equal(tab.run('hdCommsTimerTick()'), true, 'the overrun redraws');
+  assert.equal(renders, 1);
+  assert.equal(tab.run(`hdTicketById('${id}').consoleState.mood.moves.slice(-1)[0].line`), 'TEST over line.');
+  tab.setNow(T0 + 122000);
+  assert.equal(tab.run('hdCommsTimerTick()'), false, 'only once');
+  assert.equal(renders, 1);
+}
+
+// Any redraw (a button click, a route change) shows what arrived, so it pays
+// the owed redraw: the timer must not redraw again a second later and close a
+// panel the student just opened. The real render ends in hdAfterMount.
+function testAnyRedrawPaysTheOwedRedraw() {
+  const tab = coached();
+  const id = 'HD-9301';
+  let renders = 0;
+  tab.ctx.render = () => { renders += 1; tab.run('hdAfterMount({})'); };
+  tab.setNow(T0);
+  tab.open(id);
+  tab.run('hdCommsTimerTick()');
+  tab.setNow(T0 + 1000);
+  tab.run(`hdCallChoose('${id}', 'good')`);
+  tab.ctx.document.activeElement = { tagName: 'TEXTAREA', value: '' };
+  tab.setNow(T0 + 2000);
+  assert.equal(tab.run('hdCommsTimerTick()'), false);
+  assert.equal(tab.run('hdCommsRedrawOwed'), true, 'the skipped redraw is owed');
+  tab.ctx.document.activeElement = null;
+  tab.run('render()');
+  assert.equal(tab.run('hdCommsRedrawOwed'), false, 'the redraw paid it');
+  renders = 0;
+  tab.setNow(T0 + 2500);
+  assert.equal(tab.run('hdCommsTimerTick()'), false, 'no second redraw');
+  assert.equal(renders, 0);
+}
+
+// A caller choice id is passed to its handler as a safe script string.
+function testCallChoiceIdsAreScriptSafe() {
+  const tab = coached();
+  tab.setNow(T0);
+  tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-9301').console.conversation.stages[0].choices[0].id = \"go'od\"");
+  const html = tab.open('HD-9301');
+  assert.ok(html.includes("hdCallChoose('HD-9301','go\\'od')"), 'the quote is escaped');
+  assert.ok(html.includes("hdCallListen('HD-9301')") || !html.includes('hdCallListen('), 'Keep Listening keeps its handler');
+}
+
+// An older diagnosis ticket's resolution is the student's own last work note,
+// never the coach's expected resolution.
+function testOldTicketResolutionIsTheStudentsOwn() {
+  const tab = sim();
+  const id = 'HD-2106';
+  const expected = tab.ticket(id).expectedResolution;
+  assert.ok(expected);
+  tab.run(`hdTicketById('${id}').diagnosisCorrect = true`);
+  tab.run(`hdResolveTicket('${id}')`);
+  assert.equal(tab.ticket(id).resolution, '', 'no note: empty');
+  tab.note(id, 'TEST rolled back the driver and printed one label.');
+  tab.run(`hdContactRequester('${id}')`);
+  tab.run(`hdResolveTicket('${id}')`);
+  assert.equal(tab.ticket(id).resolution, 'TEST rolled back the driver and printed one label.', 'the student note, not the customer update');
+  assert.notEqual(tab.ticket(id).resolution, expected);
+  // The student's own note is marked so the name swap leaves it; the customer update is not.
+  const html = tab.open(id);
+  assert.match(html, /<p data-hd-own-words>TEST rolled back/);
+  assert.match(html, /<p>Contacted /);
+}
+
+// Choosing the same resolution code again (directly, or after "Choose…")
+// adds no second History row; a real change still does.
+function testResolutionCodeHistoryOncePerCode() {
+  const tab = practice('test-comms');
+  const id = 'HD-9311';
+  const rows = () => plain(tab.run(`hdTicketById('${id}').troubleshootingHistory.filter((e) => /^Resolution code set to /.test(e.action)).map((e) => e.action)`));
+  tab.run(`hdTransitionTicket('${id}', 'In Progress')`);
+  tab.run(`hdSetResolutionCode('${id}', 'Solution provided')`);
+  tab.run(`hdSetResolutionCode('${id}', '')`);
+  tab.run(`hdSetResolutionCode('${id}', 'Solution provided')`);
+  tab.run(`hdSetResolutionCode('${id}', 'Solution provided')`);
+  assert.deepEqual(rows(), ['Resolution code set to Solution provided.']);
+  assert.equal(tab.run(`hdConsoleState(hdTicketById('${id}')).resolutionCode`), 'Solution provided');
+  tab.run(`hdSetResolutionCode('${id}', 'Workaround provided')`);
+  tab.run(`hdSetResolutionCode('${id}', 'Solution provided')`);
+  assert.deepEqual(rows(), ['Resolution code set to Solution provided.', 'Resolution code set to Workaround provided.', 'Resolution code set to Solution provided.']);
+}
+
 const tests = [
   testOldTicketsTurnNothingOn, testProveGetsNoneOfTheNewFeatures, testTicketClocksAndFollowUp, testConversationAndMoodMeter,
   testCallerDetailsHoldAndPlainWords, testEvidenceHandoffWarmHandoffAndComments, testPracticeSetDoneRulesAndTicketWork,
   testTickSkipsConversationWithoutStages, testTimerRedrawsOnceAfterFocusLeaves,
+  testTimerRedrawsOnHoldOverrun, testAnyRedrawPaysTheOwedRedraw, testCallChoiceIdsAreScriptSafe,
+  testOldTicketResolutionIsTheStudentsOwn, testResolutionCodeHistoryOncePerCode,
 ];
 let failed = 0;
 for (const test of tests) {
