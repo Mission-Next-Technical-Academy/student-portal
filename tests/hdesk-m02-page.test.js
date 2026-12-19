@@ -126,7 +126,7 @@ function testPageContent() {
   Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(all.split(`<figcaption>${esc(d.caption)}</figcaption>`).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.equal((all.match(/<figure /g) || []).length, 3, 'three diagrams');
   assert.equal((all.match(/<table class="its10-table/g) || []).length, 2, 'the matrix grid and the SLA table (fields and groups are explorers)');
-  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller', 'choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846'].forEach((text) => assert.ok(all.includes(esc(text)) || all.includes(text), `the readings show ${text}`));
+  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller', 'choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846', 'choose Security incident for phishing, malware, a suspicious sign-in or any suspected compromise.'].forEach((text) => assert.ok(all.includes(esc(text)) || all.includes(text), `the readings show ${text}`));
   const checklist = all.slice(all.indexOf('A good rewrite answers 8 things')).match(/<ol[\s\S]*?<\/ol>/);
   assert.ok(checklist && (checklist[0].match(/<li/g) || []).length === 8, 'the rewrite checklist has 8 parts');
   // Graded Prove It tickets never appear on the page.
