@@ -121,7 +121,7 @@ const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
 const TITLE_1 = 'Lab 1.6 · Practice tickets';
 const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
-const PROVE_TITLE = 'Prove It: Independent Ticket';
+const PROVE_TITLE = 'Module 1 · Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
 const REGISTRY = Object.fromEntries(Object.keys(HD.modules).map((key) => [key, run('LABS').filter((l) => l.module === key && l.phase !== 'practice').map((l) => l.key)]));
@@ -519,6 +519,17 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
+
+  // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
+  // line, which must not show a pointer (the card's click handler skips it).
+  const liveLine = run('liveLessonLine');
+  assert.match(liveLine('https://example.com/live'), /<a data-live-lesson href="https:\/\/example\.com\/live"/);
+  ['', 'https://', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
+    const html = liveLine(url);
+    assert.doesNotMatch(html, /<a /, `"${url}" is not a link`);
+    assert.match(html, /Link coming soon/);
+    assert.match(html, /cursor-default/, 'the muted line shows no pointer');
+  });
 
   console.log('module-card-state: ok');
 })().catch((error) => { console.error(error); process.exit(1); });

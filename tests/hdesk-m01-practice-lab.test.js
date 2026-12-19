@@ -87,7 +87,7 @@ function testCatalogue() {
     // In course order, so the program page lists Lab 1.5 before Lab 1.6.
     [GUIDED, 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician', 25, 'practice', [{ code: 'ITHD-101.1', minutes: 25 }]],
     [PRACTICE, 'Lab 1.6 · Practice tickets', 15, 'practice', [{ code: 'ITHD-101.1', minutes: 15 }]],
-    [PROVE, 'Prove It: Independent Ticket', 20, '', [{ code: 'ITHD-101.1', minutes: 20 }]],
+    [PROVE, 'Module 1 · Prove It: Independent Ticket', 20, '', [{ code: 'ITHD-101.1', minutes: 20 }]],
   ]);
   // Module 1's 60 lab minutes under ITHD-101.1 are unchanged.
   assert.equal(labs.reduce((total, lab) => total + lab[2], 0), 60);
