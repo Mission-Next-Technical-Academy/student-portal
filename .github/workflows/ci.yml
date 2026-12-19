@@ -27,5 +27,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # bin/ci-check.sh checks a push to master against its last commit's
+      # parent only, so a push of several commits is checked here as one
+      # range. An all-zeros "before" (a new branch) has no range; then the
+      # last-commit check in bin/ci-check.sh is the one that runs.
+      - name: New migrations in every pushed commit are dated in order
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: bash bin/ci/check-migration-order.sh "$BEFORE" "$AFTER"
       - name: Run deterministic application checks
         run: bash bin/ci-check.sh

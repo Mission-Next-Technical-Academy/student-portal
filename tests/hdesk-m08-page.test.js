@@ -155,7 +155,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 8.7 · Guided Lab: an identity morning', 55, 'practice', [['ITHD-101.6', 55]]],
     [PRACTICE, 'Lab 8.8 · Practice tickets (not graded)', 50, 'practice', [['ITHD-101.6', 50]]],
-    [PROVE, 'Prove It: Independent Ticket', 30, null, [['ITHD-101.6', 30]]],
+    [PROVE, 'Module 8 · Prove It: Independent Ticket', 30, null, [['ITHD-101.6', 30]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 135, 'ITHD-101.6 keeps the old lab’s 135 minutes');
@@ -549,7 +549,7 @@ function testProveScreen() {
   const card = section(html, 'its06-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/8">Module 8<\/a><\/li>\s*<li><span aria-current="page">8\.9<\/span>/, 'breadcrumb … › Module 8 › 8.9');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 8 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS06_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
