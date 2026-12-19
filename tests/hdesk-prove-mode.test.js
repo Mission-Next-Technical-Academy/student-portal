@@ -275,6 +275,8 @@ function testOnlyMeaningfulEventsAndThePackage() {
   // freshFor: the returned attempt this log was cleared for (none here); the
   // course page reads it and never saves it.
   assert.equal(pkg.freshFor, '');
+  // Module 1's Prove It ticket has no INC number, so the sheet shows its id.
+  assert.equal(pkg.ticketNumber, undefined);
   // Assigning and closing are recorded as ticket state, not as events.
   assert.equal(pkg.noteIsResolution, true);
   assert.equal(pkg.assignedTo, 'Unassigned');
