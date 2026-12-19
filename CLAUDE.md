@@ -4,6 +4,9 @@ Updated 2026-11-23. Always loaded, for every agent. Domain rules live in
 `.claude/rules/` and load by file path in Claude Code. Other agents: open the
 matching file from the index at the bottom before editing those paths.
 
+Team coordination rules (PRs you didn't open, CODEOWNERS files) are in the
+"Team coordination" section of `AGENTS.md`. They apply to Claude Code too.
+
 ## Architecture & Tenancy
 
 - This portal is a live production LMS. Assume real students are affected.
