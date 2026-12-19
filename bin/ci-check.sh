@@ -178,6 +178,7 @@ node tests/hdesk-student-name-display.test.js
 node tests/hdesk-prove-submit.test.js
 node tests/hdesk-prove-resubmit-fresh-log.test.js
 node tests/hdesk-faculty-grading.test.js
+node tests/transcript-records-text.test.js
 node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js

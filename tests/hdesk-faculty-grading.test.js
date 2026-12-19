@@ -386,8 +386,8 @@ async function testCriticalErrorRecords() {
   ], [moduleRow]);
   assert.equal(resubmitted.transcript.modules.find((m) => m.moduleKey === 'its-01').grade, 'In progress');
   // The staff evidence record says the resubmission is awaiting review; the
-  // older, replaced attempt stays "In progress".
-  assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.evidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['In progress', 'Awaiting review'],
+  // older, replaced attempt says it doesn't count.
+  assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.evidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['Earlier attempt: doesn’t count toward the grade', 'Awaiting review'],
     'only the standing (newest) attempt carries the label');
   assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.studentEvidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['In progress', 'In progress'],
     'the student\'s own download keeps "In progress"');
@@ -643,10 +643,10 @@ function testStudentDetailUsesTheStandingDecision() {
   // The link's key is the pill the Lab Attempts tab shows for that attempt.
   const panel = prun('adminLabAttemptsPanel')({ pendingRows: [{ ...waiting, user_id: 'u', student_id: 'MNT-HD-0001', track_code: 'HDESK' }] });
   assert.ok(panel.includes('data-attempt-chip="MNT-HD-0001|Module 1 · PROVE IT"'), 'the Lab Attempts tab has the same pill');
-  // An older attempt replaced by a newer submission stays "In progress", with no link.
+  // An older attempt replaced by a newer submission says it doesn't count, with no link.
   const older = recordRow({ id: 'o', redo_requested: true, official_grade: graded('returned', 58) });
   const newer = recordRow({ id: 'n', completed_at: '2026-10-30T15:00:00Z', reviewed_at: null });
-  assert.match(cells(older, [older, newer], student), />In progress</);
+  assert.match(cells(older, [older, newer], student), />Earlier attempt: doesn’t count toward the grade</);
   assert.doesNotMatch(cells(older, [older, newer], student), /data-admin-open-attempt/);
   assert.match(cells(newer, [older, newer], student), />Awaiting review</);
   // A critical error keeps its own label.
