@@ -1,4 +1,4 @@
-# Last matching rule wins. Reviewers follow the project review rules.
+# Last matching rule wins. Shared files list all three maintainers (CONTRIBUTING.md).
 * @cyberdude88
 
 # SOC Analyst and imported labs
@@ -26,15 +26,15 @@
 /supabase/migrations/*m360* @randy608
 /tests/m360-runtime.spec.js @randy608
 
-# Shared files the SOC course uses go to Alex. Randy reviews M360 and /.github/ only.
-# Megan authors Help Desk work, so shared files do not list her (updated 2026-12-18).
-/portal/app.js @cyberdude88
-/portal/index.html @cyberdude88
-/portal/data.js @cyberdude88
-/portal/module-labs.* @cyberdude88
-/.github/ @cyberdude88 @randy608
-/bin/m360-gate-boundary.py @cyberdude88 @randy608
-/tests/test_m360_gate_boundary.py @cyberdude88 @randy608
-/ui/coach.js @cyberdude88
-/playwright.e2e.config.js @cyberdude88
-/supabase/migrations/20261119070547_prove_note_check_dash_labels.sql @cyberdude88
+# Shared shell, data, infrastructure, and CI affect multiple tracks.
+/portal/app.js @cyberdude88 @randy608 @mcorreira
+/portal/index.html @cyberdude88 @randy608 @mcorreira
+/portal/data.js @cyberdude88 @randy608 @mcorreira
+/portal/module-labs.* @cyberdude88 @randy608 @mcorreira
+/.github/ @cyberdude88 @randy608 @mcorreira
+/bin/m360-gate-boundary.py @cyberdude88 @randy608 @mcorreira
+/tests/test_m360_gate_boundary.py @cyberdude88 @randy608 @mcorreira
+/ui/coach.js @cyberdude88 @randy608 @mcorreira
+/ui/index.html @cyberdude88 @randy608 @mcorreira
+/playwright.e2e.config.js @cyberdude88 @randy608 @mcorreira
+/supabase/migrations/20261119070547_prove_note_check_dash_labels.sql @cyberdude88 @randy608 @mcorreira
