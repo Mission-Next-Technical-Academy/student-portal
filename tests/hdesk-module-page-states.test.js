@@ -278,6 +278,21 @@ async function testModuleOneHasNoEvidenceLab() {
   }
 }
 
+// A reviewed (not Practice It) lab's shared status line and rail fields, read
+// from the database's attempt alone: Module 1's Prove It key as the example.
+function testReviewedLabStatusWording() {
+  const LAB = 'lab-its-01-prove-it';
+  const line = (user) => statusLine(run('itsLabStatusHtml')(user, LAB, { label: 'Lab', prefix: 'itss', pendingText: 'Start the lab.' }), LAB);
+  const rail = (user) => ({ ...run('itsLabRail')(user, [LAB]) });
+  assert.equal(line(hdUser()), 'Start the lab.');
+  assert.equal(line(hdUser({ [LAB]: waiting() })), `Lab submitted ${DAY}, waiting for instructor review`);
+  assert.equal(line(hdUser({ [LAB]: approved() })), 'Lab passed');
+  assert.equal(line(hdUser({ [LAB]: returned() })), 'Lab returned for revision — see your instructor’s notes below.');
+  assert.deepEqual(rail(hdUser({ [LAB]: waiting() })), { isComplete: false, reviewState: 'review', doneLabel: undefined }, 'waiting: In review');
+  assert.deepEqual(rail(hdUser({ [LAB]: approved() })), { isComplete: true, reviewState: undefined, doneLabel: 'Passed' }, 'passed: ticked');
+  assert.deepEqual(rail(hdUser({ [LAB]: returned() })), { isComplete: false, reviewState: 'returned', doneLabel: undefined }, 'returned');
+}
+
 // Module 11 (key its-09), Lab 11.8: the database's attempt alone sets its status.
 async function testModuleElevenWalkthroughStatus() {
   for (const [name, attempt] of [['waiting', waiting()], ['approved', approved()]]) {
@@ -658,6 +673,7 @@ async function testBlockedPopupShowsMessage() {
     testEvidenceSubmitFailure,
     testModuleOneClearedStorage,
     testModuleOneHasNoEvidenceLab,
+    testReviewedLabStatusWording,
     testModuleElevenWalkthroughStatus,
     testWalkthroughCompletionShowsComplete,
     testDuplicateCoachCompletionMessageCreatesOneAttempt,
