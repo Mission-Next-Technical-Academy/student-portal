@@ -54,6 +54,15 @@ assert.doesNotMatch(labTable, /its-03-assessment-module/);
 const order = ['Lab 2.5', 'Build Your Windows Client VM', 'Module 5 · Assessment Lab'].map((t) => labTable.indexOf(t));
 assert.ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], `labs listed by module number: ${order}`);
 
+// Only Help Desk turns a finished lab without an official grade into
+// Submitted. A finished SOC lab keeps green Complete on SOC staff screens.
+const socCells = ctx.adminLabRecordCells({ lab_key: 'lab-identity-investigation', state: 'complete', score: 90, completed_at: '2026-12-01T10:00:00Z' }, [], { student_id: 'S-2', track_code: 'SOCAN' });
+assert.match(socCells, />Complete</);
+assert.match(socCells, /#22c55e/);
+const hdPracticeCells = ctx.adminLabRecordCells({ lab_key: 'lab-its-10-practice-tickets', state: 'complete', score: null, completed_at: '2026-12-01T10:00:00Z' }, [], student);
+assert.match(hdPracticeCells, />Submitted</);
+assert.doesNotMatch(hdPracticeCells, /#22c55e/);
+
 // Lab Attempts: a scoreless practice row is Completed, not Passed. A scored
 // one and an approved scoreless Prove It keep Passed.
 const practice = { id: 'p1', user_id: 'u1', student_id: 'S-1', track_code: 'HDESK', lab_key: 'lab-its-10-practice-tickets', score: null, completed_at: '2026-12-01T10:00:00Z' };

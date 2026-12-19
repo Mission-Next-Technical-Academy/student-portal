@@ -618,10 +618,9 @@ async function testOtherLabsRecordsAreUnchanged() {
   const low = await transcriptFor('soc-analyst', 'SOCAN', [{ id: 's', lab_key: lab, state: 'complete', score: 40, started_at: started, completed_at: finished, result: {} }], [{ module_key: key, state: 'in_progress', percent: 50, started_at: started, completed_at: null }]);
   assert.equal(low.transcript.modules.find((m) => m.moduleKey === key).grade, 'Fail');
 
-  // Student detail on other labs: a finished lab with no official grade is
-  // Submitted, not a green Complete; the module row keeps Complete.
+  // Student detail keeps its cells word for word on other labs.
   const cells = prun('adminLabRecordCells')({ id: 's', lab_key: lab, state: 'complete', score: 85, completed_at: finished }, []);
-  assert.ok(cells.includes('>Submitted</span>'));
+  assert.ok(cells.includes('>Complete</span>'));
   assert.ok(cells.includes('85.0'));
   assert.ok(prun('adminModuleStatusHtml')({ module_key: key, state: 'complete' }, []).includes('>Complete</span>'));
 }
