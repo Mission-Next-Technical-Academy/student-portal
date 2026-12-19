@@ -269,7 +269,7 @@ function testOnlyMeaningfulEventsAndThePackage() {
   assert.deepEqual([...tab.hd().prove.steps], [stepB]);
 
   const pkg = tab.run('hdProvePackage()');
-  assert.deepEqual([...Object.keys(pkg)], ['version', 'kind', 'moduleKey', 'labKey', 'rubricVersion', 'ticketId', 'startedAt', 'fields', 'diagnosis',
+  assert.deepEqual([...Object.keys(pkg)], ['version', 'kind', 'moduleKey', 'labKey', 'rubricVersion', 'ticketId', 'ticketNumber', 'startedAt', 'fields', 'diagnosis',
     'steps', 'stepTexts', 'decision', 'resolutionNote', 'userReply', 'noteIsResolution', 'workNotes', 'assignedTo', 'ticketState', 'resolutionCode',
     'commands', 'events', 'machine', 'passwordTyped', 'passwordWritten', 'freshFor']);
   // freshFor: the returned attempt this log was cleared for (none here); the
