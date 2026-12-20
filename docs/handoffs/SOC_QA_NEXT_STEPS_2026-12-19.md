@@ -50,3 +50,32 @@ Evidence on master `56395c4` (read from code, not yet tested on staging):
 ## Agent coordination
 
 Read existing repository instructions and handoffs first. Record owner, branch, commit, test evidence, blockers and next action as each item progresses. Do not mark an item complete without evidence. This is a technical checklist, not a record of private correspondence.
+
+## Cross-team follow-ups — 2026-12-20
+
+Status is based on GitHub records and PR descriptions on 2026-12-20; staging claims below are reported by the PR authors, not independently re-tested here. This public document contains no private email or student information.
+
+### Launch and acceptance
+
+- [ ] Work through the controlled student, instructor and admin acceptance scenarios in staging; record each result, evidence, owner and blocker in the team's launch tracker. Confirm enrollment, course work, attendance, grading, faculty approval, academic records, completion and reporting end to end. Prioritize unresolved access and credential issues. The 46-scenario request predates this update; current tracker status has not been verified here.
+- [ ] Confirm instructor and backup coverage for both programs, including live teaching and grading. Owner: Pablo and Randy. Current readiness not verified here.
+- [ ] Verify remaining acceptance for [#79](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/79): it is merged, which does not by itself establish lifecycle UAT completion.
+- [ ] Pablo's SOC feedback: independently test the merged [#277](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/277) changes with synthetic staging accounts: incorrect-answer retry/reset; readings supporting knowledge checks; SOC-only instructor roster/course scope and cohort filter; and instructor tour/guidance. Check current and past enrollee behavior and instructor permissions. Preserve Practice It and Prove It tasks and instructor grading. See the #277 section above for existing test and migration evidence.
+
+### Shared grading confidentiality — [#282](https://github.com/Mission-Next-Technical-Academy/student-portal/issues/282)
+
+- [ ] Alex: inventory shared/SOC reads, progression and academic reporting dependencies; propose an authorized server-side read design and shared branch. Include attempts, capstone scorecards, nested portfolio data, indirect pass/fail signals, and resubmissions after earlier reviews. Determine whether confidentiality can ship ahead of SOC M05–M12 server-side scoring; document any actual dependency.
+- [ ] Megan: review shared database design and Help Desk student reads. Randy: validate M360 boundaries, capstone/portfolio policies, academic reports and regression coverage. Pablo: independently test student and instructor workflows on staging. Preserve staff access, student-authored evidence, accepted artifacts and append-only history.
+- [ ] Run database security, shared CI and M360 regression checks, then demonstrate that an unreviewed outcome cannot be read through API responses, payloads or derived states while instructor workflows and reviewed results still work. Production requires the team's release process.
+
+### Megan's open review requests and decisions
+
+- [ ] [#325](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/325): resolve the Help Desk return-lock mismatch before merge. Proposed instructor text says only later modules lock, while current gate locks every other module. Megan must decide whether to restore accurate current wording or coordinate a separately reviewed gate change; do not describe the change as already shipped.
+- [ ] [#324](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/324): review the welcome-tour changes; determine how students find instructor replies. The PR reports the final revised help step was not viewed in a fresh signed-in tour, so verify when a suitable synthetic account is available.
+- [ ] Review [#322](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/322) simulator course isolation, [#323](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/323) Help Desk module-home consistency, and [#326](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/326) curriculum dashboard. Check current heads, CI and merge conflicts before action; #322 and #323 were reported non-mergeable at this check. Respect Help Desk ownership and existing PRs.
+- [ ] Megan's earlier follow-ups already have draft work: [#281](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/281) simulator keyboard access and [#280](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/280) module navigation test/CI. Reconcile with current master and verify the final head rather than opening duplicates; both were reported non-mergeable at this check.
+
+### Existing work worth reconciling
+
+- [ ] [#283](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/283): failed Prove It resubmission latch with older attempts. [#286](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/286): concurrent case-state saves. Both are draft, affect shared behavior and need current-head validation and owner coordination.
+- [ ] [#285](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/285) and [#300](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/300): coordinate student-ID migration with coach compatibility to preserve in-progress work; #285 was reported non-mergeable. [#255](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/255): review self-hosted SOC lab dependencies and staging behavior. Confirm each remains needed against current master.
