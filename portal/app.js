@@ -7474,7 +7474,8 @@ function viewProgram(user, slug) {
         }
 
         ${
-          program.compliance
+          // The Security+ note belongs to the SOC course only (owner decision 2026-12-20).
+          program.compliance && program.slug === 'soc-analyst'
             ? `<div class="mt-12 border-t border-gray-100 pt-8 max-w-4xl">
                  <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base mb-2">Secondary Security+ Alignment</p>
                  <p class="text-[var(--mn-muted)] text-sm leading-relaxed">

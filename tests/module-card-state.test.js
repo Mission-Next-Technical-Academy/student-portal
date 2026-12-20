@@ -544,6 +544,24 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
 
+  // Security+ note (2026-12-20): the SOC curriculum page only.
+  const SECURITY_NOTE = 'Secondary Security+ Alignment';
+  assert.ok(run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst').includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  assert.ok(!helpDeskPage.includes(SECURITY_NOTE), 'Help Desk page has no Security+ note');
+  assert.ok(!helpDeskPage.includes('Security+'), 'Help Desk page never names Security+');
+
+  // Lab status panel (2026-12-20): no capstone wording on any Help Desk card
+  // from Modules 1 to 11, in any state the panel shows.
+  Object.entries(HD.modules).filter(([, m]) => !m.isCapstone).forEach(([key]) => {
+    ['needs_redo', 'awaiting_approval', 'in_progress', 'complete'].forEach((state) => {
+      const lab = (status) => ({ key: 'x', title: 'Prove It', status, feedback: [], criticalError: false });
+      const panelHtml = run('truthfulLabStatusPanel')({ state, required: 1, submitted: 1, waiting: state === 'awaiting_approval' ? 1 : 0, labs: [lab(state === 'complete' ? 'passed' : state === 'needs_redo' ? 'returned' : 'waiting')] }, { capstone: false });
+      assert.ok(panelHtml.includes('data-module-lab-status'), `${key} ${state}: panel shows`);
+      assert.doesNotMatch(panelHtml, /capstone/i, `${key} ${state}: panel has no capstone sentence`);
+    });
+    assert.doesNotMatch(hdCard(key), /capstone/i, `${key} card has no capstone wording`);
+  });
+
   // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
   // line, which must not show a pointer (the card's click handler skips it).
   const liveLine = run('liveLessonLine');
