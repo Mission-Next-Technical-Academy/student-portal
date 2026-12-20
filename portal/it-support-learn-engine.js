@@ -419,6 +419,7 @@ const HdeskLearn = (() => {
     }
     // Module titles come from portal/data.js: "&" reads "and", and a list of
     // three or more gets its serial comma ("Hardware, Devices, and Peripherals").
+    // shortcut: treats any ", X and Y" as a list (true for all 12 titles); check a new title that isn't a list.
     const title = (value) => String(value).replace(/ & /g, ' and ').replace(/(, [^,]+?) and /g, '$1, and ');
 
     function boxes(list) {
