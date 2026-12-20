@@ -280,7 +280,7 @@ function testProveScreen() {
   assert.match(card, /Prove It · Graded by Your Instructor/);
   assert.match(card, />Prove It: Queue Shift<\/h1>/);
   assert.doesNotMatch(card, /About \d+ minutes/, 'no step time on the card (2026-12-20)');
-  ['6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
+  ['Plan on about 20 minutes.', '6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
     'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
     'Work Lab 2.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
