@@ -546,7 +546,10 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
   // Security+ note (2026-12-20): the SOC curriculum page only.
   const SECURITY_NOTE = 'Secondary Security+ Alignment';
-  assert.ok(run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst').includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  const socPage = run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst');
+  assert.ok(socPage.includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  // portal/m360-entry.js deletes #sec-career-readiness on every program page, so the note must sit before it.
+  assert.ok(socPage.indexOf(SECURITY_NOTE) < socPage.indexOf('id="sec-career-readiness"'), 'the note is outside the career readiness section');
   assert.ok(!helpDeskPage.includes(SECURITY_NOTE), 'Help Desk page has no Security+ note');
   assert.ok(!helpDeskPage.includes('Security+'), 'Help Desk page never names Security+');
 
