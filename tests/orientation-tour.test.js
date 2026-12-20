@@ -98,6 +98,9 @@ assert.doesNotMatch(tourText, /\b(Press|Select) \$\{|Select it|Replies come back
 const copyLines = tourText.split('\n').filter((line) => line.includes('`') && !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
 assert.doesNotMatch(copyLines, /"My Programs"|"Redo Requested"|[a-z]'(ll|re|s|t)\b/, 'tour copy uses curly quotes and apostrophes');
 assert.match(tourText, /Your program has \$\{ctx\.moduleCount\} modules over \$\{ctx\.weeks\} week/, 'step 6 uses the plain wording');
+// Step 4 sends students to a heading that must exist, spelled the same, on the dashboard.
+assert.ok(tourText.includes('Replies appear at the bottom of this dashboard, under Your Conversations.'), 'step 4 says where replies appear');
+assert.ok(fs.readFileSync(path.join(PORTAL, 'app.js'), 'utf8').includes('>Your Conversations</h2>'), 'the dashboard heading step 4 names exists');
 const tourCss = fs.readFileSync(path.join(PORTAL, 'orientation.css'), 'utf8');
 assert.doesNotMatch(tourCss, /#475569/, 'tour body text uses a brand token');
 const buttonSize = (cls) => new RegExp(`\\.${cls} \\{[^}]*font-size: ([\\d.]+rem)`).exec(tourCss)[1];
