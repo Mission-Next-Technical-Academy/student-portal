@@ -98,8 +98,22 @@ assert.doesNotMatch(tourText, /\b(Press|Select) \$\{|Select it|Replies come back
 const copyLines = tourText.split('\n').filter((line) => line.includes('`') && !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
 assert.doesNotMatch(copyLines, /"My Programs"|"Redo Requested"|[a-z]'(ll|re|s|t)\b/, 'tour copy uses curly quotes and apostrophes');
 assert.match(tourText, /Your program has \$\{ctx\.moduleCount\} modules over \$\{ctx\.weeks\} week/, 'step 6 uses the plain wording');
-// Step 4 names no reply location: m360-entry.js's dashboard has no replies panel. Name one only after it has one.
-assert.doesNotMatch(tourText, /Replies (come|appear)/, 'step 4 promises no reply location the dashboard lacks');
+// Step 4 (2026-12-20) names the dashboard's replies panel, so the dashboard every program's student sees
+// (m360-entry.js's viewPortal) must carry it, under the heading the step names. Staff dashboards don't.
+assert.match(tourText, /replies appear in “Your Conversations” at the bottom of this dashboard\./, 'step 4 names where replies appear');
+assert.match(tourText, /click Message Instructor to send|Click Message Instructor in the account menu/, 'step 4 names Message Instructor in the account menu');
+for (const [label, page] of [['Help Desk', pages['#/portal']], ['SOC', run('viewPortal(soc)')]]) {
+  assert.ok(page.includes('id="mnt-student-messages"'), `${label} dashboard shows the replies panel`);
+  assert.ok(page.includes('>Your Conversations</h2>'), `${label} dashboard panel heading matches step 4`);
+}
+ctx.staff = user('it-support', { isAdmin: true });
+assert.ok(!run('viewPortal(staff)').includes('id="mnt-student-messages"'), 'staff dashboards have no replies panel');
+ctx.replied = user('soc-analyst', { studentMessages: [
+  { id: 'm1', thread_id: 't1', subject: 'Lab <help>', body: 'Question', sender_role: 'student', created_at: '2026-12-20T10:00:00Z' },
+  { id: 'm2', thread_id: 't1', subject: 'Lab <help>', body: 'Reply text', sender_role: 'faculty', track_code: 'SOCAN', created_at: '2026-12-20T11:00:00Z' },
+] });
+const repliedPage = run('viewPortal(replied)');
+assert.ok(repliedPage.includes('Reply text') && repliedPage.includes('Lab &lt;help&gt;'), 'a faculty reply is listed, escaped');
 const tourCss = fs.readFileSync(path.join(PORTAL, 'orientation.css'), 'utf8');
 assert.doesNotMatch(tourCss, /#475569/, 'tour body text uses a brand token');
 const buttonSize = (cls) => new RegExp(`\\.${cls} \\{[^}]*font-size: ([\\d.]+rem)`).exec(tourCss)[1];
