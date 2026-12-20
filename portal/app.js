@@ -364,7 +364,8 @@ async function fetchUserDetails(userId, trackCode) {
       .eq('user_id', userId)
       .eq('track_code', trackCode)
       .not('completed_at', 'is', null)
-      .order('completed_at', { ascending: false }),
+      .order('completed_at', { ascending: false })
+      .order('id', { ascending: false }),
     // RLS returns only this student's thread rows. Faculty replies are rows
     // in the same table, so one query drives the student's full inbox.
     mntSupabase
@@ -5018,59 +5019,71 @@ function markModuleLabComplete(user, programSlug, moduleKey, labKey, completed =
 // reopens a case whose attempt is on its way or already landed.
 const labAttemptSaves = new Map();
 
-// A failed Prove It resubmit can leave the case locked after the tab closes
-// while an OLDER attempt row (e.g. approved below pass) still exists, so
-// "no attempt row" can't detect it. At submit time we remember the server id
-// of the newest attempt being resubmitted over; if that same row is still
-// the newest at the next load and nothing was saved in this tab, the new
-// attempt never landed. Server ids only, never browser-clock comparisons.
-const PROVE_IT_OVER_PREFIX = 'mnt:prove-it-over:';
-function proveItOverStore() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } }
-function proveItOverKey(user, labKey) { return `${PROVE_IT_OVER_PREFIX}${user.userId}:${labKey}`; }
-function rememberProveItOver(user, labKey, previousAttempt) {
-  const store = proveItOverStore();
-  if (!store || !user || !user.userId) return;
+// Prove It retry marker (#283, 2026-12-20). A module saves its "submitted"
+// latch before the new attempt reaches the server. If the tab closes before
+// the save or its rollback, the next load still sees the OLDER attempt, so
+// "no attempt row" can't tell the new one never landed. When an allowed retry
+// starts, recordProveItAttempt() stores the server id of the attempt being
+// retried over, per student, track and lab. Server ids only, never browser
+// clocks. No extra query on a normal save and no migration.
+const PROVE_IT_RETRY_PREFIX = 'mnt:prove-it-retry:';
+function proveItRetryStore() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } }
+function proveItRetryKey(user, labKey) { return `${PROVE_IT_RETRY_PREFIX}${user.userId}:${user.trackCode}:${labKey}`; }
+function rememberProveItRetry(user, labKey, priorId) {
+  const store = proveItRetryStore();
+  if (!store || !user || !user.userId || !user.trackCode) return;
   try {
-    if (previousAttempt && previousAttempt.id) store.setItem(proveItOverKey(user, labKey), String(previousAttempt.id));
-    else store.removeItem(proveItOverKey(user, labKey));
-  } catch (e) { /* storage unavailable: falls back to the no-row check */ }
+    if (priorId) store.setItem(proveItRetryKey(user, labKey), String(priorId));
+    else store.removeItem(proveItRetryKey(user, labKey));
+  } catch (e) { /* storage unavailable: the no-row check still applies */ }
 }
-function forgetProveItOver(user, labKey) {
-  const store = proveItOverStore();
-  try { if (store && user && user.userId) store.removeItem(proveItOverKey(user, labKey)); } catch (e) { /* ignore */ }
+function forgetProveItRetry(user, labKey) { rememberProveItRetry(user, labKey, null); }
+function recalledProveItRetry(user, labKey) {
+  const store = proveItRetryStore();
+  if (!store || !user || !user.userId || !user.trackCode) return null;
+  try { return store.getItem(proveItRetryKey(user, labKey)) || null; } catch (e) { return null; }
 }
-function recalledProveItOver(user, labKey) {
-  const store = proveItOverStore();
-  try { return (store && store.getItem(proveItOverKey(user, labKey))) || null; } catch (e) { return null; }
+
+// The database rule for a new submit over the latest active attempt
+// (guard_lab_attempt_single_pending, 20261121230614): allowed only after a
+// review that returned it or left it below pass. Pending review and a passing
+// approval refuse. A superseded row is not the latest active attempt.
+function proveItRetryAllowedOver(attempt) {
+  return !!attempt && !!attempt.id && !!attempt.reviewedAt && !attempt.supersededAt
+    && (attempt.redoRequested === true || attempt.belowPass === true);
 }
 
 // The server refuses a second pending submission of a lab
 // (20261005210000 / 20261121230614, hint 'one_pending_submission'). That
-// means the lab is already submitted, not that the save failed.
+// means the lab may already be submitted, not that the save failed.
 function isOnePendingSubmissionError(error) {
   return !!error && (error.hint === 'one_pending_submission'
     || /one_pending_submission/.test(String(error.details || ''))
     || /already has a submission awaiting instructor review/i.test(String(error.message || '')));
 }
 
-function refreshLatestLabAttempt(user, labKey) {
+// After a one_pending_submission refusal, recheck only this lab: the latest
+// active attempt, by id and review status. Never reads scores (#282).
+// Resolves the row when it is awaiting review, otherwise null (read failed,
+// or the latest attempt is not pending).
+function verifyPendingLabAttempt(user, labKey) {
   return Promise.resolve()
     .then(() => mntSupabase
       .from('lab_attempts')
-      .select('id, lab_key, completed_at, reviewed_at, redo_requested, superseded_at, score, pass_threshold')
+      .select('id, lab_key, completed_at, reviewed_at, redo_requested, superseded_at')
       .eq('user_id', user.userId)
       .eq('track_code', user.trackCode)
       .eq('lab_key', labKey)
       .not('completed_at', 'is', null)
+      .is('superseded_at', null)
       .order('completed_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(1))
     .then(({ data, error }) => {
       const row = !error && Array.isArray(data) ? data[0] : null;
-      if (!row) return false;
-      user.latestLabAttemptByKey = { ...(user.latestLabAttemptByKey || {}), [labKey]: { id: row.id, completedAt: row.completed_at, reviewedAt: row.reviewed_at || null, redoRequested: row.redo_requested === true, supersededAt: row.superseded_at || null, belowPass: typeof row.score === 'number' && row.score < (row.pass_threshold ?? 70) } };
-      return true;
+      return row && row.id && !row.reviewed_at ? row : null;
     })
-    .catch(() => false);
+    .catch(() => null);
 }
 
 function recordLabAttempt(user, labKey, {
@@ -5089,7 +5102,7 @@ function recordLabAttempt(user, labKey, {
   const notifySaveFailure = (error) => {
     if (labAttemptSaves.get(saveKey) === 'pending') labAttemptSaves.delete(saveKey);
     window.dispatchEvent(new CustomEvent('mnt:lab-attempt-save-failed', {
-      detail: { labKey, code: error && error.code || '', message: error && error.message || '' },
+      detail: { labKey, code: error && error.code || '', message: error && error.message || '', ...(error && error.statusUnknown ? { statusUnknown: true } : {}) },
     }));
   };
   return Promise.resolve()
@@ -5113,10 +5126,20 @@ function recordLabAttempt(user, labKey, {
       }))
     .then(({ error }) => {
       if (error && pendingIsSubmitted && isOnePendingSubmissionError(error)) {
-        // Already submitted and awaiting review: keep the submitted state.
-        labAttemptSaves.set(saveKey, 'saved');
-        forgetProveItOver(user, labKey);
-        return refreshLatestLabAttempt(user, labKey).then(() => true);
+        // The server already holds a pending attempt for this lab. Confirm it
+        // before keeping the lock; never resend. 'already-pending' is not a
+        // new save, so callers must not count another submit.
+        return verifyPendingLabAttempt(user, labKey).then((row) => {
+          if (!row) {
+            console.error('lab_attempts pending check failed', labKey, error);
+            notifySaveFailure({ ...error, statusUnknown: true });
+            return false;
+          }
+          labAttemptSaves.set(saveKey, 'saved');
+          forgetProveItRetry(user, labKey);
+          user.latestLabAttemptByKey = { ...(user.latestLabAttemptByKey || {}), [labKey]: { id: row.id, completedAt: row.completed_at, reviewedAt: null, redoRequested: row.redo_requested === true, supersededAt: null } };
+          return 'already-pending';
+        });
       }
       if (error) {
         console.error('lab_attempts insert failed', labKey, error);
@@ -5124,7 +5147,7 @@ function recordLabAttempt(user, labKey, {
         return false;
       }
       labAttemptSaves.set(saveKey, 'saved');
-      forgetProveItOver(user, labKey);
+      forgetProveItRetry(user, labKey);
       const lab = LABS.find((item) => item.key === labKey);
       // Opted-in module cards read lab_attempts as loaded at sign-in; record
       // this saved row in that copy so the program page is current without a
@@ -5151,10 +5174,14 @@ function recordLabAttempt(user, labKey, {
  *   own rollback so the student can submit again. The red banner from
  *   mnt:lab-attempt-save-failed tells them why. Resolves true only when every
  *   row saved.
+ *   Resolves 'already-pending' (truthy) when the server already held a
+ *   pending attempt for every key: the latch stays, and no new submit counts.
  * - proveItLatchIsStale() is for module load: true when the sign-in read of
- *   lab_attempts succeeded, has no attempt for the lab, and this tab has no
- *   pending or saved insert for it — a latch left behind by a save that never
- *   landed. The module then reopens the case the same way it does for a redo. */
+ *   lab_attempts succeeded, this tab has no pending or saved insert for the
+ *   lab, and either there is no attempt for it or the newest one is still the
+ *   attempt a retry marker recorded (see rememberProveItRetry) — a latch left
+ *   behind by a save that never landed. The module then reopens the case the
+ *   same way it does for a redo. */
 function recordProveItAttempt(user, labKeys, fields, rollback) {
   const allKeys = Array.isArray(labKeys) ? labKeys : [labKeys];
   const previous = { ...((user && user.latestLabAttemptByKey) || {}) };
@@ -5166,12 +5193,18 @@ function recordProveItAttempt(user, labKeys, fields, rollback) {
   const awaitingReview = (key) => previous[key] && !previous[key].reviewedAt && !previous[key].redoRequested && !previous[key].supersededAt;
   const unsent = allKeys.filter((key) => !awaitingReview(key));
   const keys = unsent.length ? unsent : allKeys;
-  if (user && user.userId) keys.forEach((key) => rememberProveItOver(user, key, previous[key]));
+  // Before the local status changes: remember the attempt each allowed retry
+  // replaces. Keys awaiting review get no marker; a stale marker is cleared.
+  if (user && user.userId && user.trackCode) {
+    keys.forEach((key) => rememberProveItRetry(user, key, !awaitingReview(key) && proveItRetryAllowedOver(previous[key]) ? previous[key].id : null));
+  }
   if (user) {
     const completedAt = fields.submittedAt || new Date().toISOString();
     user.latestLabAttemptByKey = { ...previous, ...Object.fromEntries(keys.map((key) => [key, { completedAt, reviewedAt: null, redoRequested: false, supersededAt: null }])) };
   }
   return Promise.all(keys.map((key) => recordLabAttempt(user, key, { ...fields, pendingIsSubmitted: true }))).then((results) => {
+    // Every key confirmed already pending: stay locked, nothing new saved.
+    if (results.every((r) => r === 'already-pending')) return 'already-pending';
     if (results.every(Boolean)) return true;
     // No session: nothing was sent, so there is no server record to match.
     if (!user || !user.userId || !user.trackCode) return false;
@@ -5192,13 +5225,22 @@ function proveItLatchIsStale(user, labKeys) {
   const attempts = user.latestLabAttemptByKey || {};
   return (Array.isArray(labKeys) ? labKeys : [labKeys])
     .some((key) => {
+      // This tab has a pending or confirmed save for the lab.
       if (labAttemptSaves.has(`${user.userId}:${key}`)) return false;
-      if (!attempts[key]) return true;
-      // An older attempt exists: stale only when it is the very row this
-      // student was resubmitting over and it is still the newest. Latches
-      // without that record keep the old behaviour (not stale).
-      const over = recalledProveItOver(user, key);
-      return !!over && attempts[key].id === over;
+      const latest = attempts[key];
+      if (!latest) return true;
+      // An older attempt exists. Reopen only when the successful sign-in read
+      // still shows the exact attempt this student was retrying over and the
+      // database would accept a retry over it. Unmarked records keep their
+      // server status (e.g. "contact your instructor" after a below-pass review).
+      const prior = recalledProveItRetry(user, key);
+      if (!prior) return false;
+      if (latest.id !== prior) {
+        // A newer row landed, or the row is unknown: the server status stands.
+        forgetProveItRetry(user, key);
+        return false;
+      }
+      return proveItRetryAllowedOver(latest);
     });
 }
 
@@ -5615,9 +5657,14 @@ async function setAccountName(userId, firstName, lastName) {
 
 Object.assign(window, { accountNameText, accountNameHtml, accountLabelText, loadAccountNames, setAccountName });
 
-window.addEventListener('mnt:lab-attempt-save-failed', () => {
+// statusUnknown (#283): the server said a submission is already pending but
+// the recheck could not confirm it. Ask for a status check, not a resend.
+const LAB_SAVE_FAILED_TEXT = 'Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.';
+const LAB_SAVE_STATUS_UNKNOWN_TEXT = 'We could not confirm whether your earlier submission reached your instructor. Nothing was lost on this page. Reload the page to check its status before you submit again. If it keeps happening, use Message Instructor.';
+window.addEventListener('mnt:lab-attempt-save-failed', (event) => {
   if (document.getElementById('mnt-lab-attempt-save-failed')) return;
-  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc('Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.')}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
+  const text = event && event.detail && event.detail.statusUnknown ? LAB_SAVE_STATUS_UNKNOWN_TEXT : LAB_SAVE_FAILED_TEXT;
+  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc(text)}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
 });
 document.addEventListener('click', (event) => {
   if (event.target.closest('[data-dismiss-lab-save-failed]')) document.getElementById('mnt-lab-attempt-save-failed')?.remove();

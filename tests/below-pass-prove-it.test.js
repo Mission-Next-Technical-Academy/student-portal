@@ -81,36 +81,116 @@ async function main() {
   // No session: nothing was sent, so nothing is rolled back.
   assert.equal(await ctx.recordProveItAttempt({ latestLabAttemptByKey: {} }, 'lab-x', { state: 'complete', score: 90 }, () => { rolledBack += 1; }), false);
   assert.equal(rolledBack, 1);
-  // Older attempt + failed resubmit: the latch is stale on reload while the
-  // older row is still the newest; a legacy latch (no record) is unchanged.
-  const older = { id: 'att-old', completedAt: 'earlier', reviewedAt: 'r', redoRequested: false, belowPass: true };
-  const resub = loaded('student-6', { 'lab-o': older });
-  ctx.supabaseResponder = (call) => call.table === 'lab_attempts' ? { data: null, error: { code: '500', message: 'down' } } : { data: [], error: null };
-  assert.equal(await ctx.recordProveItAttempt(resub, 'lab-o', { state: 'complete', score: 50 }, () => {}), false);
-  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { ...older } }), 'lab-o'), true, 'older attempt still newest after a failed resubmit');
-  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { ...older, id: 'att-new' } }), 'lab-o'), false, 'a newer row means the submit landed');
-  assert.equal(ctx.proveItLatchIsStale(loaded('student-7', { 'lab-o': { ...older } }), 'lab-o'), false, 'legacy latch without a record keeps old behaviour');
-  // Help Desk labs use the same helper (it-support modules call it with their lab key).
-  const hd = loaded('student-8', { 'hdesk-lab-1-1': { id: 'hd-old', completedAt: 'e', reviewedAt: 'r' } });
-  assert.equal(await ctx.recordProveItAttempt(hd, 'hdesk-lab-1-1', { state: 'complete', score: 50 }, () => {}), false);
-  assert.equal(ctx.proveItLatchIsStale(loaded('student-8', { 'hdesk-lab-1-1': { id: 'hd-old' } }), 'hdesk-lab-1-1'), true);
-  // A successful save clears the record.
-  ctx.supabaseResponder = () => ({ data: [], error: null });
-  assert.equal(await ctx.recordProveItAttempt(loaded('student-9', { 'lab-o': { ...older } }), 'lab-o', { state: 'complete', score: 90 }, () => {}), true);
-  assert.equal(ctx.proveItLatchIsStale(loaded('student-9', { 'lab-o': { ...older } }), 'lab-o'), false);
+  // Retry markers (#283, 2026-12-20). A failed save over an older attempt
+  // that allows a retry reopens on reload while that row is still the newest.
+  const failInsert = (call) => call.table === 'lab_attempts' && call.op === 'insert'
+    ? { data: null, error: { code: '500', message: 'down' } } : { data: [], error: null };
+  const belowPassApproved = { id: 'att-old', completedAt: 'earlier', reviewedAt: 'r', redoRequested: false, supersededAt: null, belowPass: true };
+  ctx.supabaseResponder = failInsert;
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-6', { 'lab-o': belowPassApproved }), 'lab-o', { state: 'complete', score: 55 }, () => {}), false);
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { ...belowPassApproved } }), 'lab-o'), true, 'prior attempt still newest after a failed retry');
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { ...belowPassApproved } }), 'lab-o'), true, 'checking twice does not clear the marker');
+  // The marker is per student, per track and per lab.
+  assert.equal(ctx.proveItLatchIsStale({ ...loaded('student-6', { 'lab-o': { ...belowPassApproved } }), trackCode: 'HDESK' }, 'lab-o'), false, 'other track');
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-7', { 'lab-o': { ...belowPassApproved } }), 'lab-o'), false, 'unmarked older record is left alone');
+  // A newer row means the write landed but its reply was lost: keep the
+  // server status and drop the marker.
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { id: 'att-new', completedAt: 'later', reviewedAt: null } }), 'lab-o'), false, 'newer pending row keeps its status');
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-6', { 'lab-o': { ...belowPassApproved } }), 'lab-o'), false, 'marker cleared once the newer row was seen');
+  // Returned prior: the same recovery.
+  const returnedPrior = { id: 'ret-1', completedAt: 'e', reviewedAt: 'r', redoRequested: true, supersededAt: null };
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-8', { 'lab-r': returnedPrior }), 'lab-r', { state: 'complete', score: 72 }, () => {}), false);
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-8', { 'lab-r': { ...returnedPrior } }), 'lab-r'), true);
+  // A failed sign-in read never reopens, even with a marker.
+  assert.equal(ctx.proveItLatchIsStale({ userId: 'student-8', trackCode: 'SOCAN', latestLabAttemptByKey: { 'lab-r': { ...returnedPrior } } }, 'lab-r'), false, 'failed read');
+  // The recorded row changed to a state that refuses a retry: no reopen.
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-8', { 'lab-r': { ...returnedPrior, supersededAt: 's' } }), 'lab-r'), false, 'superseded row');
+  // No marker over a pending review or a passing approval.
+  const passApproved = { id: 'pass-1', completedAt: 'e', reviewedAt: 'r', redoRequested: false, supersededAt: null, belowPass: false };
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-9', { 'lab-p': passApproved }), 'lab-p', { state: 'complete', score: 88 }, () => {}), false);
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-9', { 'lab-p': { ...passApproved } }), 'lab-p'), false, 'passing approval keeps its status');
+  const pendingPrior = { id: 'pend-1', completedAt: 'e', reviewedAt: null, redoRequested: false, supersededAt: null };
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-9', { 'lab-q': pendingPrior }), 'lab-q', { state: 'complete', score: 88 }, () => {}), false);
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-9', { 'lab-q': { ...pendingPrior } }), 'lab-q'), false, 'pending review keeps its status');
+  // A pending save in this tab is never stale, even with a marker.
+  const slow = loaded('student-10', { 'lab-s': { ...returnedPrior, id: 'ret-s' } });
+  let release;
+  ctx.supabaseResponder = (call) => call.table === 'lab_attempts' && call.op === 'insert'
+    ? new Promise((resolve) => { release = () => resolve({ data: [], error: null }); }) : { data: [], error: null };
+  const inFlight = ctx.recordProveItAttempt(slow, 'lab-s', { state: 'complete', score: 64 }, () => {});
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-10', { 'lab-s': { ...returnedPrior, id: 'ret-s' } }), 'lab-s'), false, 'pending write');
+  while (typeof release !== 'function') await new Promise((r) => setImmediate(r));
+  release();
+  assert.equal(await inFlight, true);
+  // A successful save clears the marker; the tab's confirmed save also wins.
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-10', { 'lab-s': { ...returnedPrior, id: 'ret-s' } }), 'lab-s'), false, 'confirmed save');
+  // Two tabs: tab A's failed retry left a marker; tab B's save landed. On the
+  // next load the newer row wins.
+  ctx.supabaseResponder = failInsert;
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-11', { 'lab-t': { ...returnedPrior, id: 'ret-t' } }), 'lab-t', { state: 'complete', score: 61 }, () => {}), false);
+  assert.equal(ctx.proveItLatchIsStale(loaded('student-11', { 'lab-t': { id: 'tab-b', completedAt: 'later', reviewedAt: null } }), 'lab-t'), false, 'second tab saved');
 
-  // one_pending_submission = already submitted: no rollback, state refreshed.
-  const pend = loaded('student-10', { 'lab-p': { id: 'p-old', completedAt: 'e', reviewedAt: 'r' } });
+  // M07/M08 partial save: a retry sends only the missing or returned keys.
+  const partial = loaded('student-12', { 'lab-m1': { id: 'm1-new', completedAt: 'x', reviewedAt: null }, 'lab-m2': { ...returnedPrior, id: 'm2-ret' } });
+  const partialSent = [];
+  ctx.supabaseResponder = (call) => { if (call.table === 'lab_attempts' && call.op === 'insert') partialSent.push(call.payload.lab_key); return { data: [], error: null }; };
+  assert.equal(await ctx.recordProveItAttempt(partial, ['lab-m1', 'lab-m2'], { state: 'complete', score: 75 }, () => {}), true);
+  assert.deepEqual([...partialSent], ['lab-m2']);
+
+  // one_pending_submission: recheck the lab by id and review status only.
+  const refused = { data: null, error: { code: 'P0001', message: 'This lab already has a submission awaiting instructor review.', hint: 'one_pending_submission' } };
+  const pend = loaded('student-13', { 'lab-d': { ...returnedPrior, id: 'd-old' } });
   let pendRolledBack = 0;
+  const checks = [];
   ctx.supabaseResponder = (call) => {
-    if (call.table === 'lab_attempts' && call.op === 'insert') return { data: null, error: { code: 'P0001', message: 'This lab already has a submission awaiting instructor review.', hint: 'one_pending_submission' } };
-    if (call.table === 'lab_attempts') return { data: [{ id: 'p-new', lab_key: 'lab-p', completed_at: 'later', reviewed_at: null, redo_requested: false, superseded_at: null, score: 50, pass_threshold: 70 }], error: null };
-    return { data: [], error: null };
+    if (call.table !== 'lab_attempts') return { data: [], error: null };
+    if (call.op === 'insert') return refused;
+    checks.push(call);
+    return { data: [{ id: 'd-new', lab_key: 'lab-d', completed_at: 'later', reviewed_at: null, redo_requested: false, superseded_at: null }], error: null };
   };
-  assert.equal(await ctx.recordProveItAttempt(pend, 'lab-p', { state: 'complete', score: 50 }, () => { pendRolledBack += 1; }), true);
-  assert.equal(pendRolledBack, 0);
-  assert.equal(pend.latestLabAttemptByKey['lab-p'].id, 'p-new');
-  assert.equal(pend.latestLabAttemptByKey['lab-p'].reviewedAt, null);
+  assert.equal(await ctx.recordProveItAttempt(pend, 'lab-d', { state: 'complete', score: 52 }, () => { pendRolledBack += 1; }), 'already-pending', 'confirmed pending is not a new save');
+  assert.equal(pendRolledBack, 0, 'stays locked');
+  assert.equal(pend.latestLabAttemptByKey['lab-d'].id, 'd-new');
+  assert.equal(pend.latestLabAttemptByKey['lab-d'].reviewedAt, null);
+  assert.equal(checks.length, 1);
+  assert.doesNotMatch(checks[0].columns, /score|pass_threshold|result/, 'the recheck never reads scores');
+  assert.equal(checks[0].filters.lab_key, 'lab-d');
+  assert.equal(checks[0].filters['superseded_at:is'], null);
+  // Recheck fails: edits kept (rollback), banner asks for a status check, no resend.
+  const unsure = loaded('student-14', { 'lab-u': { ...returnedPrior, id: 'u-old' } });
+  let unsureRolledBack = 0;
+  let inserts = 0;
+  ctx.supabaseResponder = (call) => {
+    if (call.table !== 'lab_attempts') return { data: [], error: null };
+    if (call.op === 'insert') { inserts += 1; return refused; }
+    return { data: null, error: { code: '500', message: 'down' } };
+  };
+  assert.equal(await ctx.recordProveItAttempt(unsure, 'lab-u', { state: 'complete', score: 52 }, () => { unsureRolledBack += 1; }), false);
+  assert.equal(unsureRolledBack, 1);
+  assert.equal(inserts, 1, 'never resends automatically');
+  assert.equal(event.detail.statusUnknown, true);
+  // Recheck finds a reviewed row (not pending): same as a failed check.
+  ctx.supabaseResponder = (call) => call.table === 'lab_attempts' && call.op === 'insert' ? refused
+    : { data: [{ id: 'u-old', reviewed_at: 'r', completed_at: 'e', redo_requested: true, superseded_at: null }], error: null };
+  assert.equal(await ctx.recordProveItAttempt(loaded('student-14', { 'lab-u': { ...returnedPrior, id: 'u-old' } }), 'lab-u', { state: 'complete', score: 52 }, () => {}), false);
+  // Plain recordLabAttempt callers (Help Desk) keep the old result on a refusal.
+  ctx.supabaseResponder = (call) => call.table === 'lab_attempts' && call.op === 'insert' ? refused : { data: [], error: null };
+  assert.equal(await ctx.recordLabAttempt(loaded('student-15'), 'hdesk-lab-1-1', { state: 'complete', score: 50 }), false);
+
+  // Module 1 counts only a new save, never a confirmed pending one.
+  ctx.supabaseResponder = (call) => {
+    if (call.table !== 'lab_attempts') return { data: [], error: null };
+    if (call.op === 'insert') return refused;
+    return { data: [{ id: 'm1-pending', reviewed_at: null, completed_at: 'later', redo_requested: false, superseded_at: null }], error: null };
+  };
+  let counted = 0;
+  const realCount = ctx.moduleOneCountProveItSubmit;
+  ctx.moduleOneCountProveItSubmit = () => { counted += 1; };
+  const resolvedTo = await ctx.recordProveItAttempt(loaded('student-16', { 'lab-soc-escalation': { ...returnedPrior, id: 'm1-ret' } }), 'lab-soc-escalation', { state: 'complete', score: 52 }, () => {})
+    .then((saved) => { if (saved === true) ctx.moduleOneCountProveItSubmit(); return saved; });
+  ctx.moduleOneCountProveItSubmit = realCount;
+  assert.equal(resolvedTo, 'already-pending');
+  assert.equal(counted, 0);
   console.log('below-pass Prove It: assertions passed');
 }
 

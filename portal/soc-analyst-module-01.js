@@ -162,7 +162,9 @@ function moduleOneFinalizeProveIt() {
       // Count the attempt and mark the lab complete only once the save landed.
       // recordProveItAttempt() resolves false after rolling back; no session
       // means nothing was sent, so there is nothing to roll back or wait for.
-      if (saved) moduleOneCountProveItSubmit();
+      // 'already-pending' (#283): the server already held this submission, so
+      // the case stays locked without counting another submit.
+      if (saved === true) moduleOneCountProveItSubmit();
     });
     if (moduleOneUser?.userId && moduleOneUser?.trackCode) {
       moduleOneRenderReviewDynamic('m01-review-submission'); moduleOneRefreshHeroProgress();
