@@ -510,10 +510,34 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // Curriculum legend: opted-in programs (Help Desk) describe a passed
   // module; others keep the old text.
   const OLD_LEGEND = 'Green means the content was opened and every module lab was completed';
-  const NEW_LEGEND = 'Green means you passed the module: your instructor approved its Prove It.';
+  const NEW_LEGEND = 'Green means you passed this module: your instructor approved your Prove It.';
   const helpDeskPage = run('viewProgram')({ ...hdUser(), name: 'Test Student' }, 'it-support');
   assert.ok(helpDeskPage.includes(NEW_LEGEND));
   assert.ok(!helpDeskPage.includes(OLD_LEGEND));
+  assert.ok(helpDeskPage.includes('Learn to Support. Troubleshoot. Resolve.'), 'Help Desk hero tagline');
+  assert.ok(helpDeskPage.includes('Mission Next: IT Help Desk &amp; Career Accelerator'), 'full catalog name in the hero');
+
+  // Help Desk cards show their Module Home's own title, description and
+  // numbers (2026-12-20): Learn It steps, Practice It + Prove It labs, hours.
+  const hdCard = (key) => run('moduleCard')(HD, key, hdUser());
+  Object.keys(HD.modules).forEach((key) => {
+    assert.ok(run('helpDeskHomeFacts')(HD, key), `${key} card reads its Module Home`);
+    assert.ok(!hdCard(key).includes('hands-on'), `${key} card says Hours, not Hours hands-on`);
+  });
+  const m4 = hdCard('its-02');
+  assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
+  assert.match(m4, /5 Labs<\/span>/);
+  assert.match(m4, /11 Hours<\/span>/);
+  assert.match(m4, />Building Your Lab Environment and Supporting Hardware, Devices, and Peripherals<\/h3>/, "the card title matches the Module Home title, serial comma included");
+  const m2 = hdCard('its-10');
+  assert.match(m2, />Ticketing, Service Management, and SLAs<\/h3>/);
+  assert.match(m2, /3 Hours 30 Minutes<\/span>/);
+  assert.ok(m2.includes(run('HdeskLearn.text(ITS10_OBJECTIVE)')), 'Module 2 card shows the Module Home description');
+  const m12 = hdCard('its-12');
+  assert.match(m12, /3 Lessons &amp; Checks<\/span>/);
+  assert.match(m12, /1 Lab<\/span>/);
+  assert.match(m12, /4 Hours<\/span>/);
+  assert.ok(m12.includes(run('its12Text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
   for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
     const page = run('viewProgram')(makeUser(slug, trackCode, { name: 'Test Student' }), slug);
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
