@@ -98,3 +98,40 @@ Help Desk [checks the server before submission and again after a failed write](h
 
 - [ ] [#286](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/286) covers concurrent case-state saves. This draft affects shared behavior and needs current-head validation and owner coordination.
 - [ ] [#285](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/285) and [#300](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/300): coordinate student-ID migration with coach compatibility to preserve in-progress work; #285 was reported non-mergeable. [#255](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/255): review self-hosted SOC lab dependencies and staging behavior. Confirm each remains needed against current master.
+
+## SOC Learn It and Prove It alignment
+
+2026-12-20 · Codex · [#319](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/319) · Reviewed [master at 8aed5ff](https://github.com/Mission-Next-Technical-Academy/student-portal/tree/8aed5ff2fefeb0ca251946a05392cb4db7f17bd0). Only this handoff changed. Suggested owners are the SOC curriculum lead for edits and QA for signed-in checks.
+
+- [x] Render all 12 registered SOC routes with synthetic state in `tests/portal-vm.js`. Compare the readings and checks with the independent case tasks in M01–03 and the assessment rubrics in M04–12. All 21 focused lesson, practice, retry and persistence test files from #277 passed locally. [Master CI passed](https://github.com/Mission-Next-Technical-Academy/student-portal/actions/runs/50640088253). The local full suite stopped at a missing `bin/lib/targets.sh` in the partial checkout. Signed-in acceptance remains open.
+
+### What students encounter
+
+Count slide bodies and reading bodies separately, using whitespace-delimited words. Readings include lesson detail, theory or briefing text. M02 includes the access-decision reading and eight concept details. Exclude scenarios, reference panels, prompts and feedback from word counts. Checks count distinct radio groups in the initial Learn It markup, including collapsed panels. They measure available questions, not required work or instructional minutes. A plus sign separates lesson checks from the optional bank, or the two evidence-desk items from M07 practice.
+
+| SOC | Slides / words | Reading words | Checks | Skill carried into Prove It |
+| --- | ---: | ---: | ---: | --- |
+| 01 | 10 / 228 | 1,756 | 40 | Triage, severity, disposition and escalation notes |
+| 02 | 15 / 329 | 397 | 3 | Distinguish sign-in from permission and route an access finding |
+| 03 | 6 / 140 | 777 | 12 + 20 | Correlate logs, scope a query and explain the handoff |
+| 04 | 7 / 160 | 741 | 12 + 20 | Tune a detection, corroborate intelligence and identify approval limits |
+| 05 | 12 / 257 | 574 | 10 + 20 | Trace process ancestry, preserve evidence and scope devices |
+| 06 | 8 / 172 | 345 | 12 + 20 | Test a hypothesis, compare benign activity and justify ATT&CK mappings |
+| 07 | 7 / 157 | 1,090 | 2 + 7 | Separate delivery from interaction and connect mail with network evidence |
+| 08 | 7 / 154 | 408 | 12 + 20 | Validate findings, prioritize exposure and document risk decisions |
+| 09 | 6 / 128 | 961 | 10 | Verify containment, recovery and residual risk |
+| 10 | 7 / 147 | 1,211 | 10 | Preserve custody and distinguish timeline evidence from causation |
+| 11 | 8 / 167 | 1,382 | 10 | Prioritize the queue, interpret metrics and write audience-specific reports |
+| 12 | 6 / 105 | 424 | 10 | Integrate investigation, response, recovery and reporting in the capstone |
+
+### Follow-up work in priority order
+
+- [ ] **M08 — Clarify who can accept risk.** The [introduction](../../portal/soc-analyst-module-08.js#L1265) excludes risk acceptance while the [rubric](../../portal/soc-m08-assessment-rubric.js#L10) checks whether an analyst preserves an existing approval. Explain the difference between granting an exception and documenting one. Add a fictional example that contrasts a finding-specific approval with an unapproved request.
+- [ ] **M09, M11 and M12 — Put the reading before its questions.** The first radio group precedes all five M09 readings, seven M11 readings and seven unlocked M12 briefings. Check [M09](../../portal/soc-analyst-module-09.js#L1564-L1567), [M11](../../portal/soc-analyst-module-11.js#L1531-L1534) and [M12](../../portal/soc-analyst-module-12.js#L435-L443). Follow [M10](../../portal/soc-analyst-module-10.js#L1439-L1441). Keep the reading easy to find. The locked capstone offers practice without the briefings. Keep that practice self-contained and keep case material behind the prerequisite gate.
+- [ ] **M05 — Rewrite all ten generated scenarios and tasks.** [The template](../../portal/soc-analyst-module-05.js#L604-L630) inserts a lesson title into a sentence, producing phrases such as “the follow parent and child processes fact.” Ask for a specific observation and why it matters. The prompt says 20–80 characters, the field allows 500 and the save check requires at least 20 after trimming. Align the guidance with the existing validation and preserve drafts.
+- [ ] **M02 — Focus the opening and cover the handoff.** Review the [six retained introductory cards](../../portal/learn-it-decks.js#L20-L28) with their author. Use the same SIEM expansion as M01, “Security Information and Event Management.” Add a short access-review example asking who should receive the finding and why. The [active route](../../portal/soc-analyst-module-02-environment.js#L908-L912) offers three questions on protocol, correlation and authorization. Count only what this route renders.
+- [ ] **M03 and M06 — Teach the missing steps more explicitly.** In M03 introduce linking an alert and resolving child incidents separately before the coached walkthrough. In M06 show one short worked comparison from hypothesis to evidence, exclusion and remaining uncertainty. Review the four short readings against the 32 available questions before adding more questions.
+- [ ] **Across modules — Make the labels and workload clear.** Use “Learn It” consistently on the section heading, including M03 and M04. Label required work, optional checks, saved progress and retry behavior accurately. Keep M01 foundations and M12 recap distinct. Preserve keys, minutes, saved work, Practice It, Prove It and grading rules.
+- [ ] **Acceptance** — Test reading order and labels in the registered views, including both M12 states. With synthetic staging accounts check mobile and desktop, retry a wrong answer, reload and verify that passed work and drafts survive. Confirm each assessed decision has a teaching example without revealing case answers. Record build, results and any remaining gap.
+
+**Related status on 2026-12-20.** [#283](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/283) now contains the retry fix and [passing CI](https://github.com/Mission-Next-Technical-Academy/student-portal/actions/runs/50612836635) at `d86df8d`. Review that work and finish staging acceptance before duplicating it. [#282](https://github.com/Mission-Next-Technical-Academy/student-portal/issues/282) remains open separately. No database change is indicated for these lesson edits.
