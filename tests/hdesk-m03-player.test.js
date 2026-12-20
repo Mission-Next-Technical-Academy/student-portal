@@ -137,7 +137,7 @@ async function testGatingAndSave() {
   html = view(u);
   assert.match(html, new RegExp(`3\\.1 · Done[\\s\\S]*You Finished the Lesson[\\s\\S]*All ${checksIn(1)} checks answered`));
   assert.ok(html.includes(esc(lessons[0].comingUp)), '3.1’s Done card shows lesson-01’s Coming up');
-  assert.match(html, /Next: 3\.2 · Phone, Chat and Email Etiquette/);
+  assert.match(html, /Next: 3\.2 · Phone, Chat, and Email Etiquette/);
 
   // 3.2 ends inside the filed lesson its-11-lesson-02: no Coming up yet.
   answerAll(2);

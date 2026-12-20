@@ -136,7 +136,7 @@ function testEveryPageDraws() {
   assert.match(view(u), /<code class="hdl-code">Get-Process<\/code>/);
   // Lesson 4.2's own heading is the screen's title: "4.2 · ...", with no "Reading".
   open('1b', 0);
-  assert.match(view(u), /<h1 id="its02-title">4\.2 · Before You Build: Network Modes, Snapshots and Servers<\/h1>/);
+  assert.match(view(u), /<h1 id="its02-title">4\.2 · Before You Build: Network Modes, Snapshots, and Servers<\/h1>/);
 }
 
 async function testGatingAndSave() {

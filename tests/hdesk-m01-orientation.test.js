@@ -553,7 +553,11 @@ function testLock() {
   assert.notEqual(startRow.look, 'locked');
   assert.match(startRow.text, /^Start Here · Program Orientation/);
   ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
-  assert.match(text(home), /Finish Start Here first: acknowledge the AUP and pass the orientation check\./);
+  assert.match(text(home), /Finish Start Here first: acknowledge the Acceptable Use Policy \(AUP\) and pass the orientation check\./);
+  // Nothing opened yet: the Learn It group reads Not Started, not In Progress,
+  // and keeps its "next" color (2026-12-20).
+  assert.match(text(home), /Learn It 0 of 5 done Not Started/);
+  assert.match(home, /<div class="hdl-group is-next">/);
   // The lab sections below Home say so too, and offer no launch link.
   assert.doesNotMatch(home, /data-its01-console-launch|data-its01-practice-launch/);
   assert.match(text(home), /Lab 1\.5 · Guided Lab/);
@@ -626,7 +630,9 @@ function testStepNumbers() {
   rows.forEach(([target, pattern]) => assert.match(homeRow(home, target).text, pattern));
   // The order on Home.
   assert.deepEqual(rows.map(([target]) => home.indexOf(`data-hdl-go="${target}"`)).every((at, i, list) => at > 0 && (i === 0 || at > list[i - 1])), true);
-  assert.match(text(home), /Start with orientation, then learn what a Tier 1 technician does/);
+  assert.match(text(home), /By the end of this module you can explain what a Tier 1 technician does/);
+  assert.match(text(home), /Learn It 1 of 5 done In Progress/, 'one step done: the group is In Progress');
+  assert.match(text(home), /Software, Applications, and Endpoint Management/, 'module titles get the serial comma');
   assert.doesNotMatch(text(home), /Lab 1\.[1-4] ·/, 'no old lab numbers');
 }
 
