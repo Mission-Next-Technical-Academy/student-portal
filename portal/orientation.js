@@ -231,7 +231,7 @@ const AcademyOrientation = (() => {
         selectors: hasPhaseRail ? [PHASE_ROW_SELECTOR('prove')] : undefined,
         pick: hasPhaseRail ? phasePick('prove') : undefined,
         title: 'Graded Work Gets Reviewed',
-        body: `Submitting a lab isn’t the finish line — a module isn’t marked complete until your instructor has reviewed the work. If something needs another pass, you’ll see a “Redo Requested” note on the module telling you what to fix, and you resubmit. Your program's capstone works the same way, just at a larger scale.`,
+        body: `Submitting a lab isn’t the finish line — a module isn’t marked complete until your instructor has reviewed the work. If something needs another pass, you’ll see a “Redo Requested” note on the module telling you what to fix, and you resubmit. Your program’s capstone works the same way, just at a larger scale.`,
       },
       {
         id: 'done', route: moduleRoute, hash: ctx.firstModuleRoute, advance: 'button', dim: false,
