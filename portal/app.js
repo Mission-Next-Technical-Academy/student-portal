@@ -7089,6 +7089,8 @@ if (typeof document !== 'undefined' && !window.moduleJumpBound) {
 
 function moduleCard(program, key, user) {
   const m = program.modules[key];
+  // home.description is HTML built from the repo's own module text, never
+  // from student or database text, so it goes in unescaped.
   const home = helpDeskHomeFacts(program, key);
   const title = home ? home.title : m.title;
   // Locked is DERIVED here, never stored. PLATFORM_ARCHITECTURE.md §4.3.
