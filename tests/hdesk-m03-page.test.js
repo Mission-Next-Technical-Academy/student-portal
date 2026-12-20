@@ -161,7 +161,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="hdl-shell its11-shell"/);
   assert.match(html, /<p class="hdl-eyebrow">Module 3 · 3 Hours 30 Minutes · Week 2<\/p>/, 'the header shows Module 3, 210 minutes, week 2');
-  assert.match(html, />Customer Service, Documentation and Escalation<\/h1>/);
+  assert.match(html, />Customer Service, Documentation, and Escalation<\/h1>/);
   assert.doesNotMatch(html, /its01-lesson"|data-its-reading-action|munified-nav|its01-hero|its11-check"|data-its11-answer/, 'the old lesson cards, rail, hero and check are gone');
   assert.doesNotMatch(html, /id="its11-prove-it"|id="its11-checks"|\?prove=/, 'Home has no Prove It or check section: they open as screens');
   const shown = words(html);
