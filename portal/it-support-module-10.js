@@ -37,7 +37,7 @@ const ITS10_LESSONS = [
       { p: 'A broken thing is an **incident** (an INC number). A request for something new is a **requested item** (RITM) from the Service Catalog, and it often needs an approval.' },
       { p: 'Logging a request as an incident skips the approval and skews reports. If a request was logged as an incident, use **Convert to Request** to fix it.' },
       { h5: 'The Fields You Fill In' },
-      { p: 'Every ticket you work has these fields. Fill in each one.' },
+      { p: 'Every ticket you work has these fields. Fill in each one. When a ticket asks for a **Class** (Incident, Service request or Security incident), choose Security incident for phishing, malware, a suspicious sign-in or any suspected compromise.' },
       { table: {
         caption: 'Incident Form Fields You Fill In on Every Ticket',
         head: ['Field', 'What it means', 'Rule in this course'],
@@ -775,18 +775,20 @@ async function its10ReceiveCoachCompletion(event) {
   // Submit first: Lab 2.5 counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
   const received = await itsSubmitWalkthroughLabs(user, 'its-10', [ITS10_LAB1_KEY], work);
-  its10Learn.user = user;
+  const stillSignedIn = await itsStillSignedIn(user);
+  if (stillSignedIn) its10Learn.user = user;
   if (received) {
     const saved = LabRuntime.load(ITS10_STATE_ID, user, ITS10_DEFAULT_STATE);
     saved.consoleStarted = true;
     saved.consoleCompleted = true;
     LabRuntime.save(ITS10_STATE_ID, user, saved);
-    its10State = saved;
+    if (stillSignedIn) its10State = saved;
     if (typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-10', ITS10_LAB1_KEY);
   }
   itsConfirmCoachReceipt(event, received);
 
-  if (!document.querySelector('.its10-shell')) return;
+  // Another student signed in meanwhile: their page is not redrawn or scrolled.
+  if (!stillSignedIn || !document.querySelector('.its10-shell')) return;
   its10Learn.rerender();
   const section = document.getElementById('its10-lab-2-1');
   if (section) section.scrollIntoView({ block: 'start' });
@@ -846,6 +848,8 @@ async function its10ReceivePracticeCompletion(event) {
   }
   if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(user, 'it-support', 'its-10', ITS10_PRACTICE_KEY);
   reply(saved, saved ? '' : 'save-failed');
+  // Another student signed in meanwhile: their page is not redrawn.
+  if (!(await itsStillSignedIn(user))) return;
   its10Learn.user = user;
   if (document.querySelector('.its10-shell')) its10Learn.rerender();
 }

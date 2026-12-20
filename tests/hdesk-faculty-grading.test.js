@@ -122,12 +122,45 @@ function testCardOrderAndContent() {
   assert.match(approve, /bg-green-700 hover:bg-green-800 text-white/);
   assert.doesNotMatch(approve, /bg-green-50\b/);
   [approve, ret].forEach((button) => assert.match(button, /disabled:opacity-50/));
+  // Return is red, so it can't be mistaken for Approve.
+  assert.match(ret, /bg-red-700 hover:bg-red-800 text-white/);
+  assert.doesNotMatch(ret, /mission-blue/);
+  // The critical-error Reason row hides by its hidden attribute, so it carries
+  // no display class (a display class overrides hidden and keeps it on screen).
+  const reasonRow = html.match(/<[^>]*data-its-prove-critical-reason-row[^>]*>/)[0];
+  assert.match(reasonRow, / hidden>/);
+  assert.doesNotMatch(reasonRow, /\b(block|flex|inline-flex|inline-block|grid)\b/);
   assert.match(html, /data-pass-mark="70"/, 'the pass mark comes from the attempt');
   assert.doesNotMatch(html, /Approve counts as a pass/);
   assert.doesNotMatch(html, /admin-grading-approve|admin-grading-send-back|No score/);
   const hostile = prun('adminAttemptReviewCard')(item(row({ result: { ...row().result, userReply: '<img src=x onerror=1>' } })), false);
   assert.doesNotMatch(hostile.replace(/<pre[\s\S]*?<\/pre>/, ''), /<img/);
   assert.doesNotMatch(hostile, /<img/, 'not in the raw result either');
+}
+
+// The sheet heading shows the ticket number when the package sends one (older
+// packages send only the id), and a command a view-only session refused is
+// marked, not listed as if it ran. The cleaner keeps both; nothing else changes.
+function testTicketNumberAndBlockedCommands() {
+  const sent = {
+    version: 1, kind: 'hdesk-prove', moduleKey: 'its-01', labKey: LAB, rubricVersion: rubric.version, ticketId: 'HD-2125', ticketNumber: 'INC0010001', startedAt: '2026-11-19T10:00:00Z',
+    fields: rubric.presetFields, diagnosis: 'd', steps: [], stepTexts: [], decision: 'Resolve', resolutionNote: 'r', userReply: 'u', workNotes: [], events: [], machine: {},
+    commands: [{ command: 'read-one', computer: 'PC-1', at: 't1' }, { command: 'write-one', computer: 'PC-1', at: 't2', blocked: true }, { command: 'read-two', computer: 'PC-1', at: 't3', blocked: 'yes' }],
+  };
+  const { work } = prun('itsCleanProveWork')(sent, 'its-01', LAB);
+  assert.equal(work.ticketNumber, 'INC0010001');
+  assert.deepEqual(JSON.parse(JSON.stringify(work.commands)), [
+    { command: 'read-one', computer: 'PC-1', at: 't1' }, { command: 'write-one', computer: 'PC-1', at: 't2', blocked: true }, { command: 'read-two', computer: 'PC-1', at: 't3' },
+  ], 'only a real true is kept');
+  assert.equal(prun('itsCleanProveWork')({ ...sent, ticketNumber: '<b>x</b>' }, 'its-01', LAB).work.ticketNumber, undefined, 'a malformed number is dropped');
+  const old = { ...sent }; delete old.ticketNumber;
+  assert.equal(prun('itsCleanProveWork')(old, 'its-01', LAB).work.ticketNumber, undefined, 'an older package still saves, with no number');
+
+  const panel = prun('itsProveReviewPanel')(row({ result: work }));
+  assert.match(panel, /Student’s written work · INC0010001</);
+  assert.match(panel, /<li>write-one \(on PC-1\) \(blocked, view-only\)<\/li>/);
+  assert.match(panel, /<li>read-one \(on PC-1\)<\/li>/);
+  assert.match(prun('itsProveReviewPanel')(row()), /Student’s written work · TICKET</, 'no number: the id, as before');
 }
 
 function testOtherLabsKeepTheirCard() {
@@ -236,6 +269,7 @@ function testDecidedRecordAndReturnButton() {
   assert.match(panel, /Close\./);
   const action = prun('itsProveReturnActionHtml');
   assert.match(action(row({ official_grade: grade }), true), /Return for another attempt/);
+  assert.match(action(row({ official_grade: grade }), true).match(/<button[^>]*data-its-prove-correction-submit[^>]*>/)[0], /bg-red-700 hover:bg-red-800 text-white/, 'the correction Return is red too');
   assert.equal(action(row({ official_grade: grade }), false), '', 'only on the newest attempt');
   assert.equal(action(row({ official_grade: { ...grade, decision: 'returned' } }), true), '', 'a returned attempt is already open');
   assert.equal(action(row(), true), '', 'nothing to correct without a grade');
@@ -310,13 +344,24 @@ function testCriticalErrorModulePageAndNotice() {
   assert.match(notice, new RegExp(`${CRITICAL}\\. Returned for revision`));
   assert.match(notice, /Critical error:<\/strong> A student-facing critical line\./);
   assert.doesNotMatch(notice, /%/);
-  // The Module 1 course page's Prove It section.
-  portal.__criticalUser = user;
-  prun('its01User = __criticalUser');
-  const section = prun('its01Prove()');
+  // The Module 1 Prove It screen (the shared Learn It engine draws it).
+  const program = prun(`PROGRAMS.find((p) => p.slug === 'it-support')`);
+  const page = prun(`MODULE_LABS['it-support/1']`);
+  user.enrollments = [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }];
+  // Start Here is finished, so the module's steps are open.
+  const version = prun('ITS01_AUP_VERSION');
+  user.remoteCaseState = { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: version, aupAcknowledged: true, aupVersion: version, orientationCheckCompleted: true } } };
+  page.view(user, program);
+  prun(`its01Learn.screen = 'prove'`);
+  const screen = page.view(user, program);
+  prun('its01Learn.screen = null');
+  const from = screen.indexOf('id="its01-prove-it"');
+  assert.ok(from >= 0, 'the Prove It card');
+  const section = screen.slice(from, screen.indexOf('</section>', from));
   assert.match(section, new RegExp(`Prove It: ${CRITICAL}`));
   assert.match(section, new RegExp(`${CRITICAL}\\. Returned for revision`));
-  assert.doesNotMatch(section, /0%|See your score/);
+  // The card's "under 70%" line is the pass mark, not this student's score.
+  assert.doesNotMatch(section.replace('under 70%', ''), /0%|See your score/);
   // A return without a critical error keeps its wording.
   user.latestLabAttemptByKey[LAB].criticalError = false;
   assert.match(prun('itsLabStatusHtml')(user, LAB, { label: 'Prove It', prefix: 'its01', pendingText: 'x' }), /Prove It returned for revision/);
@@ -375,8 +420,8 @@ async function testCriticalErrorRecords() {
   ], [moduleRow]);
   assert.equal(resubmitted.transcript.modules.find((m) => m.moduleKey === 'its-01').grade, 'In progress');
   // The staff evidence record says the resubmission is awaiting review; the
-  // older, replaced attempt stays "In progress".
-  assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.evidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['In progress', 'Awaiting review'],
+  // older, replaced attempt says it doesn't count.
+  assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.evidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['Earlier attempt: doesn’t count toward the grade', 'Awaiting review'],
     'only the standing (newest) attempt carries the label');
   assert.deepEqual(JSON.parse(JSON.stringify(resubmitted.studentEvidence.labs.filter((lab) => lab.labKey === LAB).map((lab) => lab.completionStatus))), ['In progress', 'In progress'],
     'the student\'s own download keeps "In progress"');
@@ -632,10 +677,10 @@ function testStudentDetailUsesTheStandingDecision() {
   // The link's key is the pill the Lab Attempts tab shows for that attempt.
   const panel = prun('adminLabAttemptsPanel')({ pendingRows: [{ ...waiting, user_id: 'u', student_id: 'MNT-HD-0001', track_code: 'HDESK' }] });
   assert.ok(panel.includes('data-attempt-chip="MNT-HD-0001|Module 1 · PROVE IT"'), 'the Lab Attempts tab has the same pill');
-  // An older attempt replaced by a newer submission stays "In progress", with no link.
+  // An older attempt replaced by a newer submission says it doesn't count, with no link.
   const older = recordRow({ id: 'o', redo_requested: true, official_grade: graded('returned', 58) });
   const newer = recordRow({ id: 'n', completed_at: '2026-10-30T15:00:00Z', reviewed_at: null });
-  assert.match(cells(older, [older, newer], student), />In progress</);
+  assert.match(cells(older, [older, newer], student), />Earlier attempt: doesn’t count toward the grade</);
   assert.doesNotMatch(cells(older, [older, newer], student), /data-admin-open-attempt/);
   assert.match(cells(newer, [older, newer], student), />Awaiting review</);
   // A critical error keeps its own label.
@@ -643,18 +688,18 @@ function testStudentDetailUsesTheStandingDecision() {
   assert.match(cells(critical, [critical], student), />Critical Error - Not Passed</);
   const approved = recordRow({ official_grade: graded('approved', 83), score: 83 });
   const passed = cells(approved, [approved]);
-  assert.match(passed, />Pass</);
+  assert.match(passed, />Passed</);
   assert.match(passed, /83\.0/);
   const moduleStatus = prun('adminModuleStatusHtml');
   assert.match(moduleStatus(moduleRow, [returned]), />Returned</);
   assert.match(moduleStatus(moduleRow, [waiting]), />Awaiting review</);
   assert.match(moduleStatus(moduleRow, [critical]), />Critical Error - Not Passed</);
-  assert.match(moduleStatus(moduleRow, [approved]), />Pass</);
+  assert.match(moduleStatus(moduleRow, [approved]), />Passed</);
   assert.match(moduleStatus(moduleRow, []), />Complete</, 'nothing attempted: as before');
 }
 
 const tests = [
-  testRubricIsTheApprovedOne, testTotalAndApproveRules, testCardOrderAndContent, testOtherLabsKeepTheirCard,
+  testRubricIsTheApprovedOne, testTotalAndApproveRules, testCardOrderAndContent, testTicketNumberAndBlockedCommands, testOtherLabsKeepTheirCard,
   testSubmitSendsTheGradeOnce, testReturnWithNoScoreSendsNone, testIncompleteScoresStayInTheBrowser, testFailedSaveKeepsTheWork,
   testDecidedRecordAndReturnButton, testStudentResult, testStudentSeesOnlyTheLatestDecisionsNotes, testPanelShowsEveryDecisionWithItsNotes, testHistoryReadsOnlyForOfficialGradeLabs, testLabAttemptsInstructions, testRecordsUseTheStandingDecision, testOtherLabsRecordsAreUnchanged, testStudentDetailUsesTheStandingDecision, testStudentReadsTheScoreFromTheServerAtSignIn, testRecordsReportTheOfficialScore,
   testCriticalErrorMarkedLab, testCriticalErrorModulePageAndNotice, testCriticalErrorProgramCard, testCriticalErrorLoadedAtSignIn, testCriticalErrorRecords,

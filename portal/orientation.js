@@ -368,11 +368,31 @@ const AcademyOrientation = (() => {
     };
     if (typeof MntModal !== 'undefined') {
       els.layer = MntModal.open(card, { modal, onEscape, initialFocus: nextButton || card, restoreFocus: null, base: true });
+    } else {
+      // modal-a11y.js failed to load: a plain Escape handler, removed by teardown (els.layer.close).
+      // It stands down while a pane is open over the tour, so one Escape closes only that pane.
+      const onKey = (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (Array.from(document.querySelectorAll('[aria-modal="true"]')).some((el) => el !== card)) return;
+        onEscape();
+      };
+      document.addEventListener('keydown', onKey);
+      els.layer = { close: () => document.removeEventListener('keydown', onKey) };
     }
 
     const place = () => {
       if (!els || els.root !== root) return;
-      if (!target || !target.isConnected) {
+      // A target removed or hidden by a resize (no client rects) counts as missing. If the step now has
+      // another visible control (on a phone, the Menu button instead of Message Instructor), mount the
+      // step again so its ring and text match. Otherwise: centred card, no ring.
+      const shown = isVisible(target);
+      if (!shown) {
+        const now = resolveTarget(step);
+        if (now && now !== target) { mount(ctx, steps, index, location.hash || hash); return; }
+      }
+      card.classList.toggle('mnt-orient-card-center', !shown);
+      card.classList.toggle('mnt-orient-card-anchored', shown);
+      if (!shown) {
         backdrop.hidden = !dim;
         ring.hidden = true;
         positionCard(card, null);
@@ -485,5 +505,6 @@ const AcademyOrientation = (() => {
     return buildSteps(ctx).map((s) => ({ id: s.id, hash: s.hash, selectors: s.selectors || [], advance: s.advance, dim: s.dim !== false }));
   }
 
-  return { onRouteRendered, isOpen, close, stepTargets };
+  // Shared with instructor-help.js, which reuses this card and its placement.
+  return { onRouteRendered, isOpen, close, stepTargets, positionCard };
 })();

@@ -126,7 +126,7 @@ function testPageContent() {
   Object.values(run('ITS10_DIAGRAMS')).filter((d) => d.caption).forEach((d) => assert.equal(all.split(`<figcaption>${esc(d.caption)}</figcaption>`).length - 1, 1, `a diagram caption shows once: ${d.caption}`));
   assert.equal((all.match(/<figure /g) || []).length, 3, 'three diagrams');
   assert.equal((all.match(/<table class="its10-table/g) || []).length, 2, 'the matrix grid and the SLA table (fields and groups are explorers)');
-  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller', 'choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846'].forEach((text) => assert.ok(all.includes(esc(text)) || all.includes(text), `the readings show ${text}`));
+  ['Configuration item (CI)', 'P1 Critical', 'Respond within', 'Security Operations (SOC)', 'Awaiting Caller', 'choose the parent and click Link', 'doesn’t change a ticket’s priority', 'Business impact', 'INC0021846', 'choose Security incident for phishing, malware, a suspicious sign-in or any suspected compromise.'].forEach((text) => assert.ok(all.includes(esc(text)) || all.includes(text), `the readings show ${text}`));
   const checklist = all.slice(all.indexOf('A good rewrite answers 8 things')).match(/<ol[\s\S]*?<\/ol>/);
   assert.ok(checklist && (checklist[0].match(/<li/g) || []).length === 8, 'the rewrite checklist has 8 parts');
   // Graded Prove It tickets never appear on the page.
@@ -202,7 +202,34 @@ function testHome() {
   assert.match(proveRow({ ...submitted(), redoRequested: true }).row.text, /Returned/);
   const reviewed = { ...submitted(), reviewedAt: '2026-11-20T15:00:00Z' };
   assert.match(proveRow(reviewed).view, /1\/1 Passed/);
-  assert.match(proveRow({ ...reviewed, belowPass: true }).view, /0\/1 Passed/);
+  // An approval below the pass mark follows helpDeskProveStates (app.js): the
+  // Prove It takes an official grade, so the instructor's approval is a pass, on
+  // Home and on the Prove It screen alike (2026-12-17). Without an official
+  // grade the same approval counts as returned.
+  const belowPass = proveRow({ ...reviewed, belowPass: true });
+  assert.match(belowPass.view, /1\/1 Passed/);
+  assert.equal(belowPass.row.look, 'done');
+  // The Prove It screen agrees: passed, no Reopen.
+  {
+    const u = hdUser({ [PROVE]: { ...reviewed, belowPass: true } });
+    fresh(u);
+    const engine = run("HdeskLearn.get('its-10')");
+    engine.screen = 'prove';
+    const screen = page().view(u, HD);
+    engine.screen = null;
+    assert.match(screen, /data-status="passed"/);
+    assert.doesNotMatch(screen, /Reopen the Prove It/);
+  }
+  const rubric = vm.runInContext(`HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
+  vm.runInContext(`delete HDESK_PROVE_RUBRICS['${PROVE}']`, ctx);
+  try {
+    const notOfficial = proveRow({ ...reviewed, belowPass: true });
+    assert.match(notOfficial.row.text, /Returned/);
+    assert.match(notOfficial.view, /0\/1 Passed/);
+  } finally {
+    ctx.restoreRubric = rubric;
+    vm.runInContext(`HDESK_PROVE_RUBRICS['${PROVE}'] = restoreRubric`, ctx);
+  }
 }
 
 // The page has no rail to restore the scroll, so a redraw after a lab save must keep it.

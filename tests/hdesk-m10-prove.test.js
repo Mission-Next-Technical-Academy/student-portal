@@ -461,7 +461,8 @@ function testReturnedAttemptStartsClean() {
   same(tab.events('remote_session_end'), [], 'ending nothing records nothing');
   tab.run("hdRemoteTab('console')");
   assert.equal(tab.cmd('w32tm /query /status'), '', 'no console without a new session');
-  same(plain(tab.run('hdProvePackage()')).machine, left, 'the PC\'s clock is as the student left it');
+  // The clock and trust stay as the student left them; the caller is back at the sign-in screen.
+  same(plain(tab.run('hdProvePackage()')).machine, { ...left, remote: { signedIn: false } }, 'the PC\'s clock is as the student left it');
   // The retry must ask permission again.
   connect(tab);
   assert.equal(tab.events('action_taken').filter((e) => e.value === 'remote-request').length, 1);
@@ -667,22 +668,32 @@ async function send(data) {
   return replies;
 }
 
+// The Prove It instructions screen (step 10.8), drawn by the shared engine.
+function proveScreen(user) {
+  page().view(user, HD);
+  prun("HdeskLearn.get('its-08').screen = 'prove'");
+  const html = page().view(user, HD);
+  prun("HdeskLearn.get('its-08').screen = null");
+  return html;
+}
+
 async function testModuleTenPageSubmit(work) {
   freshDb();
   const user = hdUser('m10prove');
   signedIn = user;
-  const html = page().view(user, HD);
+  const html = proveScreen(user);
   const start = html.indexOf('id="its08-prove-it"');
   const card = html.slice(start, html.indexOf('</section>', start));
   assert.doesNotMatch(card, /opens soon/i);
   assert.match(card, /Type your checks in PowerShell/);
   assert.match(card, /25 minutes/);
-  const link = /data-its08-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-08&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 10.1 is Practice It now.
-  const lab1 = html.slice(html.indexOf('id="its08-lab-10-1"'), html.indexOf('</section>', html.indexOf('id="its08-lab-10-1"')));
+  // Lab 10.6 is Practice It now.
+  const home = page().view(user, HD);
+  const lab1 = home.slice(home.indexOf('id="its08-lab-10-1"'), home.indexOf('</section>', home.indexOf('id="its08-lab-10-1"')));
   assert.match(lab1, /Practice It · coached/);
   assert.match(lab1, /Practice: not graded/);
   assert.doesNotMatch(lab1, /instructor reviews/i);
@@ -709,10 +720,10 @@ async function testModuleTenPageSubmit(work) {
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-08', LAB).work, 'the cleaned work');
   assert.ok(stored.events.some((e) => e.type === 'remote_say' && e.text), 'the Say lines are in the saved attempt');
-  const after = page().view(user, HD);
+  const after = proveScreen(user);
   const done = after.slice(after.indexOf('id="its08-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its08-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 

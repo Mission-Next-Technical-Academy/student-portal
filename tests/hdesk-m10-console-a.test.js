@@ -137,14 +137,17 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
   // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned 2026-11-27 by Module 10's sim part (shared, practice:its-01 and
   // coached:its-06-extension only): HD-2110 and HD-2111 left the shared shift
   // (ownSet), and five new templates move the other tickets' seeded created
   // times. Every screen hash and every other shift is unchanged.
-  shared: { remote: 'b5b93d70dbbf41593bad663bb7daf4560be1d7c6c6b2c47f20009b21a50d7b76', tickets: '2b4938844bc60ee6b8851f2230c3e05e50873c4ff933968547ba3c77a92d2711', screens: '1b0fb5102ea36b8523ab67948ba3f303b7c174b95c9d91b42b9197b91b6321b4', commands: '16c1898412392dfab7a4e1a1ff2897a03d3d3a0cd391b79ed35a3b9510891a68' },
-  'practice:its-01': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: 'd544997b242ca79626f0d983fe89a1bb093f35735063ed2fa669d127cb2dd015', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
+  shared: { remote: 'b5b93d70dbbf41593bad663bb7daf4560be1d7c6c6b2c47f20009b21a50d7b76', tickets: '454b2299421bd7723e6763afd3a315be2f73fc78436c6b50c9028d12675e2ab4', screens: '1b0fb5102ea36b8523ab67948ba3f303b7c174b95c9d91b42b9197b91b6321b4', commands: '16c1898412392dfab7a4e1a1ff2897a03d3d3a0cd391b79ed35a3b9510891a68' },
+  'practice:its-01': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: 'f6ab2b1a2ee3e654fd155b1a53d946e8e8adb488b34f2f7583d6e445b981de2f', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
   'practice:its-10': { remote: 'b337f6fb1967ac9fa3d9f87739f3d036fa49573604502cb483c07de31c908010', tickets: 'b4fe9768e5552dab2bc6bb4f4a474b20b55137c7da481888accc89fe4534f166', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: '041cc6550adfc8a261a0f886f4b38ca780877f577d8a7e36acc4e9a087d5c845' },
   'practice:its-11': { remote: '8841a0bfb6d2a4a498226299652208c81fcd43f26f460390fd5194628feeb139', tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: 'e1a6a7b46bbe684a558d7e93654a05f626546c89baf86aba729327d3ce699f5c' },
   'practice:its-02': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: '696e56d4937e87fc333d22ae438eac7850bbad5c5ad223a5d5d66eeefcf5302e', screens: '974164b8e84c83cbf5dde3e6528554354f8a92c29d44748d9a6c313dee6a7bc3', commands: '5bce44d96746108fdcbf8a69f45fe981fc8f6ad1123d2091ee1544c3cf4d319e' },
@@ -562,6 +565,28 @@ function testSayRefusesPassword() {
   assert.equal(tab.run('JSON.stringify(hdState)').includes('Winter2026'), false, 'the search is not saved');
 }
 
+// A Say line typed but not sent survives a redraw; sending clears it, and a
+// password is never kept as a draft.
+function testSayDraftSurvivesRedraw() {
+  const tab = onTicket('HD-9951');
+  tab.run("hdKeepDraft('HD-9951', 'say', 'TEST: I am checking your dock now.')");
+  assert.match(tab.view('helpdesk/remote-support'), /id="hd-remote-say"[^>]*value="TEST: I am checking your dock now\."/);
+  say(tab, 'TEST: I am checking your dock now.');
+  assert.match(tab.view('helpdesk/remote-support'), /id="hd-remote-say"[^>]*value=""/);
+  tab.run("hdKeepDraft('HD-9951', 'say', 'Your new password: Winter2026!')");
+  assert.equal(tab.run('JSON.stringify(hdState)').includes('Winter2026'), false);
+}
+
+// A Prove It decision redraws the close card: the keyboard stays on the choice.
+function testDecisionKeepsFocus() {
+  const tab = sim({ url: proveUrl('its-08') });
+  const focused = [];
+  tab.ctx.requestAnimationFrame = (fn) => fn();
+  tab.ctx.document.querySelector = (css) => ({ focus() { focused.push(css); } });
+  tab.run("hdProveChoose('decision', 'Resolve')");
+  assert.equal(focused.at(-1), 'input[name="hd-prove-decision"]:checked');
+}
+
 // An older ticket in the same shift as a remote one keeps the placeholder.
 function testPlaceholderPerTicket() {
   const tab = onTicket('HD-9956');
@@ -635,6 +660,30 @@ function testProveShift() {
   assert.equal(tab.ps('w32tm /stripchart'), 'The following error occurred: The parameter is incorrect. (0x80070057)');
 }
 
+// Module 10's Prove shift: the caller signs in on the phone once the clock is
+// right, and the PC's card, session screen and package all say so.
+function testCallerSignsInAfterClockFix() {
+  const tab = sim({ url: proveUrl('its-08') });
+  const id = JSON.stringify(tab.run('hdCurrentTicket().id'));
+  const pc = 'NS-WS-0211';
+  const signedIn = () => tab.run(`hdMachine('${pc}').remote.signedIn`);
+  tab.run("hdRemoteSetTool('remote-support')");
+  find(tab, pc);
+  tab.run(`hdRemoteRequest('${pc}', false)`);
+  tab.run(`hdChatAsk(${id}, 'q5')`);
+  assert.equal(signedIn(), false, 'the clock is still wrong');
+  tab.run("hdRemoteTab('console')");
+  assert.match(cmd(tab, 'w32tm /resync'), /completed successfully/);
+  tab.run(`hdChatAsk(${id}, 'q5')`);
+  assert.equal(tab.run('hdConsoleState(hdCurrentTicket()).chat.slice(-1)[0].reply'), 'I’m in!');
+  assert.equal(signedIn(), true);
+  assert.equal(tab.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).screen'), 'desktop');
+  assert.equal(tab.run(`hdProveRemoteSummary('${pc}').remote.signedIn`), true, 'the package');
+  tab.run('hdRemoteEnd()');
+  assert.match(tab.view('helpdesk/remote-support'), /Desktop \(user signed in\)/);
+  assert.doesNotMatch(tab.view('helpdesk/remote-support'), /nobody signed in/);
+}
+
 if (require.main !== module) module.exports = { sim };
 else {
   testOldShiftsUnchanged();
@@ -650,8 +699,11 @@ else {
   testOfflineAndDeny();
   testWrongClockAndResync();
   testSayRefusesPassword();
+  testSayDraftSurvivesRedraw();
+  testDecisionKeepsFocus();
   testPlaceholderPerTicket();
   testConsoleLimitsAndSecrets();
   testProveShift();
+  testCallerSignsInAfterClockFix();
   console.log('hdesk-m10-console-a: ok');
 }
