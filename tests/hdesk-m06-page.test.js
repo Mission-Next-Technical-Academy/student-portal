@@ -166,9 +166,11 @@ function testPageContent() {
   // No old number, old title, old ticket, lab VM or CompTIA in anything a student sees.
   assert.doesNotMatch(shown, /Module 0?7\b|lab VM|CompTIA|Purchasing App|HD-2119/i);
   assert.doesNotMatch(html, /comptia\.org/i);
-  // The objective: A+ Core 1 4.2 and competencies 3, 8 and 9.
-  assert.match(shown, /A\+ Core 1: 4\.2 \(file synchronization\)/);
-  assert.ok(html.includes(esc('Competencies: 3 Ticketing discipline · 8 Security hygiene & escalation · 9 Triage & escalation judgment.')));
+  // The objective opens like every hero and keeps its A+ line; internal
+  // mapping notes (competencies, "the other checks") stay off it (2026-12-20).
+  assert.match(shown, /By the end of this module you can install, update, repair, and remove software/);
+  assert.match(shown, /A\+ Core 1: 4\.2 \(file synchronization\)\./);
+  assert.doesNotMatch(shown, /Competencies:|By Friday|program Knowledge Checks/);
 
   // Every page together is the reading text a student can see
   // (hdesk-m06-player.test.js checks the block coverage).

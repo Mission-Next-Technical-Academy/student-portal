@@ -223,8 +223,8 @@ function testPageContent() {
   assert.doesNotMatch(source, /Windows Server 20\d\d|comptia\.org|itsRegisterCoachModule|its06/i);
   // The objective, word for word, with its marks drawn.
   assert.ok(shown.includes('A+ Core 1: 2.1 TCP and UDP ports and protocols · 2.2 wireless networking technologies · 2.4 network configuration concepts (VPN) · 2.5 networking hardware · 2.6 SOHO network configuration and IP addressing · 2.7 internet connection types and network types · 2.8 networking tools · 3.2 cable types and connectors · 5.5 troubleshoot network issues.'));
-  assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practiced: 9 Triage and escalation judgment.'));
-  assert.ok(shown.includes('trace a user’s connection from the desk to the internet and check the physical link first'));
+  assert.doesNotMatch(shown, /Competencies:/, 'no internal mapping notes on the hero (2026-12-20)');
+  assert.ok(shown.includes('trace a user’s connection from the desk to the internet, check the physical link first'));
   assert.doesNotMatch(shown, /`|(?<!\*)\*\*(?!\*)/, 'no stray marks on Home');
 
   // Five lessons (9.1 to 9.5), each page headed "Learn It · Lesson 9.N"; students never see "Reading N".

@@ -173,10 +173,12 @@ function testHome() {
   run('LabRuntime').saveCaseState('its-10-readings-v1', 'its-10', user, { ...state, readings: { 'its-10-reading-1': '2026-12-12T12:00:00Z' } });
   const html = page().view(user, HD);
   assert.match(html, /<span aria-current="page">Module 2<\/span>/);
-  assert.match(html, />Ticketing, Service Management and SLAs<\/h1>/);
+  assert.match(html, />Ticketing, Service Management, and SLAs<\/h1>/, 'the title reads "and" with its serial comma');
   assert.match(html, /1\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/);
-  assert.match(html, /1 of 7 steps done · about 2 hours 30 minutes left/);
-  assert.match(html, /<h3>2\.2 · Impact, Urgency, Priority and SLAs<\/h3>\s*<p>about 30 minutes<\/p>/);
+  // Same progress card as every Module Home: no time left, no step time (2026-12-20).
+  assert.match(html, /<p>1 of 7 steps done<\/p>/);
+  assert.match(html, /<h3>2\.2 · Impact, Urgency, Priority, and SLAs<\/h3>\s*<\/div>/);
+  assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.match(html, /aria-label="Step 2\.2, Learn It: Impact and SLAs, Up Next"/);
   assert.equal(homeRow(html, 'its10-reading-1').look, 'done');
   assert.equal(homeRow(html, 'its10-reading-2').look, 'next');
@@ -277,7 +279,8 @@ function testProveScreen() {
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/2">Module 2<\/a><\/li>\s*<li><span aria-current="page">2\.7<\/span>/, 'breadcrumb … › Module 2 › 2.7');
   assert.match(card, /Prove It · Graded by Your Instructor/);
   assert.match(card, />Prove It: Queue Shift<\/h1>/);
-  ['About 20 minutes', '6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
+  assert.doesNotMatch(card, /About \d+ minutes/, 'no step time on the card (2026-12-20)');
+  ['Plan on about 20 minutes.', '6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
     'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
     'Work Lab 2.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
