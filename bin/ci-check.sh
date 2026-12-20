@@ -170,6 +170,7 @@ node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
 node tests/hdesk-note-invisible-chars.test.js
 node tests/hdesk-sim-nav.test.js
+node tests/hdesk-sim-only-areas.test.js
 node tests/hdesk-m01-orientation.test.js
 node tests/hdesk-m01-lessons.test.js
 node tests/welcome-first-name.test.js

@@ -84,6 +84,27 @@ assert.ok(socSteps.find((s) => s.id === 'prove-it').selectors[0].includes('data-
 run('LiveRefresh.busyState = () => null');
 assert.equal(run('(AcademyOrientation.isOpen = () => true, portalLiveBusy())'), 'viewing');
 
+// 4a. Tour wording and style (2026-12-20): Title Case step titles, "Click" only, curly apostrophes and quotes.
+const stepTitles = [...tourSourceText().matchAll(/^\s+title: '([^']+)',$/gm)].map((m) => m[1]);
+function tourSourceText() { return fs.readFileSync(path.join(PORTAL, 'orientation.js'), 'utf8'); }
+for (const title of ['Getting Around the Academy', 'Where Your Coursework Lives', 'Getting Help', 'This Is Your Program',
+  'Your Training Begins Here', 'Graded Work Gets Reviewed', 'You’re Ready']) {
+  assert.ok(stepTitles.includes(title), `tour step title "${title}"`);
+}
+const tourText = tourSourceText();
+assert.ok(tourText.includes('Skip Orientation</button>'), 'Skip Orientation is Title Case');
+assert.ok(tourText.includes('Click the highlighted button to continue.'), 'click hint says button and ends with a period');
+assert.doesNotMatch(tourText, /\b(Press|Select) \$\{|Select it|Replies come back|highlighted control/, 'tour steps say Click, not Press or Select');
+const copyLines = tourText.split('\n').filter((line) => line.includes('`') && !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+assert.doesNotMatch(copyLines, /"My Programs"|"Redo Requested"|[a-z]'(ll|re|s|t)\b/, 'tour copy uses curly quotes and apostrophes');
+assert.match(tourText, /Your program has \$\{ctx\.moduleCount\} modules over \$\{ctx\.weeks\} week/, 'step 6 uses the plain wording');
+// Step 4 names no reply location: m360-entry.js's dashboard has no replies panel. Name one only after it has one.
+assert.doesNotMatch(tourText, /Replies (come|appear)/, 'step 4 promises no reply location the dashboard lacks');
+const tourCss = fs.readFileSync(path.join(PORTAL, 'orientation.css'), 'utf8');
+assert.doesNotMatch(tourCss, /#475569/, 'tour body text uses a brand token');
+const buttonSize = (cls) => new RegExp(`\\.${cls} \\{[^}]*font-size: ([\\d.]+rem)`).exec(tourCss)[1];
+assert.equal(buttonSize('mnt-orient-back'), buttonSize('mnt-orient-next'), 'Back and Next are the same size');
+
 // 4b. A target hidden by a resize (still connected, no client rects) is treated as missing: the
 // ring hides and the card switches to the centred layout, and back again when it reappears.
 const tourSource = fs.readFileSync(path.join(PORTAL, 'orientation.js'), 'utf8');

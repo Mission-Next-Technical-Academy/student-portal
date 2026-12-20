@@ -180,9 +180,12 @@ function testPageContent() {
   const source = fs.readFileSync(PAGE_FILE, 'utf8');
   assert.doesNotMatch(source, /Module 0?5\b|server VM|build a domain|CompTIA|220-1201|HD-2108|HD-2117|Windows Server 20\d\d/i);
   assert.doesNotMatch(source, /five servers|Lab 7\.[12]\b/i, 'no server count and no old lab numbers');
-  // The objective: A+ Core 1 2.3 and 2.4, competencies 1, 3 and 9.
+  // The objective: three plain sentences, then A+ Core 1 2.3 and 2.4; no
+  // internal mapping notes (2026-12-20).
+  assert.match(shown, /By the end of this module you can say what each server role/);
+  assert.match(shown, /fix what the Service Desk may fix or escalate it with what you found\./);
   assert.match(shown, /A\+ Core 1: 2\.3 services provided by networked hosts · 2\.4 common network configuration concepts \(DNS, DHCP, VLAN\)/);
-  assert.match(shown, /Competencies: 1 AD basics · 3 Ticketing discipline · 9 Triage and escalation judgment\./);
+  assert.doesNotMatch(shown, /Competencies:|hand on with evidence/);
   assert.doesNotMatch(shown, /\*\*|`/, 'no raw markup in the header text');
 
   // Every page together is the reading text a student can see

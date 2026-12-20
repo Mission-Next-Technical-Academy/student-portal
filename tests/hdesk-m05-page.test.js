@@ -290,7 +290,7 @@ function testHome() {
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its03-reading-1').look, 'next');
   ['its03-reading-2', 'its03-reading-3', 'its03-checks'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
-  assert.match(homeRow(html, 'its03-reading-3').text, /5\.3 · Storage, Updates and BitLocker Recovery/);
+  assert.match(homeRow(html, 'its03-reading-3').text, /5\.3 · Storage, Updates, and BitLocker Recovery/);
   assert.match(homeRow(html, 'its03-lab-5-1').text, /5\.5 · Guided Lab/);
   assert.match(homeRow(html, 'its03-prove-it').text, /5\.7 · Assessment Lab/);
 

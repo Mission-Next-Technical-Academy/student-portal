@@ -166,10 +166,16 @@ async function main() {
   assert.equal(local['mnt-portal.progress-reset-seen.v1.u-other'], undefined);
 
   // ------------------------------------------------ roster flag merge
-  const rows = [{ student_id: '9900000022-HDESK' }, { student_id: '9900000023-HDESK' }];
-  ctx.supabaseResponder = () => ({ data: [{ student_id: '9900000022-HDESK', is_test_account: true }, { student_id: '9900000023-HDESK', is_test_account: false }], error: null });
+  const rows = [{ student_id: '9900000022-HDESK' }, { student_id: '9900000023-HDESK' }, { student_id: '9900000024-HDINST' }, { student_id: '9900000025-ADMIN' }];
+  ctx.supabaseResponder = () => ({ data: [
+    { student_id: '9900000022-HDESK', is_test_account: true, is_admin: false, is_instructor: false },
+    { student_id: '9900000023-HDESK', is_test_account: false, is_admin: false, is_instructor: false },
+    { student_id: '9900000024-HDINST', is_test_account: false, is_admin: false, is_instructor: true },
+    { student_id: '9900000025-ADMIN', is_test_account: false, is_admin: true, is_instructor: false },
+  ], error: null });
   await ctx.mergeTestAccountFlags(rows);
-  assert.deepEqual(rows.map((r) => r.is_test_account), [true, false]);
+  assert.deepEqual(rows.map((r) => r.is_test_account), [true, false, false, false]);
+  assert.deepEqual(rows.map((r) => r.is_staff_account), [false, false, true, true], 'admin and instructor rows are staff');
   assert.equal(vm.runInContext('TEST_ACCOUNTS.available', ctx), true);
 
   // ------------------------------------------------ RPC arguments
@@ -286,6 +292,15 @@ async function main() {
   assert.doesNotMatch(realHtml, /data-admin-test-account="9900000023-HDESK" checked/);
   assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000022-HDESK', is_test_account: true }, true), '',
     'instructor dashboard: no test-account controls');
+  // The database refuses the flag on staff accounts, so their rows show no checkbox.
+  assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000024-HDINST', track_code: 'HDINST', is_staff_account: true }, false), '',
+    'instructor row: no test-account controls');
+  assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000025-ADMIN', is_staff_account: true }, false), '',
+    'admin row (flag only): no test-account controls');
+  ['ADMIN', 'SOCANINST', 'HDINST'].forEach((track) => assert.equal(ctx.testAccountRosterControlsHtml({ student_id: `9900000026-${track}`, track_code: track }, false), '',
+    `${track} row (track code only): no test-account controls`));
+  assert.match(ctx.testAccountRosterControlsHtml({ student_id: '9900000027-SOCAN', track_code: 'SOCAN', is_staff_account: false }, false), /data-admin-test-account="9900000027-SOCAN"/,
+    'a SOC student row keeps the checkbox');
   vm.runInContext('TEST_ACCOUNTS.available = false', ctx);
   assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000022-HDESK', is_test_account: true }, false), '',
     'database without the migration: no test-account controls');
