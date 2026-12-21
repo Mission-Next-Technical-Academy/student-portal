@@ -9,36 +9,24 @@
   <link rel="stylesheet" href="assets/mission-next-tokens.css?v=20260903" />
   <link rel="stylesheet" href="../m360-preview.css?v=20261209-brand" />
   <link rel="stylesheet" href="../m360-demo-refinements.css?v=20261209-brand" />
-  <link rel="stylesheet" href="../vendor/remixicon.css?v=20260817" />
-  <link rel="stylesheet" href="../it-support-learn-engine.css?v=20261220-modhome-topbar-merge" />
-  <link rel="stylesheet" href="home.css?v=20261220-academy-topbar-2" />
+  <link rel="stylesheet" href="home.css?v=20261209-brand" />
 
     <link rel="stylesheet" href="../theme.css?v=20261005-theme" />
     <script src="../theme.js?v=20261005-theme"></script>
 </head>
 <body>
   <div class="shell">
-    <!-- The Academy top bar (2026-12-20): the same markup and hdv2-* styles as academyTopbar() in
-         ../app.js. home.js fills the name and ID, adds Sign Out and the staff links, and wires the menu. -->
-    <header class="hdv2-topbar">
-      <nav class="hdv2-topbar-row" aria-label="Academy">
-        <a href="../#/portal" class="hdv2-home">
-          <img src="../assets/logo.png" alt="Mission Next Technical Academy" class="hdv2-logo" />
-          <img src="../assets/mark.png" alt="Mission Next Technical Academy" class="hdv2-mark" />
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand home-brand" href="index.html" aria-label="M360 101 Course Home">
+          <img class="brand-mark" src="../assets/logo.png" alt="Mission Next Technical Academy" />
+          <div class="brand-sub">M360 101</div>
         </a>
-        <div class="hdv2-account">
-          <p class="hdv2-account-who" id="m360AccountWho"></p>
-          <div class="hdv2-menu-wrap">
-            <button type="button" class="hdv2-account-button" id="m360AccountButton" aria-expanded="false" aria-controls="m360AccountMenu" aria-label="Account menu">
-              <span class="hdv2-avatar" id="m360AccountAvatar" aria-hidden="true"><i class="ri-user-line" aria-hidden="true"></i></span>
-              <i class="ri-arrow-down-s-line hdv2-chevron" aria-hidden="true"></i>
-            </button>
-            <div id="m360AccountMenu" role="region" aria-label="Account menu" class="hdv2-menu" hidden>
-              <a href="../#/portal" class="hdv2-menu-item" data-m360-student-link><i class="ri-apps-line" aria-hidden="true"></i> My Programs</a>
-            </div>
-          </div>
+        <div class="topbar-actions">
+          <a class="topbar-link" href="../#/portal">My Programs</a>
+          <span class="preview-pill">M360 Course Home · authenticated</span>
         </div>
-      </nav>
+      </div>
     </header>
 
     <div class="home-wrap">
@@ -130,9 +118,11 @@
         <div class="portfolio-home-copy"><div class="mini-kicker">My M360 Portfolio</div><h2 id="portfolio-title">Your accepted work stays connected.</h2><p>The course home is the navigator. The portfolio is the accumulated professional evidence. Reviewer-approved artifacts remain preserved even when you return to a prior week and begin a new draft.</p></div>
         <div class="portfolio-home-actions"><div class="portfolio-count"><strong id="portfolioCountLarge">0</strong><span>of 6 artifacts ready</span></div><a class="btn btn-secondary" href="portfolio.html">Open Current Portfolio</a></div>
       </section>
+
+      <section class="navigation-note"><strong>Navigation contract</strong><span>M360 Course Home is the canonical course navigator. Inside each week, students use the week sidebar for Week Brief, Learn It, Live Instruction, Practice It, and Prove It. Completed and current weeks remain revisit-able; future weeks stay visible but unavailable until released.</span></section>
     </div>
   </div>
 
-  <script src="home.js?v=20261220-academy-topbar"></script>
+  <script src="home.js?v=20260904b"></script>
 </body>
 </html>
