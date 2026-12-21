@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 11 (key its-09) Lab 11.1 (ui/helpdesk-coaches.js "hd-m09"):
+// Help Desk Module 11 (key its-09) Lab 11.8 (ui/helpdesk-coaches.js "hd-m09"):
 // three parts, coached set its-09-guided.
 //
 //   - Part A on SEC-2135 (INC0010538): Grace Kim got a phishing email and
@@ -147,7 +147,7 @@ const text = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<
 
 // Notes and comments: the coach's own model text, with the four labels.
 const NOTE_A = 'Reported: Grace Kim (HR) received "Mailbox deactivation notice – verify today" from "Northstar IT Service Desk" <it-support@northstar-helpdesk.example.net> at 08:12. She didn\'t click, reply or open anything; she called at 08:55.\nTried: Headers: Reply-To northstar.itdesk@freemail.example, Return-Path bounce@mailer.example-login.test; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: hxxps://northstar-verify[.]example-login[.]test/login. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace\'s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made.\nResult: A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far.\nNext action: Security Operations (warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it\'s done.';
-const COMMENT_A = 'Hi Grace, thank you for checking with us first. You were right: that email isn\'t from us. Northstar IT never asks for your password by email. It\'s reported and kept as evidence, and our security team is removing it from everyone who received it. You don\'t need to do anything else; please don\'t forward it. – Riley';
+const COMMENT_A = 'Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley';
 const NOTE_B = 'Reported: Andre Osei (Sales) says his company phone NS-PH-0004 was stolen from his car at a client site about 08:20; he noticed at 08:50 and called at 09:10 from a colleague\'s phone.\nTried: Verified per KB-0099 (employee ID; manager Omar Haddad confirmed in Teams). Intune: last check-in 08:14, compliant; remote lock sent. Wipe left to the SOC. Entra sign-in log: last sign-in 08:11 (Outlook mobile, NS-PH-0004); none since 08:20.\nResult: Phone locked at its next check-in; no sign of use since the theft.\nNext action: Security Operations (warm handoff) decides on a wipe and watches the account. Andre raises a replacement through a hardware request; Omar approves.';
 const COMMENT_B = 'Hi Andre, I\'m sorry about your car. Your work phone is now locked, and nobody has signed in to your account from it since this morning. Our security team has the ticket and will decide whether to erase it remotely. For a replacement, please raise a hardware request; Omar will approve it. – Riley';
 const NOTE_C = 'Reported: From 10:00, six tickets from floor 4 (Customer Service and Claims): no network, Teams calls dropped, printer offline. One more ticket in the same window (INC0010552, a password reset on floor 2) is unrelated.\nTried: Proposed a major incident; Service Desk lead called. Linked INC0010547 to INC0010551 as children. Celia\'s PC: "Network cable unplugged"; no Northstar-Corp on floor 4; floor printer offline. Monitoring: NS-SW-4F unreachable since 09:57; NS-UPS-4F on battery from 09:31, exhausted 09:57; Facilities: floor 4 comms room breaker tripped 09:31.\nResult: Floor 4\'s switch (and the access points it powers) lost power when its UPS ran out after a breaker trip. P1, two departments.\nNext action: Network Operations owns the parent; Facilities is resetting the breaker. Service Desk posts updates on the parent every 30 minutes and verifies with Celia when power is back.';
@@ -330,7 +330,7 @@ function partC(tab) {
   tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
   KIDS.forEach((id) => { assert.equal(tab.ticket(id).parentId, P, `${id} linked`); assert.equal(tab.ticket(id).priority, 'P1', `${id} takes the parent's priority`); });
   assert.equal(tab.ticket(ALONE).parentId || '', '');
-  const children = text(tab.open(P)).match(/Children: [^"]*?\. An additional comment/)[0];
+  const children = text(tab.open(P)).match(/Children: [^"]*?\. A customer note/)[0];
   ['INC0010547', 'INC0010548', 'INC0010549', 'INC0010550', 'INC0010551'].forEach((number) => assert.match(children, new RegExp(number)));
   assert.doesNotMatch(children, /INC0010552/, 'the password reset is not a child');
   at(tab, 19, 'C3 done');
@@ -341,7 +341,7 @@ function partC(tab) {
   tab.ask(P, 'printer');
   const celia = text(tab.open(P));
   assert.match(celia, /Network cable unplugged/);
-  assert.match(celia, /I can't see Northstar-Corp anywhere on this floor\./);
+  assert.match(celia, /I can’t see Northstar-Corp anywhere on this floor\./);
   assert.match(celia, /The printer screen says Offline\./);
   at(tab, 20, 'C4 done');
   // C5: Monitoring.
@@ -541,7 +541,32 @@ function testStepsNeedTheWorkTheyName() {
   assert.equal(steps[22].check(), false, 'C7: a next update time but no workaround');
   tab.comment(P, UPDATE_1);
   assert.equal(steps[22].check(), true, 'C7: the guided update passes');
-  assert.match(steps[22].nudge, /what to do in the meantime and when the next update comes: by 10:40\.$/);
+  assert.match(steps[22].nudge, /what to do in the meantime and when the next update comes: by 10:40\./);
+}
+
+// A parent resolved before the update leaves its children resolved too, so a
+// copy can no longer reach them. Step 23 must not trap the student there.
+function testUpdateAfterTheParentIsResolved() {
+  const tab = startLab();
+  const steps = tab.coach().steps;
+  tab.open(P);
+  tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
+  tab.resolve(P, RESOLVED_NOTES);
+  KIDS.forEach((id) => assert.equal(tab.ticket(id).status, 'Resolved', `${id} resolved with the parent`));
+  assert.equal(steps[22].check(), false, 'no update yet');
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down and we are working on it.');
+  assert.equal(steps[22].check(), false, 'a vague update still fails');
+  tab.comment(P, UPDATE_1);
+  assert.equal(tab.run(`hdComments(hdTicketById('${KIDS[0]}')).length`), 0, 'a resolved child gets no copy');
+  assert.equal(steps[22].check(), true, 'the update on the resolved parent counts');
+  assert.match(steps[22].nudge, /already resolved the parent/);
+  // A child still open must still receive the copy.
+  const open = startLab();
+  open.open(P);
+  open.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
+  open.run(`hdMatrixTransition('${KIDS[0]}', 'In Progress')`);
+  open.comment(P, UPDATE_1);
+  assert.equal(open.coach().steps[22].check(), true, 'all children open, all copied');
 }
 
 // The handoff counts only a call to Security Operations, not any team.
@@ -644,7 +669,7 @@ function testGroupName() {
   const data = fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8');
   const hd9 = coach.slice(coach.indexOf("id: 'hd-m09'"), coach.indexOf("/* hd-m10"));
   assert.doesNotMatch(hd9, /Cybersecurity/, 'the coach');
-  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.1'));
+  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.6'));
   assert.doesNotMatch(mod11, /Cybersecurity/, 'the tickets');
   assert.doesNotMatch(data.slice(data.indexOf('const HD_ITS09_KB_ARTICLES'), data.indexOf('const HD_ITS09_USERS')), /Cybersecurity/, 'the articles');
   const tab = startLab();
@@ -729,8 +754,8 @@ function testNoPromisedTimes() {
   assert.match(coach.steps[23].instruction, /Advance 30 minutes/);
   assert.doesNotMatch(coach.steps[23].instruction, /Time has moved on/);
   assert.match(coach.steps[24].instruction, /Advance 30 minutes/);
-  assert.match(coach.steps[24].instruction, /Resolve parent/);
-  assert.match(coach.steps[24].instruction, /Raise problem/);
+  assert.match(coach.steps[24].instruction, /Resolve Parent/);
+  assert.match(coach.steps[24].instruction, /Raise Problem/);
   assert.doesNotMatch(coach.steps[24].instruction, /Time has moved on/);
 }
 
@@ -792,7 +817,7 @@ function testTicketsAndOldTickets() {
   assert.equal(lab.run("hdState.tickets.filter((t) => t.ownSet).length >= 9"), true);
 }
 
-// The instructor sheet maps Lab 11.1 to the lab's tickets (not HD-2238); an
+// The instructor sheet maps Lab 11.8 to the lab's tickets (not HD-2238); an
 // older attempt keeps SEC-2114 and SEC-2115 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
@@ -844,7 +869,7 @@ function testMajorIncidentFeedback() {
   assert.match(action, /Raise problem/);
 }
 
-const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
+const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testUpdateAfterTheParentIsResolved, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
   testGroupName, testEndpointList, testEveryStepText, testPartsBAndCGiveNoAnswers, testMajorIncidentFeedback, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {

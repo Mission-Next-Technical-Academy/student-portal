@@ -103,6 +103,9 @@ function shiftsOf(plain) {
   Object.keys(plain.run('HD_PROVE_SHIFTS')).forEach((key) => shifts.push({ name: `prove:${key}`, make: () => sim({ url: proveUrl(key), withTest: false }) }));
   return shifts;
 }
+// The Users table OU now wraps at its commas (hdOuCode). The pins are of master's markup, so
+// only those tags come out before hashing.
+const unwrapOu = (html) => html.replace(/<code class="hd-wraps">(.*?)<\/code>/g, (all, inner) => `<code>${inner.replace(/<\/?span>|<wbr>/g, '')}</code>`);
 function pinsOf(make) {
   const first = make();
   const home = first.run('hdState.selectedComputer');
@@ -111,7 +114,7 @@ function pinsOf(make) {
   for (const id of ['', ...tickets]) {
     const tab = make();
     if (id) tab.run(`hdSelectTicket(${JSON.stringify(id)})`);
-    views.push(sha([id ? tab.view('helpdesk/ticket') : '', ...PIN_VIEWS.map((route) => tab.view(route))].join('\n')));
+    views.push(sha(unwrapOu([id ? tab.view('helpdesk/ticket') : '', ...PIN_VIEWS.map((route) => tab.view(route))].join('\n'))));
   }
   const commands = [];
   for (const command of PIN_COMMANDS) {
@@ -130,6 +133,9 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(pins, null, 1));
   process.exit(0);
 }
+// views re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+// priority is now its Impact x Urgency result, P4 (5 business days). Only that
+// ticket moved; every other hash is unchanged.
 const PINNED = require('./hdesk-m11-console-a.pins.json');
 
 // Every older shift looks and answers exactly as on master, with every new key absent.
@@ -481,7 +487,7 @@ function testProveLocked() {
   const reportRule = proveCard('m-phish'); const noRule = proveCard('m-clean');
   assert.ok(reportRule, 'a message with a report rule has the card');
   assert.equal(reportRule, noRule.replace(/m-clean/g, 'm-phish'), 'a message without a rule has the same card');
-  assert.match(reportRule, />Ask the user to use Report phishing</);
+  assert.match(reportRule, />Ask the User to Use Report Phishing</);
   assert.doesNotMatch(reportRule, /Nobody deletes|Grace Kim|in Outlook/);
   const beforeClean = tab.run('JSON.stringify(hdState.cloud.mail)');
   tab.run("hdMailReport('m-clean')");

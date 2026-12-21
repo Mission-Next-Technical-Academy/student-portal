@@ -25,7 +25,7 @@
 .review-card-header { display:flex; justify-content:space-between; gap:18px; padding:22px 24px; background:#fbfdff; border-bottom:1px solid var(--mn-light-slate); }
 .review-card-header h3 { margin:4px 0; color:var(--mn-mission-blue-dark); }
 .review-meta { color:var(--mn-muted); font-size:12px; }
-.review-status { align-self:flex-start; padding:6px 10px; border-radius:999px; background:#eaf3fb; color:var(--mn-mission-blue); font-size:11px; font-weight:800; }
+.review-status { align-self:flex-start; padding:6px 10px; border-radius:999px; background:#eaf3fb; color:var(--mn-mission-blue); font-size:12px; font-weight:800; }
 .review-card-body { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr); gap:24px; padding:24px; }
 .submission-panel,.scoring-panel { min-width:0; }
 .submission-panel h4,.scoring-panel h4 { margin:0 0 12px; color:var(--mn-mission-blue-dark); }

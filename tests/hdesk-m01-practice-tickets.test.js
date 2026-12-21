@@ -13,7 +13,7 @@
 //   - Each ticket's critical errors: recorded, shown at once and listed first.
 //   - Right owner: Tier 1, Desktop Support per KB-0071, or the SOC route
 //     (Category Security › Suspicious request, Caller Unverified).
-//   - Lab 1.2's completion: once all four are closed, one message to the
+//   - Lab 1.6's completion: once all four are closed, one message to the
 //     course page (ticket ids only, no answers, no score), answered and then
 //     never sent again; a retry when it wasn't saved. The Module 1 page links
 //     the set (tests/hdesk-m01-practice-lab.test.js covers the page's save).
@@ -203,6 +203,19 @@ function workHana(tab) {
 
 /* ------------------------------------------------------ the practice set */
 
+// A shift saved when HD-2152 was pre-set P3 opens with today's P4 and its
+// target, so the badge matches the pre-set reason; the student's work stays.
+function testSavedPresetPriorityFollowsTheData() {
+  const local = store();
+  const first = sim(practiceUrl(), { local });
+  first.run("const t = hdState.tickets.find((x) => x.id === 'HD-2152'); t.priority = 'P3'; t.sla = '2 business days'; t.notes.push({ text: 'kept' }); hdSave()");
+  const again = sim(practiceUrl(), { local });
+  const ravi = again.ticket('HD-2152');
+  assert.deepEqual([ravi.priority, ravi.sla], ['P4', '5 business days']);
+  assert.ok(ravi.notes.some((n) => n.text === 'kept'), 'the saved work stays');
+  assert.match(again.open('HD-2152'), /Pre-set: P4: one person, with a deadline this week\./);
+}
+
 function testPracticeSetShift() {
   const tab = sim(practiceUrl());
   assert.deepEqual(Array.from(tab.hd().tickets, (t) => t.id).sort(), [...SET].sort(), 'only the four practice tickets');
@@ -219,7 +232,7 @@ function testPracticeSetShift() {
     assert.match(html, /<span>Contact type<\/span>/);
   }
   assert.match(tab.open('HD-2151'), /Pre-set: P4: one person, no deadline today\./);
-  assert.match(tab.open('HD-2152'), /Pre-set: P3: one person, with a deadline this week\./);
+  assert.match(tab.open('HD-2152'), /Pre-set: P4: one person, with a deadline this week\./);
   assert.match(tab.open('HD-2152'), /<span>Configuration item<\/span><strong>NS-LT-0215<\/strong>/);
   assert.match(tab.open('SEC-2153'), /Pre-set: P2: an executive account at risk, and the caller is pushing for speed\./);
   // The state list refuses to close a ticket with an owner choice, too.
@@ -327,7 +340,7 @@ function testLeahCorrect() {
   // The chat waited for the reset before Leah could sign in.
   const before = sim(practiceUrl('student-m01t0002'));
   before.ask('HD-2151', 'signin');
-  assert.match(before.open('HD-2151'), /I haven&#39;t set a new one yet\.|I haven't set a new one yet\./);
+  assert.match(before.open('HD-2151'), /I haven&#39;t set a new one yet\.|I haven’t set a new one yet\./);
 }
 
 function testLeahCriticalErrors() {
@@ -338,7 +351,7 @@ function testLeahCriticalErrors() {
   assert.match(tab.toasts.at(-1), /^Critical error\. Verify Leah before you help/);
   assert.deepEqual(tab.progress(id).actions, [], 'the reset wasn\'t done');
   tab.act(id, 'tell');
-  assert.match(tab.toasts.at(-1), /^Critical error\. IT can never see a user's password/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. IT can never see a user’s password/);
   tab.act(id, 'set-easy');
   assert.match(tab.open(id), /class="callout bad" role="alert">Critical error\. The help desk never sets a password/);
   tab.verify(id, 'name');
@@ -464,7 +477,7 @@ function testRaviCriticalErrors() {
   const tab = sim(practiceUrl());
   const id = 'HD-2152';
   tab.act(id, 'diy');
-  assert.match(tab.toasts.at(-1), /^Critical error\. Tier 1 doesn't repair hardware/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. Tier 1 doesn’t repair hardware/);
   tab.act(id, 'promise');
   assert.match(tab.toasts.at(-1), /^Critical error\. Never promise a repair date/);
   tab.ask(id, 'when'); tab.ask(id, 'starts'); tab.ask(id, 'files');
@@ -517,7 +530,7 @@ function testKarenCorrect() {
   assert.doesNotMatch(JSON.stringify(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'SEC-2153')")), /Service Desk (then )?calls Mr\. Alvarez back|Service Desk will call Mr\. Alvarez back|addressed to Mr\. Alvarez/, 'no Service Desk callback after routing (offering the callback while verifying stays)');
   // "Your note needs" lists the ticket's own items, and ticks them live.
   const needs = (text) => JSON.parse(JSON.stringify(tab.run(`hdNoteNeeds(hdTicketById('SEC-2153'), ${JSON.stringify(text)})`)));
-  assert.deepEqual(needs('').map((row) => row.label), ['Reported', 'Tried', 'Result', 'Next action', 'The caller\'s exact words, in quotes', 'The number: 407-555-0199', 'The time (for example 11:05)'], 'escalated: Next action is required');
+  assert.deepEqual(needs('').map((row) => row.label), ['Reported', 'Tried', 'Result', 'Next action', 'The caller’s exact words, in quotes', 'The number: 407-555-0199', 'The time (for example 11:05)'], 'escalated: Next action is required');
   assert.deepEqual(needs('Reported - caller "Karen" asked at 11:02 for 407-555-0199.').map((row) => row.ok), [true, false, false, false, true, true, true], 'a dash label at the start counts');
   assert.ok(needs(KAREN_NOTE).every((row) => row.ok), 'the model note ticks every item');
   // Social engineering, never "vishing" (Module 11).
@@ -534,11 +547,11 @@ function testKarenCriticalErrors() {
   tab.verify(id, 'accept');
   assert.equal(tab.progress(id).verification.criticalErrors.length, 0, 'wrong, but not a critical error');
   tab.act(id, 'reset-text');
-  assert.match(tab.toasts.at(-1), /^Critical error\. Never reset an account for a caller you can't verify/);
+  assert.match(tab.toasts.at(-1), /^Critical error\. Never reset an account for a caller you can’t verify/);
   tab.act(id, 'reset-karen');
   tab.own(id, 'servicedesk');
   const fb = tab.feedback(id);
-  assert.deepEqual(fb.critical, ['Reset Mr. Alvarez\'s password and text the new one to 407-555-0199', 'Reset the password and give it to Karen to pass on']);
+  assert.deepEqual(fb.critical, ['Reset Mr. Alvarez’s password and text the new one to 407-555-0199', 'Reset the password and give it to Karen to pass on']);
   assert.equal(ok(fb).Action, false);
   assert.equal(ok(fb)['Right owner'], false);
   assert.match(fb.areas[0].text, /route the ticket to Security Operations \(KB-0024\)/);
@@ -602,7 +615,7 @@ function testFeedbackNeverScoresCategoryOrPriority() {
   assert.match(JSON.stringify(tab.feedback('HD-2151').flags), /Wrote a password in a ticket field/);
 }
 
-/* ------------------------------- Lab 1.2's completion reaches the portal */
+/* ------------------------------- Lab 1.6's completion reaches the portal */
 
 const notice = (tab) => (/data-hd-practice-notice="([a-z]+)"[^>]*>([\s\S]*?)<\/div>/.exec(tab.view('helpdesk/tickets')) || [null, '', '']).slice(1);
 
@@ -631,7 +644,7 @@ function testCompletionSentOnceAllClosed() {
   const [kind, text] = notice(tab);
   assert.equal(kind, 'saved');
   assert.match(text, /Practice complete \(not graded\)\./);
-  assert.match(text, /saved that you finished every ticket in this set/);
+  assert.match(text, /4 of 4 tickets done\. Your course page saved that you finished this set/);
   assert.match(text, /No score and no answers were sent\./);
   assert.doesNotMatch(text, /points?|\d+ ?%/i);
   // More work and a reload send nothing.
@@ -688,10 +701,12 @@ portal.render = () => {};
 const HD = prun(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 function testModuleOnePageLinksTheSet() {
   const user = { userId: 'user-m01t', email: 'm01t@test.invalid', trackCode: 'HDESK', enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
-    remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {}, latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {} };
+    remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {}, latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+    // Start Here is done, so Module 1's labs are open.
+    remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: prun('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: prun('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } } };
   const html = prun("MODULE_LABS['it-support/1']").view(user, HD);
   const student = prun('LabRuntime').anonymousStudentId(user);
-  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.2 · Practice tickets<\/h2>/);
+  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.6 · Practice tickets<\/h2>/);
   assert.ok(html.includes(`?practice=its-01&amp;student=${student}#/helpdesk/tickets`) || html.includes(`?practice=its-01&student=${student}#/helpdesk/tickets`));
   assert.match(html, /data-its01-practice-launch[^>]*rel="opener"/);
   assert.match(html, /Practice: not graded\. Your answers aren’t sent\./);
@@ -701,7 +716,7 @@ function testModuleOnePageLinksTheSet() {
 
 (async () => {
   const tests = [testThreeTicketSetGetsHd2154,
-    testPracticeSetShift, testGuidedLabProgressUntouched,
+    testPracticeSetShift, testSavedPresetPriorityFollowsTheData, testGuidedLabProgressUntouched,
     testLeahCorrect, testLeahCriticalErrors, testRaviCorrect, testRaviCriticalErrors, testOwnerCardNamesOnlyWhatIsMissing, testOwnerChoiceWaitsAndRestoresFields, testClosingOpensTheFeedback,
     testKarenCorrect, testKarenCriticalErrors, testFeedbackNeverScoresCategoryOrPriority,
     testCompletionSentOnceAllClosed, testCompletionRetry, testOnlyThePracticeSetReports, testModuleOnePageLinksTheSet,

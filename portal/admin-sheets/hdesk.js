@@ -12,40 +12,40 @@
   // show as ungraded context.
   const TICKETS_BY_LAB = {
     'lab-its-01-ticket-triage': ['HD-2150'],
-    // Module 4 (key its-02), from 2026-11-23: Lab 4.3 is HD-2134 and Lab 4.2
-    // ends with HD-2173. Lab 4.4 is a practice-set completion now; its
+    // Module 4 (key its-02), from 2026-11-23: Lab 4.11 is HD-2134 and Lab 4.10
+    // ends with HD-2173. Lab 4.12 is a practice-set completion now; its
     // walkthrough attempts from before then hold HD-2112 (see the
     // registrations at the end of this file).
     'lab-its-02-device-manager': ['HD-2134'],
     'lab-its-02-print-spooler': ['HD-2112'],
     'lab-its-02-vm-snapshot-server': ['HD-2173'],
-    // Module 5 (key its-03), from 2026-11-24: Lab 5.1 is HD-2180.
+    // Module 5 (key its-03), from 2026-11-24: Lab 5.5 is HD-2180.
     'lab-its-03-blank-desktop': ['HD-2180'],
-    // Module 9 (key its-04), from 2026-11-26: Lab 9.1 is HD-2212 (Part A),
+    // Module 9 (key its-04), from 2026-11-26: Lab 9.8 is HD-2212 (Part A),
     // HD-2213 (Part B) and SR-2222, the request RITM0010164 (Part C).
     'lab-its-04-connectivity': ['HD-2212', 'HD-2213', 'SR-2222'],
-    // Module 7 (key its-05), from 2026-11-25: Lab 7.1 is HD-2189 and the
+    // Module 7 (key its-05), from 2026-11-25: Lab 7.8 is HD-2189 and the
     // incident the student raises from it, HD-2190 (the student writes its
     // short description, triage and note, so the instructor sees them).
     'lab-its-05-server-ad': ['HD-2189', 'HD-2190'],
-    // Module 8 (key its-06), from 2026-11-26: Lab 8.1 is HD-2196 (Part A),
+    // Module 8 (key its-06), from 2026-11-26: Lab 8.7 is HD-2196 (Part A),
     // HD-2197 (Part B) and SR-2207, the linked request RITM0010162 the student
     // closes in Part B. The optional HD-2101 extension sends nothing.
     'lab-its-06-identity-access': ['HD-2196', 'HD-2197', 'SR-2207'],
-    // Module 6 (key its-07), from 2026-11-24: Lab 6.1 is HD-2176.
+    // Module 6 (key its-07), from 2026-11-24: Lab 6.5 is HD-2176.
     'lab-its-07-app-cert': ['HD-2176'],
-    // Module 10 (key its-08), from 2026-11-27: Lab 10.1 is HD-2255 (Part A,
+    // Module 10 (key its-08), from 2026-11-27: Lab 10.6 is HD-2255 (Part A,
     // Quick Assist) and HD-2110 rewritten (Part B, Remote Support).
     'lab-its-08-unfamiliar-problems': ['HD-2255', 'HD-2110'],
-    // Module 11 (key its-09), from 2026-11-29: Lab 11.1 is SEC-2135 (Part A),
+    // Module 11 (key its-09), from 2026-11-29: Lab 11.8 is SEC-2135 (Part A),
     // SEC-2226 (Part B) and HD-2232 with its children HD-2233 to HD-2237 (Part C).
     // HD-2238 is the unrelated ticket the student leaves alone.
     'lab-its-09-security-incidents': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237'],
     'lab-its-11-handoff-documentation': ['HD-2113', 'HD-2124'],
   };
-  // Lab 1.2 used HD-2101 until 2026-11-09: an attempt saved before then holds
+  // Lab 1.5 used HD-2101 until 2026-11-09: an attempt saved before then holds
   // HD-2101 and no HD-2150, and keeps the sheet it was worked against.
-  // Lab 4.3 walked HD-2106 until 2026-11-23, and Module 5's lab walked HD-2109
+  // Lab 4.11 walked HD-2106 until 2026-11-23, and Module 5's lab walked HD-2109
   // and Module 6's lab HD-2119 until 2026-11-24, the same way. Module 7's lab
   // walked HD-2108 and HD-2117 until 2026-11-25, Module 8's lab SR-2107
   // and HD-2118 until 2026-11-26, and Module 9's lab HD-2104 and HD-2105 until
@@ -54,40 +54,40 @@
   const EARLIER_TICKETS_BY_LAB = { 'lab-its-01-ticket-triage': ['HD-2101'], 'lab-its-02-device-manager': ['HD-2106'], 'lab-its-03-blank-desktop': ['HD-2109'], 'lab-its-07-app-cert': ['HD-2119'], 'lab-its-05-server-ad': ['HD-2108', 'HD-2117'], 'lab-its-06-identity-access': ['SR-2107', 'HD-2118'], 'lab-its-04-connectivity': ['HD-2104', 'HD-2105'], 'lab-its-08-unfamiliar-problems': ['HD-2110', 'HD-2111'], 'lab-its-09-security-incidents': ['SEC-2114', 'SEC-2115'] };
   const TITLES = {
     // Retired 2026-11-10; kept so its past attempts still open.
-    'lab-its-01-lms-validation': 'Module 01 · LMS & Environment Validation',
-    'lab-its-01-ticket-triage': 'Module 01 · Guided Ticket Triage',
-    'lab-its-01-practice-tickets': 'Module 01 · Lab 1.2 · Practice tickets',
-    'lab-its-02-vm-build': 'Module 04 · Lab 4.1 · Guided Lab: build a Windows client VM (checked, not graded)',
-    'lab-its-02-vm-snapshot-server': 'Module 04 · Lab 4.2 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
-    'lab-its-02-device-manager': 'Module 04 · Lab 4.3 · Guided Lab: printers and peripherals',
-    'lab-its-02-print-spooler': 'Module 04 · Lab 4.4 · Practice tickets (not graded)',
-    'lab-its-03-blank-desktop': 'Module 05 · Lab 5.1 · Guided Lab: the slow-computer sequence and system repair',
-    'lab-its-03-practice-tickets': 'Module 05 · Lab 5.2 · Practice tickets (not graded)',
-    'lab-its-03-prove-it': 'Module 05 · Prove It: Independent Ticket',
-    'lab-its-04-connectivity': 'Module 09 · Lab 9.1 · Guided Lab: the connectivity checklist',
-    'lab-its-04-practice-tickets': 'Module 09 · Lab 9.2 · Practice tickets (not graded)',
-    'lab-its-04-prove-it': 'Module 09 · Prove It: Independent Ticket',
-    'lab-its-05-server-ad': 'Module 07 · Lab 7.1 · Guided Lab: the morning server check',
-    'lab-its-05-practice-tickets': 'Module 07 · Lab 7.2 · Practice tickets (not graded)',
-    'lab-its-05-prove-it': 'Module 07 · Prove It: Independent Ticket',
-    'lab-its-06-identity-access': 'Module 08 · Lab 8.1 · Guided Lab: an identity morning',
-    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.2 · Practice tickets (not graded)',
-    'lab-its-06-prove-it': 'Module 08 · Prove It: Independent Ticket',
-    'lab-its-07-app-cert': 'Module 06 · Lab 6.1 · Guided Lab: endpoint check',
-    'lab-its-07-practice-tickets': 'Module 06 · Lab 6.2 · Practice tickets (not graded)',
-    'lab-its-07-prove-it': 'Module 06 · Prove It: Independent Ticket',
+    'lab-its-01-lms-validation': 'Module 1 · LMS & Environment Validation',
+    'lab-its-01-ticket-triage': 'Module 1 · Guided Ticket Triage',
+    'lab-its-01-practice-tickets': 'Module 1 · Lab 1.6 · Practice tickets',
+    'lab-its-02-vm-build': 'Module 4 · Lab 4.9 · Guided Lab: build a Windows client VM (checked, not graded)',
+    'lab-its-02-vm-snapshot-server': 'Module 4 · Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
+    'lab-its-02-device-manager': 'Module 4 · Lab 4.11 · Guided Lab: printers and peripherals',
+    'lab-its-02-print-spooler': 'Module 4 · Lab 4.12 · Practice tickets (not graded)',
+    'lab-its-03-blank-desktop': 'Module 5 · Lab 5.5 · Guided Lab: the slow-computer sequence and system repair',
+    'lab-its-03-practice-tickets': 'Module 5 · Lab 5.6 · Practice tickets (not graded)',
+    'lab-its-03-prove-it': 'Module 5 · Prove It: Independent Ticket',
+    'lab-its-04-connectivity': 'Module 9 · Lab 9.8 · Guided Lab: the connectivity checklist',
+    'lab-its-04-practice-tickets': 'Module 9 · Lab 9.9 · Practice tickets (not graded)',
+    'lab-its-04-prove-it': 'Module 9 · Prove It: Independent Ticket',
+    'lab-its-05-server-ad': 'Module 7 · Lab 7.8 · Guided Lab: the morning server check',
+    'lab-its-05-practice-tickets': 'Module 7 · Lab 7.9 · Practice tickets (not graded)',
+    'lab-its-05-prove-it': 'Module 7 · Prove It: Independent Ticket',
+    'lab-its-06-identity-access': 'Module 8 · Lab 8.7 · Guided Lab: an identity morning',
+    'lab-its-06-practice-tickets': 'Module 8 · Lab 8.8 · Practice tickets (not graded)',
+    'lab-its-06-prove-it': 'Module 8 · Prove It: Independent Ticket',
+    'lab-its-07-app-cert': 'Module 6 · Lab 6.5 · Guided Lab: Endpoint Check',
+    'lab-its-07-practice-tickets': 'Module 6 · Lab 6.6 · Practice tickets (not graded)',
+    'lab-its-07-prove-it': 'Module 6 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',
-    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.2 · Practice tickets (not graded)',
+    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
-    'lab-its-09-practice-tickets': 'Module 11 · Lab 11.2 · Practice tickets (not graded)',
+    'lab-its-09-practice-tickets': 'Module 11 · Lab 11.9 · Practice tickets (not graded)',
     'lab-its-09-prove-it': 'Module 11 · Prove It: Independent Ticket',
-    'lab-its-10-priority-queue': 'Module 02 · Lab 2.1 · Guided Lab: Queue Shift',
-    'lab-its-10-practice-tickets': 'Module 02 · Lab 2.2 · Practice Tickets (not graded)',
-    'lab-its-10-prove-it': 'Module 02 · Prove It: Queue Shift',
-    'lab-its-11-handoff-documentation': 'Module 03 · Lab 3.1 · Guided Lab: a frustrated caller',
-    'lab-its-11-practice-tickets': 'Module 03 · Lab 3.2 · Practice tickets (not graded)',
-    'lab-its-11-prove-it': 'Module 03 · Prove It: Independent Ticket',
+    'lab-its-10-priority-queue': 'Module 2 · Lab 2.5 · Guided Lab: Queue Shift',
+    'lab-its-10-practice-tickets': 'Module 2 · Lab 2.6 · Practice Tickets (not graded)',
+    'lab-its-10-prove-it': 'Module 2 · Assessment Lab',
+    'lab-its-11-handoff-documentation': 'Module 3 · Lab 3.5 · Guided Lab: a frustrated caller',
+    'lab-its-11-practice-tickets': 'Module 3 · Lab 3.6 · Practice tickets (not graded)',
+    'lab-its-11-prove-it': 'Module 3 · Prove It: Independent Ticket',
     'lab-its-12-capstone': 'Module 12 · IT Help Desk Capstone',
   };
   const workTickets = (result) => result.work && Array.isArray(result.work.tickets) ? result.work.tickets : [];
@@ -145,7 +145,7 @@
     return graded.concat(tickets.filter((ticket) => !worked.includes(ticket)).map(contextSection));
   }
 
-  // Lab 2.1 from 2026-11-19 (Module 2, key its-10): the guided queue shift,
+  // Lab 2.5 from 2026-11-19 (Module 2, key its-10): the guided queue shift,
   // six practice tickets the coach walks the student through. An attempt
   // that saved one of them gets this sheet; an older attempt (the P1-note
   // coach) keeps prioritySections. Practice It: the checks are feedback for
@@ -154,16 +154,17 @@
   // tests/hdesk-m02-guided-lab.test.js keeps the two in step), not a Prove
   // It key.
   const QUEUE_TICKETS = [
-    { id: 'HD-2158', priority: 'P1', focus: 'The understated P1: two audiences', prompt: 'A whole department can’t take customer calls, however calmly Sam asked. Look for the Service Desk lead being told, the hand-off to Messaging & Collaboration, a note with Reported / Tried / Result / Next action, and a comment in plain words with no internal names.' },
-    { id: 'HD-2159', priority: 'P2', focus: 'The Wi-Fi outage: knowledge', prompt: 'Several people in one area: the cause is the network. Look for KB-0063 attached and the outage handled as the parent.' },
-    { id: 'HD-2160', priority: 'P2', focus: 'The same outage told badly: link and rewrite', prompt: 'Look for the link to the parent and a rewrite a stranger could follow: who, what, where, when and impact.' },
-    { id: 'SEC-2163', priority: 'P2', focus: 'The security ticket', prompt: 'Security goes to the SOC at once. Look for Security Operations as the group and a work note with the indicators (sender, attachment name, what was clicked and when, which laptop).' },
-    { id: 'HD-2162', priority: 'P4', focus: 'The overstated low ticket: waiting on the caller', prompt: 'Capital letters aren’t urgency. Look for a question to Priya, On Hold – Awaiting Caller while waiting, then a resolution with a code and notes and a knowledge draft in Review.' },
-    { id: 'SR-2161', priority: 'P5', focus: 'The request logged as an incident', prompt: 'Nothing is broken: it is a request. Look for Convert to Request with the manager’s approval on the RITM.' },
+    { id: 'HD-2158', priority: 'P1', number: 'INC0010158', focus: 'The understated P1: two audiences', prompt: 'A whole department can’t take customer calls, however calmly Sam asked. Look for the Service Desk lead being told, the hand-off to Messaging & Collaboration, a note with Reported / Tried / Result / Next action, and a customer note in plain words with no internal names.' },
+    { id: 'HD-2159', priority: 'P2', number: 'INC0010159', focus: 'The Wi-Fi outage: knowledge', prompt: 'Several people in one area: the cause is the network. Look for KB-0063 attached and the outage handled as the parent.' },
+    { id: 'HD-2160', priority: 'P2', number: 'INC0010160', focus: 'The same outage told badly: link and rewrite', prompt: 'Look for the link to the parent and a rewrite a stranger could follow: who, what, where, when and impact.' },
+    { id: 'SEC-2163', priority: 'P2', number: 'INC0010163', focus: 'The security ticket', prompt: 'Security goes to the SOC at once. Look for Security Operations as the group and a work note with the indicators (sender, attachment name, what was clicked and when, which laptop).' },
+    { id: 'HD-2162', priority: 'P4', number: 'INC0010162', focus: 'The overstated low ticket: waiting on the caller', prompt: 'Capital letters aren’t urgency. Look for a question to Priya, On Hold – Awaiting Caller while waiting, then a resolution with a code and notes and a knowledge draft in Review.' },
+    { id: 'SR-2161', priority: 'P5', number: 'INC0010161', focus: 'The request logged as an incident', prompt: 'Nothing is broken: it is a request. Look for Convert to Request with the manager’s approval on the RITM.' },
   ];
   const QUEUE_IDS = QUEUE_TICKETS.map((entry) => entry.id);
   const QUEUE_GROUPS = { 'HD-2158': 'Messaging & Collaboration', 'SEC-2163': 'Security Operations (SOC)' };
-  const queueLabel = (ticket, id) => (ticket && ticket.number) || id;
+  // A ticket the student never worked has no saved number: use the queue's own (from ui/helpdesk-data.js).
+  const queueLabel = (ticket, id) => (ticket && ticket.number) || (QUEUE_TICKETS.find((entry) => entry.id === id) || {}).number || id;
   const listText = (value) => (Array.isArray(value) && value.length ? value.join(', ') : 'None');
   function queueTicketSection(entry, ticket) {
     const saved = Boolean(ticket);
@@ -193,14 +194,14 @@
     if (QUEUE_GROUPS[id]) checks.push({ label: `Assigned to ${QUEUE_GROUPS[id]}`, expected: QUEUE_GROUPS[id], test: () => (matrix ? matrix.assignmentGroup === QUEUE_GROUPS[id] : null), given: () => (matrix ? matrix.assignmentGroup || 'Service Desk (Tier 1)' : null), fix: id === 'SEC-2163' ? 'Security goes to Security Operations at once, with the indicators in the work note.' : 'The phone app belongs to Messaging & Collaboration: assign it there and tell the Service Desk lead.' });
     if (id === 'HD-2159') checks.push({ label: 'KB-0063 attached', expected: 'Listed under Related › Knowledge', test: () => (work ? (work.kbAttached || []).includes('KB-0063') : null), given: () => (work ? listText(work.kbAttached) : null), fix: 'Search the KB for the symptom words, open the article that fits and click Attach knowledge.' });
     if (id === 'HD-2162') {
-      checks.push({ label: 'Resolved with a resolution code after Priya’s reply', expected: 'Resolved', test: () => (matrix ? matrix.status === 'Resolved' || matrix.status === 'Closed' : null), given: () => (matrix ? `${matrix.status}${ticket.closureCode ? ` · ${ticket.closureCode}` : ''}` : null), fix: 'Ask by Additional comment, set On Hold – Awaiting Caller, and resolve with a code and notes once Priya replies.' });
+      checks.push({ label: 'Resolved with a resolution code after Priya’s reply', expected: 'Resolved', test: () => (matrix ? matrix.status === 'Resolved' || matrix.status === 'Closed' : null), given: () => (matrix ? `${matrix.status}${ticket.closureCode ? ` · ${ticket.closureCode}` : ''}` : null), fix: 'Ask by Customer note, set On Hold – Awaiting Caller, and resolve with a code and notes once Priya replies.' });
       checks.push({ label: 'Knowledge draft created', expected: 'State Review', test: () => (work ? work.kbDraft === 'Review' : null), given: () => (work ? work.kbDraft || 'No draft' : null), fix: 'After resolving, click Create knowledge draft so the next technician finds the fix.' });
     }
-    if (id === 'HD-2158') checks.push({ label: 'Customer comment free of jargon and internal names', expected: 'None flagged', test: () => (work && comments.length ? !(work.lastCommentJargon || []).length && !(work.lastCommentInternal || []).length : work ? false : null), given: () => (work ? (comments.length ? listText([...(work.lastCommentJargon || []), ...(work.lastCommentInternal || [])]) : 'No comment') : null), fix: 'Write the customer comment in plain words: no internal team or system names, no P1 or SLA.' });
+    if (id === 'HD-2158') checks.push({ label: 'Customer note free of jargon and internal names', expected: 'None flagged', test: () => (work && comments.length ? !(work.lastCommentJargon || []).length && !(work.lastCommentInternal || []).length : work ? false : null), given: () => (work ? (comments.length ? listText([...(work.lastCommentJargon || []), ...(work.lastCommentInternal || [])]) : 'No customer note') : null), fix: 'Write the customer note in plain words: no internal team or system names, no P1 or SLA.' });
     const notes = savedNotes(ticket).filter((note) => note.author === 'Riley Morgan' || !note.author);
     const response = [
       ...noteResponses(notes),
-      ...comments.map((comment) => ({ label: `Customer comment · ${comment.time || ''}`, text: comment.text })),
+      ...comments.map((comment) => ({ label: `Customer note · ${comment.time || ''}`, text: comment.text })),
       ...(saved && ticket.resolution ? [{ label: 'Resolution notes', text: ticket.resolution }] : []),
       ...(writing && writing.shortDescription ? [{ label: 'Rewritten short description', text: writing.shortDescription }, { label: 'Rewritten description', text: writing.description || '(empty)' }] : []),
       ...(writing && writing.kbDraftTitle ? [{ label: 'Knowledge draft title', text: writing.kbDraftTitle }, { label: 'Knowledge draft text', text: writing.kbDraftText || '(empty)' }] : []),
@@ -214,7 +215,7 @@
         ['Classification', cls ? [cls.category, cls.subcategory, cls.ci, cls.contactType].filter(Boolean).join(' · ') || 'Not set' : has(null)],
         ['State and SLA', matrix ? `${matrix.status} · ${matrix.assignmentGroup || 'Service Desk (Tier 1)'} · SLA ${matrix.sla || '—'}` : has(null)],
       ],
-      response: response.length ? response : [{ label: 'Student work notes and comments', text: saved ? 'None' : null }],
+      response: response.length ? response : [{ label: 'Student work notes and customer notes', text: saved ? 'None' : null }],
       checks,
     };
   }
@@ -230,7 +231,7 @@
     }].concat(QUEUE_TICKETS.map((entry) => queueTicketSection(entry, byId(entry.id))));
   }
 
-  // Lab 3.1 from 2026-11-21 (Module 3, key its-11): one call, HD-2164
+  // Lab 3.5 from 2026-11-21 (Module 3, key its-11): one call, HD-2164
   // (INC0010440), worked with the call and handoff features. An attempt that
   // saved HD-2164 gets this sheet; an older attempt (HD-2113 and HD-2124)
   // keeps the generic ticket sheet. Practice It: the checks inform the
@@ -318,10 +319,10 @@
       {
         id: 'updates-hd-2164', title: `Updates to Wes · ${label}`, recordedSince: '2026-11-21', mechanics: false,
         instructorPrompt: 'Look for who has it, what happens next and when he’ll hear again, with an update time and never a fix time (Desktop Support sets that). Then an update at the follow-up time, even with no news.',
-        response: comments.length ? comments.map((comment) => ({ label: `Customer comment · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer comment', text: v('No customer comment') }],
+        response: comments.length ? comments.map((comment) => ({ label: `Customer note · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer note', text: v('No customer note') }],
         answer: [['Follow-up', follow ? (when(follow.at) || 'Not set') : v(null)], ['Went to the follow-up time', follow ? yes(follow.visited) : v(null)]],
         checks: [
-          { label: 'A comment with an update time and no fix-time promise', expected: 'Yes', test: () => (has ? checksMade.some((entry) => entry.hasTime && !entry.promise) : null), given: () => (has ? `${checksMade.length} comment(s) checked${checksMade.some((entry) => entry.promise) ? ' · one promised a fix time first' : ''}` : null), fix: 'Commit to when you’ll update him, not when it will be fixed.' },
+          { label: 'A customer note with an update time and no fix-time promise', expected: 'Yes', test: () => (has ? checksMade.some((entry) => entry.hasTime && !entry.promise) : null), given: () => (has ? `${checksMade.length} customer note(s) checked${checksMade.some((entry) => entry.promise) ? ' · one promised a fix time first' : ''}` : null), fix: 'Commit to when you’ll update him, not when it will be fixed.' },
           { label: 'Follow-up set', expected: 'A follow-up time on the ticket', test: () => (follow ? Boolean(follow.at) : v(false)), given: () => (follow ? when(follow.at) || 'Not set' : v('Not set')), fix: 'Set a Follow-up on the ticket for the time you promised.' },
           { label: 'Update posted at the follow-up time', expected: 'Within 10 minutes of the follow-up', test: () => (follow ? updated : v(false)), given: () => (follow ? yes(updated) : v('No')), fix: 'At the follow-up time, post the update you promised, even when there’s no news yet.' },
         ],
@@ -329,7 +330,7 @@
     ];
   }
 
-  // HD-2101 (Lab 1.2) is worked on the simulated machines: the sheet reads its
+  // HD-2101 (Lab 1.5) is worked on the simulated machines: the sheet reads its
   // investigation (outcomes, typed commands and key results) instead of the
   // step checklist and diagnosis dropdown, which that ticket doesn't show.
   const INVESTIGATION_CHECKS = [
@@ -387,7 +388,7 @@
     ];
   }
 
-  // HD-2150 (Lab 1.2 from 2026-11-09) is worked through the console alone:
+  // HD-2150 (Lab 1.5 from 2026-11-09) is worked through the console alone:
   // the sheet reads its console work (how the caller was verified, the
   // unlock, the chat, the customer comment) instead of the step checklist and
   // diagnosis dropdown, which that ticket doesn't show. Practice It: a failing
@@ -424,13 +425,13 @@
         ],
       },
       {
-        id: `customer-comment-${id.toLowerCase()}`, title: `Customer comment · ${id}`, recordedSince: '2026-11-09',
+        id: `customer-comment-${id.toLowerCase()}`, title: `Customer note · ${id}`, recordedSince: '2026-11-09',
         // The shared proofreading reads a sign-off ("– Riley, Northstar
         // Service Desk") as a sentence with no end punctuation, so it would
         // flag every signed comment, the spec's model one included.
         mechanics: false,
-        instructorPrompt: 'The customer reads this comment. Look for plain words, what was done, and what to do if the lockout comes back (KB-0024: a lockout that returns within a day goes to Tier 2).',
-        response: has ? (comments.length ? comments.map((comment) => ({ label: `Customer comment · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer comment', text: 'No customer comment' }]) : [{ label: 'Customer comment', text: null }],
+        instructorPrompt: 'The customer reads this customer note. Look for plain words, what was done, and what to do if the lockout comes back (KB-0024: a lockout that returns within a day goes to Tier 2).',
+        response: has ? (comments.length ? comments.map((comment) => ({ label: `Customer note · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer note', text: 'No customer note' }]) : [{ label: 'Customer note', text: null }],
         answer: [['Internal terms in the last comment', has ? (work.lastCommentJargon.length ? work.lastCommentJargon : 'None') : null]],
         checks: [
           { label: 'Says what to do if it happens again', expected: 'A line telling the user what to do if the lockout comes back', test: () => (has ? work.commentRepeatLine : null), given: () => (has ? (work.commentRepeatLine ? 'Yes' : 'No') : null), fix: 'Tell the user what to do if it locks again (reply or call back), and that the next-level team will then find out why.' },
@@ -439,7 +440,7 @@
     ];
   }
 
-  // HD-2180 (Module 5 Lab 5.1, from 2026-11-24) is worked on the computer's
+  // HD-2180 (Module 5 Lab 5.5, from 2026-11-24) is worked on the computer's
   // tool screens with the console: no step checklist and no diagnosis
   // dropdown. The sheet reads its console work instead (articles opened, the
   // questions put to Noah, the customer comment). The actions themselves are
@@ -447,92 +448,95 @@
   // never blocks the save or module progress.
   const LAB_CONSOLE = {
     'HD-2180': { articles: ['KB-0084', 'KB-0083'], questions: ['lumencam', 'recycle', 'restart', 'apps'],
-      prompt: 'Lab 5.1 runs on NS-WS-0277’s tool screens. Look in the ticket history for the order: measure (Task Manager, Storage, Windows Update, Event ID 100), then fix (startup app with Noah’s OK, temporary files with his OK for the Recycle Bin, DISM then sfc, chkdsk, restart), then verify (Event ID 100 again, Noah confirms).' },
-    // Module 6 Lab 6.1 (from 2026-11-24), worked the same way on NS-WS-0233.
+      prompt: 'Lab 5.5 runs on NS-WS-0277’s tool screens. Look in the ticket history for the order: measure (Task Manager, Storage, Windows Update, Event ID 100), then fix (startup app with Noah’s OK, temporary files with his OK for the Recycle Bin, DISM then sfc, chkdsk, restart), then verify (Event ID 100 again, Noah confirms).' },
+    // Module 6 Lab 6.5 (from 2026-11-24), worked the same way on NS-WS-0233.
     // The lab ends with a note and Resolve, no customer comment (comment:false).
     'HD-2176': { articles: ['KB-0080', 'KB-0058'], questions: ['teams'], comment: false,
-      prompt: 'Lab 6.1 runs on NS-WS-0233’s tool screens and PowerShell. Look in the ticket history for: Notepad++ installed and later removed with winget, 7-Zip updated, Teams repaired (Leah confirms it opens), Windows Security read and a quick scan, Weather Now Tab removed after KB-0080, the admin password declined with a software request, and the OneDrive file renamed.' },
-    // Module 7 Lab 7.1 (from 2026-11-25): a read-only morning server check on
+      prompt: 'Lab 6.5 runs on NS-WS-0233’s tool screens and PowerShell. Look in the ticket history for: Notepad++ installed and later removed with winget, 7-Zip updated, Teams repaired (Leah confirms it opens), Windows Security read and a quick scan, Weather Now Tab removed after KB-0080, the admin password declined with a software request, and the OneDrive file renamed.' },
+    // Module 7 Lab 7.8 (from 2026-11-25): a read-only morning server check on
     // HD-2189, and HD-2190, the incident the student raises and writes. Both
     // end with a note, no customer comment.
     'HD-2189': { articles: [], questions: [], comment: false,
-      prompt: 'Lab 7.1 is read-only on every server. Look in the note for: the five servers, NS-DC01’s roles, Purchasing Service and its service account, the NS-FILE01 System log, CHG-7801, the HR share’s two layers and Priya Shah’s effective access, GG-HR-Contributors, Jordan Bell’s account, NS-LT-0215’s OU, gpresult /r and gpupdate /force, the DNS records, both DHCP scopes, the Spooler and port 445 checks, and a pointer to HD-2190.' },
+      prompt: 'Lab 7.8 is read-only on every server. Look in the note for: the servers, NS-DC01’s roles, Purchasing Service and its service account, the NS-FILE01 System log, CHG-7801, the HR share’s two layers and Priya Shah’s effective access, GG-HR-Contributors, Jordan Bell’s account, NS-LT-0215’s OU, gpresult /r and gpupdate /force, the DNS records, both DHCP scopes, the Spooler and port 445 checks, and a pointer to HD-2190.' },
     // expectedStatus: it ends with Server & Identity, not Resolved.
     'HD-2190': { articles: [], questions: [], comment: false, expectedStatus: 'Escalated',
       prompt: 'The student raised this incident from HD-2189 and wrote it: the short description should name the Guest Wi-Fi scope, 95% and the risk; Impact 2 × Urgency 2 is P3; it goes to Server & Identity; the note says nothing was changed.' },
-    // Module 8 Lab 8.1 (from 2026-11-26). Part A: Noah's repeat lockout on
+    // Module 8 Lab 8.7 (from 2026-11-26). Part A: Noah's repeat lockout on
     // HD-2196. Part B: Sam's replacement phone on HD-2197, and the approved
     // request SR-2207 (RITM0010162), which ends Closed Complete on its request.
     'HD-2196': { articles: ['KB-0103'], questions: ['device'],
-      prompt: 'Lab 8.1 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
+      prompt: 'Lab 8.7 Part A. Look in the ticket history for the order: Noah verified (KB-0024), his account read, Lockout details naming NS-WS-0277, cmdkey /list on NS-WS-0277, the saved NS-FILE01 credential removed with his OK, one unlock, then Wait 2 minutes with no new lockout. The note should name NS-WS-0277 and the saved credential.' },
     'HD-2197': { articles: ['KB-0065'], questions: [],
-      prompt: 'Lab 8.1 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
+      prompt: 'Lab 8.7 Part B. Look in the ticket history for: Sam verified in person (KB-0065), the hardware request read, Service health read, MFA re-registration required, Authenticator added on NS-PH-0001 and a test sign-in approved, the phone enrolled in Company Portal and Compliant in Intune, Outlook mail, calendar and contacts on, OneDrive on Wi-Fi only, and the HS-200 headset paired and tested.' },
     'SR-2207': { articles: [], questions: [], comment: false, requestState: 'Closed Complete',
-      prompt: 'Lab 8.1 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
-    // Module 9 Lab 9.1 (from 2026-11-26). Part A: Jonah's unpatched wall jack on
+      prompt: 'Lab 8.7 Part B, the request: Send as on support@ for Sam Rivera, approved by the mailbox owner. Look for Send as added (Full Access was already there), a close note that says it can take up to an hour, and the request closed.' },
+    // Module 9 Lab 9.8 (from 2026-11-26). Part A: Jonah's unpatched wall jack on
     // HD-2212. Part B: Farah's old cached intranet address on HD-2213. Part C:
     // the approved request SR-2222 (RITM0010164), a domain join that ends
     // Closed Complete on its request.
     'HD-2212': { articles: [], questions: ['others', 'light', 'move'],
-      prompt: 'Lab 9.1 Part A. Look in the ticket history and the note for the checklist order: one person (Hannah is fine), no link on Settings › Network & internet, the Floor 2 closet and Network Operations’ card for jack 2F-14, the cable moved to 2F-15, ipconfig and ipconfig /all (APIPA), /release and /renew, the gateway, files and tracert, ports 445 and 53, then the message to Network Operations and the code Workaround provided.' },
+      prompt: 'Lab 9.8 Part A. Look in the ticket history and the note for the checklist order: one person (Hannah is fine), no link on Settings › Network & internet, the Floor 2 closet and Network Operations’ card for jack 2F-14, the cable moved to 2F-15, ipconfig and ipconfig /all (APIPA), /release and /renew, the gateway, files and tracert, ports 445 and 53, then the message to Network Operations and the code Workaround provided.' },
     'HD-2213': { articles: [], questions: ['reload'],
-      prompt: 'Lab 9.1 Part B. Look for: ipconfig /all on both adapters, the Wi-Fi network’s Properties, ping to intranet (10.20.0.45, timed out) and nslookup (10.20.0.50), CHG-7802 and the intranet DNS record, then ipconfig /flushdns, ping and port 443 again, and Farah confirming it opens. The comment should have no internal terms.' },
+      prompt: 'Lab 9.8 Part B. Look for: ipconfig /all on both adapters, the Wi-Fi network’s Properties, ping to intranet (10.20.0.45, timed out) and nslookup (10.20.0.50), CHG-7802 and the intranet DNS record, then ipconfig /flushdns, ping and port 443 again, and Farah confirming it opens. The customer note should have no internal terms.' },
     'SR-2222': { articles: ['KB-0097'], questions: [], comment: false, requestState: 'Closed Complete',
-      prompt: 'Lab 9.1 Part C, the request: a new starter’s laptop NS-LT-0416 for Kenji Watanabe, approved by Monica Hall. Look for: company DNS checked (ipconfig /all, nslookup northstar.example), the join with the provisioning account into OU=Logistics,OU=Workstations, the restart, gpupdate /force, the computer object read in Active Directory, a close note and the request closed.' },
-    // Module 10 Lab 10.1 (from 2026-11-27). Part A: Marisol's headset after
+      prompt: 'Lab 9.8 Part C, the request: a new starter’s laptop NS-LT-0416 for Kenji Watanabe, approved by Monica Hall. Look for: company DNS checked (ipconfig /all, nslookup northstar.example), the join with the provisioning account into OU=Logistics,OU=Workstations, the restart, gpupdate /force, the computer object read in Active Directory, a close note and the request closed.' },
+    // Module 10 Lab 10.6 (from 2026-11-27). Part A: Marisol's headset after
     // docking, over Quick Assist, on HD-2255. Part B: Sofia's laptop that won't
     // sign in after a restore, over Remote Support, handed to Desktop Support on
     // HD-2110 (it ends Escalated, not Resolved). The session asks are not chat
     // questions, so none is listed.
     'HD-2255': { articles: [], questions: [],
-      prompt: 'Lab 10.1 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the comment should have no internal terms.' },
+      prompt: 'Lab 10.6 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
     'HD-2110': { articles: ['KB-0095'], questions: [], expectedStatus: 'Escalated',
-      prompt: 'Lab 10.1 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
-    // Module 11 Lab 11.1 (from 2026-11-29). Part A: Grace's reported phish on
+      prompt: 'Lab 10.6 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
+    // Module 11 Lab 11.8 (from 2026-11-29). Part A: Grace's reported phish on
     // SEC-2135. Part B: Andre's stolen phone on SEC-2226. Both end handed to
     // Security Operations (SOC), not Resolved. Part C: the floor 4 major
     // incident on HD-2232, with children HD-2233 to HD-2237 that close with it
     // (no comment of their own; the parent's update is copied to them).
     'SEC-2135': { articles: ['KB-0050'], questions: ['clicked'], expectedStatus: 'Escalated',
-      prompt: 'Lab 11.1 Part A. Look in the ticket history for: whoami /groups on the technician’s own workstation, Grace asked whether she clicked, the message headers and Authentication-Results read, the link previewed and never opened, Report phishing used and alert SEC-405, the message trace (10 recipients), her sign-in log and mailbox audit (both clean), the ticket assigned to Security Operations (SOC) and the warm handoff. No account change. The note should have Reported, Tried, Result and Next action.' },
+      prompt: 'Lab 11.8 Part A. Look in the ticket history for: whoami /groups on the technician’s own workstation, Grace asked whether she clicked, the message headers and Authentication-Results read, the link previewed and never opened, Report phishing used and alert SEC-405, the message trace (10 recipients), her sign-in log and mailbox audit (both clean), the ticket assigned to Security Operations (SOC) and the warm handoff. No account change. The note should have Reported, Tried, Result and Next action.' },
     'SEC-2226': { articles: ['KB-0099'], questions: [], expectedStatus: 'Escalated',
-      prompt: 'Lab 11.1 Part B. Look in the ticket history for: Andre verified with his employee ID and his manager (no callback), the phone’s last check-in read in Intune, Lock sent (Wipe left to Security Operations), his sign-in log read for anything since the theft, the ticket assigned to Security Operations (SOC) and the warm handoff. The comment should say the lock is sent and how to get a replacement.' },
+      prompt: 'Lab 11.8 Part B. Look in the ticket history for: Andre verified with his employee ID and his manager (no callback), the phone’s last check-in read in Intune, Lock sent (Wipe left to Security Operations), his sign-in log read for anything since the theft, the ticket assigned to Security Operations (SOC) and the warm handoff. The customer note should say the lock is sent and how to get a replacement.' },
     'HD-2232': { articles: [], questions: ['icon', 'wifi', 'printer', 'retry'],
-      prompt: 'Lab 11.1 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update at 10:10 with a workaround and a next-update time, the clock moved on and a second update at 10:40, the clock moved on again before Celia was asked to retry, the parent resolved with its children, and the problem raised.' },
-    'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2236': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
-    'HD-2237': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.1 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+      prompt: 'Lab 11.8 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update at 10:10 with a workaround and a next-update time, the clock moved on and a second update at 10:40, the clock moved on again before Celia was asked to retry, the parent resolved with its children, and the problem raised.' },
+    'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2236': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
+    'HD-2237': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
   };
   function labConsoleSections(ticket, id) {
     const spec = LAB_CONSOLE[id];
     const work = ticket && ticket.console ? ticket.console : null;
     const has = Boolean(work);
     const comments = has && Array.isArray(ticket.customerComments) ? ticket.customerComments.filter((comment) => comment && comment.text) : [];
+    // A ticket with no chat questions (Lab 9.8 Part C, Lab 10.6, the Lab 11.8
+    // children) shows no question row and no "0 of 0" check.
+    const asks = spec.questions.length > 0;
     return [
       {
         id: `lab-work-${id.toLowerCase()}`, title: `Lab work · ${id}`, recordedSince: '2026-11-24',
         instructorPrompt: spec.prompt,
         answer: [
           ['Articles opened', has ? (work.kbOpened.length ? work.kbOpened : 'None') : null],
-          ['Questions asked', has ? (work.chatAsked.length ? work.chatAsked : 'None') : null],
+          ...(asks ? [['Questions asked', has ? (work.chatAsked.length ? work.chatAsked : 'None') : null]] : []),
           ['Resolution code', has ? text(work.resolutionCode) || 'None' : null],
         ],
         checks: [
           { label: 'Opened the lab’s knowledge articles', expected: spec.articles.join(' and '), test: () => (has ? spec.articles.every((kb) => work.kbOpened.includes(kb)) : null), given: () => (has ? work.kbOpened.join(', ') || 'None' : null), fix: 'Open the article the step names from the ticket’s knowledge search, and follow it.' },
-          { label: 'Asked the user before each change', expected: 'Every question the lab asks', test: () => (has ? spec.questions.every((q) => work.chatAsked.includes(q)) : null), given: () => (has ? `${spec.questions.filter((q) => work.chatAsked.includes(q)).length} of ${spec.questions.length}` : null), fix: 'Ask before you change how a person’s PC starts, empty their Recycle Bin or restart it, and confirm the fix from their side.' },
+          ...(asks ? [{ label: 'Asked the user before each change', expected: 'Every question the lab asks', test: () => (has ? spec.questions.every((q) => work.chatAsked.includes(q)) : null), given: () => (has ? `${spec.questions.filter((q) => work.chatAsked.includes(q)).length} of ${spec.questions.length}` : null), fix: 'Ask before you change how a person’s PC starts, empty their Recycle Bin or restart it, and confirm the fix from their side.' }] : []),
         ],
       },
       {
-        id: `customer-comment-${id.toLowerCase()}`, title: `Customer comment · ${id}`, recordedSince: '2026-11-24',
+        id: `customer-comment-${id.toLowerCase()}`, title: `Customer note · ${id}`, recordedSince: '2026-11-24',
         // A sign-off reads as a sentence with no end punctuation (see HD-2150).
         mechanics: false,
-        instructorPrompt: 'The customer reads this comment. Look for plain words, what was done, and what keeps it from coming back.',
-        response: has ? (comments.length ? comments.map((comment) => ({ label: `Customer comment · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer comment', text: 'No customer comment' }]) : [{ label: 'Customer comment', text: null }],
+        instructorPrompt: 'The customer reads this customer note. Look for plain words, what was done, and what keeps it from coming back.',
+        response: has ? (comments.length ? comments.map((comment) => ({ label: `Customer note · ${comment.time || ''}`, text: comment.text })) : [{ label: 'Customer note', text: 'No customer note' }]) : [{ label: 'Customer note', text: null }],
         answer: [['Internal terms in the last comment', has ? (work.lastCommentJargon.length ? work.lastCommentJargon : 'None') : null]],
         checks: [
-          { label: 'A plain-words comment', expected: 'A comment with no internal terms', test: () => (has ? comments.length > 0 && !work.lastCommentJargon.length : null), given: () => (has ? (comments.length ? (work.lastCommentJargon.length ? `Internal terms: ${work.lastCommentJargon.join(', ')}` : 'Yes') : 'No comment') : null), fix: 'Write the comment for the user: what was wrong, what you did, and what to do next, with no internal names or terms.' },
+          { label: 'A plain-words customer note', expected: 'A customer note with no internal terms', test: () => (has ? comments.length > 0 && !work.lastCommentJargon.length : null), given: () => (has ? (comments.length ? (work.lastCommentJargon.length ? `Internal terms: ${work.lastCommentJargon.join(', ')}` : 'Yes') : 'No customer note') : null), fix: 'Write the customer note for the user: what was wrong, what you did, and what to do next, with no internal names or terms.' },
         ],
       },
     ].filter((section) => spec.comment !== false || !section.id.startsWith('customer-comment-'))
@@ -568,11 +572,11 @@
       return own.some((ticket) => QUEUE_IDS.includes(ticket.id)) ? queueSections(own, result) : prioritySections(tickets);
     }
     if (key === CALL_KEY) {
-      // Chosen from this attempt's own tickets, as Lab 2.1 is.
+      // Chosen from this attempt's own tickets, as Lab 2.5 is.
       const call = workTickets(result).find((ticket) => ticket.id === CALL_ID);
       if (call) return callSections(call);
     }
-    // A card holding Lab 4.3 and Lab 4.4 grades both labs' tickets, in course order.
+    // A card holding Lab 4.11 and Lab 4.12 grades both labs' tickets, in course order.
     const cardKeys = new Set([key].concat(ctx.rows.map((row) => row && row.lab_key)));
     // Tickets shown from a lab's earlier list. Module 10 keeps HD-2110 in both
     // its lists, so only the tickets new to the lab decide which list an
@@ -588,7 +592,7 @@
       return current;
     };
     // Another lab in the card counts only when its tickets were saved: a
-    // newer Lab 4.4 practice record holds none.
+    // newer Lab 4.12 practice record holds none.
     const savedAny = (list) => list.some((id) => tickets.some((ticket) => ticket.id === id));
     const ids = Array.from(new Set(Object.keys(TICKETS_BY_LAB).filter((labKey) => cardKeys.has(labKey) && (labKey === key || savedAny(ticketsFor(labKey)))).flatMap(ticketsFor)));
     return ids.flatMap((id) => {
@@ -697,7 +701,7 @@
     return [section];
   }
 
-  // Lab 1.2, the practice tickets: a completion record only (no score, no
+  // Lab 1.6, the practice tickets: a completion record only (no score, no
   // answers), saved when the simulator reports all three tickets closed.
   // Practice It is never reviewed: nothing here is a decision.
   function practiceCompletionSections(result, ctx) {
@@ -773,7 +777,7 @@
     const describe = (vm) => `${VM_IMAGES[vm.image] || vm.image || 'no image'} · ${vm.memoryGb} GB · ${vm.cores} cores · ${vm.diskGb} GB ${vm.diskType === 'fixed' ? 'fixed' : 'dynamic'} disk · ${vm.network} · ${vm.installed ? 'installed' : 'not installed'}`;
     const pings = (vm) => (Array.isArray(vm.pings) ? vm.pings : []).map((p) => `${p.to} on ${p.mode || '?'}: ${p.ok ? 'replies' : 'timed out'}`);
     const client = find('NS-TEST-W11');
-    // Lab 4.2 moves the client to Internal on purpose, so its network isn't checked there.
+    // Lab 4.10 moves the client to Internal on purpose, so its network isn't checked there.
     const fields = Object.keys(VM_TARGET).filter((field) => ctx.row.lab_key === 'lab-its-02-vm-build' || field !== 'network');
     const checks = fields.map((field) => ({
       label: `NS-TEST-W11 ${field}`, expected: String(VM_TARGET[field]),
@@ -806,7 +810,7 @@
       sections: practiceCompletionSections,
     });
   });
-  // Module 4's Lab 4.4 (from 2026-11-23): a practice-set completion; an
+  // Module 4's Lab 4.12 (from 2026-11-23): a practice-set completion; an
   // earlier walkthrough attempt keeps its HD-2112 sheet.
   AdminSubmissionSheet.register('lab-its-02-print-spooler', {
     title: TITLES['lab-its-02-print-spooler'],

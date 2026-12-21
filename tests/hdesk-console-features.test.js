@@ -22,14 +22,14 @@ const TEST_TICKET = {
   id: 'HD-9150', requester: 'Maya Chen', department: 'Operations', category: 'Incident', subcategory: 'Account lockout',
   priority: 'P3', businessImpact: 'One user', sla: '2 business days', createdMinutesAgo: 20,
   description: 'Locked out after typing my password wrong this morning.',
-  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the caller', 'Unlock'],
+  plausibleCauses: ['Account disabled', 'Too many wrong passwords'], correctPath: ['Verify the Caller', 'Unlock'],
   hiddenRootCause: 'Wrong password typed too many times.', expectedResolution: 'Verify, unlock, confirm sign-in.',
   escalationCriteria: ['Lockout returns within a day'],
   console: {
     kb: true,
     caller: { name: 'Maya Chen', questions: [
       { id: 'when', text: 'When did it start?', reply: 'This morning, after the long weekend.' },
-      { id: 'signin', text: 'Please sign in slowly with Caps Lock off.', reply: 'I\'m in, thank you!', replyLocked: 'It still says my account is locked.' },
+      { id: 'signin', text: 'Please sign in slowly with Caps Lock off.', reply: 'I’m in, thank you!', replyLocked: 'It still says my account is locked.' },
       { id: 'pw', text: 'What password did you type?', asksPassword: true },
     ] },
     account: { userId: 'u-1001', locked: true },
@@ -94,7 +94,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
   return tab;
 }
 
-const NEW_MARKERS = /hd-chat|hd-kb-search|hd-verify|hd-account|hd-comments|hd-resolution-code|hd-priority-preset|hd-note-needs|hd-computer|Your note needs|Caller chat|Additional comments|Resolution code/;
+const NEW_MARKERS = /hd-chat|hd-kb-search|hd-verify|hd-account|hd-comments|hd-resolution-code|hd-priority-preset|hd-note-needs|hd-computer|Your note needs|Caller chat|Customer notes|Resolution code/;
 
 function testExistingTicketsTurnNothingOn() {
   const tab = sim({ withTest: false });
@@ -292,7 +292,7 @@ function testCallerChat() {
   assert.match(tab.open(), /hdChatAsk\('HD-9150','signin'\)/);
   tab.run("hdChatAsk('HD-9150', 'signin')");
   html = tab.open();
-  assert.match(html, /I&#39;m in, thank you!|I'm in, thank you!/);
+  assert.match(html, /I&#39;m in, thank you!|I’m in, thank you!/);
   assert.doesNotMatch(html, /hdChatAsk\('HD-9150','signin'\)/);
   // Asking for a password is refused, as the shell refuses one.
   tab.run("hdChatAsk('HD-9150', 'pw')");
@@ -308,9 +308,9 @@ function testCallerChat() {
 
 function testCustomerCommentsStaySeparate() {
   const tab = sim();
-  assert.match(tab.open(), /Additional comments \(customer-visible\)/);
+  assert.match(tab.open(), /Customer notes \(Additional comments in ServiceNow\)/);
   assert.equal(tab.comment('HD-9150', 'Hi Maya, your account was locked after a few wrong tries. It\'s unlocked now.'), true);
-  assert.equal(tab.lastToast(), 'Customer comment added.');
+  assert.equal(tab.lastToast(), 'Customer note added.');
   assert.equal(tab.ticket().customerComments.length, 1);
   assert.equal(tab.ticket().notes.length, 0, 'a comment is not a work note');
   tab.note('HD-9150', 'Reported: locked out. Checked: verified by callback. Done: unlocked account. Result: signed in fine.');
@@ -318,7 +318,7 @@ function testCustomerCommentsStaySeparate() {
   assert.equal(tab.ticket().customerComments.length, 1, 'a work note is not a comment');
   // Jargon: the ticket's own list, whole words, any case.
   tab.comment('HD-9150', 'Your BADPWDCOUNT hit the limit on ns-dc01, see KB step 3.');
-  assert.equal(tab.lastToast(), 'Comment added. The customer won\'t know these words: badPwdCount, NS-DC01, KB step 3. Say it in plain words.');
+  assert.equal(tab.lastToast(), 'Customer note added. The customer won\'t know these words: badPwdCount, NS-DC01, KB step 3. Say it in plain words.');
   assert.deepEqual([...tab.run("hdJargonFound('A badPwdCounter and NS-DC012', ['badPwdCount', 'NS-DC01'])")], [], 'whole words only');
   assert.deepEqual([...tab.run("hdConsoleProgress('HD-9150').lastCommentJargon")], ['badPwdCount', 'NS-DC01', 'KB step 3']);
   assert.equal(tab.comment('HD-9150', '   '), false);
@@ -402,7 +402,7 @@ function testPasswordRefusalsInEveryTextField() {
   assert.equal(tab.run('hdM01Investigation().passwordTyped'), false, 'the shell flag is separate');
   // A comment, and a note on the console ticket.
   assert.equal(tab.comment('HD-9150', 'Hi Maya, your new password is Welcome2026.'), false);
-  assert.match(tab.lastToast(), /Remove it from the customer comment/);
+  assert.match(tab.lastToast(), /Remove it from the customer note/);
   assert.equal(tab.note('HD-9150', 'Reported: locked out. Done: pw = Autumn99'), false);
   assert.equal(tab.ticket().notes.length, 0);
   assert.equal(tab.ticket().customerComments, undefined);
@@ -434,6 +434,61 @@ function testOldDraftsAreMaskedOnLoad() {
   assert.equal(tab.run("hdConsoleProgress('HD-9150').verification.passed"), false);
 }
 
+// An old shared-shift save still holding tickets that moved to their own set
+// (ownSet: HD-2110, HD-2111) or left the data: they go on load; the rest keep their work.
+function testRetiredTicketsLeaveTheSharedShift() {
+  const first = sim();
+  const saved = JSON.parse(first.saved());
+  const template = (id) => JSON.parse(JSON.stringify(first.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)})`)));
+  saved.tickets.push(template('HD-2110'), template('HD-2111'), { ...template('HD-2111'), id: 'HD-0001' });
+  saved.selectedTicketId = 'HD-2110';
+  saved.tickets.find((t) => t.id === 'HD-2101').notes.push({ time: '08:00', author: 'Riley Morgan', text: 'TEST kept note.' });
+  const tab = sim({ local: store([['defender-lab.helpdesk.state.v1', JSON.stringify(saved)]]) });
+  const ids = tab.run('hdState.tickets.map((t) => t.id)');
+  ['HD-2110', 'HD-2111', 'HD-0001'].forEach((id) => assert.ok(!ids.includes(id), id));
+  assert.equal(ids.length, saved.tickets.length - 3);
+  assert.ok(ids.includes(tab.run('hdState.selectedTicketId')), 'a ticket still in the shift is selected');
+  assert.equal(tab.ticket('HD-2101').notes.at(-1).text, 'TEST kept note.');
+}
+
+// Flags first with a typed ******** still masks the real word, and a line
+// masked once stays the same when masked again (a save scrubbed on load).
+function testFlagsFirstWithTypedStars() {
+  const tab = sim({ withTest: false });
+  const redact = (line) => tab.run(`hdRedactCommand(${JSON.stringify(line)})`);
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force ******** Winter2026!', 'ConvertTo-SecureString -AsPlainText ******** -Force Winter2026!', "ConvertTo-SecureString -AsPlainText -Force ******** | Set-ADAccountPassword mchen -NewPassword (ConvertTo-SecureString -AsPlainText -Force Winter2026!)", 'New-LocalUser tester -Password (ConvertTo-SecureString -AsPlainText -Force Winter2026!)']) {
+    assert.ok(!redact(line).includes('Winter2026'), line);
+  }
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force Winter2026!', "ConvertTo-SecureString -String 'Winter2026!' -AsPlainText -Force", 'ConvertTo-SecureString Winter2026! -AsPlainText -Force']) {
+    const once = redact(line);
+    assert.ok(!once.includes('Winter2026') && once.includes('********'), line);
+    assert.equal(redact(once), once, `stable: ${line}`);
+    assert.ok(!/\*{16}/.test(once), `masked once: ${line}`);
+  }
+}
+
+// A submitted Prove It: the knowledge base search is shut and records nothing.
+function testKbSearchShutAfterSubmit() {
+  const prove = sim({ url: 'https://academy.test/sim/?prove=its-01&student=student-prove002#/helpdesk/tickets' });
+  prove.run("hdProveServer.status = 'waiting'");
+  assert.match(prove.open('HD-2125'), /id="hd-kb-input"[^>]*disabled><button class="btn btn-primary btn-sm" type="submit" disabled>Search/);
+  prove.input('hd-kb-input', 'locked out');
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 0);
+  assert.ok(!prove.run('hdState.prove.events').some((e) => e.type === 'kb_search'), 'no search event');
+  // Results already on screen can't be opened or attached either.
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = 'locked out'");
+  assert.match(prove.open('HD-2125'), /onclick="hdKbOpen\([^"]*" disabled>Open/);
+  const id = prove.run("hdKbSearchArticles('locked out', hdKbArticles())[0].id");
+  prove.run(`hdKbOpen('HD-2125', '${id}')`);
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbOpen"), '');
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = ''");
+  // Before submit the same search works.
+  prove.run("hdProveServer.status = ''");
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 1);
+}
+
 function testEmployeeIdsInTheDirectory() {
   const tab = sim({ withTest: false });
   const users = tab.run('HD_USERS');
@@ -462,6 +517,7 @@ const tests = [
   testExistingTicketsTurnNothingOn, testKnowledgeBaseSearch, testVerificationGatesUnlock, testCallerChat,
   testCustomerCommentsStaySeparate, testResolutionCodeAndReadOnlyPriority, testNoteChecking,
   testPasswordRefusalsInEveryTextField, testOldDraftsAreMaskedOnLoad, testEmployeeIdsInTheDirectory,
+  testRetiredTicketsLeaveTheSharedShift, testFlagsFirstWithTypedStars, testKbSearchShutAfterSubmit,
 ];
 let failed = 0;
 for (const test of tests) {

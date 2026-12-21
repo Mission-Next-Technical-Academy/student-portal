@@ -80,6 +80,10 @@ function diplomaView() {
   const opened = [];
   local.accountNameText = () => 'Test Account';
   local.openDiplomaCertificate = (args) => opened.push(args);
+  local.confirm = (message) => {
+    assert.match(message, /as a test account/);
+    return true;
+  };
   local.CSS = { escape: (value) => value };
 
   function mount() {

@@ -1,3 +1,9 @@
+/* The published site serves this file from /sim/, beside the portal's /vendor/ fonts. */
+@import url("../vendor/fonts.css?v=20261209-brand-colors");
+/* Brand tokens for the shared coach bar and tour buttons (same values as portal/theme.css; this page does not load it). 2026-12-09 */
+:root { --mn-mission-blue: #1F4E79; --mn-mission-blue-dark: #123754; --mn-muted: #5E6B76; --mn-light-slate: #E6EDF3;
+  --mn-electric-blue: #2F80ED; --mn-signal-orange: #F26A2E;
+  --mn-font-heading: "Roboto", Arial, sans-serif; --mn-font-body: "Open Sans", Arial, sans-serif; --mn-font-technical: "JetBrains Mono", Consolas, monospace; }
 /* SC-200_lab — multi-portal Fluent-ish UI (Defender XDR / Sentinel / Defender for Cloud / Purview) */
 
 :root {
@@ -5458,26 +5464,51 @@ body.route-defender-device .page-header { margin: 0; }
 }
 
 /* ---------- IT Service Desk workload ---------- */
-.wl-helpdesk { --workload: #1f6f78; --workload-dark: #16525a; --workload-soft: #e9f5f5; }
-.wl-helpdesk .pane-blade .pane-header,
-.wl-helpdesk .navitem.active { border-color: var(--workload); }
+/* Brand Book v4.1 (2026-12-09): Mission Blue, brand fonts, and the faint gray raised to a readable one. */
+.wl-helpdesk { --workload: var(--mn-mission-blue); --workload-dark: var(--mn-mission-blue-dark); --workload-soft: #EAF3FD; --fg-faint: var(--fg-muted); font-family: var(--mn-font-body); }
+/* --workload stays Mission Blue for small text and filled buttons. Electric Blue (3.87:1) is the accent:
+   borders, focus rings, arrows and large page titles. Signal Orange marks the current item, never text. */
+.wl-helpdesk .workload-strip { background: var(--mn-electric-blue); }
+.wl-helpdesk :is(.tab.active, .portal-tab.active) { border-bottom-color: var(--mn-electric-blue); }
+.wl-helpdesk :focus-visible, .wl-helpdesk .ipt:focus { outline-color: var(--mn-electric-blue); }
+.wl-helpdesk input { accent-color: var(--mn-electric-blue); }
+.wl-helpdesk :is(.hd-arrow, .navcaret, .pane-toggle), .wl-helpdesk summary::marker { color: var(--mn-electric-blue); }
+.wl-helpdesk .page-header h1 { color: var(--mn-electric-blue); }
+.wl-helpdesk .page-header h1::after { content: ""; display: block; width: 48px; height: 3px; margin: 2px 0 8px; background: var(--mn-signal-orange); border-radius: 2px; }
+.wl-helpdesk .coach-progress span.on, .wl-helpdesk .coach-bar-dots span.on { background: var(--mn-signal-orange); }
+.wl-helpdesk :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading); font-weight: 700; }
+.wl-helpdesk :is(code, kbd, samp, pre, .hd-terminal, .hd-evidence) { font-family: var(--mn-font-technical); }
+/* No text under 12 px, including the simulator frame while a Help Desk screen is open. */
+.wl-helpdesk :is(.pane-title, .navsection, .navsection-toggle, .navcaret, .tenant, .wordmark-faint, .legal-footer, .avatar) { font-size: 12px; }
+/* Tenant label hidden on Help Desk screens for now. */
+.wl-helpdesk .tenant { display: none; }
+.wl-helpdesk :is(small, time) { font-size: max(12px, .85em); }
+.wl-helpdesk .avatar { background: var(--mn-mission-blue); }
+.wl-helpdesk .pane-blade .pane-header { border-color: var(--mn-electric-blue); }
+.wl-helpdesk .pane-list li:is(.active, .current-app) { border-left-color: var(--mn-signal-orange); }
+/* A disabled button reads as unavailable and does not react to hover. The Prove It
+   submit button keeps its own inline off style (ui/helpdesk.js), so it is left out. */
+.wl-helpdesk .btn:disabled:not(#hd-prove-submit) { cursor: not-allowed; filter: none; opacity: .45; }
+.wl-helpdesk .btn-secondary:disabled { background: var(--bg-card); }
+.wl-helpdesk .btn-ghost:disabled { background: transparent; }
 .hd-metric-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
 .hd-metric .card-body { display: flex; flex-direction: column; gap: 5px; }
 .hd-metric strong { color: var(--fg); font-size: 28px; line-height: 1; }
 .hd-metric small { color: var(--fg-muted); }
 .hd-metric.danger { border-top: 3px solid #b42318; }
 .hd-metric.warning { border-top: 3px solid #b54708; }
-.hd-metric.info { border-top: 3px solid var(--workload); }
+.hd-metric.info { border-top: 3px solid var(--mn-electric-blue); }
 .hd-dashboard-grid { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(280px, .8fr); }
 .hd-side-stack { display: grid; gap: 16px; }
 .hd-correlation { border-left: 4px solid #b54708; }
 .hd-correlation h3 { margin: 0 0 8px; }
 .hd-correlation p { color: var(--fg-muted); font-size: 13px; line-height: 1.55; }
-.hd-badge { align-items: center; background: #f2f4f7; border: 1px solid #e4e7ec; border-radius: 999px; color: #475467; display: inline-flex; font-size: 11px; font-weight: 650; line-height: 1; padding: 5px 8px; white-space: nowrap; }
+.hd-badge { align-items: center; background: #f2f4f7; border: 1px solid #e4e7ec; border-radius: 999px; color: #475467; display: inline-flex; font-size: 12px; font-weight: 650; line-height: 1; padding: 5px 8px; white-space: nowrap; }
 .hd-badge.p1, .hd-badge.bad, .hd-badge.security-incident { background: #fef3f2; border-color: #fecdca; color: #b42318; }
 .hd-badge.p2, .hd-badge.warn, .hd-badge.at-risk { background: #fffaeb; border-color: #fedf89; color: #b54708; }
 .hd-badge.ok, .hd-badge.enabled, .hd-badge.registered, .hd-badge.resolved, .hd-badge.closed { background: #ecfdf3; border-color: #abefc6; color: #067647; }
-.hd-badge.in-progress, .hd-badge.assigned, .hd-badge.info { background: var(--workload-soft); border-color: #a9d8da; color: var(--workload-dark); }
+.hd-badge.in-progress, .hd-badge.assigned, .hd-badge.info { background: var(--workload-soft); border-color: var(--mn-electric-blue); color: var(--workload-dark); }
+.hd-badge.vip { background: var(--mn-light-slate); border-color: var(--mn-signal-orange); color: var(--mn-mission-blue-dark); }
 .hd-ticket-row { cursor: pointer; }
 .hd-ticket-row:hover, .hd-ticket-row:focus { background: var(--bg-hover); outline: none; }
 .hd-ticket-row td { max-width: 310px; }
@@ -5485,8 +5516,22 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-ticket-row td small { color: var(--fg-muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wl-helpdesk .table-wrap td > strong,
 .wl-helpdesk .table-wrap td > small { display: block; }
-.wl-helpdesk .table-wrap td > small { color: var(--fg-muted); font-size: 11px; margin-top: 3px; }
-.wl-helpdesk .table-wrap td code { font-size: 11px; overflow-wrap: anywhere; white-space: normal; }
+.wl-helpdesk .table-wrap td > small { color: var(--fg-muted); font-size: 12px; margin-top: 3px; }
+/* Values in a table never break mid-word: they stay on one line, and a narrow table scrolls inside
+   its own box. The Users table OU wraps at its commas, and the BitLocker recovery key always wraps. */
+.wl-helpdesk .table-wrap { overflow-x: auto; }
+.wl-helpdesk .table-wrap td code { font-size: 12px; white-space: nowrap; }
+.wl-helpdesk .table-wrap td code.hd-wraps { white-space: normal; }
+.wl-helpdesk .table-wrap td code.hd-wraps span { white-space: nowrap; }
+.wl-helpdesk .table-wrap td code[data-hd-recovery-password] { white-space: normal; }
+/* Group Policy and File Server: the group name after the path would break at its hyphens. */
+.wl-helpdesk .table-wrap td:nth-child(2):has(> code) + td { white-space: nowrap; }
+/* Same for the server name in Group Policy's Purpose column (the sixth and last). */
+.wl-helpdesk .table-wrap td:nth-child(2):has(> code) ~ td:nth-child(6):last-child { min-width: 224px; }
+/* File Server's shares table has no room beside its side card on a laptop screen. */
+@media (max-width: 1700px) {
+  .wl-helpdesk .two-col:has(td:nth-child(2) > code) { grid-template-columns: minmax(0, 1fr); }
+}
 .hd-related { align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
 .hd-ticket-layout { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 300px; }
 .hd-ticket-main, .hd-ticket-side { display: grid; gap: 16px; min-width: 0; }
@@ -5494,11 +5539,11 @@ body.route-defender-device .page-header { margin: 0; }
 /* Settings › Printers & scanners: the card headings get the card's padding. */
 .hd-settings-view .card-header { padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .hd-ticket-side { position: sticky; top: 16px; }
-.hd-request { border-left: 4px solid var(--workload); color: var(--fg); font-size: 16px; line-height: 1.6; margin: 0 0 18px; padding: 6px 0 6px 16px; }
+.hd-request { border-left: 4px solid var(--mn-electric-blue); color: var(--fg); font-size: 16px; line-height: 1.6; margin: 0 0 18px; padding: 6px 0 6px 16px; }
 .hd-field-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hd-field-grid > div { background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; }
 .hd-field-grid span, .hd-field-grid strong { display: block; }
-.hd-field-grid span { color: var(--fg-muted); font-size: 11px; margin-bottom: 4px; text-transform: uppercase; }
+.hd-field-grid span { color: var(--fg-muted); font-size: 12px; margin-bottom: 4px; text-transform: uppercase; }
 .hd-field-grid strong { font-size: 12px; overflow-wrap: anywhere; }
 .hd-list { color: var(--fg-secondary); font-size: 13px; line-height: 1.5; margin: 0; padding-left: 20px; }
 .hd-list li + li { margin-top: 7px; }
@@ -5506,13 +5551,13 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-path { display: grid; gap: 8px; }
 .hd-path label { align-items: center; border: 1px solid var(--border); cursor: pointer; display: grid; font-size: 13px; gap: 9px; grid-template-columns: 18px 24px 1fr; padding: 9px 11px; }
 .hd-path label:has(input:checked) { background: #ecfdf3; border-color: #abefc6; color: #067647; }
-.hd-path label span { color: var(--fg-muted); font-size: 11px; }
+.hd-path label span { color: var(--fg-muted); font-size: 12px; }
 .hd-diagnosis-row { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 12px; }
 .hd-resolution { background: #ecfdf3; border-left: 4px solid #17b26a; margin-top: 12px; padding: 12px; }
 .hd-resolution p { font-size: 13px; margin: 5px 0 0; }
 .hd-note-list { display: grid; gap: 8px; margin-bottom: 12px; }
-.hd-note-list > div { background: var(--bg); border-left: 3px solid var(--workload); padding: 9px 11px; }
-.hd-note-list strong { font-size: 11px; }
+.hd-note-list > div { background: var(--bg); border-left: 3px solid var(--mn-electric-blue); padding: 9px 11px; }
+.hd-note-list strong { font-size: 12px; }
 .hd-note-list p { font-size: 13px; margin: 4px 0 0; }
 /* Posted work notes keep their line breaks (the list that sits above the note box). */
 .hd-note-list:has(+ textarea.hd-note-input) p, .hd-note-list:has(+ .hd-note-needs) p { white-space: pre-line; }
@@ -5522,10 +5567,10 @@ body.route-defender-device .page-header { margin: 0; }
 .hd-tried-note { font-weight: 400; }
 textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5; margin-bottom: 10px; min-height: 80px; resize: vertical; }
 .hd-control-stack { display: grid; gap: 12px; }
-.hd-control-stack label { color: var(--fg-muted); display: grid; font-size: 11px; gap: 5px; text-transform: uppercase; }
+.hd-control-stack label { color: var(--fg-muted); display: grid; font-size: 12px; gap: 5px; text-transform: uppercase; }
 .hd-history { display: grid; gap: 10px; }
 .hd-history > div { border-left: 2px solid var(--border); padding-left: 10px; }
-.hd-history time { color: var(--fg-muted); font-size: 10px; }
+.hd-history time { color: var(--fg-muted); font-size: 12px; }
 .hd-history p { font-size: 12px; line-height: 1.4; margin: 3px 0 0; }
 .hd-admin-layout { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 340px; }
 .hd-object-pane { position: sticky; top: 16px; }
@@ -5546,7 +5591,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 .hd-desktop-hero span { color: var(--fg-muted); font-size: 12px; }
 .hd-tool-grid { display: grid; gap: 8px; grid-template-columns: repeat(4,1fr); margin-top: 16px; }
 .hd-tool-grid button { background: var(--bg); border: 1px solid var(--border); color: var(--fg); cursor: pointer; min-height: 64px; }
-.hd-tool-grid button:hover { border-color: var(--workload); }
+.hd-tool-grid button:hover { border-color: var(--mn-electric-blue); }
 .hd-terminal { background: #0c111d; border: 1px solid #344054; color: #eaecf0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; min-height: 520px; padding: 0; }
 .hd-terminal-title { background: #1d2939; border-bottom: 1px solid #344054; font-size: 12px; padding: 9px 12px; }
 .hd-terminal-output { height: 425px; overflow: auto; padding: 12px; }
@@ -5558,7 +5603,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 .hd-terminal-input input { background: transparent; border: 0; color: #fff; font: inherit; outline: 0; }
 .hd-terminal-input button { background: var(--workload); border: 0; color: #fff; cursor: pointer; padding: 6px 12px; }
 .hd-progress { background: #eaecf0; display: inline-block; height: 6px; margin-right: 8px; vertical-align: middle; width: 80px; }
-.hd-progress i { background: var(--workload); display: block; height: 100%; }
+.hd-progress i { background: var(--mn-signal-orange); display: block; height: 100%; }
 .hd-kb-grid { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .hd-kb-grid h3 { font-size: 15px; margin: 0 0 8px; }
 .hd-kb-grid p { color: var(--fg-secondary); font-size: 13px; line-height: 1.55; }
@@ -5569,10 +5614,20 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   .hd-ticket-side, .hd-object-pane { position: static; }
   .hd-kb-grid { grid-template-columns: repeat(2,1fr); }
 }
-@media (max-width: 1500px) {
-  .hd-admin-layout { grid-template-columns: 1fr; }
+/* Beside the pane, the Active Directory tables have no room below about 1700 px. */
+@media (max-width: 1700px) {
+  .hd-admin-layout { grid-template-columns: minmax(0, 1fr); }
   .hd-object-pane { position: static; }
 }
+/* Without a floor a long Phone entry gets squeezed into a very tall row. The row's Open button stays
+   at the right edge when its table scrolls. */
+.wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 128px; }
+/* With more room, a half-wide Phone column would split a mobile number at its hyphen. */
+@media (min-width: 1500px) {
+  .wl-helpdesk .table-wrap:has([onclick^="hdOpenUser"]) td:nth-child(4) { min-width: 224px; }
+}
+.wl-helpdesk .hd-action-grid .btn { padding-inline: 8px; white-space: nowrap; }
+.wl-helpdesk .table-wrap td:last-child:has([onclick^="hdOpenUser"], [onclick^="hdAdOpenComputer"]) { background: var(--bg-card); position: sticky; right: 0; }
 @media (max-width: 800px) {
   .hd-dashboard-grid, .hd-endpoint-layout { grid-template-columns: 1fr; }
   .hd-field-grid { grid-template-columns: repeat(2,1fr); }
@@ -5600,7 +5655,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   overflow-y: auto;
   background: #fff;
   border: 1px solid var(--border-strong);
-  border-top: 4px solid #1e3a5f;
+  border-top: 4px solid var(--mn-mission-blue-dark);
   border-radius: 6px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
   z-index: 159;
@@ -5614,8 +5669,8 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
 }
 .coach-head h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
 .coach-kicker {
-  color: #1e3a5f;
-  font-size: 11px;
+  color: var(--mn-mission-blue-dark);
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -5641,7 +5696,7 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   border-radius: 2px;
   background: var(--border-strong);
 }
-.coach-progress span.on { background: #1e3a5f; }
+.coach-progress span.on { background: var(--mn-mission-blue-dark); }
 .coach-foot {
   display: flex;
   gap: 8px;
@@ -5657,8 +5712,9 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   cursor: pointer;
   border: 1px solid transparent;
 }
-.coach-btn.primary { background: #1e3a5f; color: #fff; }
-.coach-btn.primary:hover { background: #16304f; }
+.coach-btn.primary { background: var(--mn-mission-blue-dark); color: #fff; }
+/* At rest the button is already Mission Blue Dark, so hover lightens it to Mission Blue to stay visible. */
+.coach-btn.primary:hover { background: var(--mn-mission-blue); }
 .coach-btn.ghost { background: none; border-color: var(--border-strong); color: var(--fg-muted); }
 .coach-btn.ghost:hover:not(:disabled) { background: var(--bg-hover); }
 .coach-btn:disabled { opacity: 0.4; cursor: default; }
@@ -5675,10 +5731,10 @@ textarea.hd-note-input { display: block; font-family: inherit; line-height: 1.5;
   margin-bottom: 8px;
   cursor: pointer;
 }
-.coach-pick:hover { border-color: #1e3a5f; background: #fff; }
+.coach-pick:hover { border-color: var(--mn-mission-blue-dark); background: #fff; }
 .coach-pick span { display: block; }
-.coach-pick-name    { font-size: 13px; font-weight: 700; color: #1e3a5f; }
-.coach-pick-role    { font-size: 11px; color: var(--fg-faint); margin: 2px 0 6px; }
+.coach-pick-name    { font-size: 13px; font-weight: 700; color: var(--mn-mission-blue-dark); }
+.coach-pick-role    { font-size: 12px; color: var(--fg-faint); margin: 2px 0 6px; }
 .coach-pick-summary { font-size: 12px; color: var(--fg-muted); line-height: 1.5; }
 
 /* What the current step is pointing at. Table rows cannot take an outline
@@ -5714,7 +5770,7 @@ tr.coach-spotlight {
   gap: 18px;
   padding: 12px 20px;
   border: none;
-  border-top: 3px solid #1e3a5f;
+  border-top: 3px solid var(--mn-mission-blue-dark);
   border-radius: 0;
   box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
 }
@@ -5731,12 +5787,12 @@ body.coach-bar-open { padding-bottom: 104px; }
 
 .coach-bar-main { flex: 1 1 auto; min-width: 0; }
 .coach-bar-kicker {
-  margin: 0 0 2px; color: #5a6b80; font-size: 10px; font-weight: 700;
+  margin: 0 0 2px; color: #5a6b80; font-size: 12px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.5px;
 }
-.coach-bar-instruction { margin: 0; color: #1e3a5f; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.coach-bar-instruction { margin: 0; color: var(--mn-mission-blue-dark); font-size: 14px; font-weight: 600; line-height: 1.4; }
 .coach-bar-why { margin-top: 4px; }
-.coach-bar-why summary { color: #1e3a5f; font-size: 11px; font-weight: 700; cursor: pointer; }
+.coach-bar-why summary { color: var(--mn-mission-blue-dark); font-size: 12px; font-weight: 700; cursor: pointer; }
 .coach-bar-why p { margin: 6px 0 0; color: var(--fg-muted); font-size: 12px; line-height: 1.55; max-width: 90ch; }
 .coach-bar-alert {
   margin: 6px 0 0; padding: 6px 10px; max-width: 90ch;
@@ -5785,14 +5841,14 @@ body.coach-bar-open { padding-bottom: 104px; }
   align-items: safe center;
   padding: 10px 20px 12px;
   border-top: none;
-  border-bottom: 3px solid #1e3a5f;
+  border-bottom: 3px solid var(--mn-mission-blue-dark);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 }
 /* A side panel opens full height on the right edge. Drop the bar under it so
    the panel's own content is not hidden (ui/coach.js sets coach-shift-left). */
 body.coach-shift-left .coach-panel.coach-bar.coach-bar-hd { z-index: 99; }
 .coach-bar-hd .coach-bar-kicker { font-size: 13px; margin-bottom: 2px; }
-.coach-bar-hd .coach-bar-title { margin: 0 0 4px; color: #1e3a5f; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.coach-bar-hd .coach-bar-title { margin: 0 0 4px; color: var(--mn-mission-blue-dark); font-size: 18px; font-weight: 700; line-height: 1.3; }
 .coach-bar-hd .coach-bar-instruction { font-size: 16px; font-weight: 400; line-height: 1.5; }
 .coach-bar-hd .coach-bar-why summary { font-size: 14px; }
 .coach-bar-hd .coach-bar-why p { font-size: 14px; }
@@ -5809,7 +5865,7 @@ body.coach-shift-left .coach-panel.coach-bar.coach-bar-hd { z-index: 99; }
 
 /* Alert pane pivot: the link an analyst follows from a summary to the record. */
 .alert-pivot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
-.alert-pivot .muted { font-size: 11px; }
+.alert-pivot .muted { font-size: 12px; }
 
 /* Case-scoped mode (?case=NST-2407 in the URL — a student working the one
    assigned case for their module). Collapse the decorative cross-product
@@ -5829,6 +5885,29 @@ body.case-scoped #btn-waffle {
    case-scoped needs the same collapse since #pane-azure is force-hidden. */
 body.case-scoped .shell { grid-template-columns: 240px 1fr !important; }
 body.case-scoped .shell:has(#pane-blade.collapsed) { grid-template-columns: 44px 1fr !important; }
+
+/* Help Desk lab tab (body.hd-only, set by render() in ui/app.js from the
+   launch address). A Help Desk student sees only the Help Desk areas: no Cloud
+   app pane, no XDR Security / Cloud Console / Workspace Admin tabs, no app
+   switcher and no AI Security Agent button. The portal tabs row is gone, so the
+   work area takes back its 36 px. SOC tabs never get this class. */
+body.hd-only #pane-azure,
+body.hd-only #portal-tabs,
+body.hd-only #btn-waffle,
+body.hd-only #btn-copilot {
+  display: none !important;
+}
+body.hd-only .avatar { font-size: 12px; }
+@media (min-width: 821px) {
+  body.hd-only .shell {
+    grid-template-columns: 240px 1fr !important;
+    height: calc(100vh - 44px - 2px - 54px);
+  }
+  body.hd-only .shell:has(#pane-blade.collapsed) { grid-template-columns: 44px 1fr !important; }
+  body.hd-only .coach-panel.coach-bar-hd:not([hidden]) ~ .shell {
+    height: calc(100vh - 44px - 2px - 54px - var(--coach-top-h, 0px));
+  }
+}
 
 /* Universal corner dock — on-demand tour replay + a permanent escape hatch
    back to the portal, present on every simulator view, coach-driven or
@@ -5864,15 +5943,15 @@ body.case-scoped .shell:has(#pane-blade.collapsed) { grid-template-columns: 44px
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
 .mnt-corner-btn:hover {
-  color: #1e3a5f;
-  border-color: #1e3a5f;
+  color: var(--mn-mission-blue-dark);
+  border-color: var(--mn-mission-blue-dark);
   background: #fff;
 }
 .mnt-corner-btn[hidden] { display: none; }
 .mnt-corner-btn span { font-size: 13px; }
-.mnt-tour-btn { color: #1e3a5f; border-color: #b9c7d8; }
-.mnt-submit-btn { color: #f97316; border-color: #fed7aa; background: #fff; }
-.mnt-submit-btn:hover { color: #ea580c; border-color: #f97316; }
+.mnt-tour-btn { color: var(--mn-mission-blue-dark); border-color: #b9c7d8; }
+.mnt-submit-btn { color: var(--mn-mission-blue); border-color: var(--mn-mission-blue); background: #fff; }
+.mnt-submit-btn:hover { color: var(--mn-mission-blue-dark); border-color: var(--mn-mission-blue-dark); }
 
 /* Glanceable "how am I doing" readout while working the assigned case —
    no action labels (those are Prove It's job, portal-side); just a live
@@ -5995,7 +6074,7 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice {
   position: fixed;
   inset: 0;
-  z-index: 5000;
+  z-index: 2147483000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6008,3 +6087,13 @@ body.coach-shift-left .coach-panel { right: auto; left: 22px; }
 .hd-phone-notice-card h2 { margin: 0; font-size: 20px; }
 .hd-phone-notice-card p { margin: 0; }
 .hd-phone-notice-card h2:focus { outline: none; }
+/* On a phone the laptop message is the whole page: the lab is not just covered. */
+html.hd-phone-blocked, html.hd-phone-blocked body { width: 100%; min-width: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.hd-phone-blocked body > :not(.hd-phone-notice), html.hd-phone-blocked body > .hd-submitted-notice { display: none !important; }
+.hd-phone-notice-card .btn { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The decision choices read as sentences, not field captions. */
+.hd-control-stack .hd-path[role="radiogroup"] label { color: var(--fg); font-size: 13px; text-transform: none; }
+/* A submitted Prove It: everything after the banner reads as read only. */
+.hd-prove-banner ~ :is(input, select, textarea):disabled,
+.hd-prove-banner ~ * :is(input, select, textarea):disabled { background: #E6EDF3; }

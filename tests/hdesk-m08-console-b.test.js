@@ -110,6 +110,9 @@ if (process.argv.includes('--print-pins')) {
   process.exit(0);
 }
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
   // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned by the sim part (2026-11-26), tickets only: SR-2107 and HD-2118
@@ -123,28 +126,30 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '58703b7d24bcaa6d76043cf2010dba6bb80f29d95af8a1269554457f2c2d716b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '75e0c03c168befcd74b7c0b876e966ef5b7f29ad3d76533e7a5ee0037a535455', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-10': { tickets: 'bf8c8be2db4c757433e48baacffd536ac7452dd975643c4c963e1ab6dafea189', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-11': { tickets: '6b681198b6b6179326dcf328fae8911b83e90ed93132cfe80acba812a7e71dc9', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-02': { tickets: '7fa0a90730505ec8e7ea7e6a5f6d0d7b60d4884141a7cce57af33b1537fe4471', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-03': { tickets: '21c1125823be726d5d56e97e991db64baf62c38b2151e33b64ee9a6f2c6d5c2f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
-  'practice:its-07': { tickets: 'f516aa0d3bb17159eb437c974f5faa218b3657f87743077125964788c415157b', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-05': { tickets: '4cded8f5c9d82aef4d69284755d0c9d52e567599068c87f7815fe27d4afd93d2', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
-  'coached:its-10-guided': { tickets: '4909f5e18adac7f47eca843f0890a3aff442af19477c88c974c31350efa518ec', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-11-guided': { tickets: '87fff11bc0ae7cc7776ea52c5e01a6412e2cb72ebc2dbe45c6e7b57c550f5a78', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-02-guided': { tickets: '5a523d4c2b43958bc4fe9013a491152f76afe2ea318b214058ec9a1a612849c9', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
-  'coached:its-02-server': { tickets: '6c20ef25ebb719fac011b39e4466f8262cc10c4c3684aab5878ac712e80c993c', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-03-guided': { tickets: '97a4a338228a6c30d922159651984488e235010b45be7f253df49ec28e956d9e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-07-guided': { tickets: 'e3b2e5df445d7c5e2bfa588637da5e7c63c34bb823419ccd5fe32d03b433dc97', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-05-guided': { tickets: '0ca39637b81fdfaba2dc6ff3a3d73d58d1eeedfc03a1cc2dd56cc064a9f3c48e', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
-  'prove:its-01': { tickets: 'e2e4a45616213e906ffa9e40e7e97903e5969f99b8063fcc5ae6400bba391d7d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'c1bf712b92db7b03521d629f3070e228b4f82fb2c93920cc5e3c6a3a303a98f3', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '0db4f99830e7f6a1bd0f099b6870ef2e71f4b0b6a73751fea41afe94a3335bdf', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
-  'prove:its-02': { tickets: '00aab7e91ef686084ea72515ff5eed4c580ce97a1a390a2cd610c88c92d55f72', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '9da5c237b208177b4126c88c6d074f61f0626adc719594342ab88fd13d2e7e4c', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
-  'prove:its-07': { tickets: '22114e877dd52d469e2288b39e23e9a82869036acfe64eb6518718f24680e4b1', screens: '665463bc401b0e4dcf5dfb919bf81a846e3a6ef402a3373b18de3a47690f4ecc' },
-  'prove:its-05': { tickets: '6a7678cd4b0c56986075af4e38f8a09a322013668a70e2c75e749099a25df01f', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
+  shared: { tickets: '8fdccae1a9a2fed193e633788149a1c43e13af34106e01012636de0c66470930', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-01': { tickets: '2bacca9c5454b35ee164856ef2ecd4926d49228cecd7b189d51b6d8d5feaa4ea', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-10': { tickets: 'cfb717c183811a9377dd2c90e825bdc5f255da4f9532c98d88a9319eeae8f11d', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-03': { tickets: '3a6b101e971aa489f37f69436eed4349ee7b66d88e69caefd6ec65db6231a48f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
+  'practice:its-07': { tickets: 'd84d3edde5409313811224febbebb75a3bd8b9b61afb2e19d2dc547d674981cb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-05': { tickets: 'cef3efd8e97f90ff8cf378e096bf236ba58fcc57297bc7499ffe4dbb52120290', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  'coached:its-10-guided': { tickets: 'd73041d4c430615d58e1f1c6838ea9f07f463798cfb296a0c81de69c876e1637', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-11-guided': { tickets: '626e402ef6efc5f85baae3821adff621ed9e537fd0a522f1fe945b322ed4c230', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
+  'coached:its-02-server': { tickets: '7b6737e2c6bfcefdc900b693477dff084e3c57cc68f687d4a563d5c6257dc9bd', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-07-guided': { tickets: 'f66312c7db71dcc839cebff4ae66801379ec2ae087ae50812d26b8bc96196e49', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-05-guided': { tickets: '88fb97f6820aa7a59da11395aa39374accb32d9e61f54c7f7701dda63486da3b', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
+  // moved into the Close the ticket card. Screen and command hashes unchanged.
+  'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
+  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  'prove:its-11': { tickets: '6be7d006cb96f2b62dd6d32ae946c081cca04da51860710dd9ff58e3e2232441', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  'prove:its-02': { tickets: '74773e2327e30ed223c5af6933cbdd834e168c046ee7be4eb0cda14ee20ce3b2', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
+  'prove:its-03': { tickets: '45ef365a4e95b07c97b6448e52487373a971057ad32b85ce112ec8c469bcbc5e', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
+  'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];
 
@@ -416,7 +421,7 @@ function testComplianceAndUpdate() {
   assert.match(device, /data-hd-compliance>Not compliant[\s\S]*data-hd-failing>OS version below minimum[\s\S]*data-hd-grace>Yesterday[\s\S]*data-hd-enrolled>Yes/);
   assert.match(device, /data-hd-check="Minimum OS version \(17.5\)">[^<]*<span class="hd-badge bad">Fail[\s\S]*data-hd-check="Device PIN">[^<]*<span class="hd-badge ok">Pass/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'company-portal'); hdPhoneCheckStatus('NS-PH-9803')");
-  assert.match(tab.view('helpdesk/phone'), /data-hd-cp-status>Can't access company resources: OS version below minimum/);
+  assert.match(tab.view('helpdesk/phone'), /data-hd-cp-status>Can’t access company resources: OS version below minimum/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'outlook')");
   assert.match(tab.view('helpdesk/phone'), /data-hd-outlook-blocked/);
   tab.run("hdPhoneOpen('NS-PH-9803', 'teams')");

@@ -112,21 +112,25 @@ const directory = (local) => setSim('test-directory', local);
 const COMMANDS = ['gpresult /r', 'gpupdate /force', 'Get-Service', 'Get-Service -ComputerName NS-PRINT01 -Name Spooler', 'Test-NetConnection NS-FILE01 -Port 445', 'Get-ADUser apatel', 'Get-ADGroup', 'Get-ADComputer NS-LT-0145', 'Get-ADGroupMember GG-HR-Readers', 'Get-ADPrincipalGroupMembership apatel', 'Resolve-DnsName files', 'Get-SmbShareAccess -Name HR', 'Get-CimInstance Win32_LogicalDisk', 'Get-WinEvent -LogName System -ComputerName NS-FILE01'];
 const PINNED = {
   shared: {
-    views: { 'ad-users': 'f659311986528dbc1bae5ce926fae1e32dd38c9de0582735c641d80e812dcbae', 'ad-groups': 'f0b96b66e03f0e7eca8a34d514070d680c10bd466e048579f5d6df0ec73e9aec', 'ad-computers': '88b6c35d84ae1bc3edea35ffb6937e6daaa5951e99e0501ff76b0943d62f6d9b', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': 'f2d07cf3efc5341ad3861a558ce5ce3bcf86daf85ecad27c4f96013fc21de87a' },
+    views: { 'ad-users': '0c5b4d5e3a168ce9ba9b37e7d5f341b7b757b13be0a5fdde366a8a39e163e662', 'ad-groups': '7b0e397ee55dfd5eacbbca2326bf3fceb4276eff1eee24dfe4c406a9f1421106', 'ad-computers': '88b6c35d84ae1bc3edea35ffb6937e6daaa5951e99e0501ff76b0943d62f6d9b', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': '45331a340e9a947b85b387915d9e638a4410d0eb2495bb4ef9fc427b8a06326f' },
     commands: ['b4a1a992e8d039dccaab6f8671f3ef61252d3adc1822253bd2ccba93e973865a', '00a4a15c0f84b903cdb109469462278bd6a006fa90fdd81ab17ee7453f1d1958', '71bd8c9247b3a8c00d75b1b18774670cebfa286a6f839d6244049000230888ad', '5d8afa92b8e12595af98c6a5e069d624e10e9b26ae76b6eaef80232cd3db238b', 'e0bd8109cdd4eeabff18a8f248b5327e0fcf22706640b7527bf80fdb6f3a95a3', '961e44229f290d8a9cc12e5e686190d9da9567503f8e01ac3985a3df9c0698a2', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '4ff158d98d58d4f82b0bd3065874eb8db11024739453a21b08c47453d05e342d', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '5692b8e2679e8d2c7e4fbaa9ae8d4c9fcf225af308e36cb7c41b3f376ef0e9f5', 'c54d5f1013cb1cae5f5bf891fab046a9b512c0f40d632a00e32ffb3922eae75b', '822f101519f299d12e476f86d9de9ca59219d374598e81a03247a27410921b31', '0846b9c34b6f557e55124822d5e6171ea2f6b8eef835de76cdb052b40e4039d1', 'b5b0a0922530609d485220098833432e2f2b7c7acd3c063e1dbc60ae4eb71c1f'],
   },
   'its-01': {
-    views: { 'ad-users': '7fbaa165e63b1fae87dee2260ed6c54efd79a5338184f47022b8951cb02c0e8c', 'ad-groups': 'f0b96b66e03f0e7eca8a34d514070d680c10bd466e048579f5d6df0ec73e9aec', 'ad-computers': 'e292bd673ac4b06603731a7a7e38737639751faa0f2515047cbc133b209e5c73', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': 'f2d07cf3efc5341ad3861a558ce5ce3bcf86daf85ecad27c4f96013fc21de87a' },
+    views: { 'ad-users': 'b471c6a1f648c9e8610e57dbca2678e49da689cec977d6fc2a2d7bc1603319ac', 'ad-groups': '7b0e397ee55dfd5eacbbca2326bf3fceb4276eff1eee24dfe4c406a9f1421106', 'ad-computers': 'e292bd673ac4b06603731a7a7e38737639751faa0f2515047cbc133b209e5c73', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': '45331a340e9a947b85b387915d9e638a4410d0eb2495bb4ef9fc427b8a06326f' },
     commands: ['90f10fcf756f42714243379dd1eea491723c98f3f19bbd5c9428ba61230d65a2', '00a4a15c0f84b903cdb109469462278bd6a006fa90fdd81ab17ee7453f1d1958', '6f7751159be5fff3d71ae2146d7de0cf6e51ec1e11ff325d271afcf1ef99c116', '5d8afa92b8e12595af98c6a5e069d624e10e9b26ae76b6eaef80232cd3db238b', 'e0bd8109cdd4eeabff18a8f248b5327e0fcf22706640b7527bf80fdb6f3a95a3', '961e44229f290d8a9cc12e5e686190d9da9567503f8e01ac3985a3df9c0698a2', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '233c41f17cb739d36d48db8b799cdd60b0258ea73fbb065967da669a89388c82', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '5692b8e2679e8d2c7e4fbaa9ae8d4c9fcf225af308e36cb7c41b3f376ef0e9f5', 'c54d5f1013cb1cae5f5bf891fab046a9b512c0f40d632a00e32ffb3922eae75b', '822f101519f299d12e476f86d9de9ca59219d374598e81a03247a27410921b31', '0846b9c34b6f557e55124822d5e6171ea2f6b8eef835de76cdb052b40e4039d1', 'bb74089469a3748442e8b8efcc68940df59d6f97490470b9d60f5fbf3b5311ee'],
   },
   'its-03': {
-    views: { 'ad-users': 'ffdd3e86497105901c4a446c2f4aa6de023a4d3d2bcd2dffe88827a96dc3e0b7', 'ad-groups': 'f0b96b66e03f0e7eca8a34d514070d680c10bd466e048579f5d6df0ec73e9aec', 'ad-computers': 'c34a24af8d5748c5f6a2bc0efbf69ba936f38763faebf71eb24c2b8b4ffcd1d8', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': 'f2d07cf3efc5341ad3861a558ce5ce3bcf86daf85ecad27c4f96013fc21de87a' },
+    views: { 'ad-users': '5dca614b0a4da5c4ad768e24275f60536ff5ea4bfcd194aefcdad6222c86957b', 'ad-groups': '7b0e397ee55dfd5eacbbca2326bf3fceb4276eff1eee24dfe4c406a9f1421106', 'ad-computers': 'c34a24af8d5748c5f6a2bc0efbf69ba936f38763faebf71eb24c2b8b4ffcd1d8', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': '45331a340e9a947b85b387915d9e638a4410d0eb2495bb4ef9fc427b8a06326f' },
     commands: ['da0be4c1a41b01a77f61cee792a1f0597bdd74a1f3e19325e14548ec1c6a1a83', '00a4a15c0f84b903cdb109469462278bd6a006fa90fdd81ab17ee7453f1d1958', '71bd8c9247b3a8c00d75b1b18774670cebfa286a6f839d6244049000230888ad', '5d8afa92b8e12595af98c6a5e069d624e10e9b26ae76b6eaef80232cd3db238b', 'e0bd8109cdd4eeabff18a8f248b5327e0fcf22706640b7527bf80fdb6f3a95a3', '961e44229f290d8a9cc12e5e686190d9da9567503f8e01ac3985a3df9c0698a2', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '6db0a73bcebdb70bf3d6b7829c7bce18579d2ddb771c8a16cb04e9829d53939f', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '5692b8e2679e8d2c7e4fbaa9ae8d4c9fcf225af308e36cb7c41b3f376ef0e9f5', 'c54d5f1013cb1cae5f5bf891fab046a9b512c0f40d632a00e32ffb3922eae75b', '822f101519f299d12e476f86d9de9ca59219d374598e81a03247a27410921b31', '0846b9c34b6f557e55124822d5e6171ea2f6b8eef835de76cdb052b40e4039d1', 'de8eada0601aea1d5cfa480657b3fc9a558b5e0cedabe9c14f5b04e4a60c23c1'],
   },
 };
 const proveUrl = (key) => `https://academy.test/sim/?prove=${key}&student=student-m07b#/helpdesk/tickets`;
+// The Users table OU now wraps at its commas (hdOuCode). Taking only those tags out must give
+// master's markup again, so the pins still prove the OU text and everything else are unchanged.
+const unwrapOu = (html) => html.replace(/<code class="hd-wraps">(.*?)<\/code>/g, (all, inner) => `<code>${inner.replace(/<\/?span>|<wbr>/g, '')}</code>`);
 function assertPinned(make, pins, label) {
-  for (const tab of ['users', 'groups', 'computers']) assert.equal(sha(make().ad(tab)), pins.views[`ad-${tab}`], `${label} ad ${tab}`);
+  assert.match(make().ad('users'), /<code class="hd-wraps"><span>OU=Finance,<\/span><wbr><span>OU=Users,<\/span><wbr><span>DC=northstar,<\/span><wbr><span>DC=example<\/span><\/code>/, `${label} ou breaks`);
+  for (const tab of ['users', 'groups', 'computers']) assert.equal(sha(unwrapOu(make().ad(tab))), pins.views[`ad-${tab}`], `${label} ad ${tab}`);
   for (const route of ['dns', 'dhcp', 'group-policy']) assert.equal(sha(make().view(`helpdesk/${route}`)), pins.views[route], `${label} ${route}`);
   COMMANDS.forEach((command, index) => assert.equal(sha(make().ps(command)), pins.commands[index], `${label} ${command}`));
 }
@@ -220,7 +224,7 @@ function testReadOnlyDirectory() {
   assert.equal(tab.run("hdUserById('u-1013').locked"), true, 'still locked');
   // A directory block that says readOnly:false keeps the buttons.
   const writable = setSim('test-writable');
-  assert.match(writable.ad('users'), /hdAdAction\('unlock'\)[\s\S]*Reset password[\s\S]*Add approved group/);
+  assert.match(writable.ad('users'), /hdAdAction\('unlock'\)[\s\S]*Reset Password[\s\S]*Add Approved Group/);
   writable.run("hdState.selectedUserId = 'u-1006'; hdAdAction('disable')");
   assert.equal(writable.run("hdFileUser('u-1006').enabled"), false);
   // A ticket's own directory turns it on only while that ticket is open.
@@ -454,7 +458,7 @@ function testRaiseRelatedIncident() {
   assert.match(reloaded.open('HD-9801'), /data-hd-raise onclick/);
   assert.doesNotMatch(tab.open('HD-9803'), /data-hd-raise/);
   let page = tab.open('HD-9801');
-  assert.match(page, /data-hd-raise-card[\s\S]*data-hd-raise onclick="hdRaiseIncident\('HD-9801'\)"[^>]*>Raise a related incident/);
+  assert.match(page, /data-hd-raise-card[\s\S]*data-hd-raise onclick="hdRaiseIncident\('HD-9801'\)"[^>]*>Raise a Related Incident/);
   tab.run("hdRaiseIncident('HD-9801')");
   assert.equal(tab.run('hdState.selectedTicketId'), 'HD-9802');
   assert.equal(tab.ctx.location.hash, '#/helpdesk/ticket');

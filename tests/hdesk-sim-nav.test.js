@@ -31,24 +31,38 @@ function element(id) {
   };
 }
 
-function sim(url, route = 'helpdesk/tickets') {
+// `phone: true` opens the tab on a phone-width screen and also loads ui/coach.js,
+// so the page boots the way a real lab tab does: the notice mounts itself on
+// load and the coach registers its own click guard. `session` seeds the tab's
+// sessionStorage.
+function sim(url, route = 'helpdesk/tickets', { phone = false, session = [] } = {}) {
   const u = new URL(url);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const byId = new Map();
   const loaded = [];
+  const children = [];
+  const pageClasses = new Set();
+  const clickGuards = [];
   const body = element('body');
-  body.appendChild = (el) => { if (el.id) byId.set(el.id, el); };
+  body.children = children;
+  body.appendChild = (el) => { children.push(el); if (el.id) byId.set(el.id, el); };
   const document = {
     readyState: 'loading', body, activeElement: null,
-    addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') loaded.push(fn); },
+    documentElement: { classList: { add: (c) => pageClasses.add(c), remove: (c) => pageClasses.delete(c), contains: (c) => pageClasses.has(c) } },
+    addEventListener: (type, fn, capture) => {
+      if (type === 'DOMContentLoaded') loaded.push(fn);
+      if (type === 'click' && capture === true) clickGuards.push(fn);
+    },
     getElementById: (id) => byId.get(id) || null, createElement: () => element(''),
     querySelector: () => null, querySelectorAll: () => [],
   };
+  const sessionStorage = store();
+  session.forEach(([k, v]) => sessionStorage.setItem(k, v));
   const state = { route };
   const ctx = {
     console, URL, URLSearchParams, JSON, Math, Date, location, document,
     history: { state: null, replaceState: (s, t, next) => { const n = new URL(next, u.origin); location.pathname = n.pathname; location.search = n.search; location.hash = n.hash; } },
-    localStorage: store(), sessionStorage: store(),
+    localStorage: store(), sessionStorage,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     opener: null, closed: false, close() {}, focus() {}, confirm: () => true,
     addEventListener() {}, removeEventListener() {},
@@ -59,12 +73,35 @@ function sim(url, route = 'helpdesk/tickets') {
   };
   ctx.window = ctx;
   ctx.navigate = (hash) => { location.hash = hash; };
+  if (phone) {
+    // Matches only the width query, so a notice proves the page asks for width
+    // alone and a tablet or laptop never gets the message.
+    ctx.matchMedia = (query) => ({ media: query, matches: query === '(max-width: 767px)', addEventListener() {} });
+    ctx.scrollTo = () => {};
+  }
   vm.createContext(ctx);
-  for (const [name, source] of SOURCES) vm.runInContext(source, ctx, { filename: name });
+  // ui/index.html's order: coach.js loads just before helpdesk-coaches.js.
+  const sources = phone ? [...SOURCES.slice(0, 3), COACH_SOURCE, SOURCES[3]] : SOURCES;
+  for (const [name, source] of sources) vm.runInContext(source, ctx, { filename: name });
   loaded.forEach((fn) => fn());
   const run = (code) => vm.runInContext(code, ctx);
-  return { run, state, view: (name) => run(`VIEWS[${JSON.stringify(name)}]()`) };
+  // A click as the browser sends it: the capture-phase guards see it first.
+  const click = (target) => {
+    let prevented = false;
+    clickGuards.forEach((fn) => fn({ target, preventDefault() { prevented = true; }, stopPropagation() {} }));
+    return prevented;
+  };
+  return { run, state, children, pageClasses, click, view: (name) => run(`VIEWS[${JSON.stringify(name)}]()`) };
 }
+const COACH_SOURCE = ['coach.js', fs.readFileSync(path.join(UI, 'coach.js'), 'utf8')];
+
+// A node inside `parent`, with closest() walking up by #id and .class selectors.
+const matchesSelector = (el, selector) => selector.split(',').map((s) => s.trim()).some((s) => (
+  s.startsWith('#') ? el.id === s.slice(1) : s.startsWith('.') && String(el.className || '').split(' ').includes(s.slice(1))));
+const nodeInside = (parent) => ({
+  nodeType: 1, id: '', className: '', parent,
+  closest(selector) { for (let el = this; el; el = el.parent) if (matchesSelector(el, selector)) return el; return null; },
+});
 const practice = () => sim(`${SIM_URL}?practice=its-01&student=student-simnav01#/helpdesk/tickets`);
 
 // A fake page: a header with an optional actions box. insertAdjacentHTML records what was added.
@@ -128,6 +165,24 @@ function testChip() {
   assert.equal(s.run('hdState.openedTicketId'), 'HD-2152');
 }
 
+// The back arrow moves into its own span; the button still reads the same, and runs only once.
+function testBackArrowAccent() {
+  const text = { nodeType: 3, data: '← Queue' };
+  const nodes = [text];
+  const button = {
+    get firstChild() { return nodes[0]; },
+    ownerDocument: { createElement: () => ({ nodeType: 1 }) },
+    insertBefore: (node) => nodes.unshift(node),
+  };
+  const main = { querySelectorAll: () => [button] };
+  const accent = practice().run('hdAccentArrows');
+  accent(main);
+  accent(main);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].className, 'hd-arrow');
+  assert.equal(nodes[0].textContent + text.data, '← Queue');
+}
+
 function testSlaTargetAgreesWithCountdown() {
   const s = practice();
   const check = (id, priority, text, minutes) => {
@@ -137,7 +192,7 @@ function testSlaTargetAgreesWithCountdown() {
     assert.equal(s.run(`hdSlaMinutes(hdTicketById('${id}'))`), minutes, `${id} countdown uses the same number`);
   };
   check('SEC-2153', 'P2', '8 hours', 480);
-  check('HD-2152', 'P3', '2 business days', 1080);
+  check('HD-2152', 'P4', '5 business days', 2700);
   check('HD-2151', 'P4', '5 business days', 2700);
   // The saved record keeps the ticket's own text.
   assert.equal(s.run("hdTicketById('SEC-2153').sla"), '8 hours');
@@ -220,25 +275,48 @@ function testPhoneNoticeReturnsToCourseModule() {
   assert.equal(unknown.run('hdPhoneNoticeBackHref()'), 'https://academy.test/#/program/it-support');
 }
 
+const phoneNotices = (s) => s.children.filter((el) => el.className === 'hd-phone-notice');
+
+// A coach on a required step blocks other clicks, but never the phone
+// notice's Return to Module link. Uses the click guard coach.js registers
+// itself. (Today only SOC coaches have required steps; the notice shows on
+// any Help Desk screen.)
 function testPhoneNoticeEscapesRequiredCoachLock() {
-  const coach = fs.readFileSync(path.join(UI, 'coach.js'), 'utf8');
-  const start = coach.indexOf('  function guardClick(event) {');
-  const end = coach.indexOf('  // Enter or Space', start);
-  assert.ok(start !== -1 && end > start, 'coach click guard found');
-  const context = { requiredStep: () => ({ require: true, target: '#required' }) };
-  vm.createContext(context);
-  vm.runInContext(`${coach.slice(start, end)}\nthis.guardClick = guardClick;`, context);
-  function click(isNotice) {
-    let prevented = false;
-    const target = { nodeType: 1, closest: (selector) => isNotice && selector.includes('.hd-phone-notice') ? {} : null };
-    context.guardClick({ target, preventDefault() { prevented = true; }, stopPropagation() {} });
-    return prevented;
-  }
-  assert.equal(click(true), false, 'the phone notice Back link remains usable');
-  assert.equal(click(false), true, 'other controls remain locked during a required step');
+  const [coach, step] = practice().run(`MODULE_COACHES
+    .map((c) => [c.id, c.steps.findIndex((s) => s.require && s.target)]).find(([, i]) => i >= 0)`);
+  const s = sim(`${SIM_URL}?coach=${coach}#/helpdesk/tickets`, 'helpdesk/tickets', {
+    phone: true, session: [['mnt.coach.state', JSON.stringify({ id: coach, step })]],
+  });
+  assert.equal(JSON.parse(s.run("sessionStorage.getItem('mnt.coach.state')")).step, step, `${coach} is on its required step`);
+  const [notice] = phoneNotices(s);
+  assert.ok(notice, 'the notice is on the page');
+  assert.equal(s.click(nodeInside(notice)), false, 'the phone notice Back link remains usable');
+  assert.equal(s.click(nodeInside({ id: 'ticket-row', className: '' })), true, 'other controls remain locked during a required step');
 }
 
-const tests = { testChip, testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
+// The SOC course shares the simulator; its labs are not blocked, even on a phone.
+function testPhoneNoticeLeavesSocLabsAlone() {
+  const s = sim(`${SIM_URL}?coach=m01#/entra/sign-in-logs`, 'entra/sign-in-logs', { phone: true });
+  assert.equal(phoneNotices(s).length, 0, 'no notice on the page');
+  assert.equal(s.pageClasses.has('hd-phone-blocked'), false, 'the lab is not hidden');
+}
+
+// On a phone a lab tab shows only the notice and its button; the rest is hidden.
+function testPhoneNoticeBlocksTheLab() {
+  const s = sim(`${SIM_URL}?practice=its-01#/windows/desktop`, 'windows/desktop', { phone: true });
+  const notices = phoneNotices(s);
+  assert.equal(notices.length, 1, 'the page shows one notice on load');
+  assert.ok(s.pageClasses.has('hd-phone-blocked'), 'the page is marked blocked');
+  const html = notices[0].innerHTML;
+  const css = fs.readFileSync(path.join(UI, 'styles.css'), 'utf8');
+  assert.match(css, /html\.hd-phone-blocked body > :not\(\.hd-phone-notice\)[^{]*\{ display: none !important; \}/, 'the lab itself is hidden');
+  assert.match(css, /html\.hd-phone-blocked body \{[^}]*overflow: hidden/, 'scrolling is locked');
+  assert.match(html, />Labs Need a Laptop or Desktop<\/h2><p>Labs are completed on a laptop or desktop\. Open it on a laptop or desktop to work through this lab\.<\/p>/);
+  assert.equal(html.match(/<(a|button|input)\b/g).length, 1, 'one control only');
+  assert.match(html, /href="https:\/\/academy\.test\/#\/program\/it-support\/module\/1"[^>]*>Return to Module<\/a>/);
+}
+
+const tests = { testPhoneNoticeLeavesSocLabsAlone, testPhoneNoticeBlocksTheLab, testChip, testBackArrowAccent,testSlaTargetAgreesWithCountdown, testTicketScreenShowsShiftTimeAndSla, testQueueMostUrgentFirst, testFieldsHaveLabels, testLeftNavIsKeyboardReachable, testCourseworkIsInTheTopBar, testPhoneNoticeReturnsToCourseModule, testPhoneNoticeEscapesRequiredCoachLock };
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { fn(); console.log(`ok - ${name}`); } catch (error) { failed += 1; console.log(`not ok - ${name}`); console.log(error && error.stack ? error.stack : error); }

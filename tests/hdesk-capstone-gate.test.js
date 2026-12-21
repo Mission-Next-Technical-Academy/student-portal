@@ -55,6 +55,27 @@ function testAccess() {
   assert.equal(access(hdUser({ loaded: true, items: [] }, { remoteVerifiedModuleProgress: { 'its-01': true } }), 'it-support', 'its-10'), true, 'and opens when it is');
 }
 
+// 2026-12-13: submitting opens the next module; a returned Prove It locks the rest.
+function testUnlockOnSubmit() {
+  const access = run('hasModuleAccess');
+  const [one, two] = ['its-01', 'its-10'];
+  const lab = (key) => run('moduleRequiredLabKeys')(HD, key, hdUser())[0];
+  const sent = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
+  const returned = { ...sent, reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true };
+  const user = (attempts, extra) => hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: attempts, ...extra });
+  assert.equal(access(user({ [lab(one)]: sent }), 'it-support', two), true, 'submitted opens the next module');
+  const failed = user({ [lab(one)]: sent, [lab(two)]: returned });
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
+  assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
+  const capstoneBack = { [lab('its-12')]: returned };
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user(capstoneBack), 'it-support', key)), ['its-12'], 'a returned capstone stays open alone');
+  const gateShut = { capstoneGate: { loaded: true, items: [item()] } };
+  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user({ ...capstoneBack, [lab(one)]: returned }, gateShut), 'it-support', key)), [one], 'with earlier work also returned, only that work opens');
+  assert.equal(access(user(capstoneBack, gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
+  assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
+  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
+}
+
 function testSocUnchanged() {
   const soc = program('soc-analyst');
   const user = {
@@ -89,7 +110,7 @@ function testLockedCard() {
   assert.match(shown, /Locked/);
   assert.match(shown, /The capstone opens when every part of Modules 1 to 11 is complete\./);
   assert.match(shown, /What’s left \(6\)|What's left \(6\)/);
-  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 4 · Lesson 4.3 · Mark as done'));
   assert.ok(shown.includes('Module 7 · A+ check · Pass at 70%'));
   assert.ok(shown.includes('Module 9 · Lab 9.2 · Practice tickets · Submit'));
   assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
@@ -99,7 +120,7 @@ function testLockedCard() {
   const order = ['Module 2 ·', 'Module 4 ·', 'Module 7 ·', 'Module 9 ·', 'Module 10 ·', 'Module 11 ·'].map((start) => shown.indexOf(start));
   assert.deepEqual(order.slice().sort((a, b) => a - b), order, 'lines are in module order');
   // Each line is a link to its module's page.
-  assert.match(html, /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Reading 2 · Mark as done<\/a>/);
+  assert.match(html, /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Lesson 4.3 · Mark as done<\/a>/);
   assert.match(html, /<a href="#\/program\/it-support\/module\/11"[^>]*>Module 11 · Prove It · Not passed yet<\/a>/);
   assert.ok(!/Complete the previous module to unlock this one/.test(shown), 'not the generic line');
   assert.ok(!html.includes('data-module-primary-action'), 'no Start button while locked');
@@ -155,7 +176,7 @@ function testAdminPanel() {
   const items = [item(), item({ module_number: 10, kind: 'prove', item_key: 'lab-its-08-prove-it', label: 'Prove It', action: null, sort: 10300, status: 'waiting' })];
   const shown = text(render({ loaded: true, items }));
   assert.match(shown, /Capstone gate/);
-  assert.ok(shown.includes('Module 4 · Reading 2 · Mark as done'));
+  assert.ok(shown.includes('Module 4 · Lesson 4.3 · Mark as done'));
   assert.ok(shown.includes('Module 10 · Prove It · Waiting for your instructor'));
   assert.match(shown, /What’s left \(2\)|What's left \(2\)/);
   const html = render({ loaded: true, items });
@@ -245,7 +266,30 @@ function testLabsAreSaveTargets() {
   proveModules.forEach((moduleKey) => assert.ok(catalogue.some(([key, module]) => key === `lab-${moduleKey}-prove-it` && module === moduleKey), `lab-${moduleKey}-prove-it exists`));
 }
 
-const tests = [testAccess, testSocUnchanged, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+// Lock pages (2026-12-20): Modules 2 to 11 say nothing about the capstone; the
+// capstone's own lock page names its rule (every part of Modules 1 to 11).
+function testLockPages() {
+  const page = (moduleKey, user = hdUser({ loaded: true, items: [item()] })) => text(run('viewNoAccess')(user, HD, 'module_locked', moduleKey));
+  const two = page('its-10');
+  assert.match(two, /Submit the Previous Module First/);
+  assert.match(two, /once you submit the Prove It for the one before it\./);
+  assert.doesNotMatch(two, /capstone/i, 'Module 2 lock page: no capstone sentence');
+  assert.doesNotMatch(page('its-09'), /capstone/i, 'Module 11 lock page: no capstone sentence');
+  const twelve = page('its-12');
+  assert.match(twelve, /Finish Modules 1 to 11 First/);
+  assert.match(twelve, /open the capstone once every part of Modules 1 to 11 is complete: lessons, checks, guided labs, practice labs, and Prove Its\./);
+  assert.doesNotMatch(twelve, /Submit the Previous Module First|after every module is approved/);
+  // A returned module still wins: the student is told what to resubmit.
+  const lab = run('moduleRequiredLabKeys')(HD, 'its-10', hdUser())[0];
+  const returned = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true, supersededAt: null };
+  const back = page('its-12', hdUser({ loaded: true, items: [item()] }, { latestLabAttemptByKey: { [lab]: returned } }));
+  assert.match(back, /Resubmit First/);
+  // SOC keeps its own wording and is never treated as the Help Desk capstone.
+  const soc = program('soc-analyst');
+  assert.match(text(run('viewNoAccess')(hdUser(), soc, 'module_locked', 'soc-12')), /Complete the Previous Module First/);
+}
+
+const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
   testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
 (async () => {
   for (const test of tests) {

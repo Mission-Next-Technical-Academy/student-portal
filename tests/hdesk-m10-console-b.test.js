@@ -134,35 +134,35 @@ const PINNED = {
   // shared.commands re-pinned 2026-11-27 by Module 10's sim part: HD-2110 and
   // HD-2111 left the shared shift (ownSet), so the saved ticket list after each
   // line is two shorter. Every screen hash and every other shift is unchanged.
-  shared: { screens: '76ed7f955584da8355cc3e4aa3781e783642df018b4c719822a76db352b7b5a3', commands: '10f1af012dc20fcc3fb8bb9db1eaf06de5368bf7597f9bcfbf0e5e81dc1c5fe4' },
-  'practice:its-01': { screens: '76ed7f955584da8355cc3e4aa3781e783642df018b4c719822a76db352b7b5a3', commands: '7a3be893e76706c3fe53a9639fc66e8cb33b011197a522dbf198864784c98484' },
-  'practice:its-10': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '98a971e8848558784333866a2d9cf63bdb2d60351b64f33e73e0d3c82c5218b7' },
-  'practice:its-11': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '73851ed936caad37f11c303811fc2b02ceacd0f6204b3f2a998c9dea65e6e7c0' },
-  'practice:its-02': { screens: '23aaa2beb1f36a9ce002bf50a4d483be5bc78eb556f3d58373ea0c448d9e9d2d', commands: 'cc09b67918587afdf9a65fe909b384ed5ed526752f8b2bce3e3760d22989c2a9' },
-  'practice:its-03': { screens: '5166d3fe89a9f27680d4b2bd7f109467305888de1b938df76539c1976961bcf1', commands: 'f245e6eab26670d645e21bf1a4015742aa98a71e32d2486599565af3c9286410' },
-  'practice:its-07': { screens: '3cc77695ec006db744b8ec5b493586ccf8c8e4efd0bfc30d02e5dbf99d4f87c3', commands: '99272e55ee5754aed1350e0bab52f8370cbb3d7b09393d60c70a191f3936d62b' },
-  'practice:its-05': { screens: 'f00d78ef4e8da30bea65b9073e6be5b15364055a329f5a1e4f2bb87f88d34641', commands: '83bdac02e3a64e9baca01beaacc70cff1e7f159e72816e5d7bb7a6ee4e579811' },
-  'practice:its-06': { screens: '3a99a5bc73a9bbcfa6f8b8c5c6b11b9154a87ec413a1d9576070ebd303ce76e7', commands: '9e7bc3336b65e87afd42322e6532209aa897715d2e0a5efd663f1fa6a4832861' },
-  'practice:its-04': { screens: 'b72aa60ec94c140dbdab3c228ae4d8caded729b6f750991eb471570825f6e9a0', commands: '04110951b6f84424f360f00a8da46156f1ca528f9aaf75c5ee9cc78cf5e15b76' },
-  'coached:its-10-guided': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '9622c57340dc8a04c5ed3297cc885857c2ed27922d34fd061a261adcfa84d6b3' },
-  'coached:its-11-guided': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
-  'coached:its-02-guided': { screens: 'd1e3b139896ba8ddf530f7d7facc0ef97e724d8a49bc8a107e88d296f86b6fad', commands: '08306f00d9f0cdd844322d27455e6a8a34b9f19effcc6a38475f0a3795ea8de5' },
-  'coached:its-02-server': { screens: '3be0aa23e2790f26de12fbaeb759f3d1025cd7661058c5f13357725f629320bf', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
-  'coached:its-03-guided': { screens: '6d5d754f8fd66dddba967eebcfddf54dbdd236cb761c4a1711d0e47454ac68e6', commands: '3ac4033bf98a47250b59a790cdc02e4ce2e570b46227fec70effcf0055f7378c' },
-  'coached:its-07-guided': { screens: 'f3975961bad7572b8c6728b4151c9c3a53ad4ca333551d2ff55223e369db868a', commands: 'ef923f6afb9aa01cb65b10ffa77e76b6bdc27ffa687a9a8ad518a85f3b39074f' },
-  'coached:its-05-guided': { screens: 'a9a8de8eaa4c4731e233da81f28007bad16ffe3533a46fa1d87b94e5d1bc3ca6', commands: '6d07ce82f4e49efbfeb6b9e8dc2cef43b55de33fcdb1561edb7dc22ce3ce3381' },
-  'coached:its-06-guided': { screens: 'e466def31aa717779a26f2d9e84102883e30110f3e99605a7c589e554449c57a', commands: 'b770a0fe02a62ccf3d7157f0c44024b0e864b3d622c31a52db17d0d635eb9ec8' },
-  'coached:its-06-extension': { screens: '1c58e2ad3ad7cafdb428786fdd435365f0444dae3eb791519d99546a56b7b994', commands: '2e22a7a9580102848411fe46969a4289bd8860f083bb0c2d3f345494cb00734e' },
-  'coached:its-04-guided': { screens: '4ecc71a46ef1344f488a96ab55ccd5f142b4a02ed6b522d7d78ce851ad9884e7', commands: 'daf9d63962e4b3f3c9da814bb8c0e18e891474b684b357a83c56fbe44bc9ac86' },
-  'prove:its-01': { screens: 'a914682251cd5c9dd4804d60174a4954bdf5328bca833ec010a56628876fa215', commands: 'f512e41c0cf02f5439afb5b5fcf0efc764f5f8355a4fc9d20f888a1231394b41' },
-  'prove:its-10': { screens: 'feb537b93bb45cb9a801c34441b87cb9ed65f9ad7025e2dca8d2254c5caf5c51', commands: '3514ddd201bb30a5566e71915cae7969c561145813cfc13f1fd7207e8d3f4af2' },
-  'prove:its-11': { screens: '5dcf844d3581d14ab5b078d93b722746313b97b737a4b83e733eadc709b564ed', commands: '050ab7d7b43d513e46f72a5d69eddaac107e3a08aaabadf1435a2098f1fe15b0' },
-  'prove:its-02': { screens: '46efc1bfc7bf52fd849bd1c1118c3f2d12d63bf8368ec0c2288cdd07606b7403', commands: '0499a47c1e7815a13fb6c7fb8d27d955ed90eeae7b93fab0d62e3a2341e4382b' },
-  'prove:its-03': { screens: '403fd0286815e3ba77e2c175589c933871948af0d21ca9c6ae9cd36b9f252626', commands: '18cae90fc5995f5228f6378c779d1f04cf264d938103dacd614b8ea08279694d' },
-  'prove:its-07': { screens: 'bef8bf172eb7800a7859ed6b8739cf3c4ea27d16f2d2ae91e64954ac3b878988', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
-  'prove:its-05': { screens: '2793f1b831b6cc41868a49a348e086fd0d125556ebc7191b127aaacd805e1698', commands: '2951067c5d62c7a870f9aaf44bbd803f89261d87d5280ba1ab905c09bebef13a' },
-  'prove:its-06': { screens: '1972990127cc9d2054a4d897f7c0d99bcbb8d03565703c0facd9c25c61c1039d', commands: '8c57662e32f842a687b7147a4e75baf22c38303ddc711aa8a1b4bbfbe7f74841' },
-  'prove:its-04': { screens: 'c981fb03a652e0ebe2d7aeaea2489d836f402c5aec7fb94d5510480fe8c1546a', commands: '42fa3f619839c83c5bb4719363ce015ddbbe270207f4be32a7ea3891da13c186' },
+  shared: { screens: 'f54d73f74dca91dc45eba0f4227f52794ffb88cdb0644ecec1759836920c7c7e', commands: '10f1af012dc20fcc3fb8bb9db1eaf06de5368bf7597f9bcfbf0e5e81dc1c5fe4' },
+  'practice:its-01': { screens: 'f54d73f74dca91dc45eba0f4227f52794ffb88cdb0644ecec1759836920c7c7e', commands: '7a3be893e76706c3fe53a9639fc66e8cb33b011197a522dbf198864784c98484' },
+  'practice:its-10': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '6cebbb024a7265501fc51ee81b78577ebbe2ce4e254180f886feafb3a39ad4b0' },
+  'practice:its-11': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '73851ed936caad37f11c303811fc2b02ceacd0f6204b3f2a998c9dea65e6e7c0' },
+  'practice:its-02': { screens: '461946d90ad3901e2df64e1ad1a87357843759cb16dfbfc7273ae7db27daa6f9', commands: 'cc09b67918587afdf9a65fe909b384ed5ed526752f8b2bce3e3760d22989c2a9' },
+  'practice:its-03': { screens: 'd8ea76b1b3e890b96da4700500eaaa57a583f07ee08c381f60cad4dfd1ac3309', commands: 'f245e6eab26670d645e21bf1a4015742aa98a71e32d2486599565af3c9286410' },
+  'practice:its-07': { screens: 'da4feb36f53c6b9a3985e858dad16aed1dc166a80cf2aea17ec9b63585ec31c5', commands: '99272e55ee5754aed1350e0bab52f8370cbb3d7b09393d60c70a191f3936d62b' },
+  'practice:its-05': { screens: 'df9fb8ead657938fa9c4479506c9b9b6b61b6c34104ab5b97caf4ac8356c8761', commands: '83bdac02e3a64e9baca01beaacc70cff1e7f159e72816e5d7bb7a6ee4e579811' },
+  'practice:its-06': { screens: '748467cbcafe1188e277a150a9d5aa2994c10aa0f1ef5a1c593b7febd3dbf683', commands: '9e7bc3336b65e87afd42322e6532209aa897715d2e0a5efd663f1fa6a4832861' },
+  'practice:its-04': { screens: 'cac1683218da82ab28ae4269c2f895564ca22b731e060729c695af4de21ad87a', commands: '04110951b6f84424f360f00a8da46156f1ca528f9aaf75c5ee9cc78cf5e15b76' },
+  'coached:its-10-guided': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '9622c57340dc8a04c5ed3297cc885857c2ed27922d34fd061a261adcfa84d6b3' },
+  'coached:its-11-guided': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
+  'coached:its-02-guided': { screens: '04db475df9ebec3f3da2e245a4198e5d941286faebf56db9838f8ed5efad593f', commands: '08306f00d9f0cdd844322d27455e6a8a34b9f19effcc6a38475f0a3795ea8de5' },
+  'coached:its-02-server': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
+  'coached:its-03-guided': { screens: '60d4f8753ece8323c54a00fc07a4439c8672a24ae0e955b70ba06362e33ba94d', commands: '3ac4033bf98a47250b59a790cdc02e4ce2e570b46227fec70effcf0055f7378c' },
+  'coached:its-07-guided': { screens: 'c192b4c58bf9465e893a483ab08522aba8493bd6f90a576f0401c674918b586a', commands: 'ef923f6afb9aa01cb65b10ffa77e76b6bdc27ffa687a9a8ad518a85f3b39074f' },
+  'coached:its-05-guided': { screens: '7f3b27e14ee648c726cdc40fa67a4f2da2d7835269f7621fc52b882e3abf987f', commands: '6d07ce82f4e49efbfeb6b9e8dc2cef43b55de33fcdb1561edb7dc22ce3ce3381' },
+  'coached:its-06-guided': { screens: '2e3c80e8a0fc39cf2058cfbbcf0db5e56749b9d1166baabb93ee6fa525cfa746', commands: 'b770a0fe02a62ccf3d7157f0c44024b0e864b3d622c31a52db17d0d635eb9ec8' },
+  'coached:its-06-extension': { screens: 'cf782e9b0e711fcefc0f93cca0388aaa1dab405f7b6c045276a1dfcf1f45e7a5', commands: '2e22a7a9580102848411fe46969a4289bd8860f083bb0c2d3f345494cb00734e' },
+  'coached:its-04-guided': { screens: 'cccd3fc422f0d04b40a939a2ffa58886ae7778be6bfa891196a3050738eb0154', commands: 'daf9d63962e4b3f3c9da814bb8c0e18e891474b684b357a83c56fbe44bc9ac86' },
+  'prove:its-01': { screens: '0ae266dfc30018cb9d62ecd5e85aaf86b858a13d935e5de0c154bc15d02aa1e9', commands: 'f512e41c0cf02f5439afb5b5fcf0efc764f5f8355a4fc9d20f888a1231394b41' },
+  'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '3514ddd201bb30a5566e71915cae7969c561145813cfc13f1fd7207e8d3f4af2' },
+  'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '050ab7d7b43d513e46f72a5d69eddaac107e3a08aaabadf1435a2098f1fe15b0' },
+  'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '0499a47c1e7815a13fb6c7fb8d27d955ed90eeae7b93fab0d62e3a2341e4382b' },
+  'prove:its-03': { screens: '77289c21eaffcafe1e6d570807b42125184c79279044a2fae085de568c7602cf', commands: '18cae90fc5995f5228f6378c779d1f04cf264d938103dacd614b8ea08279694d' },
+  'prove:its-07': { screens: '8f40e1c543cf5062f585d60d322bc0ac3670ee98a9fa9bfea182a3e58baee5cb', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
+  'prove:its-05': { screens: '1063ae4cf661bd21c4f932930f6495ebb979706b4d3c568a1f4807ba43eeefd0', commands: '2951067c5d62c7a870f9aaf44bbd803f89261d87d5280ba1ab905c09bebef13a' },
+  'prove:its-06': { screens: 'a6ace161d1fd65accebbcd2864cede534e24bbed296422c965374a7543beeaf6', commands: '8c57662e32f842a687b7147a4e75baf22c38303ddc711aa8a1b4bbfbe7f74841' },
+  'prove:its-04': { screens: '63acfaa755375ad2955b3e66cce0412bbf6c377bf9978e394446861b8271c57a', commands: '42fa3f619839c83c5bb4719363ce015ddbbe270207f4be32a7ea3891da13c186' },
 };
 function testOldShiftsUnchanged() {
   const plain = sim({ withTest: false });
@@ -275,11 +275,25 @@ function testDisplaysAndProjector() {
   screen = tab.view('helpdesk/dock');
   assert.match(screen, /data-hd-resolution-keep><p><strong id=\"hd-keep-title-proj\">Keep these display settings\?<\/strong>/);
   assert.match(screen, /<strong>TEST Projector<\/strong><span class="muted">Sharp<\/span>/);
+  assert.match(screen, /<option value="1920 × 1080" selected>/, 'the list shows the pick');
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', '1280 × 720')");
-  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '1920 × 1080', 'one change at a time');
+  const waiting = json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution');
+  assert.deepEqual([waiting.current, waiting.pending.to], ['2560 × 1600', '1920 × 1080'], 'one change at a time, and nothing kept before Keep');
+  // A view-only session refuses Keep but allows Revert: Revert changes nothing.
+  const viewOnly = tab.run('hdRemoteViewOnly');
+  tab.run('hdRemoteViewOnly = () => true');
+  tab.run("hdDisplayKeep('TEST-LT-62', 'proj', true)");
+  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '2560 × 1600', 'Keep refused');
   tab.run("hdDisplayKeep('TEST-LT-62', 'proj', false)");
+  tab.ctx.hdRemoteViewOnly = viewOnly;
+  const reverted = json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution');
+  assert.deepEqual([reverted.current, reverted.pending], ['2560 × 1600', undefined]);
   assert.match(tab.view('helpdesk/dock'), /<strong>TEST Projector<\/strong><span class="muted">Fuzzy and cut off<\/span>/);
   assert.equal(actions(tab, 'HD-9962').length, 0);
+  // A save from before Keep-only, reloaded mid-box (current already the pick): Revert puts it back.
+  tab.run("Object.assign(hdMachine('TEST-LT-62').dock.monitors[0].resolution, { current:'1920 × 1080', pending:{ from:'2560 × 1600', to:'1920 × 1080' } })");
+  tab.run("hdDisplayKeep('TEST-LT-62', 'proj', false)");
+  assert.equal(json(tab, 'hdMachine("TEST-LT-62").dock.monitors[0].resolution').current, '2560 × 1600');
   tab.run("hdDisplayResolution('TEST-LT-62', 'proj', 'not a choice')");
   assert.doesNotMatch(tab.view('helpdesk/dock'), /data-hd-resolution-keep/);
   // Keep changes: logged with the old and new value; the picture is Sharp.
@@ -393,7 +407,7 @@ function testOutlookWeb() {
   assert.match(screen, /<td>TEST Auditor<\/td><td>TEST findings for July<\/td><td>2026-07-14<\/td>/);
   tab.type('hd-owa-search', 'zzz', "hdOwaSearch({ preventDefault() {} }, 'TEST-LT-63')");
   screen = tab.view('helpdesk/outlook-web');
-  assert.match(screen, /data-hd-owa-none>We didn't find anything/);
+  assert.match(screen, /data-hd-owa-none>We didn’t find anything/);
   const searches = actions(tab, 'HD-9963').filter((a) => a.id === 'owa-search');
   assert.deepEqual(searches.map((a) => [a.query, a.found]), [['Auditor', 2], ['zzz', 0]]);
   for (const key of ['outlook-web', 'owa-search']) assert.ok(seen(tab, 'TEST-LT-63').includes(key), key);

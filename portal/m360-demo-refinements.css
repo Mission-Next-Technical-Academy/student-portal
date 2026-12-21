@@ -11,7 +11,9 @@ body { background-color: #f9fbfd; background-image: var(--m360-constellation-lig
 .companion-card { margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(31,78,121,.14); border-left: 4px solid var(--mn-signal-orange); border-radius: 14px; background: linear-gradient(135deg,#fff 0%,#f7fafc 100%); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .companion-card h3 { margin: 4px 0 6px; color: var(--mn-mission-blue-dark); font-size: 18px; }
 .companion-card p { margin: 0; max-width: 610px; color: var(--mn-steel-gray); font-size: 13px; line-height: 1.55; }
-.companion-card .mini-kicker { color: var(--mn-signal-orange); }
+.companion-card .mini-kicker { color: var(--mn-mission-blue); }
+html[data-mn-theme="night"] .companion-card { background-image: none; }
+html[data-mn-theme="night"] .companion-card .mini-kicker { color: #dceaf7; }
 .workbook-resource { margin-top: 14px; padding: 15px 16px; border: 1px solid var(--mn-light-slate); border-radius: 12px; background: #fbfdff; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .workbook-resource-copy { display: flex; align-items: center; gap: 12px; }
 .workbook-resource .resource-icon { flex: 0 0 auto; }

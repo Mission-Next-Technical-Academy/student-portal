@@ -123,7 +123,7 @@ function testFixtures() {
   // No account action and no device handover: no caller check.
   const html = tab.open();
   assert.doesNotMatch(html, /class="card hd-verify"/, 'no Verify caller card');
-  assert.match(html, /Pre-set: P4: one person, and she can print from a colleague&#39;s PC in the meantime\.|Pre-set: P4: one person, and she can print from a colleague's PC in the meantime\./);
+  assert.match(html, /Pre-set: P4: one person, and she can print from a colleague&#39;s PC in the meantime\.|Pre-set: P4: one person, and she can print from a colleague’s PC in the meantime\./);
   assert.match(html, /class="card hd-computer"[\s\S]*Open NS-LT-0188/, 'a button opens her laptop');
 }
 
@@ -134,11 +134,11 @@ function testWorkedCorrectly() {
   tab.run(`hdAssignTicket('${ID}')`);
   assert.equal(tab.ticket().status, 'In Progress', 'Assign to me sets In Progress');
   tab.ask(ID, 'which'); tab.ask(ID, 'see'); tab.ask(ID, 'elsewhere');
-  assert.match(tab.open(), /Our Customer Service printer\.[\s\S]*It just isn(&#39;|')t in my list\.[\s\S]*Tomás(&#39;|')s PC next to me/);
+  assert.match(tab.open(), /Our Customer Service printer\.[\s\S]*It just isn’t in my list\.[\s\S]*Tomás’s PC next to me/);
   // The test page waits for the printer.
   tab.ask(ID, 'test');
   assert.equal(tab.ticket().consoleState.chat.at(-1).whileLocked, true, 'answered before the printer: it waits');
-  assert.match(tab.open(), /I can(&#39;|')t yet\. The printer still isn(&#39;|')t in my list\./);
+  assert.match(tab.open(), /I can’t yet\. The printer still isn’t in my list\./);
   tab.kb(ID, 'add printer', 'KB-0059');
   tab.diagnose(ID, 'The printer is missing from her laptop: nothing is broken');
   // Windows Desktop shows Settings on her laptop; Add device lists the printer.
@@ -160,7 +160,7 @@ function testWorkedCorrectly() {
   assert.equal(tab.note(ID, HANA_NOTE), true);
   assert.match(tab.toasts.at(-1), /Note added: Reported, Tried and Result are all there\./);
   assert.equal(tab.comment(ID, HANA_COMMENT), true);
-  assert.equal(tab.toasts.at(-1), 'Customer comment added.', 'plain words: no jargon flagged');
+  assert.equal(tab.toasts.at(-1), 'Customer note added.', 'plain words: no jargon flagged');
   tab.own(ID, 'servicedesk');
   const ticket = tab.ticket();
   assert.deepEqual([ticket.status, ticket.assignedTechnician, ticket.closureCode, ticket.resolution], ['Resolved', 'Riley Morgan', 'Solution provided', HANA_NOTE]);

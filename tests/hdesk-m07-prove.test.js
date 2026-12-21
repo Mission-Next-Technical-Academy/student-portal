@@ -234,7 +234,7 @@ function testNothingOnAServerChanges() {
   tab.run(`hdServerOpen(${j(FILE_SERVER)})`); pages.push(tab.view('helpdesk/server-manager'));
   tab.run(`hdServerOpen(${j(FILE_SERVER)}, '#/helpdesk/server-services')`); pages.push(tab.view('helpdesk/server-services'));
   SHARES.forEach((share) => ['share', 'ntfs', 'effective'].forEach((name) => pages.push(openShare(tab, share, name))));
-  pages.forEach((html, i) => assert.doesNotMatch(html, /data-hd-service-start|<button[^>]*>\s*((Grant|Revoke|Add|Edit|Remove|Apply|Save)\b|Change(?! log))/, `page ${i}: no control changes anything`));
+  pages.forEach((html, i) => assert.doesNotMatch(html, /data-hd-service-start|<button[^>]*>\s*((Grant|Revoke|Add|Edit|Remove|Apply|Save)\b|Change(?! Log))/, `page ${i}: no control changes anything`));
   const before = j(plain(tab.run(`hdServerState(${j(FILE_SERVER)}).shares`)));
   [`Grant-SmbShareAccess -Name ${SHARES[0]} -AccountName Made-Up-Group -AccessRight Full -Force`, `icacls D:\\Shares\\${SHARES[0]} /grant Made-Up-Group:M`].forEach((line) => {
     tab.ps(line);
@@ -374,18 +374,27 @@ async function testModuleSevenPageSubmit(work) {
   freshDb();
   const user = hdUser('m07prove');
   signedIn = user;
+  // Module 7 is on the shared engine: Home lists the steps; the Prove It is a screen of its own (7.10).
   const html = page().view(user, HD);
-  const start = html.indexOf('id="its05-prove-it"');
-  const card = html.slice(start, html.indexOf('</section>', start));
+  const proveScreen = (u) => {
+    page().view(u, HD);
+    prun("HdeskLearn.get('its-05')").screen = 'prove';
+    const shown = page().view(u, HD);
+    prun("HdeskLearn.get('its-05')").screen = null;
+    return shown;
+  };
+  const screenHtml = proveScreen(user);
+  const start = screenHtml.indexOf('id="its05-prove-it"');
+  const card = screenHtml.slice(start, screenHtml.indexOf('</section>', start));
   assert.doesNotMatch(card, /Opens soon/);
   assert.match(card, /You don’t need to type any command/);
   assert.match(card, /45 minutes/);
-  const link = /data-its05-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-05&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 7.1 is Practice It now.
-  const lab1 = html.slice(html.indexOf('id="its05-lab-7-1"'), html.indexOf('</section>', html.indexOf('id="its05-lab-7-1"')));
+  // Lab 7.8 is Practice It now.
+  const lab1 = html.slice(html.indexOf('id="its05-lab-7-8"'), html.indexOf('</section>', html.indexOf('id="its05-lab-7-8"')));
   assert.match(lab1, /Practice It · coached/);
   assert.match(lab1, /Practice: not graded/);
   assert.doesNotMatch(lab1, /instructor reviews/i);
@@ -410,10 +419,10 @@ async function testModuleSevenPageSubmit(work) {
   const { source, ...stored } = plain(rows[0].result);
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-05', LAB).work, 'the cleaned work');
-  const after = page().view(user, HD);
+  const after = proveScreen(user);
   const done = after.slice(after.indexOf('id="its05-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its05-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 

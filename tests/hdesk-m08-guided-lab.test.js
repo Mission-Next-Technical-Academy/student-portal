@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 8 (key its-06) Practice It, Lab 8.1 (ui/helpdesk-coaches.js
+// Help Desk Module 8 (key its-06) Practice It, Lab 8.7 (ui/helpdesk-coaches.js
 // "hd-m06"): an identity morning, coached set its-06-guided.
 //
 //   - Part A on HD-2196 (INC0010507): Noah Williams's lockout that comes back.
@@ -145,9 +145,9 @@ const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), 
 
 // The spec's model notes and comments (section 8.2), with their labels.
 const NOTE_A = 'Reported: locked out 3 times since lunch; unlocked at 12:20 and relocked; password changed yesterday.\nTried: verified per KB-0024 (directory callback + employee ID); account locked, enabled, never expires, password set yesterday 16:10; Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC); cmdkey /list showed a saved credential for NS-FILE01 with the old password; with Noah\'s OK removed it in Credential Manager (KB-0103); unlocked once.\nResult: no new bad attempts after 2 minutes; Noah signed in and reconnected the Sales drive with his new password.';
-const COMMENT_A = 'Hi Noah, you\'re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We\'ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley';
+const COMMENT_A = 'Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley';
 const NOTE_B = 'Reported: new company phone yesterday; Authenticator was on the old phone, can\'t approve sign-ins; Teams prompting on laptop.\nTried: verified in person per KB-0065 (badge matches directory photo, employee ID); hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued; Service health: no sign-in or Exchange advisory; required MFA re-registration; guided Authenticator setup on NS-PH-0001; enrolled in Company Portal; set OneDrive to Wi-Fi only (5 GB plan); paired HS-200 headset.\nResult: test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.';
-const COMMENT_B = 'Hi Sam, your new phone is all set: sign-in approvals come to it now, your work mail, calendar and contacts are on it, and your headset is paired. OneDrive will only upload over Wi-Fi so you don\'t use up your data plan. – Riley';
+const COMMENT_B = 'Hi Sam, your new phone is all set: sign-in approvals come to it now, your work mail, calendar and contacts are on it, and your headset is paired. OneDrive will only upload over Wi-Fi so you don’t use up your data plan. – Riley';
 const NOTE_R = 'Reported: approved request for Send as on support@ for Sam Rivera.\nTried: read the mailbox permissions; Full Access was already in place.\nResult: Send as on support@ added for Sam Rivera per owner approval (C. Morales); may take up to an hour to apply.';
 
 function startLab(opener, local, session) {
@@ -596,7 +596,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 8.1 to the three records; an older attempt
+// The instructor sheet maps Lab 8.7 to the three records; an older attempt
 // keeps SR-2107 and HD-2118 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
@@ -661,12 +661,12 @@ function testLookupsCountOnTheirTicket() {
   ext.run("hdOpenUser('u-1005'); hdAcctTier2('u-1005')");
   at(ext, 2, 'extension step 2 done after the Tier 2 view, without opening HD-2101 again');
 
-  // Lab 8.1 starts with HD-2196 open, and Part B's lookups count for the
+  // Lab 8.7 starts with HD-2196 open, and Part B's lookups count for the
   // record whose "Check my work" asks for them.
   const lab = startLab();
-  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.1 starts with HD-2196 open');
+  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.7 starts with HD-2196 open');
   const steps = lab.coach('hd-m06').steps;
-  const health = steps.findIndex((step) => step.title === 'Check Microsoft’s service health first');
+  const health = steps.findIndex((step) => step.title === 'Check Microsoft’s Service Health First');
   assert.ok(health > 0);
   lab.open(R);
   lab.run("hdM365Tab('health')");

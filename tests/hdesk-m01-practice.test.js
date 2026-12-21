@@ -1,5 +1,5 @@
 // HD-2101, Jordan Bell's repeating lockout, worked on the simulated machines
-// (ui/helpdesk.js hdM01*). It was Module 1's Practice It (Lab 1.2) until
+// (ui/helpdesk.js hdM01*). It was Module 1's Practice It lab until
 // 2026-11-09, when Guided Lab 1 became HD-2150 (tests/hdesk-m01-guided-lab.test.js).
 // Its scenario stays for Module 8, so these tests run it in an ordinary
 // Practice shift, with no coach:
@@ -14,7 +14,7 @@
 //   - Work and machine state survive a reload.
 //   - Typed commands are recorded in the Prove It event shape, with results.
 //   - The Prove It (its-01) is unchanged by any of this.
-//   - The portal no longer saves an HD-2101 Lab 1.2, but an attempt saved
+//   - The portal no longer saves an HD-2101 practice lab, but an attempt saved
 //     before the change keeps its instructor sheet.
 //
 // The simulator runs in a Node vm with a small fake DOM and a clock the test
@@ -499,7 +499,7 @@ function finishedWork() {
   return workOf(tab);
 }
 
-// Lab 1.2 is HD-2150 now: a finished HD-2101 from an old tab isn't saved.
+// Lab 1.5 is HD-2150 now: a finished HD-2101 from an old tab isn't saved.
 async function testPortalNoLongerSavesHd2101() {
   const user = hdUser();
   signedIn = user;

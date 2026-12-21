@@ -29,10 +29,10 @@
 .ass-sheet--judgment { border-color: var(--ass-judgment); }
 
 .ass-header { border-bottom: 1px solid var(--ass-rule); padding-bottom: 0.75rem; margin-bottom: 0.75rem; }
-.ass-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f97316; }
-.ass-title { font-size: 1.05rem; font-weight: 700; color: #1e3a5f; margin-top: 0.15rem; }
+.ass-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mn-mission-blue); }
+.ass-title { font-size: 1.05rem; font-weight: 700; color: var(--mn-mission-blue-dark); margin-top: 0.15rem; }
 .ass-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.4rem 1rem; margin-top: 0.6rem; font-size: 0.8rem; }
-.ass-facts dt { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); }
+.ass-facts dt { font-size: .75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); }
 .ass-facts dd { color: var(--ass-ink); overflow-wrap: anywhere; }
 
 .ass-verdict { border-radius: 0.6rem; padding: 0.75rem 1rem; margin-bottom: 0.75rem; border: 1px solid; }
@@ -44,41 +44,41 @@
 .ass-verdict-final { font-size: 0.75rem; margin-top: 0.35rem; font-style: italic; opacity: 0.85; }
 
 .ass-legend { font-size: 0.78rem; color: var(--ass-muted); margin-bottom: 0.75rem; }
-.ass-legend summary { cursor: pointer; font-weight: 600; color: #1e3a5f; }
+.ass-legend summary { cursor: pointer; font-weight: 600; color: var(--mn-mission-blue-dark); }
 .ass-legend p { margin-top: 0.3rem; line-height: 1.6; }
 
 .ass-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .ass-section { border-top: 1px dashed var(--ass-rule); padding-top: 0.75rem; }
 .ass-section:first-child { border-top: 0; padding-top: 0; }
 .ass-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
-.ass-section-head h4 { font-size: 0.95rem; font-weight: 700; color: #1e3a5f; }
+.ass-section-head h4 { font-size: 0.95rem; font-weight: 700; color: var(--mn-mission-blue-dark); }
 .ass-section-number { color: var(--ass-muted); font-weight: 600; }
-.ass-optional { font-size: 0.72rem; font-weight: 500; color: var(--ass-muted); }
+.ass-optional { font-size: .75rem; font-weight: 500; color: var(--ass-muted); }
 .ass-section-body { display: grid; gap: 0.75rem; }
 @media (min-width: 900px) {
   .ass-section-body:has(.ass-section-side) { grid-template-columns: minmax(0, 1fr) 16rem; }
   .ass-section-body:has(.ass-teacher-note) { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 
-.ass-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.72rem; font-weight: 700; border: 1px solid; white-space: nowrap; }
+.ass-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: .75rem; font-weight: 700; border: 1px solid; white-space: nowrap; }
 .ass-chip--pass { color: var(--ass-pass); background: var(--ass-pass-bg); border-color: #86efac; }
 .ass-chip--partial { color: var(--ass-partial); background: var(--ass-partial-bg); border-color: #fcd34d; }
 .ass-chip--fail { color: var(--ass-fail); background: var(--ass-fail-bg); border-color: #fca5a5; }
 .ass-chip--judgment { color: var(--ass-judgment); background: var(--ass-judgment-bg); border-color: #d1d5db; }
 
 .ass-answer { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem 1rem; background: #fff; border: 1px solid var(--ass-rule); border-radius: 0.5rem; padding: 0.6rem 0.75rem; font-size: 0.875rem; }
-.ass-answer dt { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); }
+.ass-answer dt { font-size: .75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); }
 .ass-answer dd { margin-top: 0.1rem; overflow-wrap: anywhere; }
 .ass-not-recorded { color: var(--ass-muted); font-style: italic; }
-.ass-fold summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: #1e3a5f; }
+.ass-fold summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--mn-mission-blue-dark); }
 .ass-fold .ass-answer { margin-top: 0.4rem; grid-template-columns: 1fr; }
 
 .ass-response { background: #fff; border: 1px solid var(--ass-rule); border-radius: 0.5rem; padding: 0.75rem 0.9rem; margin-top: 0.5rem; max-width: 72ch; }
-.ass-response-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); margin-bottom: 0.3rem; }
+.ass-response-label { font-size: .75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); margin-bottom: 0.3rem; }
 .ass-response-text { white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6; overflow-wrap: anywhere; }
 
 .ass-sweep { width: 100%; margin-top: 0.5rem; border-collapse: collapse; font-size: 0.82rem; }
-.ass-sweep th { text-align: left; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--ass-rule); }
+.ass-sweep th { text-align: left; font-size: .75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--ass-rule); }
 .ass-sweep td { vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid #f1ede3; }
 .ass-sweep td:first-child { width: 55%; }
 .ass-expected { display: block; font-size: 0.75rem; color: var(--ass-muted); margin-top: 0.1rem; }
@@ -97,7 +97,7 @@ tr[data-sheet-check="fail"] td:last-child strong { color: var(--ass-fail); }
 .ass-redpen { color: var(--ass-redpen); font-family: "Segoe Print", "Bradley Hand", "Comic Neue", cursive; font-size: 0.92rem; line-height: 1.45; border-left: 2px solid rgba(185, 28, 28, 0.35); padding: 0.1rem 0 0.1rem 0.75rem; transform: rotate(-0.4deg); }
 .ass-redpen p { white-space: pre-line; }
 .ass-redpen p + p { margin-top: 0.4rem; }
-.ass-instructor-prompt { color: #1e3a5f; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.65rem 0.75rem; font-size: 0.78rem; line-height: 1.45; align-self: start; }
+.ass-instructor-prompt { color: var(--mn-mission-blue-dark); background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.65rem 0.75rem; font-size: 0.78rem; line-height: 1.45; align-self: start; }
 .ass-instructor-prompt p { margin-top: 0.25rem; color: #334155; }
 .ass-section-side { display: flex; flex-direction: column; gap: 0.6rem; align-self: start; }
 
@@ -106,7 +106,7 @@ tr[data-sheet-check="fail"] td:last-child strong { color: var(--ass-fail); }
 .ass-sent-item { background: #fff; border: 1px solid var(--ass-rule); border-radius: 0.4rem; padding: 0.4rem 0.6rem; }
 .ass-debug { margin-top: 1rem; font-size: 0.8rem; }
 .ass-debug summary { cursor: pointer; font-weight: 600; color: var(--ass-muted); }
-.ass-debug pre { margin-top: 0.5rem; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 0.5rem; padding: 0.75rem; font-size: 0.72rem; color: #4b5563; overflow-x: auto; }
+.ass-debug pre { margin-top: 0.5rem; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 0.5rem; padding: 0.75rem; font-size: .75rem; color: #4b5563; overflow-x: auto; }
 
 html[data-mn-theme="night"] .ass-sheet {
   --ass-paper: #13293e;
@@ -142,7 +142,7 @@ html[data-mn-theme="night"] .ass-sheet .ass-section-head h4 { color: #e5edf5; }
 /* Teacher note beside each section: the instructor writes it in red pen on
  * the open review; the student sees it beside the same section. */
 .ass-teacher-note { display: flex; flex-direction: column; gap: 0.3rem; }
-.ass-teacher-note-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-redpen); }
+.ass-teacher-note-label { font-size: .75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-redpen); }
 .ass-teacher-note-input { width: 100%; resize: vertical; min-height: 3.25rem; background: #fff; color: var(--ass-redpen); font-family: "Segoe Print", "Bradley Hand", "Comic Neue", cursive; font-size: 0.9rem; line-height: 1.45; border: 1px dashed rgba(185, 28, 28, 0.45); border-radius: 0.5rem; padding: 0.5rem 0.6rem; }
 .ass-teacher-note-input::placeholder { color: var(--ass-muted); font-family: inherit; font-style: italic; opacity: 0.8; }
 .ass-teacher-note-input:focus { outline: 2px solid rgba(185, 28, 28, 0.35); outline-offset: 1px; border-style: solid; }
@@ -154,7 +154,7 @@ html[data-mn-theme="night"] .ass-sheet .ass-teacher-note-input { background: #10
 /* Student's marked lab, opened from the module card. */
 .mnt-marked-lab-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(15, 23, 42, 0.55); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 1.5rem 1rem; }
 .mnt-marked-lab-dialog { width: 100%; max-width: 64rem; position: relative; }
-.mnt-marked-lab-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 1; background: #fff; border: 1px solid #e5e7eb; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.8rem; font-weight: 600; color: #1e3a5f; }
+.mnt-marked-lab-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 1; background: #fff; border: 1px solid #e5e7eb; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.8rem; font-weight: 600; color: var(--mn-mission-blue-dark); }
 .mnt-marked-lab-close:hover { background: #f3f4f6; }
 .mnt-marked-lab-status { background: #fff; border-radius: 0.75rem; padding: 1.25rem; font-size: 0.9rem; color: #1f2937; }
 .mnt-marked-lab-link { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }

@@ -29,7 +29,8 @@ function page(store, persistResult) {
     },
     persistModuleCaseState: (user, moduleKey, labId, state) => {
       writes.push(JSON.parse(JSON.stringify(state)));
-      return Promise.resolve(persistResult);
+      // A function holds the write open until the test settles it.
+      return typeof persistResult === 'function' ? persistResult() : Promise.resolve(persistResult);
     },
   };
   vm.createContext(context);
@@ -123,6 +124,108 @@ const userWith = (labs) => ({ email: 'learner@example.test', userId: 'u1', track
     const fresh = runtime.resetCaseState(LAB, MODULE, user, { device: '' });
     assert.ok(fresh.savedAt, 'saves are stamped');
     assert.ok(runtime.isFreshState(LAB, user, fresh, { device: '' }), 'savedAt does not make a reset state look edited');
+  }
+
+  // 7. isCaseStateUnsynced reads the marker and changes nothing; loadCaseState's
+  //    optional onResult hears the resend's result, and only when it resends.
+  {
+    const store = new Map();
+    const first = page(store, true);
+    const serverRow = { [LAB]: { labId: LAB, device: '', savedAt: '2026-10-21T08:00:00.000Z' } };
+    const user = userWith(serverRow);
+    assert.strictEqual(first.runtime.isCaseStateUnsynced(LAB, user), false, 'nothing unsynced before a save');
+    let state = first.runtime.loadCaseState(LAB, MODULE, user, { device: '' });
+    state.device = 'LAP-442';
+    first.runtime.saveCaseState(LAB, MODULE, user, state);
+    const before = new Map(store);
+    assert.strictEqual(first.runtime.isCaseStateUnsynced(LAB, user), true, 'a queued save is unsynced');
+    assert.deepStrictEqual(new Map(store), before, 'reading the marker changes nothing');
+    // Reload before the write: the resend reports to onResult.
+    const results = [];
+    const second = page(store, true);
+    state = second.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' }, { onResult: (ok) => results.push(ok) });
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, user), true, 'still unsynced while it resends');
+    second.runTimers();
+    await flush();
+    assert.deepStrictEqual(results, [true], 'the resend result reaches onResult');
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, user), false, 'a confirmed resend clears it');
+    // A load that sends nothing never calls onResult.
+    const third = page(store, true);
+    const quiet = [];
+    third.runtime.loadCaseState(LAB, MODULE, userWith({ [LAB]: { ...state } }), { device: '' }, { onResult: (ok) => quiet.push(ok) });
+    third.runTimers();
+    await flush();
+    assert.deepStrictEqual(quiet, [], 'no resend, no callback');
+    assert.strictEqual(third.writes.length, 0);
+  }
+
+  // 8. A failed resend reports false and keeps the marker.
+  {
+    const store = new Map();
+    const first = page(store, true);
+    const serverRow = { [LAB]: { labId: LAB, device: '', savedAt: '2026-10-21T08:00:00.000Z' } };
+    const state = first.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' });
+    state.device = 'LAP-442';
+    first.runtime.saveCaseState(LAB, MODULE, userWith(serverRow), state);
+    const results = [];
+    const second = page(store, false);
+    second.runtime.loadCaseState(LAB, MODULE, userWith(serverRow), { device: '' }, { onResult: (ok) => results.push(ok) });
+    second.runTimers();
+    await flush();
+    assert.deepStrictEqual(results, [false], 'a refused resend reports false');
+    assert.strictEqual(second.runtime.isCaseStateUnsynced(LAB, userWith(serverRow)), true, 'and stays unsynced');
+  }
+
+  // 9. A redraw while a save is waiting or in flight reads this session's own
+  // copy of it: the marker stays, so a reload then still resends. The write
+  // clears it when it lands. Same for a Help Desk and a SOC lab.
+  for (const [lab, moduleKey, track] of [['its10-page-v1', 'its-10', 'HDESK'], [LAB, MODULE, 'SOCAN']]) {
+    const store = new Map();
+    let land;
+    const held = page(store, () => new Promise((resolve) => { land = resolve; }));
+    const user = { email: 'learner@example.test', userId: 'u1', trackCode: track, remoteCaseState: { [moduleKey]: { [lab]: { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' } } } };
+    const state = held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    state.device = 'LAP-442';
+    held.runtime.saveCaseState(lab, moduleKey, user, state);
+    held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw during the debounce keeps the marker`);
+    held.runTimers();
+    held.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw while the write is in flight keeps it`);
+    // A reload now still has the marker, so it resends the newer local copy.
+    const reload = page(new Map(store), true); // its own copy of the storage: this tab's write is still open
+    const serverRow = { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' };
+    const fresh = { ...user, remoteCaseState: { [moduleKey]: { [lab]: serverRow } } };
+    assert.strictEqual(reload.runtime.loadCaseState(lab, moduleKey, fresh, { device: '' }).device, 'LAP-442', `${track}: the reload keeps the newer copy`);
+    land(true);
+    await flush();
+    assert.strictEqual(held.runtime.isCaseStateUnsynced(lab, user), false, `${track}: the marker clears once the save succeeds`);
+  }
+
+  // 10. After a write fails, a redraw still reads this session's own
+  // unconfirmed copy: the marker stays, and a reload resends the newer
+  // local copy. A fresh page whose server copy really holds that save (the
+  // write landed but the tab closed before its cleanup) clears the marker.
+  for (const [lab, moduleKey, track] of [['its10-page-v1', 'its-10', 'HDESK'], [LAB, MODULE, 'SOCAN']]) {
+    const store = new Map();
+    const failed = page(store, false);
+    const serverRow = { labId: lab, device: '', savedAt: '2026-10-21T08:00:00.000Z' };
+    const user = { email: 'learner@example.test', userId: 'u1', trackCode: track, remoteCaseState: { [moduleKey]: { [lab]: { ...serverRow } } } };
+    const state = failed.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    state.device = 'LAP-442';
+    failed.runtime.saveCaseState(lab, moduleKey, user, state);
+    failed.runTimers();
+    await flush();
+    failed.runtime.loadCaseState(lab, moduleKey, user, { device: '' });
+    assert.strictEqual(failed.runtime.isCaseStateUnsynced(lab, user), true, `${track}: a redraw after a failed write keeps the marker`);
+    const reload = page(new Map(store), true);
+    const fresh = { ...user, remoteCaseState: { [moduleKey]: { [lab]: { ...serverRow } } } };
+    assert.strictEqual(reload.runtime.loadCaseState(lab, moduleKey, fresh, { device: '' }).device, 'LAP-442', `${track}: the reload keeps the newer copy`);
+    // The server holds exactly this save: a fresh page clears the marker.
+    const landed = page(new Map(store), true);
+    const held = { ...user, remoteCaseState: { [moduleKey]: { [lab]: { ...state } } } };
+    landed.runtime.loadCaseState(lab, moduleKey, held, { device: '' });
+    assert.strictEqual(landed.runtime.isCaseStateUnsynced(lab, held), false, `${track}: a server copy of this save clears the marker`);
   }
 
   console.log('Case-state unload recovery: all checks passed');

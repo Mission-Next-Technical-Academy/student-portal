@@ -3,12 +3,12 @@
 .lab-max-btn {
   display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
   margin-left: auto; padding: 8px 14px;
-  color: #1e3a5f; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px;
-  font: 700 12px/1 Inter, sans-serif; letter-spacing: .01em; white-space: nowrap; cursor: pointer;
+  color: var(--mn-mission-blue-dark); background: #fff; border: 1px solid #cbd5e1; border-radius: 999px;
+  font: 700 12px/1 var(--mn-font-body); letter-spacing: .01em; white-space: nowrap; cursor: pointer;
   transition: color .15s, border-color .15s, background .15s;
 }
 .lab-max-btn i { font-size: 16px; line-height: 1; }
-.lab-max-btn:hover { color: #c2410c; border-color: #f97316; background: #fff7ed; }
+.lab-max-btn:hover { color: #c2410c; border-color: var(--mn-mission-blue); background: #fff7ed; }
 .lab-max-btn:focus-visible { outline: 3px solid rgba(249, 115, 22, .35); outline-offset: 2px; }
 /* The collapse chevron sits right after the button; only one of them may
    carry the auto margin that pushes the pair to the right edge. */
@@ -44,7 +44,7 @@ html.lab-max-open, html.lab-max-open body { overflow: hidden; }
 .lab-max-active .mf-section-toggle,
 .lab-max-active .m01-section-collapse { display: none !important; }
 
-.lab-max-active .lab-max-btn { color: #fff; background: #1e3a5f; border-color: #1e3a5f; }
+.lab-max-active .lab-max-btn { color: #fff; background: var(--mn-mission-blue-dark); border-color: var(--mn-mission-blue-dark); }
 .lab-max-active .lab-max-btn:hover { color: #fff; background: #c2410c; border-color: #c2410c; }
 
 @media (max-width: 640px) {

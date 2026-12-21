@@ -9,6 +9,30 @@ These are the **actual values shipping on the live site**, read out of the built
 bundle — not an approximation. Anything new in `#programs` must use only what is
 on this page. Do not invent a token.
 
+## Update 2026-12-09: Brand Book v4.1 tokens in the portal (general pages)
+
+The portal now follows Brand Book v4.1 on the general pages (sign-in, welcome tour, dashboard, program page, shared module frame, admin and instructor screens, shared simulator chrome). The `--mn-*` token block is at the top of `portal/theme.css` (names match Brand Kit v2.0 `mission-next-tokens.css`). Where this note differs from the older tables below, this note wins for those pages.
+
+| Use | Token | Value |
+|---|---|---|
+| Primary button (white text) | `--mn-mission-blue` | #1F4E79 (8.66:1) |
+| Button hover, dark headings | `--mn-mission-blue-dark` | #123754 (12.35:1) |
+| Secondary button | Mission Blue outline on white | |
+| Accent only (bars, borders, icons, progress), never text or a button fill | `--mn-signal-orange` | #F26A2E |
+| Muted text | `--mn-muted` | #5E6B76 |
+| Panels | `--mn-light-slate` | #E6EDF3 |
+| Headings | `--mn-font-heading` | Roboto Bold, then Arial |
+| Body | `--mn-font-body` | Open Sans, then Arial |
+| Commands and code | `--mn-font-technical` | JetBrains Mono, then Consolas |
+
+Fonts are self-hosted in `portal/vendor/` with their license files. Labels are 12 px or larger. In Tailwind classes use the same values: `bg-[var(--mn-mission-blue)]`, or `bg-[#1F4E79]/10` when an opacity is needed. Old orange `#f97316` buttons and orange small text were removed from the general pages; Help Desk, M360 and SOC pages follow in their own changes.
+
+## Update 2026-12-09: Brand Book v4.1 on Help Desk pages
+
+Help Desk module pages (`portal/it-support-*`) and the IT Service Desk simulator now use the same tokens. The `--its-*` variables in `portal/it-support-shared.css` point at the `--mn-*` tokens: `--its-navy` is Mission Blue, `--its-navy-deep` is Mission Blue Dark, and `--its-accent` is Electric Blue. Electric Blue is for accents (arrows, icons, borders, focus rings, light tints) and for large text only (24 px, or 19 px bold): section headings, simulator page titles and the main lab buttons. Signal Orange is the action cue (the signal line under headings, the current-item marker, progress fills), never text or a fill behind text. The simulator's Help Desk color (`.wl-helpdesk` in `ui/styles.css`) is Mission Blue for small text and filled buttons, not teal, with the same Electric Blue and orange accents. Its screens use Open Sans, Roboto and JetBrains Mono, loaded from the portal's `vendor/fonts.css`. Screens that imitate Microsoft or ServiceNow tools keep those colors.
+
+**2026-12-09, M360:** M360 pages and the dashboard M360 card now follow the table above. M360 loads the same self-hosted fonts through an `@import` at the top of `portal/m360-preview.css`.
+
 ## Stack facts
 
 | Fact | Value |

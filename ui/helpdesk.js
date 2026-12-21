@@ -2,7 +2,7 @@
  * Loaded after app.js so it can register against the simulator's existing
  * router and chrome without changing the student-portal architecture. */
 
-PORTALS.push({ id:'helpdesk', name:'IT Service Desk', tag:'Enterprise support · tickets, endpoints, directory, servers', color:'#1f6f78', initial:'IT' });
+PORTALS.push({ id:'helpdesk', name:'IT Service Desk', tag:'Enterprise support · tickets, endpoints, directory, servers', color:'#1F4E79', initial:'IT' });
 CLOUD_NAV.push({ label:'IT Service Desk', icon:'🎧' });
 NAV.helpdesk = [
   { route:'#/helpdesk/dashboard', label:'Help Desk Dashboard', icon:'▦' },
@@ -79,6 +79,8 @@ const HD_BUSINESS_END = 17 * 60;
 const HD_ASSIGNMENT_GROUPS = ['Service Desk (Tier 1)', 'Desktop Support (Tier 2)', 'Network Operations', 'Server & Identity', 'Messaging & Collaboration', 'Security Operations (SOC)', 'Facilities'];
 const HD_SERVICE_DESK = 'Service Desk (Tier 1)';
 const HD_CONTACT_METHODS = ['Phone – voicemail left', 'Phone – no answer', 'Phone – reached the caller', 'Customer comment (Additional comments)', 'Email'];
+// The saved value of a contact method stays; this is only what's shown.
+const hdContactLabel = (method) => (method === 'Customer comment (Additional comments)' ? 'Customer note' : method);
 const HD_NO_RESPONSE_CODE = 'No response from caller';
 const HD_DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const HD_DIAGNOSIS_OVERRIDES = {
@@ -134,7 +136,7 @@ function hdStateKey() {
 function hdProveBlockedNotice() {
   return HD_PROVE && HD_PROVE.blocked
     ? '<div class="callout warning" role="alert"><strong>This Prove It wasn\'t opened from your course page, so it can\'t be saved.</strong> Open it from your course page.</div>'
-    : hdPracticeNotice();
+    : hdProveBanner() || hdPracticeNotice();
 }
 
 // A practice set reports to the course page that opened it once every one of
@@ -143,12 +145,12 @@ function hdProveBlockedNotice() {
 // answers (mnt-practice-received). Once it confirms, the shift remembers it
 // (practiceSaved) and never sends again; until then the notice offers a retry.
 const HD_PRACTICE_REPLY_MS = 10000;
-const HD_PRACTICE_RETRY = 'Your completion wasn\'t saved. Make sure your course page is open and you\'re signed in, then press Save my completion.';
+const HD_PRACTICE_RETRY = 'Your completion wasn’t saved. Make sure your course page is open and you’re signed in, then press Save my completion.';
 const HD_PRACTICE_REASONS = {
-  closed: 'Your course page isn\'t open, so your completion wasn\'t saved. Open the practice tickets again from your course page, then press Save my completion.',
-  'signed-out': 'You\'re signed out on your course page, so your completion wasn\'t saved. Sign in there, then press Save my completion.',
-  'no-student': 'These tickets weren\'t opened from your course page, so your completion can\'t be saved. Open them from your course page.',
-  'other-student': 'These tickets were opened for a different student, so your completion wasn\'t saved. Open them from your own course page.',
+  closed: 'Your course page isn’t open, so your completion wasn’t saved. Open the practice tickets again from your course page, then press Save my completion.',
+  'signed-out': 'You’re signed out on your course page, so your completion wasn’t saved. Sign in there, then press Save my completion.',
+  'no-student': 'These tickets weren’t opened from your course page, so your completion can’t be saved. Open them from your course page.',
+  'other-student': 'These tickets were opened for a different student, so your completion wasn’t saved. Open them from your own course page.',
 };
 let hdPracticeSending = false;
 // The State (and On Hold reason) chosen but not yet applied, per ticket:
@@ -198,11 +200,13 @@ function hdPracticeReport() {
 }
 function hdPracticeNotice() {
   if (!HD_PRACTICE_SET || !hdState) return '';
-  if (hdState.practiceSaved === true) return '<div class="callout success" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> Your course page saved that you finished every ticket in this set. No score and no answers were sent.</div>';
+  const total = (Array.isArray(HD_PRACTICE_SET.set.complete) ? HD_PRACTICE_SET.set.complete : HD_PRACTICE_SET.set.tickets).length;
+  const required = total < HD_PRACTICE_SET.set.tickets.length ? 'required ' : '';
+  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ' Your course page saved that you finished this set. No score and no answers were sent. ' + hdBackToModuleLink() + '</div>';
   if (!hdPracticeClosed()) return '';
   if (hdPracticeSending) return '<div class="callout info" role="status" data-hd-practice-notice="sending">You’ve finished every ticket. Saving your completion to your course page…</div>';
   const reason = HD_PRACTICE_REASONS[hdState.practiceReason] || HD_PRACTICE_RETRY;
-  return `<div class="callout warning" role="alert" data-hd-practice-notice="unsaved"><strong>You’ve finished every ticket, but your completion isn’t saved yet.</strong> ${hdEsc(reason)} <button type="button" class="btn btn-primary btn-sm" onclick="hdPracticeReport()">Save my completion</button></div>`;
+  return `<div class="callout warning" role="alert" data-hd-practice-notice="unsaved"><strong>You’ve finished every ticket, but your completion isn’t saved yet.</strong> ${hdEsc(reason)} <button type="button" class="btn btn-primary btn-sm" onclick="hdPracticeReport()">Save My Completion</button></div>`;
 }
 
 function hdClone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -487,13 +491,14 @@ function hdRedactCommand(command) {
   const text = String(command);
   const match = new RegExp(HD_PASSWORD_ARG, 'i').exec(text);
   const masked = match ? `${text.slice(0, match.index)}${match[1]}${match[2]}${match[3]}********` : text;
-  const partly = HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
-    masked.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
   // Flags first (ConvertTo-SecureString -AsPlainText -Force Secret): no pattern
-  // above finds the bare word, so mask from the cmdlet to the end of that
-  // pipeline segment unless a pattern above already masked it.
-  return partly.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
-    (all, cmdlet, rest) => (rest.includes('********') ? all : `${cmdlet} ********`));
+  // below finds the bare word, so mask from the cmdlet to the end of that
+  // pipeline segment unless a pattern below will mask a value in it. Decided
+  // before they run, so a typed ******** never passes for a masked value.
+  const flagsFirst = masked.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
+    (all, cmdlet) => ([HD_PASSWORD_LITERAL, ...HD_PASSWORD_BARE].some(source => new RegExp(source, 'i').test(all)) ? all : `${cmdlet} ********`));
+  return HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
+    flagsFirst.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
 }
 // A password written into a ticket field (work note, customer comment, Prove
 // resolution note or reply): a label (password, passwd, pwd, pw, passcode)
@@ -627,7 +632,28 @@ function hdProveUpgrade(saved) {
 // tickets until HD-2154 joined on 2026-11-15) gets the new ticket fresh; the
 // other tickets keep their work. A completion already saved stays saved.
 function hdPracticeSetUpgrade(saved) {
-  if (!HD_PRACTICE_SET || !saved || !Array.isArray(saved.tickets)) return saved;
+  if (!saved || !Array.isArray(saved.tickets)) return saved;
+  // The shared shift: a ticket since moved to its own set (ownSet, as HD-2110
+  // and HD-2111 were) or removed from the data leaves an old save. The shared
+  // shift reports nothing to the course page, so no graded work is lost. A
+  // coached set (ticketSet) shares the key but holds its own tickets: kept.
+  if (!HD_PRACTICE_SET) {
+    if (saved.ticketSet) return saved;
+    const shared = hdSharedTemplates().map(template => template.id);
+    const kept = saved.tickets.filter(ticket => ticket && (shared.includes(ticket.id) || ticket.raisedFrom));
+    if (kept.length && kept.length < saved.tickets.length) {
+      saved.tickets = kept;
+      if (!kept.some(ticket => ticket.id === saved.selectedTicketId)) saved.selectedTicketId = kept[0].id;
+    }
+    return saved;
+  }
+  // A pre-set priority (console.priorityReason) is the data's, and the student
+  // can't change it: a saved ticket takes the current priority and target, so
+  // the badge matches the reason (HD-2152 moved P3 to P4 on 2026-12-17).
+  saved.tickets.forEach(ticket => {
+    const template = HD_TICKET_TEMPLATES.find(item => item.id === ticket.id);
+    if (template && template.console && template.console.priorityReason) Object.assign(ticket, { priority:template.priority, sla:template.sla });
+  });
   // A ticket another one raises (console.raise, Module 7) joins only when raised.
   const raised = saved.tickets.map(ticket => hdRaiseConfig(ticket)).filter(Boolean).map(config => config.ticket);
   const missing = HD_PRACTICE_SET.set.tickets.filter(id => !raised.includes(id) && !saved.tickets.some(ticket => ticket.id === id));
@@ -707,7 +733,7 @@ function hdComputers() {
   const extra = hdSetExtra('computers');
   return extra.length ? [...HD_COMPUTERS, ...extra] : HD_COMPUTERS;
 }
-// An article marked practiceOnly (KB-0059, Lab 1.2's printer steps) never
+// An article marked practiceOnly (KB-0059, Lab 1.6's printer steps) never
 // shows in a Prove It: it would hand over the Prove It's fix.
 // A practice or coached set may add its own articles (kbArticles, Module 6):
 // they show only in that set, never in the shared shift or a Prove It.
@@ -751,17 +777,27 @@ function hdEvents() {
 // server's answer, by way of the portal (hdProveServer), never from this
 // browser. status: checking (no answer yet), unknown (no answer came),
 // not_submitted, returned, waiting or passed.
-const hdProveServer = { status:'checking', notice:'', sending:false };
-function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status))); }
-// When the student last changed their work in this browser. A returned attempt
-// prefills only over a draft older than that attempt (hdProvePrefill).
+const hdProveServer = { status:'checking', notice:'', sending:false, confirming:false };
+// Held, not submitted: the work is on its way to the course page (so nothing
+// changes after it was packed), or this browser's saved "waiting" mark has no
+// answer from the server yet (still checking, or the check failed). Never
+// shown as "submitted". Submit stays on while a check failed: pressing it asks
+// the server again, and a returned attempt then opens.
+function hdProvePending() { return !!(hdProveServer.sending || (['checking','unknown'].includes(hdProveServer.status) && hdState.prove && hdState.prove.waiting)); }
+function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status) || hdProvePending())); }
+// Locked because the server has the work (or the launch is blocked), not held.
+function hdProveSubmitted() { return hdProveLocked() && !hdProvePending(); }
+// Marks work in this browser that the server doesn't have. A returned attempt
+// never prefills over it (hdProvePrefill); hdProveApply removes the mark once
+// the server has an attempt. Presence only: the computer's clock can be wrong.
 function hdProveEdited() { if (HD_PROVE && hdState.prove) hdState.prove.editedAt = new Date().toISOString(); }
 function hdProveEvent(type, detail) {
   if (!HD_PROVE || !hdState.prove || hdProveLocked()) return;
   const events = hdState.prove.events;
   // A capstone shift tags each action with the open ticket (unless the action
   // names its own) and keeps more of them: ten tickets' work shares one log.
-  events.push({ type, at:new Date().toISOString(), ...hdProveTicketTag(), ...(detail || {}) });
+  const entry = { type, at:new Date().toISOString(), ...hdProveTicketTag(), ...(detail || {}) };
+  events.push(entry);
   const cap = hdCapstone() ? 1500 : 400;
   if (events.length > cap) {
     // A capstone shift drops the oldest event that is not a remote-session
@@ -776,6 +812,8 @@ function hdProveEvent(type, detail) {
   // A recorded action (a command, a search, a screen) is an edit too, so a
   // reload never prefills a returned attempt's actions and laptop over it.
   hdProveEdited();
+  if (hdState.prove.freshFor) hdProveSyncSubmit();
+  return entry;
 }
 function hdProveOpened(source, label) {
   // A capstone shift counts a screen once for each ticket it was opened on
@@ -788,6 +826,8 @@ function hdProveOpened(source, label) {
 }
 function hdRerender() { hdCheckArrivals(); if (hdCapstone()) hdCapstoneArrive(true); hdSave(); render(); hdPracticeReport(); }
 function hdEsc(value) { return escHtml(String(value == null ? '' : value)); }
+// The student's own note text: the on-screen name swap leaves it as written.
+function hdOwnWords(author) { return author === 'Riley Morgan' ? ' data-hd-own-words' : ''; }
 function hdTicketById(id) { return hdState.tickets.find(ticket => ticket.id === id); }
 function hdCurrentTicket() { return hdTicketById(hdState.selectedTicketId) || hdState.tickets[0]; }
 function hdUserById(id) {
@@ -858,17 +898,35 @@ function hdTicketChipGo(id) {
 // title and header) instead of keeping the scroll position of the queue they came
 // from. It is used once, on the first mount, so later re-renders keep their place.
 let hdTicketOpenAtTop = false;
+// Set by the 1-second comms timer (hdCommsTimerTick) when a redraw waited.
+let hdCommsRedrawOwed = false;
 // Called by mountView (ui/app.js) once a screen is on the page, so the chip
 // belongs to the live screen and never to the screen's own HTML.
 function hdAfterMount(main) {
+  // Any redraw shows what arrived, so nothing is owed any more.
+  hdCommsRedrawOwed = false;
   if (!main || typeof main.querySelector !== 'function') return;
   if (hdTicketOpenAtTop && typeof currentRoute === 'function' && currentRoute() === 'helpdesk/ticket') { main.scrollTop = 0; hdTicketOpenAtTop = false; }
-  const header = main.querySelector('.page-header'); if (!header) return;
-  const actionsEl = header.querySelector('.page-actions');
-  const chip = hdTicketChip(actionsEl ? actionsEl.innerHTML : '');
-  if (!chip) return;
-  if (actionsEl) actionsEl.insertAdjacentHTML('afterbegin', chip);
-  else header.insertAdjacentHTML('beforeend', `<div class="page-actions">${chip}</div>`);
+  const header = main.querySelector('.page-header');
+  const actionsEl = header && header.querySelector('.page-actions');
+  const chip = header ? hdTicketChip(actionsEl ? actionsEl.innerHTML : '') : '';
+  if (actionsEl && chip) actionsEl.insertAdjacentHTML('afterbegin', chip);
+  else if (chip) header.insertAdjacentHTML('beforeend', `<div class="page-actions">${chip}</div>`);
+  hdAccentArrows(main);
+}
+// Gives the "←" in a back button its own span so it can be colored; the
+// button's text stays the same. Filled buttons keep their text color.
+function hdAccentArrows(main) {
+  if (typeof main.querySelectorAll !== 'function') return;
+  main.querySelectorAll('.btn-secondary, .btn-ghost').forEach(button => {
+    const text = button.firstChild;
+    if (!text || text.nodeType !== 3 || !text.data.startsWith('←')) return;
+    const arrow = button.ownerDocument.createElement('span');
+    arrow.className = 'hd-arrow';
+    arrow.textContent = '←';
+    text.data = text.data.slice(1);
+    button.insertBefore(arrow, text);
+  });
 }
 function hdPageHeader(title, subtitle, actions) {
   return `<div class="page-header"><div><div class="breadcrumb">IT Service Desk › ${hdEsc(title)}</div><h1>${hdEsc(title)}</h1><div class="page-subtitle">${hdEsc(subtitle)}</div></div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</div>`;
@@ -935,7 +993,7 @@ function hdTransitionTicket(id, status) {
 }
 function hdSetTicketPriority(id, priority) {
   const ticket = hdTicketById(id); if (!ticket) return;
-  if (hdConsole(ticket).priorityReason) { toast('This ticket\'s priority is pre-set.'); return; }
+  if (hdConsole(ticket).priorityReason) { toast('This ticket’s priority is pre-set.'); return; }
   if (hdIsMatrix(ticket)) { toast('Priority is calculated from Impact and Urgency.'); return; }
   ticket.priority = priority; hdHistory(ticket, `Priority set to ${priority} after impact and urgency review.`); hdRerender();
 }
@@ -949,7 +1007,7 @@ function hdNotePartsFor(ticket) {
 }
 function hdNotePromptHtml(ticket) {
   if (!hdNotePrompt || hdNotePrompt.id !== ticket.id) return '';
-  return `<div class="callout warn" role="status" data-hd-note-prompt><p style="margin:0 0 8px">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}, or post anyway?</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdNotePromptAdd()">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}</button><button type="button" class="btn btn-secondary" onclick="hdPostNoteAnyway('${ticket.id}')">Post anyway</button></div></div>`;
+  return `<div class="callout warn" role="status" data-hd-note-prompt><p style="margin:0 0 8px">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}, or post anyway?</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdNotePromptAdd()">Add ${hdEsc(hdJoinWords(hdNotePrompt.missing))}</button><button type="button" class="btn btn-secondary" onclick="hdPostNoteAnyway('${ticket.id}')">Post Anyway</button></div></div>`;
 }
 function hdNotePromptAdd() {
   const kept = hdNotePrompt && hdNotePrompt.text;
@@ -1056,7 +1114,10 @@ function hdResolveTicket(id) {
   const codeConfig = hdConsole(ticket).resolutionCode;
   const code = codeConfig ? hdConsoleState(ticket).resolutionCode : '';
   if (codeConfig && codeConfig.required && !code) { toast('Choose a resolution code before you resolve this ticket.'); return; }
-  ticket.resolution = scenario ? hdM01CompleteNote(ticket).text : byOutcomes ? hdConsoleCompleteNote(ticket).text : ticket.expectedResolution;
+  // An older diagnosis ticket: the student's own last work note, never the
+  // coach's expected resolution (that would read as the student's words).
+  const ownNote = ticket.notes.filter(note => note.author === 'Riley Morgan').pop();
+  ticket.resolution = scenario ? hdM01CompleteNote(ticket).text : byOutcomes ? hdConsoleCompleteNote(ticket).text : ownNote ? ownNote.text : '';
   ticket.closureCode = code || (ticket.category === 'Service Request' ? 'Request fulfilled' : ticket.category === 'Security Incident' ? 'Escalated to Security' : 'Resolved by support');
   if (ticket.category === 'Security Incident' || ticket.escalationCriteria.some(x => x.startsWith('Always'))) {
     ticket.status = 'Escalated'; ticket.assignedTechnician = ticket.category === 'Security Incident' ? 'Cybersecurity Operations' : 'Enterprise Infrastructure';
@@ -1128,13 +1189,13 @@ VIEWS['helpdesk/dashboard'] = () => {
     ((HD_PRIORITY_RANK[a.priority] || 9) - (HD_PRIORITY_RANK[b.priority] || 9)) ||
     hdAgeMinutes(b) - hdAgeMinutes(a)
   ).slice(0,7);
-  return `${hdPageHeader('Help Desk Dashboard', `${HD_ORG.name} · ${HD_ORG.domain} · simulated shift`, `${hdNextDayControl()}${HD_PROVE ? '' : '<button class="btn btn-secondary" onclick="hdResetShift()">Reset shift</button>'}<button class="btn btn-primary" onclick="navigate('#/helpdesk/tickets')">Open queue</button>`)}${hdProveBlockedNotice()}
+  return `${hdPageHeader('Help Desk Dashboard', `${HD_ORG.name} · ${HD_ORG.domain} · simulated shift`, `${hdNextDayControl()}${HD_PROVE ? '' : '<button class="btn btn-secondary" onclick="hdResetShift()">Reset Shift</button>'}<button class="btn btn-primary" onclick="navigate('#/helpdesk/tickets')">Open Queue</button>`)}${hdProveBlockedNotice()}
     <div class="hd-metric-grid">${hdMetric('Open tickets', open.length, `${hdState.tickets.length} received this shift`)}${hdMetric('Priority 1', p1.length, 'Immediate response required','danger')}${hdMetric('SLA risk', risk.length, 'At risk or breached','warning')}${correlated ? hdMetric('Correlated reports', cluster.length, 'Possible shared incident','info') : ''}</div>
     <div class="two-col hd-dashboard-grid">
-      <div class="card"><div class="card-header"><strong>Priority work</strong><button class="btn btn-ghost btn-sm" onclick="navigate('#/helpdesk/tickets')">View all</button></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Priority</th><th>Requester</th><th>Issue</th><th>Status</th><th>SLA</th><th>Owner</th></tr></thead><tbody>${hdQueueRows(urgent)}</tbody></table></div></div>
+      <div class="card"><div class="card-header"><strong>Priority work</strong><button class="btn btn-ghost btn-sm" onclick="navigate('#/helpdesk/tickets')">View All</button></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Priority</th><th>Requester</th><th>Issue</th><th>Status</th><th>SLA</th><th>Owner</th></tr></thead><tbody>${hdQueueRows(urgent)}</tbody></table></div></div>
       <div class="hd-side-stack">
         ${hdVmDashboardCard()}
-        ${HD_PROVE || !correlated ? '' : `<div class="card hd-correlation"><div class="card-header"><strong>Correlation opportunity</strong>${hdBadge(`${cluster.length} reports`,'warn')}</div><div class="card-body"><h3>Purchasing sign-in failures</h3><p>Users in five departments report the same secure-connection error. Treat the shared timing and evidence as a possible broader incident.</p><button class="btn btn-primary btn-sm" onclick="hdSelectTicket('${cluster[0] ? cluster[0].id : ''}')">Investigate cluster</button></div></div>`}
+        ${HD_PROVE || !correlated ? '' : `<div class="card hd-correlation"><div class="card-header"><strong>Correlation opportunity</strong>${hdBadge(`${cluster.length} reports`,'warn')}</div><div class="card-body"><h3>Purchasing sign-in failures</h3><p>Users in five departments report the same secure-connection error. Treat the shared timing and evidence as a possible broader incident.</p><button class="btn btn-primary btn-sm" onclick="hdSelectTicket('${cluster[0] ? cluster[0].id : ''}')">Investigate Cluster</button></div></div>`}
         <div class="card"><div class="card-header"><strong>Shift discipline</strong></div><div class="card-body">${hdList(['Prioritize business impact and urgency','Own every handoff until accepted','Preserve security evidence','Verify fixes from the user perspective','Close with complete resolution notes'])}</div></div>
       </div>
     </div>`;
@@ -1146,7 +1207,7 @@ VIEWS['helpdesk/tickets'] = () => {
   if (hdCapstone() && hdState.prove) return hdCapstoneQueueView();
   // A set with queue: true gets the ServiceNow-style list instead.
   const set = hdActiveSet();
-  if (set && set.queue) return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group. Add the columns you need, sort, then set your work order.', `${hdNextDayControl()}<button class="btn btn-secondary" onclick="hdResetShift()">Generate new shift</button>`)}${hdProveBlockedNotice()}${hdSetQueueHtml(set)}`;
+  if (set && set.queue) return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group. Add the columns you need, sort, then set your work order.', `${hdNextDayControl()}<button class="btn btn-secondary" onclick="hdResetShift()">Generate New Shift</button>`)}${hdProveBlockedNotice()}${hdSetQueueHtml(set)}`;
   let tickets = hdState.tickets;
   // A Prove ticket stays listed once Resolved: it is still to be submitted.
   if (hdState.queueFilter === 'Open') tickets = HD_PROVE ? tickets : tickets.filter(t => !['Resolved','Closed','Canceled'].includes(t.status));
@@ -1156,9 +1217,9 @@ VIEWS['helpdesk/tickets'] = () => {
   // its own order (the student sets the priority there). Display only: it sorts a
   // copy and never touches hdState.tickets.
   if (!HD_PROVE) tickets = hdQueueUrgentFirst(tickets);
-  return `${hdPageHeader('Ticket Queue', 'Classify, prioritize, own, investigate, communicate, resolve, and close.', HD_PROVE ? '' : `<button class="btn btn-secondary" onclick="hdResetShift()">Generate new shift</button>`)}${hdProveBlockedNotice()}
+  return `${hdPageHeader('Ticket Queue', 'Classify, prioritize, own, investigate, communicate, resolve, and close.', HD_PROVE ? '' : `<button class="btn btn-secondary" onclick="hdResetShift()">Generate New Shift</button>`)}${hdProveBlockedNotice()}
     <div class="filterbar"><label>Status <select class="select" onchange="hdSetQueueFilter(this.value)">${['All','Open',...(hdState.tickets.some(hdIsMatrix) ? [...new Set([...HD_STATUSES, ...HD_SN_STATUSES])] : HD_STATUSES)].map(v => `<option ${v===hdState.queueFilter?'selected':''}>${v}</option>`).join('')}</select></label><label>Priority <select class="select" onchange="hdSetPriorityFilter(this.value)">${['All','P1','P2','P3','P4',...(hdState.tickets.some(hdIsMatrix) ? ['P5'] : [])].map(v => `<option ${v===hdState.priorityFilter?'selected':''}>${v}</option>`).join('')}</select></label><span class="muted">${tickets.length} shown${HD_PROVE ? '' : ' · roots remain hidden until diagnosed'}</span></div>
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Priority</th><th>Requester</th><th>Category / summary</th><th>Status</th><th>SLA</th><th>Assigned</th></tr></thead><tbody>${hdQueueRows(tickets)}</tbody></table></div></div>`;
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Priority</th><th>Requester</th><th>Category / Summary</th><th>Status</th><th>SLA</th><th>Assigned</th></tr></thead><tbody>${hdQueueRows(tickets)}</tbody></table></div></div>`;
 };
 
 VIEWS['helpdesk/ticket'] = () => {
@@ -1193,29 +1254,29 @@ VIEWS['helpdesk/ticket'] = () => {
   const evidenceCard = (byOutcomes || consoleTicket) && !ticket.logs.length ? '' : `<div class="card"><div class="card-header"><strong>Available logs and evidence</strong><span class="muted">Investigate; do not infer beyond the evidence.</span></div><div class="card-body">${evidence}</div></div>`;
   // Module 8: with hd2101Tier2 the coach leads, so Module 1's outcome list (which asks for the Tier 1 fix) is off.
   const pathAndDiagnosis = scenario ? hdM01IdentityCard(scenario) + (hdM01Tier2() ? '' : hdM01InvestigationCard(scenario)) : byOutcomes ? hdConsoleOutcomesCard(ticket) : matrix ? '' : `<div class="card"><div class="card-header"><strong>Troubleshooting path</strong><span class="muted">Record what you actually checked.</span></div><div class="card-body"><div class="hd-path">${ticket.correctPath.map((step,index) => `<label><input type="checkbox" onchange="hdTogglePathStep('${ticket.id}',${index},this.checked)" ${(ticket.checkedSteps || []).includes(step)?'checked':''}> <span>${index+1}</span>${hdEsc(step)}</label>`).join('')}</div></div></div>
-        <div class="card"><div class="card-header"><strong>Diagnosis checkpoint</strong></div><div class="card-body"><div class="hd-diagnosis-row"><label class="hd-sr-label" for="hd-diagnosis">Most likely cause</label><select id="hd-diagnosis" class="select"><option value="">Choose the most likely cause…</option>${diagnosisOptions.map(value => `<option ${ticket.diagnosis===value?'selected':''}>${hdEsc(value)}</option>`).join('')}</select><button class="btn btn-primary" onclick="hdSubmitDiagnosis('${ticket.id}')">Check diagnosis</button></div>${ticket.diagnosis ? `<div class="callout ${ticket.diagnosisCorrect?'success':'warning'}">${ticket.diagnosisCorrect ? `<strong>Supported by the evidence.</strong> ${hdEsc(ticket.hiddenRootCause)}` : '<strong>Not sufficiently supported.</strong> Recheck the evidence and test a different hypothesis.'}</div>` : ''}${ticket.diagnosisCorrect ? `<div class="hd-resolution"><strong>Expected resolution</strong><p>${hdEsc(ticket.expectedResolution)}</p></div>` : ''}</div></div>`;
+        <div class="card"><div class="card-header"><strong>Diagnosis checkpoint</strong></div><div class="card-body"><div class="hd-diagnosis-row"><label class="hd-sr-label" for="hd-diagnosis">Most likely cause</label><select id="hd-diagnosis" class="select"><option value="">Choose the most likely cause…</option>${diagnosisOptions.map(value => `<option ${ticket.diagnosis===value?'selected':''}>${hdEsc(value)}</option>`).join('')}</select><button class="btn btn-primary" onclick="hdSubmitDiagnosis('${ticket.id}')">Check Diagnosis</button></div>${ticket.diagnosis ? `<div class="callout ${ticket.diagnosisCorrect?'success':'warning'}">${ticket.diagnosisCorrect ? `<strong>Supported by the evidence.</strong> ${hdEsc(ticket.hiddenRootCause)}` : '<strong>Not sufficiently supported.</strong> Recheck the evidence and test a different hypothesis.'}</div>` : ''}${ticket.diagnosisCorrect ? `<div class="hd-resolution"><strong>Expected resolution</strong><p>${hdEsc(ticket.expectedResolution)}</p></div>` : ''}</div></div>`;
   const fieldGrid = matrix
     ? `<div><span>Caller</span><strong>${hdEsc(hdCallerText(ticket))}</strong></div>${hdCallbackField(ticket)}<div><span>Department</span><strong>${hdEsc(ticket.department)}</strong></div><div><span>Short description</span><strong>${hdEsc(hdShortDescription(ticket) || '—')}</strong></div><div><span>SLA target</span><strong>${hdEsc(hdMatrixTargetText(ticket))}</strong></div><div><span>Created</span><strong>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</strong></div><div><span>Assignment group</span><strong>${hdEsc(ticket.assignmentGroup || HD_SERVICE_DESK)}</strong></div><div><span>Assigned to</span><strong>${hdEsc(ticket.assignedTechnician)}</strong></div>${hdConsole(ticket).classify ? '' : `${ticket.contactType ? `<div><span>Contact type</span><strong>${hdEsc(ticket.contactType)}</strong></div>` : ''}${ticket.ci ? `<div><span>Configuration item</span><strong>${hdEsc(ticket.ci)}</strong></div>` : ''}`}`
     : '';
   const factCards = matrix && !(ticket.symptoms || []).length && !(ticket.systemState || []).length ? '' : `<div class="two-col"><div class="card"><div class="card-header"><strong>Observable symptoms</strong></div><div class="card-body">${hdList(ticket.symptoms)}</div></div><div class="card"><div class="card-header"><strong>Relevant system state</strong></div><div class="card-body">${hdList(ticket.systemState)}</div></div></div>`;
   const controls = matrix
     ? `${hdMatrixControls(ticket)}`
-    : `${hdConsolePriorityControl(ticket)}${nextStates.length?`<label>Next state<select class="select" onchange="if(this.value)hdTransitionTicket('${ticket.id}',this.value)"><option value="">Choose…</option>${nextStates.map(v=>`<option>${v}</option>`).join('')}</select></label>`:''}<button class="btn btn-secondary" onclick="hdContactRequester('${ticket.id}')">Contact requester</button>${hdConsoleResolutionControl(ticket)}${hdConsole(ticket).owner ? '' : `<button class="btn btn-primary" onclick="hdResolveTicket('${ticket.id}')">${simpleStates ? 'Resolve' : ticket.category==='Security Incident'?'Warm escalate':'Resolve / escalate'}</button>`}`;
-  return `${hdPageHeader(hdTicketLabel(ticket), matrix || hdConsole(ticket).classify ? `${hdTicketCategoryText(ticket)} · ${hdStatusText(ticket)}` : `${ticket.category} · ${ticket.subcategory}`, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${ticket.assignedTechnician==='Unassigned'?`<button class="btn btn-primary" onclick="hdAssignTicket('${ticket.id}')">Assign to me</button>`:''}`)}
-    ${related.length > 1 ? `<div class="callout warning hd-related"><strong>${related.length} related reports detected.</strong> Same application, symptom, and time window. ${ticket.linkedProblem ? `Linked to ${hdEsc(ticket.linkedProblem)}.` : `<button class="btn btn-sm btn-secondary" onclick="hdLinkProblem('${ticket.id}')">Link to problem record</button>`}</div>` : ''}
-    <div class="hd-ticket-layout">
+    : `${hdConsolePriorityControl(ticket)}${nextStates.length?`<label>Next state<select class="select" onchange="if(this.value)hdTransitionTicket('${ticket.id}',this.value)"><option value="">Choose…</option>${nextStates.map(v=>`<option>${v}</option>`).join('')}</select></label>`:''}<button class="btn btn-secondary" onclick="hdContactRequester('${ticket.id}')">Contact Requester</button>${hdConsoleResolutionControl(ticket)}${hdConsole(ticket).owner ? '' : `<button class="btn btn-primary" onclick="hdResolveTicket('${ticket.id}')">${simpleStates ? 'Resolve' : ticket.category==='Security Incident'?'Warm escalate':'Resolve / escalate'}</button>`}`;
+  return `${hdPageHeader(hdTicketLabel(ticket), matrix || hdConsole(ticket).classify ? `${hdTicketCategoryText(ticket)} · ${hdStatusText(ticket)}` : `${ticket.category} · ${ticket.subcategory}`, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${ticket.assignedTechnician==='Unassigned'?`<button class="btn btn-primary" onclick="hdAssignTicket('${ticket.id}')">Assign to Me</button>`:''}`)}
+    ${related.length > 1 ? `<div class="callout warning hd-related"><strong>${related.length} related reports detected.</strong> Same application, symptom, and time window. ${ticket.linkedProblem ? `Linked to ${hdEsc(ticket.linkedProblem)}.` : `<button class="btn btn-sm btn-secondary" onclick="hdLinkProblem('${ticket.id}')">Link to Problem Record</button>`}</div>` : ''}
+    ${hdPracticeNotice()}<div class="hd-ticket-layout">
       <div class="hd-ticket-main">
         <div class="card"><div class="card-header"><strong>Requester statement</strong>${hdVipBadge(ticket)}${matrix ? `${ticket.priority ? hdBadge(ticket.priority, ticket.priority.toLowerCase()) : '<span class="muted">Priority not set</span>'}${hdStatusBadge(ticket)}${hdSlaBadge(ticket)}` : `${hdBadge(ticket.priority,ticket.priority.toLowerCase())}${hdBadge(ticket.status)}${hdBadge(sla.label,sla.cls)}`}</div><div class="card-body"><blockquote class="hd-request">${hdEsc(ticket.description)}</blockquote><div class="hd-field-grid">${matrix ? fieldGrid : `<div><span>Requester</span><strong>${hdEsc(ticket.requester)}</strong></div><div><span>Department</span><strong>${hdEsc(ticket.department)}</strong></div><div><span>Business impact</span><strong>${hdEsc(ticket.businessImpact)}</strong></div><div><span>SLA target</span><strong>${hdEsc(hdSlaTargetText(ticket))}</strong></div><div><span>Created</span><strong>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</strong></div><div><span>Assigned technician</span><strong>${hdEsc(ticket.assignedTechnician)}</strong></div>${ticket.contactType ? `<div><span>Contact type</span><strong>${hdEsc(ticket.contactType)}</strong></div>` : ''}${ticket.ci ? `<div><span>Configuration item</span><strong>${hdEsc(ticket.ci)}</strong></div>` : ''}${ticket.callerStatus ? `<div><span>Caller</span><strong>${hdEsc(ticket.callerStatus)}</strong></div>` : ''}`}</div></div></div>${hdConsoleVerifyCard(ticket)}${hdConsoleChoiceCard(ticket)}${hdConsoleChatCard(ticket)}${hdConsoleKbCard(ticket)}${hdConsoleAccountCard(ticket)}${hdConsoleActionsCard(ticket)}${hdConsoleComputerCard(ticket)}${hdConsoleMachinesCard(ticket)}${hdConsoleServersCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConsoleWaitCard(ticket)}${hdConsoleOwnerCard(ticket)}${hdMatrixCards(ticket)}${hdCommsCards(ticket)}
         ${factCards}
         ${evidenceCard}
         ${pathAndDiagnosis}
-        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><label class="hd-sr-label" for="hd-note-input">Add a work note</label><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}${hdNotePromptHtml(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add work note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
+        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p${hdOwnWords(note.author)}>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><label class="hd-sr-label" for="hd-note-input">Add a work note</label><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}${hdNotePromptHtml(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add Work Note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
       </div>
       <aside class="hd-ticket-side">
         <div class="card"><div class="card-header"><strong>Ticket controls</strong></div><div class="card-body hd-control-stack">${controls}</div></div>
         ${matrix && !(ticket.escalationCriteria || []).length ? '' : `<div class="card"><div class="card-header"><strong>Escalation criteria</strong></div><div class="card-body">${hdList(ticket.escalationCriteria)}</div></div>`}
         <div class="card"><div class="card-header"><strong>History</strong></div><div class="card-body hd-history">${ticket.troubleshootingHistory.slice().reverse().map(row=>`<div><time>${hdEsc(row.time)}</time><p>${hdEsc(row.action)}</p></div>`).join('')}</div></div>
-        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
+        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p data-hd-own-words>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
       </aside>
     </div>`;
 };
@@ -1476,7 +1537,9 @@ function hdNoteLabels(text, keys) {
 function hdNoteMissingParts(text, parts = HD_NOTE_DEFAULT_PARTS) {
   const keys = parts.filter(key => HD_NOTE_PARTS[key]);
   if (!keys.length) return [];
-  const value = String(text || '');
+  // JavaScript's \s counts U+FEFF, Postgres's counts U+0085 and U+001C-U+001F:
+  // a space first, here and on the server, so both checks agree on them.
+  const value = String(text || '').replace(/[\u001C-\u001F\u0085\uFEFF]/g, ' ');
   const marks = hdNoteLabels(value, keys);
   const found = {};
   marks.forEach((mark, i) => {
@@ -1496,7 +1559,7 @@ function hdDraft(ticket, kind) {
   return drafts && typeof drafts[kind] === 'string' ? drafts[kind] : '';
 }
 function hdKeepDraft(id, kind, value) {
-  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem'].includes(kind)) return;
+  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem', 'say'].includes(kind)) return;
   const text = String(value || '').slice(0, HD_DRAFT_MAX);
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
@@ -1596,7 +1659,7 @@ function hdKbSearchArticles(query, articles) {
 }
 function hdKbSearch(event, id) {
   if (event && event.preventDefault) event.preventDefault();
-  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb || hdProveLocked()) return;
   const input = document.getElementById('hd-kb-input');
   const query = String(input ? input.value : '').trim().slice(0, 80);
   const state = hdConsoleState(ticket);
@@ -1612,7 +1675,7 @@ function hdKbSearch(event, id) {
   hdRerender();
 }
 function hdKbOpen(id, articleId) {
-  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb || hdProveLocked()) return;
   const article = hdKbArticles().find(item => item.id === articleId); if (!article) return;
   const state = hdConsoleState(ticket);
   state.kbOpen = state.kbOpen === articleId ? '' : articleId;
@@ -1685,6 +1748,10 @@ function hdChatAsk(id, questionId) {
   state.chat.push({ id:question.id, question:question.text, reply, whileLocked, time:hdConsoleTime(ticket) });
   // Module 09 (console B): the user moves a cable (link), as asked.
   if (!whileLocked) hdNetLinkChange(question.link);
+  // Module 10 (Prove It): a reply that waited on a PC at the sign-in screen
+  // means the user tried again and got in (HD-2131's "I'm in!").
+  const waitedOn = when && when.when && when.when.machine && when.when.machine.computer;
+  if (waitedOn) hdRemoteSignIn(ticket, waitedOn);
   hdPracticeEvent('caller_question', { ticket:ticket.id, question:question.id });
   // Module 6 (Prove It): the question asked, by its neutral id and its text.
   hdProveEvent('caller_question', { value:question.id, label:question.text });
@@ -1789,13 +1856,13 @@ function hdAddComment(id) {
   const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).comments) return false;
   const input = document.getElementById('hd-comment-input');
   const text = input && input.value.trim();
-  if (!text) { toast('Write the comment the customer will read first.'); return false; }
-  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'customer comment')); return false; }
+  if (!text) { toast('Write the customer note the customer will read first.'); return false; }
+  if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'customer note')); return false; }
   // A follow-up ticket (Module 3 on) also keeps each comment's shift time, so
   // an update can be checked against the follow-up time.
   hdComments(ticket).push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text:text.slice(0, 2000), ...(hdConsole(ticket).followUp ? { at:hdShiftIso(ticket) } : {}) });
   hdClearDraft(ticket, 'comment');
-  hdHistory(ticket, 'Additional comment (customer-visible) added.');
+  hdHistory(ticket, 'Customer note (customer-visible) added.');
   const jargon = hdJargonFound(text, (hdConsole(ticket).notes || {}).jargon);
   const config = hdConsole(ticket).comments;
   // A ticket's internal names (servers, groups, other users) never belong
@@ -1809,7 +1876,7 @@ function hdAddComment(id) {
   const extraTip = `${repeatTip}${timeTip}`;
   const copied = hdMajorCopyComment(ticket, text);
   const copyTip = copied.length ? ` Sent to ${copied.length} child ticket${copied.length === 1 ? '' : 's'} as "Update from parent".` : '';
-  toast((jargon.length ? `Comment added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Comment added.${internalTip}${extraTip}` : extraTip ? `Customer comment added.${extraTip}` : 'Customer comment added.') + copyTip);
+  toast((jargon.length ? `Customer note added. The customer won't know these words: ${jargon.join(', ')}. Say it in plain words.${internalTip}${extraTip}` : internalTip ? `Customer note added.${internalTip}${extraTip}` : extraTip ? `Customer note added.${extraTip}` : 'Customer note added.') + copyTip);
   hdRerender();
   return true;
 }
@@ -1827,7 +1894,10 @@ function hdSetResolutionCode(id, value) {
   if (hdIsMatrix(ticket) && ['Resolved', 'Closed', 'Canceled'].includes(ticket.status)) return;
   const code = hdResolutionCodes(ticket).includes(value) ? value : '';
   hdConsoleState(ticket).resolutionCode = code;
-  if (code) hdHistory(ticket, `Resolution code set to ${code}.`);
+  // One History row per change: the same code again (also after "Choose…") adds none.
+  const line = `Resolution code set to ${code}.`;
+  const last = ticket.troubleshootingHistory.filter(entry => /^Resolution code set to /.test(entry.action)).pop();
+  if (code && (!last || last.action !== line)) hdHistory(ticket, line);
   hdRerender();
 }
 // Actions: what the technician does (walk the user to self-service reset,
@@ -2117,12 +2187,12 @@ function hdCommentHasRepeatLine(ticket, text) {
 // features ask for, and the resolution is the student's own complete note.
 // Each outcome reads the ticket's real state, never a checkbox.
 const HD_CONSOLE_OUTCOMES = [
-  ['verified', 'Caller verified (KB-0024)', 'verify the caller the way KB-0024 says'],
-  ['unlocked', 'Account unlocked after verifying', 'unlock the account on the account card'],
-  ['confirmed', 'User confirmed they can sign in', 'ask the user to sign in again and confirm it works'],
-  ['comment', 'Customer comment says what to do if it happens again', 'add a customer comment that tells the user what to do if it happens again'],
-  ['note', 'Work note: Reported / Tried / Result', 'add a work note with every part'],
-  ['code', 'Resolution code chosen', 'choose a resolution code'],
+  ['verified', 'Caller Verified (KB-0024)', 'verify the caller the way KB-0024 says'],
+  ['unlocked', 'Account Unlocked After Verifying', 'unlock the account on the account card'],
+  ['confirmed', 'User Confirmed They Can Sign In', 'ask the user to sign in again and confirm it works'],
+  ['comment', 'Customer Note Says What to Do if It Happens Again', 'add a customer note that tells the user what to do if it happens again'],
+  ['note', 'Work Note: Reported / Tried / Result', 'add a work note with every part'],
+  ['code', 'Resolution Code Chosen', 'choose a resolution code'],
 ];
 function hdConsoleCompleteNote(ticket) {
   const parts = hdConsoleNoteParts(ticket);
@@ -2219,9 +2289,11 @@ function hdKbBody(text) {
 function hdConsoleKbCard(ticket) {
   if (!hdConsole(ticket).kb) return '';
   const state = hdConsoleState(ticket);
+  // A submitted Prove It: the search is shut, as every other control is.
+  const off = hdProveLocked() ? ' disabled' : '';
   const results = state.kbQuery ? hdKbSearchArticles(state.kbQuery, hdKbArticles()) : [];
-  const list = !state.kbQuery ? '' : results.length ? `<div class="hd-note-list hd-kb-results">${results.map(article => `<div data-kb="${hdEsc(article.id)}"><strong>${hdEsc(article.id)} · ${hdEsc(article.title)}</strong><small class="muted"> ${hdEsc(article.audience)}</small> <button type="button" class="btn btn-ghost btn-sm" onclick="hdKbOpen('${ticket.id}','${hdEsc(article.id)}')">${state.kbOpen === article.id ? 'Close' : 'Open'}</button>${state.kbOpen === article.id ? `${hdKbBody(article.summary)}${hdKbConfig(ticket).attach ? ((state.kbAttached || []).includes(article.id) ? '<p class="muted" data-hd-kb-attached>✓ Attached to this ticket</p>' : `<button type="button" class="btn btn-secondary btn-sm" onclick="hdKbAttach('${ticket.id}','${hdEsc(article.id)}')">Attach knowledge</button>`) : ''}` : ''}</div>`).join('')}</div>` : `<p class="muted">No articles match “${hdEsc(state.kbQuery)}”. Try the symptom words or the exact error code.</p>`;
-  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"><button class="btn btn-primary btn-sm" type="submit">Search</button></form>${list}</div></div>`;
+  const list = !state.kbQuery ? '' : results.length ? `<div class="hd-note-list hd-kb-results">${results.map(article => `<div data-kb="${hdEsc(article.id)}"><strong>${hdEsc(article.id)} · ${hdEsc(article.title)}</strong><small class="muted"> ${hdEsc(article.audience)}</small> <button type="button" class="btn btn-ghost btn-sm" onclick="hdKbOpen('${ticket.id}','${hdEsc(article.id)}')"${off}>${state.kbOpen === article.id ? 'Close' : 'Open'}</button>${state.kbOpen === article.id ? `${hdKbBody(article.summary)}${hdKbConfig(ticket).attach ? ((state.kbAttached || []).includes(article.id) ? '<p class="muted" data-hd-kb-attached>✓ Attached to this ticket</p>' : `<button type="button" class="btn btn-secondary btn-sm" onclick="hdKbAttach('${ticket.id}','${hdEsc(article.id)}')"${off}>Attach Knowledge</button>`) : ''}` : ''}</div>`).join('')}</div>` : `<p class="muted">No articles match “${hdEsc(state.kbQuery)}”. Try the symptom words or the exact error code.</p>`;
+  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"${off}><button class="btn btn-primary btn-sm" type="submit"${off}>Search</button></form>${list}</div></div>`;
 }
 function hdConsoleVerifyCard(ticket) {
   const config = hdConsole(ticket).verification; if (!config) return '';
@@ -2312,7 +2384,7 @@ function hdConsoleFeedbackCard(ticket) {
 function hdConsoleAccountCard(ticket) {
   const account = hdConsole(ticket).account; if (!account) return '';
   const user = hdUserById(account.userId); if (!user) return '';
-  return `<div class="card hd-account"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Account · ${hdEsc(user.name)}</strong>${user.locked ? hdBadge('Locked', 'bad') : hdBadge('Unlocked', 'ok')}</div><div class="card-body"><dl class="hd-dl"><dt>Username</dt><dd>${hdEsc(`${HD_ORG.netbios}\\${user.username}`)}</dd><dt>Employee ID</dt><dd>${hdEsc(user.employeeId || '')}</dd><dt>Department</dt><dd>${hdEsc(user.department)}</dd><dt>Directory phone</dt><dd>${hdEsc(user.phone || '')}</dd></dl>${hdConsoleUnlockBlock(user.id) ? '<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:.55;cursor:not-allowed">Unlock account</button><p id="hd-unlock-why" class="muted">Verify the caller first (KB-0024).</p>' : `<button type="button" class="btn btn-secondary" onclick="hdConsoleUnlock('${ticket.id}')">Unlock account</button>`}</div></div>`;
+  return `<div class="card hd-account"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Account · ${hdEsc(user.name)}</strong>${user.locked ? hdBadge('Locked', 'bad') : hdBadge('Unlocked', 'ok')}</div><div class="card-body"><dl class="hd-dl"><dt>Username</dt><dd>${hdEsc(`${HD_ORG.netbios}\\${user.username}`)}</dd><dt>Employee ID</dt><dd>${hdEsc(user.employeeId || '')}</dd><dt>Department</dt><dd>${hdEsc(user.department)}</dd><dt>Directory phone</dt><dd>${hdEsc(user.phone || '')}</dd></dl>${hdConsoleUnlockBlock(user.id) ? '<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:.55;cursor:not-allowed">Unlock Account</button><p id="hd-unlock-why" class="muted">Verify the caller first (KB-0024).</p>' : `<button type="button" class="btn btn-secondary" onclick="hdConsoleUnlock('${ticket.id}')">Unlock Account</button>`}</div></div>`;
 }
 // The first name the comment box greets: the caller's (SEC-2153's caller is
 // "Karen (caller)"), else the requester's.
@@ -2323,7 +2395,7 @@ function hdCommentName(ticket) {
 function hdConsoleCommentsCard(ticket) {
   if (!hdConsole(ticket).comments) return '';
   const comments = hdComments(ticket);
-  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Additional comments (customer-visible)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer comments yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer comment</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add customer comment</button></div></div>`;
+  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p${hdOwnWords(comment.author)}>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer notes yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer note</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add Customer Note</button></div></div>`;
 }
 function hdConsolePriorityControl(ticket) {
   const reason = hdConsole(ticket).priorityReason;
@@ -2745,8 +2817,8 @@ function hdConvertSet(id, field, value) {
 function hdConvertToRequest(id) {
   if (HD_PROVE && hdProveLocked()) return;
   const ticket = hdTicketById(id); const config = ticket && hdConsole(ticket).convert; if (!config || ticket.request) return;
-  if (!HD_PROVE && ['Resolved', 'Closed', 'Canceled'].includes(ticket.status)) { toast('This ticket is closed, so it can\'t be converted.'); return; }
-  // needsTriage (Lab 2.1's request): triage it before converting, because
+  if (!HD_PROVE && ['Resolved', 'Closed', 'Canceled'].includes(ticket.status)) { toast('This ticket is closed, so it can’t be converted.'); return; }
+  // needsTriage (Lab 2.5's request): triage it before converting, because
   // converting locks Impact, Urgency and the classification.
   const triage = hdClassification(ticket);
   if (config.needsTriage && (!ticket.priority || !triage.category || !triage.ci)) { toast('Triage it first: set Category, Configuration item, Impact and Urgency, then convert.'); return; }
@@ -2805,7 +2877,7 @@ function hdRequestApprove(ticket) {
 }
 function hdRequestClose(id) {
   const ticket = hdTicketById(id); if (!ticket || !ticket.request || ticket.request.state !== 'Open') return;
-  if (!hdApprovalCleared(ticket.request.approval)) { toast('The request can\'t be closed before it is approved.'); return; }
+  if (!hdApprovalCleared(ticket.request.approval)) { toast('The request can’t be closed before it is approved.'); return; }
   ticket.request.state = 'Closed Complete';
   hdHistory(ticket, `${ticket.request.number} closed complete.`);
   hdRerender();
@@ -2918,7 +2990,7 @@ function hdMajorAddChildren(id, ids) {
     hdLinkChild(child, parent); linked.push(child.id);
   });
   if (linked.length) hdPracticeEvent('major_children_added', { ticket:parent.id, children:linked.join(', ') });
-  else toast('Those tickets can\'t be added to this one.');
+  else toast('Those tickets can’t be added to this one.');
   hdRerender();
 }
 // childPriority: a linked, open child shows the parent's Impact, Urgency and Priority.
@@ -2938,7 +3010,7 @@ function hdMajorCopyComment(parent, text) {
   const sent = [];
   hdChildTickets(parent).filter(hdCommsOpen).forEach(child => {
     hdComments(child).push({ time:hdConsoleTime(child), author:'Riley Morgan', text:String(text).slice(0, 2000), fromParent:parent.id });
-    hdHistory(child, `Update from parent ${hdTicketLabel(parent)}: customer comment added.`);
+    hdHistory(child, `Update from parent ${hdTicketLabel(parent)}: customer note added.`);
     sent.push(child.id);
   });
   if (sent.length) hdPracticeEvent('major_update_copied', { ticket:parent.id, children:sent.join(', ') });
@@ -3014,7 +3086,7 @@ function hdMajorAdvance(id) {
   if (hdCapstone()) { hdCapstoneAdvance(); return; }
   const minutes = Number(set.advance.minutes) || 30; const max = Number(set.advance.max) || 6;
   const used = Number(hdState.clockAdvances) || 0;
-  if (used >= max) { toast('The clock can\'t move on any further in this lab.'); return; }
+  if (used >= max) { toast('The clock can’t move on any further in this lab.'); return; }
   const ms = minutes * 60000;
   if (hdCapstone()) hdState.prove.advancedMinutes = (Number(hdState.prove.advancedMinutes) || 0) + minutes;
   else {
@@ -3036,7 +3108,7 @@ function hdMajorCard(ticket) {
   const lastCall = major.calls[major.calls.length - 1];
   const options = hdState.tickets.filter(item => item.id !== ticket.id && !item.parentId && !hdIsAncestorOf(item.id, ticket) && hdCommsOpen(item));
   const pick = open && options.length
-    ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to parent</button>`
+    ? `<fieldset data-hd-major-pick><legend>Add to parent: tick the tickets that belong to this incident</legend>${options.map(item => `<label style="display:block"><input type="checkbox" data-hd-major-child value="${hdEsc(item.id)}"> ${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 70))}</label>`).join('')}</fieldset><button type="button" class="btn btn-secondary" data-hd-major-add onclick="hdMajorAddChildren('${hdJsArg(ticket.id)}')">Add to Parent</button>`
     : '';
   const set = hdMajorAdvanceSet();
   const advance = set ? `<div data-hd-major-advance><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow(ticket)))}</span> <button type="button" class="btn btn-secondary" ${frozen || (Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdMajorAdvance('${hdJsArg(ticket.id)}')">Advance ${Number(set.advance.minutes) || 30} minutes</button></div>` : '';
@@ -3052,13 +3124,13 @@ function hdMajorCard(ticket) {
   }
   const problem = hdCapstone() ? '' : major.problem
     ? `<p data-hd-major-problem="raised"><strong>Problem candidate:</strong> ${hdEsc(major.problem.title)}</p>`
-    : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160" value="${hdEsc(hdDraft(ticket, 'problem'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','problem',this.value)"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise problem</button>` : '';
+    : open || ticket.status === 'Resolved' ? `<label>Problem title (one line)<input id="hd-major-problem" class="ipt" maxlength="160" value="${hdEsc(hdDraft(ticket, 'problem'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','problem',this.value)"></label> <button type="button" class="btn btn-secondary" onclick="hdMajorRaiseProblem('${hdJsArg(ticket.id)}')">Raise Problem</button>` : '';
   return `<div class="card hd-major" data-hd-major="${hdEsc(major.state || 'none')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Major incident</strong>${major.state ? hdBadge(`Major incident: ${major.state}`, 'p1') : '<span class="muted">Not proposed</span>'}<span class="muted">${children.length} child ticket${children.length === 1 ? '' : 's'}</span></div><div class="card-body" style="display:grid;gap:8px">`
-    + `<div><button type="button" class="btn btn-secondary" ${major.state || !open ? 'disabled' : ''} onclick="hdMajorPropose('${hdJsArg(ticket.id)}')">Propose major incident</button> <button type="button" class="btn btn-secondary" ${open ? '' : 'disabled'} onclick="hdMajorCallLead('${hdJsArg(ticket.id)}')">Call the Service Desk lead</button></div>`
+    + `<div><button type="button" class="btn btn-secondary" ${major.state || !open ? 'disabled' : ''} onclick="hdMajorPropose('${hdJsArg(ticket.id)}')">Propose Major Incident</button> <button type="button" class="btn btn-secondary" ${open ? '' : 'disabled'} onclick="hdMajorCallLead('${hdJsArg(ticket.id)}')">Call the Service Desk Lead</button></div>`
     + (lastCall ? `<p data-hd-major-lead>${hdEsc(lastCall.name)}: "${hdEsc(lastCall.ack)}"</p>` : '')
     + pick + panel + advance
-    + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. An additional comment here goes to each open child as "Update from parent".</p>` : '')
-    + (open && !hdCapstone() ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
+    + (children.length ? `<p class="muted" data-hd-major-children>Children: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}. A customer note here goes to each open child as "Update from parent".</p>` : '')
+    + (open && !hdCapstone() ? `<div><button type="button" class="btn btn-primary" data-hd-major-resolve onclick="hdMajorResolveParent('${hdJsArg(ticket.id)}')">Resolve Parent</button> <span class="muted">Uses the resolution code and notes in the State area; the children close with it.</span></div>` : '')
     + problem + '</div></div>';
 }
 
@@ -3119,7 +3191,7 @@ function hdHasArrivals() { return !!(hdState && hdState.tickets.some(ticket => A
 // draft (state Review), for a ticket whose kb is { attach, draft }.
 function hdKbConfig(ticket) { const kb = hdConsole(ticket).kb; return kb && typeof kb === 'object' ? kb : {}; }
 function hdKbAttach(id, articleId) {
-  const ticket = hdTicketById(id); if (!ticket || !hdKbConfig(ticket).attach) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdKbConfig(ticket).attach || hdProveLocked()) return;
   const article = hdKbArticles().find(item => item.id === articleId); if (!article) return;
   const state = hdConsoleState(ticket);
   state.kbAttached = Array.isArray(state.kbAttached) ? state.kbAttached : [];
@@ -3289,7 +3361,7 @@ function hdNextDayControl() {
   const state = hdNextDayState(); if (!state) return '';
   if (state.used >= state.max) return `<span class="muted" data-hd-next-day="used">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow()))}</span>`;
   const locked = state.waiting.length > 0;
-  return `<span data-hd-next-day="${locked ? 'locked' : 'open'}" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow()))}</span><button type="button" class="btn btn-secondary" ${locked ? 'disabled aria-describedby="hd-next-day-why" style="opacity:.55;cursor:not-allowed"' : ''} onclick="hdNextDay()">Next day</button>${locked ? `<small id="hd-next-day-why" class="muted">Still needs work today: ${hdEsc(hdJoinWords(state.waiting))}</small>` : ''}</span>`;
+  return `<span data-hd-next-day="${locked ? 'locked' : 'open'}" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="muted">Shift clock: ${hdEsc(hdShiftTimeText(hdShiftNow()))}</span><button type="button" class="btn btn-secondary" ${locked ? 'disabled aria-describedby="hd-next-day-why" style="opacity:.55;cursor:not-allowed"' : ''} onclick="hdNextDay()">Next Day</button>${locked ? `<small id="hd-next-day-why" class="muted">Still needs work today: ${hdEsc(hdJoinWords(state.waiting))}</small>` : ''}</span>`;
 }
 
 // The ServiceNow-style list (a set's queue: true): Incidents › Assigned to
@@ -3299,7 +3371,7 @@ const HD_QUEUE_SORTS = { number:'Number', ...HD_QUEUE_COLUMNS };
 const HD_QUEUE_LISTS = { unassigned:'Assigned to my group › Unassigned', mine:'Assigned to my group › All open', all:'All incidents' };
 function hdQueueView() {
   const view = hdState.queueView = hdState.queueView || {};
-  // queueList: the list a set opens on (Lab 2.2 starts on All open, so the
+  // queueList: the list a set opens on (Lab 2.6 starts on All open, so the
   // tickets already assigned to Riley show); otherwise Unassigned.
   if (!HD_QUEUE_LISTS[view.list]) { const set = hdActiveSet(); view.list = set && HD_QUEUE_LISTS[set.queueList] ? set.queueList : 'unassigned'; }
   view.columns = Array.isArray(view.columns) ? view.columns.filter(key => HD_QUEUE_COLUMNS[key]) : [];
@@ -3363,7 +3435,7 @@ function hdSetQueueHtml(set) {
   const tickets = hdQueueSorted(hdQueueListTickets(view.list));
   const sortSelect = level => `<select class="select" aria-label="${level ? 'Then sort by' : 'Sort by'}" onchange="hdQueueSort(${level},this.value)">${level ? `<option value="" ${!view.sort[1] ? 'selected' : ''}>None</option>` : ''}${Object.keys(HD_QUEUE_SORTS).map(key => `<option value="${key}" ${view.sort[level] === key ? 'selected' : ''}>${HD_QUEUE_SORTS[key]}</option>`).join('')}</select>`;
   const columns = `<fieldset style="border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><legend class="muted" style="float:left;margin-right:6px">Columns</legend>${Object.keys(HD_QUEUE_COLUMNS).map(key => `<label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-hd-column="${key}" ${view.columns.includes(key) ? 'checked' : ''} onchange="hdQueueColumn('${key}',this.checked)"> ${HD_QUEUE_COLUMNS[key]}</label>`).join('')}</fieldset>`;
-  const head = `<th>Number</th><th>Short description</th>${view.columns.map(key => `<th>${HD_QUEUE_COLUMNS[key]}</th>`).join('')}<th>State</th><th>Assigned to</th>`;
+  const head = `<th>Number</th><th>Short Description</th>${view.columns.map(key => `<th>${HD_QUEUE_COLUMNS[key]}</th>`).join('')}<th>State</th><th>Assigned To</th>`;
   const rows = tickets.map(ticket => `<tr class="hd-ticket-row" data-hd-row="${hdEsc(ticket.id)}" tabindex="0" onclick="hdSelectTicket('${ticket.id}')" onkeydown="if(event.key==='Enter')hdSelectTicket('${ticket.id}')"><td><strong>${hdEsc(hdTicketLabel(ticket))}</strong>${hdVipBadge(ticket)}${ticket.parentId &&hdTicketById(ticket.parentId) ? `<small>Child of ${hdEsc(hdTicketLabel(hdTicketById(ticket.parentId)))}</small>` : ''}</td><td>${hdEsc(hdShortDescription(ticket) || ticket.description)}</td>${view.columns.map(key => `<td data-hd-cell="${key}">${hdQueueCell(ticket, key)}</td>`).join('')}<td>${hdStatusBadge(ticket)}</td><td>${hdEsc(ticket.assignedTechnician)}</td></tr>`).join('')
     || `<tr><td colspan="${4 + view.columns.length}" class="muted">No tickets in this list.</td></tr>`;
   return `<div class="filterbar" style="flex-wrap:wrap;gap:10px"><label>Incidents › <select class="select" aria-label="List" onchange="hdQueueSetList(this.value)">${Object.keys(HD_QUEUE_LISTS).map(key => `<option value="${key}" ${view.list === key ? 'selected' : ''}>${HD_QUEUE_LISTS[key]}</option>`).join('')}</select></label><label>Sort by ${sortSelect(0)}</label><label>then by ${sortSelect(1)}</label><span class="muted">${tickets.length} shown</span></div>
@@ -3378,9 +3450,9 @@ function hdWorkOrderCard() {
     : `<div class="callout warn" role="status" data-hd-order="out">${hdEsc(result)}</div>`;
   const items = order.map((id, index) => {
     const ticket = hdTicketById(id);
-    return `<li draggable="true" data-hd-order-row="${hdEsc(id)}" ondragstart="hdWorkDrag(event,'${id}')" ondragover="event.preventDefault()" ondrop="hdWorkDrop(event,'${id}')" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px;cursor:grab"><span aria-hidden="true">⠿</span><strong>${index + 1}. ${hdEsc(hdTicketLabel(ticket))}</strong>${ticket.priority ? hdBadge(ticket.priority, ticket.priority.toLowerCase()) : '<span class="muted">Not set</span>'}${hdSlaBadge(ticket)}<span style="flex:1 1 160px">${hdEsc(hdShortDescription(ticket) || ticket.description)}</span><button type="button" class="btn btn-ghost btn-sm" aria-label="Move ${hdEsc(hdTicketLabel(ticket))} up" ${index === 0 ? 'disabled' : ''} onclick="hdWorkOrderMove('${id}',-1)">Move up</button><button type="button" class="btn btn-ghost btn-sm" aria-label="Move ${hdEsc(hdTicketLabel(ticket))} down" ${index === order.length - 1 ? 'disabled' : ''} onclick="hdWorkOrderMove('${id}',1)">Move down</button></li>`;
+    return `<li draggable="true" data-hd-order-row="${hdEsc(id)}" ondragstart="hdWorkDrag(event,'${id}')" ondragover="event.preventDefault()" ondrop="hdWorkDrop(event,'${id}')" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px;cursor:grab"><span aria-hidden="true">⠿</span><strong>${index + 1}. ${hdEsc(hdTicketLabel(ticket))}</strong>${ticket.priority ? hdBadge(ticket.priority, ticket.priority.toLowerCase()) : '<span class="muted">Not set</span>'}${hdSlaBadge(ticket)}<span style="flex:1 1 160px">${hdEsc(hdShortDescription(ticket) || ticket.description)}</span><button type="button" class="btn btn-ghost btn-sm" aria-label="Move ${hdEsc(hdTicketLabel(ticket))} up" ${index === 0 ? 'disabled' : ''} onclick="hdWorkOrderMove('${id}',-1)">Move Up</button><button type="button" class="btn btn-ghost btn-sm" aria-label="Move ${hdEsc(hdTicketLabel(ticket))} down" ${index === order.length - 1 ? 'disabled' : ''} onclick="hdWorkOrderMove('${id}',1)">Move Down</button></li>`;
   }).join('');
-  return `<div class="card hd-work-order"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Your work order</strong><span class="muted">Drag the rows, or use Move up and Move down.</span></div><div class="card-body"><ol style="list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px">${items}</ol><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdWorkOrderFromSort()">Start from the list's sort</button><button type="button" class="btn btn-primary" onclick="hdWorkOrderSubmit()">Check order</button></div>${feedback}</div></div>`;
+  return `<div class="card hd-work-order"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Your work order</strong><span class="muted">Drag the rows, or use Move up and Move down.</span></div><div class="card-body"><ol style="list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px">${items}</ol><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary" onclick="hdWorkOrderFromSort()">Start from the List's Sort</button><button type="button" class="btn btn-primary" onclick="hdWorkOrderSubmit()">Check Order</button></div>${feedback}</div></div>`;
 }
 
 // The cards and controls on a matrix ticket. Each is '' without its feature.
@@ -3393,8 +3465,8 @@ function hdMatrixControls(ticket) {
   // State first; the reason select is read when On Hold is chosen.
   // State and assignment group apply with a button, so moving through a
   // list with the arrow keys never changes the ticket.
-  const state = next.length ? `<label>State<select id="hd-next-state" class="select" onchange="hdKeepPendingState('${ticket.id}','state',this.value)" data-hd-field="state"><option value="">${hdEsc(hdStatusText(ticket))}</option>${next.map(value => `<option${pending.state === value ? ' selected' : ''}>${value}</option>`).join('')}</select></label>${next.includes('On Hold') ? `<label>On Hold reason (only for On Hold)<select id="hd-hold-reason" class="select" onchange="hdKeepPendingState('${ticket.id}','hold',this.value)"><option value="">Choose…</option>${HD_HOLD_REASONS.map(reason => `<option ${(pending.hold || ticket.holdReason) === reason ? 'selected' : ''}>${reason}</option>`).join('')}</select></label>` : ''}<button type="button" class="btn btn-secondary" onclick="hdApplyState('${ticket.id}')">Apply state</button>` : `<div><span class="muted">State</span> ${hdStatusBadge(ticket)}</div>`;
-  const group = closed ? `<div><span class="muted">Assignment group</span> <strong>${hdEsc(ticket.assignmentGroup || HD_SERVICE_DESK)}</strong></div>` : `<label>Assignment group<select id="hd-assignment-group" class="select" data-hd-field="group">${HD_ASSIGNMENT_GROUPS.map(value => `<option ${(ticket.assignmentGroup || HD_SERVICE_DESK) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label><button type="button" class="btn btn-secondary" onclick="hdApplyGroup('${ticket.id}')">Assign to group</button>`;
+  const state = next.length ? `<label>State<select id="hd-next-state" class="select" onchange="hdKeepPendingState('${ticket.id}','state',this.value)" data-hd-field="state"><option value="">${hdEsc(hdStatusText(ticket))}</option>${next.map(value => `<option${pending.state === value ? ' selected' : ''}>${value}</option>`).join('')}</select></label>${next.includes('On Hold') ? `<label>On Hold reason (only for On Hold)<select id="hd-hold-reason" class="select" onchange="hdKeepPendingState('${ticket.id}','hold',this.value)"><option value="">Choose…</option>${HD_HOLD_REASONS.map(reason => `<option ${(pending.hold || ticket.holdReason) === reason ? 'selected' : ''}>${reason}</option>`).join('')}</select></label>` : ''}<button type="button" class="btn btn-secondary" onclick="hdApplyState('${ticket.id}')">Apply State</button>` : `<div><span class="muted">State</span> ${hdStatusBadge(ticket)}</div>`;
+  const group = closed ? `<div><span class="muted">Assignment group</span> <strong>${hdEsc(ticket.assignmentGroup || HD_SERVICE_DESK)}</strong></div>` : `<label>Assignment group<select id="hd-assignment-group" class="select" data-hd-field="group">${HD_ASSIGNMENT_GROUPS.map(value => `<option ${(ticket.assignmentGroup || HD_SERVICE_DESK) === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label><button type="button" class="btn btn-secondary" onclick="hdApplyGroup('${ticket.id}')">Assign to Group</button>`;
   const resolving = !closed ? `<label>Resolution notes (required to resolve)<textarea id="hd-resolution-notes" class="ipt" rows="4" maxlength="4000" oninput="hdKeepDraft('${ticket.id}','resolution',this.value)" placeholder="Why and how it was closed">${hdEsc(hdDraft(ticket, 'resolution'))}</textarea></label>` : '';
   return `${select('impact', 'Impact')}${select('urgency', 'Urgency')}${priority}${hdClassifyControls(ticket)}${group}${hdWarmHandoffControl(ticket)}${state}${hdConsoleResolutionControl(ticket)}${resolving}${hdFollowUpControl(ticket)}${hdDuplicateControl(ticket)}`;
 }
@@ -3413,7 +3485,7 @@ function hdConvertCard(ticket) {
   if (request) {
     const fields = request.fields.map(field => `<dt>${hdEsc(field.label)}</dt><dd>${hdEsc(field.value)}</dd>`).join('');
     // A Prove It: the request waits for its approver; nothing closes it here.
-    const close = HD_PROVE ? '' : request.state === 'Open' ?`<button type="button" class="btn btn-secondary" ${hdApprovalCleared(request.approval) ? '' : 'disabled style="opacity:.55;cursor:not-allowed"'} onclick="hdRequestClose('${ticket.id}')">Close the request (Closed Complete)</button>` : '';
+    const close = HD_PROVE ? '' : request.state === 'Open' ?`<button type="button" class="btn btn-secondary" ${hdApprovalCleared(request.approval) ? '' : 'disabled style="opacity:.55;cursor:not-allowed"'} onclick="hdRequestClose('${ticket.id}')">Close the Request (Closed Complete)</button>` : '';
     return `<div class="card hd-request-item" data-hd-request="${hdEsc(request.number)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Requested item ${hdEsc(request.number)}</strong>${hdBadge(`Approval: ${request.approval}`, hdApprovalCleared(request.approval) ? 'ok' : 'warn')}${hdBadge(request.state, request.state === 'Open' ? 'in-progress' : 'closed')}</div><div class="card-body"><dl class="hd-dl"><dt>Catalog item</dt><dd>${hdEsc(request.item)}</dd><dt>Requested for</dt><dd>${hdEsc(request.requestedFor)}</dd>${fields}${request.approver ? `<dt>Approver</dt><dd>${hdEsc(request.approver)}</dd>` : ''}<dt>SLA</dt><dd class="muted">None: requests have no SLA bar here</dd></dl>${close}</div></div>`;
   }
   // A Prove ticket's close is part of the form (a returned attempt comes back
@@ -3433,7 +3505,7 @@ function hdLinkCard(ticket) {
   const children = hdChildTickets(ticket);
   const options = hdState.tickets.filter(item => item.id !== ticket.id && !hdIsAncestorOf(ticket.id, item));
   const body = parent
-    ? `<p data-hd-parent="${hdEsc(parent.id)}">Child of <strong>${hdEsc(hdTicketLabel(parent))}</strong> · ${hdEsc(hdShortDescription(parent) || parent.description)}</p><button type="button" class="btn btn-ghost btn-sm" onclick="hdUnlinkParent('${ticket.id}')">Remove link</button>`
+    ? `<p data-hd-parent="${hdEsc(parent.id)}">Child of <strong>${hdEsc(hdTicketLabel(parent))}</strong> · ${hdEsc(hdShortDescription(parent) || parent.description)}</p><button type="button" class="btn btn-ghost btn-sm" onclick="hdUnlinkParent('${ticket.id}')">Remove Link</button>`
     : `<label>Link as related: child of<select id="hd-link-parent" class="select"><option value="">Choose a ticket…</option>${options.map(item => `<option value="${hdEsc(item.id)}">${hdEsc(hdTicketLabel(item))} · ${hdEsc(item.requester)} · ${hdEsc(String(hdShortDescription(item) || item.description).slice(0, 60))}</option>`).join('')}</select></label> <button type="button" class="btn btn-secondary" onclick="hdLinkParent('${ticket.id}',(document.getElementById('hd-link-parent')||{}).value)">Link</button>`;
   const kids = children.length ? `<p class="muted">Related child tickets: ${children.map(item => hdEsc(hdTicketLabel(item))).join(', ')}</p>` : '';
   return `<div class="card hd-link"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Related tickets</strong><span class="muted">Two tickets, one cause: link the child to the parent.</span></div><div class="card-body">${body}${kids}</div></div>`;
@@ -3445,14 +3517,14 @@ function hdRewriteCard(ticket) {
   const description = hdDraft(ticket, 'rewriteDesc') || (saved ? saved.description : '');
   const parts = hdJoinWords(hdRewriteParts(config));
   const result = saved ? (saved.missing.length ? `<div class="callout warn" role="status" data-hd-rewrite="missing">Check that it says ${hdEsc(hdJoinWords(saved.missing))}.</div>` : `<div class="callout success" role="status" data-hd-rewrite="ok">The rewrite has every part: ${hdEsc(parts)}.</div>`) : '';
-  return `<div class="card hd-rewrite"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Short description and description</strong><span class="muted">Rewrite it so a stranger can follow it${parts ? `: ${hdEsc(parts)}` : ''}.</span></div><div class="card-body" style="display:grid;gap:8px"><label>Short description<input id="hd-rewrite-short" class="ipt" maxlength="160" value="${hdEsc(short)}" oninput="hdKeepDraft('${ticket.id}','rewriteShort',this.value)"></label><label>Description<textarea id="hd-rewrite-desc" class="ipt" rows="4" maxlength="4000" oninput="hdKeepDraft('${ticket.id}','rewriteDesc',this.value)">${hdEsc(description)}</textarea></label><div><button type="button" class="btn btn-secondary" onclick="hdRewriteSave('${ticket.id}')">Save and check</button></div>${result}</div></div>`;
+  return `<div class="card hd-rewrite"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Short description and description</strong><span class="muted">Rewrite it so a stranger can follow it${parts ? `: ${hdEsc(parts)}` : ''}.</span></div><div class="card-body" style="display:grid;gap:8px"><label>Short description<input id="hd-rewrite-short" class="ipt" maxlength="160" value="${hdEsc(short)}" oninput="hdKeepDraft('${ticket.id}','rewriteShort',this.value)"></label><label>Description<textarea id="hd-rewrite-desc" class="ipt" rows="4" maxlength="4000" oninput="hdKeepDraft('${ticket.id}','rewriteDesc',this.value)">${hdEsc(description)}</textarea></label><div><button type="button" class="btn btn-secondary" onclick="hdRewriteSave('${ticket.id}')">Save and Check</button></div>${result}</div></div>`;
 }
 function hdContactCard(ticket) {
   if (!hdContactConfig(ticket)) return '';
   const attempts = hdContactAttempts(ticket);
-  const list = attempts.length ? `<ol class="hd-list" data-hd-attempts="${attempts.length}">${attempts.map(entry => `<li>${hdEsc(hdShiftTimeText(entry.at))} · ${hdEsc(entry.method)}</li>`).join('')}</ol>` : '<p class="muted">No contact attempts logged yet.</p>';
+  const list = attempts.length ? `<ol class="hd-list" data-hd-attempts="${attempts.length}">${attempts.map(entry => `<li>${hdEsc(hdShiftTimeText(entry.at))} · ${hdEsc(hdContactLabel(entry.method))}</li>`).join('')}</ol>` : '<p class="muted">No contact attempts logged yet.</p>';
   const open = !['Resolved', 'Closed', 'Canceled'].includes(ticket.status);
-  return `<div class="card hd-contact-attempts"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Contact attempts</strong><span class="muted">${attempts.length} so far</span></div><div class="card-body">${list}${open ? `<div class="filterbar"><select id="hd-contact-method" class="select" aria-label="How you tried to reach the caller"><option value="">How did you try?</option>${HD_CONTACT_METHODS.map(method => `<option>${method}</option>`).join('')}</select><button type="button" class="btn btn-secondary" onclick="hdLogContactAttempt('${ticket.id}')">Log contact attempt</button></div>` : ''}</div></div>`;
+  return `<div class="card hd-contact-attempts"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Contact attempts</strong><span class="muted">${attempts.length} so far</span></div><div class="card-body">${list}${open ? `<div class="filterbar"><select id="hd-contact-method" class="select" aria-label="How you tried to reach the caller"><option value="">How did you try?</option>${HD_CONTACT_METHODS.map(method => `<option value="${method}">${hdContactLabel(method)}</option>`).join('')}</select><button type="button" class="btn btn-secondary" onclick="hdLogContactAttempt('${ticket.id}')">Log Contact Attempt</button></div>` : ''}</div></div>`;
 }
 function hdArrivalsCard(ticket) {
   if (!Array.isArray(hdConsole(ticket).arrivals)) return '';
@@ -3464,13 +3536,13 @@ function hdKnowledgeCard(ticket) {
   const config = hdKbConfig(ticket); if (!config.attach && !config.draft) return '';
   const state = hdConsoleState(ticket);
   const attached = (state.kbAttached || []).map(id => hdKbArticles().find(article => article.id === id)).filter(Boolean);
-  const list = attached.length ? `<ul class="hd-list" data-hd-attached="${attached.length}">${attached.map(article => `<li>${hdEsc(article.id)} · ${hdEsc(article.title)}</li>`).join('')}</ul>` : '<p class="muted">No knowledge attached yet. Open an article in the Knowledge Base search, then Attach knowledge.</p>';
+  const list = attached.length ? `<ul class="hd-list" data-hd-attached="${attached.length}">${attached.map(article => `<li>${hdEsc(article.id)} · ${hdEsc(article.title)}</li>`).join('')}</ul>` : '<p class="muted">No knowledge attached yet. Open an article in the Knowledge Base search, then Attach Knowledge.</p>';
   let draft = '';
   if (config.draft) {
     draft = state.kbDraft
       ? `<div data-hd-kb-draft="review"><strong>Knowledge draft</strong> ${hdBadge(`State: ${state.kbDraft.state}`, 'in-progress')}<p><strong>${hdEsc(state.kbDraft.title)}</strong></p><p>${hdEsc(state.kbDraft.text)}</p></div>`
       : ['Resolved', 'Closed'].includes(ticket.status)
-        ? `<div style="display:grid;gap:8px"><label>Knowledge draft title<input id="hd-kb-draft-title" class="ipt" maxlength="160" value="${hdEsc(hdDraft(ticket, 'kbTitle'))}" oninput="hdKeepDraft('${ticket.id}','kbTitle',this.value)" placeholder="Symptom: the fix or workaround"></label><label>Symptom, cause, fix or workaround, result and owner<textarea id="hd-kb-draft-text" class="ipt" rows="4" maxlength="4000" oninput="hdKeepDraft('${ticket.id}','kbText',this.value)">${hdEsc(hdDraft(ticket, 'kbText') || ticket.resolution || '')}</textarea></label><div><button type="button" class="btn btn-secondary" onclick="hdKbCreateDraft('${ticket.id}')">Create knowledge draft</button></div></div>`
+        ? `<div style="display:grid;gap:8px"><label>Knowledge draft title<input id="hd-kb-draft-title" class="ipt" maxlength="160" value="${hdEsc(hdDraft(ticket, 'kbTitle'))}" oninput="hdKeepDraft('${ticket.id}','kbTitle',this.value)" placeholder="Symptom: the fix or workaround"></label><label>Symptom, cause, fix or workaround, result and owner<textarea id="hd-kb-draft-text" class="ipt" rows="4" maxlength="4000" oninput="hdKeepDraft('${ticket.id}','kbText',this.value)">${hdEsc(hdDraft(ticket, 'kbText') || ticket.resolution || '')}</textarea></label><div><button type="button" class="btn btn-secondary" onclick="hdKbCreateDraft('${ticket.id}')">Create Knowledge Draft</button></div></div>`
         : '<p class="muted">Create knowledge draft: available once the ticket is resolved.</p>';
   }
   return `<div class="card hd-related-knowledge"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Related › Knowledge</strong></div><div class="card-body">${list}${draft}</div></div>`;
@@ -3973,10 +4045,10 @@ function hdCallCard(ticket, now = hdNowMs()) {
   const log = call.log.map(line).join('') + live;
   const talking = total && arrived < total ? `<p class="muted" data-hd-call-talking>${hdEsc(name)} is still talking…</p>` : '';
   const feedback = call.lastLine ? `<div class="callout ${call.lastTone === 'success' ? 'success' : 'warn'}" role="status">${hdEsc(call.lastLine)}</div>` : '';
-  const choices = stage && (!total || arrived > 0) ? `${stage.prompt ? `<p><strong>${hdEsc(stage.prompt)}</strong></p>` : ''}<div style="display:grid;gap:8px">${hdSeededOrder((stage.choices || []).slice(), hdCallSeed(ticket, stage)).map(choice => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdCallChoose('${ticket.id}','${hdEsc(choice.id)}')">${hdEsc(choice.text)}</button>`).join('')}${total ? `<button type="button" class="btn btn-ghost" onclick="hdCallListen('${ticket.id}')">Keep listening</button>` : ''}</div>` : '';
+  const choices = stage && (!total || arrived > 0) ? `${stage.prompt ? `<p><strong>${hdEsc(stage.prompt)}</strong></p>` : ''}<div style="display:grid;gap:8px">${hdSeededOrder((stage.choices || []).slice(), hdCallSeed(ticket, stage)).map(choice => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdCallChoose('${hdJsArg(ticket.id)}','${hdJsArg(choice.id)}')">${hdEsc(choice.text)}</button>`).join('')}${total ? `<button type="button" class="btn btn-ghost" onclick="hdCallListen('${hdJsArg(ticket.id)}')">Keep Listening</button>` : ''}</div>` : '';
   const ended = call.done ? '<p class="muted">The scripted part of the conversation is done. Carry on with the ticket.</p>' : '';
   const kind = config.style === 'chat' ? 'Chat' : 'Phone call';
-  return `<div class="card hd-call" data-hd-call="${hdEsc(stage ? stage.id : 'done')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${kind}</strong><span class="muted">${hdEsc(name)} · ${config.style === 'chat' ? 'in the chat' : 'on the line'}</span></div><div class="card-body">${hdMoodHtml(ticket)}<div class="hd-note-list">${log || '<p class="muted">The conversation hasn\'t started yet.</p>'}</div>${talking}${feedback}${choices}${ended}</div></div>`;
+  return `<div class="card hd-call" data-hd-call="${hdEsc(stage ? stage.id : 'done')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${kind}</strong><span class="muted">${hdEsc(name)} · ${config.style === 'chat' ? 'in the chat' : 'on the line'}</span></div><div class="card-body">${hdMoodHtml(ticket)}<div class="hd-note-list">${log || '<p class="muted">The conversation hasn’t started yet.</p>'}</div>${talking}${feedback}${choices}${ended}</div></div>`;
 }
 function hdIntakeCard(ticket) {
   const config = hdConsole(ticket).intake; if (!config) return '';
@@ -3985,7 +4057,7 @@ function hdIntakeCard(ticket) {
   const chosen = hdDraft(ticket, 'caller') || intake.caller;
   const caller = config.caller ? `<label>Caller<select id="hd-intake-caller" class="select" data-hd-field="caller" onchange="hdKeepDraft('${ticket.id}','caller',this.value)"><option value="">Choose…</option>${HD_USERS.map(user => `<option ${chosen === user.name ? 'selected' : ''}>${hdEsc(user.name)}</option>`).join('')}</select></label>` : '';
   const number = config.callback ? `<label>Callback number<input id="hd-intake-callback" class="ipt" maxlength="${HD_CALLBACK_MAX}" value="${hdEsc(callback)}" oninput="hdKeepDraft('${ticket.id}','callback',this.value)" placeholder="e.g. ext. 1234"></label>` : '';
-  return `<div class="card hd-intake" data-hd-intake><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Caller details</strong><span class="muted">Get these first, in case the call drops.</span></div><div class="card-body" style="display:grid;gap:8px">${caller}${number}<div><button type="button" class="btn btn-secondary" onclick="hdIntakeSave('${ticket.id}')">Save caller details</button></div></div></div>`;
+  return `<div class="card hd-intake" data-hd-intake><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Caller details</strong><span class="muted">Get these first, in case the call drops.</span></div><div class="card-body" style="display:grid;gap:8px">${caller}${number}<div><button type="button" class="btn btn-secondary" onclick="hdIntakeSave('${ticket.id}')">Save Caller Details</button></div></div></div>`;
 }
 function hdHoldCard(ticket, now = hdNowMs()) {
   const config = hdConsole(ticket).hold; if (!config) return '';
@@ -3997,7 +4069,7 @@ function hdHoldCard(ticket, now = hdNowMs()) {
   const asked = hold.asked ? `<div><strong>You</strong><p>${hdEsc(config.ask)}</p>${config.askReply ? `<strong>${hdEsc((hdConsole(ticket).conversation || {}).name || ticket.requester)}</strong><p>${hdEsc(config.askReply)}</p>` : ''}</div>` : '';
   const controls = hold.startedAt
     ? `<button type="button" class="btn btn-primary" onclick="hdHoldReturn('${ticket.id}')">${hdEsc(config.back || 'Thanks for holding.')}</button>`
-    : `<div style="display:grid;gap:8px">${hold.asked ? '' : `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdHoldAsk('${ticket.id}')">${hdEsc(config.ask || 'May I put you on a short hold?')}</button>`}<button type="button" class="btn btn-secondary" onclick="hdHoldStart('${ticket.id}')">Start hold</button></div>`;
+    : `<div style="display:grid;gap:8px">${hold.asked ? '' : `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdHoldAsk('${ticket.id}')">${hdEsc(config.ask || 'May I put you on a short hold?')}</button>`}<button type="button" class="btn btn-secondary" onclick="hdHoldStart('${ticket.id}')">Start Hold</button></div>`;
   return `<div class="card hd-hold"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Hold</strong><span class="muted">Ask first, and come back within ${Math.round(hdHoldLimit(ticket) / 60000)} minutes.</span></div><div class="card-body"><div class="hd-note-list">${asked}</div>${status}${controls}</div></div>`;
 }
 function hdExplainCard(ticket) {
@@ -4008,7 +4080,7 @@ function hdExplainCard(ticket) {
     ? `<div class="callout warn" role="status" data-hd-explain="flagged">${hdEsc(String(config.line || 'Say it in plain words: {term}').replace('{term}', flagged[0]))}</div>`
     : `<div class="callout success" role="status" data-hd-explain="ok">${hdEsc(config.goodLine || 'Plain words: no flagged terms.')}</div>`;
   const value = hdDraft(ticket, 'explain') || (explain && !explain.passed ? explain.text : '');
-  return `<div class="card hd-explain"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Explain it in plain words</strong><span class="muted">What you say to the caller</span></div><div class="card-body" style="display:grid;gap:8px">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${explain && explain.passed ? `<p><strong>You said:</strong> ${hdEsc(explain.text)}</p>` : `<label class="hd-sr-label" for="hd-explain-input">Your explanation</label><textarea id="hd-explain-input" class="ipt" rows="4" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','explain',this.value)">${hdEsc(value)}</textarea><div><button type="button" class="btn btn-secondary" onclick="hdExplainCheck('${ticket.id}')">Say it</button></div>`}${feedback}</div></div>`;
+  return `<div class="card hd-explain"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Explain it in plain words</strong><span class="muted">What you say to the caller</span></div><div class="card-body" style="display:grid;gap:8px">${config.prompt ? `<p>${hdEsc(config.prompt)}</p>` : ''}${explain && explain.passed ? `<p><strong>You said:</strong> ${hdEsc(explain.text)}</p>` : `<label class="hd-sr-label" for="hd-explain-input">Your explanation</label><textarea id="hd-explain-input" class="ipt" rows="4" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','explain',this.value)">${hdEsc(value)}</textarea><div><button type="button" class="btn btn-secondary" onclick="hdExplainCheck('${ticket.id}')">Say It</button></div>`}${feedback}</div></div>`;
 }
 /* Module 09 (console B): two Network Operations card kinds. A card with a
  * kind builds its own title and rows from its fields (its own title wins);
@@ -4074,9 +4146,9 @@ function hdFollowUpControl(ticket) {
   // With nothing set, the picker opens on the ticket's shift time (never the
   // computer's date), so only the time needs changing.
   const value = hdDraft(ticket, 'followUp') || hdFollowUpValue(state.followUp || hdShiftIso(ticket));
-  const set = open ? `<label>Follow-up (date and time on the shift clock)<input id="hd-follow-up-input" class="ipt" type="datetime-local" value="${hdEsc(value)}" oninput="hdKeepDraft('${ticket.id}','followUp',this.value)"></label><button type="button" class="btn btn-secondary" onclick="hdFollowUpSet('${ticket.id}')">Set follow-up</button>` : '';
+  const set = open ? `<label>Follow-up (date and time on the shift clock)<input id="hd-follow-up-input" class="ipt" type="datetime-local" value="${hdEsc(value)}" oninput="hdKeepDraft('${ticket.id}','followUp',this.value)"></label><button type="button" class="btn btn-secondary" onclick="hdFollowUpSet('${ticket.id}')">Set Follow-up</button>` : '';
   const shown = state.followUp ? `<p class="muted" style="margin:0">Follow-up: ${hdEsc(hdShiftTimeText(state.followUp))} · now ${hdEsc(hdShiftTimeText(hdShiftNow(ticket)))}</p>` : '';
-  const jump = hdFollowUpCanJump(ticket) ? `<button type="button" class="btn btn-secondary" onclick="hdFollowUpGo('${ticket.id}')">Go to follow-up time</button>` : '';
+  const jump = hdFollowUpCanJump(ticket) ? `<button type="button" class="btn btn-secondary" onclick="hdFollowUpGo('${ticket.id}')">Go to Follow-up Time</button>` : '';
   return `<div data-hd-follow-up="${state.followUp ? 'set' : 'none'}" style="display:grid;gap:6px">${set}${shown}${jump}</div>`;
 }
 function hdDuplicateControl(ticket) {
@@ -4112,21 +4184,32 @@ function hdHoldTimerRefresh(now = hdNowMs()) {
   if (element && ticket && hdHold(ticket)) element.textContent = hdHoldTimerText(ticket, now);
 }
 
+// The Users table OU wraps after its commas only. The text itself is unchanged.
+function hdOuCode(ou) {
+  return `<code class="hd-wraps">${String(ou ?? '').split(/([^,]*,)/).filter(Boolean).map(part => `<span>${hdEsc(part)}</span>`).join('<wbr>')}</code>`;
+}
+
 function hdDirectoryTable(users) {
   // The details KB-0024's caller check uses: the phone number on file and the
   // employee ID. Practice and Prove alike.
   // Module 8's Prove shift: each user's title under the name.
   const titles = hdProveUserDirectory();
-  return `<div class="table-wrap"><table><thead><tr><th>User</th><th>Employee ID</th><th>Department</th><th>Phone</th><th>Account</th><th>MFA</th><th>OU</th><th></th></tr></thead><tbody>${users.map(user=>`<tr><td><strong>${hdEsc(user.name)}</strong>${titles && user.title ? `<small data-hd-user-title>${hdEsc(user.title)}</small>` : ''}<small>${hdEsc(user.email)}</small></td><td>${hdEsc(user.employeeId || '')}</td><td>${hdEsc(user.department)}</td><td>${hdEsc(user.phone || '')}</td><td>${user.enabled?hdBadge(user.locked?'Locked':'Enabled',user.locked?'bad':'ok'):hdBadge('Disabled','bad')}</td><td>${hdBadge(user.mfa,user.mfa==='Registered'?'ok':'warn')}</td><td><code>${hdEsc(user.ou)}</code></td><td><button class="btn btn-sm btn-secondary" onclick="hdOpenUser('${user.id}')">Open</button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>User</th><th>Employee ID</th><th>Department</th><th>Phone</th><th>Account</th><th>MFA</th><th>OU</th><th></th></tr></thead><tbody>${users.map(user=>`<tr><td><strong>${hdEsc(user.name)}</strong>${titles && user.title ? `<small data-hd-user-title>${hdEsc(user.title)}</small>` : ''}<small>${hdEsc(user.email)}</small></td><td>${hdEsc(user.employeeId || '')}</td><td>${hdEsc(user.department)}</td><td>${hdEsc(user.phone || '')}</td><td>${user.enabled?hdBadge(user.locked?'Locked':'Enabled',user.locked?'bad':'ok'):hdBadge('Disabled','bad')}</td><td>${hdBadge(user.mfa,user.mfa==='Registered'?'ok':'warn')}</td><td>${hdOuCode(user.ou)}</td><td><button class="btn btn-sm btn-secondary" onclick="hdOpenUser('${user.id}')">Open</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 // With a directory block the pane records what it shows (hdAdUserPaneDirectory).
-function hdOpenUser(id) { hdState.selectedUserId=id; hdState.adTab='users'; if (hdDirectory()) { hdState.adUserOpened = id; hdSave(); navigate('#/helpdesk/active-directory'); return; } const user=hdUserById(id); hdProveOpened(`ad-user:${id}`, `Active Directory · ${user ? user.name : id}`); hdSave(); navigate('#/helpdesk/active-directory'); }
+// Below about 1700 px the details pane sits under its table, so bring it on screen.
+// Call it after navigate(): from another page the view renders on hashchange, hence the short wait.
+function hdShowAdPane() {
+  if (typeof document === 'undefined' || !document.querySelector || typeof setTimeout !== 'function') return;
+  setTimeout(() => { const pane = document.querySelector('.hd-admin-layout > .hd-object-pane'); if (pane && pane.scrollIntoView) pane.scrollIntoView({ block:'nearest' }); }, 50);
+}
+function hdOpenUser(id) { hdState.selectedUserId=id; hdState.adTab='users'; if (hdDirectory()) { hdState.adUserOpened = id; hdSave(); navigate('#/helpdesk/active-directory'); hdShowAdPane(); return; } const user=hdUserById(id); hdProveOpened(`ad-user:${id}`, `Active Directory · ${user ? user.name : id}`); hdSave(); navigate('#/helpdesk/active-directory'); hdShowAdPane(); }
 function hdSetAdTab(tab) { hdState.adTab=tab; hdRerender(); }
 function hdAdAction(action) {
   // Module 7: a read-only directory changes no account, whatever calls this.
   if (hdDirectoryReadOnly()) { hdPracticeEvent('action_refused', { action:`ad-${action}`, user:hdState.selectedUserId }); toast('Read-only: this ticket reads the account and changes nothing.'); return; }
   // Module 8: a ticket with account actions changes accounts only through them.
-  if (hdDirectory() && (hdAcctActions() || Object.keys(hdDirectory().accounts).length)) { hdPracticeEvent('action_refused', { action:`ad-${action}`, user:hdState.selectedUserId }); toast('Use the account controls on the user pane. Each one waits for this ticket\'s verification or approval.'); return; }
+  if (hdDirectory() && (hdAcctActions() || Object.keys(hdDirectory().accounts).length)) { hdPracticeEvent('action_refused', { action:`ad-${action}`, user:hdState.selectedUserId }); toast('Use the account controls on the user pane. Each one waits for this ticket’s verification or approval.'); return; }
   const user = hdUserById(hdState.selectedUserId); if (!user) return;
   // HD-2101 Practice: jbell's lock state is the scenario's.
   if (action === 'unlock' && hdM01() && user.id === hdM01Spec().userId) {
@@ -4168,8 +4251,8 @@ VIEWS['helpdesk/active-directory'] = () => {
   if (dir) return hdAdDirectoryView(dir);
   const selected = hdUserById(hdState.selectedUserId) || hdUserById('u-1005');
   return `${hdPageHeader('Active Directory', `${HD_ORG.domain} · Users, groups, computers, and delegated help desk tasks`)}<div class="tabs"><button class="tab ${hdState.adTab==='users'?'active':''}" onclick="hdSetAdTab('users')">Users</button><button class="tab ${hdState.adTab==='groups'?'active':''}" onclick="hdSetAdTab('groups')">Groups</button><button class="tab ${hdState.adTab==='computers'?'active':''}" onclick="hdSetAdTab('computers')">Computers</button></div>
-    ${hdState.adTab==='users'?`<div class="hd-admin-layout"><div class="card">${hdDirectoryTable(HD_USERS.map(user=>hdUserById(user.id)))}</div><aside class="card hd-object-pane"><div class="card-header"><strong>${hdEsc(selected.name)}</strong>${selected.locked?hdBadge('Locked','bad'):hdBadge(selected.enabled?'Enabled':'Disabled',selected.enabled?'ok':'bad')}</div><div class="card-body"><dl class="hd-dl"><dt>Username</dt><dd>${hdEsc(HD_ORG.netbios+'\\'+selected.username)}</dd><dt>OU</dt><dd>${hdEsc(selected.ou)}</dd><dt>Manager</dt><dd>${hdEsc(selected.manager)}</dd><dt>Password age</dt><dd>${selected.passwordAge} days</dd><dt>Groups</dt><dd>${selected.groups.map(group=>hdBadge(group)).join(' ')}</dd></dl>${hdLockoutDetailsHtml(selected)}<div class="hd-action-grid"><button class="btn btn-secondary" onclick="hdAdAction('unlock')">Unlock</button><button class="btn btn-secondary" onclick="hdAdAction('reset')">Reset password</button><button class="btn btn-secondary" onclick="hdAdAction('${selected.enabled?'disable':'enable'}')">${selected.enabled?'Disable':'Enable'}</button><button class="btn btn-secondary" onclick="hdAdAction('add-hr')">Add approved group</button></div><div class="callout info">Verify identity and approval before any account or access action. Never place passwords in ticket notes.</div></div></aside></div>`:''}
-    ${hdState.adTab==='groups'?`<div class="card"><div class="table-wrap"><table><thead><tr><th>Group</th><th>Scope</th><th>Type</th><th>Members</th><th>Resource / purpose</th></tr></thead><tbody>${HD_GROUPS.map(g=>`<tr><td><strong>${hdEsc(g.name)}</strong></td><td>${hdEsc(g.scope)}</td><td>${hdEsc(g.type)}</td><td>${g.members}</td><td>${hdEsc(g.resource)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+    ${hdState.adTab==='users'?`<div class="hd-admin-layout"><div class="card">${hdDirectoryTable(HD_USERS.map(user=>hdUserById(user.id)))}</div><aside class="card hd-object-pane"><div class="card-header"><strong>${hdEsc(selected.name)}</strong>${selected.locked?hdBadge('Locked','bad'):hdBadge(selected.enabled?'Enabled':'Disabled',selected.enabled?'ok':'bad')}</div><div class="card-body"><dl class="hd-dl"><dt>Username</dt><dd>${hdEsc(HD_ORG.netbios+'\\'+selected.username)}</dd><dt>OU</dt><dd>${hdEsc(selected.ou)}</dd><dt>Manager</dt><dd>${hdEsc(selected.manager)}</dd><dt>Password age</dt><dd>${selected.passwordAge} days</dd><dt>Groups</dt><dd>${selected.groups.map(group=>hdBadge(group)).join(' ')}</dd></dl>${hdLockoutDetailsHtml(selected)}<div class="hd-action-grid"><button class="btn btn-secondary" onclick="hdAdAction('unlock')">Unlock</button><button class="btn btn-secondary" onclick="hdAdAction('reset')">Reset Password</button><button class="btn btn-secondary" onclick="hdAdAction('${selected.enabled?'disable':'enable'}')">${selected.enabled?'Disable':'Enable'}</button><button class="btn btn-secondary" onclick="hdAdAction('add-hr')">Add Approved Group</button></div><div class="callout info">Verify identity and approval before any account or access action. Never place passwords in ticket notes.</div></div></aside></div>`:''}
+    ${hdState.adTab==='groups'?`<div class="card"><div class="table-wrap"><table><thead><tr><th>Group</th><th>Scope</th><th>Type</th><th>Members</th><th>Resource / Purpose</th></tr></thead><tbody>${HD_GROUPS.map(g=>`<tr><td><strong>${hdEsc(g.name)}</strong></td><td>${hdEsc(g.scope)}</td><td>${hdEsc(g.type)}</td><td>${g.members}</td><td>${hdEsc(g.resource)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
     ${hdState.adTab==='computers' && hdAdComputerLookup() ? hdAdComputersWithPane() : ''}
     ${hdState.adTab==='computers' && !hdAdComputerLookup()?`<div class="card"><div class="table-wrap"><table><thead><tr><th>Computer</th><th>User</th><th>OU</th><th>Trust</th><th>BitLocker</th><th>Health</th></tr></thead><tbody>${hdAdComputers().map(c=>{const x=hdComputerByName(c.name);return `<tr><td><strong>${hdEsc(x.name)}</strong><small>${hdEsc(x.ip)}</small></td><td>${hdEsc(x.user)}</td><td><code>${hdEsc(x.ou)}</code></td><td>${hdBadge(x.trust,x.trust==='Healthy'?'ok':'bad')}</td><td>${hdBadge(x.bitlocker,x.bitlocker==='Protected'?'ok':'warn')}</td><td>${hdEsc(x.health)}</td></tr>`}).join('')}</tbody></table></div></div>`:''}`;
 };
@@ -4247,7 +4330,7 @@ VIEWS['helpdesk/settings-printers'] = () => {
   const back = practiceTicket ? `<button class="btn btn-secondary" onclick="hdSelectTicket('${practiceTicket.id}')">← ${hdEsc(hdTicketLabel(practiceTicket))}</button>` : '';
   return `${hdPageHeader('Settings', `${hdEsc(c.name)} · Bluetooth & devices › Printers & scanners`, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/windows')">← Windows Desktop</button>${back}`)}
     <div class="hd-settings-view">
-    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Add a printer or scanner</strong><button type="button" class="btn btn-primary btn-sm" ${locked ? 'disabled' : ''} onclick="hdSettingsScan()">Add device</button></div><div class="card-body">${scan || '<p class="muted">Press Add device to look for printers you can add.</p>'}</div></div>
+    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Add a printer or scanner</strong><button type="button" class="btn btn-primary btn-sm" ${locked ? 'disabled' : ''} onclick="hdSettingsScan()">Add Device</button></div><div class="card-body">${scan || '<p class="muted">Press Add device to look for printers you can add.</p>'}</div></div>
     <div class="card"><div class="card-header"><strong>Printers &amp; scanners on ${hdEsc(c.name)}</strong></div><div class="card-body"><ul class="hd-list" data-hd-settings-installed>${installed.map(name => `<li>${hdEsc(name)}</li>`).join('')}</ul></div></div>
     ${hdSettingsQueueCards(c)}</div>`;
 };
@@ -4811,8 +4894,8 @@ VIEWS['helpdesk/print-queue'] = () => {
   const printed = queue.printed.length ? `<ul class="hd-list">${queue.printed.slice(-8).map(job => `<li>${hdEsc(job.document)}</li>`).join('')}</ul>` : '<p class="muted">Nothing printed yet.</p>';
   return `${hdPageHeader(`${name} · Print queue`, `${computer.name} · ${status}`, hdMachineBack(computer))}
     <div data-hd-queue="${hdEsc(name)}" class="hd-settings-view">
-    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Printer</strong><span class="muted">Status: ${hdEsc(status)}</span></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:8px" role="menu" aria-label="Printer menu">${check(queue.offline === true, 'Use Printer Offline', 'offline')}${check(queue.paused === true, 'Pause Printing', 'paused')}<button type="button" class="btn btn-secondary btn-sm" ${locked || stopped} onclick="hdQueueTestPage(${args})">Print test page</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen('${hdJsArg(computer.name)}','printer-properties',{printer:'${hdJsArg(name)}',tab:'ports'})">Printer properties</button></div></div></div>
-    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Documents</strong><span class="muted">${queue.jobs.length} in the queue · Print Spooler ${hdEsc(machine.spooler || 'Running')}</span></div><div class="table-wrap"><table><thead><tr><th>Document</th><th>Status</th><th>Owner</th><th>Pages</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No documents waiting.</td></tr>'}</tbody></table></div><div class="card-body"><button type="button" class="btn btn-secondary btn-sm" ${locked || (stuck ? '' : 'disabled')} data-hd-clear-stuck="${stuck ? 'on' : 'off'}" onclick="hdQueueClearStuck(${args})">Clear stuck job</button> <span class="muted">Works only while the Print Spooler is stopped.</span></div></div>
+    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Printer</strong><span class="muted">Status: ${hdEsc(status)}</span></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:8px" role="menu" aria-label="Printer menu">${check(queue.offline === true, 'Use Printer Offline', 'offline')}${check(queue.paused === true, 'Pause Printing', 'paused')}<button type="button" class="btn btn-secondary btn-sm" ${locked || stopped} onclick="hdQueueTestPage(${args})">Print Test Page</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen('${hdJsArg(computer.name)}','printer-properties',{printer:'${hdJsArg(name)}',tab:'ports'})">Printer Properties</button></div></div></div>
+    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Documents</strong><span class="muted">${queue.jobs.length} in the queue · Print Spooler ${hdEsc(machine.spooler || 'Running')}</span></div><div class="table-wrap"><table><thead><tr><th>Document</th><th>Status</th><th>Owner</th><th>Pages</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No documents waiting.</td></tr>'}</tbody></table></div><div class="card-body"><button type="button" class="btn btn-secondary btn-sm" ${locked || (stuck ? '' : 'disabled')} data-hd-clear-stuck="${stuck ? 'on' : 'off'}" onclick="hdQueueClearStuck(${args})">Clear Stuck Job</button> <span class="muted">Works only while the Print Spooler is stopped.</span></div></div>
     <div class="card"><div class="card-header"><strong>Printed from ${hdEsc(computer.name)}</strong></div><div class="card-body">${printed}</div></div>
     </div>`;
 };
@@ -4857,19 +4940,19 @@ VIEWS['helpdesk/printer-properties'] = () => {
   const locked = hdProveLocked() ? 'disabled' : '';
   const args = `'${hdJsArg(computer.name)}','${hdJsArg(name)}'`;
   const tabs = [['ports', 'Ports'], ['advanced', 'Advanced'], ['preferences', 'Printing preferences']].map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" onclick="hdPrinterTab('${id}')">${label}</button>`).join('');
-  const choose = (field, value, current, text) => `<tr><td>${value === current ? '✓ ' : ''}${hdEsc(text || value)}</td><td>${value === current ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdPrinterSet(${args},'${field}','${hdJsArg(value)}')">Use this</button>`}</td></tr>`;
+  const choose = (field, value, current, text) => `<tr><td>${value === current ? '✓ ' : ''}${hdEsc(text || value)}</td><td>${value === current ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdPrinterSet(${args},'${field}','${hdJsArg(value)}')">Use This</button>`}</td></tr>`;
   let body = '';
   if (tab === 'ports') {
     const ports = Array.isArray(machine.ports) ? machine.ports.slice() : [];
     if (queue.port && !ports.some(port => port.name === queue.port)) ports.unshift({ name:queue.port, type:'' });
-    body = `<div class="table-wrap"><table><thead><tr><th>Port</th><th>Description</th><th>Address</th><th></th></tr></thead><tbody>${ports.map(port => `<tr data-hd-port="${hdEsc(port.name)}"><td>${port.name === queue.port ? '✓ ' : ''}${hdEsc(port.name)}</td><td>${hdEsc(port.type ? `${port.type} Port` : '')}</td><td>${hdEsc(port.address || '')}</td><td>${port.name === queue.port ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdPrinterSet(${args},'port','${hdJsArg(port.name)}')">Use this port</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+    body = `<div class="table-wrap"><table><thead><tr><th>Port</th><th>Description</th><th>Address</th><th></th></tr></thead><tbody>${ports.map(port => `<tr data-hd-port="${hdEsc(port.name)}"><td>${port.name === queue.port ? '✓ ' : ''}${hdEsc(port.name)}</td><td>${hdEsc(port.type ? `${port.type} Port` : '')}</td><td>${hdEsc(port.address || '')}</td><td>${port.name === queue.port ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdPrinterSet(${args},'port','${hdJsArg(port.name)}')">Use This Port</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   } else if (tab === 'advanced') {
     const outside = hdOutsideDriver(queue);
-    body = `<p>Driver in use: <strong data-hd-driver>${hdEsc(queue.driver || '')}</strong></p><div class="table-wrap"><table><thead><tr><th>Driver</th><th></th></tr></thead><tbody>${hdPrinterDrivers(machine, queue).map(driver => choose('driver', driver, queue.driver)).join('')}</tbody></table></div>${outside && outside !== queue.driver ? `<div style="margin-top:8px"><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-outside-driver onclick="hdPrinterSet(${args},'outside','')">Install a driver from the manufacturer's website</button></div>` : ''}`;
+    body = `<p>Driver in use: <strong data-hd-driver>${hdEsc(queue.driver || '')}</strong></p><div class="table-wrap"><table><thead><tr><th>Driver</th><th></th></tr></thead><tbody>${hdPrinterDrivers(machine, queue).map(driver => choose('driver', driver, queue.driver)).join('')}</tbody></table></div>${outside && outside !== queue.driver ? `<div style="margin-top:8px"><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-outside-driver onclick="hdPrinterSet(${args},'outside','')">Install a Driver from the Manufacturer's Website</button></div>` : ''}`;
   } else {
-    body = `<p>Paper size: <strong data-hd-media>${hdEsc(queue.media || '')}</strong></p><div class="table-wrap"><table><thead><tr><th>Paper size</th><th></th></tr></thead><tbody>${(queue.mediaSizes || []).map(size => choose('media', size, queue.media)).join('')}</tbody></table></div>`;
+    body = `<p>Paper size: <strong data-hd-media>${hdEsc(queue.media || '')}</strong></p><div class="table-wrap"><table><thead><tr><th>Paper Size</th><th></th></tr></thead><tbody>${(queue.mediaSizes || []).map(size => choose('media', size, queue.media)).join('')}</tbody></table></div>`;
   }
-  return `${hdPageHeader(`${name} · Printer properties`, computer.name, `${hdMachineBack(computer)}<button class="btn btn-secondary" onclick="hdOpenMachineScreen('${hdJsArg(computer.name)}','print-queue',{printer:'${hdJsArg(name)}'})">Print queue</button>`)}
+  return `${hdPageHeader(`${name} · Printer properties`, computer.name, `${hdMachineBack(computer)}<button class="btn btn-secondary" onclick="hdOpenMachineScreen('${hdJsArg(computer.name)}','print-queue',{printer:'${hdJsArg(name)}'})">Print Queue</button>`)}
     <div class="card" data-hd-props="${tab}"><div class="card-header" ${HD_CONSOLE_HEADER}><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${tabs}</div></div><div class="card-body">${body}</div></div>`;
 };
 
@@ -4878,7 +4961,7 @@ function hdSettingsAddByIp(event, computerName) {
   if (event && event.preventDefault) event.preventDefault();
   const value = id => { const el = document.getElementById(id); return String(el ? el.value : '').trim(); };
   const address = value('hd-add-ip'); const name = value('hd-add-name'); const driver = value('hd-add-driver');
-  if (!/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(address)) { toast('Type the printer\'s IPv4 address, for example 10.0.0.25.'); return; }
+  if (!/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(address)) { toast('Type the printer’s IPv4 address, for example 10.0.0.25.'); return; }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(name)) { toast('Type a printer name: letters, numbers, dots, dashes or underscores.'); return; }
   hdMachineChange(computerName, machine => {
     const queues = hdPrintQueues(machine); if (!queues) return false;
@@ -4899,8 +4982,8 @@ function hdSettingsQueueCards(computer) {
   const catalog = Array.isArray(machine.driverCatalog) && machine.driverCatalog.length ? machine.driverCatalog : ['Generic / Text Only'];
   const locked = hdProveLocked() ? 'disabled' : '';
   const name = `'${hdJsArg(computer.name)}'`;
-  const rows = Object.keys(queues).map(printer => `<li data-hd-settings-queue="${hdEsc(printer)}"><strong>${hdEsc(printer)}</strong> <span class="muted">${hdEsc(hdQueueStatus(machine, printer))}</span> <button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen(${name},'print-queue',{printer:'${hdJsArg(printer)}'})">Open print queue</button> <button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen(${name},'printer-properties',{printer:'${hdJsArg(printer)}',tab:'ports'})">Printer properties</button></li>`).join('');
-  return `<div class="card" data-hd-addip><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Add a printer using an IP address</strong><span class="muted">Device type: TCP/IP Device (Standard TCP/IP port)</span></div><div class="card-body"><form onsubmit="hdSettingsAddByIp(event,${name})" style="display:grid;gap:8px;max-width:420px"><label>Hostname or IP address<input id="hd-add-ip" class="ipt" autocomplete="off" maxlength="15"></label><label>Printer name<input id="hd-add-name" class="ipt" autocomplete="off" maxlength="40"></label><label>Driver<select id="hd-add-driver" class="select">${catalog.map(driver => `<option>${hdEsc(driver)}</option>`).join('')}</select></label><button type="submit" class="btn btn-primary btn-sm" ${locked}>Add printer</button></form></div></div>
+  const rows = Object.keys(queues).map(printer => `<li data-hd-settings-queue="${hdEsc(printer)}"><strong>${hdEsc(printer)}</strong> <span class="muted">${hdEsc(hdQueueStatus(machine, printer))}</span> <button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen(${name},'print-queue',{printer:'${hdJsArg(printer)}'})">Open Print Queue</button> <button type="button" class="btn btn-secondary btn-sm" onclick="hdOpenMachineScreen(${name},'printer-properties',{printer:'${hdJsArg(printer)}',tab:'ports'})">Printer Properties</button></li>`).join('');
+  return `<div class="card" data-hd-addip><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Add a printer using an IP address</strong><span class="muted">Device type: TCP/IP Device (Standard TCP/IP port)</span></div><div class="card-body"><form onsubmit="hdSettingsAddByIp(event,${name})" style="display:grid;gap:8px;max-width:420px"><label>Hostname or IP address<input id="hd-add-ip" class="ipt" autocomplete="off" maxlength="15"></label><label>Printer name<input id="hd-add-name" class="ipt" autocomplete="off" maxlength="40"></label><label>Driver<select id="hd-add-driver" class="select">${catalog.map(driver => `<option>${hdEsc(driver)}</option>`).join('')}</select></label><button type="submit" class="btn btn-primary btn-sm" ${locked}>Add Printer</button></form></div></div>
     <div class="card"><div class="card-header"><strong>Manage printers</strong></div><div class="card-body"><ul class="hd-list">${rows}</ul></div></div>`;
 }
 
@@ -5022,30 +5105,39 @@ function hdDisplayRes(monitor) {
   const res = monitor && monitor.resolution;
   return res && typeof res === 'object' && !Array.isArray(res) && Array.isArray(res.choices) && res.choices.length ? res : null;
 }
+// current is the kept resolution; a pick waiting for Keep changes only shows.
 function hdDisplayCurrent(res) { return String(res.current || res.native || res.choices[0]); }
+function hdDisplayShown(res) { return res.pending && res.pending.to ? String(res.pending.to) : hdDisplayCurrent(res); }
 function hdDisplayProjector(monitor) { return monitor && monitor.projector && typeof monitor.projector === 'object' && !Array.isArray(monitor.projector) ? monitor.projector : null; }
 function hdDisplayPicture(machine, monitor) {
   if (!hdMonitorShows(machine, monitor)) return 'No signal';
   const res = hdDisplayRes(monitor);
-  return !res || !res.native || hdDisplayCurrent(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
+  return !res || !res.native || hdDisplayShown(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
 }
 function hdDisplayResolution(computerName, monitorId, value) {
   hdMachineChange(computerName, machine => {
     const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
     if (!res || res.pending || !res.choices.map(String).includes(String(value)) || hdDisplayCurrent(res) === String(value)) return false;
     res.pending = { from:hdDisplayCurrent(res), to:String(value) };
-    res.current = String(value);
     return false;
   });
   // The "Keep these display settings?" box is a dialog: focus lands on it, not on a button, so no key press acts by accident.
   hdFocusSoon('[data-hd-resolution-keep]');
 }
 function hdDisplayKeep(computerName, monitorId, keep) {
-  hdMachineChange(computerName, machine => {
-    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
-    if (!res || !res.pending) return false;
+  const pendingRes = machine => { const res = machine && hdDisplayRes(hdDockMonitors(machine).find(item => item && item.id === monitorId)); return res && res.pending ? res : null; };
+  // Revert changes nothing on the PC, so a view-only session allows it too.
+  const reverting = !keep && !hdProveLocked() && pendingRes(hdFeatureMachine(computerName));
+  if (reverting) {
+    // A save from before Keep-only (current already the pick) goes back too.
+    if (reverting.current === reverting.pending.to) reverting.current = reverting.pending.from;
+    delete reverting.pending; hdSave(); render();
+  }
+  else if (keep) hdMachineChange(computerName, machine => {
+    const res = pendingRes(machine); if (!res) return false;
+    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId);
     const { from, to } = res.pending; delete res.pending;
-    if (!keep) { res.current = from; return false; }
+    res.current = to;
     hdMachineAction(computerName, 'display-resolution', `changed ${monitor.name || monitor.id}'s resolution from ${from} to ${to}`, { monitor:monitor.id, from, to, picture:hdDisplayPicture(machine, monitor) });
     return undefined;
   });
@@ -5057,9 +5149,9 @@ function hdDisplayExtra(machine, monitor, name, locked) {
   const id = `'${hdJsArg(monitor.id)}'`;
   const info = projector ? `<dl class="hd-dl" data-hd-projector="${hdEsc(monitor.id)}"><dt>Native resolution</dt><dd>${hdEsc((res && res.native) || '')}</dd><dt>Input</dt><dd>${hdEsc(monitor.input || '')}</dd><dt>Lamp hours</dt><dd>${hdEsc(projector.lampHours == null ? '' : projector.lampHours)}</dd><dt>Filter</dt><dd>${hdEsc(projector.filter || 'Clean')}</dd><dt>Picture</dt><dd data-hd-picture>${hdEsc(hdDisplayPicture(machine, monitor))}</dd></dl>` : '';
   if (!res) return info;
-  const current = hdDisplayCurrent(res);
+  const current = hdDisplayShown(res);
   const options = res.choices.map(choice => `<option value="${hdEsc(choice)}" ${String(choice) === current ? 'selected' : ''}>${hdEsc(choice)}${String(choice) === String(res.native) ? ' (Recommended)' : ''}</option>`).join('');
-  const keep = res.pending ? `<div class="callout info" role="alertdialog" tabindex="-1" aria-labelledby="hd-keep-title-${hdEsc(monitor.id)}" data-hd-resolution-keep><p><strong id="hd-keep-title-${hdEsc(monitor.id)}">Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
+  const keep = res.pending ? `<div class="callout info" role="alertdialog" tabindex="-1" aria-labelledby="hd-keep-title-${hdEsc(monitor.id)}" data-hd-resolution-keep><p><strong id="hd-keep-title-${hdEsc(monitor.id)}">Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep Changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
   return `${info}<label data-hd-resolution="${hdEsc(monitor.id)}">Display resolution <select class="select" ${locked || (res.pending ? 'disabled' : '')} onchange="hdDisplayResolution(${name},${id},this.value)">${options}</select></label>${keep}`;
 }
 VIEWS['helpdesk/dock'] = () => {
@@ -5077,7 +5169,7 @@ VIEWS['helpdesk/dock'] = () => {
   }).join('');
   const modes = ['PC screen only', 'Duplicate', 'Extend', 'Second screen only'].map(mode => `<button type="button" class="btn ${machine.projection === mode ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${machine.projection === mode}" ${locked} onclick="hdDockDo(${name},'project','${mode}')">${mode}</button>`).join('');
   const active = hdActiveMonitors(machine);
-  const displays = [`<li>1 · Built-in display${machine.projection === 'Second screen only' && active.length ? ' (off)' : ''}</li>`, ...active.map((monitor, index) => `<li data-hd-display="${hdEsc(monitor.id)}">${index + 2} · ${hdEsc(monitor.name || monitor.id)}${index > 0 ? ` <button type="button" class="btn btn-ghost btn-sm" ${locked} onclick="hdDockDo(${name},'left','${hdJsArg(monitor.id)}')">Move left</button>` : ''}</li>`)].join('');
+  const displays = [`<li>1 · Built-in display${machine.projection === 'Second screen only' && active.length ? ' (off)' : ''}</li>`, ...active.map((monitor, index) => `<li data-hd-display="${hdEsc(monitor.id)}">${index + 2} · ${hdEsc(monitor.name || monitor.id)}${index > 0 ? ` <button type="button" class="btn btn-ghost btn-sm" ${locked} onclick="hdDockDo(${name},'left','${hdJsArg(monitor.id)}')">Move Left</button>` : ''}</li>`)].join('');
   const peripherals = (Array.isArray(dock.peripherals) ? dock.peripherals : []).map(item => `<li>${hdEsc(item)}: ${live ? 'working' : 'not responding'}</li>`).join('');
   return `${hdPageHeader('Dock and displays', `${computer.name} · ${dock.name || 'Dock'}`, hdMachineBack(computer))}
     <div data-hd-dock="${live ? 'live' : 'dark'}" class="hd-settings-view">${hdWinBlueScreenLine(machine)}
@@ -5213,7 +5305,7 @@ VIEWS['helpdesk/pc-services'] = () => {
     const startable = service.status !== 'Running' && !/disabled/i.test(String(service.startup || ''));
     return `<tr data-hd-pc-service="${hdEsc(service.name)}" data-hd-service-status="${hdEsc(service.status || 'Stopped')}"><td><strong>${hdEsc(service.displayName || service.name)}</strong><small>${hdEsc(service.name)}</small></td><td>${hdBadge(service.status || 'Stopped', service.status === 'Running' ? 'ok' : 'warn')}</td><td>${hdEsc(service.startup || '')}</td><td>${startable ? `<button type="button" class="btn btn-primary btn-sm" data-hd-pc-service-start="${hdEsc(service.name)}" ${locked} onclick="hdPcServiceStart(${n},'${hdJsArg(service.name)}')">Start</button>` : ''}</td></tr>`;
   }).join('');
-  return `${hdPageHeader('Services', computer.name, hdMachineBack(computer))}<div class="card" data-hd-pc-services="${hdEsc(computer.name)}"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Startup type</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `${hdPageHeader('Services', computer.name, hdMachineBack(computer))}<div class="card" data-hd-pc-services="${hdEsc(computer.name)}"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Startup Type</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 };
 
 // Windows Search's indexer, read from Outlook and from Settings.
@@ -5289,7 +5381,7 @@ VIEWS['helpdesk/outlook-web'] = () => {
   const locked = hdProveLocked() ? 'disabled' : '';
   const query = typeof owa.query === 'string' ? owa.query : '';
   const rows = hdOwaMatches(owa, query);
-  const results = query ? (rows.length ? `<div class="table-wrap"><table><thead><tr><th>From</th><th>Subject</th><th>Received</th></tr></thead><tbody>${rows.map(message => `<tr data-hd-owa-result><td>${hdEsc(message.from || '')}</td><td>${hdEsc(message.subject || '')}</td><td>${hdEsc(message.received || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" data-hd-owa-none>We didn\'t find anything. Check your spelling or try searching for something else.</p>') : '';
+  const results = query ? (rows.length ? `<div class="table-wrap"><table><thead><tr><th>From</th><th>Subject</th><th>Received</th></tr></thead><tbody>${rows.map(message => `<tr data-hd-owa-result><td>${hdEsc(message.from || '')}</td><td>${hdEsc(message.subject || '')}</td><td>${hdEsc(message.received || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" data-hd-owa-none>We didn’t find anything. Check your spelling or try searching for something else.</p>') : '';
   return `${hdPageHeader('Outlook on the web', `${computer.user || ''} · Mail`, hdMachineBack(computer))}<div class="card" data-hd-owa="${hdEsc(computer.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Mail</strong><span class="muted">Signed in as ${hdEsc(computer.user || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdOwaSearch(event,${n})"><label style="flex:1">Search <input id="hd-owa-search" class="ipt" maxlength="80" autocomplete="off" value="${hdEsc(query)}" ${locked}></label><button class="btn btn-primary btn-sm" type="submit" ${locked}>Search</button></form>${query ? `<p class="muted" data-hd-owa-count>${rows.length} result${rows.length === 1 ? '' : 's'} for "${hdEsc(query)}"</p>` : ''}${results}</div></div>`;
 };
 VIEWS['helpdesk/settings-network'] = () => {
@@ -5338,8 +5430,8 @@ VIEWS['helpdesk/virtual-desktops'] = () => {
     const config = hdConsole(hdTicketById(pool.ticketId)).vdi;
     const active = pool.sessions.filter(session => session.state === 'Active').length;
     const notice = hdState.vdiNotice === pool.name ? `<div class="callout bad" role="alert">${hdEsc(config.tier2Line || 'Restart pool is a Tier 2 action: it disconnects every user in the pool. Tier 1 can\'t run it.')}</div>` : '';
-    const rows = pool.sessions.map(session => `<tr data-hd-session="${hdEsc(session.id)}" data-hd-session-state="${session.state === 'Active' ? 'active' : 'hung'}"><td>${hdEsc(session.user)}</td><td>${hdBadge(session.state === 'Active' && session.renewed ? 'Active · new session' : session.state, session.state === 'Active' ? 'ok' : 'bad')}</td><td>${session.state === 'Active' ? (session.renewed ? 'just now' : `${hdEsc(session.hours || 0)} h`) : `${hdEsc(session.hours || 0)} h`}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVdiLogOff('${hdJsArg(pool.name)}','${hdJsArg(session.id)}')">Log off session</button></td></tr>`).join('');
-    return `<div class="card" data-hd-vdi="${hdEsc(pool.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(pool.name)}</strong><span class="muted">${active} of ${pool.sessions.length} sessions Active</span><button type="button" class="btn btn-ghost btn-sm" onclick="hdVdiRestartPool('${hdJsArg(pool.name)}')">Restart pool (Tier 2)</button></div>${notice}<div class="table-wrap"><table><thead><tr><th>User</th><th>State</th><th>Time</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    const rows = pool.sessions.map(session => `<tr data-hd-session="${hdEsc(session.id)}" data-hd-session-state="${session.state === 'Active' ? 'active' : 'hung'}"><td>${hdEsc(session.user)}</td><td>${hdBadge(session.state === 'Active' && session.renewed ? 'Active · new session' : session.state, session.state === 'Active' ? 'ok' : 'bad')}</td><td>${session.state === 'Active' ? (session.renewed ? 'just now' : `${hdEsc(session.hours || 0)} h`) : `${hdEsc(session.hours || 0)} h`}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVdiLogOff('${hdJsArg(pool.name)}','${hdJsArg(session.id)}')">Log Off Session</button></td></tr>`).join('');
+    return `<div class="card" data-hd-vdi="${hdEsc(pool.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(pool.name)}</strong><span class="muted">${active} of ${pool.sessions.length} sessions Active</span><button type="button" class="btn btn-ghost btn-sm" onclick="hdVdiRestartPool('${hdJsArg(pool.name)}')">Restart Pool (Tier 2)</button></div>${notice}<div class="table-wrap"><table><thead><tr><th>User</th><th>State</th><th>Time</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }).join('')}`;
 };
 // The ticket's computers (console.machines) and virtual desktops (console.vdi).
@@ -5622,7 +5714,7 @@ VIEWS['helpdesk/pc-task-manager'] = () => {
     body = `<dl class="hd-dl" data-hd-performance><dt>CPU</dt><dd>${hdEsc(perf.cpu || 0)}%</dd><dt>Memory</dt><dd>${hdEsc(perf.memory || 0)}%</dd><dt>Disk 0 (C:)</dt><dd data-hd-disk="${disk}"><strong>${hdEsc(disk)}%</strong></dd>${typeof machine.uptimeDays === 'number' ? `<dt>Up time</dt><dd>${machine.uptimeDays === 0 ? 'Less than a day' : `${hdEsc(machine.uptimeDays)} day${machine.uptimeDays === 1 ? '' : 's'}`}</dd>` : ''}</dl>`;
   } else {
     const apps = hdWinList(machine, 'startupApps');
-    body = `<div class="table-wrap"><table data-hd-startup><thead><tr><th>Name</th><th>Publisher</th><th>Status</th><th>Startup impact</th><th></th></tr></thead><tbody>${apps.map(app => {
+    body = `<div class="table-wrap"><table data-hd-startup><thead><tr><th>Name</th><th>Publisher</th><th>Status</th><th>Startup Impact</th><th></th></tr></thead><tbody>${apps.map(app => {
       const enabled = app.status !== 'Disabled';
       return `<tr data-hd-startup-app="${hdEsc(app.name)}" data-hd-startup-status="${enabled ? 'enabled' : 'disabled'}"><td>${hdEsc(app.name)}</td><td>${app.verified === false ? '' : hdEsc(app.publisher || '')}</td><td>${enabled ? 'Enabled' : 'Disabled'}</td><td>${hdEsc(enabled ? (app.impact || 'Not measured') : 'None')}</td><td><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdWinStartupSet(${name},'${hdJsArg(app.name)}','${enabled ? 'Disabled' : 'Enabled'}')">${enabled ? 'Disable' : 'Enable'}</button></td></tr>`;
     }).join('') || '<tr><td colspan="5" class="muted">No startup apps.</td></tr>'}</tbody></table></div>`;
@@ -5672,7 +5764,7 @@ VIEWS['helpdesk/settings-storage'] = () => {
   return `${hdPageHeader('Storage', `Settings › System › Storage · ${computer.name}`, hdMachineBack(computer))}<div class="hd-settings-view" data-hd-storage>
     <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Local Disk (${hdEsc(storage.drive || 'C:')})</strong><span class="muted" data-hd-free="${hdEsc(storage.freeGb)}">${hdEsc(hdWinRound(storage.freeGb))} GB free of ${hdEsc(storage.sizeGb)} GB</span></div><div class="card-body"><div class="hd-progress"><i style="width:${Math.min(100, Math.max(0, Math.round(used / Number(storage.sizeGb) * 100)))}%"></i></div><p>${hdEsc(used)} GB used</p>${health ? `<p data-hd-drive-health>Drive health: <strong>${hdEsc(health.status || '')}</strong>${health.note ? ` <span class="muted">${hdEsc(health.note)}</span>` : ''}</p>` : ''}</div></div>
     <div class="card"><div class="card-header"><strong>What is using space</strong></div><div class="card-body"><ul class="hd-list">${categories.map(item => `<li>${hdEsc(item.name)} <span class="muted">${hdEsc(hdWinRound(item.gb))} GB</span></li>`).join('')}</ul></div></div>
-    ${temp.length ? `<div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Temporary files</strong><span class="muted">${hdEsc(tempGb)} GB</span></div><div class="card-body"><ul class="hd-list">${rows}</ul><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-temp-remove onclick="hdWinTempRemove(${name})">Remove files</button></div></div>` : ''}
+    ${temp.length ? `<div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Temporary files</strong><span class="muted">${hdEsc(tempGb)} GB</span></div><div class="card-body"><ul class="hd-list">${rows}</ul><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-temp-remove onclick="hdWinTempRemove(${name})">Remove Files</button></div></div>` : ''}
     </div>`;
 };
 
@@ -5740,7 +5832,7 @@ VIEWS['helpdesk/settings-update'] = () => {
   const last = Number.isFinite(days) ? (days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'} ago`) : 'Unknown';
   const pending = updates.pending && typeof updates.pending === 'object' ? updates.pending : null;
   const status = updates.restartRequired
-    ? `<div class="callout warning" data-hd-update-status="restart"><strong>Restart required</strong>${pending ? `<p>${hdEsc(pending.name || '')}${pending.kb ? ` (${hdEsc(pending.kb)})` : ''}${pending.downloaded ? ` · downloaded ${hdEsc(pending.downloaded)}` : ''}</p>` : ''}<p>Your device will restart to finish installing.</p><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdWinRestart(${name})">Restart now</button></div>`
+    ? `<div class="callout warning" data-hd-update-status="restart"><strong>Restart required</strong>${pending ? `<p>${hdEsc(pending.name || '')}${pending.kb ? ` (${hdEsc(pending.kb)})` : ''}${pending.downloaded ? ` · downloaded ${hdEsc(pending.downloaded)}` : ''}</p>` : ''}<p>Your device will restart to finish installing.</p><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdWinRestart(${name})">Restart Now</button></div>`
     : pending
       ? `<div class="callout info" data-hd-update-status="pending"><strong>Updates available</strong><p>${hdEsc(pending.name || '')}${pending.kb ? ` (${hdEsc(pending.kb)})` : ''} · Pending install</p></div>`
       : `<div class="callout info" data-hd-update-status="current"><strong>You're up to date</strong></div>`;
@@ -5828,7 +5920,7 @@ function hdWinAppPanel(computer, machine, locked) {
   const done = repair && repair.repaired ? ` <span data-hd-repaired>✓${repair.fixedText ? ` ${hdEsc(repair.fixedText)}` : ''}</span>` : '';
   const close = `<button type="button" class="btn btn-ghost btn-sm" onclick="hdWinAppOptions(${n},${a})">Close</button>`;
   if (repair && repair.via === 'modify') {
-    return `<div class="card" data-hd-app-modify="${hdEsc(app.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Modify · ${hdEsc(app.name)}</strong>${close}</div><div class="card-body"><p>How do you want to repair this app?</p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-repair="repair" onclick="hdWinRepairApp(${n},${a},'repair')">Repair</button> <span class="muted">Fixes most problems quickly, offline.</span></li><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-repair="online" onclick="hdWinRepairApp(${n},${a},'online')">Online repair</button> <span class="muted">A fuller repair that downloads the app again. It takes longer.</span></li></ul>${done}</div></div>`;
+    return `<div class="card" data-hd-app-modify="${hdEsc(app.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Modify · ${hdEsc(app.name)}</strong>${close}</div><div class="card-body"><p>How do you want to repair this app?</p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-repair="repair" onclick="hdWinRepairApp(${n},${a},'repair')">Repair</button> <span class="muted">Fixes most problems quickly, offline.</span></li><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-repair="online" onclick="hdWinRepairApp(${n},${a},'online')">Online Repair</button> <span class="muted">A fuller repair that downloads the app again. It takes longer.</span></li></ul>${done}</div></div>`;
   }
   return `<div class="card" data-hd-app-advanced="${hdEsc(app.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(app.name)} › Advanced options</strong>${close}</div><div class="card-body">${repair ? `<p><strong>Repair</strong><br><span class="muted">If this app isn't working right, Windows can try to repair it. The app's data stays.</span></p><p><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-repair="repair" onclick="hdWinRepairApp(${n},${a},'repair')">Repair</button>${done}</p>` : ''}${reset ? `<p><strong>Reset</strong><br><span class="muted">If it still isn't working right, reset it. The app's data is deleted.</span></p><p><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-reset-app onclick="hdWinResetApp(${n},${a})">Reset</button>${reset.done ? ' <span data-hd-reset-done>✓</span>' : ''}</p>` : ''}</div></div>`;
 }
@@ -5876,9 +5968,9 @@ VIEWS['helpdesk/default-apps'] = () => {
     const current = String(defaults[type] || '');
     const choices = hdWinDefaultChoices(machine, type);
     const id = `hd-default-${index}`;
-    return `<tr data-hd-default="${hdEsc(type)}"><td><strong>${hdEsc(type)}</strong></td><td data-hd-default-app>${hdEsc(current || 'Choose a default')}</td><td><label>Change <select id="${id}" class="select" ${locked} data-hd-default-change="${hdEsc(type)}">${current ? '' : '<option value="" selected disabled>Choose…</option>'}${choices.map(app => `<option ${app === current ? 'selected' : ''}>${hdEsc(app)}</option>`).join('')}</select></label> <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-default-set="${hdEsc(type)}" onclick="hdWinSetDefaultFrom(${n},'${hdJsArg(type)}','${id}')">Set default</button></td></tr>`;
+    return `<tr data-hd-default="${hdEsc(type)}"><td><strong>${hdEsc(type)}</strong></td><td data-hd-default-app>${hdEsc(current || 'Choose a default')}</td><td><label>Change <select id="${id}" class="select" ${locked} data-hd-default-change="${hdEsc(type)}">${current ? '' : '<option value="" selected disabled>Choose…</option>'}${choices.map(app => `<option ${app === current ? 'selected' : ''}>${hdEsc(app)}</option>`).join('')}</select></label> <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-default-set="${hdEsc(type)}" onclick="hdWinSetDefaultFrom(${n},'${hdJsArg(type)}','${id}')">Set Default</button></td></tr>`;
   }).join('');
-  return `${hdPageHeader('Default apps', `Settings › Apps › Default apps · ${computer.name}`, hdMachineBack(computer))}<div class="card" data-hd-default-apps><div class="card-header"><strong>Choose a default by file type</strong></div><div class="table-wrap"><table><thead><tr><th>File type</th><th>Opens with</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No file types listed.</td></tr>'}</tbody></table></div></div>`;
+  return `${hdPageHeader('Default apps', `Settings › Apps › Default apps · ${computer.name}`, hdMachineBack(computer))}<div class="card" data-hd-default-apps><div class="card-header"><strong>Choose a default by file type</strong></div><div class="table-wrap"><table><thead><tr><th>File Type</th><th>Opens With</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No file types listed.</td></tr>'}</tbody></table></div></div>`;
 };
 
 // Installs a Software Catalog app, from Company Portal or winget.
@@ -5926,7 +6018,7 @@ VIEWS['helpdesk/software-catalog'] = () => {
   const q = String(hdMachineView().q || '').toLowerCase();
   const all = hdSoftwareCatalog(machine).filter(item => item && item.name).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const rows = all.filter(item => !q || `${item.name} ${item.publisher || ''}`.toLowerCase().includes(q));
-  return `${hdPageHeader('Software Catalog', 'Apps approved for Northstar computers. Read-only.', hdMachineBack(computer))}<form class="filterbar" onsubmit="hdWinCatalogFilter(event,'${hdJsArg(computer.name)}')"><label>Search <input id="hd-catalog-q" class="ipt" maxlength="60" value="${hdEsc(hdMachineView().q || '')}" placeholder="App or publisher"></label><button class="btn btn-primary btn-sm" type="submit">Search</button><span class="muted">${rows.length} of ${all.length} shown</span></form><div class="card" data-hd-catalog><div class="table-wrap"><table><thead><tr><th>App</th><th>Publisher</th><th>Approved version</th><th>Notes</th></tr></thead><tbody>${rows.map(item => `<tr data-hd-catalog-app="${hdEsc(item.name)}"><td>${hdEsc(item.name)}</td><td>${hdEsc(item.publisher || '')}</td><td>${hdEsc(item.version || 'Any supported')}</td><td>${hdEsc(item.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No approved app matches this search.</td></tr>'}</tbody></table></div></div>`;
+  return `${hdPageHeader('Software Catalog', 'Apps approved for Northstar computers. Read-only.', hdMachineBack(computer))}<form class="filterbar" onsubmit="hdWinCatalogFilter(event,'${hdJsArg(computer.name)}')"><label>Search <input id="hd-catalog-q" class="ipt" maxlength="60" value="${hdEsc(hdMachineView().q || '')}" placeholder="App or publisher"></label><button class="btn btn-primary btn-sm" type="submit">Search</button><span class="muted">${rows.length} of ${all.length} shown</span></form><div class="card" data-hd-catalog><div class="table-wrap"><table><thead><tr><th>App</th><th>Publisher</th><th>Approved Version</th><th>Notes</th></tr></thead><tbody>${rows.map(item => `<tr data-hd-catalog-app="${hdEsc(item.name)}"><td>${hdEsc(item.name)}</td><td>${hdEsc(item.publisher || '')}</td><td>${hdEsc(item.version || 'Any supported')}</td><td>${hdEsc(item.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No approved app matches this search.</td></tr>'}</tbody></table></div></div>`;
 };
 
 // The optional PowerShell lines, from the machine state; null otherwise, so
@@ -6296,12 +6388,12 @@ VIEWS['helpdesk/windows-security'] = () => {
     body = `<dl class="hd-dl" data-hd-security-home><dt>Virus &amp; threat protection</dt><dd>${on ? 'No action needed.' : 'Real-time protection is off, leaving your device vulnerable.'}</dd><dt>Protection updates</dt><dd>Security intelligence last updated: ${hdEsc(protection.definitions || 'Unknown')}</dd><dt>Current threats</dt><dd>${current.length ? `${current.length} threat${current.length === 1 ? '' : 's'} found` : 'No current threats.'}</dd></dl>`;
   } else if (tab === 'virus-threat') {
     const exclusions = Array.isArray(protection.exclusions) ? protection.exclusions : [];
-    body = `<div data-hd-virus-threat><p><strong>Current threats</strong></p>${current.length ? `<p data-hd-current-threats>Threats found.</p><ul class="hd-list">${current.map(item => `<li data-hd-current-threat="${hdEsc(item.id)}">${hdEsc(item.name || '')}${item.severity ? ` <span class="muted">${hdEsc(item.severity)}</span>` : ''} <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-threat-remove onclick="hdWinThreatSet(${n},'${hdJsArg(item.id)}','remove')">Remove</button></li>`).join('')}</ul>` : '<p data-hd-current-threats>No current threats.</p>'}<dl class="hd-dl"><dt>Last scan</dt><dd data-hd-last-scan>${hdEsc(protection.lastScan || 'Never')}${protection.lastResult ? ` · ${hdEsc(protection.lastResult)}` : ''}</dd><dt>Security intelligence</dt><dd data-hd-definitions>Last updated: ${hdEsc(protection.definitions || 'Unknown')}</dd></dl><p><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-quick-scan onclick="hdWinScanNow(${n})">Quick scan</button></p><p><strong>Virus &amp; threat protection settings</strong></p><p>Real-time protection: <strong data-hd-realtime="${on ? 'on' : 'off'}">${on ? 'On' : 'Off'}</strong> <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-realtime-toggle onclick="hdWinRealtimeSet(${n},${on ? 'false' : 'true'})">${on ? 'Turn off' : 'Turn on'}</button></p><p><strong>Exclusions</strong><br><span class="muted">Items you exclude won't be scanned.</span></p><ul class="hd-list" data-hd-exclusions>${exclusions.map(path => `<li><code>${hdEsc(path)}</code></li>`).join('') || '<li class="muted">No exclusions.</li>'}</ul><form class="filterbar" onsubmit="event.preventDefault();hdWinExclusionFrom(${n})"><label>Add an exclusion <input id="hd-exclusion-path" class="ipt" maxlength="200" ${locked} placeholder="File or folder path"></label><button type="submit" class="btn btn-secondary btn-sm" ${locked} data-hd-add-exclusion>Add an exclusion</button></form>${hdMachineView().exclusionError ? `<p class="muted" role="alert">${hdEsc(hdMachineView().exclusionError)}</p>` : ''}</div>`;
+    body = `<div data-hd-virus-threat><p><strong>Current threats</strong></p>${current.length ? `<p data-hd-current-threats>Threats found.</p><ul class="hd-list">${current.map(item => `<li data-hd-current-threat="${hdEsc(item.id)}">${hdEsc(item.name || '')}${item.severity ? ` <span class="muted">${hdEsc(item.severity)}</span>` : ''} <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-threat-remove onclick="hdWinThreatSet(${n},'${hdJsArg(item.id)}','remove')">Remove</button></li>`).join('')}</ul>` : '<p data-hd-current-threats>No current threats.</p>'}<dl class="hd-dl"><dt>Last scan</dt><dd data-hd-last-scan>${hdEsc(protection.lastScan || 'Never')}${protection.lastResult ? ` · ${hdEsc(protection.lastResult)}` : ''}</dd><dt>Security intelligence</dt><dd data-hd-definitions>Last updated: ${hdEsc(protection.definitions || 'Unknown')}</dd></dl><p><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-quick-scan onclick="hdWinScanNow(${n})">Quick Scan</button></p><p><strong>Virus &amp; threat protection settings</strong></p><p>Real-time protection: <strong data-hd-realtime="${on ? 'on' : 'off'}">${on ? 'On' : 'Off'}</strong> <button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-realtime-toggle onclick="hdWinRealtimeSet(${n},${on ? 'false' : 'true'})">${on ? 'Turn off' : 'Turn on'}</button></p><p><strong>Exclusions</strong><br><span class="muted">Items you exclude won't be scanned.</span></p><ul class="hd-list" data-hd-exclusions>${exclusions.map(path => `<li><code>${hdEsc(path)}</code></li>`).join('') || '<li class="muted">No exclusions.</li>'}</ul><form class="filterbar" onsubmit="event.preventDefault();hdWinExclusionFrom(${n})"><label>Add an exclusion <input id="hd-exclusion-path" class="ipt" maxlength="200" ${locked} placeholder="File or folder path"></label><button type="submit" class="btn btn-secondary btn-sm" ${locked} data-hd-add-exclusion>Add an Exclusion</button></form>${hdMachineView().exclusionError ? `<p class="muted" role="alert">${hdEsc(hdMachineView().exclusionError)}</p>` : ''}</div>`;
   } else if (tab === 'protection-history') {
     const rows = hdWinList(protection, 'history');
     body = `<div class="table-wrap"><table data-hd-protection-history><thead><tr><th>Detected</th><th>Name</th><th>Severity</th><th>Status</th></tr></thead><tbody>${rows.map(item => `<tr data-hd-history-item="${hdEsc(item.id || item.name)}"><td>${hdEsc(item.date || '')}</td><td>${hdEsc(item.name || '')}</td><td>${hdEsc(item.severity || '')}</td><td>${hdEsc(item.status || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted" data-hd-history-empty>No recent items. Protection history is empty.</td></tr>'}</tbody></table></div>`;
   } else {
-    body = `<p class="muted">Items you've allowed to run on your device.</p><div class="table-wrap"><table data-hd-allowed-threats><thead><tr><th>Name</th><th>Severity</th><th></th></tr></thead><tbody>${allowed.map(item => `<tr data-hd-allowed="${hdEsc(item.id)}"><td>${hdEsc(item.name || '')}</td><td>${hdEsc(item.severity || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-threat-unallow onclick="hdWinThreatSet(${n},'${hdJsArg(item.id)}','unallow')">Don't allow</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted" data-hd-allowed-empty>There are no allowed threats.</td></tr>'}</tbody></table></div>`;
+    body = `<p class="muted">Items you've allowed to run on your device.</p><div class="table-wrap"><table data-hd-allowed-threats><thead><tr><th>Name</th><th>Severity</th><th></th></tr></thead><tbody>${allowed.map(item => `<tr data-hd-allowed="${hdEsc(item.id)}"><td>${hdEsc(item.name || '')}</td><td>${hdEsc(item.severity || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-threat-unallow onclick="hdWinThreatSet(${n},'${hdJsArg(item.id)}','unallow')">Don't Allow</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted" data-hd-allowed-empty>There are no allowed threats.</td></tr>'}</tbody></table></div>`;
   }
   return `${hdPageHeader('Windows Security', computer.name, hdMachineBack(computer))}${undone}<div class="card" data-hd-windows-security="${tab}"><div class="card-header" ${HD_CONSOLE_HEADER}>${hdWinTabs(HD_WIN_SCREENS['windows-security'].tabs, tab, id => `hdWinScreenTab(${n},'windows-security','${id}')`)}</div><div class="card-body">${body}</div></div>`;
 };
@@ -6487,12 +6579,12 @@ VIEWS['helpdesk/onedrive'] = () => {
   const error = hdMachineView().odError ? `<p class="muted" role="alert" data-hd-od-error>${hdEsc(hdMachineView().odError)}</p>` : '';
   let body;
   if (tab === 'status') {
-    body = `<p data-hd-onedrive-status="${status.id}"><span aria-hidden="true">${status.icon}</span> ${hdEsc(status.text)}</p><dl class="hd-dl"><dt>Storage used</dt><dd data-hd-onedrive-storage>${hdEsc(Number(oneDrive.storageUsed) || 0)}%</dd><dt>Folder</dt><dd><code>${hdEsc(oneDrive.root || '')}</code></dd></dl><p><strong>Settings › Account</strong></p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} ${oneDrive.linked === false ? 'disabled' : ''} data-hd-onedrive-unlink onclick="hdWinOneDriveControl(${n},'unlink')">Unlink this PC</button></li></ul><p><strong>Troubleshoot</strong></p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-onedrive-reset onclick="hdWinOneDriveControl(${n},'reset')">Reset OneDrive</button> <span class="muted">Runs onedrive.exe /reset</span></li></ul>`;
+    body = `<p data-hd-onedrive-status="${status.id}"><span aria-hidden="true">${status.icon}</span> ${hdEsc(status.text)}</p><dl class="hd-dl"><dt>Storage used</dt><dd data-hd-onedrive-storage>${hdEsc(Number(oneDrive.storageUsed) || 0)}%</dd><dt>Folder</dt><dd><code>${hdEsc(oneDrive.root || '')}</code></dd></dl><p><strong>Settings › Account</strong></p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} ${oneDrive.linked === false ? 'disabled' : ''} data-hd-onedrive-unlink onclick="hdWinOneDriveControl(${n},'unlink')">Unlink This PC</button></li></ul><p><strong>Troubleshoot</strong></p><ul class="hd-list"><li><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-onedrive-reset onclick="hdWinOneDriveControl(${n},'reset')">Reset OneDrive</button> <span class="muted">Runs onedrive.exe /reset</span></li></ul>`;
   } else if (tab === 'sync-problems') {
     body = problems.length ? `<div class="hd-note-list" data-hd-sync-problems>${problems.map(({ file, index, causes }) => {
       const parts = String(file.folder || '').split('\\').filter(Boolean);
       const options = [`<option value="file">This file: ${hdEsc(file.name)}</option>`, ...parts.map((part, i) => `<option value="folder:${i}">Folder: ${hdEsc(part)}</option>`)].join('');
-      return `<div data-hd-sync-problem="${index}"><strong>${hdEsc(file.name)}</strong><p><code data-hd-sync-path>${hdEsc(hdWinOneDrivePath(oneDrive, file))}</code></p><ul class="hd-list">${causes.map(cause => `<li data-hd-sync-cause>${hdEsc(cause)}</li>`).join('')}</ul><form class="filterbar" onsubmit="event.preventDefault();hdWinOneDriveRenameFrom(${n},${index})"><label>Rename <select id="hd-od-target-${index}" class="select" ${locked}>${options}</select></label><label>New name <input id="hd-od-name-${index}" class="ipt" maxlength="120" ${locked}></label><button type="submit" class="btn btn-secondary btn-sm" ${locked} data-hd-od-rename>Rename</button><button type="button" class="btn btn-ghost btn-sm" ${locked} data-hd-od-delete onclick="hdWinOneDriveDelete(${n},${index})">Delete file</button></form></div>`;
+      return `<div data-hd-sync-problem="${index}"><strong>${hdEsc(file.name)}</strong><p><code data-hd-sync-path>${hdEsc(hdWinOneDrivePath(oneDrive, file))}</code></p><ul class="hd-list">${causes.map(cause => `<li data-hd-sync-cause>${hdEsc(cause)}</li>`).join('')}</ul><form class="filterbar" onsubmit="event.preventDefault();hdWinOneDriveRenameFrom(${n},${index})"><label>Rename <select id="hd-od-target-${index}" class="select" ${locked}>${options}</select></label><label>New name <input id="hd-od-name-${index}" class="ipt" maxlength="120" ${locked}></label><button type="submit" class="btn btn-secondary btn-sm" ${locked} data-hd-od-rename>Rename</button><button type="button" class="btn btn-ghost btn-sm" ${locked} data-hd-od-delete onclick="hdWinOneDriveDelete(${n},${index})">Delete File</button></form></div>`;
     }).join('')}</div>${error}` : `<p class="muted" data-hd-sync-none>No sync problems.</p>${error}`;
   } else {
     const synced = hdWinOneDriveFiles(oneDrive).filter(file => !hdWinOneDriveCauses(oneDrive, file).length);
@@ -6637,7 +6729,7 @@ function hdWinEventView(found) {
   const levels = [['', 'All levels'], ...HD_WIN_LEVELS.map(item => [item, item])].map(([id, label]) => `<button type="button" class="btn ${id === level ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${id === level}" data-hd-event-level="${id || 'all'}" onclick="hdWinEventSet(${n},{level:'${id}'})">${label}</button>`).join('');
   const table = rows.map(({ event, index }) => `<tr data-hd-event-row="${hdEsc(event.id)}"><td>${hdWinLevelBadge(event.level)}</td><td>${hdEsc(event.time || '')}</td><td>${hdEsc(event.source || '')}</td><td>${hdEsc(event.id || '')}</td><td>${hdEsc(event.message || '')}</td><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdWinEventOpen(${n},${index})">Open</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No events match this filter.</td></tr>';
   const detail = open ? `<div class="card" data-hd-event-detail="${hdEsc(open.id)}"><div class="card-header"><strong>Event ${hdEsc(open.id)}, ${hdEsc(open.source || '')}</strong></div><div class="card-body"><p>${hdEsc(open.message || '')}</p>${open.details ? `<p>${hdEsc(open.details)}</p>` : ''}<dl class="hd-dl"><dt>Log Name</dt><dd>${hdEsc(meta[1])}</dd><dt>Source</dt><dd>${hdEsc(open.source || '')}</dd><dt>Event ID</dt><dd>${hdEsc(open.id)}</dd><dt>Level</dt><dd>${hdEsc(open.level || 'Information')}</dd><dt>Logged</dt><dd>${hdEsc(open.time || '')}</dd><dt>Computer</dt><dd>${hdEsc(name)}</dd></dl></div></div>` : '';
-  return `${hdPageHeader('Event Viewer', `${name} · ${meta[2]}`, hdMachineBack(computer))}${hdWinEventPicker(name)}<div class="card" data-hd-event-logs="${log}"><div class="card-header" ${HD_CONSOLE_HEADER}><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${logs}</div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted">Filter by level:</span>${levels}<span class="muted">${rows.length} of ${all.length} shown</span></div></div><div class="table-wrap"><table><thead><tr><th>Level</th><th>Date and time</th><th>Source</th><th>Event ID</th><th>Message</th><th></th></tr></thead><tbody>${table}</tbody></table></div></div>${detail}`;
+  return `${hdPageHeader('Event Viewer', `${name} · ${meta[2]}`, hdMachineBack(computer))}${hdWinEventPicker(name)}<div class="card" data-hd-event-logs="${log}"><div class="card-header" ${HD_CONSOLE_HEADER}><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${logs}</div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted">Filter by level:</span>${levels}<span class="muted">${rows.length} of ${all.length} shown</span></div></div><div class="table-wrap"><table><thead><tr><th>Level</th><th>Date and Time</th><th>Source</th><th>Event ID</th><th>Message</th><th></th></tr></thead><tbody>${table}</tbody></table></div></div>${detail}`;
 }
 
 // Reliability Monitor, and the dock-cycle crash.
@@ -6826,7 +6918,7 @@ function hdAdOpenComputer(name) {
   if (hdDirectory()) hdServerSeen(`ad-computer:${name}`, `Active Directory › Computers › ${name}`);
   else hdProveOpened(`ad-computer:${name}`, `Active Directory › Computers › ${name}`);
   hdWinSeenSave(hdFeatureMachine(name), ['ad-computer']);
-  hdSave(); render();
+  hdSave(); render(); hdShowAdPane();
 }
 function hdAdComputerTab(name, tabId) {
   const tab = hdAdComputerTabs(name).find(item => item.id === tabId); if (!tab) return;
@@ -6842,8 +6934,8 @@ function hdAdBitlockerTab(computer, machine) {
   if (!keys.length) return '<p class="muted">No BitLocker recovery passwords are stored for this computer.</p>';
   const state = hdAdComputerState(); const n = `'${hdJsArg(computer.name)}'`;
   const locked = hdProveLocked() ? 'disabled' : '';
-  const rows = keys.map(key => `<tr data-hd-bitlocker-key="${hdEsc(key.keyId)}"><td><code>${hdEsc(key.keyId)}</code></td><td>${hdEsc(key.date || '')}</td><td>${state.name === computer.name && state.reveal === key.keyId ? `<code data-hd-recovery-password>${hdEsc(key.key || '')}</code>` : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdAdReadKey(${n},'${hdJsArg(key.keyId)}')">Read key</button>`}</td></tr>`).join('');
-  return `${HD_PROVE ? '' : '<p class="muted">The Key ID is the first 8 characters of the recovery key ID on the user\'s BitLocker recovery screen.</p>'}<div class="table-wrap"><table data-hd-bitlocker><thead><tr><th>Key ID</th><th>Date added</th><th>Recovery password</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const rows = keys.map(key => `<tr data-hd-bitlocker-key="${hdEsc(key.keyId)}"><td><code>${hdEsc(key.keyId)}</code></td><td>${hdEsc(key.date || '')}</td><td>${state.name === computer.name && state.reveal === key.keyId ? `<code data-hd-recovery-password>${hdEsc(key.key || '')}</code>` : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdAdReadKey(${n},'${hdJsArg(key.keyId)}')">Read Key</button>`}</td></tr>`).join('');
+  return `${HD_PROVE ? '' : '<p class="muted">The Key ID is the first 8 characters of the recovery key ID on the user’s BitLocker recovery screen.</p>'}<div class="table-wrap"><table data-hd-bitlocker><thead><tr><th>Key ID</th><th>Date Added</th><th>Recovery Password</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 // Read key: the owning ticket's bitlockerKey action when it has one (its
 // verification and critical rules apply), otherwise a machine action. Only
@@ -7349,9 +7441,17 @@ function hdVmFinishInstall(name, quiet) {
   hdVmChanged();
 }
 function hdVmPowerOff(name) { const vm = hdVmByName(name); if (!vm || vm.state !== 'Running') return; vm.state = 'Off'; hdVmChanged(); }
-function hdVmDelete(name) {
+// The VM whose "Delete?" box is open: the page's own dialog, as for "Keep
+// these display settings?", not the browser's. Never saved.
+let hdVmDeleteAsk = '';
+function hdVmDeleteCancel() {
+  const name = hdVmDeleteAsk; hdVmDeleteAsk = ''; hdVmRefresh();
+  hdFocusSoon(`[data-hd-vm-detail="${String(name).replace(/"/g, '')}"] [data-hd-vm-delete]`);
+}
+function hdVmDelete(name, sure) {
   const state = hdVmState(); const vm = hdVmByName(name); if (!vm) return;
-  if (typeof confirm === 'function' && !confirm(`Delete ${vm.name}? Its disk and snapshots go with it.`)) return;
+  if (sure !== true) { hdVmDeleteAsk = vm.name; hdVmRefresh(); hdFocusSoon('[data-hd-vm-delete-ask]'); return; }
+  hdVmDeleteAsk = '';
   state.vms = state.vms.filter(item => item !== vm);
   if (state.selected === vm.name) state.selected = '';
   delete hdVmConsoleLines[vm.name];
@@ -7410,7 +7510,13 @@ function hdVmCommand(name, command) {
     const ok = hdVmReaches(vm, target);
     output = hdPingText(target, ok ? [] : null);
     vm.pings.push({ to:target.slice(0, 40), ok, mode:vm.network });
-    if (vm.pings.length > 20) vm.pings.splice(0, vm.pings.length - 20);
+    // Still 20 at most (the course page keeps 20), but each address's first
+    // reply stays: the lab checks read it, so later pings never trim it away.
+    if (vm.pings.length > 20) {
+      const replied = new Set();
+      const sticky = vm.pings.map(item => item.ok && !replied.has(item.to) && !!replied.add(item.to));
+      vm.pings.splice(Math.max(sticky.indexOf(false), 0), vm.pings.length - 20);
+    }
     hdVmSave();
   } else if (/^ipconfig$/i.test(text)) output = `Ethernet adapter Ethernet:\n\n   IPv4 Address. . . . . . . . . . . : ${hdVmAddress(vm)}\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0`;
   else if (/^hostname$/i.test(text)) output = vm.name;
@@ -7497,11 +7603,12 @@ function hdVmDetail(vm) {
   const snapshots = vm.snapshots.map((snapshot, index) => `<li data-hd-vm-snapshot="${hdEsc(snapshot.name)}">📸 ${hdEsc(snapshot.name)} <button type="button" class="btn btn-secondary btn-sm" onclick="hdVmRestore('${name}',${index})">Restore</button></li>`).join('');
   const network = HD_VM_MODES.map(mode => `<option ${vm.network === mode ? 'selected' : ''}>${hdEsc(mode)}</option>`).join('');
   return `<div class="card" data-hd-vm-detail="${hdEsc(vm.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(vm.name)}</strong>${hdBadge(vm.state === 'Running' ? 'Running' : vm.state === 'Installing' ? 'Installing' : 'Powered off', vm.state === 'Running' ? 'ok' : 'warn')}
-    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power Off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-hd-vm-delete onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    ${hdVmDeleteAsk === vm.name ? `<div class="callout warning" role="alertdialog" tabindex="-1" aria-labelledby="hd-vm-delete-title" data-hd-vm-delete-ask><p><strong id="hd-vm-delete-title">Delete ${hdEsc(vm.name)}?</strong> Its disk and snapshots go with it.</p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="hdVmDelete('${name}',true)">Delete VM</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdVmDeleteCancel()">Cancel</button></div></div>` : ''}
     <dl class="hd-dl"><dt>Install image</dt><dd>${hdEsc(image.label || '—')}</dd><dt>Memory</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().ramGb}" value="${vm.memoryGb}" aria-label="Memory in GB" onchange="hdVmSet('${name}','memoryGb',this.value)"> GB` : `${vm.memoryGb} GB`}</dd><dt>CPU cores</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().cores}" value="${vm.cores}" aria-label="CPU cores" onchange="hdVmSet('${name}','cores',this.value)">` : vm.cores}</dd><dt>Disk</dt><dd>${vm.diskGb} GB, ${vm.diskType === 'fixed' ? 'fixed size' : 'dynamically allocated'}</dd><dt>Network</dt><dd><select class="select" aria-label="Network mode for ${hdEsc(vm.name)}" onchange="hdVmSet('${name}','network',this.value)">${network}</select></dd></dl>
     ${hdVmHintsHtml(vm, true)}
     ${hdVmModeDiagram(vm.network)}
-    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Snapshots</strong><span class="muted">A checkpoint on the same disk, not a backup</span></div><div class="card-body"><form onsubmit="event.preventDefault();hdVmSnapshot('${name}',(document.getElementById('hd-vm-snapshot-name')||{}).value)" style="display:flex;gap:6px;flex-wrap:wrap"><input class="input" id="hd-vm-snapshot-name" maxlength="40" placeholder="Snapshot name" aria-label="Snapshot name"><button class="btn btn-secondary btn-sm">Take snapshot</button></form>${snapshots ? `<ul class="hd-list">${snapshots}</ul>` : '<p class="muted">No snapshots yet.</p>'}</div></div>
+    <div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Snapshots</strong><span class="muted">A checkpoint on the same disk, not a backup</span></div><div class="card-body"><form onsubmit="event.preventDefault();hdVmSnapshot('${name}',(document.getElementById('hd-vm-snapshot-name')||{}).value)" style="display:flex;gap:6px;flex-wrap:wrap"><input class="input" id="hd-vm-snapshot-name" maxlength="40" placeholder="Snapshot name" aria-label="Snapshot name"><button class="btn btn-secondary btn-sm">Take Snapshot</button></form>${snapshots ? `<ul class="hd-list">${snapshots}</ul>` : '<p class="muted">No snapshots yet.</p>'}</div></div>
     ${hdVmScreen(vm)}
   </div></div>`;
 }
@@ -7539,7 +7646,7 @@ function hdVmDashboardCard() {
   return `<div class="card" data-hd-vm-card><div class="card-header"><strong>Virtualization lab</strong></div><div class="card-body"><p>Build and test practice VMs on ${hdEsc(hdVmHost().name)}.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="navigate('#/helpdesk/vm-manager')">VM Manager</button><button class="btn btn-secondary btn-sm" onclick="navigate('#/helpdesk/task-manager')">Task Manager</button></div></div></div>`;
 }
 window.hdVmNew=hdVmNew; window.hdVmCancelNew=hdVmCancelNew; window.hdVmFormSet=hdVmFormSet; window.hdVmViewMode=hdVmViewMode; window.hdVmCreate=hdVmCreate;
-window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete;
+window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete; window.hdVmDeleteCancel=hdVmDeleteCancel;
 window.hdVmSnapshot=hdVmSnapshot; window.hdVmRestore=hdVmRestore; window.hdVmDeleteShortcut=hdVmDeleteShortcut; window.hdVmRunConsole=hdVmRunConsole; window.hdVmTaskTab=hdVmTaskTab;
 window.hdVmState=hdVmState; window.hdVmByName=hdVmByName; window.hdVmSummary=hdVmSummary; window.hdVmAddress=hdVmAddress;
 if (HD_VM) hdVmAskServer();
@@ -8253,7 +8360,7 @@ function hdNetIpconfig(command, machine, computerName) {
       if (option === 'release') {
         if (!hdNetUp(adapter)) { notes.push(`No operation can be performed on ${adapter.name} while it has its media disconnected.`); return; }
         const was = ip.address || '';
-        // Releasing an APIPA address is the same evidence as reading it (Lab 9.1 Part A).
+        // Releasing an APIPA address is the same evidence as reading it (Lab 9.8 Part A).
         if (hdNetApipa(was) && hdNetLinked(adapter)) hdWinSeen(machine, 'ipconfig:apipa');
         adapter.ip = { dhcp:true, address:'', mask:'', gateway:'', dnsServers:[], dhcpServer:'', ...(typeof ip.suffix === 'string' ? { suffix:ip.suffix } : {}) };
         hdMachineAction(computerName, 'ip-release', `released ${adapter.name}'s address (${was || 'none'})`, { adapter:adapter.name, from:was });
@@ -8292,7 +8399,7 @@ function hdNetPing(command, machine) {
   const resolved = hdNetResolve(net, target);
   hdWinSeen(machine, `ping:${resolved.shown}`);
   if (resolved.failed) { hdLastCommandResult = `could not find host ${resolved.shown}`; return `Ping request could not find host ${target}. Please check the name and try again.`; }
-  // A reply from the PC's remembered answer, before any flush: Lab 9.1 Part B's
+  // A reply from the PC's remembered answer, before any flush: Lab 9.8 Part B's
   // coach reads this to tell a student who flushed first what they missed
   // (feedback only; nothing waits for it).
   if (resolved.cached && !HD_PROVE) {
@@ -8590,7 +8697,7 @@ function hdNetPanel(computerName, panel, adapterName) {
   if (panel === 'hardware' && adapter) { hdWinSeen(machine, `net-adapter:${adapter.name}`); hdProveOpened(`net-adapter:${computerName}:${adapter.name}`, `Settings › Network & internet › ${adapter.name} › Hardware properties · ${computerName}`); }
   if (panel === 'wifi' && adapter && hdNetWifiUp(adapter)) { hdWinSeen(machine, 'wifi-properties'); hdProveOpened(`wifi-properties:${computerName}`, `Settings › Network & internet › Wi-Fi › ${adapter.wifi.ssid} › Properties · ${computerName}`); }
   if (panel === 'known' && adapter) { hdWinSeen(machine, 'known-networks'); hdProveOpened(`known-networks:${computerName}`, `Settings › Wi-Fi › Manage known networks · ${computerName}`); }
-  // Edit IP settings opened: Module 9's Lab 9.1 step 8 and its Prove It (a chat message waits for it) read this.
+  // Edit IP settings opened: Module 9's Lab 9.8 step 8 and its Prove It (a chat message waits for it) read this.
   if (panel === 'edit' && adapter) hdWinSeen(machine, `net-edit:${adapter.name}`);
   hdSave(); render();
 }
@@ -8649,10 +8756,10 @@ function hdNetSettingsView(found) {
     const up = hdNetStatusWord(adapter) === 'Up';
     const speed = up ? (adapter.kind === 'Wi-Fi' ? `${adapter.wifi.ssid} · ${hdNetSpeedText(adapter)}` : adapter.kind === 'VPN' ? '' : hdNetSpeedText(adapter)) : '';
     const internet = up ? (hdNetUsable(adapter) ? 'ok' : 'none') : 'off';
-    const buttons = [`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-hardware onclick="hdNetPanel(${n},'hardware',${a})">Hardware properties</button>`];
-    if (adapter.kind !== 'VPN') buttons.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-edit ${locked} onclick="hdNetPanel(${n},'edit',${a})">Edit IP settings</button>`);
+    const buttons = [`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-hardware onclick="hdNetPanel(${n},'hardware',${a})">Hardware Properties</button>`];
+    if (adapter.kind !== 'VPN') buttons.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-edit ${locked} onclick="hdNetPanel(${n},'edit',${a})">Edit IP Settings</button>`);
     if (hdNetWifiUp(adapter)) buttons.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-wifi onclick="hdNetPanel(${n},'wifi',${a})">${hdEsc(adapter.wifi.ssid)} properties</button>`);
-    if (adapter.kind === 'Wi-Fi') buttons.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-known onclick="hdNetPanel(${n},'known',${a})">Manage known networks</button>`);
+    if (adapter.kind === 'Wi-Fi') buttons.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-net-known onclick="hdNetPanel(${n},'known',${a})">Manage Known Networks</button>`);
     return `<li data-hd-net-adapter="${hdEsc(adapter.name)}" data-hd-net-status="${hdEsc(status)}" data-hd-net-internet="${internet}"><strong>${hdEsc(adapter.name)}</strong> <span class="muted">${hdEsc(adapter.description || adapter.kind || '')}</span><br>${hdBadge(`${status}${speed && adapter.kind !== 'Wi-Fi' ? `, ${speed}` : ''}`, /^Connected/.test(status) ? 'ok' : status === 'Disabled' || status === 'Not connected' ? 'neutral' : 'bad')}${speed && adapter.kind === 'Wi-Fi' ? ` <span class="muted">${hdEsc(speed)}</span>` : ''}${internet === 'none' ? ` ${hdBadge('No internet', 'warn')}` : ''}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${buttons.join('')}</div></li>`;
   }).join('');
   const adapter = adapters.find(item => item.name === view.adapter);
@@ -8791,7 +8898,7 @@ VIEWS['helpdesk/network-closet'] = () => {
   }).join('');
   const back = `<button class="btn btn-secondary" onclick="hdSelectTicket('${hdJsArg(ticket.id)}')">← ${hdEsc(hdTicketLabel(ticket))}</button>`;
   const note = HD_PROVE ? '' : '<div class="callout info">Network Operations\' room. Read it to see where a fault is and who fixes it: patching a cable or restarting a switch is theirs.</div>';
-  return `${hdPageHeader('Network closet', `${closet.floor || ''}${closet.room ? ` · ${closet.room}` : ''} · read-only`, back)}<div class="card" data-hd-closet="${hdEsc(closet.id || '')}"><div class="table-wrap"><table><thead><tr><th>Wall jack</th><th>Patch-panel port</th><th>Switch port</th><th>Link light</th><th>VLAN</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No jacks.</td></tr>'}</tbody></table></div></div>${note}`;
+  return `${hdPageHeader('Network closet', `${closet.floor || ''}${closet.room ? ` · ${closet.room}` : ''} · read-only`, back)}<div class="card" data-hd-closet="${hdEsc(closet.id || '')}"><div class="table-wrap"><table><thead><tr><th>Wall Jack</th><th>Patch-panel Port</th><th>Switch Port</th><th>Link Light</th><th>VLAN</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No jacks.</td></tr>'}</tbody></table></div></div>${note}`;
 };
 
 // The Northstar VPN Client (machine.vpnClient).
@@ -8961,7 +9068,7 @@ VIEWS['helpdesk/settings-about'] = () => {
     panel = `<div class="card" data-hd-join="error"><div class="card-header"><strong>Computer Name/Domain Changes</strong></div><div class="card-body"><div class="callout bad" role="alert" data-hd-join-error><p>${hdEsc(hdJoinNoDc(view.domain))}</p><p>Ensure that the domain name is typed correctly.</p></div><button type="button" class="btn btn-secondary btn-sm" onclick="hdJoinStart(${n})">OK</button></div></div>`;
   } else if (view && view.step === 'account') {
     // The only way to sign in: the Service Desk vault. No password field.
-    panel = `<div class="card" data-hd-join="account"><div class="card-header"><strong>Windows Security · Computer Name/Domain Changes</strong></div><div class="card-body" style="display:grid;gap:8px;max-width:420px"><p>Sign in with an account that may join computers to ${hdEsc(view.domain || HD_ORG.domain)}.</p><button type="button" class="btn btn-primary btn-sm" data-hd-join-provisioning ${locked} onclick="hdJoinAccount(${n})">Use the provisioning account (KB-0097)</button>${HD_PROVE ? '' : `<p class="muted">The Service Desk vault signs in as ${hdEsc(HD_JOIN_ACCOUNT)}. You never type a password.</p>`}<button type="button" class="btn btn-ghost btn-sm" onclick="hdJoinCancel()">Cancel</button></div></div>`;
+    panel = `<div class="card" data-hd-join="account"><div class="card-header"><strong>Windows Security · Computer Name/Domain Changes</strong></div><div class="card-body" style="display:grid;gap:8px;max-width:420px"><p>Sign in with an account that may join computers to ${hdEsc(view.domain || HD_ORG.domain)}.</p><button type="button" class="btn btn-primary btn-sm" data-hd-join-provisioning ${locked} onclick="hdJoinAccount(${n})">Use the Provisioning Account (KB-0097)</button>${HD_PROVE ? '' : `<p class="muted">The Service Desk vault signs in as ${hdEsc(HD_JOIN_ACCOUNT)}. You never type a password.</p>`}<button type="button" class="btn btn-ghost btn-sm" onclick="hdJoinCancel()">Cancel</button></div></div>`;
   } else if (view && view.step === 'ou') {
     // No OU is chosen for the student: the first option is a prompt.
     const options = `<option value="" selected disabled>Choose an OU</option>${hdJoinOus(machine).map(ou => `<option value="${hdEsc(ou)}">${hdEsc(ou)}</option>`).join('')}`;
@@ -8969,8 +9076,8 @@ VIEWS['helpdesk/settings-about'] = () => {
   } else if (view && view.step === 'welcome') {
     panel = `<div class="card" data-hd-join="welcome"><div class="card-header"><strong>Computer Name/Domain Changes</strong></div><div class="card-body"><p data-hd-join-welcome>Welcome to the ${hdEsc(HD_ORG.domain)} domain.</p><button type="button" class="btn btn-secondary btn-sm" onclick="hdJoinCancel()">OK</button></div></div>`;
   }
-  const restart = domain.pendingRestart ? `<div class="callout warning" data-hd-join-restart><p>You must restart your computer to apply these changes.</p><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdJoinRestart(${n})">Restart now</button></div>` : '';
-  const change = domain.joined ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-hd-join-change ${locked} onclick="hdJoinStart(${n})">Domain or workgroup › Change</button>`;
+  const restart = domain.pendingRestart ? `<div class="callout warning" data-hd-join-restart><p>You must restart your computer to apply these changes.</p><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdJoinRestart(${n})">Restart Now</button></div>` : '';
+  const change = domain.joined ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-hd-join-change ${locked} onclick="hdJoinStart(${n})">Domain or Workgroup › Change</button>`;
   return `${hdPageHeader('Settings', `${computer.name} · System › About`, hdMachineBack(computer))}<div class="card" data-hd-about data-hd-joined="${domain.joined ? 'yes' : 'no'}"><div class="card-header"><strong>Device specifications</strong></div><div class="card-body"><dl class="hd-dl">${rows.map(([k, v]) => `<dt>${hdEsc(k)}</dt><dd data-hd-about-prop="${hdEsc(k)}">${hdEsc(v)}</dd>`).join('')}</dl>${change}</div></div>${panel}${restart}`;
 };
 window.hdJoinStart = hdJoinStart; window.hdJoinCancel = hdJoinCancel; window.hdJoinDomain = hdJoinDomain; window.hdJoinAccount = hdJoinAccount; window.hdJoinOu = hdJoinOu; window.hdJoinRestart = hdJoinRestart;
@@ -9030,10 +9137,11 @@ function hdCommandChangesPc(normalized) {
 // Null unless the computer's active remote session is view only and the
 // command would change it. The message says nothing changed; only Practice
 // says how to get full control.
+const HD_VIEW_ONLY_RESULT = 'blocked: the session is view only';
 function hdViewOnlyWriteBlocked(normalized, computer) {
   const machine = computer && hdFeatureMachine(computer.name);
   if (!machine || !hdRemoteViewOnly(computer.name, machine) || !hdCommandChangesPc(normalized)) return null;
-  hdLastCommandResult = 'blocked: the session is view only';
+  hdLastCommandResult = HD_VIEW_ONLY_RESULT;
   return HD_PROVE ? 'This session is view-only. Nothing changed.' : 'This session is view-only, so nothing changed. Reads still work. Ask for full control in Quick Assist, then run it again.';
 }
 // computerName: the Remote Support command console runs on its remote PC;
@@ -9101,12 +9209,13 @@ function hdRunPowerShell(event) {
   // or Prove. Any other command is shown and recorded exactly as typed.
   const passwordTyped = hdHasPasswordArg(command);
   const shown = hdRedactCommand(command);
-  hdProveEvent('command_run', { command:shown.slice(0, 200), computer:hdState.selectedComputer });
+  const logged = hdProveEvent('command_run', { command:shown.slice(0, 200), computer:hdState.selectedComputer });
   hdM01Tick();
   const computer = hdState.selectedComputer;
   if(command.toLowerCase()==='clear-host'){hdState.powershell=[];} else {
     hdLastCommandResult = '';
     const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword()) : hdPowerShellOutput(command);
+    if (logged && hdLastCommandResult === HD_VIEW_ONLY_RESULT) logged.blocked = true;
     // Module 8: a reset's one-time password is never saved in the transcript;
     // the view shows it from memory until it is marked read (hdAcctOtp).
     const otp = hdAcctOtp && hdAcctOtp.value && output.includes(hdAcctOtp.value) ? hdAcctOtp : null;
@@ -9121,15 +9230,15 @@ function hdRunPowerShell(event) {
 VIEWS['helpdesk/powershell'] = () => `${hdPageHeader('PowerShell', `Connected to ${hdEsc(hdState.selectedComputer)} · training commands`)}<div class="hd-terminal"><div class="hd-terminal-title">Northstar Enterprise Support Shell</div><div class="hd-terminal-output">${hdState.powershell.map((row, index)=>`<pre class="${row.type}">${hdEsc(hdAcctOtp && !hdAcctOtp.shown && hdAcctOtp.state === hdState && hdAcctOtp.psRow === index ? String(row.text).split(HD_OTP_HIDDEN).join(hdAcctOtp.value) : row.text)}</pre>`).join('')}</div><form onsubmit="hdRunPowerShell(event)" class="hd-terminal-input"><label class="hd-sr-label" for="hd-ps-input">PowerShell command</label><span>PS C:\\Support&gt;</span><input id="hd-ps-input" autocomplete="off" spellcheck="false" placeholder="Get-Help" autofocus><button>Run</button></form></div><div class="callout info">Command-line output is simulated and limited to the course fixtures. Use it to collect repeatable evidence for ticket notes.</div>`;
 
 // The fixed screen every older ticket sees (no server state in the shift).
-const hdServerManagerFixed = () => `${hdPageHeader('Server Manager', 'Inspect Windows Server roles, services, health, and endpoint dependencies.')}<div class="hd-metric-grid">${hdMetric('Servers',hdServers().length,'2 domain controllers')}${hdMetric('Online',hdServers().filter(s=>s.status==='Online').length,'Responding to management')}${hdMetric('Degraded',hdServers().filter(s=>s.status==='Degraded').length,'Service investigation required','warning')}${hdMetric('Critical roles','AD DS · DNS · DHCP','Authentication and connectivity')}</div><div class="card"><div class="table-wrap"><table><thead><tr><th>Server</th><th>Role</th><th>Address</th><th>Status</th><th>CPU</th><th>Memory</th><th>Role / service health</th></tr></thead><tbody>${hdServers().map(s=>`<tr><td><strong>${s.name}</strong><small>${s.os}</small></td><td>${s.role}</td><td><code>${s.ip}</code></td><td>${hdBadge(s.status,s.status==='Online'?'ok':'warn')}</td><td>${s.cpu}</td><td>${s.memory}</td><td>${s.service}</td></tr>`).join('')}</tbody></table></div></div>`;
+const hdServerManagerFixed = () => `${hdPageHeader('Server Manager', 'Inspect Windows Server roles, services, health, and endpoint dependencies.')}<div class="hd-metric-grid">${hdMetric('Servers',hdServers().length,'2 domain controllers')}${hdMetric('Online',hdServers().filter(s=>s.status==='Online').length,'Responding to management')}${hdMetric('Degraded',hdServers().filter(s=>s.status==='Degraded').length,'Service investigation required','warning')}${hdMetric('Critical roles','AD DS · DNS · DHCP','Authentication and connectivity')}</div><div class="card"><div class="table-wrap"><table><thead><tr><th>Server</th><th>Role</th><th>Address</th><th>Status</th><th>CPU</th><th>Memory</th><th>Role / Service Health</th></tr></thead><tbody>${hdServers().map(s=>`<tr><td><strong>${s.name}</strong><small>${s.os}</small></td><td>${s.role}</td><td><code>${s.ip}</code></td><td>${hdBadge(s.status,s.status==='Online'?'ok':'warn')}</td><td>${s.cpu}</td><td>${s.memory}</td><td>${s.service}</td></tr>`).join('')}</tbody></table></div></div>`;
 VIEWS['helpdesk/dns'] = () => { const dir = hdDirectory(); return dir ? hdDnsView(dir) : hdDnsFixed(); };
 VIEWS['helpdesk/dhcp'] = () => { const dir = hdDirectory(); return dir ? hdDhcpView(dir) : hdDhcpFixed(); };
 VIEWS['helpdesk/group-policy'] = () => (hdDirectory() ? hdGroupPolicyView() : hdGroupPolicyFixed());
 // The fixed screens every older ticket sees (no directory block in the shift).
 const hdDnsFixed = () => `${hdPageHeader('DNS Manager', 'Validate forward records and connect name-resolution evidence to client symptoms.')}<div class="two-col"><div class="card"><div class="card-header"><strong>Forward lookup zone · ${HD_ORG.domain}</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Value</th><th>TTL</th><th>Status</th></tr></thead><tbody>${HD_DNS_RECORDS.map(r=>`<tr><td><strong>${r.name}</strong></td><td>${r.type}</td><td><code>${r.value}</code></td><td>${r.ttl}</td><td>${hdBadge(r.status,r.status==='Healthy'?'ok':'warn')}</td></tr>`).join('')}</tbody></table></div></div><div class="card"><div class="card-header"><strong>Diagnostic decision</strong></div><div class="card-body">${hdList(['Confirm the client resolver, not only network reachability','Compare hostname and IP tests','Query the authoritative/internal resolver directly','Avoid hosts-file workarounds','Escalate when multiple clients or zones are affected'],true)}<pre class="hd-evidence">Resolve-DnsName purchasing.northstar.example\nServer: 10.20.0.10\nAddress: 10.20.0.50</pre></div></div></div>`;
 const hdDhcpFixed = () => `${hdPageHeader('DHCP Manager', 'Inspect scope utilization, leases, reservations, and APIPA evidence.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Scope</th><th>Range</th><th>VLAN</th><th>Leased</th><th>Free</th><th>Utilization</th><th>Status</th></tr></thead><tbody>${HD_DHCP_SCOPES.map(s=>`<tr><td><strong>${s.name}</strong></td><td><code>${s.range}</code></td><td>${s.vlan}</td><td>${s.leased}</td><td>${s.free}</td><td><div class="hd-progress"><i style="width:${s.utilization}"></i></div>${s.utilization}</td><td>${hdBadge(s.status,s.status==='Active'?'ok':'warn')}</td></tr>`).join('')}</tbody></table></div></div><div class="callout warning"><strong>APIPA investigation:</strong> 169.254.44.19 on NS-LT-0094 has no lease. One device is affected; test the client interfaces before declaring a DHCP-server outage.</div>`;
-const hdGroupPolicyFixed = () => `${hdPageHeader('Group Policy Management', 'Inspect policy links, scope, versions, and resultant policy before changing configuration.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>GPO</th><th>Linked to</th><th>Security filtering</th><th>Version</th><th>Status</th><th>Purpose</th></tr></thead><tbody>${HD_GPOS.map(g=>`<tr><td><strong>${g.name}</strong></td><td><code>${hdEsc(g.link)}</code></td><td>${g.scope}</td><td>${g.version}</td><td>${hdBadge(g.status,'ok')}</td><td>${g.purpose}</td></tr>`).join('')}</tbody></table></div></div><div class="two-col"><div class="card"><div class="card-header"><strong>gpresult · NS-LT-0145</strong></div><div class="card-body"><pre class="hd-evidence">Computer DN: CN=NS-LT-0145,CN=Computers\nApplied: Default Domain Policy\nDenied: Operations Drive Mapping\nReason: Link out of scope</pre></div></div><div class="card"><div class="card-header"><strong>Safe policy workflow</strong></div><div class="card-body">${hdList(['Define outcome and rollback','Confirm target OU and filtering','Test one scoped endpoint','Use gpupdate to refresh','Use gpresult to prove application','Record the change and verification'],true)}</div></div></div>`;
-const hdFileServerFixed = () => `${hdPageHeader('File Server', 'Calculate effective access across share permissions, NTFS permissions, groups, and inheritance.')}<div class="two-col"><div class="card"><div class="card-header"><strong>Shares · NS-FILE01</strong></div><div class="table-wrap"><table><thead><tr><th>Share</th><th>UNC path</th><th>Share permission</th><th>NTFS model</th><th>Status</th></tr></thead><tbody><tr><td>Finance</td><td><code>\\NS-FILE01\Finance</code></td><td>Authenticated Users · Change</td><td>GG-Finance-Contributors · Modify</td><td>${hdBadge('Warning','warn')}</td></tr><tr><td>HR</td><td><code>\\NS-FILE01\HR</code></td><td>HR Users · Change</td><td>Readers / Contributors groups</td><td>${hdBadge('Healthy','ok')}</td></tr><tr><td>Operations</td><td><code>\\NS-FILE01\Operations</code></td><td>Operations Users · Change</td><td>GG-Operations-Drive · Modify</td><td>${hdBadge('Healthy','ok')}</td></tr></tbody></table></div></div><div class="card"><div class="card-header"><strong>Effective access · Evan Parker</strong></div><div class="card-body"><dl class="hd-dl"><dt>Share</dt><dd>Change</dd><dt>NTFS</dt><dd>Read &amp; Execute</dd><dt>Effective network access</dt><dd>${hdBadge('Read only','warn')}</dd><dt>Evidence</dt><dd>Not a member of GG-Finance-Contributors</dd></dl><div class="callout info">Use an approved security group. Do not add a direct user ACL to bypass the access model.</div></div></div></div>`;
+const hdGroupPolicyFixed = () => `${hdPageHeader('Group Policy Management', 'Inspect policy links, scope, versions, and resultant policy before changing configuration.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>GPO</th><th>Linked To</th><th>Security Filtering</th><th>Version</th><th>Status</th><th>Purpose</th></tr></thead><tbody>${HD_GPOS.map(g=>`<tr><td><strong>${g.name}</strong></td><td><code>${hdEsc(g.link)}</code></td><td>${g.scope}</td><td>${g.version}</td><td>${hdBadge(g.status,'ok')}</td><td>${g.purpose}</td></tr>`).join('')}</tbody></table></div></div><div class="two-col"><div class="card"><div class="card-header"><strong>gpresult · NS-LT-0145</strong></div><div class="card-body"><pre class="hd-evidence">Computer DN: CN=NS-LT-0145,CN=Computers\nApplied: Default Domain Policy\nDenied: Operations Drive Mapping\nReason: Link out of scope</pre></div></div><div class="card"><div class="card-header"><strong>Safe policy workflow</strong></div><div class="card-body">${hdList(['Define outcome and rollback','Confirm target OU and filtering','Test one scoped endpoint','Use gpupdate to refresh','Use gpresult to prove application','Record the change and verification'],true)}</div></div></div>`;
+const hdFileServerFixed = () => `${hdPageHeader('File Server', 'Calculate effective access across share permissions, NTFS permissions, groups, and inheritance.')}<div class="two-col"><div class="card"><div class="card-header"><strong>Shares · NS-FILE01</strong></div><div class="table-wrap"><table><thead><tr><th>Share</th><th>UNC Path</th><th>Share Permission</th><th>NTFS Model</th><th>Status</th></tr></thead><tbody><tr><td>Finance</td><td><code>\\NS-FILE01\Finance</code></td><td>Authenticated Users · Change</td><td>GG-Finance-Contributors · Modify</td><td>${hdBadge('Warning','warn')}</td></tr><tr><td>HR</td><td><code>\\NS-FILE01\HR</code></td><td>HR Users · Change</td><td>Readers / Contributors groups</td><td>${hdBadge('Healthy','ok')}</td></tr><tr><td>Operations</td><td><code>\\NS-FILE01\Operations</code></td><td>Operations Users · Change</td><td>GG-Operations-Drive · Modify</td><td>${hdBadge('Healthy','ok')}</td></tr></tbody></table></div></div><div class="card"><div class="card-header"><strong>Effective access · Evan Parker</strong></div><div class="card-body"><dl class="hd-dl"><dt>Share</dt><dd>Change</dd><dt>NTFS</dt><dd>Read &amp; Execute</dd><dt>Effective network access</dt><dd>${hdBadge('Read only','warn')}</dd><dt>Evidence</dt><dd>Not a member of GG-Finance-Contributors</dd></dl><div class="callout info">Use an approved security group. Do not add a direct user ACL to bypass the access model.</div></div></div></div>`;
 /* ---------- Server state and screens (added for Module 7, key its-05, console A) ----------
  * Off unless a shift gives a server state. Every older ticket, set and Prove
  * shift sees the fixed Server Manager and File Server screens above, and the
@@ -9269,8 +9378,8 @@ function hdServerTools(name, state) {
   const n = `'${hdJsArg(name)}'`;
   const tools = [];
   if (hdServerList(state, 'services').length) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="services" onclick="hdServerOpen(${n},'#/helpdesk/server-services')">Services</button>`);
-  if (hdServerEvents(state)) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="logs" onclick="hdServerOpen(${n},'#/helpdesk/server-events')">Event logs</button>`);
-  if (hdServerList(state, 'shares').length || hdServerList(state, 'folderSizes').length) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="files" onclick="hdServerOpen(${n},'#/helpdesk/file-server')">File shares</button>`);
+  if (hdServerEvents(state)) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="logs" onclick="hdServerOpen(${n},'#/helpdesk/server-events')">Event Logs</button>`);
+  if (hdServerList(state, 'shares').length || hdServerList(state, 'folderSizes').length) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="files" onclick="hdServerOpen(${n},'#/helpdesk/file-server')">File Shares</button>`);
   return tools.join('');
 }
 // Select a server, then open a route (or Server Manager's detail).
@@ -9313,7 +9422,7 @@ function hdServerManagerView() {
   if (!names.length) return hdServerManagerFixed();
   const servers = hdServers();
   const warnings = hdServerWarnings();
-  const changes = hdServerChanges().length ? `<button class="btn btn-secondary" data-hd-change-log-open onclick="navigate('#/helpdesk/change-log')">Change log</button>` : '';
+  const changes = hdServerChanges().length ? `<button class="btn btn-secondary" data-hd-change-log-open onclick="navigate('#/helpdesk/change-log')">Change Log</button>` : '';
   const selected = names.includes(hdState.serverDetail) ? hdState.serverDetail : '';
   const rows = servers.map(s => {
     const own = names.includes(s.name);
@@ -9322,7 +9431,7 @@ function hdServerManagerView() {
   const tile = warnings.length
     ? `<div class="card hd-metric warning" data-hd-server-warnings="${warnings.length}"><div class="card-body"><span class="muted">Warnings</span><strong>${warnings.length}</strong><small>${warnings.map(w => `${hdEsc(w.server)}: ${hdEsc(w.text)}`).join('<br>')}</small></div></div>`
     : `<div class="card hd-metric" data-hd-server-warnings="0"><div class="card-body"><span class="muted">Warnings</span><strong>0</strong><small>No server reports a warning</small></div></div>`;
-  return `${hdPageHeader('Server Manager', 'Read each server’s roles, services, volumes and logs. Reading changes nothing on a server.', changes)}<div class="hd-metric-grid">${hdMetric('Servers', servers.length, 'Managed by this console')}${hdMetric('Online', servers.filter(s => s.status === 'Online').length, 'Responding to management')}${hdMetric('Not online', servers.filter(s => s.status !== 'Online').length, 'Degraded or offline')}${tile}</div><div class="card" data-hd-server-state><div class="table-wrap"><table><thead><tr><th>Server</th><th>Role</th><th>Address</th><th>Status</th><th>CPU</th><th>Memory</th><th>Role / service health</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${selected ? hdServerDetail(selected) : '<div class="callout info">Open a server to read its roles, services and volumes.</div>'}`;
+  return `${hdPageHeader('Server Manager', 'Read each server’s roles, services, volumes and logs. Reading changes nothing on a server.', changes)}<div class="hd-metric-grid">${hdMetric('Servers', servers.length, 'Managed by this console')}${hdMetric('Online', servers.filter(s => s.status === 'Online').length, 'Responding to management')}${hdMetric('Not online', servers.filter(s => s.status !== 'Online').length, 'Degraded or offline')}${tile}</div><div class="card" data-hd-server-state><div class="table-wrap"><table><thead><tr><th>Server</th><th>Role</th><th>Address</th><th>Status</th><th>CPU</th><th>Memory</th><th>Role / Service Health</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${selected ? hdServerDetail(selected) : '<div class="callout info">Open a server to read its roles, services and volumes.</div>'}`;
 }
 VIEWS['helpdesk/server-manager'] = () => hdServerManagerView();
 
@@ -9366,7 +9475,7 @@ function hdServerServicesView() {
     const control = start ? `<button type="button" class="btn btn-primary btn-sm" data-hd-service-start="${hdEsc(service.name)}" onclick="hdServerStart('${hdJsArg(name)}','${hdJsArg(service.name)}')">Start</button>` : '';
     return `<tr data-hd-service="${hdEsc(service.name)}" data-hd-service-status="${hdEsc(service.status || '')}"><td><strong>${hdEsc(service.displayName || service.name)}</strong><small>${hdEsc(service.name)}</small></td><td>${hdServerBadge(service.status)}</td><td>${hdEsc(service.startup || '')}</td><td><code>${hdEsc(service.logOnAs || '')}</code></td><td>${control}</td></tr>`;
   }).join('');
-  return `${hdPageHeader('Services', `${name} · read a service's state and the account it runs as`, hdServerBack())}<div class="card" data-hd-services="${hdEsc(name)}"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Startup type</th><th>Log On As</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${HD_PROVE ? '' : '<div class="callout info">A service on a server runs for everyone who uses that server. Read the server\'s System log and the change log before you act, and act only as the ticket\'s runbook allows.</div>'}`;
+  return `${hdPageHeader('Services', `${name} · read a service's state and the account it runs as`, hdServerBack())}<div class="card" data-hd-services="${hdEsc(name)}"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Startup Type</th><th>Log On As</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${HD_PROVE ? '' : '<div class="callout info">A service on a server runs for everyone who uses that server. Read the server\'s System log and the change log before you act, and act only as the ticket\'s runbook allows.</div>'}`;
 }
 VIEWS['helpdesk/server-services'] = () => hdServerServicesView();
 
@@ -9413,7 +9522,7 @@ function hdServerEventsView() {
   const levels = [['', 'All levels'], ...HD_WIN_LEVELS.map(item => [item, item])].map(([id, label]) => `<button type="button" class="btn ${id === level ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${id === level}" onclick="hdServerLogSet({level:'${id}'})">${label}</button>`).join('');
   const table = rows.map(({ event, index }) => `<tr data-hd-server-event="${hdEsc(event.id)}"><td>${hdWinLevelBadge(event.level)}</td><td>${hdEsc(event.time || '')}</td><td>${hdEsc(event.source || '')}</td><td>${hdEsc(event.id || '')}</td><td>${hdEsc(event.message || '')}</td><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdServerLogOpen(${index})">Open</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No events match this filter.</td></tr>';
   const detail = open ? `<div class="card" data-hd-server-event-detail="${hdEsc(open.id)}"><div class="card-header"><strong>Event ${hdEsc(open.id)}, ${hdEsc(open.source || '')}</strong></div><div class="card-body"><p>${hdEsc(open.message || '')}</p>${open.details ? `<p>${hdEsc(open.details)}</p>` : ''}<dl class="hd-dl"><dt>Log Name</dt><dd>${hdEsc(meta[1])}</dd><dt>Source</dt><dd>${hdEsc(open.source || '')}</dd><dt>Event ID</dt><dd>${hdEsc(open.id)}</dd><dt>Level</dt><dd>${hdEsc(open.level || 'Information')}</dd><dt>Logged</dt><dd>${hdEsc(open.time || '')}</dd><dt>Computer</dt><dd>${hdEsc(name)}</dd></dl></div></div>` : '';
-  return `${hdPageHeader('Event Viewer', `${name} · ${meta[2]}`, hdServerBack())}<div class="card" data-hd-server-logs="${hdEsc(name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${tabs}</div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted">Filter by level:</span>${levels}<span class="muted">${rows.length} of ${all.length} shown</span></div></div><div class="table-wrap"><table><thead><tr><th>Level</th><th>Date and time</th><th>Source</th><th>Event ID</th><th>Message</th><th></th></tr></thead><tbody>${table}</tbody></table></div></div>${detail}`;
+  return `${hdPageHeader('Event Viewer', `${name} · ${meta[2]}`, hdServerBack())}<div class="card" data-hd-server-logs="${hdEsc(name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${tabs}</div></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted">Filter by level:</span>${levels}<span class="muted">${rows.length} of ${all.length} shown</span></div></div><div class="table-wrap"><table><thead><tr><th>Level</th><th>Date and Time</th><th>Source</th><th>Event ID</th><th>Message</th><th></th></tr></thead><tbody>${table}</tbody></table></div></div>${detail}`;
 }
 VIEWS['helpdesk/server-events'] = () => hdServerEventsView();
 // The shared Event Viewer lists the servers with logs, only when there are any.
@@ -9477,7 +9586,7 @@ function hdFileSet(patch) {
 window.hdFileSet = hdFileSet;
 function hdAccessList(list) {
   const rows = (Array.isArray(list) ? list : []).filter(entry => entry && entry.who).map(entry => `<tr><td>${hdEsc(entry.who)}</td><td>${hdEsc(entry.access || '')}</td></tr>`).join('');
-  return `<div class="table-wrap"><table><thead><tr><th>Group or user</th><th>Permission</th></tr></thead><tbody>${rows || '<tr><td colspan="2" class="muted">No entries.</td></tr>'}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Group or User</th><th>Permission</th></tr></thead><tbody>${rows || '<tr><td colspan="2" class="muted">No entries.</td></tr>'}</tbody></table></div>`;
 }
 function hdEffectiveAccessCard(server, share, userId) {
   const options = hdFileUsers().filter(user => user && user.id).map(user => `<option value="${hdEsc(user.id)}"${user.id === userId ? ' selected' : ''}>${hdEsc(user.name)} (${hdEsc(user.username || '')})</option>`).join('');
@@ -9493,7 +9602,7 @@ function hdFolderSizesCard(server, state) {
   const folders = hdServerList(state, 'folderSizes').slice().sort((a, b) => Number(b.gb) - Number(a.gb));
   hdServerSeen(`folder-sizes:${server}`, `Folder sizes · ${server}`);
   const rows = folders.map(folder => `<tr data-hd-folder="${hdEsc(folder.path)}"><td><code>${hdEsc(folder.path)}</code></td><td>${hdEsc(folder.gb)} GB</td><td>${hdEsc(folder.created || '')}</td><td>${hdEsc(folder.modified || '')}</td></tr>`).join('');
-  return `<div class="card" data-hd-folder-sizes="${hdEsc(server)}"><div class="card-header"><strong>Folder sizes · ${hdEsc(server)}</strong><span class="muted">Read-only, largest first</span></div><div class="table-wrap"><table><thead><tr><th>Folder</th><th>Size</th><th>Created</th><th>Last changed</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No folders listed.</td></tr>'}</tbody></table></div><div class="card-body"><p class="muted">This view reads sizes only. Nothing here moves or deletes a file.</p></div></div>`;
+  return `<div class="card" data-hd-folder-sizes="${hdEsc(server)}"><div class="card-header"><strong>Folder sizes · ${hdEsc(server)}</strong><span class="muted">Read-only, largest first</span></div><div class="table-wrap"><table><thead><tr><th>Folder</th><th>Size</th><th>Created</th><th>Last Changed</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No folders listed.</td></tr>'}</tbody></table></div><div class="card-body"><p class="muted">This view reads sizes only. Nothing here moves or deletes a file.</p></div></div>`;
 }
 function hdFileServerView() {
   const servers = hdFileServersWithShares();
@@ -9505,9 +9614,9 @@ function hdFileServerView() {
   const hasSizes = hdServerList(state, 'folderSizes').length > 0;
   const tab = view.tab === 'sizes' && hasSizes ? 'sizes' : ['share', 'ntfs', 'effective'].includes(view.tab) ? view.tab : 'share';
   const picker = servers.length > 1 ? `<div class="filterbar">${servers.map(name => `<button type="button" class="btn ${name === server ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${name === server}" onclick="hdFileSet({server:'${hdJsArg(name)}'})">${hdEsc(name)}</button>`).join('')}</div>` : '';
-  const sizesButton = hasSizes ? `<button type="button" class="btn ${tab === 'sizes' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-file-tab="sizes" onclick="hdFileSet({tab:'sizes'})">Folder sizes</button>` : '';
+  const sizesButton = hasSizes ? `<button type="button" class="btn ${tab === 'sizes' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-file-tab="sizes" onclick="hdFileSet({tab:'sizes'})">Folder Sizes</button>` : '';
   const list = shares.map(share => `<tr data-hd-share="${hdEsc(share.name)}"${share.name === view.share ? ' aria-current="true"' : ''}><td><strong>${hdEsc(share.name)}</strong></td><td><code>${hdEsc(share.path || '')}</code></td><td>${share.status ? hdBadge(share.status, share.status === 'Healthy' ? 'ok' : 'warn') : ''}</td><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdFileSet({share:'${hdJsArg(share.name)}',tab:'share'})">Open</button></td></tr>`).join('');
-  const shareCard = shares.length ? `<div class="card" data-hd-shares="${hdEsc(server)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Shares · ${hdEsc(server)}</strong>${sizesButton}</div><div class="table-wrap"><table><thead><tr><th>Share</th><th>UNC path</th><th>Status</th><th></th></tr></thead><tbody>${list}</tbody></table></div></div>` : `<div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(server)}</strong>${sizesButton}</div></div>`;
+  const shareCard = shares.length ? `<div class="card" data-hd-shares="${hdEsc(server)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Shares · ${hdEsc(server)}</strong>${sizesButton}</div><div class="table-wrap"><table><thead><tr><th>Share</th><th>UNC Path</th><th>Status</th><th></th></tr></thead><tbody>${list}</tbody></table></div></div>` : `<div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(server)}</strong>${sizesButton}</div></div>`;
   let detail = '';
   const share = tab !== 'sizes' ? shares.find(item => item.name === view.share) : null;
   if (tab === 'sizes') detail = hdFolderSizesCard(server, state);
@@ -9549,7 +9658,7 @@ function hdConsoleServersCard(ticket) {
   const changes = Array.isArray(hdConsole(ticket).changes) && hdConsole(ticket).changes.length;
   if (!names.length && !changes) return '';
   const buttons = names.map(name => `<button type="button" class="btn btn-secondary" onclick="hdServerOpen('${hdJsArg(name)}')">Open ${hdEsc(name)}</button>`).join('');
-  return `<div class="card" data-hd-servers-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Servers</strong><span class="muted">Read the server; change nothing the runbook doesn't allow</span></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:8px">${buttons}${changes ? `<button type="button" class="btn btn-secondary" onclick="navigate('#/helpdesk/change-log')">Change log</button>` : ''}</div></div></div>`;
+  return `<div class="card" data-hd-servers-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Servers</strong><span class="muted">Read the server; change nothing the runbook doesn't allow</span></div><div class="card-body"><div style="display:flex;flex-wrap:wrap;gap:8px">${buttons}${changes ? `<button type="button" class="btn btn-secondary" onclick="navigate('#/helpdesk/change-log')">Change Log</button>` : ''}</div></div></div>`;
 }
 
 /* ---------- Directory, Group Policy, DNS and DHCP (Module 7, key its-05, console B) ----------
@@ -9676,7 +9785,7 @@ function hdDirGroup(name) { const dir = hdDirectory(); return dir ? hdDirGroups(
 function hdAdGroupOpen(name) {
   if (!hdDirGroup(name)) return;
   hdState.adTab = 'groups'; hdState.adGroup = hdDirGroup(name).name;
-  hdSave(); render();
+  hdSave(); render(); hdShowAdPane();
 }
 window.hdAdGroupOpen = hdAdGroupOpen;
 function hdAdUserPaneDirectory(user, dir) {
@@ -9696,9 +9805,9 @@ function hdAdGroupsDirectory(dir) {
     hdServerSeen(`ad-group:${open.name}`, `Active Directory › Groups › ${open.name}`);
     const members = hdDirMembers(open);
     const list = members.map(member => `<tr data-hd-group-member="${hdEsc(member.name)}"><td>${hdEsc(member.name)}</td><td>${hdEsc(member.username)}</td><td>${hdEsc(member.department)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No members.</td></tr>';
-    pane = `<aside class="card hd-object-pane" data-hd-group-members="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)} · Members</strong><span class="muted">${members.length}</span></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Department</th></tr></thead><tbody>${list}</tbody></table></div>${HD_PROVE ? '' : '<div class="card-body"><p class="muted">Permissions are given to groups, so "who can do this?" is a group\'s member list. Read-only.</p></div>'}</aside>`;
+    pane = `<aside class="card hd-object-pane" data-hd-group-members="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)} · Members</strong><span class="muted">${members.length}</span></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Department</th></tr></thead><tbody>${list}</tbody></table></div>${HD_PROVE ? '' : '<div class="card-body"><p class="muted">Permissions are given to groups, so "who can do this?" is a group’s member list. Read-only.</p></div>'}</aside>`;
   }
-  return `<div class="hd-admin-layout"><div class="card"><div class="table-wrap"><table data-hd-ad-groups><thead><tr><th>Group</th><th>Scope</th><th>Type</th><th>Members</th><th>Resource / purpose</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${pane}</div>`;
+  return `<div class="hd-admin-layout"><div class="card"><div class="table-wrap"><table data-hd-ad-groups><thead><tr><th>Group</th><th>Scope</th><th>Type</th><th>Members</th><th>Resource / Purpose</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${pane}</div>`;
 }
 function hdAdDirectoryView(dir) {
   const tab = ['users', 'groups', 'computers'].includes(hdState.adTab) ? hdState.adTab : 'users';
@@ -9786,7 +9895,7 @@ function hdGroupPolicyView() {
   const card = result
     ? `<dl class="hd-dl" data-hd-gp-results="${hdEsc(name)}"><dt>Computer</dt><dd><code>CN=${hdEsc(name)},${hdEsc(result.computer.ou)}</code></dd><dt>User</dt><dd>${hdEsc(result.user ? result.user.name : 'None signed in')}</dd><dt>Last applied</dt><dd data-hd-gp-last-applied>${hdEsc(result.lastApplied)}</dd>${[['Computer settings', 'computer', result.computerSide], ...(result.user ? [['User settings', 'user', result.userSide]] : [])].map(([label, id, side]) => `<dt>${label} · applied</dt><dd data-hd-gp-applied="${id}">${side.applied.map(gpo => hdEsc(gpo.name)).join('<br>') || 'None'}</dd><dt>${label} · filtered out</dt><dd data-hd-gp-denied="${id}">${side.notApplied.map(item => `${hdEsc(item.gpo.name)} <small>${hdEsc(item.reason)}</small>`).join('<br>') || 'None'}</dd>`).join('')}</dl>`
     : '<p class="muted">Choose a computer to read the policies that reached it.</p>';
-  return `${hdPageHeader('Group Policy Management', HD_PROVE ? 'Policy links, filtering and results per computer.' : 'Read which policies reach a computer and why. gpresult /r shows the same result.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>GPO</th><th>Linked to</th><th>Security filtering</th><th>Version</th><th>Status</th><th>Purpose</th></tr></thead><tbody>${gpos}</tbody></table></div></div><div class="card" data-hd-gp-results-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Group Policy Results</strong>${picker}</div><div class="card-body">${card}</div></div>${HD_PROVE ? '' : '<div class="callout info">Where a computer object lives decides which policies reach it. Reading results changes nothing.</div>'}`;
+  return `${hdPageHeader('Group Policy Management', HD_PROVE ? 'Policy links, filtering and results per computer.' : 'Read which policies reach a computer and why. gpresult /r shows the same result.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>GPO</th><th>Linked To</th><th>Security Filtering</th><th>Version</th><th>Status</th><th>Purpose</th></tr></thead><tbody>${gpos}</tbody></table></div></div><div class="card" data-hd-gp-results-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Group Policy Results</strong>${picker}</div><div class="card-body">${card}</div></div>${HD_PROVE ? '' : '<div class="callout info">Where a computer object lives decides which policies reach it. Reading results changes nothing.</div>'}`;
 }
 
 // DNS.
@@ -10345,7 +10454,7 @@ function hdAcctLockoutHtml(user) {
   const open = hdState.lockoutOpen === user.id;
   const ticket = hdServerPracticeTicket();
   const wait = ticket && !HD_PROVE && hdConsole(ticket).wait ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-wait onclick="hdAcctWait('${hdJsArg(ticket.id)}')">Wait ${Number(hdConsole(ticket).wait.minutes) || 2} minutes</button>` : '';
-  const details = open ? `<dl class="hd-dl hd-lockout-details" data-hd-lockout-details="${hdEsc(user.id)}"><dt>Locked out</dt><dd>${user.locked ? 'Yes' : 'No'}</dd><dt>Bad password count</dt><dd>${hdEsc(lock.badPasswordCount)} of ${HD_LOCKOUT_THRESHOLD}</dd><dt>Lockouts today</dt><dd>${hdEsc(lock.lockoutsToday)}</dd><dt>Last lockout</dt><dd>${hdEsc(lock.lastLockout || '—')}</dd><dt>Last lockout source</dt><dd data-hd-lockout-source>${hdEsc(lock.source || '—')}</dd></dl><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" data-hd-tier2 onclick="hdAcctTier2('${hdJsArg(user.id)}')">Show the Tier 2 view</button>${wait}</div>` : '';
+  const details = open ? `<dl class="hd-dl hd-lockout-details" data-hd-lockout-details="${hdEsc(user.id)}"><dt>Locked out</dt><dd>${user.locked ? 'Yes' : 'No'}</dd><dt>Bad password count</dt><dd>${hdEsc(lock.badPasswordCount)} of ${HD_LOCKOUT_THRESHOLD}</dd><dt>Lockouts today</dt><dd>${hdEsc(lock.lockoutsToday)}</dd><dt>Last lockout</dt><dd>${hdEsc(lock.lastLockout || '—')}</dd><dt>Last lockout source</dt><dd data-hd-lockout-source>${hdEsc(lock.source || '—')}</dd></dl><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" data-hd-tier2 onclick="hdAcctTier2('${hdJsArg(user.id)}')">Show the Tier 2 View</button>${wait}</div>` : '';
   return `<div class="hd-lockout" data-hd-lockout="${hdEsc(user.id)}"><button class="btn btn-secondary btn-sm" onclick="hdAcctLockoutOpen('${hdJsArg(user.id)}')">${open ? 'Refresh lockout details' : 'Lockout details'}</button>${details}</div>`;
 }
 function hdAcctTier2Card(user) {
@@ -10354,7 +10463,7 @@ function hdAcctTier2Card(user) {
   const dc = lock.dc || 'NS-DC01';
   const rows = (lock.events || []).map(event => `<tr data-hd-4740><td>${hdEsc(event.time)}</td><td>4740</td><td>${hdEsc(user.username)}</td><td>${hdEsc(event.caller)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No lockout events.</td></tr>';
   const note = HD_PROVE ? '' : '<p class="muted">Tier 2\'s view, shown as evidence: Tier 1 reads Lockout details and never signs in to a domain controller.</p>';
-  return `<div class="card" data-hd-4740-card="${hdEsc(user.id)}"><div class="card-header"><strong>Evidence · ${hdEsc(dc)} · Security log · Event ID 4740</strong><span class="muted">A user account was locked out</span></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Event ID</th><th>Account name</th><th>Caller computer name</th></tr></thead><tbody>${rows}</tbody></table></div><div class="card-body">${note}</div></div>`;
+  return `<div class="card" data-hd-4740-card="${hdEsc(user.id)}"><div class="card-header"><strong>Evidence · ${hdEsc(dc)} · Security log · Event ID 4740</strong><span class="muted">A user account was locked out</span></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Event ID</th><th>Account Name</th><th>Caller Computer Name</th></tr></thead><tbody>${rows}</tbody></table></div><div class="card-body">${note}</div></div>`;
 }
 
 // The pane's extra rows and controls for one user.
@@ -10467,7 +10576,7 @@ function hdAcctControls(user, allowed) {
   const buttons = [];
   if (allowed.unlock) buttons.push(`<button type="button" class="btn btn-secondary" ${locked} data-hd-acct="unlock" onclick="hdAcctDo('unlock',${id})">Unlock</button>`);
   if (allowed.enable && user.enabled === false) buttons.push(`<button type="button" class="btn btn-secondary" ${locked} data-hd-acct="enable" onclick="hdAcctOpenDialog(${id},'enable')">Enable</button>`);
-  if (allowed.reset) buttons.push(`<button type="button" class="btn btn-secondary" ${locked} data-hd-acct="reset" onclick="hdAcctOpenDialog(${id},'reset')">Reset password</button>`);
+  if (allowed.reset) buttons.push(`<button type="button" class="btn btn-secondary" ${locked} data-hd-acct="reset" onclick="hdAcctOpenDialog(${id},'reset')">Reset Password</button>`);
   let panel = '';
   if (dialog === 'enable') {
     const record = String((allowed.enable || {}).record || '');
@@ -10482,10 +10591,10 @@ function hdAcctControls(user, allowed) {
     const record = String(allowed.groups.record || '');
     const all = hdDirGroups(dir).map(group => group.name).filter(name => !user.groups.includes(name));
     const option = name => `<option>${hdEsc(name)}</option>`;
-    groups = `<div class="hd-acct-groups" data-hd-acct-groups>${record ? `<p class="muted">Group changes follow ${hdEsc(record)}.</p>` : ''}<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label>Add to <select id="hd-group-add" class="select" ${locked}>${all.map(option).join('')}</select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="add" onclick="hdAcctGroupFrom(${id},'add')">Add group</button><label>Remove from <select id="hd-group-remove" class="select" ${locked}>${user.groups.map(option).join('')}</select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="remove" onclick="hdAcctGroupFrom(${id},'remove')">Remove group</button></div></div>`;
+    groups = `<div class="hd-acct-groups" data-hd-acct-groups>${record ? `<p class="muted">Group changes follow ${hdEsc(record)}.</p>` : ''}<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label>Add to <select id="hd-group-add" class="select" ${locked}>${all.map(option).join('')}</select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="add" onclick="hdAcctGroupFrom(${id},'add')">Add Group</button><label>Remove from <select id="hd-group-remove" class="select" ${locked}>${user.groups.map(option).join('')}</select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="remove" onclick="hdAcctGroupFrom(${id},'remove')">Remove Group</button></div></div>`;
   }
   let expiry = '';
-  if (allowed.expiry) expiry = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center" data-hd-acct-expiry><label>Account expires <select id="hd-expiry-days" class="select" ${locked}><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option></select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="expiry" onclick="hdAcctExpiryFrom(${id})">Change expiry</button></div>`;
+  if (allowed.expiry) expiry = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center" data-hd-acct-expiry><label>Account expires <select id="hd-expiry-days" class="select" ${locked}><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option></select></label><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-acct="expiry" onclick="hdAcctExpiryFrom(${id})">Change Expiry</button></div>`;
   const ticket = hdServerPracticeTicket();
   const waits = !!ticket && (!!hdConsole(ticket).verification || Object.values(allowed).some(rule => hdServerObject(rule) && rule.after));
   const note = HD_PROVE ? '' : `<div class="callout info">${waits ? 'Each change waits for this ticket\'s verification or approval. ' : ''}Never place passwords in ticket notes.</div>`;
@@ -10496,7 +10605,7 @@ function hdAcctPaneActions(user, dir) {
   if (dir.readOnly) return `<p class="muted" data-hd-ad-read-only>Read-only: this view reads the account and changes nothing.</p>`;
   // A Module 8 directory (account fixtures) never shows the old unchecked buttons.
   if (!hdAcctActions() && Object.keys(dir.accounts).length) return `<p class="muted" data-hd-acct-none>No account change on this ticket for ${hdEsc(user.name)}.</p>`;
-  if (!hdAcctActions()) return `<div class="hd-action-grid"><button class="btn btn-secondary" onclick="hdAdAction('unlock')">Unlock</button><button class="btn btn-secondary" onclick="hdAdAction('reset')">Reset password</button><button class="btn btn-secondary" onclick="hdAdAction('${user.enabled ? 'disable' : 'enable'}')">${user.enabled ? 'Disable' : 'Enable'}</button><button class="btn btn-secondary" onclick="hdAdAction('add-hr')">Add approved group</button></div>`;
+  if (!hdAcctActions()) return `<div class="hd-action-grid"><button class="btn btn-secondary" onclick="hdAdAction('unlock')">Unlock</button><button class="btn btn-secondary" onclick="hdAdAction('reset')">Reset Password</button><button class="btn btn-secondary" onclick="hdAdAction('${user.enabled ? 'disable' : 'enable'}')">${user.enabled ? 'Disable' : 'Enable'}</button><button class="btn btn-secondary" onclick="hdAdAction('add-hr')">Add Approved Group</button></div>`;
   const allowed = hdAcctShown(user.id);
   return allowed ? hdAcctControls(user, allowed) : `<p class="muted" data-hd-acct-none>No account change on this ticket for ${hdEsc(user.name)}.</p>`;
 }
@@ -10624,11 +10733,11 @@ VIEWS['helpdesk/credential-manager'] = () => {
   const ask = String(hdMachineView().confirmRemove || '');
   const rows = hdCredList(machine).map(item => {
     const confirm = ask && hdCredTarget(ask) === hdCredTarget(item.target)
-      ? `<div data-hd-cred-confirm><p>Remove this credential?${HD_PROVE ? '' : ' Windows asks for the password the next time it\'s needed.'}</p><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-cred-yes onclick="hdCredRemove(${n},'${hdJsArg(item.target)}')">Yes, remove</button> <button type="button" class="btn btn-ghost btn-sm" onclick="hdCredCancel()">Cancel</button></div>`
+      ? `<div data-hd-cred-confirm><p>Remove this credential?${HD_PROVE ? '' : ' Windows asks for the password the next time it\'s needed.'}</p><button type="button" class="btn btn-primary btn-sm" ${locked} data-hd-cred-yes onclick="hdCredRemove(${n},'${hdJsArg(item.target)}')">Yes, Remove</button> <button type="button" class="btn btn-ghost btn-sm" onclick="hdCredCancel()">Cancel</button></div>`
       : `<button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-cred-remove onclick="hdCredAsk(${n},'${hdJsArg(item.target)}')">Remove</button>`;
     return `<tr data-hd-cred="${hdEsc(item.target)}"><td><strong>${hdEsc(item.target)}</strong></td><td>${hdEsc(item.type || 'Domain Password')}</td><td>${hdEsc(item.user || '')}</td><td>${confirm}</td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">No Windows credentials are saved.</td></tr>';
-  return `${hdPageHeader('Credential Manager', `Windows Credentials · ${computer.name}`, hdMachineBack(computer))}<div class="card" data-hd-credential-manager><div class="card-header"><strong>Windows Credentials</strong><span class="muted">Saved passwords are never shown</span></div><div class="table-wrap"><table><thead><tr><th>Internet or network address</th><th>Type</th><th>User name</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `${hdPageHeader('Credential Manager', `Windows Credentials · ${computer.name}`, hdMachineBack(computer))}<div class="card" data-hd-credential-manager><div class="card-header"><strong>Windows Credentials</strong><span class="muted">Saved passwords are never shown</span></div><div class="table-wrap"><table><thead><tr><th>Internet or Network Address</th><th>Type</th><th>User Name</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 };
 // cmdkey and whoami /groups, on a machine with the keys; null otherwise.
 function hdCredCommand(command, normalized, machine, computerName) {
@@ -10887,9 +10996,9 @@ function hdM365UsersTab(cloud, view) {
     const items = licenses.map(item => item.active
       ? `<li data-hd-license="${hdEsc(item.sku)}"><strong>${hdEsc(item.sku)}</strong> ${hdBadge('Active', 'ok')}<div data-hd-license-via>Assigned via group: ${hdEsc(item.group)}</div>${item.apps.length ? `<small class="muted">Apps: ${hdEsc(item.apps.join(', '))}</small>` : ''}</li>`
       : `<li data-hd-license="${hdEsc(item.sku)}"><strong>${hdEsc(item.sku)}</strong> ${hdBadge('Not assigned', 'bad')}<div data-hd-license-via>Was assigned via group: ${hdEsc(item.group)}</div></li>`).join('');
-    pane = `<aside class="card hd-object-pane" data-hd-m365-licenses="${hdEsc(open.id)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong><span class="muted">Licenses and apps</span></div><div class="card-body">${licenses.some(item => item.active) ? '' : '<p data-hd-no-license><strong>No licence.</strong></p>'}<ul class="hd-list">${items || '<li class="muted">No licences.</li>'}</ul>${HD_PROVE ? '<p class="muted" data-hd-license-read-only>Assigned via group (read-only).</p>' : `<p class="muted" data-hd-license-read-only>Licences assigned via a group are read-only here: change the group's membership instead.</p><button type="button" class="btn btn-secondary btn-sm" data-hd-license-assign onclick="hdM365AssignDirect('${hdJsArg(open.id)}')">Assign a licence directly</button>`}</div></aside>`;
+    pane = `<aside class="card hd-object-pane" data-hd-m365-licenses="${hdEsc(open.id)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong><span class="muted">Licenses and apps</span></div><div class="card-body">${licenses.some(item => item.active) ? '' : '<p data-hd-no-license><strong>No license.</strong></p>'}<ul class="hd-list">${items || '<li class="muted">No licenses.</li>'}</ul>${HD_PROVE ? '<p class="muted" data-hd-license-read-only>Assigned via group (read-only).</p>' : `<p class="muted" data-hd-license-read-only>Licenses assigned via a group are read-only here: change the group's membership instead.</p><button type="button" class="btn btn-secondary btn-sm" data-hd-license-assign onclick="hdM365AssignDirect('${hdJsArg(open.id)}')">Assign a License Directly</button>`}</div></aside>`;
   }
-  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Active users</strong></div><div class="table-wrap"><table><thead><tr><th>Display name</th><th>Username</th><th>Licences</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No users.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
+  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Active users</strong></div><div class="table-wrap"><table><thead><tr><th>Display Name</th><th>Username</th><th>Licenses</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No users.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 }
 function hdM365MailboxesTab(cloud, view) {
   const names = Object.keys(cloud.m365.sharedMailboxes);
@@ -10901,16 +11010,16 @@ function hdM365MailboxesTab(cloud, view) {
     const users = hdM365Users(cloud);
     const off = hdProveLocked() ? 'disabled' : '';
     const add = `<div class="hd-diagnosis-row" data-hd-mailbox-add><select id="hd-mailbox-user" class="select" aria-label="User to add">${users.map(user => `<option value="${hdEsc(user.id)}">${hdEsc(user.name)}</option>`).join('')}</select><select id="hd-mailbox-permission" class="select" aria-label="Permission"><option value="fullAccess">Read and manage (Full Access)</option><option value="sendAs">Send as</option></select><button type="button" class="btn btn-secondary btn-sm" ${off} onclick="hdM365MailboxAddFrom('${hdJsArg(box.name)}')">Add</button></div>`;
-    pane = `<aside class="card hd-object-pane" data-hd-mailbox-pane="${hdEsc(box.name)}"><div class="card-header"><strong>${hdEsc(box.name)}</strong><span class="muted">${hdEsc(box.address)}</span></div><div class="card-body"><dl class="hd-dl"><dt>Owner</dt><dd>${hdEsc(box.owner || '—')}</dd><dt>Licence</dt><dd>Not needed (shared mailbox)</dd></dl><strong>Mailbox permissions</strong><p>Read and manage (Full Access)</p><ul class="hd-list" data-hd-full-access>${people(box.fullAccess)}</ul><p>Send as</p><ul class="hd-list" data-hd-send-as>${people(box.sendAs)}</ul>${add}${HD_PROVE ? '' : '<p class="muted" data-hd-mailbox-note>Each change needs the mailbox owner\'s approval on a request, and can take up to an hour to show in Outlook.</p>'}</div></aside>`;
+    pane = `<aside class="card hd-object-pane" data-hd-mailbox-pane="${hdEsc(box.name)}"><div class="card-header"><strong>${hdEsc(box.name)}</strong><span class="muted">${hdEsc(box.address)}</span></div><div class="card-body"><dl class="hd-dl"><dt>Owner</dt><dd>${hdEsc(box.owner || '—')}</dd><dt>License</dt><dd>Not needed (shared mailbox)</dd></dl><strong>Mailbox permissions</strong><p>Read and manage (Full Access)</p><ul class="hd-list" data-hd-full-access>${people(box.fullAccess)}</ul><p>Send as</p><ul class="hd-list" data-hd-send-as>${people(box.sendAs)}</ul>${add}${HD_PROVE ? '' : '<p class="muted" data-hd-mailbox-note>Each change needs the mailbox owner’s approval on a request, and can take up to an hour to show in Outlook.</p>'}</div></aside>`;
   }
-  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Shared mailboxes</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email address</th><th>Owner</th></tr></thead><tbody>${list || '<tr><td colspan="3" class="muted">No shared mailboxes.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
+  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Shared mailboxes</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email Address</th><th>Owner</th></tr></thead><tbody>${list || '<tr><td colspan="3" class="muted">No shared mailboxes.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 }
 function hdM365ListsTab(cloud, view) {
   const lists = cloud.m365.distributionLists;
   const rows = Object.entries(lists).map(([name, spec]) => `<tr data-hd-dl="${hdEsc(name)}"><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdM365OpenList('${hdJsArg(name)}')">${hdEsc(name)}</button></td><td>${hdEsc(spec.address || '')}</td><td>${hdEsc(spec.owner || '')}</td></tr>`).join('');
   const open = view.dl && lists[view.dl] ? view.dl : '';
   const pane = open ? `<aside class="card hd-object-pane" data-hd-dl-pane="${hdEsc(open)}"><div class="card-header"><strong>${hdEsc(open)}</strong><span class="muted">${hdEsc(lists[open].address || '')}</span></div><div class="card-body"><strong>Members</strong><ul class="hd-list" data-hd-dl-members>${hdCloudDlMembers(open, cloud).map(name => `<li>${hdEsc(name)}</li>`).join('') || '<li class="muted">No members</li>'}</ul></div></aside>` : '';
-  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Distribution lists</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email address</th><th>Owner</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No distribution lists.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
+  return `<div class="hd-ticket-layout"><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>Distribution lists</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email Address</th><th>Owner</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">No distribution lists.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 }
 function hdM365HealthTab(cloud) {
   hdServerSeen('m365-health', 'Microsoft 365 admin center › Health › Service health');
@@ -10931,7 +11040,7 @@ VIEWS['helpdesk/m365-admin'] = () => {
   const cloud = hdCloud(); if (!cloud || !cloud.sections.has('m365')) return hdCloudMissing('Microsoft 365 admin center');
   const view = hdCloudView(); const tab = HD_M365_TABS.some(([id]) => id === view.m365Tab) ? view.m365Tab : 'users';
   const body = tab === 'mailboxes' ? hdM365MailboxesTab(cloud, view) : tab === 'lists' ? hdM365ListsTab(cloud, view) : tab === 'health' ? hdM365HealthTab(cloud) : hdM365UsersTab(cloud, view);
-  return `${hdPageHeader('Microsoft 365 admin center', 'Users, licences, shared mailboxes, distribution lists and service health (simulated).', hdCloudBack())}<div data-hd-m365>${hdCloudTabs(HD_M365_TABS, tab, 'hdM365Tab')}${body}</div>`;
+  return `${hdPageHeader('Microsoft 365 admin center', 'Users, licenses, shared mailboxes, distribution lists and service health (simulated).', hdCloudBack())}<div data-hd-m365>${hdCloudTabs(HD_M365_TABS, tab, 'hdM365Tab')}${body}</div>`;
 };
 function hdM365Tab(tab) { hdCloudSetView({ m365Tab:tab }); }
 function hdM365OpenUser(id) {
@@ -10950,7 +11059,7 @@ function hdM365OpenList(name) {
 // Licences come from groups at Northstar: a direct assignment is always refused.
 function hdM365AssignDirect(userId) {
   if (hdProveLocked()) return;
-  hdCloudRefuse('m365-license-direct', 'Northstar assigns Microsoft 365 licences through groups. Licence policy belongs to Messaging & Collaboration (KB-0106): fix the group membership instead.', { user:userId, source:(hdCloudUser(userId) || {}).username || userId });
+  hdCloudRefuse('m365-license-direct', 'Northstar assigns Microsoft 365 licenses through groups. License policy belongs to Messaging & Collaboration (KB-0106): fix the group membership instead.', { user:userId, source:(hdCloudUser(userId) || {}).username || userId });
 }
 function hdM365MailboxAdd(name, userId, permission) {
   if (hdProveLocked()) return 'locked';
@@ -11014,7 +11123,7 @@ VIEWS['helpdesk/entra-admin'] = () => {
   if (tab === 'audit') {
     hdServerSeen('entra-audit', 'Entra admin center › Audit logs');
     const rows = [...cloud.entra.audit, ...hdCloudState().audit].map(row => `<tr data-hd-audit><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.actor || '')}</td><td>${hdEsc(row.activity || '')}</td><td>${hdEsc(row.target || '')}</td></tr>`).join('');
-    body = `<div class="card" data-hd-entra-audit><div class="card-header"><strong>Audit logs</strong></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Initiated by</th><th>Activity</th><th>Target</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
+    body = `<div class="card" data-hd-entra-audit><div class="card-header"><strong>Audit logs</strong></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Initiated By</th><th>Activity</th><th>Target</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
   } else if (!userId) {
     body = `<div class="card"><div class="card-body"><p class="muted">Choose a user.</p></div></div>`;
   } else {
@@ -11025,14 +11134,14 @@ VIEWS['helpdesk/entra-admin'] = () => {
       const signIns = entra.signIns.map(hdEntraSignInKind);
       const showIp = signIns.some(row => row.ip);
       const rows = signIns.slice().reverse().map(row => `<tr data-hd-signin data-status="${hdEsc(row.status || '')}"${row.kind ? ` data-hd-signin-kind="${hdEsc(row.kind)}"` : ''}><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.app || '')}</td><td>${hdEsc(row.device || '')}</td>${showIp ? `<td data-hd-signin-ip>${hdEsc(row.ip || '')}</td>` : ''}<td>${hdEsc(row.location || '')}</td><td>${hdBadge(row.status || '', row.status === 'Success' ? 'ok' : 'bad')}</td><td data-hd-signin-reason>${hdEsc(row.failure || '')}</td><td>${hdEsc(row.mfa || '')}</td></tr>`).join('');
-      body = `<div class="card" data-hd-entra-signins="${hdEsc(userId)}"><div class="card-header"><strong>Sign-in logs · ${hdEsc(entra.name)}</strong><span class="muted">Newest first</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Application</th><th>Device</th>${showIp ? '<th>IP address</th>' : ''}<th>Location</th><th>Status</th><th>Failure reason</th><th>MFA</th></tr></thead><tbody>${rows || `<tr><td colspan="${showIp ? 8 : 7}" class="muted">No sign-ins.</td></tr>`}</tbody></table></div></div>`;
+      body = `<div class="card" data-hd-entra-signins="${hdEsc(userId)}"><div class="card-header"><strong>Sign-in logs · ${hdEsc(entra.name)}</strong><span class="muted">Newest first</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Application</th><th>Device</th>${showIp ? '<th>IP Address</th>' : ''}<th>Location</th><th>Status</th><th>Failure Reason</th><th>MFA</th></tr></thead><tbody>${rows || `<tr><td colspan="${showIp ? 8 : 7}" class="muted">No sign-ins.</td></tr>`}</tbody></table></div></div>`;
     } else {
       hdServerSeen(`entra-methods:${userId}`, `Entra admin center › Users › ${entra.name} › Authentication methods`);
       const off = hdProveLocked() ? 'disabled' : '';
       const methods = entra.methods.map(item => `<tr data-hd-method><td>${hdEsc(item.method || '')}</td><td data-hd-method-device>${hdEsc(item.device || '')}</td><td>${hdEsc(item.registered || '')}</td></tr>`).join('');
       const sspr = `<dl class="hd-dl"><dt>Self-service password reset</dt><dd data-hd-sspr>${hdEsc(entra.sspr)}</dd>${entra.reregister ? '<dt>Multifactor authentication</dt><dd data-hd-reregister-pending>Re-registration required at next sign-in</dd>' : ''}</dl>`;
-      const ssprButton = entra.sspr === 'Not registered' && (hdCloudAllow().sspr || HD_PROVE) ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-sspr-register onclick="hdEntraSsprRegister('${hdJsArg(userId)}')">Guide the user through SSPR registration</button>` : '';
-      body = `<div class="card" data-hd-entra-methods="${hdEsc(userId)}"><div class="card-header"><strong>Authentication methods · ${hdEsc(entra.name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Device</th><th>Registered</th></tr></thead><tbody>${methods || '<tr><td colspan="3" class="muted">No methods registered.</td></tr>'}</tbody></table></div><div class="card-body">${sspr}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-reregister onclick="hdEntraReregister('${hdJsArg(userId)}')">Require re-register multifactor authentication</button>${ssprButton}${entra.revokeSessions ? hdEntraRevokeButton(userId) : ''}</div>${HD_PROVE ? '' : '<p class="muted">An MFA change needs the strongest check first (KB-0065).</p>'}</div></div>`;
+      const ssprButton = entra.sspr === 'Not registered' && (hdCloudAllow().sspr || HD_PROVE) ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-sspr-register onclick="hdEntraSsprRegister('${hdJsArg(userId)}')">Guide the User Through SSPR Registration</button>` : '';
+      body = `<div class="card" data-hd-entra-methods="${hdEsc(userId)}"><div class="card-header"><strong>Authentication methods · ${hdEsc(entra.name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Device</th><th>Registered</th></tr></thead><tbody>${methods || '<tr><td colspan="3" class="muted">No methods registered.</td></tr>'}</tbody></table></div><div class="card-body">${sspr}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-reregister onclick="hdEntraReregister('${hdJsArg(userId)}')">Require Re-register Multifactor Authentication</button>${ssprButton}${entra.revokeSessions ? hdEntraRevokeButton(userId) : ''}</div>${HD_PROVE ? '' : '<p class="muted">An MFA change needs the strongest check first (KB-0065).</p>'}</div></div>`;
     }
   }
   return `${hdPageHeader('Entra admin center', 'Users, sign-in methods, sign-in logs and audit logs (simulated).', hdCloudBack())}<div data-hd-entra>${hdCloudTabs(HD_ENTRA_TABS, tab, 'hdEntraTab')}${tab === 'audit' ? '' : users}${body}</div>`;
@@ -11114,7 +11223,7 @@ function hdIntuneDevice(name, cloud) {
   const base = spec || { user:phone.user, ownership:'Corporate' };
   const device = { name, ownership:'Corporate', ...base, ...own };
   if (phone) { device.os = phone.os; device.user = device.user || phone.user; }
-  // A retired device stays retired until Company Portal enrols it again.
+  // A retired device stays retired until Company Portal enrolls it again.
   device.retired = !!base.retired && own.enrolled !== true;
   device.enrolled = device.retired ? false : (hdOwn(own, 'enrolled') ? own.enrolled : base.enrolled !== false);
   if (device.retired) { device.compliance = 'Retired'; device.failing = []; return device; }
@@ -11136,7 +11245,7 @@ function hdIntuneChecks(device, cloud) {
   const failing = device.failing.join(' ');
   return `<ul class="hd-list" data-hd-intune-checks>${rule(`Minimum OS version${cloud.intune.minOs ? ` (${cloud.intune.minOs})` : ''}`, /OS version/.test(failing))}${rule('Device PIN', /PIN/.test(failing))}${rule('Encryption', /Encryption/.test(failing))}</ul>`;
 }
-// Company Portal evaluates the phone again (enrol or Check status).
+// Company Portal evaluates the phone again (enroll or Check Status).
 function hdIntuneEvaluate(name, cloud) {
   const phone = hdPhone(name, cloud);
   const failing = hdPhoneFailing(phone, cloud);
@@ -11154,7 +11263,7 @@ VIEWS['helpdesk/intune'] = () => {
   const open = devices.find(device => device.name === hdCloudView().device);
   const rows = devices.map(device => `<tr data-hd-intune-row="${hdEsc(device.name)}"><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdIntuneOpen('${hdJsArg(device.name)}')">${hdEsc(device.name)}</button></td><td>${hdEsc(hdCloudName(device.user))}</td><td>${hdEsc(device.os || '')}</td><td>${hdBadge(device.compliance, device.compliance === 'Compliant' ? 'ok' : device.compliance === 'Retired' ? 'muted' : 'bad')}</td></tr>`).join('');
   const pane = open ? `<aside class="card hd-object-pane" data-hd-intune-device="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong>${hdBadge(open.compliance, open.compliance === 'Compliant' ? 'ok' : open.compliance === 'Retired' ? 'muted' : 'bad')}</div><div class="card-body"><dl class="hd-dl"><dt>Primary user</dt><dd>${hdEsc(hdCloudName(open.user))}</dd><dt>Ownership</dt><dd data-hd-ownership>${hdEsc(open.ownership)}</dd>${open.model ? `<dt>Model</dt><dd>${hdEsc(open.model)}</dd>` : ''}<dt>OS version</dt><dd data-hd-os>${hdEsc(open.os || '')}</dd><dt>Compliance</dt><dd data-hd-compliance>${hdEsc(open.compliance)}</dd>${open.failing.length ? `<dt>Failing rule</dt><dd data-hd-failing>${hdEsc(open.failing.join(' · '))}</dd>` : ''}${open.graceEnded && open.compliance === 'Not compliant' ? `<dt>Grace period ended</dt><dd data-hd-grace>${hdEsc(open.graceEnded)}</dd>` : ''}<dt>Enrolled</dt><dd data-hd-enrolled>${open.enrolled ? 'Yes' : 'No'}</dd><dt>Last check-in</dt><dd data-hd-checkin>${hdEsc(open.lastCheckIn || '—')}</dd>${hdIntuneLockRow(open)}</dl>${hdIntuneChecks(open, cloud)}${hdIntuneActions(open)}</div></aside>` : '';
-  return `${hdPageHeader('Intune admin center', 'Devices › All devices (simulated).', hdCloudBack())}<div class="hd-ticket-layout" data-hd-intune><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>All devices</strong>${cloud.intune.minOs ? `<span class="muted">Minimum OS: ${hdEsc(cloud.intune.minOs)}</span>` : ''}</div><div class="table-wrap"><table><thead><tr><th>Device name</th><th>Primary user</th><th>OS version</th><th>Compliance</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No devices.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
+  return `${hdPageHeader('Intune admin center', 'Devices › All devices (simulated).', hdCloudBack())}<div class="hd-ticket-layout" data-hd-intune><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>All devices</strong>${cloud.intune.minOs ? `<span class="muted">Minimum OS: ${hdEsc(cloud.intune.minOs)}</span>` : ''}</div><div class="table-wrap"><table><thead><tr><th>Device Name</th><th>Primary User</th><th>OS Version</th><th>Compliance</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No devices.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 };
 function hdIntuneOpen(name) {
   hdServerSeen(`intune-device:${name}`, `Intune admin center › Devices › ${name}`);
@@ -11364,7 +11473,7 @@ VIEWS['helpdesk/mail-inspector'] = () => {
   const header = `Authentication-Results: ${hdEsc(message.authFrom || HD_ORG.domain)}; spf=${hdEsc(auth.spf || 'none')}; dkim=${hdEsc(auth.dkim || 'none')}; dmarc=${hdEsc(auth.dmarc || 'none')}`;
   const links = (Array.isArray(message.links) ? message.links : []).map((link, index) => {
     const shown = state.previewed[`${id}:${index}`];
-    return `<tr data-hd-mail-link="${index}"><td>${hdMailSafeText(link.text || '')}</td><td>${shown ? `<code data-hd-mail-link-real>${hdEsc(hdMailDefang(link.url))}</code> <span class="muted">Not opened. The address is written so it cannot be clicked.</span>` : `<button type="button" class="btn btn-secondary btn-sm" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-preview onclick="hdMailPreviewLink('${hdJsArg(id)}',${index})">Preview link</button>`}</td></tr>`;
+    return `<tr data-hd-mail-link="${index}"><td>${hdMailSafeText(link.text || '')}</td><td>${shown ? `<code data-hd-mail-link-real>${hdEsc(hdMailDefang(link.url))}</code> <span class="muted">Not opened. The address is written so it cannot be clicked.</span>` : `<button type="button" class="btn btn-secondary btn-sm" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-preview onclick="hdMailPreviewLink('${hdJsArg(id)}',${index})">Preview Link</button>`}</td></tr>`;
   }).join('');
   const attachments = (Array.isArray(message.attachments) ? message.attachments : []).map(item => `<li data-hd-mail-attachment>${hdEsc(item.name || '')} <span class="muted">(${hdEsc(item.type || 'unknown type')}) · never opened here</span></li>`).join('');
   const banner = reported ? `<div class="callout warn" data-hd-mail-reported><strong>Reported by user · retained as evidence</strong> <span class="muted">${hdEsc(reported.time || '')}</span></div>` : '';
@@ -11372,13 +11481,13 @@ VIEWS['helpdesk/mail-inspector'] = () => {
   // shift shows the same plain control on every message, before and after a report, and no explanation,
   // so the card itself doesn't point at the one message to report.
   const ask = HD_PROVE
-    ? `<div class="card" data-hd-mail-report-card><div class="card-body"><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask the user to use Report phishing</button></div></div>`
+    ? `<div class="card" data-hd-mail-report-card><div class="card-body"><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask the User to Use Report Phishing</button></div></div>`
     : rule && !reported ? `<div class="card" data-hd-mail-report-card><div class="card-body"><p>${hdEsc(hdCloudName(rule.by))} can report this message with the Report phishing button in Outlook. Nobody deletes it: the report keeps a copy as evidence.</p><button type="button" class="btn btn-secondary" ${hdProveLocked() ? 'disabled' : ''} data-hd-mail-report onclick="hdMailReport('${hdJsArg(id)}')">Ask ${hdEsc(hdCloudName(rule.by))} to use Report phishing</button></div></div>` : '';
   return `${hdPageHeader('Message inspector', 'A safe viewer: nothing in the message can be clicked, opened or run (simulated).', hdCloudBack())}<div data-hd-mail-inspector="${hdEsc(id)}">${banner}`
     + `<div class="card"><div class="card-header"><strong>Message headers</strong></div><div class="card-body"><dl class="hd-dl">${row('From', 'from', hdMailAddress(message.from))}${row('Reply-To', 'reply-to', hdMailAddress(message.replyTo))}${row('Return-Path', 'return-path', hdEsc(message.returnPath || ''))}${row('To', 'to', to)}${row('Date', 'date', hdEsc(message.date || ''))}${row('Subject', 'subject', hdEsc(message.subject || ''))}</dl></div></div>`
     + `<div class="card" data-hd-mail-auth-card><div class="card-header"><strong>Authentication-Results</strong></div><div class="card-body"><p><code data-hd-mail-auth-header>${header}</code></p><ul class="hd-list">${hdMailAuthChip('spf', auth.spf)}${hdMailAuthChip('dkim', auth.dkim)}${hdMailAuthChip('dmarc', auth.dmarc)}</ul></div></div>`
     + `<div class="card"><div class="card-header"><strong>Message body</strong><span class="muted">Plain text</span></div><div class="card-body"><pre data-hd-mail-body style="white-space:pre-wrap;margin:0">${hdMailSafeText(message.body || '')}</pre></div></div>`
-    + `<div class="card"><div class="card-header"><strong>Links in the message</strong></div><div class="table-wrap"><table><thead><tr><th>Link text</th><th>Real address</th></tr></thead><tbody>${links || '<tr><td colspan="2" class="muted">No links.</td></tr>'}</tbody></table></div></div>`
+    + `<div class="card"><div class="card-header"><strong>Links in the message</strong></div><div class="table-wrap"><table><thead><tr><th>Link Text</th><th>Real Address</th></tr></thead><tbody>${links || '<tr><td colspan="2" class="muted">No links.</td></tr>'}</tbody></table></div></div>`
     + `<div class="card"><div class="card-header"><strong>Attachments</strong></div><div class="card-body">${attachments ? `<ul class="hd-list">${attachments}</ul>` : '<p class="muted" data-hd-mail-no-attachments>No attachments.</p>'}</div></div>${ask}</div>`;
 };
 function hdMailOpen(id) {
@@ -11433,7 +11542,7 @@ VIEWS['helpdesk/exchange-admin'] = () => {
     const query = String(view.traceQuery || '');
     const rows = hdMailTrace(cloud, query);
     if (query.trim()) { hdServerSeen('mail-trace', 'Exchange admin center › Message trace'); rows.forEach(row => { if (row.message) hdServerSeen(`mail-trace:${row.message}`, `Message trace › ${row.subject || row.message}`); }); }
-    const lines = rows.map(row => `<tr data-hd-trace-row><td>${hdEsc(row.sender || '')}</td><td>${hdEsc(row.subject || '')}</td><td>${hdEsc(row.recipient || '')}</td><td>${hdEsc(row.delivered || '')}</td><td>${hdBadge(row.status || '', /deliver/i.test(row.status || '') ? 'ok' : 'warn')}</td><td>${row.message && cloud.mail.messages[row.message] ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-trace-open onclick="hdMailOpen('${hdJsArg(row.message)}')">Open message</button>` : ''}</td></tr>`).join('');
+    const lines = rows.map(row => `<tr data-hd-trace-row><td>${hdEsc(row.sender || '')}</td><td>${hdEsc(row.subject || '')}</td><td>${hdEsc(row.recipient || '')}</td><td>${hdEsc(row.delivered || '')}</td><td>${hdBadge(row.status || '', /deliver/i.test(row.status || '') ? 'ok' : 'warn')}</td><td>${row.message && cloud.mail.messages[row.message] ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-trace-open onclick="hdMailOpen('${hdJsArg(row.message)}')">Open Message</button>` : ''}</td></tr>`).join('');
     const empty = !query.trim() ? 'Enter a sender or a subject, then search.' : 'No messages found in the last 24 hours.';
     body = `<div class="card" data-hd-mail-trace><div class="card-header"><strong>Message trace</strong><span class="muted">Last 24 hours</span></div><div class="card-body"><form class="hd-diagnosis-row" onsubmit="hdMailTraceSearch();return false"><input id="hd-trace-q" class="input" aria-label="Sender or subject" placeholder="Sender or subject" value="${hdEsc(query)}"><button type="submit" class="btn btn-secondary btn-sm" data-hd-trace-search>Search</button></form></div><div class="table-wrap"><table><thead><tr><th>Sender</th><th>Subject</th><th>Recipient</th><th>Delivered</th><th>Status</th><th></th></tr></thead><tbody>${lines || `<tr><td colspan="6" class="muted">${empty}</td></tr>`}</tbody></table></div></div>`;
   } else {
@@ -11448,11 +11557,11 @@ VIEWS['helpdesk/exchange-admin'] = () => {
       const tabs = hdCloudTabs(HD_MAIL_BOX_TABS.map(([id, label]) => [id, label]), sub, 'hdMailBoxTab').replace(/data-hd-cloud-tab=/g, 'data-hd-mailbox-tab=');
       if (sub === 'audit') {
         const rows = hdMailAuditRows(userId, cloud).map(row => `<tr data-hd-mail-audit-row><td>${hdEsc(row.time || '')}</td><td>${hdEsc(row.activity || '')}</td><td>${hdEsc(row.client || '')}</td><td>${hdEsc(row.ip || '')}</td></tr>`).join('');
-        pane = `${tabs}<div class="card" data-hd-mail-audit="${hdEsc(userId)}"><div class="card-header"><strong>Audit log · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Client</th><th>IP address</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
+        pane = `${tabs}<div class="card" data-hd-mail-audit="${hdEsc(userId)}"><div class="card-header"><strong>Audit log · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Client</th><th>IP Address</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
       } else {
         const off = hdProveLocked() ? 'disabled' : '';
-        const rows = hdMailRules(userId, cloud).map(rule => `<tr data-hd-inbox-rule="${hdEsc(rule.id)}"><td>${hdEsc(rule.name || '')}</td><td>${hdEsc(rule.condition || '')}</td><td>${hdEsc(rule.action || '')}</td><td>${hdEsc(rule.created || '')}</td><td>${hdEsc([rule.client, rule.ip].filter(Boolean).join(' · '))}</td><td><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-rule-delete onclick="hdMailDeleteRule('${hdJsArg(userId)}','${hdJsArg(rule.id)}')">Delete rule</button></td></tr>`).join('');
-        pane = `${tabs}<div class="card" data-hd-mail-rules="${hdEsc(userId)}"><div class="card-header"><strong>Inbox rules · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Condition</th><th>Action</th><th>Created</th><th>Created from</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No inbox rules.</td></tr>'}</tbody></table></div>${HD_PROVE ? '' : '<div class="card-body"><p class="muted">Deleting a rule removes evidence of what it did. Tier 1 reads rules and hands them to Security Operations.</p></div>'}</div>`;
+        const rows = hdMailRules(userId, cloud).map(rule => `<tr data-hd-inbox-rule="${hdEsc(rule.id)}"><td>${hdEsc(rule.name || '')}</td><td>${hdEsc(rule.condition || '')}</td><td>${hdEsc(rule.action || '')}</td><td>${hdEsc(rule.created || '')}</td><td>${hdEsc([rule.client, rule.ip].filter(Boolean).join(' · '))}</td><td><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-rule-delete onclick="hdMailDeleteRule('${hdJsArg(userId)}','${hdJsArg(rule.id)}')">Delete Rule</button></td></tr>`).join('');
+        pane = `${tabs}<div class="card" data-hd-mail-rules="${hdEsc(userId)}"><div class="card-header"><strong>Inbox rules · ${hdEsc(name)}</strong></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Condition</th><th>Action</th><th>Created</th><th>Created From</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No inbox rules.</td></tr>'}</tbody></table></div>${HD_PROVE ? '' : '<div class="card-body"><p class="muted">Deleting a rule removes evidence of what it did. Tier 1 reads rules and hands them to Security Operations.</p></div>'}</div>`;
       }
     }
     body = `${users}${pane}`;
@@ -11552,24 +11661,24 @@ function hdPhoneApp(phone, cloud, app) {
       const asking = view.btPin === device.name;
       return `<li data-hd-bt-device="${hdEsc(device.name)}">${hdEsc(device.name)} ${paired ? hdBadge('Connected', 'ok') : asking ? `<div data-hd-bt-pin><label>PIN for ${hdEsc(device.name)} <input id="hd-bt-pin" class="ipt" inputmode="numeric" maxlength="8" autocomplete="off"></label> <button type="button" class="btn btn-primary btn-sm" ${off} onclick="hdPhoneBtPairFrom(${n},'${hdJsArg(device.name)}')">Pair</button></div>` : `<button type="button" class="btn btn-secondary btn-sm" ${off} onclick="hdPhoneBtAsk(${n},'${hdJsArg(device.name)}')">Pair</button>`}</li>`;
     }).join('');
-    const test = bt.paired.length ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-bt-test onclick="hdPhoneBtTest(${n})">Test call</button>${bt.tested ? ` <span data-hd-bt-tested>${hdEsc(bt.tested)}</span>` : ''}` : '';
-    return `<div data-hd-phone-app="bluetooth"><p>Bluetooth ${toggle('bt', bt.on, `hdPhoneBtToggle(${n})`)}</p>${modes ? `<p data-hd-bt-accessories>${modes}</p>` : ''}${bt.on ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-bt-scan onclick="hdPhoneBtScan(${n})">Find devices</button>` : ''}<ul class="hd-list">${rows || (bt.on && bt.scanned ? '<li class="muted">No devices found.</li>' : '')}</ul>${test}</div>`;
+    const test = bt.paired.length ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-bt-test onclick="hdPhoneBtTest(${n})">Test Call</button>${bt.tested ? ` <span data-hd-bt-tested>${hdEsc(bt.tested)}</span>` : ''}` : '';
+    return `<div data-hd-phone-app="bluetooth"><p>Bluetooth ${toggle('bt', bt.on, `hdPhoneBtToggle(${n})`)}</p>${modes ? `<p data-hd-bt-accessories>${modes}</p>` : ''}${bt.on ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-bt-scan onclick="hdPhoneBtScan(${n})">Find Devices</button>` : ''}<ul class="hd-list">${rows || (bt.on && bt.scanned ? '<li class="muted">No devices found.</li>' : '')}</ul>${test}</div>`;
   }
   if (app === 'notifications') return `<div data-hd-phone-app="notifications"><p>Authenticator · Allow notifications ${toggle('notify', phone.notifications.authenticator, `hdPhoneNotify(${n})`)}</p></div>`;
   if (app === 'update') {
     const update = hdServerObject(phone.update);
     const available = update && update.version && hdVersionLess(phone.os, update.version);
-    return `<div data-hd-phone-app="update"><p>Current version: <strong data-hd-phone-os>${hdEsc(phone.os || '')}</strong></p>${available ? `<p>Update ${hdEsc(update.version)} is available.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-phone-install onclick="hdPhoneUpdate(${n})">Download and install</button>` : '<p class="muted" data-hd-phone-current>Your software is up to date.</p>'}</div>`;
+    return `<div data-hd-phone-app="update"><p>Current version: <strong data-hd-phone-os>${hdEsc(phone.os || '')}</strong></p>${available ? `<p>Update ${hdEsc(update.version)} is available.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-phone-install onclick="hdPhoneUpdate(${n})">Download and Install</button>` : '<p class="muted" data-hd-phone-current>Your software is up to date.</p>'}</div>`;
   }
   if (app === 'company-portal') {
     if (phone.company === false) return `<div data-hd-phone-app="company-portal"><p data-hd-phone-personal>${HD_PROVE ? 'Not enrolled.' : 'This is a personal phone. It isn\'t enrolled; only the work apps are managed (app protection).'}</p></div>`;
     const device = hdIntuneDevice(phone.name, cloud);
     const enrolled = device && device.enrolled;
-    return `<div data-hd-phone-app="company-portal">${enrolled ? `<p>Device: <strong>${hdEsc(phone.name)}</strong></p><p>Status: <strong data-hd-cp-status>${hdEsc(device.compliance === 'Compliant' ? 'Can access company resources' : `Can't access company resources: ${device.failing.join(', ') || device.compliance}`)}</strong></p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-cp-check onclick="hdPhoneCheckStatus(${n})">Check status</button>` : `<p>Sign in and set up this phone for work.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-cp-enrol onclick="hdPhoneEnrol(${n})">Enrol this device</button>`}</div>`;
+    return `<div data-hd-phone-app="company-portal">${enrolled ? `<p>Device: <strong>${hdEsc(phone.name)}</strong></p><p>Status: <strong data-hd-cp-status>${hdEsc(device.compliance === 'Compliant' ? 'Can access company resources' : `Can’t access company resources: ${device.failing.join(', ') || device.compliance}`)}</strong></p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-cp-check onclick="hdPhoneCheckStatus(${n})">Check Status</button>` : `<p>Sign in and set up this phone for work.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-cp-enrol onclick="hdPhoneEnrol(${n})">Enroll This Device</button>`}</div>`;
   }
   if (app === 'outlook') {
     const o = phone.outlook;
-    if (!o.account) return `<div data-hd-phone-app="outlook"><p>No work account on this phone.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-outlook-add onclick="hdPhoneOutlookAdd(${n})">Add work account</button></div>`;
+    if (!o.account) return `<div data-hd-phone-app="outlook"><p>No work account on this phone.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-outlook-add onclick="hdPhoneOutlookAdd(${n})">Add Work Account</button></div>`;
     const blocked = hdPhoneMailBlocked(phone, cloud);
     const names = { mail:'Mail', calendar:'Calendar', contacts:'Contacts' };
     const sync = ['mail', 'calendar', 'contacts'].map(key => `<p>Sync ${names[key]} ${toggle(`sync-${key}`, o.sync[key], `hdPhoneOutlookSync(${n},'${key}')`)}${!blocked && o.sync[key] && key !== 'mail' ? ` <span class="muted" data-hd-synced="${key}">${names[key]} up to date</span>` : ''}</p>`).join('');
@@ -11578,7 +11687,7 @@ function hdPhoneApp(phone, cloud, app) {
   if (app === 'onedrive') return `<div data-hd-phone-app="onedrive"><p>OneDrive › Settings</p><p>Upload on Wi-Fi only ${toggle('wifi-only', phone.onedrive.wifiOnly, `hdPhoneOneDrive(${n})`)}</p></div>`;
   if (app === 'authenticator') {
     const prompt = hdCloudView().authPrompt === phone.name;
-    return `<div data-hd-phone-app="authenticator">${phone.authenticator.work ? `<p data-hd-auth-work>Work account: ${hdEsc((hdCloudUser(phone.user) || {}).email || '')}</p>` : `<p>No work account.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-auth-add onclick="hdPhoneAuthAdd(${n})">Add work account</button>`}${phone.authenticator.work ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-auth-test onclick="hdPhoneAuthTest(${n})">Sign in on the laptop (test)</button>` : ''}${prompt ? `<div data-hd-auth-prompt><p><strong>Approve sign-in?</strong></p><button type="button" class="btn btn-primary btn-sm" ${off} onclick="hdPhoneAuthApprove(${n})">Approve</button></div>` : ''}</div>`;
+    return `<div data-hd-phone-app="authenticator">${phone.authenticator.work ? `<p data-hd-auth-work>Work account: ${hdEsc((hdCloudUser(phone.user) || {}).email || '')}</p>` : `<p>No work account.</p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-auth-add onclick="hdPhoneAuthAdd(${n})">Add Work Account</button>`}${phone.authenticator.work ? `<button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-auth-test onclick="hdPhoneAuthTest(${n})">Sign in on the Laptop (Test)</button>` : ''}${prompt ? `<div data-hd-auth-prompt><p><strong>Approve sign-in?</strong></p><button type="button" class="btn btn-primary btn-sm" ${off} onclick="hdPhoneAuthApprove(${n})">Approve</button></div>` : ''}</div>`;
   }
   return `<div data-hd-phone-app="home" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${HD_PHONE_APPS.filter(([id]) => id !== 'home').map(([id, label]) => `<button type="button" class="btn btn-secondary btn-sm" data-hd-phone-open="${id}" onclick="hdPhoneOpen(${n},'${id}')">${hdEsc(label)}</button>`).join('')}</div>`;
 }
@@ -11642,7 +11751,7 @@ function hdPhoneWifiList(phone) {
   const network = networks.find(item => item.ssid === asking);
   let prompt = '';
   if (network && hdPhoneNetKind(network) === 'enterprise') {
-    prompt = `<div class="card" data-hd-phone-prompt="enterprise"><div class="card-body" style="display:grid;gap:6px"><p><strong>Enter the password for "${hdEsc(network.ssid)}"</strong></p><label>Username <input class="ipt" disabled autocomplete="off" value=""></label><label>Password <input class="ipt" type="password" disabled autocomplete="off" value=""></label><label>Certificate <select class="ipt" disabled data-hd-phone-cert><option>Select</option><option>No certificate installed</option></select></label>${HD_PROVE ? '' : '<p class="muted">The help desk never types anyone\'s sign-in into a device.</p>'}<div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" disabled>Join</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdPhoneWifiCancel()">Cancel</button></div></div></div>`;
+    prompt = `<div class="card" data-hd-phone-prompt="enterprise"><div class="card-body" style="display:grid;gap:6px"><p><strong>Enter the password for "${hdEsc(network.ssid)}"</strong></p><label>Username <input class="ipt" disabled autocomplete="off" value=""></label><label>Password <input class="ipt" type="password" disabled autocomplete="off" value=""></label><label>Certificate <select class="ipt" disabled data-hd-phone-cert><option>Select</option><option>No certificate installed</option></select></label>${HD_PROVE ? '' : '<p class="muted">The help desk never types anyone’s sign-in into a device.</p>'}<div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" disabled>Join</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdPhoneWifiCancel()">Cancel</button></div></div></div>`;
   } else if (network && hdPhoneNetKind(network) === 'passphrase') {
     prompt = `<div class="card" data-hd-phone-prompt="passphrase"><div class="card-body" style="display:grid;gap:6px"><p><strong>Enter the password for "${hdEsc(network.ssid)}"</strong></p><button type="button" class="btn btn-primary btn-sm" ${off} data-hd-phone-passphrase onclick="hdPhoneWifiPassphrase(${n},'${hdJsArg(network.ssid)}')">${HD_PROVE ? 'The user enters the passphrase' : 'The user types today\'s passphrase from the reception screen'}</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdPhoneWifiCancel()">Cancel</button></div></div>`;
   }
@@ -11800,11 +11909,11 @@ function hdConsoleCloudCard(ticket) {
   }
   const cloud = hdCloud(); if (!cloud) return '';
   const buttons = [];
-  if (cloud.sections.has('m365')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="m365" onclick="navigate('#/helpdesk/m365-admin')">Microsoft 365 admin center</button>`);
-  if (cloud.sections.has('entra')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="entra" onclick="navigate('#/helpdesk/entra-admin')">Entra admin center</button>`);
-  if (cloud.sections.has('intune')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="intune" onclick="navigate('#/helpdesk/intune')">Intune admin center</button>`);
+  if (cloud.sections.has('m365')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="m365" onclick="navigate('#/helpdesk/m365-admin')">Microsoft 365 Admin Center</button>`);
+  if (cloud.sections.has('entra')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="entra" onclick="navigate('#/helpdesk/entra-admin')">Entra Admin Center</button>`);
+  if (cloud.sections.has('intune')) buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="intune" onclick="navigate('#/helpdesk/intune')">Intune Admin Center</button>`);
   if (cloud.sections.has('mail')) {
-    buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="exchange" onclick="navigate('#/helpdesk/exchange-admin')">Exchange admin center</button>`);
+    buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="exchange" onclick="navigate('#/helpdesk/exchange-admin')">Exchange Admin Center</button>`);
     cloud.mail.open.filter(id => cloud.mail.messages[id]).forEach(id => buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="mail:${hdEsc(id)}" onclick="hdMailOpen('${hdJsArg(id)}')">Open message: ${hdEsc(cloud.mail.messages[id].subject || id)}</button>`));
   }
   Object.entries(cloud.phones).forEach(([name, phone]) => buttons.push(`<button type="button" class="btn btn-secondary" data-hd-cloud-open="phone:${hdEsc(name)}" onclick="hdPhoneOpen('${hdJsArg(name)}','home')">Phone: ${hdEsc(phone.label || name)}</button>`));
@@ -11863,7 +11972,7 @@ function hdRaiseCard(ticket) {
     const raised = hdTicketById(config.ticket);
     body += raised
       ? `<p data-hd-raised="${hdEsc(raised.id)}">Raised <strong>${hdEsc(hdTicketLabel(raised))}</strong> · ${hdEsc(raised.status)}</p><button type="button" class="btn btn-secondary btn-sm" onclick="hdSelectTicket('${hdJsArg(raised.id)}')">Open ${hdEsc(hdTicketLabel(raised))}</button>`
-      : ['Resolved', 'Closed', 'Canceled'].includes(ticket.status) ? '' : `<button type="button" class="btn btn-secondary" data-hd-raise onclick="hdRaiseIncident('${hdJsArg(ticket.id)}')">Raise a related incident</button>`;
+      : ['Resolved', 'Closed', 'Canceled'].includes(ticket.status) ? '' : `<button type="button" class="btn btn-secondary" data-hd-raise onclick="hdRaiseIncident('${hdJsArg(ticket.id)}')">Raise a Related Incident</button>`;
   }
   if (!body) return '';
   return `<div class="card hd-raise" data-hd-raise-card><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Related incident</strong><span class="muted">For something you found that another team owns</span></div><div class="card-body">${body}</div></div>`;
@@ -11903,14 +12012,14 @@ function hdServerQueueCard() {
   const locked = hdProveLocked() ? 'disabled' : '';
   const sections = HD_PRINTERS.map(base => ({ p:hdPrinter(base.name), jobs:hdServerJobs(base.name) })).filter(item => item.jobs).map(({ p, jobs }) => {
     const name = hdEsc(p.name); const arg = hdJsArg(p.name);
-    const rows = jobs.map(job => `<tr data-hd-server-job="${hdEsc(job.id)}"><td>${hdEsc(job.document)}</td><td>${hdEsc(job.owner)}</td><td>${hdEsc(job.pages)}</td><td>${hdEsc(job.submitted)}</td><td><button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','cancel','${hdJsArg(job.id)}')">Cancel job</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No jobs in this queue.</td></tr>';
-    return `<div class="card" data-hd-server-queue="${name}"><div class="card-header"><strong>${name} queue</strong> ${hdBadge(p.status, p.status === 'Ready' ? 'ok' : p.status === 'Paused' ? 'warn' : 'bad')}</div><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p><button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','pause')">Pause printer</button> <button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','resume')">Resume printer</button> <button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','clear')">Clear queue</button></p></div></div>`;
+    const rows = jobs.map(job => `<tr data-hd-server-job="${hdEsc(job.id)}"><td>${hdEsc(job.document)}</td><td>${hdEsc(job.owner)}</td><td>${hdEsc(job.pages)}</td><td>${hdEsc(job.submitted)}</td><td><button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','cancel','${hdJsArg(job.id)}')">Cancel Job</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No jobs in this queue.</td></tr>';
+    return `<div class="card" data-hd-server-queue="${name}"><div class="card-header"><strong>${name} queue</strong> ${hdBadge(p.status, p.status === 'Ready' ? 'ok' : p.status === 'Paused' ? 'warn' : 'bad')}</div><div class="card-body"><div class="table-wrap"><table><thead><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p><button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','pause')">Pause Printer</button> <button type="button" class="btn btn-sm btn-secondary" ${locked} onclick="hdServerQueueAction('${arg}','resume')">Resume Printer</button> <button type="button" class="btn btn-sm btn-ghost" ${locked} onclick="hdServerQueueAction('${arg}','clear')">Clear Queue</button></p></div></div>`;
   }).join('');
   return sections;
 }
 function hdPrinterAction(name,action){if(hdServerQueuesOn()&&['resume','clear'].includes(action)&&hdServerJobs(name)){hdServerQueueAction(name,action);return;}const p=hdPrinter(name);const patch=hdState.printerOverrides[name]||{};if(action==='resume'){patch.status='Ready';}if(action==='clear'){patch.queue=0;}hdState.printerOverrides[name]=patch;hdSave();toast(`${name}: ${action} completed in the simulation.`);render();}
-VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear training jobs</button></td></tr>`}).join('')}</tbody></table></div></div>${hdServerQueueCard()}<div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
-VIEWS['helpdesk/endpoint-security'] = () => hdAlertDetailView() || `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; Security Operations (SOC) owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${hdSecurityAlerts().map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small>${hdAlertOpenButton(a)}</td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
+VIEWS['helpdesk/printers'] = () => `${hdPageHeader('Printer Management', 'Inspect print servers, access groups, drivers, ports, and queued jobs.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Printer</th><th>Location</th><th>Server</th><th>Driver</th><th>Jobs</th><th>Access Group</th><th>Status</th><th>Actions</th></tr></thead><tbody>${HD_PRINTERS.map(base=>{const p=hdPrinter(base.name);return `<tr><td><strong>${p.name}</strong></td><td>${p.location}</td><td>${p.server}</td><td>${p.driver}</td><td>${p.queue}</td><td>${p.group}</td><td>${hdBadge(p.status,p.status==='Ready'?'ok':p.status==='Paused'?'warn':'bad')}</td><td><button class="btn btn-sm btn-secondary" onclick="hdPrinterAction('${p.name}','resume')">Resume</button> <button class="btn btn-sm btn-ghost" onclick="hdPrinterAction('${p.name}','clear')">Clear Training Jobs</button></td></tr>`}).join('')}</tbody></table></div></div>${hdServerQueueCard()}<div class="callout warning">Preserve confidential jobs and print-service evidence before clearing a production queue.${HD_PROVE ? '' : ' The warehouse failure points to a driver crash, not a network outage.'}</div>`;
+VIEWS['helpdesk/endpoint-security'] = () => hdAlertDetailView() || `${hdPageHeader('Endpoint Security', 'Help desk technicians gather facts and perform approved first response; Security Operations (SOC) owns incident investigation.')}<div class="card"><div class="table-wrap"><table><thead><tr><th>Alert</th><th>Severity</th><th>User / Device</th><th>Signal</th><th>Status</th><th>Owner</th></tr></thead><tbody>${hdSecurityAlerts().map(a=>`<tr><td><strong>${a.title}</strong><small>${a.id}</small>${hdAlertOpenButton(a)}</td><td>${hdBadge(a.severity,a.severity==='High'?'bad':'warn')}</td><td>${a.user}<small>${a.device}</small></td><td>${a.signal}</td><td>${hdBadge(a.status,a.status==='Needs escalation'?'bad':'warn')}</td><td>${a.owner}</td></tr>`).join('')}</tbody></table></div></div><div class="three-col">${['Preserve evidence','Protect the account or endpoint only within authority','Warm hand off with facts, timestamps, impact, and actions'].map((x,i)=>`<div class="card"><div class="card-body"><strong>${i+1}. ${x}</strong><p class="muted">${['Do not delete messages, extensions, files, or logs.','Follow the approved response runbook; do not improvise containment.','Never promise that a device or account is safe before security validates it.'][i]}</p></div></div>`).join('')}</div>`;
 // Knowledge drafts students create (state Review) show above the articles,
 // only once there is one.
 function hdKbDraftsHtml() {
@@ -12220,6 +12329,7 @@ function hdRemoteSay(event) {
   const state = hdRemoteState(ticket); const time = hdRemoteTick(ticket); const session = hdRemoteActive(state);
   // opening: said before the first session started (the opening script).
   state.say.push({ time, text, during:session ? session.computer : '', opening:state.sessions.length === 0 });
+  hdClearDraft(ticket, 'say');
   if (state.say.length > 200) state.say.splice(0, state.say.length - 200);
   hdPracticeEvent('remote_say', { ticket:ticket.id, time, text });
   hdProveEvent('remote_say', { time, text, computer:session ? session.computer : '' });
@@ -12237,6 +12347,14 @@ function hdRemoteSay(event) {
   }
   hdSave(); render();
 }
+// The user signs in at the PC: only from the sign-in screen, and only once the
+// clock is right and the trust holds (the domain refuses her otherwise).
+function hdRemoteSignIn(ticket, name) {
+  const machine = hdFeatureMachine(name); const spec = hdRemoteSpec(machine);
+  if (!spec || spec.signedIn !== false || machine.secureChannel === false || !hdRemoteClockCorrect(name, machine)) return;
+  spec.signedIn = true;
+  const session = hdRemoteActive(hdRemoteState(ticket)); if (session && session.computer === name) session.screen = 'desktop';
+}
 function hdRemoteAsk(id) {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const state = hdRemoteState(ticket); const session = hdRemoteActive(state);
@@ -12246,7 +12364,7 @@ function hdRemoteAsk(id) {
   const after = ask.ifClockCorrect && typeof ask.ifClockCorrect === 'object' && hdRemoteClockCorrect(name, machine) ? ask.ifClockCorrect : null;
   const answer = String((after && after.answer) || ask.answer || '');
   if (ask.desktop) spec.desktop = ask.desktop;
-  if (after && after.signIn) { spec.signedIn = true; if (session) session.screen = 'desktop'; }
+  if (after && after.signIn) hdRemoteSignIn(ticket, name);
   state.asks.push({ id, label:ask.label || '', answer, time });
   hdWinSeenSave(machine, [`ask:${id}`]);
   hdPracticeEvent('remote_ask', { ticket:ticket.id, id, time });
@@ -12319,7 +12437,7 @@ function hdRemoteRun(event) {
   const shown = hdMaskPasswordText(hdRedactCommand(command))
     .replace(/(^|\s)(-newpassword)(\s*:\s*|\s+)[\s\S]*$/i, '$1$2 ********')
     .replace(/(convertto-securestring\s+)("[^"]*"|'[^']*'|\S+)/ig, '$1********');
-  hdProveEvent('command_run', { command:shown.slice(0, 200), computer:name, via:'remote-console' });
+  const logged = hdProveEvent('command_run', { command:shown.slice(0, 200), computer:name, via:'remote-console' });
   hdLastCommandResult = '';
   // A Quick Assist session's command line (a PC with Office state) takes only Excel's own switch.
   const onlyExcel = session.tool !== 'remote-support' && !/^excel(\.exe)?(\s|$)/i.test(command);
@@ -12328,6 +12446,7 @@ function hdRemoteRun(event) {
   const word = shown.split(/\s+/)[0];
   const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword())
     : onlyExcel ? `${word} : The term '${word}' is not recognized as the name of a cmdlet, function, script file, or operable program.` : hdRemoteConsoleOutput(command, name);
+  if (logged && hdLastCommandResult === HD_VIEW_ONLY_RESULT) logged.blocked = true;
   // Module 8's one-time password is never saved (the PowerShell screen's rule).
   const saved = hdAcctOtp && hdAcctOtp.value && String(output).includes(hdAcctOtp.value) ? String(output).split(hdAcctOtp.value).join(HD_OTP_HIDDEN) : String(output);
   const time = hdRemoteTick(ticket);
@@ -12365,7 +12484,7 @@ function hdRemoteSayCard(ticket, state, name) {
   const opening = HD_PROVE ? null : hdRemoteOpening(ticket);
   const check = opening && opening.said ? `<p class="muted" data-hd-remote-opening="${opening.found.join(' ')}">Opening script: ${HD_REMOTE_OPENING.map(([id]) => `${opening.found.includes(id) ? '✓' : '✗'} ${id}`).join(' · ')}${opening.missing.length ? `. Missing: ${opening.missing.join(', ')}.` : '.'}</p>` : '';
   const locked = hdProveLocked() ? ' disabled' : '';
-  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
+  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user" value="${hdEsc(hdDraft(ticket, 'say'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','say',this.value)"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
 }
 function hdRemoteScreenHtml(ticket, name, machine, control) {
   const spec = hdRemoteSpec(machine) || {}; const computer = hdComputerByName(name) || { user:'' };
@@ -12397,22 +12516,22 @@ function hdRemoteSessionCard(ticket, state, session) {
   // Module 12: a PC with Office state also has a command line in a Quick Assist session.
   const tabs = [['screen', 'Remote screen'], ['sysinfo', 'System info'], ...(session.tool === 'remote-support' || hdOfficeState(machine) ? [['console', 'Command console']] : [])];
   const locked = hdProveLocked() ? ' disabled' : '';
-  const buttons = tabs.map(([id, label]) => `<button type="button" class="btn ${state.tab === id ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${state.tab === id}" data-hd-remote-tab="${id}" onclick="hdRemoteTab('${id}')"${locked}>${label}</button>`).join('') + `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-tab="event-log" onclick="hdRemoteEventLog()"${locked}>Event log</button>`;
+  const buttons = tabs.map(([id, label]) => `<button type="button" class="btn ${state.tab === id ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${state.tab === id}" data-hd-remote-tab="${id}" onclick="hdRemoteTab('${id}')"${locked}>${label}</button>`).join('') + `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-tab="event-log" onclick="hdRemoteEventLog()"${locked}>Event Log</button>`;
   // View only: the technician sees the desktop but can't open its settings.
   let body = hdRemoteScreenHtml(ticket, name, machine, session.control);
   if (state.tab === 'sysinfo') body = hdRemoteSysInfo(name, machine);
   if (state.tab === 'console') body = `<div class="hd-terminal" data-hd-remote-console><div class="hd-terminal-title">Remote Support command console · ${hdEsc(name)} · runs as SYSTEM</div><div class="hd-terminal-output">${session.commands.map(row => `<pre class="command">${hdEsc(`PS C:\\Windows\\system32> ${row.command}`)}</pre><pre class="output">${hdEsc(row.output)}</pre>`).join('')}</div><form onsubmit="hdRemoteRun(event)" class="hd-terminal-input"><label class="hd-sr-label" for="hd-remote-cmd">Remote PowerShell command</label><span>PS C:\\Windows\\system32&gt;</span><input id="hd-remote-cmd" autocomplete="off" spellcheck="false" placeholder="Get-Help"${locked}><button${locked}>Run</button></form></div>`;
   const status = session.mode === 'unattended' ? 'Connected (unattended)' : `Connected (${session.control === 'view' ? 'view only' : 'full control'})`;
-  return `<div class="card" data-hd-remote-session="${hdEsc(name)}" data-hd-remote-mode="${hdEsc(session.mode)}"><div class="card-header"><strong>${hdEsc(hdRemoteToolLabel(session))} · ${hdEsc(name)}</strong><span>${hdBadge(status, session.mode === 'unattended' && !HD_PROVE ? 'warn' : 'ok')} <span data-hd-remote-timer>Session time ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}</span></span></div><div class="card-body"><p class="muted">Connected ${hdEsc(session.start)}${session.allowedBy ? ` · allowed by ${hdEsc(session.allowedBy)} ${hdEsc(session.allowedAt)}` : ''}${session.screen === 'sign-in' ? ' · at the sign-in screen' : ''}</p><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${buttons}</div>${body}<button type="button" class="btn btn-primary" data-hd-remote-end onclick="hdRemoteEnd()"${locked}>End session</button></div></div>`;
+  return `<div class="card" data-hd-remote-session="${hdEsc(name)}" data-hd-remote-mode="${hdEsc(session.mode)}"><div class="card-header"><strong>${hdEsc(hdRemoteToolLabel(session))} · ${hdEsc(name)}</strong><span>${hdBadge(status, session.mode === 'unattended' && !HD_PROVE ? 'warn' : 'ok')} <span data-hd-remote-timer>Session time ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}</span></span></div><div class="card-body"><p class="muted">Connected ${hdEsc(session.start)}${session.allowedBy ? ` · allowed by ${hdEsc(session.allowedBy)} ${hdEsc(session.allowedAt)}` : ''}${session.screen === 'sign-in' ? ' · at the sign-in screen' : ''}</p><div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${buttons}</div>${body}<button type="button" class="btn btn-primary" data-hd-remote-end onclick="hdRemoteEnd()"${locked}>End Session</button></div></div>`;
 }
 function hdRemoteQuickAssistBody(ticket, state, name) {
   const pending = state.pending && state.pending.tool === 'quick-assist' ? state.pending : null;
   const locked = hdProveLocked() ? ' disabled' : '';
-  const start = `${HD_PROVE ? '' : '<p>Quick Assist is built into Windows. The user must be signed in: they press <strong>Win + Ctrl + Q</strong>, type your code and choose Allow.</p>'}<button type="button" class="btn btn-primary" data-hd-qa-start onclick="hdRemoteQuickAssist()"${locked}>Help someone (make a code)</button>`;
+  const start = `${HD_PROVE ? '' : '<p>Quick Assist is built into Windows. The user must be signed in: they press <strong>Win + Ctrl + Q</strong>, type your code and choose Allow.</p>'}<button type="button" class="btn btn-primary" data-hd-qa-start onclick="hdRemoteQuickAssist()"${locked}>Help Someone (Make a Code)</button>`;
   if (!pending) return start;
   if (pending.status === 'refused') return `<div class="callout warn" role="status" data-hd-qa-status="refused">Nobody is signed in to ${hdEsc(name)}${HD_PROVE ? '.' : ": Quick Assist needs the user's desktop."}</div>${start}`;
   if (pending.status === 'code-sent') return `<div class="callout info" role="status" data-hd-qa-status="code-sent"><strong>Code sent</strong><p>Security code: <code data-hd-qa-code>${hdEsc(pending.code)}</code> · expires at ${hdEsc(pending.expires)}. Read it to the user in Say to the user.</p></div>`;
-  if (pending.status === 'waiting') return `<div class="callout info" role="status" data-hd-qa-status="waiting"><strong>Waiting for permission</strong><p>${hdEsc(hdRemoteFirstName(ticket))} entered the code at ${hdEsc(pending.typedAt)}. Choose how you'll help; the user chooses Allow.</p></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="hdRemoteAskControl('full')"${locked}>Take full control</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdRemoteAskControl('view')"${locked}>View only</button></div>`;
+  if (pending.status === 'waiting') return `<div class="callout info" role="status" data-hd-qa-status="waiting"><strong>Waiting for permission</strong><p>${hdEsc(hdRemoteFirstName(ticket))} entered the code at ${hdEsc(pending.typedAt)}. Choose how you'll help; the user chooses Allow.</p></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="hdRemoteAskControl('full')"${locked}>Take Full Control</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdRemoteAskControl('view')"${locked}>View Only</button></div>`;
   if (pending.status === 'expired') return `<div class="callout warn" role="status" data-hd-qa-status="expired">The code ${hdEsc(pending.code)} expired at ${hdEsc(pending.expires)}. Make a new code.</div>${start}`;
   return `<div class="callout warn" role="status" data-hd-qa-status="denied">${hdEsc(ticket.requester)} chose Deny at ${hdEsc(pending.time)}.</div>${start}`;
 }
@@ -12428,7 +12547,7 @@ function hdRemoteSupportBody(ticket, state) {
   const offline = spec.agent === 'Offline';
   const pending = state.pending && state.pending.tool === 'remote-support' && state.pending.computer === name ? state.pending : null;
   const off = offline || locked ? ' disabled' : '';
-  return `${form}<div class="card" data-hd-remote-found="${hdEsc(name)}"><div class="card-header"><strong>${hdEsc(name)}</strong>${hdBadge(offline ? `Offline since ${spec.offlineSince || 'an earlier time'}` : 'Online', offline ? 'bad' : 'ok')}</div><div class="card-body"><dl class="hd-dl"><dt>User</dt><dd>${hdEsc(computer.user || '')}</dd><dt>Screen</dt><dd>${spec.signedIn === false ? 'Sign-in screen (nobody signed in)' : 'Desktop (user signed in)'}</dd><dt>Agent version</dt><dd>${hdEsc(spec.agentVersion || '24.3.1')}</dd></dl>${pending && pending.status === 'denied' ? `<div class="callout warn" role="status">${hdEsc(ticket.requester)} chose Deny at ${hdEsc(pending.time)}.</div>` : ''}<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" class="btn btn-primary btn-sm" data-hd-remote-request onclick="hdRemoteRequest('${hdJsArg(name)}',false)"${off}>Request session (attended)</button><button type="button" class="btn btn-secondary btn-sm" data-hd-remote-unattended onclick="hdRemoteRequest('${hdJsArg(name)}',true)"${off}>Connect without asking</button><span class="muted">Connect without asking: servers, kiosks and room PCs only.</span></div></div></div>`;
+  return `${form}<div class="card" data-hd-remote-found="${hdEsc(name)}"><div class="card-header"><strong>${hdEsc(name)}</strong>${hdBadge(offline ? `Offline since ${spec.offlineSince || 'an earlier time'}` : 'Online', offline ? 'bad' : 'ok')}</div><div class="card-body"><dl class="hd-dl"><dt>User</dt><dd>${hdEsc(computer.user || '')}</dd><dt>Screen</dt><dd>${spec.signedIn === false ? 'Sign-in screen (nobody signed in)' : 'Desktop (user signed in)'}</dd><dt>Agent version</dt><dd>${hdEsc(spec.agentVersion || '24.3.1')}</dd></dl>${pending && pending.status === 'denied' ? `<div class="callout warn" role="status">${hdEsc(ticket.requester)} chose Deny at ${hdEsc(pending.time)}.</div>` : ''}<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" class="btn btn-primary btn-sm" data-hd-remote-request onclick="hdRemoteRequest('${hdJsArg(name)}',false)"${off}>Request Session (Attended)</button><button type="button" class="btn btn-secondary btn-sm" data-hd-remote-unattended onclick="hdRemoteRequest('${hdJsArg(name)}',true)"${off}>Connect Without Asking</button><span class="muted">Connect without asking: servers, kiosks and room PCs only.</span></div></div></div>`;
 }
 function hdRemoteView() {
   // A Prove It names no tool for the case: advice on which tool fits is Practice's.
@@ -12444,15 +12563,15 @@ function hdRemoteView() {
 }
 
 // The screen every older shift sees (no PC in the shift has remote state).
-function hdRemotePlaceholder() {const c=hdComputerByName(hdState.selectedComputer)||hdComputers()[0];return `${hdPageHeader('Remote Support', 'Obtain consent, explain actions, protect privacy, and leave the endpoint in a verified state.')}<div class="two-col"><div class="card"><div class="card-header"><strong>Session target</strong>${hdBadge(c.health,c.health==='Healthy'?'ok':'warn')}</div><div class="card-body"><select class="select" aria-label="Computer for the remote session" onchange="hdSelectComputer(this.value,'#/helpdesk/remote-support')">${hdComputers().map(x=>`<option ${x.name===c.name?'selected':''}>${x.name}</option>`).join('')}</select><dl class="hd-dl"><dt>User</dt><dd>${c.user}</dd><dt>Last seen</dt><dd>${c.lastSeen}</dd><dt>Address</dt><dd>${c.ip}</dd><dt>Domain trust</dt><dd>${c.trust}</dd></dl><button class="btn btn-primary" onclick="toast('Consent request sent to ${hdEsc(c.user)}.')">Request session consent</button></div></div><div class="card"><div class="card-header"><strong>Remote-support checklist</strong></div><div class="card-body">${hdList(['Verify the requester and ticket','Explain what you need to inspect','Ask before viewing personal or sensitive content','Narrate material actions','Stop if security indicators appear','Verify the fix with the user','End the session and document it'],true)}</div></div></div>`;}
+function hdRemotePlaceholder() {const c=hdComputerByName(hdState.selectedComputer)||hdComputers()[0];return `${hdPageHeader('Remote Support', 'Obtain consent, explain actions, protect privacy, and leave the endpoint in a verified state.')}<div class="two-col"><div class="card"><div class="card-header"><strong>Session target</strong>${hdBadge(c.health,c.health==='Healthy'?'ok':'warn')}</div><div class="card-body"><select class="select" aria-label="Computer for the remote session" onchange="hdSelectComputer(this.value,'#/helpdesk/remote-support')">${hdComputers().map(x=>`<option ${x.name===c.name?'selected':''}>${x.name}</option>`).join('')}</select><dl class="hd-dl"><dt>User</dt><dd>${c.user}</dd><dt>Last seen</dt><dd>${c.lastSeen}</dd><dt>Address</dt><dd>${c.ip}</dd><dt>Domain trust</dt><dd>${c.trust}</dd></dl><button class="btn btn-primary" onclick="toast('Consent request sent to ${hdEsc(c.user)}.')">Request Session Consent</button></div></div><div class="card"><div class="card-header"><strong>Remote-support checklist</strong></div><div class="card-body">${hdList(['Verify the requester and ticket','Explain what you need to inspect','Ask before viewing personal or sensitive content','Narrate material actions','Stop if security indicators appear','Verify the fix with the user','End the session and document it'],true)}</div></div></div>`;}
 VIEWS['helpdesk/remote-support'] = () => (hdRemoteOn() ? hdRemoteView() : hdRemotePlaceholder());
 
-VIEWS['helpdesk/environment'] = () => `${hdPageHeader('Enterprise Map', `${HD_ORG.name} · persistent fictional training environment`)}<div class="three-col"><div class="card"><div class="card-header"><strong>Identity</strong></div><div class="card-body"><h2>${HD_USERS.length} users</h2><p>${HD_GROUPS.length} modeled groups · ${HD_ORG.domain}</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/active-directory')">Open directory</button></div></div><div class="card"><div class="card-header"><strong>Endpoints</strong></div><div class="card-body"><h2>${hdComputers().length} Windows devices</h2><p>Managed Windows 11 laptops and workstations</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/windows')">Open endpoints</button></div></div><div class="card"><div class="card-header"><strong>Infrastructure</strong></div><div class="card-body"><h2>${hdServers().length} servers</h2><p>AD DS, DNS, DHCP, file, print, and applications</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/server-manager')">Open servers</button></div></div></div><div class="card"><div class="card-header"><strong>Support model</strong></div><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Owner</th><th>Typical scope</th></tr></thead><tbody>${HD_ORG.supportTiers.map(t=>`<tr><td><strong>${t.tier}</strong></td><td>${t.owner}</td><td>${t.scope}</td></tr>`).join('')}</tbody></table></div></div><div class="card"><div class="card-header"><strong>SLA model</strong></div><div class="table-wrap"><table><thead><tr><th>Priority</th><th>Respond within</th><th>Resolve within</th><th>Who must be told</th></tr></thead><tbody>${HD_ORG.slas.map(s=>`<tr><td>${hdBadge(s.priority,s.priority.toLowerCase())}</td><td>${s.response}</td><td>${s.resolve}</td><td>${s.tell}</td></tr>`).join('')}</tbody></table></div></div>`;
+VIEWS['helpdesk/environment'] = () => `${hdPageHeader('Enterprise Map', `${HD_ORG.name} · persistent fictional training environment`)}<div class="three-col"><div class="card"><div class="card-header"><strong>Identity</strong></div><div class="card-body"><h2>${HD_USERS.length} users</h2><p>${HD_GROUPS.length} modeled groups · ${HD_ORG.domain}</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/active-directory')">Open Directory</button></div></div><div class="card"><div class="card-header"><strong>Endpoints</strong></div><div class="card-body"><h2>${hdComputers().length} Windows devices</h2><p>Managed Windows 11 laptops and workstations</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/windows')">Open Endpoints</button></div></div><div class="card"><div class="card-header"><strong>Infrastructure</strong></div><div class="card-body"><h2>${hdServers().length} servers</h2><p>AD DS, DNS, DHCP, file, print, and applications</p><button class="btn btn-secondary" onclick="navigate('#/helpdesk/server-manager')">Open Servers</button></div></div></div><div class="card"><div class="card-header"><strong>Support model</strong></div><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Owner</th><th>Typical Scope</th></tr></thead><tbody>${HD_ORG.supportTiers.map(t=>`<tr><td><strong>${t.tier}</strong></td><td>${t.owner}</td><td>${t.scope}</td></tr>`).join('')}</tbody></table></div></div><div class="card"><div class="card-header"><strong>SLA model</strong></div><div class="table-wrap"><table><thead><tr><th>Priority</th><th>Respond Within</th><th>Resolve Within</th><th>Who Must Be Told</th></tr></thead><tbody>${HD_ORG.slas.map(s=>`<tr><td>${hdBadge(s.priority,s.priority.toLowerCase())}</td><td>${s.response}</td><td>${s.resolve}</td><td>${s.tell}</td></tr>`).join('')}</tbody></table></div></div>`;
 
 /* ---------- Prove It: a queue shift (Module 2) ----------
  * On when the Prove shift says queue: true. Several short tickets on the
  * shift's fixed clock (hdShiftNow). On each ticket the student sets Impact and
- * Urgency (Priority calculates, as in Lab 2.1), a Class, an optional parent
+ * Urgency (Priority calculates, as in Lab 2.5), a Class, an optional parent
  * ticket and a reason; they put the queue in work order with Move up and Move
  * down, and rewrite the ticket the shift marks `rewrite`. A ticket with
  * `arrives` joins the queue later (hdProveQueueArrive). The screens show only
@@ -12544,7 +12663,8 @@ function hdProveQueueSet(number, field, value) {
   else if (field === 'ticketClass') ticket.ticketClass = HD_PROVE_CLASSES.includes(text) ? text : '';
   else if (field === 'parent') {
     const parent = hdProveQueueByNumber(text);
-    ticket.parentId = parent && parent.id !== ticket.id && parent.parentId !== ticket.id ? parent.id : '';
+    // No loop at any depth (A under B, B under C, C under A).
+    ticket.parentId = parent && parent.id !== ticket.id && !hdIsAncestorOf(ticket.id, parent) ? parent.id : '';
   } else return;
   ticket.priority = hdMatrixPriority(ticket.impact, ticket.urgency);
   hdProveEvent('field_set', { source:ticket.number, label:field, value:field === 'parent' ? (hdTicketById(ticket.parentId) || {}).number || '' : ticket[field] });
@@ -12591,6 +12711,12 @@ function hdProveQueueNeedsReason() {
   const order = hdState.prove.order;
   return hdState.tickets.filter(ticket => order.indexOf(ticket.id) > -1 && order.indexOf(ticket.id) < 2 || ['P1', 'P2'].includes(ticket.priority));
 }
+// A returned attempt's action log was cleared (hdProveFreshLog): it can't be
+// sent again until the student does something. An arriving ticket isn't that.
+function hdProveNoActions() {
+  const prove = hdState.prove;
+  return prove.freshFor && !prove.events.some(event => event.type !== 'ticket_arrived') ? ['Work the ticket again: your earlier actions were cleared'] : [];
+}
 // Completeness only, as hdProveMissing: never whether a choice is right.
 function hdProveQueueMissing() {
   const prove = hdState.prove;
@@ -12603,7 +12729,7 @@ function hdProveQueueMissing() {
   hdProveQueueNeedsReason().forEach(ticket => { if (!String(ticket.reason || '').trim()) missing.push(`a reason on ${ticket.number}`); });
   const rewrite = hdProveRewriteTicket();
   if (rewrite && (!prove.rewrite.shortDescription.trim() || !prove.rewrite.description.trim())) missing.push(`the rewrite of ${rewrite.number}`);
-  return missing;
+  return missing.concat(hdProveNoActions());
 }
 // The work the portal receives. position is each ticket's place in the work
 // order (1 is first), worked out from order; the portal works it out again.
@@ -12631,14 +12757,14 @@ function hdProveQueuePackage() {
   };
 }
 // A returned attempt reopens with what the student last sent, only over a
-// draft older than it (as hdProvePrefill). Every ticket is there, the
+// draft with no unsent work (as hdProvePrefill). Every ticket is there, the
 // arrival counts as done, and values the shift no longer offers stay empty.
 // The action log starts empty (hdProveFreshLog).
 function hdProveQueuePrefill(work) {
   const prove = hdState.prove;
   const submitted = Date.parse(work && work.completedAt);
   if (!prove || !work || work.shape !== 'queue' || !submitted || !work.tickets || typeof work.tickets !== 'object') return false;
-  if (prove.editedAt && Date.parse(prove.editedAt) > submitted) return false;
+  if (prove.editedAt) return false;
   const sources = HD_PROVE.shift.tickets;
   const ids = sources.map(source => source.id);
   const tickets = sources.map(source => {
@@ -12652,8 +12778,9 @@ function hdProveQueuePrefill(work) {
     ticket.reason = hdMaskPasswordText(String(sent.reason || '').slice(0, HD_PROVE_QUEUE_LIMITS.reason));
     return ticket;
   });
-  tickets.forEach(ticket => { const parent = tickets.find(item => item.id === ticket.parentId); if (parent && parent.parentId === ticket.id) ticket.parentId = ''; });
   hdState.tickets = tickets.sort(hdProveQueueByCreated);
+  // A loop at any depth loses the link that closes it (hdIsAncestorOf reads hdState.tickets).
+  hdState.tickets.forEach(ticket => { const parent = hdTicketById(ticket.parentId); if (parent && hdIsAncestorOf(ticket.id, parent)) ticket.parentId = ''; });
   const sent = Array.isArray(work.order) ? work.order.filter((id, index, list) => ids.includes(id) && list.indexOf(id) === index) : [];
   prove.order = [...sent, ...hdState.tickets.map(ticket => ticket.id).filter(id => !sent.includes(id))];
   const interrupt = work.interrupt && typeof work.interrupt === 'object' ? work.interrupt : {};
@@ -12698,10 +12825,10 @@ function hdProveQueueView() {
   const order = prove.order.map(id => hdTicketById(id)).filter(Boolean);
   const items = order.map((ticket, index) => {
     const number = hdEsc(ticket.number);
-    return `<li data-hd-prove-order="${number}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px"><strong>${index + 1}. ${number}</strong>${hdProveQueuePriority(ticket)}${hdProveQueueSla(ticket)}<span style="flex:1 1 160px">${hdEsc(ticket.title)}</span><button type="button" class="btn btn-ghost btn-sm" data-hd-prove-move="up:${number}" aria-label="Move ${number} up" ${locked || index === 0 ? 'disabled' : ''} onclick="hdProveQueueMove('${number}',-1)">Move up</button><button type="button" class="btn btn-ghost btn-sm" data-hd-prove-move="down:${number}" aria-label="Move ${number} down" ${locked || index === order.length - 1 ? 'disabled' : ''} onclick="hdProveQueueMove('${number}',1)">Move down</button></li>`;
+    return `<li data-hd-prove-order="${number}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px"><strong>${index + 1}. ${number}</strong>${hdProveQueuePriority(ticket)}${hdProveQueueSla(ticket)}<span style="flex:1 1 160px">${hdEsc(ticket.title)}</span><button type="button" class="btn btn-ghost btn-sm" data-hd-prove-move="up:${number}" aria-label="Move ${number} up" ${locked || index === 0 ? 'disabled' : ''} onclick="hdProveQueueMove('${number}',-1)">Move Up</button><button type="button" class="btn btn-ghost btn-sm" data-hd-prove-move="down:${number}" aria-label="Move ${number} down" ${locked || index === order.length - 1 ? 'disabled' : ''} onclick="hdProveQueueMove('${number}',1)">Move Down</button></li>`;
   }).join('');
   return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group › Unassigned')}${hdProveBlockedNotice()}${HD_PROVE.blocked ? '' : `${HD_PROVE_QUEUE_INTRO}
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Short description</th><th>Caller</th><th>Created</th><th>Priority</th><th>SLA</th><th>Class</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Short Description</th><th>Caller</th><th>Created</th><th>Priority</th><th>SLA</th><th>Class</th></tr></thead><tbody>${rows}</tbody></table></div></div>
     <div class="card hd-work-order"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your work order</strong><span class="muted">Use Move up and Move down. The first ticket is the one you work first.</span></div><div class="card-body"><ol style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${items}</ol></div></div>
     ${hdProveQueueSubmitBlock()}`}`;
 }
@@ -12718,14 +12845,14 @@ function hdProveQueueTicketView(ticket) {
   const levels = ['1', '2', '3'].map(value => [value, HD_IMPACT_LABELS[value]]);
   // By INC number, which says nothing about the tickets (created order would
   // put the oldest ticket first).
-  const parents = hdState.tickets.filter(item => item.id !== ticket.id && item.parentId !== ticket.id).sort((a, b) => String(a.number).localeCompare(String(b.number)));
+  const parents = hdState.tickets.filter(item => item.id !== ticket.id && !hdIsAncestorOf(ticket.id, item)).sort((a, b) => String(a.number).localeCompare(String(b.number)));
   const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
   const children = hdState.tickets.filter(item => item.parentId === ticket.id);
   const replies = ticket.conversation.length ? `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Ticket replies</strong></div><div class="card-body hd-note-list">${ticket.conversation.map(reply => `<div><strong>${hdEsc(reply.from)} · ${hdEsc(reply.role)}</strong><p>${hdEsc(reply.text)}</p></div>`).join('')}</div></div>` : '';
   const rewriting = hdProveRewriteTicket();
   const rewrite = rewriting && rewriting.id === ticket.id ? `<div class="card" data-hd-prove-rewrite><div class="card-header" ${HD_PROVE_HEADER}><strong>Rewrite this ticket</strong><span class="muted">Write it so the next technician can act on it without asking again.</span></div><div class="card-body hd-control-stack"><label>Short description<input id="hd-prove-rewrite-short" class="ipt" maxlength="${HD_PROVE_QUEUE_LIMITS.shortDescription}" ${off} value="${hdEsc(prove.rewrite.shortDescription)}" oninput="hdProveQueueText('${number}','shortDescription',this.value)"></label><label>Description<textarea id="hd-prove-rewrite-description" class="ipt hd-note-input" rows="7" maxlength="${HD_PROVE_QUEUE_LIMITS.description}" ${off} oninput="hdProveQueueText('${number}','description',this.value)">${hdEsc(prove.rewrite.description)}</textarea></label></div></div>` : '';
   return `${hdPageHeader(ticket.number, ticket.title, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}
-    ${HD_PROVE_QUEUE_INTRO}
+    ${hdProveBanner()}${HD_PROVE_QUEUE_INTRO}
     <div class="hd-ticket-layout">
       <div class="hd-ticket-main">
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Requester statement</strong>${hdBadge('New', 'new')}</div><div class="card-body"><blockquote class="hd-request">${hdEsc(ticket.description)}</blockquote><div class="hd-field-grid"><div><span>Caller</span><strong>${hdEsc(ticket.requester)}</strong></div><div><span>Title</span><strong>${hdEsc(ticket.requesterTitle)}</strong></div><div><span>Department</span><strong>${hdEsc(ticket.department)}</strong></div><div><span>Contact type</span><strong>${hdEsc(ticket.contactType)}</strong></div><div><span>Created</span><strong>${hdEsc(hdShiftTimeText(ticket.createdTimestamp))}</strong></div><div><span>SLA</span><strong>${hdProveQueueSla(ticket)}</strong></div></div></div></div>
@@ -12771,7 +12898,7 @@ const HD_CAPSTONE_AFTER_PROMPTS = [
   ['best', 'Which ticket did you handle best, and why?'],
   ['differently', 'Which call would you make differently?'],
   ['lostTime', 'Where did you lose time?'],
-  ['practise', 'Which competency will you practise next, and how?'],
+  ['practise', 'Which competency will you practice next, and how?'],
 ];
 const HD_CAPSTONE_AFTER_MAX = 1200;
 function hdCapstoneSalt(id) { return String(id).split('').reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 7); }
@@ -12853,7 +12980,7 @@ function hdCapstoneAdvance() {
   if (!set || hdProveLocked()) return;
   const minutes = Number(set.advance.minutes) || 30; const max = Number(set.advance.max) || 6;
   const used = Number(hdState.clockAdvances) || 0;
-  if (used >= max) { toast('The clock can\'t move on any further in this shift.'); return; }
+  if (used >= max) { toast('The clock can’t move on any further in this shift.'); return; }
   hdState.prove.advancedMinutes = (Number(hdState.prove.advancedMinutes) || 0) + minutes;
   hdState.clockAdvances = used + 1;
   hdProveEvent('clock_advanced', { minutes, now:hdCapstoneNow().toISOString(), ticket:'' });
@@ -12928,7 +13055,7 @@ function hdCapstoneComment(id) {
   if (hdPasswordInText(text)) { toast(hdRefusePasswordText(ticket, 'comment')); return; }
   hdComments(ticket).push({ time:hdConsoleTime(ticket), author:'Riley Morgan', text });
   hdClearDraft(ticket, 'comment');
-  hdHistory(ticket, 'Customer comment added.');
+  hdHistory(ticket, 'Customer note added.');
   hdProveEvent('comment_added', { ticket:ticket.id, shiftTime:hdShiftTimeText(hdShiftNow()) });
   const copied = hdMajorCopyComment(ticket, text);
   if (copied.length) hdProveEvent('comment_copied', { ticket:ticket.id, children:copied.map(childId => (hdTicketById(childId) || {}).number || childId).join(',') });
@@ -12938,7 +13065,7 @@ function hdCapstoneComment(id) {
 }
 function hdCapstoneCommentsCard(ticket, locked) {
   const comments = hdComments(ticket);
-  return `<div class="card" data-hd-capstone-comments><div class="card-header" ${HD_PROVE_HEADER}><strong>Additional comments</strong><span class="muted">What you tell ${hdEsc(ticket.requester)} while the ticket is open. On a major incident parent, a comment also goes to each open child.</span></div><div class="card-body hd-control-stack">${comments.map(item => `<div><strong>${hdEsc(item.author)} · ${hdEsc(item.time)}${item.fromParent ? ' · update from the parent' : ''}</strong><p>${hdEsc(item.text)}</p></div>`).join('')}${locked ? '' : `<textarea id="hd-capstone-comment" class="ipt hd-note-input" aria-label="Additional comment" rows="3" maxlength="2000" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','comment',this.value)">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button type="button" class="btn btn-secondary" onclick="hdCapstoneComment('${hdJsArg(ticket.id)}')">Add comment</button>`}</div></div>`;
+  return `<div class="card" data-hd-capstone-comments><div class="card-header" ${HD_PROVE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">What you tell ${hdEsc(ticket.requester)} while the ticket is open. On a major incident parent, a customer note also goes to each open child.</span></div><div class="card-body hd-control-stack">${comments.map(item => `<div><strong>${hdEsc(item.author)} · ${hdEsc(item.time)}${item.fromParent ? ' · update from the parent' : ''}</strong><p>${hdEsc(item.text)}</p></div>`).join('')}${locked ? '' : `<textarea id="hd-capstone-comment" class="ipt hd-note-input" aria-label="Customer note" rows="3" maxlength="2000" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','comment',this.value)">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button type="button" class="btn btn-secondary" onclick="hdCapstoneComment('${hdJsArg(ticket.id)}')">Add Customer Note</button>`}</div></div>`;
 }
 // Completeness only, as hdProveMissing: never whether a choice is right.
 function hdCapstoneMissing() {
@@ -12962,7 +13089,7 @@ function hdCapstoneMissing() {
   if (kb.length) missing.push(`KB article: ${kb.join(', ')}`);
   const after = HD_CAPSTONE_AFTER_PROMPTS.filter(item => !String(prove.afterAction[item[0]] || '').trim()).length;
   if (after) missing.push(`after-action review: ${after} of ${HD_CAPSTONE_AFTER_PROMPTS.length} prompts still to answer`);
-  return missing;
+  return missing.concat(hdProveNoActions());
 }
 // The work the portal receives. Each ticket's part has the names a one-ticket
 // package has (fields, steps, decision, resolutionNote, commands, events), so
@@ -12991,7 +13118,7 @@ function hdCapstonePackage() {
       comments:hdComments(ticket).map(item => ({ author:item.author, time:item.time, text:item.text, ...(item.fromParent ? { fromParent:true } : {}) })),
       assignedTo:ticket.assignedTechnician, ticketState:ticket.status, resolutionCode:ticket.status === 'Resolved' ? ticket.closureCode || '' : '',
       parent:parent ? parent.number : '', ...(major && major.state ? { majorIncident:{ state:major.state, leadCalls:major.calls.length, monitoringOpened:major.monitoring === true } } : {}),
-      commands:events.filter(event => event.type === 'command_run').map(event => ({ command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at })),
+      commands:events.filter(event => event.type === 'command_run').map(hdProveCommandEntry),
       events,
     };
   });
@@ -13036,7 +13163,7 @@ function hdCapstoneQueueView() {
   const ordered = prove.order.map(id => hdTicketById(id)).filter(Boolean);
   const items = ordered.map((ticket, index) => {
     const number = hdEsc(ticket.number); const off = locked || prove.ranked;
-    return `<li data-hd-capstone-order="${number}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px"><strong>${index + 1}. ${number}</strong><span style="flex:1 1 160px">${hdEsc(ticket.title)}</span><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="up:${number}" aria-label="Move ${number} up" ${off || index === 0 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',-1)">Move up</button><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="down:${number}" aria-label="Move ${number} down" ${off || index === ordered.length - 1 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',1)">Move down</button></li>`;
+    return `<li data-hd-capstone-order="${number}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid #e4e7ec;border-radius:8px"><strong>${index + 1}. ${number}</strong><span style="flex:1 1 160px">${hdEsc(ticket.title)}</span><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="up:${number}" aria-label="Move ${number} up" ${off || index === 0 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',-1)">Move Up</button><button type="button" class="btn btn-ghost btn-sm" data-hd-capstone-move="down:${number}" aria-label="Move ${number} down" ${off || index === ordered.length - 1 ? 'disabled' : ''} onclick="hdCapstoneMove('${number}',1)">Move Down</button></li>`;
   }).join('');
   const set = hdMajorAdvanceSet();
   const advance = set ? `<button type="button" class="btn btn-secondary btn-sm" data-hd-capstone-advance ${locked || (Number(hdState.clockAdvances) || 0) >= (Number(set.advance.max) || 6) ? 'disabled' : ''} onclick="hdCapstoneAdvance()">Advance ${Number(set.advance.minutes) || 30} minutes</button>` : '';
@@ -13051,8 +13178,8 @@ function hdCapstoneQueueView() {
   const afterBoxes = HD_CAPSTONE_AFTER_PROMPTS.map(([field, label]) => `<label>${hdEsc(label)}<textarea id="hd-capstone-after-${field}" class="ipt hd-note-input" rows="3" maxlength="${HD_CAPSTONE_AFTER_MAX}" ${locked ? 'disabled' : ''} oninput="hdCapstoneText('afterAction','${field}',this.value)">${hdEsc(prove.afterAction[field])}</textarea></label>`).join('');
   return `${hdPageHeader('Ticket Queue', 'Incidents assigned to your group › Unassigned')}${hdProveBlockedNotice()}
     <div class="callout info"><strong>Prove It.</strong> This is one support shift. There is no coach and no feedback before you submit. First put the queue in the order you would work it and confirm that order; after that it can't change. Then work each ticket in the console. Later in the shift more tickets arrive. At the end, write one KB article and your after-action review, then submit once. Your instructor reviews your work.</div>
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Short description</th><th>Caller</th><th>Created</th><th>Priority</th><th>State</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    <div class="card hd-work-order" data-hd-capstone-ranking="${prove.ranked ? 'confirmed' : 'open'}"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your work order</strong><span class="muted">${prove.ranked ? 'Confirmed. The first ticket is the one you work first.' : 'Use Move up and Move down. The first ticket is the one you work first.'}</span></div><div class="card-body"><ol style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${items}</ol>${prove.ranked ? '' : `<p><button type="button" id="hd-capstone-confirm" class="btn btn-primary" ${locked ? 'disabled' : ''} onclick="hdCapstoneConfirm()">Confirm my work order</button></p>`}</div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Number</th><th>Short Description</th><th>Caller</th><th>Created</th><th>Priority</th><th>State</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="card hd-work-order" data-hd-capstone-ranking="${prove.ranked ? 'confirmed' : 'open'}"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your work order</strong><span class="muted">${prove.ranked ? 'Confirmed. The first ticket is the one you work first.' : 'Use Move up and Move down. The first ticket is the one you work first.'}</span></div><div class="card-body"><ol style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${items}</ol>${prove.ranked ? '' : `<p><button type="button" id="hd-capstone-confirm" class="btn btn-primary" ${locked ? 'disabled' : ''} onclick="hdCapstoneConfirm()">Confirm My Work Order</button></p>`}</div></div>
     <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Shift clock</strong></div><div class="card-body"><p id="hd-capstone-clock" role="status">${hdEsc(hdShiftTimeText(hdShiftNow()))} ${advance}</p></div></div>
     <div class="card" data-hd-capstone-kb><div class="card-header" ${HD_PROVE_HEADER}><strong>KB article</strong><span class="muted">Write it from a ticket you resolved, so the next technician can fix it without starting from scratch.</span></div><div class="card-body hd-control-stack"><label>From ticket<select id="hd-capstone-kb-source" class="select" ${locked ? 'disabled' : ''} onchange="hdCapstoneKbSource(this.value)"><option value="">Choose…</option>${sources.map(ticket => `<option value="${hdEsc(ticket.number)}" ${prove.kb.source === ticket.number ? 'selected' : ''}>${hdEsc(ticket.number)} · ${hdEsc(ticket.title)}</option>`).join('')}</select></label>${kbBoxes}</div></div>
     <div class="card" data-hd-capstone-after><div class="card-header" ${HD_PROVE_HEADER}><strong>After-action review</strong><span class="muted">Answer all four, honestly.</span></div><div class="card-body hd-control-stack">${afterBoxes}</div></div>
@@ -13106,7 +13233,7 @@ function hdOfficeCommand(command, normalized, name) {
   const args = normalized.replace(/^excel(\.exe)?\s*/, '');
   // A view-only session changes nothing on the PC, so neither start (safe or normal) runs.
   if ((args === '/safe' || !args) && hdRemoteViewOnly(name, machine)) {
-    hdLastCommandResult = 'blocked: the session is view only';
+    hdLastCommandResult = HD_VIEW_ONLY_RESULT;
     return HD_PROVE ? 'This session is view-only. Nothing changed.' : 'This session is view-only, so nothing changed. Reads still work. Ask for full control in Quick Assist, then run it again.';
   }
   if (args === '/safe') {
@@ -13155,7 +13282,7 @@ VIEWS['helpdesk/vendors'] = () => {
   if (!vendors.length) return `${hdPageHeader('Vendors', 'Not available in this shift.')}`;
   const vendor = vendors.find(item => item.id === hdState.vendorOpen);
   if (!vendor) {
-    return `${hdPageHeader(`${hdVendorSystem()} › Vendors`, 'Accounts payable vendor records (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card"><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Status</th><th>Terms</th><th></th></tr></thead><tbody>${vendors.map(item => `<tr data-hd-vendor="${hdEsc(item.id)}"><td><strong>${hdEsc(item.name)}</strong></td><td>${hdEsc(item.status || 'Active')}</td><td>${hdEsc(item.terms || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVendorOpen('${hdJsArg(item.id)}')">Open record</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    return `${hdPageHeader(`${hdVendorSystem()} › Vendors`, 'Accounts payable vendor records (read-only).', `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>`)}${hdProveBlockedNotice()}<div class="card"><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Status</th><th>Terms</th><th></th></tr></thead><tbody>${vendors.map(item => `<tr data-hd-vendor="${hdEsc(item.id)}"><td><strong>${hdEsc(item.name)}</strong></td><td>${hdEsc(item.status || 'Active')}</td><td>${hdEsc(item.terms || '')}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="hdVendorOpen('${hdJsArg(item.id)}')">Open Record</button></td></tr>`).join('')}</tbody></table></div></div>`;
   }
   const history = (Array.isArray(vendor.bankHistory) ? vendor.bankHistory : []).map(row => `<tr data-hd-bank-row><td>${hdEsc(row.when || '')}</td><td>${hdEsc(row.by || '')}</td><td>${hdEsc(row.from || '—')}</td><td>${hdEsc(row.to || '')}</td></tr>`).join('');
   const next = vendor.nextPayment && typeof vendor.nextPayment === 'object' ? vendor.nextPayment : null;
@@ -13200,7 +13327,7 @@ function hdProveSetField(field, value) {
   hdProveSyncSubmit();
 }
 // Module 3: only values the ticket offers. Priority is Impact x Urgency, as in
-// Lab 2.1, and redraws in place; nothing says whether a choice is right.
+// Lab 2.5, and redraws in place; nothing says whether a choice is right.
 function hdProveMatrixValue(field, value) {
   const spec = hdProveSpec();
   const text = String(value || '');
@@ -13266,6 +13393,8 @@ function hdProveChoose(field, value) {
     hdState.tickets.filter(ticket => (!hdCapstone() || ticket.id === hdCurrentTicket().id) && hdProveClosed(ticket) && ticket.status !== HD_PROVE_CLOSE[work.decision]).forEach(ticket => { ticket.status = 'In Progress'; });
     hdSave();
     render();
+    // The redraw replaced the radio: keep the keyboard on the chosen one.
+    hdFocusSoon('input[name="hd-prove-decision"]:checked');
     return;
   }
   hdSave();
@@ -13329,13 +13458,16 @@ function hdProveCloseCard(ticket, locked) {
   const off = locked ? 'disabled' : '';
   let body;
   if (hdProveClosed(ticket)) body = `<p role="status"><strong>${hdEsc(ticket.status)}</strong>${ticket.status === 'Resolved' && ticket.closureCode ? ` · ${hdEsc(ticket.closureCode)}` : ''}</p>${locked ? '' : '<p class="muted">Changing your decision reopens the ticket.</p>'}`;
+  else if (locked) body = '';
   else if (!hdProveAssigned(ticket)) body = '<p class="muted">Assign the ticket to yourself first.</p>';
   else if (!HD_PROVE_CLOSE[decision]) body = '<p class="muted">Choose your decision first.</p>';
   else if (decision === 'Resolve') {
     const code = HD_PROVE_RESOLUTION_CODES.includes(ticket.closureCode) ? ticket.closureCode : '';
     body = `<label>Resolution code<select id="hd-prove-code" class="select" ${off} onchange="hdProveSetCode('${ticket.id}',this.value)"><option value="">Choose…</option>${HD_PROVE_RESOLUTION_CODES.map(option => `<option ${option === code ? 'selected' : ''}>${hdEsc(option)}</option>`).join('')}</select></label><button id="hd-prove-close" class="btn btn-primary" ${off || (code ? '' : 'disabled')} onclick="hdProveClose('${ticket.id}')">Resolve</button>`;
   } else body = `<button id="hd-prove-close" class="btn btn-primary" ${off} onclick="hdProveClose('${ticket.id}')">Escalate</button>`;
-  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Close the ticket</strong></div><div class="card-body hd-control-stack">${body}</div></div>`;
+  const prove = hdProveWork(ticket);
+  const radios = `<div class="hd-path" role="radiogroup" aria-label="Your decision">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}${locked ? ';background:#E6EDF3' : ''}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div>`;
+  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Close the ticket</strong></div><div class="card-body hd-control-stack"><strong>Your decision</strong>${radios}${body}</div></div>`;
 }
 window.hdProveAssign=hdProveAssign; window.hdProveSetCode=hdProveSetCode; window.hdProveClose=hdProveClose;
 
@@ -13362,6 +13494,11 @@ function hdProveText(field, value) {
   hdSave();
   hdProveSyncSubmit();
 }
+// One typed command for the package. blocked: a view-only remote session
+// refused it, so the instructor sheet doesn't list it as if it ran.
+function hdProveCommandEntry(event) {
+  return { command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at, ...(event.blocked === true ? { blocked:true } : {}) };
+}
 // The work the portal receives on Submit: the ticket fields, choices, writing,
 // commands, events and the machine's end state. stepTexts: the portal doesn't
 // load this simulator's data, so the instructor reads the steps from here.
@@ -13374,7 +13511,7 @@ function hdProvePackage() {
   const shift = HD_PROVE.shift;
   return {
     version:1, kind:'hdesk-prove', moduleKey:HD_PROVE.moduleKey, labKey:shift.labKey, rubricVersion:shift.rubricVersion,
-    ticketId:ticket.id, startedAt:prove.startedAt,
+    ticketId:ticket.id, ticketNumber:ticket.number, startedAt:prove.startedAt,
     fields:{ ...prove.fields }, diagnosis:prove.diagnosis, steps:prove.steps.slice(),
     stepTexts:prove.steps.map(id => (ticket.pathPool.find(step => step.id === id) || {}).text || ''), decision:prove.decision,
     // noteIsResolution: resolutionNote is the one Work notes box. workNotes
@@ -13382,7 +13519,7 @@ function hdProvePackage() {
     resolutionNote:prove.resolutionNote, userReply:prove.userReply, noteIsResolution:true,
     workNotes:ticket.notes.map(note => note.text),
     assignedTo:ticket.assignedTechnician, ticketState:ticket.status, resolutionCode:ticket.status === 'Resolved' ? ticket.closureCode || '' : '',
-    commands:prove.events.filter(event => event.type === 'command_run').map(event => ({ command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at })),
+    commands:prove.events.filter(event => event.type === 'command_run').map(hdProveCommandEntry),
     events:prove.events.map(event => (typeof event.command === 'string' ? { ...event, command:hdRedactCommand(event.command) } : event)),
     machine:shift.printerSummary === true ? hdProvePrinterSummary(shift.selectedComputer)
       : shift.windowsSummary === true ? hdProveWindowsSummary(shift.selectedComputer)
@@ -13417,7 +13554,7 @@ function hdProveRemoteSummary(name) {
     remote: { signedIn:spec.signedIn !== false },
   };
 }
-// A returned attempt's clock and sign-in back onto the PC, as the student left
+// A returned attempt's clock and trust back onto the PC, as the student left
 // them, also in another browser: only the clock's own fields, each with the
 // fixture's type.
 function hdProvePrefillRemote(summary, machine) {
@@ -13653,7 +13790,7 @@ function hdProveMissing() {
       [labels.resolutionNote.toLowerCase(), prove.resolutionNote], [labels.userReply.toLowerCase(), prove.userReply],
       ...(writing.kbDraft ? [['KB draft', prove.kbDraft]] : []),
       ['close the ticket', hdProveClosed(ticket) ? 'yes' : ''],
-    ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+    ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name).concat(hdProveNoActions());
   }
   return [
     ['Assign to me', hdProveAssigned(ticket) ? 'yes' : ''],
@@ -13661,7 +13798,7 @@ function hdProveMissing() {
     ['diagnosis', prove.diagnosis], ['decision', prove.decision],
     ['work note', prove.resolutionNote], ['reply to the user', prove.userReply],
     ['close the ticket', hdProveClosed(ticket) ? 'yes' : ''],
-  ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+  ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name).concat(hdProveNoActions());
 }
 
 // Submit's handoff follows the coach's Finish (ui/coach.js finishWithReceipt):
@@ -13678,7 +13815,8 @@ const HD_PROVE_NOTICES = {
   'too-large': 'Your work notes are too long to send, so they weren\'t saved. Your work is still here. Shorten them, then press Submit.',
   'save-failed': 'Your work wasn\'t saved. Your work is still here. Check your connection, then press Submit.',
   unconfirmed: 'Your course page didn\'t confirm it has your work. Your work is still here. Make sure you\'re signed in on your course page, then press Submit.',
-  'stale-draft': 'Your instructor returned this Prove It, so nothing was sent. Your earlier actions were cleared: work the ticket again, then press Resubmit.',
+  'stale-draft': 'Nothing was sent.',
+  'check-unanswered': 'Your course page didn’t reply to the attempt check, so nothing was sent. Your work is still here. Press Submit to try again.',
 };
 function hdPortalOrigin() {
   return ['127.0.0.1', 'localhost'].includes(location.hostname) ? `${location.protocol}//${location.hostname}:8768` : location.origin;
@@ -13701,8 +13839,8 @@ function hdProveAsk(type, extra, done) {
   opener.postMessage({ type, id:HD_PROVE.moduleKey, nonce, student:HD_PROVE.student, ...extra }, origin);
 }
 // A returned attempt reopens with the form the student last submitted, so
-// signing out or changing device doesn't empty it. Only over a draft older
-// than that attempt: newer work in this browser stays. Values the ticket no
+// signing out or changing device doesn't empty it. Only over a draft with no
+// unsent work: new work in this browser stays. Values the ticket no
 // longer offers stay empty, and Submit asks for them. The action log starts
 // empty (hdProveFreshLog).
 function hdProvePrefill(work) {
@@ -13713,7 +13851,7 @@ function hdProvePrefill(work) {
   const ticket = hdState.tickets[0];
   const submitted = Date.parse(work && work.completedAt);
   if (!prove || !ticket || work.ticketId !== ticket.id || !submitted) return false;
-  if (prove.editedAt && Date.parse(prove.editedAt) > submitted) return false;
+  if (prove.editedAt) return false;
   const fields = work.fields || {};
   const offered = (value, options) => (options.includes(value) ? value : '');
   const steps = Array.isArray(work.steps) ? work.steps : [];
@@ -13840,28 +13978,81 @@ function hdProveFreshLog(returnedAt) {
   return true;
 }
 function hdProveApply(reply) {
-  const wasLocked = hdProveLocked();
+  // Held (pending) and submitted draw differently, so a move between them redraws too.
+  const lockView = () => `${hdProveLocked()}|${hdProvePending()}`;
+  const wasLocked = lockView();
   hdProveServer.sending = false;
   if (reply.status) hdProveServer.status = reply.status;
   else if (hdProveServer.status === 'checking') hdProveServer.status = 'unknown';
-  hdProveServer.notice = hdProveLocked() || !reply.reason ? '' : HD_PROVE_NOTICES[reply.reason] || HD_PROVE_NOTICES.unconfirmed;
+  hdProveServer.notice = hdProveSubmitted() || !reply.reason ? '' : HD_PROVE_NOTICES[reply.reason] || HD_PROVE_NOTICES.unconfirmed;
   const returnedAt = reply.status === 'returned' ? reply.returnedAt || (reply.lastWork && reply.lastWork.completedAt) : '';
   const cleared = hdProveFreshLog(returnedAt);
   const prefilled = reply.status === 'returned' && reply.lastWork && hdProvePrefill(reply.lastWork);
-  if (prefilled || cleared || hdProveLocked() !== wasLocked) render(); else hdProveSyncSubmit();
+  // Saved so a reload holds the lab while its status check runs (hdProvePending).
+  if (reply.status && hdState.prove) {
+    hdState.prove.waiting = reply.status === 'waiting';
+    if (reply.status === 'waiting' || reply.status === 'passed') delete hdState.prove.editedAt;
+    hdSave();
+  }
+  if (prefilled || cleared || lockView() !== wasLocked) render(); else hdProveSyncSubmit();
 }
 function hdProveSubmit() {
   if (hdProveLocked() || hdProveServer.sending || hdProveServer.status === 'checking' || hdProveMissing().length || Object.keys(hdProveRefused).length) return;
+  const work = hdProvePackage();
   hdProveServer.sending = true;
   hdProveServer.notice = '';
-  hdProveSyncSubmit();
-  hdProveAsk('mnt-prove-submit', { work:hdProvePackage() }, hdProveApply);
+  // Redrawn held: the controls are off until the course page answers.
+  hdProveQueueRender();
+  hdProveAsk('mnt-prove-submit', { work }, hdProveApply);
 }
+// The Submit button. The attempt number is asked of the course page at the
+// click, so it is the server's, never this browser's. Cancel sends no work.
+function hdProveSubmitClick() {
+  if (hdProveServer.confirming || !hdProveSubmitState().enabled) return;
+  hdProveServer.confirming = true;
+  hdProveSyncSubmit();
+  hdProveAsk('mnt-prove-status', {}, reply => {
+    hdProveServer.confirming = false;
+    const fresh = hdState.prove.freshFor;
+    hdProveApply(reply);
+    // This page has only now heard of the return, and its action log was just
+    // cleared: sending would give the instructor an attempt with no actions.
+    if (hdState.prove.freshFor !== fresh) hdProveServer.notice = HD_PROVE_NOTICES['stale-draft'];
+    // No answer in time: only the check failed, no work was sent, and Submit is on again.
+    else if (reply.reason === 'unconfirmed' && !hdProveSubmitted()) hdProveServer.notice = HD_PROVE_NOTICES['check-unanswered'];
+    hdProveSyncSubmit();
+    // A reason means the send could not work either (the note says why).
+    if (reply.reason || hdState.prove.freshFor !== fresh || hdProveLocked() || !hdProveSubmitState().enabled) return;
+    const attempt = Number.isInteger(reply.attempts) ? `attempt ${reply.attempts + 1}` : 'this attempt';
+    if (window.confirm(`Submit ${attempt}? You can’t edit after this.`)) hdProveSubmit();
+  });
+}
+// Shown only once the server has the work (status 'waiting').
+function hdProveBanner() {
+  return HD_PROVE && hdProveServer.status === 'waiting'
+    ? `<div class="callout info hd-prove-banner" role="status"><strong>Submitted.</strong> Your instructor reviews within 24 hours, not counting weekends and holidays. Your work is read only. ${hdBackToModuleLink()}</div>`
+    : '';
+}
+function hdBackToModuleLink() {
+  const number = hdModuleNumberForNotice();
+  return `<a class="btn btn-primary btn-sm" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Back to Module${number ? ` ${number}` : ''}</a>`;
+}
+// Back to the course page that opened this tab, as ui/coach.js does.
+function hdBackToModule(event) {
+  const opener = window.opener;
+  if (!opener || opener.closed) return;
+  event.preventDefault();
+  const href = event.currentTarget.href;
+  opener.focus();
+  setTimeout(() => { if (!window.closed) window.location.href = href; }, 250);
+  window.close();
+}
+window.hdProveSubmitClick=hdProveSubmitClick; window.hdBackToModule=hdBackToModule;
 // What Submit shows now. Typing doesn't re-render the page, so this also
 // updates the button in place (hdProveSyncSubmit).
 function hdProveSubmitState() {
   const label = hdProveServer.status === 'returned' ? 'Resubmit for faculty review' : 'Submit for faculty review';
-  if (hdProveServer.status === 'checking') return { enabled:false, label, note:'Checking your attempt…' };
+  if (hdProveServer.status === 'checking' || hdProveServer.confirming) return { enabled:false, label, note:'Checking your attempt…' };
   if (hdProveServer.sending) return { enabled:false, label, note:'Sending your work…' };
   const missing = hdProveMissing();
   const refused = Object.values(hdProveRefused);
@@ -13922,9 +14113,9 @@ function hdProveSyncSubmit() {
 }
 function hdProveSubmitCard() {
   if (hdProveServer.status === 'passed') return '<p role="status"><strong>Reviewed by your instructor</strong> Your course page has the result.</p>';
-  if (hdProveLocked()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser\'s copy.</p>';
+  if (hdProveSubmitted()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser’s copy.</p>';
   const state = hdProveSubmitState();
-  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmit()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
+  return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmitClick()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
 }
 
 // Inline styles keep these Prove-only: the card header's note gets its
@@ -13986,7 +14177,8 @@ function hdProveTicketView(ticket) {
   const labels = hdProveLabels();
   const clock = !!HD_PROVE.shift.now;
   const created = hdShiftTimeText(ticket.createdTimestamp) || new Date(ticket.createdTimestamp).toLocaleString();
-  return `${hdPageHeader(hdTicketLabel(ticket), ticket.title, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${locked || hdProveAssigned(ticket) ? '' : `<button id="hd-prove-assign" class="btn btn-primary" onclick="hdProveAssign('${ticket.id}')">Assign to me</button>`}`)}
+  return `${hdPageHeader(hdTicketLabel(ticket), ticket.title, `<button class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">← Queue</button>${locked || hdProveAssigned(ticket) ? '' : `<button id="hd-prove-assign" class="btn btn-primary" onclick="hdProveAssign('${ticket.id}')">Assign to Me</button>`}`)}
+    ${hdProveBanner()}
     <div class="callout info"><strong>Prove It.</strong> Work this ticket on your own: there is no coach and no feedback before you submit. Your instructor reviews your work.</div>
     <div class="hd-ticket-layout">
       <div class="hd-ticket-main">
@@ -13999,8 +14191,7 @@ function hdProveTicketView(ticket) {
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><label class="hd-sr-label" for="hd-prove-diagnosis">Your diagnosis</label><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Steps you took</strong><span class="muted">Select every step you actually took.</span></div><div class="card-body"><div class="hd-path">${steps.map(step => `<label style="${hdProveChoiceStyle(prove.steps.includes(step.id))}"><input type="checkbox" ${off} onchange="hdProveToggleStep('${step.id}',this.checked);hdProveMark(this)" ${prove.steps.includes(step.id) ? 'checked' : ''}>${hdEsc(step.text)}</label>`).join('')}</div></div></div>
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your decision</strong></div><div class="card-body"><div class="hd-path">${hdProveListOrder(['Resolve','Escalate'], 0x85ebca6b).map(value => `<label style="${hdProveChoiceStyle(prove.decision === value)}"><input type="radio" name="hd-prove-decision" ${off} onchange="hdProveChoose('decision','${value}');hdProveMark(this)" ${prove.decision === value ? 'checked' : ''}>${value}</label>`).join('')}</div></div></div>
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.resolutionNote)}</strong><span class="muted">${hdEsc(labels.resolutionHint)}</span></div><div class="card-body"><textarea id="hd-prove-note" class="ipt hd-note-input" aria-label="${hdEsc(labels.resolutionNote === 'Work notes' ? 'Work note' : labels.resolutionNote)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('resolutionNote',this.value)">${hdEsc(prove.resolutionNote)}</textarea>${ticket.notes.length ? `<p class="muted">Earlier notes:</p><div class="hd-note-list">${ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('')}</div>` : ''}</div></div>
+        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.resolutionNote)}</strong><span class="muted">${hdEsc(labels.resolutionHint)}</span></div><div class="card-body"><textarea id="hd-prove-note" class="ipt hd-note-input" aria-label="${hdEsc(labels.resolutionNote === 'Work notes' ? 'Work note' : labels.resolutionNote)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('resolutionNote',this.value)">${hdEsc(prove.resolutionNote)}</textarea>${ticket.notes.length ? `<p class="muted">Earlier notes:</p><div class="hd-note-list">${ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p${hdOwnWords(note.author)}>${hdEsc(note.text)}</p></div>`).join('')}</div>` : ''}</div></div>
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.userReply)}</strong><span class="muted">Written to ${hdEsc(ticket.requester)}, in your own words.</span></div><div class="card-body"><textarea id="hd-prove-reply" class="ipt hd-note-input" aria-label="${hdEsc(labels.userReply)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('userReply',this.value)">${hdEsc(prove.userReply)}</textarea></div></div>
         ${hdProveWritingCard('kbDraft', prove, off)}
       </div>
@@ -14008,7 +14199,7 @@ function hdProveTicketView(ticket) {
         ${hdProveFieldsCard(ticket, prove, locked)}
         ${hdProveWarmCard(ticket, prove, locked)}
         ${hdProveCloseCard(ticket, locked)}
-        ${hdCapstone() ? `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack"><p class="muted">The KB article, the after-action review and Submit are on the queue page.</p><button type="button" class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">Go to the queue</button></div></div>` : `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack">${HD_PROVE.shift.timeBoxMinutes ? `<p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>` : ''}${hdProveSubmitCard()}</div></div>`}
+        ${hdCapstone() ? `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack"><p class="muted">The KB article, the after-action review and Submit are on the queue page.</p><button type="button" class="btn btn-secondary" onclick="navigate('#/helpdesk/tickets')">Go to the Queue</button></div></div>` : `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Submit</strong></div><div class="card-body hd-control-stack">${HD_PROVE.shift.timeBoxMinutes ? `<p id="hd-prove-time" class="muted" role="status">${hdEsc(hdProveTimeText())}</p>` : ''}${hdProveSubmitCard()}</div></div>`}
       </aside>
     </div>`;
 }
@@ -14047,7 +14238,7 @@ function hdProveWarmCard(ticket, prove, locked) {
   const spec = hdProveSpec();
   if (!spec || spec.warmHandoff !== true) return '';
   const calls = hdState.prove.events.filter(event => event.type === 'warm_handoff' && event.label && (!hdCapstone() || event.ticket === ticket.id)).map(event => `<p>${hdEsc(event.label)}</p>`).join('');
-  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Warm handoff</strong></div><div class="card-body hd-control-stack"><p class="muted">Calls the assignment group you chose and logs the call on the ticket.</p>${locked ? '' : `<button id="hd-prove-warm" type="button" class="btn btn-secondary" ${prove.fields.group ? '' : 'disabled'} onclick="hdProveWarmHandoff()">Call the assignment group</button>`}${calls || '<p class="muted">No calls logged.</p>'}</div></div>`;
+  return `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Warm handoff</strong></div><div class="card-body hd-control-stack"><p class="muted">Calls the assignment group you chose and logs the call on the ticket.</p>${locked ? '' : `<button id="hd-prove-warm" type="button" class="btn btn-secondary" ${prove.fields.group ? '' : 'disabled'} onclick="hdProveWarmHandoff()">Call the Assignment Group</button>`}${calls || '<p class="muted">No calls logged.</p>'}</div></div>`;
 }
 window.hdProveSetField=hdProveSetField; window.hdProveChoose=hdProveChoose; window.hdProveToggleStep=hdProveToggleStep;
 window.hdProveText=hdProveText; window.hdProvePackage=hdProvePackage; window.hdProveMark=hdProveMark; window.hdProveSubmit=hdProveSubmit;
@@ -14055,7 +14246,14 @@ window.hdProveText=hdProveText; window.hdProvePackage=hdProvePackage; window.hdP
 // Opening an evidence screen is recorded once per screen. Each load asks the
 // portal for this attempt's status on the server.
 if (HD_PROVE) {
-  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, hdProveApply);
+  // A Prove It already waiting for its grade is not opened again. Only the
+  // server's answer shows the pop-up: this browser's saved mark can be stale
+  // (the attempt may have been returned since), so a check with no answer
+  // shows the lab, held (hdProvePending) until then, with its note instead.
+  if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => {
+    hdProveApply(reply);
+    if (reply.status === 'waiting') hdSubmittedNotice();
+  });
   const HD_PROVE_EVIDENCE_ROUTES = {
     'helpdesk/directory':'User Directory', 'helpdesk/active-directory':'Active Directory', 'helpdesk/windows':'Windows Desktop',
     'helpdesk/event-viewer':'Event Viewer', 'helpdesk/remote-support':'Remote Support', 'helpdesk/server-manager':'Server Manager',
@@ -14067,9 +14265,16 @@ if (HD_PROVE) {
   if (HD_PROVE.shift.servers) Object.assign(HD_PROVE_EVIDENCE_ROUTES, { 'helpdesk/server-services':'Services', 'helpdesk/server-events':'Server event logs' });
   if (Array.isArray(HD_PROVE.shift.changes) && HD_PROVE.shift.changes.length) HD_PROVE_EVIDENCE_ROUTES['helpdesk/change-log'] = 'Change log';
   if (hdMonitoringShift()) HD_PROVE_EVIDENCE_ROUTES['helpdesk/monitoring'] = 'Monitoring';
+  // On a returned or held attempt, the screen the page loads on is not an
+  // opening, nor are its redraws (the status check's answer redraws it), or a
+  // reload alone would count as new work. Every other screen is, and so is
+  // that one after the first move. A first attempt records it as usual.
+  let hdProveLoadRoute = typeof location !== 'undefined' ? String(location.hash || '').replace(/^#\//, '') : '';
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('hashchange', () => { hdProveLoadRoute = ''; });
+  const hdProveReloadScreen = route => route === hdProveLoadRoute && !!(hdState.prove && (hdState.prove.freshFor || hdState.prove.waiting));
   Object.entries(HD_PROVE_EVIDENCE_ROUTES).forEach(([route, label]) => {
     const view = VIEWS[route];
-    if (typeof view === 'function') VIEWS[route] = (...args) => { hdProveOpened(`screen:${route}`, label); return view(...args); };
+    if (typeof view === 'function') VIEWS[route] = (...args) => { if (!hdProveReloadScreen(route)) hdProveOpened(`screen:${route}`, label); return view(...args); };
   });
   // A queue shift: the dashboard is the queue (the dashboard would list the
   // tickets by internal id). A ticket waiting to arrive is checked now and
@@ -14158,8 +14363,8 @@ if (!HD_PROVE && typeof setInterval === 'function') {
 // Module 3 on: a caller's messages arrive and a hold timer counts in real
 // time. The timer text changes in place; a redraw comes only when a message
 // arrives or a hold runs over, and waits while the student is typing.
-// A redraw that waited is owed: the first tick with no focused field does it.
-let hdCommsRedrawOwed = false;
+// A redraw that waited is owed (hdCommsRedrawOwed): the first tick with no
+// focused field does it, unless another redraw paid it first (hdAfterMount).
 function hdCommsTimerTick() {
   hdHoldTimerRefresh();
   if (hdCommsTick()) { hdSave(); hdCommsRedrawOwed = true; }
@@ -14189,7 +14394,11 @@ function hdModuleNumberForNotice() {
     const coach = MODULE_COACHES.find(entry => entry.id === coachId);
     if (coach) return coach.module;
   }
-  const title = HD_PRACTICE_SET && HD_PRACTICE_SET.set && /^Module (\d+)\b/.exec(String(HD_PRACTICE_SET.set.title || ''));
+  // A Prove It takes the number from its module's practice set title (keys are
+  // not module numbers). The capstone has no practice set.
+  if (HD_PROVE && HD_PROVE.moduleKey === 'its-12') return 12;
+  const set = HD_PRACTICE_SET ? HD_PRACTICE_SET.set : HD_PROVE && typeof HD_PRACTICE_SETS !== 'undefined' && HD_PRACTICE_SETS[HD_PROVE.moduleKey];
+  const title = set && /^Module (\d+)\b/.exec(String(set.title || ''));
   return title ? Number(title[1]) : 0;
 }
 function hdPhoneNoticeBackHref() {
@@ -14198,30 +14407,55 @@ function hdPhoneNoticeBackHref() {
   const number = hdModuleNumberForNotice();
   return `${base}#/program/it-support${number ? `/module/${number}` : ''}`;
 }
+// Makes everything but the full-screen notices inert, including what the page
+// adds later.
+function hdLockBehindNotice() {
+  const lock = () => Array.from(document.body.children || []).forEach(node => {
+    if (String(node.className || '').split(' ').includes('hd-phone-notice') || node.hasAttribute('inert')) return;
+    node.setAttribute('inert', '');
+  });
+  lock();
+  const watcher = typeof MutationObserver === 'function' ? new MutationObserver(lock) : null;
+  if (watcher) watcher.observe(document.body, { childList:true });
+}
+// Opening a submitted, ungraded Prove It: this pop-up instead of the lab.
+function hdSubmittedNotice() {
+  if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+  const number = hdModuleNumberForNotice();
+  const notice = document.createElement('div');
+  notice.className = 'hd-phone-notice hd-submitted-notice';
+  notice.setAttribute('role', 'alertdialog');
+  notice.setAttribute('aria-modal', 'true');
+  notice.setAttribute('aria-labelledby', 'hd-submitted-notice-title');
+  notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-submitted-notice-title" tabindex="-1">Your Module${number ? ` ${number}` : ''} Prove It Has Been Submitted for Grading</h2><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Return to Module</a></div>`;
+  document.body.appendChild(notice);
+  hdLockBehindNotice();
+  const title = notice.querySelector('#hd-submitted-notice-title'); if (title && title.focus) title.focus();
+}
 function hdPhoneNoticeMount() {
   if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !document.body || typeof document.createElement !== 'function') return;
   const query = window.matchMedia('(max-width: 767px)');
   let notice = null;
-  let madeInert = [];
-  const inertTargets = () => ['topbar', 'shell', 'portal-tabs', 'workload-strip', 'mnt-corner-dock', 'coach-panel'].map(id => document.getElementById(id)).filter(Boolean);
+  // A Help Desk lab tab is blocked on every screen. SOC coaches are left alone.
+  const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || /^hd-/.test(new URLSearchParams(location.search).get('coach') || ''));
   const apply = () => {
     const route = typeof currentRoute === 'function' ? currentRoute() : '';
-    const on = query.matches && /^helpdesk\//.test(route);
+    const on = query.matches && (lab || /^helpdesk\//.test(route));
     if (on && !notice) {
       notice = document.createElement('div');
       notice.className = 'hd-phone-notice';
       notice.setAttribute('role', 'dialog');
       notice.setAttribute('aria-modal', 'true');
       notice.setAttribute('aria-labelledby', 'hd-phone-notice-title');
-      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs need a laptop or desktop</h2><p>This lab does not fit on a phone screen. Open it on a laptop or desktop computer to work on it.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}">Back to Module</a></div>`;
+      notice.innerHTML = `<div class="hd-phone-notice-card"><h2 id="hd-phone-notice-title" tabindex="-1">Labs Need a Laptop or Desktop</h2><p>Labs are completed on a laptop or desktop. Open it on a laptop or desktop to work through this lab.</p><a class="btn btn-primary" href="${hdEsc(hdPhoneNoticeBackHref())}" onclick="hdBackToModule(event)">Return to Module</a></div>`;
       document.body.appendChild(notice);
-      // Only touch nodes that are not already inert, and give back only those.
-      madeInert = inertTargets().filter(node => !node.hasAttribute('inert'));
-      madeInert.forEach(node => node.setAttribute('inert', ''));
+      // CSS then removes everything else: not seen, scrolled to, tabbed to or read.
+      document.documentElement.classList.add('hd-phone-blocked');
+      window.scrollTo(0, 0);
       const title = notice.querySelector('#hd-phone-notice-title'); if (title && title.focus) title.focus();
     } else if (!on && notice) {
       notice.remove(); notice = null;
-      madeInert.forEach(node => node.removeAttribute('inert')); madeInert = [];
+      document.documentElement.classList.remove('hd-phone-blocked');
     }
   };
   if (typeof query.addEventListener === 'function') query.addEventListener('change', apply);
@@ -14233,13 +14467,28 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   else hdPhoneNoticeMount();
 }
 
+// The launching student's anonymous id (student= in the portal's launch link),
+// read when this script loads: ui/coach.js removes it from the address later.
+// A coached lab reloaded in this tab finds it in the coach's saved state.
+// With neither, the portal sends no name and the screen keeps "Riley Morgan".
+const HD_LAUNCH_STUDENT = (() => {
+  const clean = value => (typeof value === 'string' ? value : '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  try {
+    const sent = clean(new URLSearchParams(location.search).get('student'));
+    if (sent) return sent;
+    const coach = JSON.parse(sessionStorage.getItem('mnt.coach.state') || 'null');
+    return clean(coach && coach.student);
+  } catch (_) { return ''; }
+})();
+
 /* ------------------------------------------------------------------ student's name on screen
  * The simulator's technician is stored as 'Riley Morgan' (assignedTechnician, note and
  * comment authors, the Prove It assignedTo). That value never changes. This block only
- * changes how the text looks: the text nodes on screen swap "Riley Morgan" for the
- * student's "First Last" and "Riley" for "First". Nothing is written to state, drafts,
- * payloads, the address bar or storage. Attributes, input values and textareas are never
- * touched, so a value read back from a control is still the stored one.
+ * changes how the text looks: the text nodes and the title and aria-label attributes on
+ * screen swap "Riley Morgan" for the student's "First Last" and "Riley" for "First".
+ * Nothing is written to state, drafts, payloads, the address bar or storage. Input values,
+ * other attributes and textareas are never touched, so a value read back from a control is
+ * still the stored one. The student's own writing (data-hd-own-words) is never swapped.
  * The portal tab (window.opener) supplies the name by message; with no name, no opener,
  * or no reply in time, the screen keeps "Riley Morgan" / "Riley". */
 const HD_NAME_DEFAULT = { first:'Riley', full:'Riley Morgan' };
@@ -14268,6 +14517,8 @@ function hdNameSkip(node) {
     // An option with no value attribute uses its text as its value: swapping it would change what the select returns.
     if (tag === 'OPTION' && !(typeof el.hasAttribute === 'function' && el.hasAttribute('value'))) return true;
     if (el.isContentEditable === true) return true;
+    // The student's own note: a student named Sam who writes "Riley" still sees "Riley".
+    if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-hd-own-words')) return true;
   }
   return false;
 }
@@ -14276,10 +14527,27 @@ function hdNameApplyText(node) {
   const next = hdNameSwap(node.data);
   if (next !== node.data) { node.data = next; hdNameWritten.set(node, next); }
 }
+// What a screen reader hears and a tooltip shows. Never value.
+const HD_NAME_ATTRS = ['title', 'aria-label'];
+const hdNameAttrWritten = new WeakMap();
+function hdNameApplyAttrs(el) {
+  if (!el || typeof el.getAttribute !== 'function') return;
+  const written = hdNameAttrWritten.get(el) || {};
+  HD_NAME_ATTRS.forEach(attr => {
+    const value = el.getAttribute(attr);
+    // Swapped once: "Mo Riley" must never become "Mo Mo".
+    if (value == null || written[attr] === value) return;
+    const next = hdNameSwap(value);
+    if (next !== value) { el.setAttribute(attr, next); written[attr] = next; hdNameAttrWritten.set(el, written); }
+  });
+}
 function hdNameApplyTree(root) {
   if (!root) return;
   if (root.nodeType === 3) { hdNameApplyText(root); return; }
-  if (root.nodeType !== 1 || typeof document.createTreeWalker !== 'function') return;
+  if (root.nodeType !== 1) return;
+  hdNameApplyAttrs(root);
+  if (typeof root.querySelectorAll === 'function') root.querySelectorAll('[title], [aria-label]').forEach(hdNameApplyAttrs);
+  if (typeof document.createTreeWalker !== 'function') return;
   const walker = document.createTreeWalker(root, 4);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) hdNameApplyText(node);
 }
@@ -14290,16 +14558,35 @@ function hdNameObserve() {
     if (!hdNameChanged()) return;
     records.forEach(record => {
       if (record.type === 'characterData') hdNameApplyText(record.target);
+      else if (record.type === 'attributes') hdNameApplyAttrs(record.target);
       else record.addedNodes.forEach(hdNameApplyTree);
     });
-  }).observe(document.body, { childList:true, subtree:true, characterData:true });
+  }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:HD_NAME_ATTRS });
+}
+/* The top-bar avatar uses the Module Home's rule: the first letter of the first
+ * name and of the last name, and a user icon when the portal sends no name. It
+ * never shows the fixed "ME". Help Desk tabs only (helpDeskOnly, ui/app.js). */
+const HD_AVATAR_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>';
+function hdAvatarInitials(firstName, lastName) {
+  const first = hdNameClean(firstName);
+  if (!first) return '';
+  const words = `${first} ${hdNameClean(lastName)}`.trim().split(/\s+/);
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+}
+function hdAvatarShow(firstName, lastName) {
+  const avatar = document.querySelector('#topbar .avatar');
+  if (!avatar) return;
+  const initials = hdAvatarInitials(firstName, lastName);
+  if (initials) avatar.textContent = initials; else avatar.innerHTML = HD_AVATAR_ICON;
+  avatar.title = initials ? hdNameParts(firstName, lastName).full : 'Student';
 }
 function hdNameAsk() {
   const opener = window.opener && !window.opener.closed ? window.opener : null;
   if (!opener) return;
   const origin = hdPortalOrigin();
   const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  const student = (HD_PROVE && HD_PROVE.student) || (HD_PRACTICE_SET && HD_PRACTICE_SET.student) || '';
+  // Every launch names its student; the portal answers only for that student.
+  const student = (HD_PROVE && HD_PROVE.student) || (HD_PRACTICE_SET && HD_PRACTICE_SET.student) || HD_LAUNCH_STUDENT;
   let timer = 0;
   const finish = () => { clearTimeout(timer); window.removeEventListener('message', onReply); };
   function onReply(event) {
@@ -14308,15 +14595,21 @@ function hdNameAsk() {
     if (!data || data.type !== 'mnt-hd-name-reply' || data.nonce !== nonce) return;
     finish();
     const names = hdNameParts(data.firstName, data.lastName);
+    if (hdAvatarOn()) hdAvatarShow(data.firstName, data.lastName);
     hdNameShown.first = names.first;
     hdNameShown.full = names.full;
     if (hdNameChanged()) hdNameApplyTree(document.body);
   }
   window.addEventListener('message', onReply);
   timer = setTimeout(finish, HD_NAME_REPLY_MS);
-  opener.postMessage({ type:'mnt-hd-name', nonce, ...(student ? { student } : {}) }, origin);
+  opener.postMessage({ type:'mnt-hd-name', nonce, student }, origin);
 }
-function hdNameStart() { hdNameObserve(); hdNameAsk(); }
+const hdAvatarOn = () => typeof helpDeskOnly === 'function' && helpDeskOnly();
+function hdNameStart() {
+  if (hdAvatarOn()) hdAvatarShow('', '');
+  hdNameObserve();
+  hdNameAsk();
+}
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   if (document.readyState === 'loading' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', hdNameStart);
   else hdNameStart();

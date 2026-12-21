@@ -1,33 +1,16 @@
-/* Module 2 (IT Help Desk, key its-10). The page reuses Module 1's inner
- * classes (its01-hero, its01-section, its01-lesson, its01-check, its01-dg),
- * so it looks the same. Only its shell and what Module 1 has no class for
- * (the reference tables) live here, scoped with its10-. Loaded after
- * it-support-module-01.css. */
+/* Module 2 (IT Help Desk, key its-10). The page's shell, Module Home, player
+ * and screens are the shared engine's (it-support-learn-engine.css, hdl-).
+ * Here: the reference tables, which every Help Desk module's pages use
+ * (its10-table), and the priority colors of Module 2's matrix diagram.
+ * Loaded after it-support-module-01.css and it-support-learn-engine.css. */
 
-.its10-shell { min-height: 100vh; color: #172033; background: rgba(248, 250, 252, .76); overflow-x: clip; }
-.its10-shell :focus-visible { outline: 3px solid var(--its-accent-border); outline-offset: 2px; }
-
-/* The shared rail as a left pane beside main, as on Module 1
-   (module-labs.css does this for .its01-shell). */
-@media (min-width: 961px) {
-  .its10-shell > .munified-nav {
-    float: left;
-    margin: 12px 24px 24px max(20px, calc((100vw - 1180px) / 2));
-  }
-  .its10-shell > .munified-nav ~ main {
-    display: flow-root;
-    width: auto;
-    margin-left: 0;
-    margin-right: max(20px, calc((100vw - 1180px) / 2));
-  }
-}
 
 /* Reference tables in the readings. The wrapper scrolls sideways on a
    narrow screen, so the page itself never does. Colours come from the
    day/night theme variables (portal/theme.css). */
 .its10-table-wrap { margin: 14px 0; overflow-x: auto; border: 1px solid var(--mn-theme-border, #cfdae5); border-radius: 12px; background: var(--mn-theme-surface, #fff); }
-.its10-table { width: 100%; min-width: 520px; border-collapse: collapse; color: var(--mn-theme-text, #172d42); font: 13px/1.5 Inter, sans-serif; }
-.its10-table caption { padding: 10px 12px 6px; text-align: left; color: var(--mn-theme-text, #172d42); font: 700 14px/1.4 Inter, sans-serif; }
+.its10-table { width: 100%; min-width: 520px; border-collapse: collapse; color: var(--mn-theme-text, #172d42); font: 13px/1.5 var(--mn-font-body); }
+.its10-table caption { padding: 10px 12px 6px; text-align: left; color: var(--mn-theme-text, #172d42); font: 700 14px/1.4 var(--mn-font-body); }
 .its10-table th, .its10-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--mn-theme-border, #cfdae5); color: var(--mn-theme-text, #172d42); }
 .its10-table thead th { background: var(--mn-theme-surface-raised, #edf3f8); font-weight: 700; }
 .its10-table tbody th { font-weight: 600; }
@@ -44,44 +27,5 @@
 .its10-dg-p3 { fill: #94aec6; }
 .its10-dg-p4 { fill: #cddbe8; }
 .its10-dg-p5 { fill: #f1f5f9; }
-.its10-dg-cell-text { fill: #1e293b; font: 600 13px Inter, sans-serif; }
-.its10-dg-cell-text-light { fill: #fff; font: 600 13px Inter, sans-serif; }
-
-/* Readable sizes on the Module 2 page (2026-12-04). Module 1's stylesheet sets
-   most body text at 12 to 14 px and its titles at 12 to 17 px. These rules are
-   scoped to .its10-shell so no other module changes. Body text is at least
-   16 px; every title (section, reading, table, diagram, lesson) is bold and
-   larger than the body text. The small uppercase kickers above section titles
-   are labels, not titles; they are 13 px. */
-.its10-shell .its01-kicker { font-size: 13px; }
-.its10-shell .its01-section-heading h2 { font-size: 28px; font-weight: 800; line-height: 1.25; }
-.its10-shell .its01-lesson summary strong { font-size: 18px; font-weight: 700; }
-.its10-shell .its01-lesson summary small { font-size: 16px; }
-.its10-shell .its01-lesson-body h4 { margin: 22px 0 10px; font-size: 22px; font-weight: 800; line-height: 1.3; }
-.its10-shell .its01-lesson-body h5 { margin: 18px 0 6px; font-size: 19px; font-weight: 700; line-height: 1.3; }
-.its10-shell .its01-lesson-body p,
-.its10-shell .its01-lesson-body ul,
-.its10-shell .its01-lesson-body ol,
-.its10-shell .its01-lesson-body li,
-.its10-shell .its01-preview { font-size: 16px; line-height: 1.7; }
-.its10-shell .its01-note strong { font-size: 17px; font-weight: 700; }
-.its10-shell .its10-table { font-size: 16px; }
-.its10-shell .its10-table caption { font-size: 18px; font-weight: 700; }
-.its10-shell .its01-dg-heading { font-size: 18px !important; font-weight: 700 !important; }
-.its10-shell .its01-dg figcaption { font-size: 16px; }
-.its10-shell .its01-instruction { font-size: 16px; line-height: 1.65; }
-.its10-shell .its01-check h3 { font-size: 22px; font-weight: 800; }
-.its10-shell .its01-check-prompt,
-.its10-shell .its01-choice,
-.its10-shell .its01-check-result,
-.its10-shell .its01-check-why,
-.its10-shell .its01-check-status,
-.its10-shell .its01-check-reset { font-size: 16px; }
-.its10-shell .its01-lab-status,
-.its10-shell .its01-learn-list { font-size: 16px; }
-.its10-shell .its01-progress { max-width: 760px; }
-.its10-shell .its01-progress dt { font-size: 16px; }
-.its10-shell .its01-progress dd { font-size: 16px; }
-@media (max-width: 640px) {
-  .its10-shell .its10-table { font-size: 16px; }
-}
+.its10-dg-cell-text { fill: #1e293b; font: 600 16px var(--mn-font-body); }
+.its10-dg-cell-text-light { fill: #fff; font: 600 16px var(--mn-font-body); }

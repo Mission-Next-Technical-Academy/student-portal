@@ -1,13 +1,11 @@
 // Help Desk module pages (Modules 1-11) show each lab's status from the
 // database only: the newest lab attempt the portal loads at sign-in
 // (user.latestLabAttemptByKey). Browser storage holds only work not yet
-// sent, so clearing site data never changes a lab's status, counter or rail.
+// sent, so clearing site data never changes a lab's status, counter or step.
 //
-//   - Status lines: "Lab 4.1 submitted <day>, waiting for instructor review",
-//     "Lab 4.1 passed", "Lab 4.1 returned for revision ...", else the prompt.
-//   - Hero counter: "5 labs · 3 waiting for review · 1 passed" (waiting and
-//     returned parts only when non-zero).
-//   - Rail: ticked only when passed; "In review" / "Returned" otherwise.
+//   - Status lines: Practice It labs read "Lab 4.9: Complete · <day>" once
+//     saved, "Lab 4.9 returned for revision ..." when returned, else the prompt.
+//   - Module Home: a step is ticked only once the database has its attempt.
 //   - Evidence labs submit only with an explicit "Submit Lab X.Y" button once
 //     every file is added; adding files never shows complete or passed.
 //
@@ -20,19 +18,9 @@ const { loadPortal } = require('./portal-vm');
 const ctx = loadPortal();
 const run = (code) => vm.runInContext(code, ctx);
 
-// Module 11 (key its-09) has its own page now (it-support-module-09.js, covered
-// by tests/hdesk-m11-page.test.js). Every Help Desk module has its own page
-// now, so no module uses the shared walkthrough page any more. It is still
-// shared code (itsRegisterCoachModule), so these tests build one stand-in page
-// from it, in Module 11's place, and keep testing the shared page as before.
-run(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
-  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
-  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
-
-// Module 11's Lab 11.1 is Practice It since its Prove It moved the gate
-// (2026-11-29). These tests are about a gating, instructor-reviewed lab, so the
-// stand-in's lab entry stays a gating one inside this test's own copy of LABS.
-run(`delete LABS.find((l) => l.key === 'lab-its-09-security-incidents').phase`);
+// The walkthrough tests use Module 11's own page (key its-09,
+// it-support-module-09.js; its page content is in tests/hdesk-m11-page.test.js).
+// Its Lab 11.8 is Practice It, so a saved attempt reads "Complete", waiting or approved.
 
 ctx.render = () => {};
 let signedIn = null;
@@ -69,6 +57,8 @@ function hdUser(attempts = {}) {
     latestLabAttemptByKey: attempts,
     openLabRedoFeedbackByLabKey: {},
     openLabRedosByModuleKey: {},
+    // Start Here is done, so Module 1's labs are open.
+    remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: run('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: run('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } },
   };
 }
 
@@ -92,12 +82,16 @@ function statusLine(html, labKey) {
   return match[1];
 }
 
-// One rail row: its status class and its visible text.
-function railRow(html, scrollId) {
-  const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>([\\s\\S]*?)</a>`).exec(html);
-  assert.ok(match, `a rail row for ${scrollId}`);
-  return { ticked: match[1].includes('mnav-chip-complete'), text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
+
+// A step's row in a Module Home built by the shared Help Desk engine (Module 4's
+// page, which replaced the rail): its look and visible text.
+function homeRow(html, target) {
+  const match = new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${target}">([\\s\\S]*?)</a>`).exec(html);
+  assert.ok(match, `a step row for ${target}`);
+  return { ticked: match[1] === 'done', text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
 }
+// Module 4's Home header boxes: Learn It, Practice It and Prove It counts.
+const homeCounts = (html) => (/(\d+)\/8 Done[\s\S]*?(\d+)\/4 Done[\s\S]*?(\d+)\/1 Passed/.exec(html) || []).slice(1).join(' ');
 
 const counter = (html, id) => (new RegExp(`id="${id}">([^<]*)<`).exec(html) || [null, null])[1];
 const submitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-submit="${labKey}"[^>]*>[\\s\\S]*?</button>`).exec(html) || [null])[0];
@@ -123,11 +117,11 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
   fresh(user);
   const html = moduleLab(2).view(user, HD);
 
-  assert.equal(statusLine(html, LAB21), `Lab 4.1: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB22), `Lab 4.2: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB23), `Lab 4.3: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB24), `Lab 4.4: Complete · ${DAY}`);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 4 practice complete · 0 passed');
+  assert.equal(statusLine(html, LAB21), `Lab 4.9: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB22), `Lab 4.10: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB23), `Lab 4.11: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB24), `Lab 4.12: Complete · ${DAY}`);
+  assert.equal(homeCounts(html), '0 4 0');
   assert.doesNotMatch(html, /waiting for instructor review/);
   assert.doesNotMatch(html, /Labs complete/, 'the counter never says complete');
 
@@ -137,10 +131,11 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
   }
   assert.match(section(html, 'its02-lab-2-3'), /Review the walkthrough/);
 
-  assert.deepEqual(railRow(html, 'its02-lab-2-1'), { ticked: true, text: 'Guided Lab Complete' });
-  assert.equal(railRow(html, 'its02-lab-2-2').ticked, true, 'the approved lab is ticked');
-  assert.equal(railRow(html, 'its02-lab-2-3').ticked, true);
-  assert.match(railRow(html, 'its02-lab-2-3').text, /Complete/);
+  assert.equal(homeRow(html, 'its02-lab-2-1').ticked, true);
+  assert.match(homeRow(html, 'its02-lab-2-1').text, /4\.9 · Guided Lab/);
+  assert.equal(homeRow(html, 'its02-lab-2-2').ticked, true, 'the approved lab is ticked');
+  assert.equal(homeRow(html, 'its02-lab-2-3').ticked, true);
+  assert.match(homeRow(html, 'its02-lab-2-3').text, /4\.11 · Guided Lab/);
 }
 
 async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
@@ -153,26 +148,26 @@ async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
     consoleStarted: true, consoleCompleted: true,
   });
   const html = moduleLab(2).view(user, HD);
-  assert.doesNotMatch(html, /Lab 4\.1 complete|Lab 4\.2 complete|Labs 4\.3 &(amp;)? 4\.4 complete/);
+  assert.doesNotMatch(html, /Lab 4\.9 complete|Lab 4\.10 complete|Labs 4\.11 &(amp;)? 4\.12 complete/);
   // Picked files live only in the page that picked them: after a reload each
   // tile asks for its file again, and nothing is ready to submit.
-  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.1 in the simulator to complete this lab.');
+  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.9 in the simulator to complete this lab.');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button until the files are chosen again');
   assert.match(section(html, 'its02-lab-2-1'), /Choose this file again — “d\.png”/);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 0 practice complete · 0 passed');
-  assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.3 walkthrough/);
-  for (const id of ['its02-lab-2-1', 'its02-lab-2-2', 'its02-lab-2-3']) assert.equal(railRow(html, id).ticked, false, `${id} not ticked`);
+  assert.equal(homeCounts(html), '0 0 0');
+  assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.11 walkthrough/);
+  for (const id of ['its02-lab-2-1', 'its02-lab-2-2', 'its02-lab-2-3']) assert.equal(homeRow(html, id).ticked, false, `${id} not ticked`);
 }
 
 async function testModuleTwoReturnedLab() {
   const user = hdUser({ [LAB21]: returned(), [LAB22]: approved() });
   fresh(user);
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.1 returned for revision — see your instructor’s notes below.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.9 returned for revision — see your instructor’s notes below.');
   assert.match(section(html, 'its02-lab-2-1'), /data-itsw-evidence-input/, 'a returned lab shows its upload boxes again');
   assert.match(section(html, 'its02-lab-2-1'), /data-its-resubmit/, 'PR #61 Resubmit button stays');
-  assert.equal(counter(html, 'its02-status'), '5 labs · 1 practice complete · 0 passed · 1 returned');
-  assert.match(railRow(html, 'its02-lab-2-1').text, /Returned/);
+  assert.equal(homeCounts(html), '0 1 0');
+  assert.match(homeRow(html, 'its02-lab-2-1').text, /Returned/);
 }
 
 async function testEvidenceUploadNeverCompletes() {
@@ -190,26 +185,26 @@ async function testEvidenceUploadNeverCompletes() {
   await settle();
   assert.equal(inserts().length, 0, 'adding every file does not submit by itself');
   html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Ready to submit Lab 4.1');
+  assert.equal(statusLine(html, LAB21), 'Ready to submit Lab 4.9');
   assert.doesNotMatch(statusLine(html, LAB21), /complete|passed/i);
-  assert.ok(submitButton(html, LAB21), 'Submit Lab 4.1 button once every file is added');
-  assert.match(submitButton(html, LAB21), /Submit Lab 4\.1/);
-  assert.equal(railRow(html, 'its02-lab-2-1').ticked, false);
+  assert.ok(submitButton(html, LAB21), 'Submit Lab 4.9 button once every file is added');
+  assert.match(submitButton(html, LAB21), /Submit Lab 4\.9/);
+  assert.equal(homeRow(html, 'its02-lab-2-1').ticked, false);
 
   // Pressing Submit: "Submitting…" while the save is in flight, one row only.
   const first = run('its02SubmitLab')(LAB21);
   const second = run('its02SubmitLab')(LAB21);
   html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Submitting Lab 4.1…');
+  assert.equal(statusLine(html, LAB21), 'Submitting Lab 4.9…');
   await Promise.all([first, second]);
   assert.equal(inserts(LAB21).length, 1, 'exactly one attempt');
   assert.equal(inserts().length, 1, 'no other lab is submitted');
 
   html = moduleLab(2).view(user, HD);
-  assert.match(statusLine(html, LAB21), /^Lab 4\.1: Complete · .+$/);
-  assert.equal(counter(html, 'its02-status'), '5 labs · 1 practice complete · 0 passed');
+  assert.match(statusLine(html, LAB21), /^Lab 4\.9: Complete · .+$/);
+  assert.equal(homeCounts(html), '0 1 0');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button once submitted');
-  assert.match(railRow(html, 'its02-lab-2-1').text, /Complete/);
+  assert.equal(homeRow(html, 'its02-lab-2-1').ticked, true);
 }
 
 async function testEvidenceSubmitFailure() {
@@ -222,21 +217,22 @@ async function testEvidenceSubmitFailure() {
   run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
   await run('its02SubmitLab')(LAB21);
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.1 wasn’t submitted. Check your connection, then press Submit Lab 4.1.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.9 wasn’t submitted. Check your connection, then press Submit Lab 4.9.');
   assert.ok(submitButton(html, LAB21), 'the Submit button stays so the student can retry');
-  assert.equal(counter(html, 'its02-status'), '5 labs · 0 practice complete · 0 passed');
+  assert.equal(homeCounts(html), '0 0 0');
 }
 
 /* ------------------------------------------------------------------ Module 1 */
 
-// The keys are older than the numbers students see: the old Lab 1.1 (LMS &
-// Environment Validation) is retired, the guided lab now shows as Lab 1.1 and
-// the practice tickets as Lab 1.2.
+// The keys are older than the numbers students see: the old validation lab (LMS &
+// Environment Validation) is retired, the guided lab shows as Lab 1.5 and the
+// practice tickets as Lab 1.6 (their step on Module Home).
 const LAB11 = 'lab-its-01-lms-validation';
 const LAB12 = 'lab-its-01-ticket-triage';
 const PRACTICE = 'lab-its-01-practice-tickets';
+// Module 1 runs on the Learn It engine, with no left rail: its Home rows use homeRow (above).
 
-// The retired Lab 1.1 is off the page: its old attempts stay in the database
+// The retired validation lab is off the page: its old attempts stay in the database
 // but show nowhere on Module 1 (no section, no status line, no rail row, no
 // counter). Practice It labs read "Complete", whether
 // waiting or approved before Practice It stopped being reviewed.
@@ -244,10 +240,12 @@ async function testModuleOneClearedStorage() {
   const user = hdUser({ [LAB11]: waiting(), [LAB12]: approved() });
   fresh(user);
   const html = moduleLab(1).view(user, HD);
-  assert.equal(statusLine(html, LAB12), `Lab 1.1: Complete · ${DAY}`);
-  assert.equal(counter(html, 'its01-status'), '3 labs · 1 practice complete · 0 passed');
+  assert.equal(statusLine(html, LAB12), `Lab 1.5: Complete · ${DAY}`);
   assert.match(section(html, 'its01-lab-1-2'), /Review the walkthrough/);
-  assert.equal(railRow(html, 'its01-lab-1-2').ticked, true);
+  // Module Home counts Start Here (finished in this test) and the guided lab: 2 of 8 steps.
+  assert.match(html, /2 of 8 steps done/);
+  assert.doesNotMatch(html, /Guided labs/);
+  assert.equal(homeRow(html, 'its01-lab-1-2').ticked, true);
   assert.doesNotMatch(html, /its01-lab-1-1|data-its-lab-status="lab-its-01-lms-validation"|LMS &amp; Environment Validation/);
 
   // A waiting guided lab and a saved practice-tickets record: both practice
@@ -255,16 +253,16 @@ async function testModuleOneClearedStorage() {
   const both = hdUser({ [LAB12]: waiting(), [PRACTICE]: waiting() });
   fresh(both);
   const page = moduleLab(1).view(both, HD);
-  assert.equal(statusLine(page, LAB12), `Lab 1.1: Complete · ${DAY}`);
-  assert.equal(statusLine(page, PRACTICE), `Lab 1.2: Complete · ${DAY}`);
-  assert.equal(counter(page, 'its01-status'), '3 labs · 2 practice complete · 0 passed');
-  assert.equal(railRow(page, 'its01-practice-tickets').ticked, true);
+  assert.equal(statusLine(page, LAB12), `Lab 1.5: Complete · ${DAY}`);
+  assert.equal(statusLine(page, PRACTICE), `Lab 1.6: Complete · ${DAY}`);
+  assert.match(page, /3 of 8 steps done/);
+  assert.equal(homeRow(page, 'its01-practice-tickets').ticked, true);
   assert.doesNotMatch(page, /waiting for instructor review|In review/);
 
   // A Return from before Practice It stopped being reviewed still shows.
   const back = hdUser({ [LAB12]: returned() });
   fresh(back);
-  assert.equal(statusLine(moduleLab(1).view(back, HD), LAB12), 'Lab 1.1 returned for revision — see your instructor’s notes below.');
+  assert.equal(statusLine(moduleLab(1).view(back, HD), LAB12), 'Lab 1.5 returned for revision — see your instructor’s notes below.');
 }
 
 async function testModuleOneHasNoEvidenceLab() {
@@ -276,72 +274,86 @@ async function testModuleOneHasNoEvidenceLab() {
     // The one allowed mention: technology setup says there is no virtual machine to build.
     const words = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace('Every lab runs in the browser-based IT Service Desk simulator. There is nothing to install and no virtual machine to build.', '');
     assert.doesNotMatch(words, /sandbox|virtual machine|\bVM\b|lab login|lab-environment login|two logins/i, 'no other sandbox, VM or second login');
-    assert.equal(counter(html, 'its01-status'), '3 labs · 0 practice complete · 0 passed', 'the counter has the guided lab, the practice tickets and the Prove It');
+    assert.match(html, /1 of 8 steps done/, 'only Start Here (finished here) is done: neither lab counts');
   }
 }
 
-async function testSharedWalkthroughModules() {
-  for (let n = 3; n <= 11; n += 1) {
-    const key = `its-${String(n).padStart(2, '0')}`;
-    // Modules 2 (its-10), 3 (its-11), 5 (its-03), 6 (its-07), 7 (its-05),
-    // 8 (its-06), 9 (its-04) and 10 (its-08) have their own pages now:
-    // tests/hdesk-m02-page.test.js, tests/hdesk-m03-page.test.js,
-    // tests/hdesk-m05-page.test.js, tests/hdesk-m06-page.test.js,
-    // tests/hdesk-m07-page.test.js, tests/hdesk-m08-page.test.js,
-    // tests/hdesk-m09-page.test.js and tests/hdesk-m10-page.test.js.
-    if (key === 'its-10' || key === 'its-11' || key === 'its-03' || key === 'its-07' || key === 'its-05' || key === 'its-06' || key === 'its-04' || key === 'its-08') continue;
-    // The page anchor follows the module's display number, not its key.
-    const rail = `itss-lab-${String(HD.modules[key].number).padStart(2, '0')}`;
-    const [lab] = run('LABS').filter((l) => l.module === key).map((l) => l.key);
-
-    let user = hdUser({ [lab]: waiting() });
-    fresh(user);
-    let html = moduleLab(n).view(user, HD);
-    assert.equal(statusLine(html, lab), `Lab submitted ${DAY}, waiting for instructor review`, `Module ${n} waiting`);
-    assert.match(html, /Review the walkthrough/, `Module ${n}: review button`);
-    assert.match(railRow(html, rail).text, /In review/, `Module ${n}: rail in review`);
-
-    user = hdUser({ [lab]: approved() });
-    fresh(user);
-    html = moduleLab(n).view(user, HD);
-    assert.equal(statusLine(html, lab), 'Lab passed', `Module ${n} passed`);
-    assert.equal(railRow(html, rail).ticked, true, `Module ${n}: rail ticked when passed`);
-
-    // Local "walkthrough finished" flag with nothing in the database.
-    user = hdUser();
-    fresh(user);
-    seed(`its-coach-${key}-v1`, user, { consoleStarted: true, consoleCompleted: true });
-    html = moduleLab(n).view(user, HD);
-    assert.doesNotMatch(html, /Lab complete/, `Module ${n}: a local flag is not complete`);
-    assert.match(html, /Start guided walkthrough/, `Module ${n}: start button`);
-    assert.equal(railRow(html, rail).ticked, false, `Module ${n}: not ticked`);
-  }
+// A reviewed (not Practice It) lab's shared status line and rail fields, read
+// from the database's attempt alone: Module 1's Prove It key as the example.
+function testReviewedLabStatusWording() {
+  const LAB = 'lab-its-01-prove-it';
+  const line = (user) => statusLine(run('itsLabStatusHtml')(user, LAB, { label: 'Lab', prefix: 'itss', pendingText: 'Start the lab.' }), LAB);
+  const rail = (user) => ({ ...run('itsLabRail')(user, [LAB]) });
+  assert.equal(line(hdUser()), 'Start the lab.');
+  assert.equal(line(hdUser({ [LAB]: waiting() })), `Lab submitted ${DAY}, waiting for instructor review`);
+  assert.equal(line(hdUser({ [LAB]: approved() })), 'Lab passed');
+  assert.equal(line(hdUser({ [LAB]: returned() })), 'Lab returned for revision — see your instructor’s notes below.');
+  assert.deepEqual(rail(hdUser({ [LAB]: waiting() })), { isComplete: false, reviewState: 'review', doneLabel: undefined }, 'waiting: In review');
+  assert.deepEqual(rail(hdUser({ [LAB]: approved() })), { isComplete: true, reviewState: undefined, doneLabel: 'Passed' }, 'passed: ticked');
+  assert.deepEqual(rail(hdUser({ [LAB]: returned() })), { isComplete: false, reviewState: 'returned', doneLabel: undefined }, 'returned');
 }
 
-async function testWalkthroughCompletionShowsWaiting() {
+// Module 11 (key its-09), Lab 11.8: the database's attempt alone sets its status.
+async function testModuleElevenWalkthroughStatus() {
+  for (const [name, attempt] of [['waiting', waiting()], ['approved', approved()]]) {
+    const user = hdUser({ [LAB09]: attempt });
+    fresh(user);
+    const html = moduleLab(9).view(user, HD);
+    assert.equal(statusLine(html, LAB09), `Lab 11.8: Complete · ${DAY}`, name);
+    assert.match(section(html, 'its09-lab-11-1'), /Review the walkthrough/, `${name}: review button`);
+    assert.equal(homeRow(html, 'its09-lab-11-1').ticked, true, `${name}: ticked`);
+  }
+
+  // Local "walkthrough finished" flag with nothing in the database.
+  const user = hdUser();
+  fresh(user);
+  seed(LAB09_STATE_ID, user, { consoleStarted: true, consoleCompleted: true });
+  const html = moduleLab(9).view(user, HD);
+  assert.doesNotMatch(statusLine(html, LAB09), /Complete ·/, 'a local flag is not complete');
+  assert.match(section(html, 'its09-lab-11-1'), /Start Lab 11\.8 walkthrough/, 'start button');
+  assert.equal(homeRow(html, 'its09-lab-11-1').ticked, false, 'not ticked');
+}
+
+async function testWalkthroughCompletionShowsComplete() {
   const user = hdUser();
   fresh(user);
   moduleLab(9).view(user, HD);
-  const work = { version: 1, tickets: [{ id: 'HD-2110', diagnosis: 'Broken domain trust', checkedSteps: ['Check event logs'] }] };
-  await moduleLab(9).onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work }, origin: SIM });
+  await moduleLab(9).onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work: M11_FINISHED_WORK }, origin: SIM });
   await settle();
   const html = moduleLab(9).view(user, HD);
-  assert.match(statusLine(html, 'lab-its-09-security-incidents'), /^Lab submitted .+, waiting for instructor review$/);
-  assert.doesNotMatch(html, /Lab complete/);
-  const attempt = inserts('lab-its-09-security-incidents')[0].payload;
+  assert.match(statusLine(html, LAB09), /^Lab 11\.8: Complete · .+$/);
+  const attempt = inserts(LAB09)[0].payload;
   assert.equal(attempt.rubric_version, 'it-support-practice-v1');
   assert.equal(attempt.scoring_engine_version, 'it-support-practice-capture-v1');
-  assert.equal(attempt.result.work.tickets[0].diagnosis, 'Broken domain trust');
+  assert.equal(attempt.result.work.tickets[0].notes[0].text, 'Handed to Security Operations.');
 }
 
+// The simulator can post the same completion twice, or post Finish again while
+// a slow save runs: one attempt, and every message is told it was saved.
 async function testDuplicateCoachCompletionMessageCreatesOneAttempt() {
   const user = hdUser();
   fresh(user);
   moduleLab(9).view(user, HD);
-  const message = { data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work: { version: 1, tickets: [{ id: 'HD-2110' }] } }, origin: SIM };
-  await Promise.all([moduleLab(9).onMessage(message), moduleLab(9).onMessage(message)]);
+  const first = replyCatcher();
+  const second = replyCatcher();
+  await Promise.all([moduleLab(9).onMessage(finishMessage('hd-m09', first.source)), moduleLab(9).onMessage(finishMessage('hd-m09', second.source))]);
   await settle();
-  assert.equal(inserts('lab-its-09-security-incidents').length, 1, 'rapid duplicate completion messages are guarded');
+  assert.equal(inserts(LAB09).length, 1, 'rapid duplicate completion messages are guarded');
+  assert.deepEqual([...first.replies, ...second.replies].map((r) => r.data.saved), [true, true], 'the repeat Finish hears the first save worked');
+}
+
+// A failed save answers both messages "not saved", so the simulator keeps the work.
+async function testDuplicateCoachCompletionAfterFailedSave() {
+  const user = hdUser();
+  fresh(user);
+  ctx.supabaseResponder = failInserts;
+  moduleLab(9).view(user, HD);
+  const first = replyCatcher();
+  const second = replyCatcher();
+  await Promise.all([moduleLab(9).onMessage(finishMessage('hd-m09', first.source)), moduleLab(9).onMessage(finishMessage('hd-m09', second.source))]);
+  await settle();
+  assert.equal(inserts(LAB09).length, 1, 'one try, not two');
+  assert.deepEqual([...first.replies, ...second.replies].map((r) => r.data.saved), [false, false]);
 }
 
 /* ------------------------------------------- walkthrough receipt replies */
@@ -357,9 +369,13 @@ function replyCatcher() {
 // tests/hdesk-m01-guided-lab.test.js covers that rule).
 const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Resolved', console: {
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
-// Module 4's Lab 4.3 counts only finished work: HD-2134 resolved.
+// Module 4's Lab 4.11 counts only finished work: HD-2134 resolved.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
-const finishMessage = (id, source, student = signedIn ? studentOf(signedIn) : '') => ({ data: { type: 'mnt-coach-complete', id, nonce: 'n-1', student, work: id === 'hd-m01' ? M01_FINISHED_WORK : id === 'hd-m02' ? M02_FINISHED_WORK : { version: 1, tickets: [{ id: 'HD-2110' }] } }, origin: SIM, source });
+// Module 11's Lab 11.8 counts only finished work: SEC-2135 and SEC-2226 handed
+// off with a note each, HD-2232 resolved (tests/hdesk-m11-page.test.js).
+const note = { author: 'Student', time: '10:00', text: 'Handed to Security Operations.' };
+const M11_FINISHED_WORK = { version: 1, tickets: [{ id: 'SEC-2135', status: 'Escalated', notes: [note] }, { id: 'SEC-2226', status: 'Escalated', notes: [note] }, { id: 'HD-2232', status: 'Resolved' }] };
+const finishMessage = (id, source, student = signedIn ? studentOf(signedIn) : '') => ({ data: { type: 'mnt-coach-complete', id, nonce: 'n-1', student, work: id === 'hd-m01' ? M01_FINISHED_WORK : id === 'hd-m02' ? M02_FINISHED_WORK : M11_FINISHED_WORK }, origin: SIM, source });
 
 // Module 4 (key its-02): each lab saves its own record, only for finished work.
 async function testModuleFourLabRecords() {
@@ -371,7 +387,7 @@ async function testModuleFourLabRecords() {
   let reply = replyCatcher();
   await moduleLab(2).onMessage(finishMessage('hd-m02', reply.source));
   await settle();
-  assert.deepEqual([...inserts().map((c) => c.payload.lab_key)], [LAB23], 'Lab 4.3 only');
+  assert.deepEqual([...inserts().map((c) => c.payload.lab_key)], [LAB23], 'Lab 4.11 only');
   assert.equal(reply.replies[0].data.saved, true);
   // Unfinished VM work: no record.
   reply = replyCatcher();
@@ -379,7 +395,7 @@ async function testModuleFourLabRecords() {
   await settle();
   assert.deepEqual([reply.replies[0].data.saved, reply.replies[0].data.reason], [false, 'incomplete']);
   assert.equal(inserts(LAB21).length, 0);
-  // Lab 4.4: the four practice tickets, once.
+  // Lab 4.12: the four practice tickets, once.
   const practice = (tickets, nonce) => { const r = replyCatcher(); return moduleLab(2).onMessage({ data: { type: 'mnt-practice-complete', id: 'its-02', nonce, student: studentOf(user), tickets }, origin: SIM, source: r.source }).then(() => r); };
   reply = await practice(['HD-2169', 'HD-2170'], 'p-1');
   assert.deepEqual([reply.replies[0].data.saved, reply.replies[0].data.reason], [false, 'incomplete']);
@@ -447,8 +463,9 @@ async function testReceiptSavedWhenLabAlreadyWaiting() {
 // A walkthrough lab counts as complete (local engagement, the module's
 // consoleCompleted flag, and the verified-progress refresh that
 // markModuleLabComplete can trigger) only once the portal has its attempt.
-// Module 11 (key its-09) is the example of the shared walkthrough page.
+// Module 11 (key its-09), Lab 11.8, and its page's saved state.
 const LAB09 = 'lab-its-09-security-incidents';
+const LAB09_STATE_ID = 'its09-page-v1';
 function completion(user, moduleKey, labKey, stateId) {
   const completedLabs = run('loadModuleEngagement')(user).completedLabs;
   return {
@@ -461,7 +478,7 @@ const failInserts = (call) => (call.table === 'lab_attempts' && call.op === 'ins
 
 async function testFailedSaveMarksNothingComplete() {
   for (const [n, coach, moduleKey, labKey, stateId] of [
-    [9, 'hd-m09', 'its-09', LAB09, 'its-coach-its-09-v1'],
+    [9, 'hd-m09', 'its-09', LAB09, LAB09_STATE_ID],
     [1, 'hd-m01', 'its-01', LAB12, 'its01-lms-validation-v1'],
     [2, 'hd-m02', 'its-02', LAB23, 'its02-lab-state-v1'],
   ]) {
@@ -481,7 +498,7 @@ async function testSuccessfulSaveMarksLabComplete() {
   moduleLab(9).view(user, HD);
   await moduleLab(9).onMessage(finishMessage('hd-m09', replyCatcher().source));
   await settle();
-  const state = completion(user, 'its-09', LAB09, 'its-coach-its-09-v1');
+  const state = completion(user, 'its-09', LAB09, LAB09_STATE_ID);
   assert.equal(state.labMarked, true);
   assert.equal(state.consoleCompleted, true);
 }
@@ -493,7 +510,7 @@ async function testAlreadyWaitingLabStillCountsComplete() {
   await moduleLab(9).onMessage(finishMessage('hd-m09', replyCatcher().source));
   await settle();
   assert.equal(inserts().length, 0);
-  const state = completion(user, 'its-09', LAB09, 'its-coach-its-09-v1');
+  const state = completion(user, 'its-09', LAB09, LAB09_STATE_ID);
   assert.equal(state.labMarked, true);
   assert.equal(state.consoleCompleted, true);
 }
@@ -584,11 +601,9 @@ const returnLink = (coachId) => run(`location.search = ${JSON.stringify(coachId 
 
 async function testReturnLinkRecordsNothing() {
   const cases = [
-    [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.1 walkthrough'],
-    [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.3 walkthrough'],
-    // Modules 6 (its-07) and 10 (its-08) have their own pages now; Module 11
-    // (key its-09) is the example of the shared walkthrough page.
-    [9, 'hd-m09', null, run('LABS').find((l) => l.module === 'its-09').key, 'itss-lab-11', 'Start guided walkthrough'],
+    [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.5 walkthrough'],
+    [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.11 walkthrough'],
+    [9, 'hd-m09', 'its09-lab-11-1', LAB09, 'its09-lab-11-1', 'Start Lab 11.8 walkthrough'],
   ];
   for (const [n, coachId, sectionId, lab, railId, start] of cases) {
     const user = hdUser();
@@ -603,21 +618,21 @@ async function testReturnLinkRecordsNothing() {
       assert.match(part, new RegExp(`</i> ${start}\\s*</a>`), `Module ${n}: the message names the Start button's own text`);
       // Module 2 shows one combined prompt until either walkthrough lab is submitted.
       const status = html.includes(`data-its-lab-status="${lab}"`) ? statusLine(html, lab) : part;
-      assert.doesNotMatch(status, /submitted [A-Z]|waiting for instructor review|passed/, `Module ${n}: never shows submitted`);
-      assert.equal(railRow(html, railId).ticked, false, `Module ${n}: rail not ticked`);
+      assert.doesNotMatch(status, /submitted [A-Z]|waiting for instructor review|passed|Complete ·/, `Module ${n}: never shows submitted`);
+      assert.equal(homeRow(html, railId).ticked, false, `Module ${n}: step not ticked`);
     } finally {
       returnLink(null);
     }
   }
 
   // With the attempt already saved (the popup message got through), no message.
-  const user = hdUser({ 'lab-its-09-security-incidents': waiting() });
+  const user = hdUser({ [LAB09]: waiting() });
   fresh(user);
   returnLink('hd-m09');
   try {
     const html = moduleLab(9).view(user, HD);
     assert.equal(notice(html, 'hd-m09'), '');
-    assert.match(statusLine(html, 'lab-its-09-security-incidents'), /waiting for instructor review/);
+    assert.equal(statusLine(html, LAB09), `Lab 11.8: Complete · ${DAY}`);
   } finally {
     returnLink(null);
   }
@@ -658,9 +673,11 @@ async function testBlockedPopupShowsMessage() {
     testEvidenceSubmitFailure,
     testModuleOneClearedStorage,
     testModuleOneHasNoEvidenceLab,
-    testSharedWalkthroughModules,
-    testWalkthroughCompletionShowsWaiting,
+    testReviewedLabStatusWording,
+    testModuleElevenWalkthroughStatus,
+    testWalkthroughCompletionShowsComplete,
     testDuplicateCoachCompletionMessageCreatesOneAttempt,
+    testDuplicateCoachCompletionAfterFailedSave,
     testReceiptSavedAfterSubmit,
     testReceiptNotSavedWhenSignedOut,
     testReceiptNotSavedWhenSaveFails,

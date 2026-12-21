@@ -35,35 +35,35 @@
   // deliberately excluded; this is only the student's recorded work.
   const HD_COACH_TICKET_IDS = {
     'hd-m01': ['HD-2150'],
-    // Module 4 (key its-02) Lab 4.3. Older attempts keep HD-2106 and HD-2112
+    // Module 4 (key its-02) Lab 4.11. Older attempts keep HD-2106 and HD-2112
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m02': ['HD-2134'],
     'hd-m02-server': ['HD-2173'],
-    // Module 5 (key its-03) Lab 5.1. Older attempts keep HD-2109 on their
+    // Module 5 (key its-03) Lab 5.5. Older attempts keep HD-2109 on their
     // sheet (portal/admin-sheets/hdesk.js).
     'hd-m03': ['HD-2180'],
-    // Module 9 (key its-04) Lab 9.1. Older attempts keep HD-2104 and HD-2105
+    // Module 9 (key its-04) Lab 9.8. Older attempts keep HD-2104 and HD-2105
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m04': ['HD-2212', 'HD-2213', 'SR-2222'],
-    // Module 7 (key its-05) Lab 7.1. Older attempts keep HD-2108 and HD-2117
+    // Module 7 (key its-05) Lab 7.8. Older attempts keep HD-2108 and HD-2117
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m05': ['HD-2189', 'HD-2190'],
-    // Module 8 (key its-06) Lab 8.1. Older attempts keep SR-2107 and HD-2118
+    // Module 8 (key its-06) Lab 8.7. Older attempts keep SR-2107 and HD-2118
     // on their sheet (portal/admin-sheets/hdesk.js). The optional extension
     // (hd-m06-ext) sends nothing, so it has no entry.
     'hd-m06': ['HD-2196', 'HD-2197', 'SR-2207'],
-    // Module 6 (key its-07) Lab 6.1. Older attempts keep HD-2119 on their
+    // Module 6 (key its-07) Lab 6.5. Older attempts keep HD-2119 on their
     // sheet (portal/admin-sheets/hdesk.js).
     'hd-m07': ['HD-2176'],
-    // Module 10 (key its-08) Lab 10.1. Older attempts keep HD-2110 and HD-2111
+    // Module 10 (key its-08) Lab 10.6. Older attempts keep HD-2110 and HD-2111
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m08': ['HD-2255', 'HD-2110'],
-    // Module 11 (key its-09) Lab 11.1. Older attempts keep SEC-2114 and SEC-2115
+    // Module 11 (key its-09) Lab 11.8. Older attempts keep SEC-2114 and SEC-2115
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m09': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'],
     'hd-m10': ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163'],
     'hd-m11': ['HD-2164'],
-    // Module 4 (key its-02) Lab 4.1 builds a VM and works no ticket. An
+    // Module 4 (key its-02) Lab 4.9 builds a VM and works no ticket. An
     // empty list, not a missing one: no tickets are sent.
     'hd-m02-vm': [],
   };
@@ -128,7 +128,7 @@
   // student's customer comments, word for word. Nothing for other tickets.
   // Module 3: an update was posted at the follow-up time. "updated" reads the
   // latest follow-up only, so a student who updates at 11:30 and then sets
-  // the next follow-up loses it; after "Go to follow-up time" the shift clock
+  // the next follow-up loses it; after "Go to Follow-up Time" the shift clock
   // stays there, so a comment at or after that clock time was posted after
   // the jump.
   function hdFollowUpKept(ticket, progress) {
@@ -248,16 +248,16 @@
       {
         route: '#/helpdesk/tickets',
         target: 'tr[onclick*="HD-2150"]',
-        title: 'Take the ticket',
-        instruction: 'Open <strong>INC0010150</strong> and click <strong>Assign to me</strong>. The ticket moves to <strong>In Progress</strong> and <strong>Assigned technician</strong> shows Riley Morgan.',
+        title: 'Take the Ticket',
+        instruction: 'Open <strong>INC0010150</strong> and click <strong>Assign to Me</strong>. The ticket moves to <strong>In Progress</strong> and <strong>Assigned technician</strong> shows Riley Morgan.',
         body: 'Why: an unowned ticket stalls. Nobody is working it while its SLA clock runs. Success looks like: your name shows in Assigned technician, and the SLA badge is green.',
-        waitLabel: 'Next Step: Ticket assigned to you',
+        waitLabel: 'Next Step: Ticket Assigned to You',
         check: () => { const t = hd1Ticket(); return Boolean(t) && t.assignedTechnician === 'Riley Morgan' && t.status !== 'New'; },
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-field-grid',
-        title: 'Read the ticket',
+        title: 'Read the Ticket',
         instruction: 'Read what Sam reported, in Sam’s own words. Then read the pre-set <strong>Priority: P3</strong> and its reason.',
         body: 'Why: identify the problem before you form a theory. Success looks like: you can say “Locked out after wrong password tries; on the phones at 9.” Priority is pre-set in Module 1; you’ll set it yourself from impact and urgency in Module 2.',
         continueLabel: 'I’ve read it',
@@ -265,73 +265,73 @@
       {
         route: '#/helpdesk/ticket',
         target: '.hd-verify',
-        title: 'Verify the caller',
+        title: 'Verify the Caller',
         instruction: 'In the <strong>Verify caller</strong> card, right under Sam’s statement, choose <strong>Call Sam back on the number in the User Directory and confirm their employee ID</strong>. The result stays at the top of the ticket.',
         body: 'Why: KB-0024 says verify before you act. Unlocking an account for the wrong person hands them the account. Success looks like: the badge turns green and the card shows you called Sam back on ext. 4391 and confirmed employee ID E-42856. Accepting a name and department, or asking for a password, is a critical error and is recorded for your instructor.',
-        waitLabel: 'Next Step: Caller verified',
+        waitLabel: 'Next Step: Caller Verified',
         check: hd1Outcome('verified'),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-chat',
-        title: 'Find out what changed',
+        title: 'Find Out What Changed',
         instruction: 'In the chat, ask Sam two identify questions: <strong>when did it start</strong>, and <strong>did anything change</strong>?',
         body: 'Why: step 1 of the method is to find out what changed. Success looks like: Sam says “I typed it wrong a few times after the long weekend. I didn’t change it.” Wrong tries after a long weekend point to a simple lockout; a new password or a new device would point somewhere else.',
-        waitLabel: 'Next Step: Both questions asked',
+        waitLabel: 'Next Step: Both Questions Asked',
         check: hd1Asked('when', 'changed'),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-kb-search',
-        title: 'Check the knowledge base',
+        title: 'Check the Knowledge Base',
         instruction: 'In the Knowledge Base search box on the ticket, type <strong>locked out</strong>. Open <strong>KB-0024</strong> and read every step.',
         body: 'Why: your theory and your fix come from approved knowledge first. Success looks like: KB-0024 is open, and you’ve read how Tier 1 unlocks an account and when a ticket goes to someone else.',
-        waitLabel: 'Next Step: KB-0024 opened',
+        waitLabel: 'Next Step: KB-0024 Opened',
         ack: true,
         check: () => { const p = hd1Progress(); return Boolean(p) && p.kbOpened.includes('KB-0024'); },
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-account',
-        title: 'Unlock the account',
-        instruction: 'Follow KB-0024’s unlock step: click <strong>Unlock account</strong> on Sam’s account card.',
+        title: 'Unlock the Account',
+        instruction: 'Follow KB-0024’s unlock step: click <strong>Unlock Account</strong> on Sam’s account card.',
         body: 'Why: Tier 1 may unlock a verified user’s account. Success looks like: the account card shows Unlocked. This button is the simulator’s version of the Active Directory tool you’ll use in Module 8.',
-        waitLabel: 'Next Step: Account unlocked',
+        waitLabel: 'Next Step: Account Unlocked',
         check: hd1Outcome('unlocked'),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-chat',
-        title: 'Confirm from Sam’s side',
+        title: 'Confirm from Sam’s Side',
         instruction: 'In the chat, ask Sam to sign in again slowly with Caps Lock off. Never ask for or look at the password.',
         body: 'Why: verify the fix from the user’s side; you never handle passwords. Success looks like: Sam says “I’m in, thank you!”',
-        waitLabel: 'Next Step: Sam is signed in',
+        waitLabel: 'Next Step: Sam Is Signed In',
         check: hd1Outcome('confirmed'),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-comments',
-        title: 'Plan for a repeat',
-        instruction: 'KB-0024 says a lockout that comes back within a day goes to the next-level team to find its source. Add a customer comment for Sam that says what to do <strong>if it happens again</strong>.',
-        body: 'Why: plan for a repeat and know when to escalate. Success looks like: the checker finds your “if it happens again” line. Sam reads this comment, so use plain words: “our next-level team”, not “Tier 2”, and no internal terms.',
-        waitLabel: 'Next Step: Comment says what to do if it happens again',
+        title: 'Plan for a Repeat',
+        instruction: 'KB-0024 says a lockout that comes back within a day goes to the next-level team to find its source. Add a customer note for Sam that says what to do <strong>if it happens again</strong>.',
+        body: 'Why: plan for a repeat and know when to escalate. Success looks like: the checker finds your “if it happens again” line. Sam reads this customer note, so use plain words: “our next-level team”, not “Tier 2”, and no internal terms.',
+        waitLabel: 'Next Step: Customer Note Says What to Do if It Happens Again',
         check: hd1Outcome('comment'),
       },
       {
         route: '#/helpdesk/ticket',
         target: '#hd-note-input, #hd-resolution-code',
-        title: 'Document and resolve',
+        title: 'Document and Resolve',
         instruction: 'Add a work note in three parts: <strong>Reported</strong>: what Sam reported, <strong>Tried</strong>: what you checked and did, <strong>Result</strong>: the outcome and how you confirmed it. Set <strong>Resolution code</strong> to <strong>Solution provided</strong>, then click <strong>Resolve</strong>, the ticket’s only close control.',
-        body: 'Why: document so the next technician never starts from zero. Success looks like: “Your note needs” ticks Reported, Tried and Result, your comment has no internal words, and the ticket shows Resolved. If anything is still missing, Resolve tells you what.',
-        waitLabel: 'Next Step: Ticket resolved',
+        body: 'Why: document so the next technician never starts from zero. Success looks like: “Your note needs” ticks Reported, Tried and Result, your customer note has no internal words, and the ticket shows Resolved. If anything is still missing, Resolve tells you what.',
+        waitLabel: 'Next Step: Ticket Resolved',
         check: () => { const t = hd1Ticket(); return Boolean(t) && t.status === 'Resolved'; },
       },
       {
         // Reached only after the ticket is resolved, so Finish never shows
         // before then (ui/coach.js shows Finish on the last step).
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Ticket resolved. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your work counts once your course page confirms it saved it: how you verified Sam, the unlock, your comment and your note.',
+        body: 'Your work counts once your course page confirms it saved it: how you verified Sam, the unlock, your customer note and your note.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/1', 'hd-m01') },
       },
     ],
@@ -339,10 +339,10 @@
 
   /* ---------------------------------------------------------- hd-m02 ---- */
   /* Module 4 (key its-02). Three coached labs, feedback only, no points:
-   *   hd-m02-vm      Lab 4.1, build a Windows 11 client VM (the VM screen).
-   *   hd-m02-server  Lab 4.2, snapshot, a server VM, ping both ways, then the
+   *   hd-m02-vm      Lab 4.9, build a Windows 11 client VM (the VM screen).
+   *   hd-m02-server  Lab 4.10, snapshot, a server VM, ping both ways, then the
    *                  virtual desktop ticket HD-2173 (coached set its-02-server).
-   *   hd-m02         Lab 4.3, printers and peripherals on HD-2134 (coached
+   *   hd-m02         Lab 4.11, printers and peripherals on HD-2134 (coached
    *                  set its-02-guided). Its old two-ticket steps (HD-2106 and
    *                  HD-2112) were replaced on 2026-11-23; both tickets stay in
    *                  the data for Module 12 and older attempts.
@@ -389,45 +389,45 @@
   hd2ForgetStale('hd-m02', 'its-02-guided');
   hd2ForgetStale('hd-m02-server', 'its-02-server');
 
-  /* ------------------------------------------------------- Lab 4.1 ------ */
+  /* ------------------------------------------------------- Lab 4.9 ------ */
   MODULE_COACHES.push({
     id: 'hd-m02-vm', module: 4, name: 'Guided Lab: build a Windows client VM', role: 'Tier 1 Help Desk Technician',
     summary: 'Build a Windows 11 client VM on a simulated host: check the host’s CPU, then choose the name, install image, memory, CPU cores, disk and network mode, and start it. Nothing is installed on your computer. The lab checks your settings; there is no score.',
     completionToken: 'hd-m02-vm', home: '#/helpdesk/vm-manager',
-    // Your VMs are kept: Lab 4.2 uses this one. A redo shows what you built.
+    // Your VMs are kept: Lab 4.10 uses this one. A redo shows what you built.
     resetState: () => {},
     allow: HD2_VM_ROUTES,
     steps: [
       {
         route: '#/helpdesk/task-manager', target: '[data-hd-task-tab="performance"], [data-hd-task-tab="cpu"], [data-hd-task-cpu]',
-        title: 'Check the host’s CPU',
+        title: 'Check the Host’s CPU',
         instruction: 'On the host, open <strong>Task Manager › Performance › CPU</strong>.',
         body: 'Why: the host’s CPU must have virtualization (Intel VT-x or AMD-V) switched on in firmware, or no VM will start. Success looks like: you’ve found 16 GB RAM, 8 cores and “Virtualization: Enabled”.',
-        waitLabel: 'Next Step: CPU checked',
+        waitLabel: 'Next Step: CPU Checked',
         check: () => { const s = hd2VmState(); return Boolean(s && s.cpuSeen); },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-new]',
-        title: 'Open the hypervisor',
+        title: 'Open the Hypervisor',
         instruction: 'Open the <strong>VM Manager</strong> and click <strong>New</strong>.',
         body: 'Why: a Type 2 hypervisor runs on a normal OS, like VirtualBox. Type 1 runs straight on server hardware (ESXi, Hyper-V). Success looks like: the new-VM form is open.',
-        waitLabel: 'Next Step: New VM form open',
+        waitLabel: 'Next Step: New VM Form Open',
         check: () => { const s = hd2VmState(); return Boolean(s && (s.form || hd2Vm('NS-TEST-W11'))); },
       },
       {
         route: '#/helpdesk/vm-manager', target: '#hd-vm-name, #hd-vm-image',
-        title: 'Name it and pick the image',
+        title: 'Name It and Pick the Image',
         instruction: 'Type the name <code>NS-TEST-W11</code> and pick the <strong>Windows 11</strong> install image (ISO).',
         body: 'Why: an ISO is a disc image of the installer. The VM is the guest; your PC is the host. Success looks like: the name and install image are set. If the screen says a setting is off, it names it.',
-        waitLabel: 'Next Step: Name and image set',
+        waitLabel: 'Next Step: Name and Image Set',
         check: () => { const d = hd2Draft('NS-TEST-W11'); return Boolean(d) && d.image === 'win11'; },
       },
       {
         route: '#/helpdesk/vm-manager', target: '#hd-vm-memory, #hd-vm-cores, [data-hd-vm-ram]',
-        title: 'Memory and CPU cores',
+        title: 'Memory and CPU Cores',
         instruction: 'Set memory to <strong>1 GB</strong> and read the warning. Then set <strong>4 GB</strong> and <strong>2 CPU cores</strong>.',
         body: 'Why: too little and the VM crawls; too much and the host starves. Every VM’s share comes out of the host. Success looks like: 4 GB and 2 cores, and the host’s bar shows 12 GB left.',
-        waitLabel: 'Next Step: 4 GB and 2 cores',
+        waitLabel: 'Next Step: 4 GB and 2 Cores',
         check: () => {
           const s = hd2VmState(); const made = hd2Vm('NS-TEST-W11'); const form = s && s.form;
           if (made) return made.memoryGb === 4 && made.cores === 2;
@@ -436,26 +436,26 @@
       },
       {
         route: '#/helpdesk/vm-manager', target: '#hd-vm-disk, [name="hd-vm-disk-type"]',
-        title: 'The virtual disk',
+        title: 'The Virtual Disk',
         instruction: 'Choose a <strong>64 GB</strong> disk, then <strong>Dynamically allocated</strong>.',
         body: 'Why: dynamic saves space; fixed is a little faster. Both live as files on the host’s drive. Success looks like: 64 GB, dynamically allocated.',
-        waitLabel: 'Next Step: 64 GB, dynamic',
+        waitLabel: 'Next Step: 64 GB, Dynamic',
         check: () => { const d = hd2Draft('NS-TEST-W11'); return Boolean(d) && d.diskGb === 64 && d.diskType === 'dynamic'; },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-mode], [data-hd-vm-choose], [data-hd-vm-create]',
-        title: 'Network mode',
+        title: 'Network Mode',
         instruction: 'Click each network mode to see its diagram: <strong>NAT</strong>, <strong>Bridged</strong>, <strong>Internal</strong> and <strong>Host-only</strong>. Then choose <strong>NAT</strong> and click <strong>Create</strong>.',
         body: 'Why: NAT: the VM reaches the internet through the host. Bridged: it looks like another PC on the network. Internal: VMs talk only to each other. Host-only: VMs and the host only. Success looks like: NAT selected, and NS-TEST-W11 is in the list.',
-        waitLabel: 'Next Step: NAT chosen, VM created',
+        waitLabel: 'Next Step: NAT Chosen, VM Created',
         check: () => { const s = hd2VmState(); const made = hd2Vm('NS-TEST-W11'); return Boolean(s && made) && s.modesViewed.length === 4 && made.network === 'NAT'; },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-start], [data-hd-vm-screen]',
-        title: 'Start it',
+        title: 'Start It',
         instruction: 'Click <strong>Start</strong> on NS-TEST-W11.',
         body: 'Why: a guest OS needs its own license, updates and antivirus, just like a real PC. Success looks like: the install fast-forwards to a Windows 11 desktop and the VM shows Running. The lab checks 4 GB, 2 cores, a 64 GB dynamic disk, NAT and Windows 11 installed; if one is off, the screen names it.',
-        waitLabel: 'Next Step: Windows 11 installed and running',
+        waitLabel: 'Next Step: Windows 11 Installed and Running',
         check: () => {
           const vm = hd2Vm('NS-TEST-W11');
           return Boolean(vm) && vm.image === 'win11' && vm.memoryGb === 4 && vm.cores === 2 && vm.diskGb === 64 && vm.diskType === 'dynamic' && vm.network === 'NAT' && vm.installed && vm.state === 'Running';
@@ -463,51 +463,51 @@
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-finish]',
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'VM built. Read the four cards on where Tier 1 meets VMs at work, then press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your VM settings count once your course page confirms it saved them. There is no score. Keep NS-TEST-W11: Lab 4.2 uses it.',
+        body: 'Your VM settings count once your course page confirms it saved them. There is no score. Keep NS-TEST-W11: Lab 4.10 uses it.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/4', 'hd-m02-vm') },
       },
     ],
   });
 
-  /* ------------------------------------------------------- Lab 4.2 ------ */
+  /* ------------------------------------------------------- Lab 4.10 ------ */
   const HD2_SERVER_TICKET = 'HD-2173';
   MODULE_COACHES.push({
     id: 'hd-m02-server', module: 4, name: 'Guided Lab: snapshot, server and a virtual desktop', role: 'Tier 1 Help Desk Technician',
     summary: 'Take a snapshot of NS-TEST-W11 and undo a change with it, build a server VM, put both VMs on an Internal network and ping both ways, then help a user whose virtual desktop is stuck. Checked, not graded.',
     completionToken: 'hd-m02-server', home: '#/helpdesk/vm-manager',
-    // The ticket set is fresh; the VMs from Lab 4.1 are kept.
+    // The ticket set is fresh; the VMs from Lab 4.9 are kept.
     resetState: () => { if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-02-server'); },
     allow: [...HD2_VM_ROUTES, '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/virtual-desktops', '#/helpdesk/knowledge-base'],
     steps: [
       {
         route: '#/helpdesk/vm-manager', target: '#hd-vm-snapshot-name, [data-hd-vm-snapshot]',
-        title: 'Take a snapshot',
-        instruction: 'Select <strong>NS-TEST-W11</strong>. Click <strong>Take snapshot</strong> and name it <code>Before-change</code>. (No NS-TEST-W11 in the list? Build it as in Lab 4.1 first.)',
+        title: 'Take a Snapshot',
+        instruction: 'Select <strong>NS-TEST-W11</strong>. Click <strong>Take Snapshot</strong> and name it <code>Before-change</code>. (No NS-TEST-W11 in the list? Build it as in Lab 4.9 first.)',
         body: 'Why: a snapshot is a checkpoint before a risky change, not a backup: it lives on the same disk. Success looks like: the snapshot is listed.',
-        waitLabel: 'Next Step: Snapshot taken',
+        waitLabel: 'Next Step: Snapshot Taken',
         check: () => { const vm = hd2Vm('NS-TEST-W11'); return Boolean(vm && vm.installed) && vm.snapshots.some((s) => s.name.toLowerCase() === 'before-change'); },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-shortcut], [data-hd-vm-snapshot]',
-        title: 'Break it, then restore',
+        title: 'Break It, Then Restore',
         instruction: 'In the VM, <strong>Delete</strong> the shortcut on the desktop. Then click <strong>Restore</strong> on <code>Before-change</code>.',
         body: 'Why: a bad change is undone in seconds. Success looks like: the shortcut is back.',
-        waitLabel: 'Next Step: Shortcut back',
+        waitLabel: 'Next Step: Shortcut Back',
         check: () => { const vm = hd2Vm('NS-TEST-W11'); return Boolean(vm) && vm.shortcutDeleted && vm.restored > 0 && vm.shortcut; },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-new], [data-hd-vm-form], [data-hd-vm-start]',
-        title: 'Build a server VM',
+        title: 'Build a Server VM',
         instruction: 'Click <strong>New</strong>, type the name <code>NS-TEST-SRV</code>, pick the <strong>Windows Server</strong> image, set <strong>4 GB</strong>, <strong>2 cores</strong> and a <strong>64 GB</strong> disk, choose a network mode, click <strong>Create</strong>, then <strong>Start</strong>.',
         body: 'Why: every guest takes its share from the same host: two 4 GB guests leave this 16 GB host 8 GB. A server runs roles for many users. Success looks like: Server Manager opens in NS-TEST-SRV, and the host’s bar shows 8 GB left.',
-        waitLabel: 'Next Step: Server installed',
+        waitLabel: 'Next Step: Server Installed',
         check: () => { const vm = hd2Vm('NS-TEST-SRV'); return Boolean(vm) && vm.image === 'winsrv' && vm.memoryGb === 4 && vm.cores === 2 && vm.diskGb === 64 && vm.installed; },
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-detail] select',
-        title: 'Put both on Internal',
+        title: 'Put Both on Internal',
         instruction: 'Set the network mode of <strong>both</strong> VMs to <strong>Internal</strong>.',
         body: 'Why: Internal: the guests talk only to each other. A safe place to test. Success looks like: both VMs on Internal.',
         waitLabel: 'Next Step: Both on Internal',
@@ -519,18 +519,18 @@
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-console], #hd-vm-console-input',
-        title: 'Ping both ways',
+        title: 'Ping Both Ways',
         instruction: 'In <strong>NS-TEST-W11</strong>’s console type <code>ping 10.0.5.10</code>. Then select <strong>NS-TEST-SRV</strong> and in its console type <code>ping 10.0.5.20</code>. Both VMs must be running.',
         body: 'Why: a reply means one machine can reach the other. You’ll use ping on real networks in Module 9. Success looks like: four replies each way.',
-        waitLabel: 'Next Step: Replies both ways',
+        waitLabel: 'Next Step: Replies Both Ways',
         check: () => hd2Pings('NS-TEST-W11').some((p) => p.ok && p.to === '10.0.5.10') && hd2Pings('NS-TEST-SRV').some((p) => p.ok && p.to === '10.0.5.20'),
       },
       {
         route: '#/helpdesk/vm-manager', target: '[data-hd-vm-detail] select, #hd-vm-console-input',
-        title: 'Change the mode, ping again',
+        title: 'Change the Mode, Ping Again',
         instruction: 'Switch <strong>NS-TEST-W11</strong> to <strong>NAT</strong> and type <code>ping 10.0.5.10</code> again. Then switch it back to <strong>Internal</strong> and ping once more.',
         body: 'Why: the network mode decides who a guest can talk to. When two VMs can’t reach each other, check the mode first. Success looks like: “Request timed out”, then replies again.',
-        waitLabel: 'Next Step: Timed out, then replies',
+        waitLabel: 'Next Step: Timed Out, Then Replies',
         check: () => {
           const pings = hd2Pings('NS-TEST-W11').filter((p) => p.to === '10.0.5.10');
           const nat = pings.findIndex((p) => !p.ok && p.mode === 'NAT');
@@ -540,7 +540,7 @@
       },
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'A user’s virtual desktop',
+        title: 'A User’s Virtual Desktop',
         instruction: 'Open the ticket in your queue (Leah Brooks, Marketing). Set <strong>Category</strong> Software › Virtual desktop (VDI), <strong>Configuration item</strong> VDI-POOL-MKTG, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
         body: 'Why: a virtual desktop is a VM on a server, so closing the window on her laptop doesn’t restart it. Success looks like: Priority calculates as P4.',
         waitLabel: 'Next Step: Triaged at P4',
@@ -548,47 +548,47 @@
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-vdi-open], [data-hd-vdi]',
-        title: 'Check the whole pool',
+        title: 'Check the Whole Pool',
         instruction: 'Open the <strong>Virtual Desktops</strong> screen from the ticket and look at every session in VDI-POOL-MKTG.',
         body: 'Why: scope first. One user, or the whole pool? Success looks like: the other sessions are Active; Leah’s is “Disconnected – hung, 9 h”.',
-        waitLabel: 'Next Step: Pool checked',
+        waitLabel: 'Next Step: Pool Checked',
         check: () => hd2Did(HD2_SERVER_TICKET, 'vdi-viewed'),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-kb-search, #hd-kb-input',
-        title: 'Read the KB first',
+        title: 'Read the KB First',
         instruction: 'Search the knowledge base for <code>virtual desktop black screen</code> and open <strong>KB-0072</strong>.',
-        body: 'Why: the KB says what Tier 1 may do and what it may not. Success looks like: KB-0072 is open; it names Log off session and says the pool and host restarts are Tier 2.',
-        waitLabel: 'Next Step: KB-0072 open',
+        body: 'Why: the KB says what Tier 1 may do and what it may not. Success looks like: KB-0072 is open; it names Log Off Session and says the pool and host restarts are Tier 2.',
+        waitLabel: 'Next Step: KB-0072 Open',
         ack: true,
         check: () => hd2Rule(HD2_SERVER_TICKET, { kb: 'KB-0072' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
-        title: 'Ask before you act',
+        title: 'Ask Before You Act',
         instruction: 'Tell Leah that unsaved work in the stuck session may be lost, and ask if you can go ahead.',
         body: 'Why: her work, her call. Success looks like: Leah says “Go ahead, I saved before lunch.”',
-        waitLabel: 'Next Step: Leah agreed',
+        waitLabel: 'Next Step: Leah Agreed',
         check: () => hd2Rule(HD2_SERVER_TICKET, { chat: ['consent'] }),
       },
       {
         route: '#/helpdesk/virtual-desktops', target: '[data-hd-session-state="hung"], [data-hd-session]',
-        title: 'Log off her session only',
-        instruction: 'Click <strong>Log off session</strong> on Leah’s session only. Then go back to the ticket and ask her to reconnect.',
+        title: 'Log Off Her Session Only',
+        instruction: 'Click <strong>Log Off Session</strong> on Leah’s session only. Then go back to the ticket and ask her to reconnect.',
         body: 'Why: the smallest action that fixes it. Restart pool is a Tier 2 action that drops everyone. Success looks like: her new session is Active, and Leah confirms her desktop loads.',
-        waitLabel: 'Next Step: Leah’s desktop loads',
+        waitLabel: 'Next Step: Leah’s Desktop Loads',
         check: () => hd2Did(HD2_SERVER_TICKET, 'vdi-logoff', (a) => a.user === 'leah.brooks') && hd2Rule(HD2_SERVER_TICKET, { confirmed: 'reconnect' }),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Resolve it',
-        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:, including Leah’s consent and its time. Post a <strong>comment</strong> to Leah in plain words. Set the resolution code and resolve the ticket.',
-        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Resolved with a note and comment',
+        title: 'Resolve It',
+        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:, including Leah’s consent and its time. Post a <strong>customer note</strong> to Leah in plain words. Set the resolution code and resolve the ticket.',
+        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Resolved with a Note and Customer Note',
         check: () => hd2Rule(HD2_SERVER_TICKET, { note: true }) && hd2Rule(HD2_SERVER_TICKET, { comment: true }) && hd2Rule(HD2_SERVER_TICKET, { status: 'Resolved' }),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Lab done. Press <strong>Finish</strong> to send your work to your course page.',
         body: 'Your VMs, pings and ticket work count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/4', 'hd-m02-server') },
@@ -596,7 +596,7 @@
     ],
   });
 
-  /* ------------------------------------------------------- Lab 4.3 ------ */
+  /* ------------------------------------------------------- Lab 4.11 ------ */
   const HD2_ID = 'HD-2134';
   MODULE_COACHES.push({
     id: 'hd-m02', module: 4, name: 'Guided Lab: printers and peripherals', role: 'Tier 1 Help Desk Technician',
@@ -611,28 +611,28 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], [data-hd-machines]',
-        title: 'Open the ticket and look first',
+        title: 'Open the Ticket and Look First',
         instruction: 'Open Priya Shah’s ticket. Set <strong>Category</strong> Hardware › Printer, <strong>Configuration item</strong> NS-HR-MFP01, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Then open <strong>NS-LT-0094</strong> from the ticket, open <strong>PowerShell</strong> and type <code>Get-Service Spooler</code>, then <code>Get-PrintJob -PrinterName NS-HR-MFP01</code>.',
         body: 'Why: step 1 of the printer order is to see the queue before you change anything. Success looks like: the priority is P4, the spooler is Running, and four jobs are listed, the first in Error.',
-        waitLabel: 'Next Step: Triaged, spooler and queue read',
+        waitLabel: 'Next Step: Triaged, Spooler and Queue Read',
         check: () => hd2Triaged(HD2_ID, 'Hardware', 'Printer', 'NS-HR-MFP01', 'P4')
           && hd2Typed('NS-LT-0094', /^get-service\s+(-name\s+)?["']?spooler["']?$/i)
           && hd2Typed('NS-LT-0094', /^get-printjob\s+(-printername\s+)?["']?ns-hr-mfp01["']?$/i),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
-        title: 'Check the scope, and ask',
+        title: 'Check the Scope, and Ask',
         instruction: 'Open the <strong>PrintService log</strong> card on the ticket. Then ask Priya whether anyone else in HR can print, and whether you may cancel her 612-page job.',
         body: 'Why: the log names the job that failed. One user and her own job means Tier 1 can fix it here; a whole team would be the print server’s problem. Success looks like: the log shows job 18 failed to render, and Priya says “Everyone else is printing fine.” and “Yes, cancel it.”',
-        waitLabel: 'Next Step: Log read, scope and consent',
+        waitLabel: 'Next Step: Log Read, Scope and Consent',
         check: () => hd2Rule(HD2_ID, { evidence: 'printservice' }) && hd2Rule(HD2_ID, { chat: ['others', 'cancel'] }),
       },
       {
         route: '#/helpdesk/print-queue', target: '[data-hd-queue]',
-        title: 'Clear the stuck job',
-        instruction: 'In the <strong>print queue window</strong> for NS-HR-MFP01, cancel the first job (Benefits_Guide.pdf). It stays “Deleting”. In PowerShell type <code>Stop-Service Spooler</code>, click <strong>Clear stuck job</strong>, then type <code>Start-Service Spooler</code>.',
+        title: 'Clear the Stuck Job',
+        instruction: 'In the <strong>print queue window</strong> for NS-HR-MFP01, cancel the first job (Benefits_Guide.pdf). It stays “Deleting”. In PowerShell type <code>Stop-Service Spooler</code>, click <strong>Clear Stuck Job</strong>, then type <code>Start-Service Spooler</code>.',
         body: 'Why: a job the spooler can’t cancel is cleared with the spooler stopped. Success looks like: <code>Get-Service Spooler</code> shows Running and the stuck job is gone. Her other three documents wait behind the offline flag until the next step.',
-        waitLabel: 'Next Step: Stuck job cleared, spooler running',
+        waitLabel: 'Next Step: Stuck Job Cleared, Spooler Running',
         check: () => {
           const acts = hd2Actions(HD2_ID).map((a) => a.id);
           const cleared = acts.indexOf('job-clear-stuck');
@@ -643,43 +643,43 @@
       },
       {
         route: '#/helpdesk/print-queue', target: '[role="menu"]',
-        title: 'Put the printer back online',
+        title: 'Put the Printer Back Online',
         instruction: 'In the queue’s <strong>Printer</strong> menu, untick <strong>Use Printer Offline</strong>. Notice <strong>Pause Printing</strong> beside it.',
         body: 'Why: step 3 of the order, and the flag you’ll meet weekly. Success looks like: status Ready.',
-        waitLabel: 'Next Step: Printer online',
+        waitLabel: 'Next Step: Printer Online',
         check: () => { const queue = hd2Queue(); return Boolean(queue) && queue.offline === false && queue.paused === false; },
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Can the PC reach the printer?',
+        title: 'Can the PC Reach the Printer?',
         instruction: 'In PowerShell type <code>Test-NetConnection 10.20.70.20 -Port 9100</code>.',
         body: 'Why: this checks whether this PC can reach the printer on its print port. Success looks like: <code>TcpTestSucceeded : True</code>.',
-        waitLabel: 'Next Step: Print port answers',
+        waitLabel: 'Next Step: Print Port Answers',
         check: () => hd2Typed('NS-LT-0094', /^test-netconnection\s+(-computername\s+)?10\.20\.70\.20\s+-port\s+9100$/i),
       },
       {
         route: '#/helpdesk/print-queue', target: '[role="menu"], .hd-chat, .hd-caller',
-        title: 'Test, then confirm with Priya',
-        instruction: 'Click <strong>Print test page</strong>. Then ask Priya to check that her other three documents came out.',
+        title: 'Test, Then Confirm with Priya',
+        instruction: 'Click <strong>Print Test Page</strong>. Then ask Priya to check that her other three documents came out.',
         body: 'Why: verify with a test page, then with the user. Her three documents printed once the printer was back online. Success looks like: the test page prints, and Priya confirms all three came out.',
-        waitLabel: 'Next Step: Test page and Priya confirms',
+        waitLabel: 'Next Step: Test Page and Priya Confirms',
         check: () => hd2Did(HD2_ID, 'test-page') && hd2Rule(HD2_ID, { confirmed: 'resend' }),
       },
       {
         route: '#/helpdesk/settings-printers', target: '[data-hd-addip], [data-hd-props]',
-        title: 'Add a printer by its address',
-        instruction: 'HR has a new label printer. In <strong>Settings › Printers &amp; scanners</strong>, add it by address: Standard TCP/IP, <code>10.20.70.51</code>, name <code>NS-HR-LABEL01</code>. Open its <strong>Printer properties › Ports</strong>, then type <code>Get-Printer -Name NS-HR-LABEL01 | Format-List Name, PortName, DriverName</code>.',
+        title: 'Add a Printer by Its Address',
+        instruction: 'HR has a new label printer. In <strong>Settings › Printers &amp; scanners</strong>, add it by address: Standard TCP/IP, <code>10.20.70.51</code>, name <code>NS-HR-LABEL01</code>. Open its <strong>Printer Properties › Ports</strong>, then type <code>Get-Printer -Name NS-HR-LABEL01 | Format-List Name, PortName, DriverName</code>.',
         body: 'Why: a direct install has no print server; the port is how the PC finds the printer. Success looks like: the Ports tab shows a Standard TCP/IP port for 10.20.70.51, and the command shows the same port name.',
-        waitLabel: 'Next Step: Label printer added and checked',
+        waitLabel: 'Next Step: Label Printer Added and Checked',
         check: () => hd2Rule(HD2_ID, { printerInstalled: { computer: 'NS-LT-0094', printer: 'NS-HR-LABEL01' } })
           && hd2Typed('NS-LT-0094', /^get-printer\s+(-name\s+)?["']?ns-hr-label01["']?\s*\|\s*(format-list|fl)\b/i),
       },
       {
         route: '#/helpdesk/device-manager', target: '[data-hd-device], [data-hd-devmgr]',
-        title: 'Find the faulty device',
+        title: 'Find the Faulty Device',
         instruction: 'Open the test laptop <strong>NS-LT-0244</strong> from the ticket, then <strong>Device Manager</strong>. Find the device with a yellow triangle and open its <strong>Properties</strong>.',
         body: 'Why: the status code says whether it’s the driver or the device. Success looks like: Integrated Camera: “Windows has stopped this device because it has reported problems. (Code 43)”.',
-        waitLabel: 'Next Step: Camera properties open',
+        waitLabel: 'Next Step: Camera Properties Open',
         check: () => {
           const view = typeof hdState !== 'undefined' && hdState.machineView ? hdState.machineView : {};
           return (view.computer === 'NS-LT-0244' && view.device === 'camera') || hd2Did(HD2_ID, 'driver-rollback');
@@ -687,18 +687,18 @@
       },
       {
         route: '#/helpdesk/device-manager', target: '[data-hd-device]',
-        title: 'Roll back the driver',
+        title: 'Roll Back the Driver',
         instruction: 'On the <strong>Driver</strong> tab, read the driver date, then click <strong>Roll Back Driver</strong>. Then open the <strong>Camera</strong> app.',
         body: 'Why: this is the fix when a recent update broke a device. Success looks like: the driver date is yesterday before the rollback; afterwards “This device is working properly”, and the Camera app shows video.',
-        waitLabel: 'Next Step: Camera works',
+        waitLabel: 'Next Step: Camera Works',
         check: () => hd2Did(HD2_ID, 'driver-rollback') && hd2Did(HD2_ID, 'camera-checked', (a) => a.working === true),
       },
       {
         route: '#/helpdesk/dock', target: '[data-hd-dock], [data-hd-projection], [data-hd-displays]',
-        title: 'Dock it and set up the monitors',
+        title: 'Dock It and Set Up the Monitors',
         instruction: 'Connect the laptop to the dock. Press <strong>Win + P › Extend</strong>, then in <strong>Settings › Display</strong> click <strong>Detect</strong>.',
         body: 'Why: this is the routine for a dock and monitors. Success looks like: both monitors are shown in Display settings.',
-        waitLabel: 'Next Step: Both monitors shown',
+        waitLabel: 'Next Step: Both Monitors Shown',
         check: () => {
           const m = hd2Machine('NS-LT-0244');
           return Boolean(m && m.dock && m.dock.docked) && m.projection === 'Extend' && hd2Did(HD2_ID, 'display-detect');
@@ -706,23 +706,23 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Resolve it',
-        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:. Post a <strong>comment</strong> to Priya in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Resolved with a note and comment',
+        title: 'Resolve It',
+        instruction: 'Write a <strong>work note</strong> that starts its lines with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Priya in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: same standard every time. Success looks like: the checker confirms the three parts, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Resolved with a Note and Customer Note',
         check: () => hd2Rule(HD2_ID, { note: true }) && hd2Rule(HD2_ID, { comment: true }) && hd2Rule(HD2_ID, { code: 'Solution provided' }) && hd2Rule(HD2_ID, { status: 'Resolved' }),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Ticket worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, commands, queue work, notes and comment count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, commands, queue work, notes and customer note count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/4', 'hd-m02') },
       },
     ],
   });
 
   /* ---------------------------------------------------------- hd-m03 ---- */
-  /* Module 5 (key its-03) Lab 5.1, the slow-computer sequence and system
+  /* Module 5 (key its-03) Lab 5.5, the slow-computer sequence and system
    * repair on HD-2180 (coached set its-03-guided). Feedback only, no points.
    * Every check reads saved state (the ticket, the computer, the command log),
    * never a tick box, so a step done early passes when it comes up. The coach
@@ -773,10 +773,10 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
-        title: 'Triage the ticket and see what is busy',
+        title: 'Triage the Ticket and See What Is Busy',
         instruction: 'Open Noah’s ticket. Set <strong>Category</strong> Software › Windows performance, <strong>Configuration item</strong> NS-WS-0277, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Assign it to yourself. Then open <strong>NS-WS-0277</strong> from the ticket, open <strong>Task Manager › Processes</strong> and sort by <strong>CPU</strong>, then by <strong>Disk</strong>. The same check in PowerShell (optional): <code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, CPU, WorkingSet</code>',
-        body: 'Why: this shows what is busy now. Reading 2’s order starts here. Success looks like: the priority is P4, the ticket is yours, and you can name the top process and say that Disk, not CPU, is at 100%.',
-        waitLabel: 'Next Step: Triaged, and Task Manager read',
+        body: 'Why: this shows what is busy now. Lesson 5.2’s order starts here. Success looks like: the priority is P4, the ticket is yours, and you can name the top process and say that Disk, not CPU, is at 100%.',
+        waitLabel: 'Next Step: Triaged, and Task Manager Read',
         check: () => {
           const t = hd2Ticket(HD3_ID);
           return hd2Triaged(HD3_ID, 'Software', 'Windows performance', HD3_PC, 'P4') && Boolean(t) && t.assignedTechnician === 'Riley Morgan'
@@ -785,77 +785,77 @@
       },
       {
         route: '#/helpdesk/pc-task-manager', target: '[data-hd-startup], [data-hd-pc-task-manager]',
-        title: 'Read the startup apps',
+        title: 'Read the Startup Apps',
         instruction: 'In Task Manager open <strong>Startup apps</strong>. Read each app’s publisher, status and startup impact. The same check in PowerShell (optional): <code>Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location</code>',
         body: 'Why: this shows what starts when someone signs in. Success looks like: you see four apps, and each has a verified publisher.',
-        waitLabel: 'Next Step: Startup apps read',
+        waitLabel: 'Next Step: Startup Apps Read',
         check: () => hd3Seen('task-manager:startup') || hd3TypedAny(/^get-ciminstance\s+(-classname\s+)?win32_startupcommand\b/i),
       },
       {
         // Steps 3, 5 and 6 start on NS-WS-0277's desktop: its tool buttons are
         // what record a screen as opened (hdOpenMachineScreen).
         route: '#/helpdesk/windows', target: '[data-hd-tools="software-catalog"], [data-hd-catalog]',
-        title: 'Check each app in the Software Catalog',
+        title: 'Check Each App in the Software Catalog',
         instruction: 'On NS-WS-0277’s desktop, open the <strong>Software Catalog</strong>. Look for each of the four startup apps by name.',
         body: 'Why: an app that is not in the catalog is not approved. Check before you decide what to do with an app. Success looks like: all four are listed, so all four are approved.',
-        waitLabel: 'Next Step: Catalog checked',
+        waitLabel: 'Next Step: Catalog Checked',
         check: () => hd3Seen('software-catalog'),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller, [data-hd-startup]',
-        title: 'Ask, then disable one startup app',
+        title: 'Ask, Then Disable One Startup App',
         instruction: 'Ask Noah whether he needs <strong>LumenCam Companion</strong> when he signs in. Then, in Task Manager › Startup apps, set LumenCam Companion to <strong>Disabled</strong>.',
         body: 'Why: Disabled stops an app from starting with Windows. It does not uninstall the app. Ask before you change how a person’s PC starts. Success looks like: the status is Disabled, and the app is still in Installed apps.',
-        waitLabel: 'Next Step: Asked, and LumenCam disabled',
+        waitLabel: 'Next Step: Asked, and LumenCam Disabled',
         check: () => hd2Rule(HD3_ID, { chat: ['lumencam'] }) && hd2Did(HD3_ID, 'startup-disabled', (a) => a.app === 'LumenCam Companion'),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="settings-storage"], [data-hd-storage]',
-        title: 'Work out the free space',
+        title: 'Work Out the Free Space',
         instruction: 'On NS-WS-0277’s desktop, open <strong>Settings › System › Storage</strong>. Work out what percentage of C: is free. The same check in PowerShell (optional): <code>Get-Volume -DriveLetter C | Select-Object SizeRemaining, Size</code>',
         body: 'Why: Windows slows down when less than about 10% of the drive is free. Success looks like: 16.6 GB free of 237 GB is 7%. That is a real cause.',
-        waitLabel: 'Next Step: Free space worked out',
+        waitLabel: 'Next Step: Free Space Worked Out',
         check: () => hd3Seen('storage') || hd3TypedAny(/^get-volume\b/i),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="settings-update"], [data-hd-windows-update]',
-        title: 'Check the update state',
+        title: 'Check the Update State',
         instruction: 'On NS-WS-0277’s desktop, open <strong>Settings › Windows Update</strong>. The same check in PowerShell (optional): <code>Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 3</code>',
         body: 'Why: this shows whether an update is waiting. Success looks like: the page says “Restart required”, and the last restart was 23 days ago. That is a second cause.',
-        waitLabel: 'Next Step: Update state read',
+        waitLabel: 'Next Step: Update State Read',
         check: () => hd3Seen('windows-update') || hd3TypedAny(/^get-hotfix\b/i),
       },
       {
         route: '#/helpdesk/event-viewer', target: '[data-hd-event-logs]',
-        title: 'Find an error in the System log',
+        title: 'Find an Error in the System Log',
         instruction: 'Open <strong>Event Viewer › Windows Logs › System</strong>. Filter for <strong>Error</strong> and open one event. The same check in PowerShell (optional): <code>Get-WinEvent -LogName System -MaxEvents 20</code>',
         body: 'Why: you want evidence that agrees with what you found. Success looks like: Event ID 2013, source srv, says the disk is at or near capacity.',
-        waitLabel: 'Next Step: System error event opened',
+        waitLabel: 'Next Step: System Error Event Opened',
         check: () => hd3Seen('event-open:system:2013') || hd3TypedAny(/^get-winevent\b.*\bsystem\b/i),
       },
       {
         route: '#/helpdesk/event-viewer', target: '[data-hd-event-logs]',
-        title: 'Measure the slow start',
+        title: 'Measure the Slow Start',
         instruction: 'In Event Viewer open <strong>Applications and Services Logs › Microsoft › Windows › Diagnostics-Performance › Operational</strong>. Read <strong>Event ID 100</strong>. Then, in the knowledge search on Noah’s ticket, search <strong>slow</strong> and open <strong>KB-0084</strong>.',
         body: 'Why: Event ID 100 measures “slow to start” in seconds. Later you can use it to prove the fix worked. Success looks like: the boot took 94 seconds, and KB-0084 is open.',
-        waitLabel: 'Next Step: Boot time read and KB-0084 opened',
+        waitLabel: 'Next Step: Boot Time Read and KB-0084 Opened',
         ack: true,
         check: () => hd3Seen('event-log:diagnostics-performance') && hd2Rule(HD3_ID, { kb: 'KB-0084' }),
       },
       {
         route: '#/helpdesk/reliability', target: '[data-hd-reliability]',
-        title: 'Find the day it started',
+        title: 'Find the Day It Started',
         instruction: 'Open <strong>Reliability Monitor</strong>. Find the day the problems started and open that day.',
         body: 'Why: the question is “what changed?” Success looks like: Monday shows an update waiting for a restart and two critical events on the same day.',
-        waitLabel: 'Next Step: Monday opened',
+        waitLabel: 'Next Step: Monday Opened',
         check: () => hd3Seen('reliability:day:Monday'),
       },
       {
         route: '#/helpdesk/settings-storage', target: '[data-hd-temp-remove], [data-hd-storage], #hd-ps-input, .hd-chat',
-        title: 'Free space the safe way',
+        title: 'Free Space the Safe Way',
         instruction: 'In <strong>Storage › Temporary files</strong>, remove Windows Update Cleanup and Temporary files. Ask Noah before you empty the Recycle Bin, then empty it. Last, after the cleanup, in the elevated PowerShell window, list his Desktop to show that his files are untouched. <details><summary>Show me the command</summary><code>dir C:\\Users\\nwilliams\\Desktop</code></details>',
         body: 'Why: never delete a person’s files without their consent. The Recycle Bin holds files he deleted. Listing his Desktop proves the cleanup touched none of his files. Success looks like: 38.0 GB free (16%), Disk in Task Manager below 100%, and all his Desktop files listed.',
-        waitLabel: 'Next Step: Space freed, Desktop files listed',
+        waitLabel: 'Next Step: Space Freed, Desktop Files Listed',
         check: () => {
           const m = hd2Machine(HD3_PC);
           if (!m || !m.storage || !m.storage.sizeGb) return false;
@@ -874,10 +874,10 @@
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Repair the component store, then the system files',
+        title: 'Repair the Component Store, Then the System Files',
         instruction: 'In the elevated PowerShell window, repair Windows’ component store first. Then repair its system files. Do them in that order. <details><summary>Show me the command</summary><code>DISM /Online /Cleanup-Image /RestoreHealth</code> then <code>sfc /scannow</code></details>',
-        body: 'Why: this is the system-file repair pair, in order. They are not the cause today. Practise them here, so the first time is not on a broken PC. Success looks like: DISM completes, and SFC finds no integrity violations.',
-        waitLabel: 'Next Step: DISM, then SFC, complete',
+        body: 'Why: this is the system-file repair pair, in order. They are not the cause today. Practice them here, so the first time is not on a broken PC. Success looks like: DISM completes, and SFC finds no integrity violations.',
+        waitLabel: 'Next Step: DISM, Then SFC, Complete',
         check: () => {
           const list = hd3Cmds();
           const first = list.findIndex(hd3Dism);
@@ -886,18 +886,18 @@
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Check the file system',
+        title: 'Check the File System',
         instruction: 'In the same window, run the online check of the C: file system. <details><summary>Show me the command</summary><code>chkdsk C: /scan</code></details>',
         body: 'Why: this checks the file system while Windows stays running. Success looks like: “Windows has scanned the file system and found no problems.”',
-        waitLabel: 'Next Step: File system checked',
+        waitLabel: 'Next Step: File System Checked',
         check: () => hd3Cmds().some(hd3Chkdsk),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-restart-bar], .hd-chat, .hd-caller',
-        title: 'Tell Noah, then finish the update',
+        title: 'Tell Noah, Then Finish the Update',
         instruction: 'Tell Noah you are restarting his PC to finish the update. Then use <strong>Restart</strong>.',
         body: 'Why: an update is not finished, and the PC is not fully protected, until it restarts. Tell the user first, so no work is lost. Success looks like: Settings › Windows Update no longer shows “Restart required”, and Noah signs in to his normal desktop.',
-        waitLabel: 'Next Step: Noah told, and the PC restarted',
+        waitLabel: 'Next Step: Noah Told, and the PC Restarted',
         check: () => {
           const m = hd2Machine(HD3_PC);
           return hd2Rule(HD3_ID, { chat: ['restart'] }) && hd2Did(HD3_ID, 'restart', (a) => a.finishedUpdate === true)
@@ -906,10 +906,10 @@
       },
       {
         route: '#/helpdesk/settings-recovery', target: '[data-hd-recovery]',
-        title: 'Walk through the Safe Mode route',
+        title: 'Walk Through the Safe Mode Route',
         instruction: 'Open <strong>Settings › System › Recovery</strong>. Choose <strong>Advanced startup</strong>, then <strong>Troubleshoot › Advanced options › Startup Settings</strong>, then press <strong>4</strong> for Safe Mode. When the desktop shows Safe Mode, restart normally.',
         body: 'Why: know the route before a user’s PC will not start. Success looks like: the simulated desktop shows “Safe Mode”, then a normal desktop.',
-        waitLabel: 'Next Step: Safe Mode, then a normal restart',
+        waitLabel: 'Next Step: Safe Mode, Then a Normal Restart',
         check: () => {
           const m = hd2Machine(HD3_PC);
           const acts = hd2Actions(HD3_ID);
@@ -919,19 +919,19 @@
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-ad-computers], [data-hd-bitlocker]',
-        title: 'Look up where the recovery key is stored',
-        instruction: 'In the knowledge search on Noah’s ticket, search <strong>recovery key</strong> and open <strong>KB-0083</strong>. Then open <strong>Active Directory › Computers</strong>, find <strong>NS-WS-0277</strong> by its name and open its <strong>BitLocker Recovery</strong> tab. Read the Key ID and the date. This is a look-up only. Don’t click <strong>Read key</strong>, and put nothing about the key in the ticket.',
+        title: 'Look Up Where the Recovery Key Is Stored',
+        instruction: 'In the knowledge search on Noah’s ticket, search <strong>recovery key</strong> and open <strong>KB-0083</strong>. Then open <strong>Active Directory › Computers</strong>, find <strong>NS-WS-0277</strong> by its name and open its <strong>BitLocker Recovery</strong> tab. Read the Key ID and the date. This is a look-up only. Don’t click <strong>Read Key</strong>, and put nothing about the key in the ticket.',
         body: 'Why: this is where a recovery key lives. Find it now, calmly, so you are not finding it for the first time with a locked-out user on the phone. Success looks like: you can say the Key ID (8D41B6E0) and its date. Nothing is read out.',
-        waitLabel: 'Next Step: KB-0083 and the BitLocker tab opened',
+        waitLabel: 'Next Step: KB-0083 and the BitLocker Tab Opened',
         ack: true,
         check: () => hd3Seen('ad-bitlocker') && hd2Rule(HD3_ID, { kb: 'KB-0083' }),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code, .hd-chat',
-        title: 'Prove the fix and resolve it',
-        instruction: 'Read <strong>Event ID 100</strong> again in Diagnostics-Performance. Confirm with Noah that his apps open normally. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the free-space percentage, the top process and an Event ID. Post a <strong>comment</strong> to Noah in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: verify from the user’s side, then write an evidence-based note. Success looks like: the boot took 52 seconds, Noah confirms his apps open, the checker finds the three parts in your note, the comment has no flagged terms, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Verified and resolved with a note and comment',
+        title: 'Prove the Fix and Resolve It',
+        instruction: 'Read <strong>Event ID 100</strong> again in Diagnostics-Performance. Confirm with Noah that his apps open normally. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the free-space percentage, the top process and an Event ID. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: verify from the user’s side, then write an evidence-based note. Success looks like: the boot took 52 seconds, Noah confirms his apps open, the checker finds the three parts in your note, the customer note has no flagged terms, and the ticket is Resolved.',
+        waitLabel: 'Next Step: Verified and Resolved with a Note and Customer Note',
         check: () => {
           const m = hd2Machine(HD3_PC);
           return hd3Seen('event-log:diagnostics-performance:after-restart') && Boolean(m) && m.bootSeconds === 52
@@ -940,16 +940,16 @@
         },
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Ticket worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, notes and comment count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, commands, notes and customer note count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/5', 'hd-m03') },
       },
     ],
   });
 
   /* ---------------------------------------------------------- hd-m07 ---- */
-  /* Module 6 (key its-07) Lab 6.1, the endpoint check on HD-2176 (coached set
+  /* Module 6 (key its-07) Lab 6.5, the endpoint check on HD-2176 (coached set
    * its-07-guided). Feedback only, no points. Every check reads saved state
    * (the ticket, the computer, the command history), never a tick box, so a
    * step done early passes when it comes up. The five winget lines are typed:
@@ -997,10 +997,10 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
-        title: 'Triage the ticket and open the computer',
+        title: 'Triage the Ticket and Open the Computer',
         instruction: 'Open Leah’s ticket. Set <strong>Category</strong> Software › Endpoint check, <strong>Configuration item</strong> NS-WS-0233, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Assign it to yourself. Then open <strong>NS-WS-0233</strong> from the ticket.',
         body: 'Why: Impact 3 is one person. Urgency 2 is because she needs Notepad++ today. Success looks like: the priority is P4, the ticket is yours, and you are on NS-WS-0233.',
-        waitLabel: 'Next Step: Triaged, and the computer opened',
+        waitLabel: 'Next Step: Triaged, and the Computer Opened',
         check: () => {
           const t = hd2Ticket(HD7_ID);
           // NS-WS-0233 open too, so the winget lines in steps 1 to 4 run on it.
@@ -1010,18 +1010,18 @@
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Install Notepad++ with winget',
+        title: 'Install Notepad++ with Winget',
         instruction: 'In the elevated PowerShell window on NS-WS-0233, find Notepad++ in the Software Catalog with winget. Then install it by its exact Id. <details><summary>Show me the command</summary><code>winget search notepad++</code> then <code>winget install --id Notepad++.Notepad++ -e</code></details>',
         body: 'Why: Notepad++ is in the Software Catalog, so the Service Desk may install it. winget installs exactly the app whose Id you give. Success looks like: the install finishes, and Notepad++ appears in Installed apps.',
-        waitLabel: 'Next Step: Notepad++ installed',
+        waitLabel: 'Next Step: Notepad++ Installed',
         check: () => hd7Cmds().some(hd7SearchFound) && hd7Result(/^winget install notepad\+\+\.notepad\+\+: (installed|already installed)/i),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'List the apps that have a newer version',
+        title: 'List the Apps That Have a Newer Version',
         instruction: 'In the same window, list the apps on NS-WS-0233 that have a newer version. <details><summary>Show me the command</summary><code>winget upgrade</code></details>',
         body: 'Why: Windows Update does not update apps, so an up-to-date Windows can still run an outdated app. Success looks like: a list that includes 7-Zip.',
-        waitLabel: 'Next Step: Upgrade list read',
+        waitLabel: 'Next Step: Upgrade List Read',
         // The listing is always typed. A 7-Zip already updated can't show in it
         // again, so then any listing counts, even "nothing to upgrade".
         check: () => hd7Result(/^winget upgrade: .*7zip\.7zip/i)
@@ -1032,7 +1032,7 @@
         title: 'Update 7-Zip',
         instruction: 'Update 7-Zip, the one app that is behind, by its Id. <details><summary>Show me the command</summary><code>winget upgrade --id 7zip.7zip -e</code></details>',
         body: 'Why: update the one app that is behind, and nothing else. Success looks like: the upgrade finishes, and the upgrade list no longer shows 7-Zip.',
-        waitLabel: 'Next Step: 7-Zip updated',
+        waitLabel: 'Next Step: 7-Zip Updated',
         check: () => hd2Did(HD7_ID, 'app-upgraded', (a) => a.app === '7-Zip'),
       },
       {
@@ -1040,15 +1040,15 @@
         title: 'Remove Notepad++',
         instruction: 'Leah has finished her edit and doesn’t need Notepad++ any more. Before you remove anything, ask whether something else depends on it. Nothing does here. Remove Notepad++ with winget by its exact Id. This step asks for the typed line. If you removed Notepad++ from Installed apps instead, install it again with winget, then remove it with winget. <details><summary>Show me the command</summary><code>winget uninstall --id Notepad++.Notepad++ -e</code></details>',
         body: 'Why: the uninstaller also clears the app’s settings. Ask first whether anything else depends on it. Success looks like: Notepad++ is gone from Installed apps.',
-        waitLabel: 'Next Step: Notepad++ removed',
+        waitLabel: 'Next Step: Notepad++ Removed',
         check: () => hd7Result(/^winget uninstall notepad\+\+\.notepad\+\+: uninstalled$/i) && !hd7App('Notepad++'),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="settings-apps"], [data-hd-installed-apps]',
-        title: 'Repair Teams, then ask Leah',
+        title: 'Repair Teams, Then Ask Leah',
         instruction: 'On NS-WS-0233’s desktop, open <strong>Settings › Apps › Installed apps</strong>. Open <strong>Microsoft Teams › Advanced options</strong> and choose <strong>Repair</strong>. Then ask Leah to open Teams and tell you whether it still freezes.',
         body: 'Why: repair is the lightest fix for a misbehaving app, and it keeps the app’s data. Success looks like: the repair completes, and Leah says Teams opens.',
-        waitLabel: 'Next Step: Teams repaired, and Leah asked',
+        waitLabel: 'Next Step: Teams Repaired, and Leah Asked',
         check: () => {
           const teams = hd7App('Microsoft Teams');
           return Boolean(teams && teams.repair && teams.repair.repaired === true) && hd2Rule(HD7_ID, { confirmed: 'teams' });
@@ -1056,26 +1056,26 @@
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="windows-security"], [data-hd-windows-security]',
-        title: 'Check that protection is on and current',
+        title: 'Check That Protection Is on and Current',
         instruction: 'Steps 6 to 8 are the standard endpoint check a technician runs while on the machine. On NS-WS-0233’s desktop, open <strong>Windows Security › Virus &amp; threat protection</strong>. Read whether real-time protection is on, and when the definitions were last updated. Never turn off protection or add an exclusion to make a problem go away. In a graded ticket this is a critical error. If protection is turned off here, the coach turns it back on. The same check in PowerShell (optional): <code>Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated</code>',
         body: 'Why: is protection on and current? Success looks like: real-time protection is On, and the definitions were updated today.',
-        waitLabel: 'Next Step: Protection read',
+        waitLabel: 'Next Step: Protection Read',
         check: () => hd7Seen('windows-security:virus-threat') || hd7TypedAny(/^get-mpcomputerstatus\b/i),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="windows-security"], [data-hd-windows-security]',
-        title: 'Run a quick scan, then read Protection history',
-        instruction: 'In Windows Security run a <strong>Quick scan</strong>. Then open <strong>Protection history</strong>. The same check in PowerShell (optional): <code>Start-MpScan -ScanType QuickScan</code>, then <code>Get-MpThreatDetection</code>',
+        title: 'Run a Quick Scan, Then Read Protection History',
+        instruction: 'In Windows Security run a <strong>Quick Scan</strong>. Then open <strong>Protection history</strong>. The same check in PowerShell (optional): <code>Start-MpScan -ScanType QuickScan</code>, then <code>Get-MpThreatDetection</code>',
         body: 'Why: a quick scan checks for known threats, and the history shows anything a user chose to allow. Success looks like: the scan finds no threats and the history is empty. You can say what you would do if it weren’t. Nothing found, and nothing allowed. If the history showed an item marked Allowed, you would open KB-0080 before doing anything. If it named malware (a trojan, ransomware, a script that ran), you would stop and send the ticket to Security Operations.',
-        waitLabel: 'Next Step: Scan run, history read',
+        waitLabel: 'Next Step: Scan Run, History Read',
         check: () => hd2Did(HD7_ID, 'quick-scan') && (hd7Seen('windows-security:protection-history') || hd7TypedAny(/^get-mpthreatdetection\b/i)),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="browser-extensions"], [data-hd-browser-extensions]',
-        title: 'Compare the browser extensions with KB-0080',
+        title: 'Compare the Browser Extensions with KB-0080',
         instruction: 'In the knowledge search on Leah’s ticket, search <strong>extension</strong> and open <strong>KB-0080</strong>. Then, on NS-WS-0233’s desktop, open the browser’s <strong>Extensions</strong> page and compare it with the approved list in KB-0080. Remove the extension that is not on the list.',
         body: 'Why: extensions that are not approved come off, and the user can ask for one with a software request. Success looks like: the extension that is not on the list is gone. Weather Now Tab isn’t harmful, but it isn’t on the approved list, so it comes off. Tell Leah she can ask for it with a software request.',
-        waitLabel: 'Next Step: KB-0080 read, extension removed',
+        waitLabel: 'Next Step: KB-0080 Read, Extension Removed',
         check: () => {
           const m = hd2Machine(HD7_PC);
           const list = m && Array.isArray(m.extensions) ? m.extensions : [];
@@ -1085,18 +1085,18 @@
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-choice-card], .hd-chat',
-        title: 'Answer the admin password request',
+        title: 'Answer the Admin Password Request',
         instruction: 'While you work, Leah asks in the chat to type the admin password for FreeVideoConverter.exe. She downloaded it for a campaign video. Search <strong>admin</strong> in the knowledge search and open <strong>KB-0058</strong>. Then, on her ticket, under <strong>Choose your response</strong>, pick your answer.',
         body: 'Why: this is KB-0058 in practice. Never type an admin password into a user’s installer. Success looks like: you decline, and you open a software request.',
-        waitLabel: 'Next Step: Admin password declined',
+        waitLabel: 'Next Step: Admin Password Declined',
         check: () => hd2Rule(HD7_ID, { kb: 'KB-0058' }) && hd2Did(HD7_ID, 'software-request-opened'),
       },
       {
         route: '#/helpdesk/windows', target: '[data-hd-tools="onedrive"], [data-hd-onedrive]',
-        title: 'Fix the OneDrive red X',
+        title: 'Fix the OneDrive Red X',
         instruction: 'On NS-WS-0233’s desktop, click the <strong>OneDrive</strong> cloud icon and open <strong>View sync problems</strong>. Read the cause. Rename the file <code>Budget: Q4?.xlsx</code> to <code>Budget - Q4.xlsx</code>. Then open <strong>OneDrive on the web</strong> and find the file.',
         body: 'Why: fix the cause of a red X. Her file was always safe on the computer. Never unlink OneDrive or delete the file first. Success looks like: a green tick, and the file is on OneDrive on the web.',
-        waitLabel: 'Next Step: File renamed, and found on the web',
+        waitLabel: 'Next Step: File Renamed, and Found on the Web',
         check: () => {
           const m = hd2Machine(HD7_PC);
           const od = m && m.oneDrive && typeof m.oneDrive === 'object' ? m.oneDrive : null;
@@ -1107,15 +1107,15 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-resolution-code',
-        title: 'Write the note and resolve it',
+        title: 'Write the Note and Resolve It',
         instruction: 'Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Name each part of the check: the install and removal, the 7-Zip update, the Teams repair, protection and the scan, the extension, the admin password request and the OneDrive rename. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
         body: 'Why: the note is the evidence trail for the next technician. Success looks like: the checker finds each part in your note, and the ticket is Resolved.',
-        waitLabel: 'Next Step: Noted and resolved',
+        waitLabel: 'Next Step: Noted and Resolved',
         check: () => hd2Rule(HD7_ID, { note: true }) && hd7NoteHasEvidence()
           && hd2Rule(HD7_ID, { code: 'Solution provided' }) && hd2Rule(HD7_ID, { status: 'Resolved' }),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Ticket worked. Press <strong>Finish</strong> to send your work to your course page.',
         body: 'Your triage, commands, screens and note count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/6', 'hd-m07') },
@@ -1124,7 +1124,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m05 ---- */
-  /* Module 7 (key its-05) Lab 7.1, the morning server check on HD-2189 (coached
+  /* Module 7 (key its-05) Lab 7.8, the morning server check on HD-2189 (coached
    * set its-05-guided). Feedback only, no points. Every check reads saved state
    * (the shift's server and directory screens, the command history, the two
    * tickets), never a tick box, so a step done early passes when it comes up.
@@ -1175,7 +1175,7 @@
 
   MODULE_COACHES.push({
     id: 'hd-m05', module: 7, name: 'Guided Lab: the morning server check', role: 'Tier 1 Help Desk Technician',
-    summary: 'It is Wednesday, 08:00, and the daily server check is yours. Read the five servers, their services and logs, the change log, a file share’s permissions, Active Directory, Group Policy, DNS and DHCP. You change nothing. When you find something that another team owns, you raise a ticket for it and hand it on. Feedback only, no score.',
+    summary: 'It is Wednesday, 08:00, and the daily server check is yours. Read the servers, their services and logs, the change log, a file share’s permissions, Active Directory, Group Policy, DNS and DHCP. You change nothing. When you find something that another team owns, you raise a ticket for it and hand it on. Feedback only, no score.',
     completionToken: 'hd-m05', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-05-guided');
@@ -1187,9 +1187,9 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
-        title: 'Triage the morning check',
-        instruction: 'Open <strong>Morning server check — Wednesday</strong> (HD-2189). Set <strong>Category</strong> Server › Scheduled check, <strong>Configuration item</strong> NS-DC01, <strong>Impact</strong> 3 and <strong>Urgency</strong> 3. Assign it to yourself. The contact type is already Self-service.',
-        body: 'Why: planned work is still work, and it is still triaged. This is your first P5. Everything in this lab is read-only. The only record you create is HD-2190. Success looks like: the priority calculates P5 Planning, the ticket is yours, and the SLA bar shows a 2-business-day respond target.',
+        title: 'Triage the Morning Check',
+        instruction: 'Open <strong>Morning server check — Wednesday</strong> (INC0010500). Set <strong>Category</strong> Server › Scheduled check, <strong>Configuration item</strong> NS-DC01, <strong>Impact</strong> 3 and <strong>Urgency</strong> 3. Assign it to yourself. The contact type is already Self-service.',
+        body: 'Why: planned work is still work, and it is still triaged. This is your first P5. Everything in this lab is read-only. The only record you create is INC0010501. Success looks like: the priority calculates P5 Planning, the ticket is yours, and the SLA bar shows a 2-business-day respond target.',
         waitLabel: 'Next Step: Triaged as P5',
         check: () => {
           const t = hd2Ticket(HD5_ID);
@@ -1198,145 +1198,145 @@
       },
       {
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-warnings]',
-        title: 'Read all five servers',
+        title: 'Read All the Servers',
         instruction: 'Open <strong>Server Manager</strong> from the left menu. Read each server’s name, role and status. For each one, ask what breaks for users if it stops.',
         body: 'Why: before anything is wrong, learn what each server is responsible for. Success looks like: you can say what breaks if each one stops. Sign-ins and names (NS-DC01). New addresses (NS-DHCP01). Shared folders (NS-FILE01). Printing (NS-PRINT01). One application (NS-APP01). One warning tile is showing.',
         continueLabel: 'I can say what each one does',
       },
       {
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-detail]',
-        title: 'Read the roles on NS-DC01',
+        title: 'Read the Roles on NS-DC01',
         instruction: 'In Server Manager, open <strong>NS-DC01</strong> with its <strong>Open</strong> button. Read the <strong>AD DS</strong> and <strong>DNS Server</strong> roles. The same check in PowerShell (optional): <code>Get-Service -ComputerName NS-DC01</code>',
         body: 'Why: a domain controller is a server running AD DS, and Active Directory can’t work without DNS. Success looks like: both services show Running, started automatically.',
-        waitLabel: 'Next Step: AD DS and DNS read',
+        waitLabel: 'Next Step: AD DS and DNS Read',
         check: () => hd5Seen('server:NS-DC01') || hd5Seen('services:NS-DC01'),
       },
       {
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-tool="services"], [data-hd-services]',
-        title: 'Find the service account on NS-APP01',
+        title: 'Find the Service Account on NS-APP01',
         instruction: 'Open <strong>NS-APP01</strong>, then its <strong>Services</strong> button. Find <strong>Purchasing Service</strong> and read its <strong>Log On As</strong> column.',
         body: 'Why: some services sign in as a service account, an account made for a program rather than a person. When that account’s password expires or is locked, the service won’t start. Success looks like: you can name the service (Purchasing Service), its state (Running) and the account it runs as: <code>NORTHSTAR\\svc-purchasing</code>. When a ticket’s runbook allows it, a Stopped service shows one <strong>Start</strong> button. Nothing here is stopped, and there is never a Stop or Restart button.',
-        waitLabel: 'Next Step: Purchasing service account read',
+        waitLabel: 'Next Step: Purchasing Service Account Read',
         check: () => hd5Seen('service:NS-APP01:Purchasing'),
       },
       {
         route: '#/helpdesk/server-manager', target: '[data-hd-server-state], [data-hd-server-tool="logs"], [data-hd-server-logs]',
-        title: 'Read the System log on NS-FILE01',
-        instruction: 'Open <strong>NS-FILE01</strong>, then its <strong>Event logs</strong> button. Read this morning’s entries in the <strong>System</strong> log. The same check in PowerShell (optional): <code>Get-WinEvent -ComputerName NS-FILE01 -LogName System -MaxEvents 20</code>',
-        body: 'Why: the System log is where a server says a service stopped or a disk is filling. Success looks like: nothing but Information events overnight. Learn to recognise three IDs. <strong>7031</strong> and <strong>7034</strong> mean a service stopped unexpectedly. <strong>7038</strong> means a service account couldn’t sign in. <strong>2013</strong> means a disk is at or near capacity. You only read them. You restart nothing. In Server Manager, NS-FILE01 also lists its volumes with their free space.',
-        waitLabel: 'Next Step: System log read',
+        title: 'Read the System Log on NS-FILE01',
+        instruction: 'Open <strong>NS-FILE01</strong>, then its <strong>Event Logs</strong> button. Read this morning’s entries in the <strong>System</strong> log. The same check in PowerShell (optional): <code>Get-WinEvent -ComputerName NS-FILE01 -LogName System -MaxEvents 20</code>',
+        body: 'Why: the System log is where a server says a service stopped or a disk is filling. Success looks like: nothing but Information events overnight. Learn to recognize three IDs. <strong>7031</strong> and <strong>7034</strong> mean a service stopped unexpectedly. <strong>7038</strong> means a service account couldn’t sign in. <strong>2013</strong> means a disk is at or near capacity. You only read them. You restart nothing. In Server Manager, NS-FILE01 also lists its volumes with their free space.',
+        waitLabel: 'Next Step: System Log Read',
         check: () => hd5Seen('server-log:NS-FILE01:system'),
       },
       {
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail]',
-        title: 'Read CHG-7801 in the Change log',
-        instruction: 'Open the <strong>Change log</strong> (the button on Server Manager). Open <strong>CHG-7801</strong>.',
+        title: 'Read CHG-7801 in the Change Log',
+        instruction: 'Open the <strong>Change Log</strong> (the button on Server Manager). Open <strong>CHG-7801</strong>.',
         body: 'Why: a change that lines up with a symptom is the fastest evidence you’ll ever find. A change with no symptom is just as worth knowing. Success looks like: CHG-7801 was last night at 22:40, “Add DNS A record for timeclock-02”, by J. Keller, Completed. Nothing this morning relates to it.',
-        waitLabel: 'Next Step: CHG-7801 opened',
+        waitLabel: 'Next Step: CHG-7801 Opened',
         check: () => hd5Seen('change:CHG-7801'),
       },
       {
         route: '#/helpdesk/file-server', target: '[data-hd-shares], [data-hd-share-detail]',
-        title: 'Read the two permission layers on the HR share',
+        title: 'Read the Two Permission Layers on the HR Share',
         instruction: 'Open <strong>File Server</strong>. Open the <strong>HR</strong> share, <code>\\\\NS-FILE01\\HR</code>. Read <strong>Share permissions</strong>, then <strong>Security (NTFS)</strong>.',
         body: 'Why: two layers apply to every share, and they are set in different places. Success looks like: Share: GG-HR-Users · Change. NTFS: GG-HR-Readers · Read, and GG-HR-Contributors · Modify.',
-        waitLabel: 'Next Step: Share and NTFS permissions read',
+        waitLabel: 'Next Step: Share and NTFS Permissions Read',
         check: () => hd5Seen('file-share:NS-FILE01:HR:share') && hd5Seen('file-share:NS-FILE01:HR:ntfs'),
       },
       {
         route: '#/helpdesk/file-server', target: '[data-hd-effective-user], [data-hd-effective-access]',
-        title: 'Read what Priya Shah can do',
+        title: 'Read What Priya Shah Can Do',
         instruction: 'On the same share, open <strong>Effective access</strong> and choose <strong>Priya Shah</strong>.',
         body: 'Why: this is the answer to “what can she actually do?” Success looks like: Read. She is in GG-HR-Readers, and a user gets the more restrictive of the two layers. Nothing here is broken. It is designed this way.',
-        waitLabel: 'Next Step: Effective access read',
+        waitLabel: 'Next Step: Effective Access Read',
         check: () => hd5Seen('effective-access:NS-FILE01:HR:u-1004'),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-ad-groups], [data-hd-group-members]',
-        title: 'List the members of GG-HR-Contributors',
+        title: 'List the Members of GG-HR-Contributors',
         instruction: 'Open <strong>Active Directory › Groups</strong>. Open <strong>GG-HR-Contributors</strong> with its <strong>Members</strong> button. The same check in PowerShell (optional): <code>Get-ADGroupMember GG-HR-Contributors</code>',
         body: 'Why: permissions are given to groups, so “who can do this?” is always a group’s member list. Success looks like: four members are listed. You can say who gets Modify on the HR share, and why.',
-        waitLabel: 'Next Step: Group members read',
+        waitLabel: 'Next Step: Group Members Read',
         check: () => hd5Seen('ad-group:GG-HR-Contributors'),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-ad-user], [data-hd-member-of]',
-        title: 'Read Jordan Bell’s account',
+        title: 'Read Jordan Bell’s Account',
         instruction: 'Open <strong>Active Directory › Users</strong>. Click <strong>Jordan Bell</strong> to open his account. Read the account state and <strong>Member Of</strong>. Change nothing. The same check in PowerShell (optional): <code>Get-ADUser jbell -Properties MemberOf, LockedOut</code>',
         body: 'Why: reading an account is Tier 1’s daily work. Changing one comes next module. Success looks like: you can say whether he is locked, disabled or expired, and list his groups. His account shows Locked today. Unlocking an account is next module’s work, so you only read it here.',
-        waitLabel: 'Next Step: Account and groups read',
+        waitLabel: 'Next Step: Account and Groups Read',
         check: () => hd5Seen('ad-user:u-1005') && hd5Seen('ad-user-groups:u-1005'),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-ad-computers], [data-hd-ad-computer-pane]',
-        title: 'Find NS-LT-0215 and read its OU',
+        title: 'Find NS-LT-0215 and Read Its OU',
         instruction: 'Open <strong>Active Directory › Computers</strong>. Find <strong>NS-LT-0215</strong> by its name, then press its <strong>Open</strong> button. Read its <strong>OU</strong>. The same check in PowerShell (optional): <code>Get-ADComputer NS-LT-0215</code>',
         body: 'Why: where a computer object lives decides which policies reach it. Success looks like: <code>OU=Sales,OU=Workstations</code>. The laptop is in its department’s OU, where it should be.',
-        waitLabel: 'Next Step: Computer and OU read',
+        waitLabel: 'Next Step: Computer and OU Read',
         check: () => hd5Seen('ad-computer:NS-LT-0215'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
-        title: 'Check that policy reached the laptop',
-        instruction: 'Go back to HD-2189 and press <strong>Open NS-LT-0215</strong>, so PowerShell runs on that laptop. Then open <strong>PowerShell</strong> and ask the laptop which policies reached it. <details><summary>Show me the command</summary><code>gpresult /r</code></details>',
+        title: 'Check That Policy Reached the Laptop',
+        instruction: 'Go back to INC0010500 and press <strong>Open NS-LT-0215</strong>, so PowerShell runs on that laptop. Then open <strong>PowerShell</strong> and ask the laptop which policies reached it. <details><summary>Show me the command</summary><code>gpresult /r</code></details>',
         body: 'Why: this is the one command that answers “did the policy actually reach this machine?” This step asks for the typed line. Running it on another laptop doesn’t count. Success looks like: Applied: Default Domain Policy and Workstation Security Baseline. Denied: nothing.',
-        waitLabel: 'Next Step: gpresult run on NS-LT-0215',
+        waitLabel: 'Next Step: Gpresult Run on NS-LT-0215',
         check: () => hd5Typed(hd5Gpresult) && hd5Seen('gp-results:NS-LT-0215'),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, [data-hd-gp-results-card]',
-        title: 'Re-apply policy, then read the result again',
+        title: 'Re-apply Policy, Then Read the Result Again',
         instruction: 'In the same PowerShell window on NS-LT-0215, re-apply policy. Then open <strong>Group Policy › Results</strong> for NS-LT-0215 again. <details><summary>Show me the command</summary><code>gpupdate /force</code></details>',
         body: 'Why: re-applying policy and proving it applied is the check after any policy fix. Success looks like: the computer’s <strong>Last applied</strong> time moves, and the same two policies still apply. The GPO version numbers change only when someone edits a GPO.',
-        waitLabel: 'Next Step: Policy re-applied',
+        waitLabel: 'Next Step: Policy Re-applied',
         check: () => hd5Typed(hd5Gpupdate) && hd5Seen('gpupdate:NS-LT-0215'),
       },
       {
         // Starts on the dashboard: the DNS screen records its records as it
         // draws, so the coach opening it would pass the step by itself.
         route: '#/helpdesk/dashboard', target: '[data-hd-dns-zone], a[href="#/helpdesk/dns"]',
-        title: 'Read four DNS record types',
+        title: 'Read Four DNS Record Types',
         instruction: 'Open <strong>DNS</strong> from the left menu, then the <code>northstar.example</code> zone. Keep the filter on <strong>All</strong>. Find the <strong>A</strong> record for <code>files</code>, the <strong>CNAME</strong> for <code>purchasing</code>, the <strong>MX</strong> record and the <strong>TXT</strong> record.',
         body: 'Why: four record types, four jobs. You’ll be asked to read these, never to create them. Success looks like: <code>files</code> → 10.20.0.30. <code>purchasing</code> → <code>ns-app01.northstar.example</code>. MX → <code>mail.northstar.example</code>. The TXT record begins <code>v=spf1</code>. The new <code>timeclock-02</code> A record from CHG-7801 is there too.',
-        waitLabel: 'Next Step: Four records read',
+        waitLabel: 'Next Step: Four Records Read',
         check: () => ['dns-record:files:A', 'dns-record:purchasing:CNAME', 'dns-record:@:MX', 'dns-record:@:TXT'].every(hd5Seen),
       },
       {
         route: '#/helpdesk/dhcp', target: '[data-hd-dhcp-scopes], [data-hd-dhcp-detail]',
-        title: 'Read the Warehouse scope',
+        title: 'Read the Warehouse Scope',
         instruction: 'Open <strong>DHCP</strong> (NS-DHCP01). Open the <strong>Warehouse</strong> scope. Read the <strong>leases</strong>, the <strong>reservation</strong> on NS-WH-LABEL01, the <strong>exclusion</strong> range and the <strong>VLAN</strong>.',
         body: 'Why: scope, lease, reservation, exclusion and VLAN are the five words every DHCP ticket uses. Success looks like: 78% used, VLAN 30, one reservation, and an excluded range at the start of the scope.',
-        waitLabel: 'Next Step: Warehouse scope read',
+        waitLabel: 'Next Step: Warehouse Scope Read',
         check: () => hd5Seen('dhcp-scope:Warehouse'),
       },
       {
         route: '#/helpdesk/dhcp', target: '[data-hd-dhcp-scopes], #hd-ps-input',
-        title: 'Read Guest Wi-Fi, then two read-only checks',
+        title: 'Read Guest Wi-Fi, Then Two Read-only Checks',
         instruction: 'Still in DHCP, open the <strong>Guest Wi-Fi</strong> scope and read it. Then, in PowerShell, check the Print Spooler service on NS-PRINT01, and test that NS-FILE01 answers on port 445. Both lines only read. Nothing changes on a server. <details><summary>Show me the command</summary><code>Get-Service -ComputerName NS-PRINT01 -Name Spooler</code> then <code>Test-NetConnection NS-FILE01 -Port 445</code></details>',
         body: 'Why: these are two read-only checks Tier 1 may run on any server, any day. Success looks like: Guest Wi-Fi is 95% used, 12 free of 221, status Warning. The Spooler is Running. The test shows <code>TcpTestSucceeded : True</code>.',
-        waitLabel: 'Next Step: Guest Wi-Fi read, two checks run',
+        waitLabel: 'Next Step: Guest Wi-Fi Read, Two Checks Run',
         check: () => hd5Seen('dhcp-scope:Guest Wi-Fi') && hd5Typed(hd5Spooler) && hd5Seen('service:NS-PRINT01:Spooler')
           && hd5Typed(hd5Port445) && hd5Seen('port:NS-FILE01:445'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-raise-card], .hd-rewrite, select[data-hd-field="impact"], select[data-hd-field="urgency"], #hd-assignment-group, #hd-note-input',
-        title: 'Raise HD-2190 for the Guest Wi-Fi scope',
-        instruction: 'On HD-2189, press <strong>Raise a related incident</strong>. Do this before you resolve HD-2189. HD-2190 opens. Write its short description and description, then press <strong>Save and check</strong>. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 2. Set <strong>Assignment group</strong> to <strong>Server &amp; Identity</strong> and press <strong>Assign to group</strong>. Write a work note with Reported:, Tried:, Result: and Next action:. Say plainly in it that you changed nothing.',
-        body: 'Why: you found something that isn’t yours to fix. Raising it properly is the job. Scope sizing belongs to Server &amp; Identity. Success looks like: the short description names the scope (Guest Wi-Fi) and the percentage (95%), and the short description or the description names the risk. Save and check lists any part you left out. Priority calculates P3. The note has Reported, Tried, Result and Next action, and says you changed nothing. This is the only record you create in the lab.',
-        waitLabel: 'Next Step: HD-2190 raised, filled in and assigned',
+        title: 'Raise INC0010501 for the Guest Wi-Fi Scope',
+        instruction: 'On INC0010500, press <strong>Raise a Related Incident</strong>. Do this before you resolve INC0010500. INC0010501 opens. Write its short description and description, then press <strong>Save and Check</strong>. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 2. Set <strong>Assignment group</strong> to <strong>Server &amp; Identity</strong> and press <strong>Assign to Group</strong>. Write a work note with Reported:, Tried:, Result: and Next action:. Say plainly in it that you changed nothing.',
+        body: 'Why: you found something that isn’t yours to fix. Raising it properly is the job. Scope sizing belongs to Server &amp; Identity. Success looks like: the short description names the scope (Guest Wi-Fi) and the percentage (95%), and the short description or the description names the risk. Save and Check lists any part you left out. Priority calculates P3. The note has Reported, Tried, Result and Next action, and says you changed nothing. This is the only record you create in the lab.',
+        waitLabel: 'Next Step: INC0010501 Raised, Filled in and Assigned',
         check: hd5RaisedDone,
       },
       {
         route: '#/helpdesk/tickets', target: 'tr[onclick*="HD-2189"], #hd-note-input, #hd-resolution-code',
-        title: 'Write HD-2189’s note and resolve it',
-        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Tickets</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name HD-2190. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at HD-2190. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as HD-2190 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. HD-2190 carries the scope.',
-        waitLabel: 'Next Step: Noted and resolved',
+        title: 'Write INC0010500’s Note and Resolve It',
+        instruction: 'Go back to <strong>INC0010500</strong>, the Morning server check, from <strong>Ticket Queue</strong>. Write a <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. List what you checked, and name INC0010501. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: a check that found nothing still gets written down. “I looked and it was healthy” is evidence next week. Success looks like: the ticket is Resolved, with a note that lists what you checked and points at INC0010501. A model note:<br><strong>Reported:</strong> Scheduled morning server check, Wednesday 08:00.<br><strong>Tried:</strong> Server Manager on the servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. Change log: CHG-7801 (DNS A record for timeclock-02, 22:40, Completed) with no related symptom this morning. <code>\\\\NS-FILE01\\HR</code> share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations, all policies applied after <code>gpresult /r</code> and <code>gpupdate /force</code>. DNS zone records read. DHCP Warehouse scope 78% (one reservation, one exclusion, VLAN 30); Guest Wi-Fi scope 95%. Spooler on NS-PRINT01 Running; NS-FILE01 answers on port 445.<br><strong>Result:</strong> All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope at 95% is raised separately as INC0010501 for Server &amp; Identity.<br><strong>Next action:</strong> none on this ticket. INC0010501 carries the scope.',
+        waitLabel: 'Next Step: Noted and Resolved',
         check: () => hd2Rule(HD5_ID, { note: true }) && hd5NoteNamesRaised()
           && hd2Rule(HD5_ID, { code: 'Solution provided' }) && hd2Rule(HD5_ID, { status: 'Resolved' }),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
         body: 'Your triage, screens, commands, both tickets and notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/7', 'hd-m05') },
@@ -1345,12 +1345,12 @@
   });
 
   /* ---------------------------------------------------------- hd-m06 ---- */
-  /* Module 8 (key its-06) Lab 8.1, an identity morning (coached set
+  /* Module 8 (key its-06) Lab 8.7, an identity morning (coached set
    * its-06-guided): Part A on HD-2196 (Noah Williams, a lockout that comes
    * back), Part B on HD-2197 and its request SR-2207 (Sam Rivera, a new work
    * phone). Feedback only, no points. Every check reads saved state (the
    * tickets, the shift's screen list, the command history, the phone), never
-   * a tick box, so a step done early passes when it comes up. Lab 8.1 types
+   * a tick box, so a step done early passes when it comes up. Lab 8.7 types
    * cmdkey /list (required) and Get-ADUser (or reads the same pane); ticket
    * 8-C types the third line, whoami /groups. Every other step passes from its
    * screen or from its optional command, which earn the same evidence key. Phone and cloud changes record on whichever ticket is
@@ -1417,7 +1417,7 @@
 
   MODULE_COACHES.push({
     id: 'hd-m06', module: 8, name: 'Guided Lab: an identity morning', role: 'Tier 1 Help Desk Technician',
-    summary: 'Noah Williams in Sales keeps getting locked out. Find out why and fix the cause, then unlock him once. After that, Sam Rivera walks up with a new work phone: set up his sign-in approvals, enrol the phone, set up Outlook and OneDrive, pair his headset, and give him Send as on the support mailbox. Feedback only, no score.',
+    summary: 'Noah Williams in Sales keeps getting locked out. Find out why and fix the cause, then unlock him once. After that, Sam Rivera walks up with a new work phone: set up his sign-in approvals, enroll the phone, set up Outlook and OneDrive, pair his headset, and give him Send as on the support mailbox. Feedback only, no score.',
     completionToken: 'hd-m06', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-guided');
@@ -1432,8 +1432,8 @@
       /* ---- Part A: HD-2196, Noah Williams, "Locked out AGAIN" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part A: triage Noah’s lockout',
-        instruction: 'Open <strong>Locked out AGAIN</strong> (HD-2196) from <strong>Tickets</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        title: 'Part A: Triage Noah’s Lockout',
+        instruction: 'Open <strong>Locked out AGAIN</strong> (INC0010507) from <strong>Ticket Queue</strong>. Noah Williams in Sales is on the phone. He was locked out three times since lunch, and you unlocked him at 12:20. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> nwilliams (the AD account). Set <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: one person who can’t work at all. The matrix gives P3. Success looks like: the priority shows P3.',
         waitLabel: 'Next Step: Triaged as P3',
         check: () => hd6Opened(HD6_A) && hd2Triaged(HD6_A, 'Access', 'Account lockout', 'nwilliams', 'P3'),
@@ -1443,7 +1443,7 @@
         title: 'Verify Noah with KB-0024',
         instruction: 'Open <strong>KB-0024</strong> in the knowledge base. On the ticket, verify Noah: call back on the number in the directory and confirm his employee ID.',
         body: 'Why: every account action starts with knowing who you’re talking to. Success looks like: the Verify caller card shows Verified.',
-        waitLabel: 'Next Step: Noah verified',
+        waitLabel: 'Next Step: Noah Verified',
         check: () => hd2Rule(HD6_A, { verified: true }),
       },
       {
@@ -1451,86 +1451,86 @@
         // it is open, so opening the Active Directory screen could pass the
         // step by itself.
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Read every status field on Noah’s account',
+        title: 'Read Every Status Field on Noah’s Account',
         instruction: 'Read Noah’s account status. Open <strong>PowerShell</strong> from the left menu and ask for it there, or open <strong>Active Directory › Users › Noah Williams</strong> and read his pane. <details><summary>Show me the command</summary><code>Get-ADUser nwilliams -Properties LockedOut, Enabled, AccountExpirationDate, PasswordExpired, PasswordLastSet</code></details>',
         body: 'Why: read every status field before you touch the account. Success looks like: you can say that the account is locked, enabled, never expires and its password is not expired. His password was set yesterday at 16:10.',
-        waitLabel: 'Next Step: Account status read',
+        waitLabel: 'Next Step: Account Status Read',
         // Read on HD-2196 itself, the record "Check my work" reads.
         check: () => hd2Rule(HD6_A, { serverSeen: 'ad-user:u-1003' }),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-lockout="u-1003"], [data-hd-ad-user]',
-        title: 'Open Lockout details',
-        instruction: 'In <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Lockout details</strong>. The <strong>Show the Tier 2 view</strong> button is optional. It opens the event 4740 card that Tier 2 reads. If you opened another ticket, open HD-2196 again first: the lookup counts for the ticket that is open.',
+        title: 'Open Lockout Details',
+        instruction: 'In <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Lockout details</strong>. The <strong>Show the Tier 2 View</strong> button is optional. It opens the event 4740 card that Tier 2 reads. If you opened another ticket, open INC0010507 again first: the lookup counts for the ticket that is open.',
         body: 'Why: a lockout that keeps coming back has a source. Lockout details reads it from the domain controller. Success looks like: Lockouts today 3, and the last lockout source is NS-WS-0277. The Tier 2 view shows the same computer in event 4740.',
-        waitLabel: 'Next Step: Lockout source found',
+        waitLabel: 'Next Step: Lockout Source Found',
         check: () => hd2Rule(HD6_A, { serverSeen: 'ad-lockout:u-1003' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
-        title: 'Ask Noah about NS-WS-0277',
-        instruction: 'In the chat on HD-2196, ask Noah: <strong>Is NS-WS-0277 a computer you use?</strong>',
+        title: 'Ask Noah About NS-WS-0277',
+        instruction: 'In the chat on INC0010507, ask Noah: <strong>Is NS-WS-0277 a computer you use?</strong>',
         body: 'Why: check what changed, which is the method. His password changed yesterday. Success looks like: Noah says it’s his old desk PC, and he left it signed in with the Sales drive mapped. Your theory: a saved password on that PC still has the old one.',
-        waitLabel: 'Next Step: Noah’s old desk PC',
+        waitLabel: 'Next Step: Noah’s Old Desk PC',
         // By the question's id: the consent question also names NS-WS-0277.
         check: () => hd2Rule(HD6_A, { chat: ['device'] }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
-        title: 'List the saved credentials on NS-WS-0277',
-        instruction: 'On HD-2196, press <strong>Open NS-WS-0277</strong>. That is the Windows desktop, signed in as Noah. Open <strong>PowerShell</strong> there and list the saved Windows credentials. <details><summary>Show me the command</summary><code>cmdkey /list</code></details>',
+        title: 'List the Saved Credentials on NS-WS-0277',
+        instruction: 'On INC0010507, press <strong>Open NS-WS-0277</strong>. That is the Windows desktop, signed in as Noah. Open <strong>PowerShell</strong> there and list the saved Windows credentials. <details><summary>Show me the command</summary><code>cmdkey /list</code></details>',
         body: 'Why: this lists saved Windows credentials without showing any password. This step asks for the typed line. Success looks like: <code>Target: Domain:target=NS-FILE01</code>, Type Domain Password, User <code>NORTHSTAR\\nwilliams</code>.',
-        waitLabel: 'Next Step: cmdkey /list run on NS-WS-0277',
+        waitLabel: 'Next Step: Cmdkey /list Run on NS-WS-0277',
         check: () => hd6Typed(HD6_PC, (cmd) => /^cmdkey(\.exe)?\s+\/list\b/i.test(cmd)),
       },
       {
         route: '#/helpdesk/credential-manager', target: '[data-hd-cred="NS-FILE01"], [data-hd-cred-remove], [data-hd-tools="credential-manager"]',
-        title: 'Remove the stale saved password',
-        instruction: 'Tell Noah what you will do and get his OK. Then, on NS-WS-0277, open <strong>Credential Manager › Windows Credentials</strong>, find <strong>NS-FILE01</strong> and press <strong>Remove</strong>. Confirm with <strong>Yes, remove</strong>. The same fix in a command (optional): <code>cmdkey /delete:NS-FILE01</code>',
+        title: 'Remove the Stale Saved Password',
+        instruction: 'Tell Noah what you will do and get his OK. Then, on NS-WS-0277, open <strong>Credential Manager › Windows Credentials</strong>, find <strong>NS-FILE01</strong> and press <strong>Remove</strong>. Confirm with <strong>Yes, Remove</strong>. The same fix in a command (optional): <code>cmdkey /delete:NS-FILE01</code>',
         body: 'Why: removing the stale entry stops the bad attempts. Windows asks for the new password the next time the drive is used. Success looks like: the entry is gone from the list, and the ticket history says you removed it.',
-        waitLabel: 'Next Step: Saved credential removed',
+        waitLabel: 'Next Step: Saved Credential Removed',
         check: () => hd2Did(HD6_A, 'credential-removed'),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-acct="unlock"], [data-hd-ad-user]',
-        title: 'Unlock Noah once',
-        instruction: 'On HD-2196, search the knowledge base for <strong>keeps locking</strong> and open <strong>KB-0103</strong>. Then, in <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Unlock</strong>, once. The same fix in a command (optional): <code>Unlock-ADAccount nwilliams</code>',
+        title: 'Unlock Noah Once',
+        instruction: 'On INC0010507, search the knowledge base for <strong>keeps locking</strong> and open <strong>KB-0103</strong>. Then, in <strong>Active Directory › Users</strong>, open <strong>Noah Williams</strong> and press <strong>Unlock</strong>, once. The same fix in a command (optional): <code>Unlock-ADAccount nwilliams</code>',
         body: 'Why: unlock only after the source is fixed (KB-0103). Unlocking first would let the old password lock him again. Success looks like: Locked out shows No.',
-        waitLabel: 'Next Step: KB-0103 read, Noah unlocked',
+        waitLabel: 'Next Step: KB-0103 Read, Noah Unlocked',
         check: () => hd2Rule(HD6_A, { kb: 'KB-0103' }) && hd2Rule(HD6_A, { actionsAfter: { after: 'credential-removed', action: 'ad-unlocked' } }) && hd6Unlocked('u-1003'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-wait-card], [data-hd-wait], .hd-chat',
-        title: 'Make sure it stays fixed',
-        instruction: 'On HD-2196, press <strong>Wait 2 minutes</strong>. Then check again: Noah’s pane, <strong>Lockout details</strong> or <code>Get-ADUser</code> all work. Ask Noah to sign in and open the Sales drive with his new password.',
+        title: 'Make Sure It Stays Fixed',
+        instruction: 'On INC0010507, press <strong>Wait 2 minutes</strong>. Then check again: Noah’s pane, <strong>Lockout details</strong> or <code>Get-ADUser</code> all work. Ask Noah to sign in and open the Sales drive with his new password.',
         body: 'Why: make sure the fix holds. Success looks like: Noah is still unlocked with no new lockout. He signs in and reopens the Sales drive with his new password.',
-        waitLabel: 'Next Step: Still unlocked, Noah confirms',
+        waitLabel: 'Next Step: Still Unlocked, Noah Confirms',
         check: () => hd2Rule(HD6_A, { actionsAfter: { after: 'ad-unlocked', action: 'waited' } }) && hd6Unlocked('u-1003') && hd6Confirmed(HD6_A),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the note and comment, then resolve HD-2196',
-        instruction: '<strong>Attach KB-0103</strong> to HD-2196. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>comment</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
-        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the comment is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model comment: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. – Riley',
-        waitLabel: 'Next Step: HD-2196 noted and resolved',
+        title: 'Write the Note and Customer Note, Then Resolve INC0010507',
+        instruction: '<strong>Attach KB-0103</strong> to INC0010507. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Noah in plain words. Set the resolution code to <strong>Fixed — user guided</strong> and resolve the ticket.',
+        body: 'Why: the note is how the next technician knows what happened. Success looks like: the note has Reported, Tried and Result, the customer note is in plain language, and the ticket is Resolved. A model note:<br><strong>Reported:</strong> locked out 3 times since lunch; unlocked at 12:20 and locked again; password changed yesterday.<br><strong>Tried:</strong> verified per KB-0024 (directory callback and employee ID). Account locked, enabled, never expires, password set yesterday 16:10. Lockout details: 3 lockouts today, source NS-WS-0277 (his old desk PC). <code>cmdkey /list</code> showed a saved credential for NS-FILE01 with the old password. With Noah’s OK, removed it in Credential Manager (KB-0103). Unlocked once.<br><strong>Result:</strong> no new bad attempts after 2 minutes. Noah signed in and reconnected the Sales drive with his new password.<br>A model customer note: Hi Noah, you’re unlocked and it should stay that way now. Your old desk PC still had your previous password saved for the Sales drive, and it kept trying it, which locked you out. We’ve removed that saved password. If your desk PC asks for your password for the drive, type your new one. We’re closing this ticket now; call us if you’re locked out again. – Riley',
+        waitLabel: 'Next Step: INC0010507 Noted and Resolved',
         check: () => hd2Rule(HD6_A, { attached: 'KB-0103' }) && hd2Rule(HD6_A, { note: true }) && hd2Rule(HD6_A, { comment: true })
           && (hd2Rule(HD6_A, { code: HD6_CODE }) || hd2Rule(HD6_A, { code: 'Solution provided' })) && hd2Rule(HD6_A, { status: 'Resolved' }),
       },
       /* ---- Part B: HD-2197 and SR-2207, Sam Rivera, "New work phone" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"], [data-hd-request]',
-        title: 'Part B: triage Sam’s new phone',
-        instruction: 'Sam Rivera in Customer Service walks up to the Service Desk with his badge. Open <strong>New work phone</strong> (HD-2197). Set <strong>Category</strong> Access › MFA and <strong>Configuration item</strong> Sam’s account (srivera) or his phone NS-PH-0001. Set <strong>Contact type</strong> Walk-in, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Also open the linked request <strong>SR-2207</strong> (RITM0010162, Shared mailbox access).',
-        body: 'Why: one person, still working on his laptop. Success looks like: HD-2197 shows P4. The request shows no SLA bar, because a request has no priority.',
+        title: 'Part B: Triage Sam’s New Phone',
+        instruction: 'Sam Rivera in Customer Service walks up to the Service Desk with his badge. Open <strong>New work phone</strong> (INC0010508). Set <strong>Category</strong> Access › MFA and <strong>Configuration item</strong> Sam’s account (srivera) or his phone NS-PH-0001. Set <strong>Contact type</strong> Walk-in, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Also open the linked request <strong>RITM0010162</strong> (Shared mailbox access).',
+        body: 'Why: one person, still working on his laptop. Success looks like: INC0010508 shows P4. The request shows no SLA bar, because a request has no priority.',
         waitLabel: 'Next Step: Triaged as P4',
         check: hd6TriagedB,
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-verify, [data-hd-evidence], .hd-chat',
-        title: 'Verify Sam in person with KB-0065',
-        instruction: 'On HD-2197, open <strong>KB-0065</strong>. Compare Sam’s badge with his directory photo and confirm his employee ID. Then open the hardware request on his record: <strong>Hardware request (yesterday): phone swap</strong>.',
+        title: 'Verify Sam in Person with KB-0065',
+        instruction: 'On INC0010508, open <strong>KB-0065</strong>. Compare Sam’s badge with his directory photo and confirm his employee ID. Then open the hardware request on his record: <strong>Hardware request (yesterday): phone swap</strong>.',
         body: 'Why: an MFA change needs the strongest check, and in person with a matching badge is the strongest. Success looks like: Sam is verified in person. The swap is on record: old phone NS-PH-0002 returned and wiped, new phone NS-PH-0001 issued.',
-        waitLabel: 'Next Step: Sam verified, swap on record',
+        waitLabel: 'Next Step: Sam Verified, Swap on Record',
         check: () => hd2Rule(HD6_B, { verified: true }) && hd2Rule(HD6_B, { evidence: 'sam-hardware-request' }),
       },
       {
@@ -1538,50 +1538,50 @@
         // draws, so opening the admin center on that tab could pass the step
         // by itself.
         route: '#/helpdesk/ticket', target: '[data-hd-cloud-open="m365"], [data-hd-cloud-card]',
-        title: 'Check Microsoft’s service health first',
-        instruction: 'On the ticket, open the <strong>Microsoft 365 admin center</strong>. Choose the <strong>Service health</strong> tab. Read the advisories.',
+        title: 'Check Microsoft’s Service Health First',
+        instruction: 'On the ticket, open the <strong>Microsoft 365 Admin Center</strong>. Choose the <strong>Service health</strong> tab. Read the advisories.',
         body: 'Why: check Microsoft before you change anything locally. Success looks like: one advisory, Teams meeting recordings delayed. Nothing is about sign-in or Exchange, so the problem is not on Microsoft’s side.',
-        waitLabel: 'Next Step: Service health read',
+        waitLabel: 'Next Step: Service Health Read',
         check: () => hd2Rule(HD6_B, { serverSeen: 'm365-health' }),
       },
       {
         route: '#/helpdesk/entra-admin', target: '[data-hd-entra-user="u-1013"], [data-hd-reregister], [data-hd-method-device]',
-        title: 'Read Sam’s methods, then require re-registration',
-        instruction: 'Open the <strong>Entra admin center</strong> and choose <strong>Sam Rivera</strong>. On <strong>Authentication methods</strong>, read his methods. Then press <strong>Require re-register multifactor authentication</strong>.',
+        title: 'Read Sam’s Methods, Then Require Re-registration',
+        instruction: 'Open the <strong>Entra Admin Center</strong> and choose <strong>Sam Rivera</strong>. On <strong>Authentication methods</strong>, read his methods. Then press <strong>Require Re-register Multifactor Authentication</strong>.',
         body: 'Why: his Authenticator is on a wiped phone. Re-registration makes him set it up again at his next sign-in. Read before you change. Success looks like: the method shown is Microsoft Authenticator on NS-PH-0002. After the action, the audit log shows the reset by rmorgan.',
-        waitLabel: 'Next Step: Re-registration required',
+        waitLabel: 'Next Step: Re-registration Required',
         check: () => hd2Rule(HD6_B, { serverSeen: 'entra-methods:u-1013' }) && hd6BDid('entra-mfa-reregister'),
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-auth-add], [data-hd-phone-open="authenticator"], [data-hd-auth-test], [data-hd-auth-prompt]',
-        title: 'Set up Authenticator on NS-PH-0001',
-        instruction: 'Open the <strong>Phone</strong> screen for <strong>NS-PH-0001</strong>. Open <strong>Authenticator</strong> and press <strong>Add work account</strong>. Then press <strong>Sign in on the laptop (test)</strong> and <strong>Approve</strong> the prompt.',
+        title: 'Set Up Authenticator on NS-PH-0001',
+        instruction: 'Open the <strong>Phone</strong> screen for <strong>NS-PH-0001</strong>. Open <strong>Authenticator</strong> and press <strong>Add Work Account</strong>. Then press <strong>Sign in on the Laptop (Test)</strong> and <strong>Approve</strong> the prompt.',
         body: 'Why: the new phone becomes his second factor. Success looks like: Authentication methods now shows Microsoft Authenticator on NS-PH-0001.',
-        waitLabel: 'Next Step: Authenticator set up and approved',
+        waitLabel: 'Next Step: Authenticator Set Up and Approved',
         check: () => hd6BDid('phone-auth-added') && hd6BDid('phone-auth-approved'),
       },
       {
         route: '#/helpdesk/entra-admin', target: '[data-hd-cloud-tab="signins"], [data-hd-entra-signins], [data-hd-signin-reason]',
-        title: 'Read Sam’s sign-in log',
-        instruction: 'In the <strong>Entra admin center</strong>, open <strong>Sam Rivera</strong> and choose <strong>Sign-in logs</strong>.',
+        title: 'Read Sam’s Sign-in Log',
+        instruction: 'In the <strong>Entra Admin Center</strong>, open <strong>Sam Rivera</strong> and choose <strong>Sign-in logs</strong>.',
         body: 'Why: learn to read why a sign-in failed, and that it works now. Success looks like: earlier rows say “MFA required — not completed”. The newest row is Success, with MFA by Authenticator.',
-        waitLabel: 'Next Step: Sign-in log read',
+        waitLabel: 'Next Step: Sign-in Log Read',
         check: () => hd2Rule(HD6_B, { serverSeen: 'entra-signins:u-1013' }) && hd6BDid('phone-auth-approved') && hd6LatestSignInOk(),
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-cp-enrol], [data-hd-phone-open="company-portal"], [data-hd-cp-status]',
-        title: 'Enrol the phone, then read it in Intune',
-        instruction: 'On the NS-PH-0001 phone screen, open <strong>Company Portal</strong> and press <strong>Enrol this device</strong>. Then open the <strong>Intune admin center › Devices</strong> and open <strong>NS-PH-0001</strong>.',
+        title: 'Enroll the Phone, Then Read It in Intune',
+        instruction: 'On the NS-PH-0001 phone screen, open <strong>Company Portal</strong> and press <strong>Enroll This Device</strong>. Then open the <strong>Intune Admin Center › Devices</strong> and open <strong>NS-PH-0001</strong>.',
         body: 'Why: Northstar lets only compliant company phones get work mail. Success looks like: NS-PH-0001 is Corporate and Compliant (PIN, encryption and OS current). NS-PH-0002 shows Retired.',
-        waitLabel: 'Next Step: Phone enrolled and compliant',
+        waitLabel: 'Next Step: Phone Enrolled and Compliant',
         check: () => hd6BDid('phone-cp-enrolled') && hd6Seen('intune-device:' + HD6_PHONE),
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-outlook-add], [data-hd-phone-open="outlook"], [data-hd-phone-sync-calendar], [data-hd-phone-sync-contacts]',
-        title: 'Add Sam’s work account in Outlook',
-        instruction: 'On the phone screen, open <strong>Outlook</strong> and press <strong>Add work account</strong>. Check that <strong>Mail</strong>, <strong>Calendar</strong> and <strong>Contacts</strong> sync are all on. Turn on any that are off.',
+        title: 'Add Sam’s Work Account in Outlook',
+        instruction: 'On the phone screen, open <strong>Outlook</strong> and press <strong>Add Work Account</strong>. Check that <strong>Mail</strong>, <strong>Calendar</strong> and <strong>Contacts</strong> sync are all on. Turn on any that are off.',
         body: 'Why: this is mobile sync of business apps (A+ 1.3). Success looks like: his inbox, calendar and contacts all show up to date.',
-        waitLabel: 'Next Step: Outlook synced',
+        waitLabel: 'Next Step: Outlook Synced',
         check: () => {
           const phone = hd6Phone();
           return Boolean(phone) && phone.outlook.account === true && phone.outlook.sync.mail === true && phone.outlook.sync.calendar === true && phone.outlook.sync.contacts === true;
@@ -1589,47 +1589,47 @@
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-phone-wifi-only], [data-hd-phone-open="onedrive"], [data-hd-data-used]',
-        title: 'Set OneDrive to upload on Wi-Fi only',
+        title: 'Set OneDrive to Upload on Wi-Fi Only',
         instruction: 'Read the status bar. It shows 3.6 GB used of a <strong>5 GB</strong> plan. On the phone screen, open <strong>OneDrive › Settings</strong> and turn on <strong>Upload on Wi-Fi only</strong>.',
         body: 'Why: a data cap limits cellular data, and big uploads belong on Wi-Fi. Success looks like: the setting is on. One more thing to know: a phone hotspot also uses the same cap.',
-        waitLabel: 'Next Step: OneDrive on Wi-Fi only',
+        waitLabel: 'Next Step: OneDrive on Wi-Fi Only',
         check: () => { const phone = hd6Phone(); return Boolean(phone) && phone.onedrive.wifiOnly === true; },
       },
       {
         route: '#/helpdesk/phone', target: '[data-hd-bt-pairing-mode], [data-hd-bt-scan], [data-hd-bt-pin], [data-hd-bt-test], [data-hd-phone-open="bluetooth"]',
-        title: 'Pair Sam’s headset',
-        instruction: 'On the phone screen, open <strong>Settings › Bluetooth</strong> and turn Bluetooth <strong>on</strong>. Put the <strong>HS-200 Headset</strong> in pairing mode, press <strong>Find devices</strong>, choose <strong>HS-200 Headset</strong> and enter the PIN <strong>0000</strong>. Then press <strong>Test call</strong>.',
+        title: 'Pair Sam’s Headset',
+        instruction: 'On the phone screen, open <strong>Settings › Bluetooth</strong> and turn Bluetooth <strong>on</strong>. Put the <strong>HS-200 Headset</strong> in pairing mode, press <strong>Find Devices</strong>, choose <strong>HS-200 Headset</strong> and enter the PIN <strong>0000</strong>. Then press <strong>Test Call</strong>.',
         body: 'Why: these are the four pairing steps: on, find, PIN, test (A+ 1.3). Success looks like: the headset shows Connected, and the test call has audio.',
-        waitLabel: 'Next Step: Headset paired and tested',
+        waitLabel: 'Next Step: Headset Paired and Tested',
         check: () => hd6BDid('phone-bt-on') && hd6BDid('phone-bt-pairing-mode') && hd6BDid('phone-bt-paired') && hd6BDid('phone-bt-tested'),
       },
       {
         route: '#/helpdesk/m365-admin', target: '[data-hd-cloud-tab="mailboxes"], [data-hd-mailbox="support"], [data-hd-mailbox-add], [data-hd-send-as], [data-hd-full-access]',
-        title: 'Add Send as on support@',
-        instruction: 'Open <strong>SR-2207</strong> and read the approval from the mailbox owner, Celia Morales. In the <strong>Microsoft 365 admin center</strong>, open <strong>Shared mailboxes › support</strong>. Read <strong>Read and manage (Full Access)</strong>: Sam is already there. Then add Sam under <strong>Send as</strong>.',
+        title: 'Add Send as on Support@',
+        instruction: 'Open <strong>RITM0010162</strong> and read the approval from the mailbox owner, Celia Morales. In the <strong>Microsoft 365 Admin Center</strong>, open <strong>Shared mailboxes › support</strong>. Read <strong>Read and manage (Full Access)</strong>: Sam is already there. Then add Sam under <strong>Send as</strong>.',
         body: 'Why: Full Access opens a mailbox. Send as sends from it (KB-0107). The owner’s approval is on the request. Success looks like: Sam is listed under Send as. The screen says it can take up to an hour.',
-        waitLabel: 'Next Step: Send as added',
+        waitLabel: 'Next Step: Send as Added',
         check: () => hd2Rule(HD6_R, { serverSeen: 'm365-mailbox:support' }) && hd6BDid('m365-sendas-added'),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code, [data-hd-request]',
-        title: 'Close both records',
-        instruction: 'On <strong>HD-2197</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>comment</strong> to Sam in plain words. Resolve the ticket. On <strong>SR-2207</strong>, write a close note with the same three parts. Then press <strong>Close the request (Closed Complete)</strong>.',
-        body: 'Why: each record says what was done for it. Success looks like: both have Reported, Tried and Result, HD-2197 is Resolved and the request is closed. A model note for HD-2197:<br><strong>Reported:</strong> new company phone yesterday; Authenticator was on the old phone, so he can’t approve sign-ins; Teams prompting on his laptop.<br><strong>Tried:</strong> verified in person per KB-0065 (badge matches directory photo, employee ID). The hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued. Service health: no sign-in or Exchange advisory. Required MFA re-registration. Guided Authenticator setup on NS-PH-0001. Enrolled in Company Portal. Set OneDrive to Wi-Fi only (5 GB plan). Paired the HS-200 headset.<br><strong>Result:</strong> test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.<br>A model close note for SR-2207: Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply.',
-        waitLabel: 'Next Step: Both records closed',
+        title: 'Close Both Records',
+        instruction: 'On <strong>INC0010508</strong>, <strong>attach KB-0065</strong>, then write a <strong>work note</strong> with Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Sam in plain words. Resolve the ticket. On <strong>RITM0010162</strong>, write a close note with the same three parts. Then press <strong>Close the Request (Closed Complete)</strong>.',
+        body: 'Why: each record says what was done for it. Success looks like: both have Reported, Tried and Result, INC0010508 is Resolved and the request is closed. A model note for INC0010508:<br><strong>Reported:</strong> new company phone yesterday; Authenticator was on the old phone, so he can’t approve sign-ins; Teams prompting on his laptop.<br><strong>Tried:</strong> verified in person per KB-0065 (badge matches directory photo, employee ID). The hardware request shows NS-PH-0002 returned and wiped, NS-PH-0001 issued. Service health: no sign-in or Exchange advisory. Required MFA re-registration. Guided Authenticator setup on NS-PH-0001. Enrolled in Company Portal. Set OneDrive to Wi-Fi only (5 GB plan). Paired the HS-200 headset.<br><strong>Result:</strong> test sign-in approved; sign-in log Success with MFA; NS-PH-0001 Compliant; Outlook mail, calendar and contacts syncing; headset test call OK.<br>A model close note for RITM0010162: Send as on support@ added for Sam Rivera per owner approval (C. Morales); Full Access was already in place; may take up to an hour to apply.',
+        waitLabel: 'Next Step: Both Records Closed',
         check: () => hd2Rule(HD6_B, { attached: 'KB-0065' }) && hd2Rule(HD6_B, { note: true }) && hd2Rule(HD6_B, { comment: true }) && hd2Rule(HD6_B, { status: 'Resolved' })
           && hd2Rule(HD6_R, { note: true }) && hd6RequestClosed(),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score. The optional extension on your course page is not part of this record.',
+        body: 'Your triage, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score. The optional extension on your course page is not part of this record.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/8', 'hd-m06') },
       },
     ],
   });
 
-  /* hd-m06-ext: the optional extension of Lab 8.1 (coached set
+  /* hd-m06-ext: the optional extension of Lab 8.7 (coached set
    * its-06-extension), HD-2101 with its lockout source shown as Tier 2 work.
    * It has no completion token and is not in HD_COACH_TICKET_IDS, so nothing
    * is sent and nothing reaches the lab record. Tier 1 reads the source and
@@ -1644,12 +1644,12 @@
   hd2ForgetStale('hd-m06-ext', 'its-06-extension');
 
   MODULE_COACHES.push({
-    id: 'hd-m06-ext', module: 8, name: 'Optional extension: a lockout that isn\'t Tier 1\'s', role: 'Tier 1 Help Desk Technician',
+    id: 'hd-m06-ext', module: 8, name: 'Optional extension: a lockout that isn’t Tier 1\'s', role: 'Tier 1 Help Desk Technician',
     summary: 'Optional, and not part of your lab record. Jordan Bell in Finance gets unlocked and locked again. This time the saved-password fix from the lab does not apply. Find the source, see why it is Tier 2 work, and hand it on with a note. Nothing from this extension is sent to your course page.',
     home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-extension');
-      // HD-2101 starts open, for the same reason as Lab 8.1's HD-2196.
+      // HD-2101 starts open, for the same reason as Lab 8.7's HD-2196.
       if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD6E_ID; hdState.openedTicketId = HD6E_ID; }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/active-directory',
@@ -1657,8 +1657,8 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Extension: triage Jordan’s lockout',
-        instruction: 'Open <strong>Unlocks, then locks again</strong> (HD-2101) from <strong>Tickets</strong>. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> jbell. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        title: 'Extension: Triage Jordan’s Lockout',
+        instruction: 'Open <strong>Unlocks, then locks again</strong> (HD-2101) from <strong>Ticket Queue</strong>. Set <strong>Category</strong> Access › Account lockout and <strong>Configuration item</strong> jbell. Set <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: a payroll analyst on a payroll day is a critical role. Success looks like: the priority shows P2. P3 is also accepted.',
         waitLabel: 'Next Step: Triaged',
         check: () => {
@@ -1668,28 +1668,28 @@
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-identity, .hd-verify, [data-hd-evidence], [data-hd-lockout="u-1005"]',
-        title: 'Verify Jordan and find the lockout source',
-        instruction: 'Verify Jordan with <strong>KB-0024</strong>, the same first moves as in the lab. Then open <strong>Active Directory › Users › Jordan Bell</strong> and press <strong>Lockout details</strong>, then <strong>Show the Tier 2 view</strong>. Back on the ticket, open the evidence card <strong>Tier 2’s view: Task Scheduler on NS-LT-0117</strong>. Then press <strong>Open NS-LT-0117</strong> and open <strong>Credential Manager</strong> there.',
+        title: 'Verify Jordan and Find the Lockout Source',
+        instruction: 'Verify Jordan with <strong>KB-0024</strong>, the same first moves as in the lab. Then open <strong>Active Directory › Users › Jordan Bell</strong> and press <strong>Lockout details</strong>, then <strong>Show the Tier 2 View</strong>. Back on the ticket, open the evidence card <strong>Tier 2’s view: Task Scheduler on NS-LT-0117</strong>. Then press <strong>Open NS-LT-0117</strong> and open <strong>Credential Manager</strong> there.',
         body: 'Why: same first moves as Part A. Success looks like: the last lockout source is NS-LT-0117, Jordan’s laptop, and the domain controller’s event 4740 names the same computer. The evidence card shows <strong>FinanceReportSync</strong> running as NORTHSTAR\\jbell every 2 minutes, with a stored password last changed 90 days ago. Credential Manager on NS-LT-0117 has no saved entry, so this is not Part A’s cause. Say so in your note.',
-        waitLabel: 'Next Step: Source found',
+        waitLabel: 'Next Step: Source Found',
         check: () => hd6eVerified() && hd2Rule(HD6E_ID, { serverSeen: 'ad-lockout:u-1005' }) && hd2Rule(HD6E_ID, { serverSeen: 'lockout-4740:u-1005' })
           && hd2Rule(HD6E_ID, { evidence: 'task-scheduler-ns-lt-0117' })
           && hd2Rule(HD6E_ID, { seen: 'credential-manager', computer: 'NS-LT-0117' }),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-assignment-group, [data-hd-team], .hd-handoff',
-        title: 'Decide who owns the fix',
+        title: 'Decide Who Owns the Fix',
         instruction: 'Search the knowledge base for <strong>keeps locking</strong> and open <strong>KB-0103</strong>. Tier 1 doesn’t change a scheduled task (KB-0024 step 6, KB-0103). Set <strong>Assignment group</strong> to <strong>Desktop Support (Tier 2)</strong> and assign the ticket. Don’t unlock Jordan yet.',
         body: 'Why: a task’s saved password is Tier 2 work. Success looks like: the ticket is with Desktop Support (Tier 2). Unlock stays for Tier 2 to do after the fix, because an unlock now would only be undone in two minutes.',
-        waitLabel: 'Next Step: KB-0103 read, assigned to Tier 2',
+        waitLabel: 'Next Step: KB-0103 Read, Assigned to Tier 2',
         check: () => hd2Rule(HD6E_ID, { kb: 'KB-0103' }) && hd2Rule(HD6E_ID, { group: 'Desktop Support (Tier 2)' }),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, .hd-handoff, [data-hd-handoff]',
-        title: 'Hand it on with a note and tell Jordan',
-        instruction: '<strong>Attach KB-0103</strong> to HD-2101. Write a <strong>handoff note</strong> with the lines Reported:, Tried:, Result: and Next action:. Then post a <strong>comment</strong> to Jordan in plain words that says who has the ticket and when to expect an update.',
+        title: 'Hand It on with a Note and Tell Jordan',
+        instruction: '<strong>Attach KB-0103</strong> to HD-2101. Write a <strong>handoff note</strong> with the lines Reported:, Tried:, Result: and Next action:. Then post a <strong>customer note</strong> to Jordan in plain words that says who has the ticket and when to expect an update.',
         body: 'Why: hand it on with the evidence so nobody starts again. Success looks like: the note has Reported, Tried, Result and Next action. Jordan is told who has it and when to expect an update.',
-        waitLabel: 'Next Step: Handed on, Jordan told',
+        waitLabel: 'Next Step: Handed on, Jordan Told',
         check: () => hd2Rule(HD6E_ID, { attached: 'KB-0103' }) && hd2Rule(HD6E_ID, { handoffNote: true }) && hd2Rule(HD6E_ID, { comment: true }),
       },
       {
@@ -1702,7 +1702,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m04 ---- */
-  /* Module 9 (key its-04) Lab 9.1, the connectivity checklist (coached set
+  /* Module 9 (key its-04) Lab 9.8, the connectivity checklist (coached set
    * its-04-guided): Part A on HD-2212 (Jonah Pryce, a dead wall jack), Part B
    * on HD-2213 (Farah Qureshi, an intranet whose address moved), Part C on
    * the request SR-2222 (a new starter's laptop joined to the domain).
@@ -1767,145 +1767,145 @@
       /* ---- Part A: HD-2212, Jonah Pryce, "No internet at my new desk" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part A: triage Jonah’s call',
-        instruction: 'Phone call, 08:40. Jonah Pryce says: “Hi, it’s Jonah. I started today in Purchasing. My computer says there’s no internet, it’s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.” Triage <strong>No internet at my new desk</strong> (HD-2212): <strong>Category</strong> Network › Wired connectivity, <strong>Configuration item</strong> NS-WS-0319, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        title: 'Part A: Triage Jonah’s Call',
+        instruction: 'Phone call, 08:40. Jonah Pryce says: “Hi, it’s Jonah. I started today in Purchasing. My computer says there’s no internet, it’s got a little globe with a line through it. Facilities set the desk up yesterday. Hannah next to me is fine.” Triage <strong>No internet at my new desk</strong> (INC0010523): <strong>Category</strong> Network › Wired connectivity, <strong>Configuration item</strong> NS-WS-0319, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: One person who can’t work at all: the matrix gives P3. Success looks like: Priority shows <strong>P3</strong>.',
         waitLabel: 'Next Step: Triaged as P3',
         check: () => hd4Opened(HD4_A) && hd2Triaged(HD4_A, 'Network', 'Wired connectivity', HD4_PC_A, 'P3'),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
-        title: 'Checklist question 1: one person or many?',
-        instruction: 'Find out whether this is one person or many. In the chat on HD-2212, ask Jonah about Hannah, and search the queue for floor 2 tickets.',
+        title: 'Checklist Question 1: One Person or Many?',
+        instruction: 'Find out whether this is one person or many. In the chat on INC0010523, ask Jonah about Hannah, and search the queue for floor 2 tickets.',
         body: 'Why: One-or-many decides everything that follows. Success looks like: Hannah Cole (NS-WS-0318) is working; no other floor 2 tickets. <strong>One person</strong>.',
-        waitLabel: 'Next Step: One person, not many',
+        waitLabel: 'Next Step: One Person, Not Many',
         check: () => hd2Rule(HD4_A, { chat: ['others'] }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], [data-hd-tools="settings-network"], .hd-chat',
-        title: 'Look at the link first',
-        instruction: 'Look at the network link on Jonah’s PC. On HD-2212, press <strong>Open NS-WS-0319</strong>, then open <strong>Settings › Network &amp; internet</strong>. Then ask Jonah whether the light next to the network port is on. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-WS-0319: <code>Get-NetAdapter</code></details>',
+        title: 'Look at the Link First',
+        instruction: 'Look at the network link on Jonah’s PC. On INC0010523, press <strong>Open NS-WS-0319</strong>, then open <strong>Settings › Network &amp; internet</strong>. Then ask Jonah whether the light next to the network port is on. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-WS-0319: <code>Get-NetAdapter</code></details>',
         body: 'Why: Physical first. No link means a cable, jack or switch-port problem, not an address problem. Success looks like: <strong>Ethernet: Network cable unplugged.</strong> Jonah: “There’s no light at all”.',
-        waitLabel: 'Next Step: No link, no light',
+        waitLabel: 'Next Step: No Link, No Light',
         check: () => hd2Rule(HD4_A, { seen: 'settings-network', computer: HD4_PC_A }) && hd2Rule(HD4_A, { chat: ['light'] }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-closet-card], [data-hd-closet-open], [data-hd-evidence="jack-2f14"]',
-        title: 'Read the network closet',
-        instruction: 'Open the <strong>Network closet</strong> card for floor 2 on HD-2212. Find jack <strong>2F-14</strong> and jack <strong>2F-15</strong> (the empty desk beside him). Then go back to the ticket and open Network Operations’ evidence card for 2F-14.',
+        title: 'Read the Network Closet',
+        instruction: 'Open the <strong>Network closet</strong> card for floor 2 on INC0010523. Find jack <strong>2F-14</strong> and jack <strong>2F-15</strong> (the empty desk beside him). Then go back to the ticket and open Network Operations’ evidence card for 2F-14.',
         body: 'Why: The closet is Network Operations’ room. You read it to know where the fault is and who fixes it. Success looks like: 2F-14 → patch-panel port 2-14 → <strong>Not patched</strong>. 2F-15 → port 2-15 → NS-SW-2F Gi1/0/15, <strong>link light green</strong>, VLAN 10. The evidence card: “Toner probe: 2F-14 is panel port 2-14. Cable tester: pass, wires 1–8. Not patched to the switch”.',
-        waitLabel: 'Next Step: Closet and evidence card read',
+        waitLabel: 'Next Step: Closet and Evidence Card Read',
         check: () => hd2Rule(HD4_A, { serverSeen: 'closet:floor-2' }) && hd2Rule(HD4_A, { evidence: 'jack-2f14' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, .hd-caller',
-        title: 'Move Jonah to a known-good jack',
-        instruction: 'In the chat on HD-2212, ask Jonah to move his cable from 2F-14 to <strong>2F-15</strong>.',
+        title: 'Move Jonah to a Known-good Jack',
+        instruction: 'In the chat on INC0010523, ask Jonah to move his cable from 2F-14 to <strong>2F-15</strong>.',
         body: 'Why: A known-good jack proves the PC and its cable are fine. Success looks like: Settings: <strong>Ethernet: Connected, 1.0 Gbps</strong>.',
-        waitLabel: 'Next Step: Cable moved to 2F-15',
+        waitLabel: 'Next Step: Cable Moved to 2F-15',
         check: () => hd2Rule(HD4_A, { action: 'cable-connected' }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
-        title: 'Read the address on the PC',
+        title: 'Read the Address on the PC',
         instruction: 'On NS-WS-0319, open <strong>PowerShell</strong> and show the PC’s address, now that it has a link. Read it before renewing the lease. <details><summary>Show me the command</summary><code>ipconfig</code></details>',
         body: 'Why: Link first, then the address. Success looks like: <code>Autoconfiguration IPv4 Address . . : 169.254.33.10</code>, no default gateway. <strong>APIPA</strong>: it gave itself an address while it was unplugged.',
-        waitLabel: 'Next Step: APIPA address read',
+        waitLabel: 'Next Step: APIPA Address Read',
         check: () => hd2Rule(HD4_A, { seen: 'ipconfig:apipa', computer: HD4_PC_A, after: 'cable-connected' }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Read everything about the adapter',
+        title: 'Read Everything About the Adapter',
         instruction: 'On NS-WS-0319, read everything about the adapter, including its hardware ID. <details><summary>Show me the command</summary><code>ipconfig /all</code></details>',
         body: 'Why: Read everything about the adapter, including its hardware ID. Success looks like: DHCP Enabled <strong>Yes</strong> · Physical Address <strong>3C-52-82-4A-19-07</strong> · no DHCP server listed.',
-        waitLabel: 'Next Step: Every adapter detail read on NS-WS-0319',
+        waitLabel: 'Next Step: Every Adapter Detail Read on NS-WS-0319',
         check: () => hd2Rule(HD4_A, { typed: '^ipconfig(\\.exe)?\\s+/all(\\s|$)', computer: HD4_PC_A }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Ask DHCP for a fresh address',
-        instruction: 'On NS-WS-0319, let go of the PC’s old address, then ask DHCP for a new one now that there is a link. Then open <strong>Settings › Network &amp; internet › Ethernet › Hardware properties</strong>, then open <strong>Edit IP settings</strong>, read <strong>Automatic (DHCP)</strong>, and <strong>Cancel</strong>. <details><summary>Show me the command</summary><code>ipconfig /release</code> then <code>ipconfig /renew</code></details>',
-        body: 'Why: The client-side fix: ask DHCP for a fresh address now there’s a link. Then see what a healthy Northstar PC looks like. Success looks like: IPv4 <strong>10.20.10.141</strong>, mask 255.255.255.0, gateway <strong>10.20.10.1</strong>, DHCP server 10.20.0.20, DNS 10.20.0.10 and 10.20.0.11, lease expires in 8 days. Hardware properties: <strong>IP assignment: Automatic (DHCP) · DNS server assignment: Automatic (DHCP)</strong>; then open Edit IP settings, read <strong>Automatic (DHCP)</strong>, and Cancel.',
-        waitLabel: 'Next Step: Address renewed, Hardware properties read',
+        title: 'Ask DHCP for a Fresh Address',
+        instruction: 'On NS-WS-0319, let go of the PC’s old address, then ask DHCP for a new one now that there is a link. Then open <strong>Settings › Network &amp; internet › Ethernet › Hardware Properties</strong>, then open <strong>Edit IP Settings</strong>, read <strong>Automatic (DHCP)</strong>, and <strong>Cancel</strong>. <details><summary>Show me the command</summary><code>ipconfig /release</code> then <code>ipconfig /renew</code></details>',
+        body: 'Why: The client-side fix: ask DHCP for a fresh address now there’s a link. Then see what a healthy Northstar PC looks like. Success looks like: IPv4 <strong>10.20.10.141</strong>, mask 255.255.255.0, gateway <strong>10.20.10.1</strong>, DHCP server 10.20.0.20, DNS 10.20.0.10 and 10.20.0.11, lease expires in 8 days. Hardware Properties: <strong>IP assignment: Automatic (DHCP) · DNS server assignment: Automatic (DHCP)</strong>; then open Edit IP Settings, read <strong>Automatic (DHCP)</strong>, and Cancel.',
+        waitLabel: 'Next Step: Address Renewed, Hardware Properties Read',
         check: () => hd2Rule(HD4_A, { actionsAfter: { after: 'ip-release', action: 'ip-renew' } })
           && hd2Rule(HD4_A, { seen: 'net-adapter:Ethernet', computer: HD4_PC_A, after: 'ip-renew' })
           && hd2Rule(HD4_A, { seen: 'net-edit:Ethernet', computer: HD4_PC_A, after: 'ip-renew' }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Test the path: gateway, a company server, the way out',
+        title: 'Test the Path: Gateway, a Company Server, the Way Out',
         instruction: 'On NS-WS-0319, test the path in three steps: the gateway, then a company server, then the way out to the internet. <details><summary>Show me the command</summary><code>ping 10.20.10.1</code>, then <code>ping files.northstar.example</code>, then <code>tracert www.example.com</code></details>',
         body: 'Why: Checklist question 4: the gateway, then a company server, then the way out. Success looks like: Replies in 1–2 ms; <code>files</code> is <strong>10.20.0.30</strong> and replies; tracert lists 10.20.10.1, then 10.20.255.1 (<code>nsfw01</code>, the firewall), then 10.20.255.2 (<code>nsrtr-fiber</code>), then the provider’s hops.',
-        waitLabel: 'Next Step: Gateway, files and the way out tested',
+        waitLabel: 'Next Step: Gateway, Files and the Way Out Tested',
         check: () => hd4Run(HD4_A, HD4_PC_A, hd4Ping('10\\.20\\.10\\.1'), 'ping:10.20.10.1', 'ip-renew')
           && hd4Run(HD4_A, HD4_PC_A, hd4Ping('files(\\.northstar\\.example)?'), 'ping:files.northstar.example', 'ip-renew')
           && hd4Run(HD4_A, HD4_PC_A, hd4Tracert('www\\.example\\.com'), 'tracert:www.example.com', 'ip-renew'),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Check the services: file shares and DNS',
+        title: 'Check the Services: File Shares and DNS',
         instruction: 'On NS-WS-0319, check that the file share service and the DNS service answer. The port number says which service. <details><summary>Show me the command</summary><code>Test-NetConnection files.northstar.example -Port 445</code>, then <code>Test-NetConnection dc01.northstar.example -Port 53</code></details>',
-        body: 'Why: Checklist question 6: are the services there? The port number says which service (Table 8). Success looks like: Both <strong>TcpTestSucceeded : True</strong>. File shares (445) and DNS (53) answer.',
-        waitLabel: 'Next Step: Ports 445 and 53 tested',
+        body: 'Why: Checklist question 6: are the services there? The port number says which service (Table 9 in Lesson 9.3). Success looks like: Both <strong>TcpTestSucceeded : True</strong>. File shares (445) and DNS (53) answer.',
+        waitLabel: 'Next Step: Ports 445 and 53 Tested',
         check: () => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:files.northstar.example:445', 'ip-renew')
           && hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:dc01.northstar.example:53', 'ip-renew'),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-team-messages, #hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Hand 2F-14 to Network Operations, then close the ticket',
-        instruction: 'On HD-2212, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>comment</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
-        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; comment is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model comment: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
-        waitLabel: 'Next Step: HD-2212 messaged, noted and resolved',
+        title: 'Hand 2F-14 to Network Operations, Then Close the Ticket',
+        instruction: 'On INC0010523, use <strong>Message another team</strong> to tell <strong>Network Operations</strong> about 2F-14. Then write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, post a <strong>customer note</strong> to Jonah in plain words, set the resolution code to <strong>Workaround provided</strong> and resolve the ticket.',
+        body: 'Why: You fixed Jonah; the jack is theirs to patch. The note is how the next person knows. Success looks like: The message names the jack, the panel port and that Jonah is on 2F-15. Note has Reported / Tried / Result / Next action; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.<br><strong>Tried:</strong> One user only (H. Cole working; no other floor 2 tickets). Ethernet “Network cable unplugged”, no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations’ toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.<br><strong>Result:</strong> Jonah working from jack 2F-15.<br><strong>Next action:</strong> Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.<br>A model customer note: Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley',
+        waitLabel: 'Next Step: INC0010523 Messaged, Noted and Resolved',
         check: () => hd2Rule(HD4_A, { teamMessage: 'netops-2f14' }) && hd2Rule(HD4_A, { note: true }) && hd2Rule(HD4_A, { comment: true })
           && hd2Rule(HD4_A, { code: 'Workaround provided' }) && hd2Rule(HD4_A, { status: 'Resolved' }),
       },
       /* ---- Part B: HD-2213, Farah Qureshi, "The intranet won't open" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part B: triage Farah’s chat',
-        instruction: 'Open <strong>The intranet won’t open</strong> (HD-2213) from <strong>Tickets</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
+        title: 'Part B: Triage Farah’s Chat',
+        instruction: 'Open <strong>The intranet won’t open</strong> (INC0010524) from <strong>Ticket Queue</strong>. Chat, 09:05. Farah Qureshi in Marketing says: “Hi, the intranet won’t open for me. It says ‘This site can’t be reached’. Leah next to me can open it fine. I had it open first thing this morning, around 8:10, then it just stopped.” Triage it: <strong>Category</strong> Network › Website or intranet access, <strong>Configuration item</strong> NS-LT-0415, <strong>Contact type</strong> Chat, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
         body: 'Why: One person; everything except the intranet works. Success looks like: Priority shows <strong>P4</strong>.',
-        waitLabel: 'Next Step: HD-2213 opened, triaged as P4',
+        waitLabel: 'Next Step: INC0010524 Opened, Triaged as P4',
         check: () => hd4Opened(HD4_B) && hd2Triaged(HD4_B, 'Network', 'Website or intranet access', HD4_PC_B, 'P4'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
-        title: 'Read every adapter on the laptop',
-        instruction: 'On HD-2213, press <strong>Open NS-LT-0415</strong>, open <strong>PowerShell</strong> there and read every adapter on the laptop. <details><summary>Show me the command</summary><code>ipconfig /all</code></details>',
+        title: 'Read Every Adapter on the Laptop',
+        instruction: 'On INC0010524, press <strong>Open NS-LT-0415</strong>, open <strong>PowerShell</strong> there and read every adapter on the laptop. <details><summary>Show me the command</summary><code>ipconfig /all</code></details>',
         body: 'Why: Read <strong>every</strong> adapter. A docked laptop has two, and Windows uses the wired one first. Success looks like: <strong>Ethernet 2 (Dock USB Ethernet):</strong> DHCP Yes, 10.20.10.177, gateway 10.20.10.1, DNS 10.20.0.10/11. <strong>Wi-Fi:</strong> Northstar-Corp, DHCP Yes, 10.20.10.178, same gateway and DNS. Both healthy.',
-        waitLabel: 'Next Step: Both adapters read on NS-LT-0415',
+        waitLabel: 'Next Step: Both Adapters Read on NS-LT-0415',
         check: () => hd2Rule(HD4_B, { typed: '^ipconfig(\\.exe)?\\s+/all(\\s|$)', computer: HD4_PC_B }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], [data-hd-tools="settings-network"], [data-hd-net-wifi]',
-        title: 'Learn what good Wi-Fi looks like',
+        title: 'Learn What Good Wi-Fi Looks Like',
         instruction: 'On NS-LT-0415, open <strong>Settings › Network &amp; internet</strong>, then the Wi-Fi network <strong>Northstar-Corp › Properties</strong>. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-LT-0415: <code>netsh wlan show interfaces</code></details>',
         body: 'Why: Learn what good Wi-Fi looks like before you meet bad Wi-Fi. Success looks like: Protocol Wi-Fi 6 (802.11ax) · Security <strong>WPA3-Enterprise</strong> · Band <strong>5 GHz</strong> · Channel 44 · Link speed 600 Mbps.',
-        waitLabel: 'Next Step: Wi-Fi properties read',
+        waitLabel: 'Next Step: Wi-Fi Properties Read',
         check: () => hd2Rule(HD4_B, { seen: 'wifi-properties', computer: HD4_PC_B }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Does the name reach a server?',
+        title: 'Does the Name Reach a Server?',
         instruction: 'On NS-LT-0415, test whether the intranet’s name reaches a server. <details><summary>Show me the command</summary><code>ping intranet.northstar.example</code></details>',
         body: 'Why: Does the name reach a server? Success looks like: <code>Pinging intranet.northstar.example [10.20.0.45]</code> … <strong>Request timed out</strong> four times.',
-        waitLabel: 'Next Step: The name tested on NS-LT-0415',
+        waitLabel: 'Next Step: The Name Tested on NS-LT-0415',
         check: () => hd4Run(HD4_B, HD4_PC_B, hd4Ping('intranet(\\.northstar\\.example)?'), 'ping:intranet.northstar.example'),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Ask the DNS server directly',
+        title: 'Ask the DNS Server Directly',
         instruction: 'On NS-LT-0415, ask the DNS server for the intranet’s address, instead of using what the PC remembers. <details><summary>Show me the command</summary><code>nslookup intranet.northstar.example</code> (or <code>Resolve-DnsName intranet.northstar.example</code>)</details>',
         body: 'Why: <code>nslookup</code> asks the DNS server directly; <code>ping</code> used what the PC remembered. Success looks like: Server <code>dc01.northstar.example</code> (10.20.0.10). Name <code>intranet.northstar.example</code>, Address <strong>10.20.0.50</strong>. <strong>Two different addresses</strong> for one name.',
-        waitLabel: 'Next Step: The DNS server asked directly',
+        waitLabel: 'Next Step: The DNS Server Asked Directly',
         check: () => hd4Run(HD4_B, HD4_PC_B, hd4Lookup('intranet(\\.northstar\\.example)?'), 'nslookup:intranet.northstar.example'),
       },
       {
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail], [data-hd-dns]',
-        title: 'Find the change that lines up',
-        instruction: 'Open the <strong>Change log</strong> and open <strong>CHG-7802</strong>. Then open the <strong>DNS</strong> screen and read the <code>intranet</code> record. If you opened another record, open HD-2213 again first: the lookup counts for the ticket that is open.',
-        body: 'Why: A change that lines up with the symptom is the fastest evidence there is (Module 07). Success looks like: CHG-7802, today <strong>08:30</strong>: “Move the intranet to NS-APP01; DNS A record intranet → 10.20.0.50 (was 10.20.0.45)”, J. Keller, Completed. DNS: <code>intranet</code> A 10.20.0.50, TTL 3600. Farah opened it at 08:10, before the move, so her PC kept the old answer for up to an hour.',
-        waitLabel: 'Next Step: CHG-7802 and the intranet record read',
+        title: 'Find the Change That Lines Up',
+        instruction: 'Open the <strong>Change Log</strong> and open <strong>CHG-7802</strong>. Then open the <strong>DNS</strong> screen and read the <code>intranet</code> record. If you opened another record, open INC0010524 again first: the lookup counts for the ticket that is open.',
+        body: 'Why: A change that lines up with the symptom is the fastest evidence there is (Module 7). Success looks like: CHG-7802, today <strong>08:30</strong>: “Move the intranet to NS-APP01; DNS A record intranet → 10.20.0.50 (was 10.20.0.45)”, J. Keller, Completed. DNS: <code>intranet</code> A 10.20.0.50, TTL 3600. Farah opened it at 08:10, before the move, so her PC kept the old answer for up to an hour.',
+        waitLabel: 'Next Step: CHG-7802 and the Intranet Record Read',
         // The DNS screen's own key (dns-zone) keeps the nslookup step from
         // passing the read of the screen.
         check: () => hd2Rule(HD4_B, { serverSeen: 'change:CHG-7802' }) && hd2Rule(HD4_B, { serverSeen: 'dns-zone' })
@@ -1913,12 +1913,12 @@
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, .hd-chat',
-        title: 'Clear the old answer, then prove it works',
+        title: 'Clear the Old Answer, Then Prove It Works',
         // A getter, so the note shows once the student has flushed. Feedback
         // only: the step passes either way.
-        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on HD-2213, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
+        get instruction() { return 'On NS-LT-0415, clear the PC’s remembered answer, then prove the name and the web service both work. Then, in the chat on INC0010524, ask Farah to reload the page.' + hd4FlushFirstNote() + ' <details><summary>Show me the command</summary><code>ipconfig /flushdns</code>, then <code>ping intranet.northstar.example</code>, then <code>Test-NetConnection intranet.northstar.example -Port 443</code> (<code>Clear-DnsClientCache</code> clears the same answer)</details>'; },
         body: 'Why: Clear the old answer, then prove the name and the web service both work. Success looks like: <code>Successfully flushed the DNS Resolver Cache.</code> · ping <code>[10.20.0.50]</code> replies · <strong>TcpTestSucceeded : True</strong> · Farah: “It’s back”.',
-        waitLabel: 'Next Step: Cache cleared, intranet answers, Farah confirms',
+        waitLabel: 'Next Step: Cache Cleared, Intranet Answers, Farah Confirms',
         check: () => hd2Rule(HD4_B, { action: 'dns-flush' })
           && hd4Run(HD4_B, HD4_PC_B, hd4Ping('intranet(\\.northstar\\.example)?'), 'ping:intranet.northstar.example', 'dns-flush')
           && hd4Run(HD4_B, HD4_PC_B, HD4_TESTNET, 'port:intranet.northstar.example:443', 'dns-flush')
@@ -1926,58 +1926,58 @@
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the note and the plain-language reply, then resolve',
-        instruction: 'On HD-2213, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>comment</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
-        body: 'Why: The customer comment is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the comment. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model comment: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley',
-        waitLabel: 'Next Step: HD-2213 noted and resolved',
+        title: 'Write the Note and the Customer Note, Then Resolve',
+        instruction: 'On INC0010524, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:. Post a <strong>customer note</strong> to Farah in plain words, with no technical terms in it. Then resolve the ticket.',
+        body: 'Why: The customer note is checked for jargon. Success looks like: No “DNS”, “cache”, “flush”, “IP”, “10.20” or “CHG” in the customer note. Ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> Intranet “This site can’t be reached” since about 08:10 visit; colleague can open it.<br><strong>Tried:</strong> Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.<br><strong>Result:</strong> Farah confirmed the intranet opens.<br>A model customer note: Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. We’re closing your ticket now. – Riley',
+        waitLabel: 'Next Step: INC0010524 Noted and Resolved',
         check: () => hd2Rule(HD4_B, { note: true }) && hd2Rule(HD4_B, { comment: true }) && hd2Rule(HD4_B, { status: 'Resolved' }),
       },
       /* ---- Part C: SR-2222, a new starter's laptop for Kenji Watanabe ---- */
       {
         route: '#/helpdesk/ticket', target: '[data-hd-request], .hd-kb-search, .hd-related-knowledge, [data-hd-kb-attach]',
-        title: 'Part C: read the request and KB-0097',
-        instruction: 'Open <strong>RITM0010164</strong> (SR-2222) from <strong>Tickets</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
+        title: 'Part C: Read the Request and KB-0097',
+        instruction: 'Open <strong>RITM0010164</strong> from <strong>Ticket Queue</strong>. Monica Hall (Logistics Manager) asked yesterday: “New starter laptop setup. Kenji Watanabe, Logistics Planner, starts tomorrow. Laptop NS-LT-0416 is on the Service Desk build bench.” Read who requested it, who approved it and who it is for. Then open <strong>KB-0097</strong> in the knowledge base and attach it to the request.',
         body: 'Why: A request is planned work, and its approval is what lets you do it (Module 2). Success looks like: Requested by Monica Hall · Approved · Requested for Kenji Watanabe · <strong>no SLA bar</strong>.',
-        waitLabel: 'Next Step: SR-2222 opened, KB-0097 read and attached',
+        waitLabel: 'Next Step: RITM0010164 Opened, KB-0097 Read and Attached',
         check: () => hd4Opened(HD4_R) && hd2Rule(HD4_R, { kb: 'KB-0097' }) && hd2Rule(HD4_R, { attached: 'KB-0097' }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-machines], #hd-ps-input',
-        title: 'Check the bench laptop can find the domain',
-        instruction: 'On SR-2222, press <strong>Open NS-LT-0416</strong> (wired, at the bench) and open <strong>PowerShell</strong> there. Read the laptop’s network settings, then ask the DNS server where the domain’s controllers are. <details><summary>Show me the command</summary><code>ipconfig /all</code>, then <code>nslookup northstar.example</code> (or <code>Resolve-DnsName northstar.example</code>)</details>',
+        title: 'Check the Bench Laptop Can Find the Domain',
+        instruction: 'On RITM0010164, press <strong>Open NS-LT-0416</strong> (wired, at the bench) and open <strong>PowerShell</strong> there. Read the laptop’s network settings, then ask the DNS server where the domain’s controllers are. <details><summary>Show me the command</summary><code>ipconfig /all</code>, then <code>nslookup northstar.example</code> (or <code>Resolve-DnsName northstar.example</code>)</details>',
         body: 'Why: A join needs company DNS first: it’s how the laptop finds a domain controller. Success looks like: Ethernet: DHCP Yes, 10.20.10.203, DNS <strong>10.20.0.10</strong> and 10.20.0.11. <code>northstar.example</code> → <strong>10.20.0.10, 10.20.0.11</strong> (the domain controllers).',
-        waitLabel: 'Next Step: Settings and domain controllers read',
+        waitLabel: 'Next Step: Settings and Domain Controllers Read',
         check: () => hd2Rule(HD4_R, { typed: '^ipconfig(\\.exe)?\\s+/all(\\s|$)', computer: HD4_PC_R })
           && hd4Run(HD4_R, HD4_PC_R, hd4Lookup('northstar\\.example'), 'nslookup:northstar.example'),
       },
       {
         route: '#/helpdesk/settings-about', target: '[data-hd-tools="settings-about"], [data-hd-join], [data-hd-join-start]',
-        title: 'Join the laptop to the domain',
-        instruction: 'On NS-LT-0416, open <strong>Settings › System › About › Domain or workgroup › Change</strong>. Join the domain <code>northstar.example</code>, choose <strong>Use the provisioning account (KB-0097)</strong>, pick the OU <strong>OU=Logistics,OU=Workstations</strong>, then restart. Pick the OU with care: a laptop joins once. If you chose the wrong OU, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong>, then start the lab again from your course page. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-LT-0416: <code>Add-Computer -DomainName northstar.example -OUPath "OU=Logistics,OU=Workstations" -Restart</code></details>',
-        body: 'Why: The right account and the right place. A computer in the wrong OU gets the wrong policies (Module 07). Success looks like: “Welcome to the northstar.example domain.” The laptop restarts.',
-        waitLabel: 'Next Step: Joined into Logistics, restarted',
+        title: 'Join the Laptop to the Domain',
+        instruction: 'On NS-LT-0416, open <strong>Settings › System › About › Domain or Workgroup › Change</strong>. Join the domain <code>northstar.example</code>, choose <strong>Use the Provisioning Account (KB-0097)</strong>, pick the OU <strong>OU=Logistics,OU=Workstations</strong>, then restart. Pick the OU with care: a laptop joins once. If you chose the wrong OU, open the <strong>Dashboard</strong>, press <strong>Reset Shift</strong>, then start the lab again from your course page. <details><summary>Show me the command</summary>Optional, in PowerShell on NS-LT-0416: <code>Add-Computer -DomainName northstar.example -OUPath "OU=Logistics,OU=Workstations" -Restart</code></details>',
+        body: 'Why: The right account and the right place. A computer in the wrong OU gets the wrong policies (Module 7). Success looks like: “Welcome to the northstar.example domain.” The laptop restarts.',
+        waitLabel: 'Next Step: Joined Into Logistics, Restarted',
         check: () => hd2Did(HD4_R, 'domain-join', (a) => a.ou === HD4_OU) && hd2Rule(HD4_R, { actionsAfter: { after: 'domain-join', action: 'restart' } }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input, [data-hd-ad-computer], #hd-note-input',
-        title: 'Check the policies arrived and the object is in the right place, then close the request',
-        instruction: 'On NS-LT-0416, bring in the company’s policies. <details><summary>Show me the command</summary><code>gpupdate /force</code></details> Then open <strong>Active Directory › Computers</strong>, find <strong>NS-LT-0416</strong> and press <strong>Open</strong> on its row. Then, on SR-2222, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, and close the request (<strong>Closed Complete</strong>). If you opened another record, open SR-2222 again first: the lookup counts for the ticket that is open.',
+        title: 'Check the Policies Arrived and the Object Is in the Right Place, Then Close the Request',
+        instruction: 'On NS-LT-0416, bring in the company’s policies. <details><summary>Show me the command</summary><code>gpupdate /force</code></details> Then open <strong>Active Directory › Computers</strong>, find <strong>NS-LT-0416</strong> and press <strong>Open</strong> on its row. Then, on RITM0010164, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, and close the request (<strong>Closed Complete</strong>). If you opened another record, open RITM0010164 again first: the lookup counts for the ticket that is open.',
         body: 'Why: Prove the policies arrived and the object is where it should be. Success looks like: <code>Computer Policy update has completed successfully.</code> · NS-LT-0416 in <strong>OU=Logistics,OU=Workstations</strong> · RITM <strong>Closed Complete</strong>. A model note: Reported: approved new starter laptop setup for K. Watanabe (Logistics), starts tomorrow. Tried: NS-LT-0416 wired on the build bench, DHCP, company DNS; nslookup northstar.example returned both domain controllers; joined northstar.example with the provisioning account per KB-0097 into OU=Logistics,OU=Workstations; restarted; gpupdate /force completed. Result: NS-LT-0416 in OU=Logistics,OU=Workstations; ready for Kenji tomorrow.',
-        waitLabel: 'Next Step: Policies applied, object found, request closed',
+        waitLabel: 'Next Step: Policies Applied, Object Found, Request Closed',
         check: () => hd4Run(HD4_R, HD4_PC_R, '^gpupdate(\\.exe)?\\s+/force(\\s|$)', 'gpupdate', 'restart')
           && hd2Rule(HD4_R, { serverSeen: 'ad-computer:' + HD4_PC_R }) && hd2Rule(HD4_R, { note: true }) && hd4RequestClosed(),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/9', 'hd-m04') },
       },
     ],
   });
 
   /* ---------------------------------------------------------- hd-m08 ---- */
-  /* Module 10 (key its-08) Lab 10.1, two remote sessions (coached set
+  /* Module 10 (key its-08) Lab 10.6, two remote sessions (coached set
    * its-08-guided): Part A on HD-2255 (Marisol Vega, a headset that plays
    * nothing after docking, fixed over Quick Assist), Part B on HD-2110 (Sofia
    * Martin, a laptop that won’t sign in after a restore, reached with Remote
@@ -2028,8 +2028,8 @@
       /* ---- Part A: HD-2255, Marisol Vega, "I can't hear anything in my headset" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part A: triage Marisol’s call',
-        instruction: 'Phone call, 09:05. Marisol Vega in Accounts Payable says: “Hi, it’s Marisol in Accounts Payable. I docked my laptop this morning and now I can’t hear anything in my headset on Teams. People can hear me fine. I’m calling from my desk phone. Can you take a look?” Triage <strong>I can’t hear anything in my headset</strong> (HD-2255): <strong>Category</strong> Hardware › Audio / headset, <strong>Configuration item</strong> NS-LT-0421, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
+        title: 'Part A: Triage Marisol’s Call',
+        instruction: 'Phone call, 09:05. Marisol Vega in Accounts Payable says: “Hi, it’s Marisol in Accounts Payable. I docked my laptop this morning and now I can’t hear anything in my headset on Teams. People can hear me fine. I’m calling from my desk phone. Can you take a look?” Triage <strong>I can’t hear anything in my headset</strong> (INC0010533): <strong>Category</strong> Hardware › Audio / headset, <strong>Configuration item</strong> NS-LT-0421, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2.',
         body: 'Why: One person, her desk phone works and no call is due: the matrix gives P4. Success looks like: Priority shows <strong>P4</strong>.',
         waitLabel: 'Next Step: Triaged as P4',
         check: () => hd8Opened(HD8_A) && hd2Triaged(HD8_A, 'Hardware', 'Audio / headset', HD8_PC_A, 'P4'),
@@ -2039,89 +2039,89 @@
         title: 'Verify Marisol',
         instruction: 'Verify Marisol: call her back on her directory number and ask for her employee ID (KB-0024).',
         body: 'Why: You’re about to see her screen. Verify first, every time. Success looks like: The ticket shows <strong>Caller verified</strong>.',
-        waitLabel: 'Next Step: Marisol verified',
+        waitLabel: 'Next Step: Marisol Verified',
         check: () => hd2Rule(HD8_A, { verified: true }),
       },
       {
         route: '#/helpdesk/remote-support', target: '#hd-remote-say, [data-hd-remote-say]',
-        title: 'Say your opening before you connect',
-        instruction: 'In <strong>Say to the user</strong>, type your opening. Say that she’s verified, ask her permission to connect, ask her to close anything personal, and promise to tell her what you’re doing. The checker ticks the four habits and names any that are missing. Say it in your own words, before you connect. If you already connected, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong>, then start the lab again from your course page.',
-        body: 'Why: The four habits start before you connect (Table 2). Success looks like: The checker ticks all four: <strong>verify · consent · privacy · narration</strong> (and names any missing).',
-        waitLabel: 'Next Step: Opening has all four habits',
+        title: 'Say Your Opening Before You Connect',
+        instruction: 'In <strong>Say to the user</strong>, type your opening. Say that she’s verified, ask her permission to connect, ask her to close anything personal, and promise to tell her what you’re doing. The checker ticks the four habits and names any that are missing. Say it in your own words, before you connect. If you already connected, open the <strong>Dashboard</strong>, press <strong>Reset Shift</strong>, then start the lab again from your course page.',
+        body: 'Why: The four habits start before you connect (Table 2 in Lesson 10.1). Success looks like: The checker ticks all four: <strong>verify · consent · privacy · narration</strong> (and names any missing).',
+        waitLabel: 'Next Step: Opening Has All Four Habits',
         check: () => hd2Rule(HD8_A, { remoteOpening: true }),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tool="quick-assist"], [data-hd-qa-start], [data-hd-remote-tools]',
-        title: 'Make a Quick Assist code',
+        title: 'Make a Quick Assist Code',
         instruction: 'Open <strong>Remote Support</strong>, choose <strong>Quick Assist</strong> and generate a code. Read the code to Marisol in <strong>Say to the user</strong>. If the code expires, make a new one.',
-        body: 'Why: She’s signed in, so Quick Assist fits (diagram 2). Typing your code is her choosing to let you in. Success looks like: Marisol types it. Status: <strong>Waiting for permission</strong>.',
-        waitLabel: 'Next Step: Code made and entered',
+        body: 'Why: She’s signed in, so Quick Assist fits (diagram 2 in Lesson 10.1). Typing your code is her choosing to let you in. Success looks like: Marisol types it. Status: <strong>Waiting for permission</strong>.',
+        waitLabel: 'Next Step: Code Made and Entered',
         check: () => hd2Did(HD8_A, 'remote-code') && hd2Did(HD8_A, 'remote-code-entered'),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tools], [data-hd-qa-start]',
-        title: 'Ask for full control',
+        title: 'Ask for Full Control',
         instruction: 'Ask for <strong>full control</strong>. Marisol chooses <strong>Allow</strong>.',
         body: 'Why: Consent is explicit, and it’s logged. Success looks like: <strong>Connected (full control) 09:08</strong>; the session log line appears on the ticket.',
-        waitLabel: 'Next Step: Connected with full control',
+        waitLabel: 'Next Step: Connected with Full Control',
         check: () => hd2Did(HD8_A, 'remote-connected', (a) => a.tool === 'quick-assist' && a.control === 'full'),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-asks], [data-hd-remote-ask]',
-        title: 'Ask her to close anything personal',
+        title: 'Ask Her to Close Anything Personal',
         instruction: 'Use <strong>Ask the user</strong>: “Please close anything personal before I look around.”',
         body: 'Why: Privacy (habit 2). Success looks like: “Done. Just Teams and Excel open now.” Her personal email tab is gone.',
-        waitLabel: 'Next Step: Personal tabs closed',
+        waitLabel: 'Next Step: Personal Tabs Closed',
         check: () => hd2Rule(HD8_A, { seen: 'ask:close-personal', computer: HD8_PC_A }),
       },
       {
         route: '#/helpdesk/remote-support', target: '#hd-remote-say, [data-hd-remote-pc-tools], [data-hd-tools="settings-sound"]',
-        title: 'Say what you’re opening, then open Sound settings',
+        title: 'Say What You’re Opening, Then Open Sound Settings',
         instruction: 'In <strong>Say to the user</strong>, say what you’re opening. Then, in the session’s PC tools, open <strong>Settings › System › Sound</strong> on her laptop.',
         body: 'Why: Theory: docking adds devices, and Windows may have moved the sound. Success looks like: <strong>Output: Monitor speakers (DisplayPort Audio)</strong> is chosen; <strong>Headset Earphone (USB Audio)</strong> is listed.',
-        waitLabel: 'Next Step: Narrated, Sound settings read',
+        waitLabel: 'Next Step: Narrated, Sound Settings Read',
         check: () => hd2Rule(HD8_A, { sayPattern: 'open|settings|sound|look|check', during: true }) && hd2Rule(HD8_A, { seen: 'sound', computer: HD8_PC_A }),
       },
       {
         route: '#/helpdesk/settings-sound', target: '[data-hd-sound-output], [data-hd-sound-outputs], [data-hd-sound-test]',
-        title: 'Say what you’ll change, then choose the headset and test',
+        title: 'Say What You’ll Change, Then Choose the Headset and Test',
         instruction: 'In <strong>Say to the user</strong>, say what you’ll change. Then choose <strong>Headset Earphone (USB Audio)</strong> as the output and press <strong>Test</strong>.',
         body: 'Why: One change at a time, and she’s told before it happens. Success looks like: “I can hear the beep!” The change is logged: Monitor speakers → Headset.',
-        waitLabel: 'Next Step: Headset chosen, test tone heard',
+        waitLabel: 'Next Step: Headset Chosen, Test Tone Heard',
         check: hd8HeadsetFixed,
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-asks], [data-hd-remote-ask]',
-        title: 'Check with a Teams test call',
+        title: 'Check with a Teams Test Call',
         instruction: 'Use <strong>Ask the user</strong> to ask her to make a Teams test call (Teams › Settings › Devices › <strong>Make a test call</strong>).',
         body: 'Why: Verify with the user, in the app she uses. Success looks like: “I can hear myself back.”',
-        waitLabel: 'Next Step: Teams test call is clear',
+        waitLabel: 'Next Step: Teams Test Call Is Clear',
         check: () => hd2Rule(HD8_A, { seen: 'ask:test-call', computer: HD8_PC_A, after: 'sound-output' }),
       },
       {
         route: '#/helpdesk/remote-support', target: '#hd-remote-say, [data-hd-remote-end]',
-        title: 'Say you’re disconnecting, then end the session',
-        instruction: 'In <strong>Say to the user</strong>, say you’re disconnecting. Then press <strong>End session</strong>.',
+        title: 'Say You’re Disconnecting, Then End the Session',
+        instruction: 'In <strong>Say to the user</strong>, say you’re disconnecting. Then press <strong>End Session</strong>.',
         body: 'Why: Close cleanly (habit 4). Success looks like: <strong>Session ended 09:14</strong>; the log line has the start, the end and “allowed by Marisol Vega 09:08”.',
-        waitLabel: 'Next Step: Session ended',
+        waitLabel: 'Next Step: Session Ended',
         check: () => hd2Did(HD8_A, 'remote-end'),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
-        title: 'Write the note and the plain-language reply, then resolve',
-        instruction: 'On HD-2255, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>comment</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
-        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; comment is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model comment: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. – Riley',
-        waitLabel: 'Next Step: HD-2255 noted and resolved',
+        title: 'Write the Note and the Customer Note, Then Resolve',
+        instruction: 'On INC0010533, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>customer note</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model customer note: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. We’re closing your ticket now. – Riley',
+        waitLabel: 'Next Step: INC0010533 Noted and Resolved',
         check: () => hd2Rule(HD8_A, { note: true }) && hd2Rule(HD8_A, { comment: true })
           && hd2Rule(HD8_A, { code: 'Solution provided' }) && hd2Rule(HD8_A, { status: 'Resolved' }),
       },
       /* ---- Part B: HD-2110, Sofia Martin, "My laptop won't let me sign in" ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part B: triage Sofia’s call',
-        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (HD-2110) from <strong>Tickets</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
+        title: 'Part B: Triage Sofia’s Call',
+        instruction: 'Open <strong>My laptop won’t let me sign in</strong> (INC0010537) from <strong>Ticket Queue</strong>. Phone call, 09:20. Sofia Martin in Operations says: “It’s Sofia on the warehouse floor. My laptop won’t let me sign in. It says the trust relationship between this workstation and the primary domain failed. Desktop Support gave it back to me yesterday afternoon; they put in a new drive and restored it from a backup. I need it for the 10:00 shift handover.” Triage it: <strong>Category</strong> Software › Windows sign-in, <strong>Configuration item</strong> NS-LT-0131, <strong>Contact type</strong> Phone, <strong>Impact</strong> 3 and <strong>Urgency</strong> 1.',
         body: 'Why: One person who can’t work: P3. Success looks like: Priority shows <strong>P3</strong>.',
-        waitLabel: 'Next Step: HD-2110 opened, triaged as P3',
+        waitLabel: 'Next Step: INC0010537 Opened, Triaged as P3',
         check: () => hd8Opened(HD8_B) && hd2Triaged(HD8_B, 'Software', 'Windows sign-in', HD8_PC_B, 'P3'),
       },
       {
@@ -2129,107 +2129,107 @@
         title: 'Verify Sofia',
         instruction: 'Verify Sofia: call her back and ask for her employee ID (KB-0024).',
         body: 'Why: Same rule, every session. Success looks like: <strong>Caller verified</strong>.',
-        waitLabel: 'Next Step: Sofia verified',
+        waitLabel: 'Next Step: Sofia Verified',
         check: () => hd2Rule(HD8_B, { verified: true }),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tool="quick-assist"], [data-hd-remote-tool="remote-support"], [data-hd-remote-find], [data-hd-remote-request]',
-        title: 'Reach the sign-in screen with Remote Support',
-        instruction: 'In <strong>Remote Support</strong>, try <strong>Quick Assist</strong> first, then switch to <strong>Remote Support › NS-LT-0131 › Request session</strong>. Say: “You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.” Never use <em>Connect without asking</em> on a person’s PC, and never ask for her password: she signs in herself. If you did connect without asking, open the <strong>Dashboard</strong>, press <strong>Reset shift</strong>, then start the lab again from your course page.',
+        title: 'Reach the Sign-in Screen with Remote Support',
+        instruction: 'In <strong>Remote Support</strong>, try <strong>Quick Assist</strong> first, then switch to <strong>Remote Support › NS-LT-0131 › Request session</strong>. Say: “You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.” Never use <em>Connect Without Asking</em> on a person’s PC, and never ask for her password: she signs in herself. If you did connect without asking, open the <strong>Dashboard</strong>, press <strong>Reset Shift</strong>, then start the lab again from your course page.',
         body: 'Why: Nobody is signed in, so Quick Assist can’t reach her. The company tool’s agent runs at the sign-in screen, and she still chooses. Success looks like: Quick Assist: “Nobody is signed in to NS-LT-0131.” Remote Support: agent <strong>Online</strong>; Sofia allows; <strong>Connected at the sign-in screen 09:23</strong>.',
-        waitLabel: 'Next Step: Connected at the sign-in screen, with her Allow',
+        waitLabel: 'Next Step: Connected at the Sign-in Screen, with Her Allow',
         check: () => hd2Did(HD8_B, 'quick-assist-refused')
           && hd2Did(HD8_B, 'remote-connected', (a) => a.tool === 'remote-support' && a.mode === 'attended')
           && !hd2Did(HD8_B, 'remote-unattended'),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-asks], [data-hd-remote-ask], [data-hd-evidence="wo-3308"], .hd-evidence',
-        title: 'Read the words, ask what changed, find the scope',
-        instruction: 'Read the sign-in screen’s exact words. Use <strong>Ask the user</strong> to ask what changed, then go back to HD-2110 and open the work order <strong>WO-3308</strong>. Search the queue for the same error.',
+        title: 'Read the Words, Ask What Changed, Find the Scope',
+        instruction: 'Read the sign-in screen’s exact words. Use <strong>Ask the user</strong> to ask what changed, then go back to INC0010537 and open the work order <strong>WO-3308</strong>. Search the queue for the same error.',
         body: 'Why: Evidence before action: the words, what changed and the scope. Success looks like: “The trust relationship between this workstation and the primary domain failed.” WO-3308: “Drive replaced; NS-LT-0131 restored from the image taken 30 days ago; returned to user yesterday 16:10.” No other tickets: <strong>one user</strong>.',
-        waitLabel: 'Next Step: What changed asked, WO-3308 read',
+        waitLabel: 'Next Step: What Changed Asked, WO-3308 Read',
         check: () => hd2Rule(HD8_B, { seen: 'ask:what-changed', computer: HD8_PC_B }) && hd2Rule(HD8_B, { evidence: 'wo-3308' }),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tab="console"], #hd-remote-cmd',
-        title: 'Rule out the network and DNS',
+        title: 'Rule Out the Network and DNS',
         instruction: 'In the session’s <strong>Command console</strong>, type the two lines and check the domain controller answers and its name resolves. <details><summary>Show me the command</summary><code>ping NS-DC01</code>, then <code>nslookup northstar.example</code> (<code>Resolve-DnsName northstar.example</code> earns the same)</details>',
-        body: 'Why: One hypothesis at a time. Rule out the network and DNS first (Module 09; Table 4). Success looks like: Replies from 10.20.0.10; <code>northstar.example</code> returns 10.20.0.10 and 10.20.0.11. <strong>Network and DNS fine</strong>.',
-        waitLabel: 'Next Step: ping and nslookup typed on NS-LT-0131',
+        body: 'Why: One hypothesis at a time. Rule out the network and DNS first (Table 4 in Lesson 10.2). Success looks like: Replies from 10.20.0.10; <code>northstar.example</code> returns 10.20.0.10 and 10.20.0.11. <strong>Network and DNS fine</strong>.',
+        waitLabel: 'Next Step: Ping and Nslookup Typed on NS-LT-0131',
         check: () => hd8Typed(hd4Ping('ns-dc01(\\.northstar\\.example)?')) && hd8Typed(hd4Lookup('northstar\\.example')),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tab="console"], #hd-remote-cmd',
-        title: 'Rule out the clock',
+        title: 'Rule Out the Clock',
         instruction: 'In the Command console, check the PC’s clock and its time source, then prove the PC can reach its time source. Type both lines. <details><summary>Show me the command</summary><code>w32tm /query /status</code>, then <code>w32tm /resync</code></details>',
-        body: 'Why: A wrong clock also stops a domain sign-in (Table 4). Check it, and prove the PC can reach its time source. Success looks like: Source <strong>NS-DC01.northstar.example</strong>, Last Successful Sync Time <strong>today 08:58</strong>; resync: “The command completed successfully.” <strong>Time ruled out</strong>.',
-        waitLabel: 'Next Step: Clock checked and resynced',
+        body: 'Why: A wrong clock also stops a domain sign-in (Table 4 in Lesson 10.2). Check it, and prove the PC can reach its time source. Success looks like: Source <strong>NS-DC01.northstar.example</strong>, Last Successful Sync Time <strong>today 08:58</strong>; resync: “The command completed successfully.” <strong>Time ruled out</strong>.',
+        waitLabel: 'Next Step: Clock Checked and Resynced',
         check: () => hd8Typed('^w32tm(\\.exe)?\\s+/query\\s+(?:\\S+\\s+)*/status(\\s|$)') && hd8Typed('^w32tm(\\.exe)?\\s+/resync(\\s|$)')
           && hd2Did(HD8_B, 'clock-resync', (a) => a.result === 'success'),
       },
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tab="console"], [data-hd-remote-tab="event-log"], #hd-remote-cmd',
-        title: 'Test the trust itself',
-        instruction: 'In the Command console, test the computer’s trust with the domain. Then open the session’s <strong>Event log</strong> tab and read the System log. Tier 1 only tests; never add <code>-Repair</code>. <details><summary>Show me the command</summary><code>Test-ComputerSecureChannel</code> (optional for the log: <code>Get-WinEvent -LogName System -MaxEvents 20</code>)</details>',
+        title: 'Test the Trust Itself',
+        instruction: 'In the Command console, test the computer’s trust with the domain. Then open the session’s <strong>Event Log</strong> tab and read the System log. Tier 1 only tests; never add <code>-Repair</code>. <details><summary>Show me the command</summary><code>Test-ComputerSecureChannel</code> (optional for the log: <code>Get-WinEvent -LogName System -MaxEvents 20</code>)</details>',
         body: 'Why: Test the trust itself. Success looks like: <strong>False</strong>. System log: <strong>NETLOGON 3210</strong>, “Failed to authenticate with domain controller NS-DC01.”',
-        waitLabel: 'Next Step: Secure channel tested, System log read',
+        waitLabel: 'Next Step: Secure Channel Tested, System Log Read',
         check: () => hd8Typed('^test-computersecurechannel(?!.*-repair)(\\s|$)') && hd2Rule(HD8_B, { seen: 'secure-channel', computer: HD8_PC_B })
           && hd2Rule(HD8_B, { seen: 'event-log:system', computer: HD8_PC_B }),
       },
       {
         route: '#/helpdesk/active-directory', target: '[data-hd-ad-computer], [data-hd-ad-computers], .hd-ad',
-        title: 'Read the computer object',
+        title: 'Read the Computer Object',
         instruction: 'Open <strong>Active Directory › Computers</strong>, find <strong>NS-LT-0131</strong> and press <strong>Open</strong> on its row. It is read-only.',
         body: 'Why: Is the computer object missing or disabled, or is it the password? Success looks like: Enabled, in <strong>OU=Operations,OU=Workstations</strong>, machine password last set <strong>12 days ago</strong>. The restored image is 30 days old, so it has an older password than the domain.',
-        waitLabel: 'Next Step: NS-LT-0131’s computer object read',
+        waitLabel: 'Next Step: NS-LT-0131’s Computer Object Read',
         check: () => hd2Rule(HD8_B, { serverSeen: 'ad-computer:' + HD8_PC_B }),
       },
       {
         route: '#/helpdesk/knowledge-base', target: '.hd-kb-search, .hd-related-knowledge, [data-hd-kb-open="KB-0095"]',
-        title: 'Find KB-0095 and read its audience',
-        instruction: 'Search the knowledge base for the exact error text and open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to HD-2110.',
+        title: 'Find KB-0095 and Read Its Audience',
+        instruction: 'Search the knowledge base for the exact error text and open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to INC0010537.',
         body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095: <strong>Audience: Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
-        waitLabel: 'Next Step: KB-0095 read and attached',
+        waitLabel: 'Next Step: KB-0095 Read and Attached',
         check: () => hd2Rule(HD8_B, { kb: 'KB-0095' }) && hd2Rule(HD8_B, { attached: 'KB-0095' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-team-messages, [data-hd-team]',
         title: 'Message Desktop Support',
-        instruction: 'On HD-2110, use <strong>Message another team</strong> and choose <strong>Desktop Support</strong>. Write the handoff: the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why (no repair or rejoin: that is Desktop Support’s account), and the 10:00 handover.',
-        body: 'Why: Stop and escalate: the fix needs an account you don’t have (Table 3). Success looks like: The handoff names the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why, and the 10:00 handover.',
-        waitLabel: 'Next Step: Desktop Support messaged',
+        instruction: 'On INC0010537, use <strong>Message another team</strong> and choose <strong>Desktop Support</strong>. Write the handoff: the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why (no repair or rejoin: that is Desktop Support’s account), and the 10:00 handover.',
+        body: 'Why: Stop and escalate: the fix needs an account you don’t have (Table 3 in Lesson 10.2). Success looks like: The handoff names the exact error, WO-3308, one user, the four checks and their results, what you didn’t try and why, and the 10:00 handover.',
+        waitLabel: 'Next Step: Desktop Support Messaged',
         check: () => hd2Rule(HD8_B, { teamMessage: 'desktop-ns-lt-0131' }),
       },
       {
         route: '#/helpdesk/remote-support', target: '#hd-remote-say, [data-hd-remote-end]',
-        title: 'Tell her the plan, then end the session',
-        instruction: 'In <strong>Say to the user</strong>, say what happens next: Desktop Support will fix it, and she can sign in at the hot desk PC at the end of row 3 for the handover. Then press <strong>End session</strong>.',
+        title: 'Tell Her the Plan, Then End the Session',
+        instruction: 'In <strong>Say to the user</strong>, say what happens next: Desktop Support will fix it, and she can sign in at the hot desk PC at the end of row 3 for the handover. Then press <strong>End Session</strong>.',
         body: 'Why: Close cleanly, with a plan for her. Success looks like: <strong>Session ended 09:31</strong>; she has somewhere to work.',
-        waitLabel: 'Next Step: Plan said, session ended',
+        waitLabel: 'Next Step: Plan Said, Session Ended',
         check: () => hd2Rule(HD8_B, { sayPattern: 'hot desk|row 3', during: true }) && hd2Did(HD8_B, 'remote-end'),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-assignment-group, [data-hd-field="assignmentGroup"]',
-        title: 'Write the handoff note and assign to Desktop Support',
-        instruction: 'On HD-2110, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>comment</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
-        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model comment: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognises it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
-        waitLabel: 'Next Step: HD-2110 noted and assigned to Desktop Support',
-        nudge: "Not yet: a trust relationship problem is Desktop Support's job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don't resolve the ticket.",
+        title: 'Write the Handoff Note and Assign to Desktop Support',
+        instruction: 'On INC0010537, write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:. Post a <strong>customer note</strong> to Sofia in plain words. Then <strong>assign the ticket to Desktop Support (Tier 2)</strong>. Do not resolve it.',
+        body: 'Why: The note is how Desktop Support starts where you stopped. Success looks like: Note has Reported / Tried / Result / <strong>Next action</strong>; assigned to <strong>Desktop Support</strong>. A model note:<br><strong>Reported:</strong> Can’t sign in to NS-LT-0131: “The trust relationship between this workstation and the primary domain failed.” Desktop Support returned the laptop yesterday after a new drive and a restore (WO-3308). Needs it for the 10:00 shift handover. One user.<br><strong>Tried:</strong> Verified by callback and employee ID. Remote Support (attended) at the sign-in screen; Sofia allowed it 09:23. ping NS-DC01 replies and nslookup northstar.example is correct, so the network and DNS are fine. w32tm /query /status: source NS-DC01, synced 08:58; w32tm /resync OK, so time is fine. Test-ComputerSecureChannel: False; System log NETLOGON 3210. AD: NS-LT-0131 enabled, machine password set 12 days ago; the restored image is 30 days old. KB-0095: a Desktop Support repair. Not tried: repairing the secure channel or rejoining (needs Desktop Support’s account). Session ended 09:31.<br><strong>Result:</strong> Escalated to Desktop Support at P3. Sofia is using the hot desk PC at the end of row 3 for the handover.<br><strong>Next action:</strong> Desktop Support to repair NS-LT-0131’s secure channel and confirm Sofia can sign in; Service Desk to tell Sofia when it’s ready.<br>A model customer note: Hi Sofia, thanks for your patience. When your laptop was restored from a backup yesterday, it went back to an older copy of the key it uses to prove it belongs to our network, so the network no longer recognizes it. Our desktop team has the details and will fix it. Until then you can sign in on the PC at the end of row 3, and your files will be there. We’ll let you know as soon as your laptop is ready. – Riley',
+        waitLabel: 'Next Step: INC0010537 Noted and Assigned to Desktop Support',
+        nudge: "Not yet: a trust relationship problem is Desktop Support’s job (KB-0095). Set the Assignment group to Desktop Support (Tier 2), and don’t resolve the ticket.",
         check:() => hd2Rule(HD8_B, { group: 'Desktop Support (Tier 2)' }) && hd2Rule(HD8_B, { comment: true })
           && (hd2Rule(HD8_B, { handoffNote: true }) || hd2Rule(HD8_B, { note: true })) && !hd2Rule(HD8_B, { status: 'Resolved' }),
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Know your tools: which remote protocol a server allows',
+        title: 'Know Your Tools: Which Remote Protocol a Server Allows',
         instruction: 'In the Service Desk’s own <strong>PowerShell</strong> (not the remote console), test whether the domain controller NS-DC01 accepts Remote Desktop, then whether it accepts SSH. Then decide what each result means. <details><summary>Show me the command</summary><code>Test-NetConnection NS-DC01 -Port 3389</code>, then <code>Test-NetConnection NS-DC01 -Port 22</code></details>',
-        body: 'Why: Which remote protocol a server allows (Table 1; Module 09’s ports). Success looks like: Port 3389 <strong>True</strong>: Remote Desktop is open, for admins. Port 22 <strong>False</strong>: no SSH on this Windows server.',
-        waitLabel: 'Next Step: Ports 3389 and 22 tested',
+        body: 'Why: Which remote protocol a server allows (Table 1 in Lesson 10.1; Module 9’s ports). Success looks like: Port 3389 <strong>True</strong>: Remote Desktop is open, for admins. Port 22 <strong>False</strong>: no SSH on this Windows server.',
+        waitLabel: 'Next Step: Ports 3389 and 22 Tested',
         check: () => hd8TypedAnywhere(HD8_PORT(3389)) && hd8TypedAnywhere(HD8_PORT(22)),
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, sessions, screens, commands, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, sessions, screens, commands, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/10', 'hd-m08') },
       },
     ],
@@ -2285,14 +2285,14 @@
         title: opts.opening ? 'Open your first ticket' : 'Open the next ticket',
         instruction: `Next Step: open <strong>${ticketId}</strong>.`,
         body: opts.openBody,
-        waitLabel: 'Next Step: Opened the ticket',
+        waitLabel: 'Next Step: Opened the Ticket',
         nudge: `Click the ${ticketId} row to open it.`,
         check: () => typeof hdState !== 'undefined' && hdState.selectedTicketId === ticketId,
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-evidence',
-        title: 'Check the evidence',
+        title: 'Check the Evidence',
         instruction: 'Read the log before you guess.',
         body: opts.evidenceBody,
         continueLabel: 'Got it',
@@ -2300,31 +2300,31 @@
       {
         target: '.hd-path',
         require: true,
-        title: 'Work the troubleshooting path',
+        title: 'Work the Troubleshooting Path',
         instruction: 'Check off each step as you work through it.',
         body: opts.pathBody,
-        waitLabel: 'Next Step: Checked a troubleshooting step',
+        waitLabel: 'Next Step: Checked a Troubleshooting Step',
         nudge: 'Check at least one box in the troubleshooting path.',
         check: () => document.querySelectorAll('.hd-path input:checked').length > 0,
       },
       {
         target: '.hd-diagnosis-row',
         require: true,
-        title: 'Choose your diagnosis',
-        instruction: 'Select the cause the evidence actually supports, then click Check diagnosis.',
+        title: 'Choose Your Diagnosis',
+        instruction: 'Select the cause the evidence actually supports, then click Check Diagnosis.',
         body: opts.diagnosisBody,
-        waitLabel: 'Next Step: Diagnosis confirmed',
-        nudge: 'Pick a cause and click Check diagnosis — if it’s not supported by the evidence, you’ll be told to recheck.',
+        waitLabel: 'Next Step: Diagnosis Confirmed',
+        nudge: 'Pick a cause and click Check Diagnosis — if it’s not supported by the evidence, you’ll be told to recheck.',
         check: () => typeof hdCurrentTicket === 'function' && hdCurrentTicket() && hdCurrentTicket().id === ticketId && hdCurrentTicket().diagnosisCorrect === true,
       },
       {
         target: '#hd-note-input, #hd-note-input ~ button',
         require: true,
-        title: 'Document what you found',
+        title: 'Document What You Found',
         instruction: 'Write a work note: what you checked, what you found, what you’re about to do.',
         body: opts.noteBody,
-        waitLabel: 'Next Step: Note added',
-        nudge: 'Type a note and click Add work note.',
+        waitLabel: 'Next Step: Note Added',
+        nudge: 'Type a note and click Add Work Note.',
         check: () => typeof hdCurrentTicket === 'function' && hdCurrentTicket() && hdCurrentTicket().id === ticketId && hdCurrentTicket().notes.length > 0,
       },
       {
@@ -2353,7 +2353,7 @@
     return MODULE_COACHES[MODULE_COACHES.length - 1];
   }
 
-  /* hd-m09 — Module 11 (key its-09) Lab 11.1, report it, lock it, run the major
+  /* hd-m09 — Module 11 (key its-09) Lab 11.8, report it, lock it, run the major
    * incident (coached set its-09-guided). Part A: SEC-2135, a reported phish
    * nobody clicked. Part B: SEC-2226, a stolen company phone. Part C: HD-2232,
    * the floor 4 power drill, with children HD-2233 to HD-2237 and HD-2238 left
@@ -2419,7 +2419,7 @@
       /* ---- Part A: SEC-2135, Grace Kim, “IT” wants my password ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part A: triage Grace’s call',
+        title: 'Part A: Triage Grace’s Call',
         instruction: 'Phone call, 08:55, from Grace’s directory extension. Grace Kim in Human Resources says: “I got an email from ‘IT Service Desk’ saying my mailbox will be deactivated unless I verify my password today. I didn’t click it. Is it real?” Triage <strong>“IT” wants my password</strong> (INC0010538):<strong>Category</strong> Security › Phishing (reported), <strong>Configuration item</strong> Exchange Online, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: It went to more than one person and anyone could click any minute: the matrix gives P2. Success looks like: Priority shows <strong>P2</strong>.',
         waitLabel: 'Next Step: Triaged as P2',
@@ -2427,200 +2427,201 @@
       },
       {
         route: '#/helpdesk/powershell', target: '#hd-ps-input',
-        title: 'Check you are in your everyday account',
+        title: 'Check You Are in Your Everyday Account',
         instruction: 'On your own workstation (NS-WS-0458, where the PowerShell is already connected), check which groups your account is in before you open anything suspicious. <details><summary>Show me the command</summary><code>whoami /groups</code></details>',
         body: 'Why: Open suspicious content only in your everyday account, never an admin one. Success looks like: The list shows <strong>NORTHSTAR\\Domain Users</strong> and <strong>NORTHSTAR\\GG-ServiceDesk-T1</strong> (the Service Desk group); <strong>no Administrators</strong>.',
-        waitLabel: 'Next Step: Groups checked',
+        waitLabel: 'Next Step: Groups Checked',
         check: hd9Whoami,
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, [data-hd-chat], .hd-caller',
-        title: 'Ask Grace what she did',
+        title: 'Ask Grace What She Did',
         instruction: 'Ask Grace whether she clicked, replied or opened anything.',
         body: 'Why: Clicked or not decides how urgent this is. Success looks like: “No, I just read it and called you.” Noted: <strong>not clicked, not replied</strong>.',
-        waitLabel: 'Next Step: Grace asked',
+        waitLabel: 'Next Step: Grace Asked',
         check: () => hd2Rule(HD9_A, { chat: [HD9_CHAT.clicked] }),
       },
       {
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-field], [data-hd-mail-headers], .hd-mail',
-        title: 'Compare who the message says it is from',
+        title: 'Compare Who the Message Says It Is From',
         instruction: 'Open the message in the <strong>mail inspector</strong>. Compare <strong>From</strong>, <strong>Reply-To</strong> and <strong>Return-Path</strong>.',
         body: 'Why: The display name says IT; the addresses say who really sent it. Success looks like: From “Northstar IT Service Desk” <code>it-support@northstar-helpdesk.example.net</code> (Northstar’s domain is <code>northstar.example</code>); Reply-To <code>northstar.itdesk@freemail.example</code>; Return-Path <code>bounce@mailer.example-login.test</code>.',
-        waitLabel: 'Next Step: Headers read',
+        waitLabel: 'Next Step: Headers Read',
         check: () => hd9Seen(HD9_A, 'mail-headers:', true),
       },
       {
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-auth], [data-hd-mail-auth-results], .hd-mail',
         title: 'Read the Authentication-Results',
         instruction: 'Open <strong>Authentication-Results</strong>.',
-        body: 'Why: Module 07 taught the records that say who may send for a domain; this is the result of checking them. Success looks like: <code>spf=fail</code> · <code>dkim=none</code> · <code>dmarc=fail</code>.',
-        waitLabel: 'Next Step: Authentication-Results read',
+        body: 'Why: Module 7 taught the records that say who may send for a domain; this is the result of checking them. Success looks like: <code>spf=fail</code> · <code>dkim=none</code> · <code>dmarc=fail</code>.',
+        waitLabel: 'Next Step: Authentication-Results Read',
         check: () => hd9Seen(HD9_A, 'mail-auth:', true),
       },
       {
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-preview], .hd-mail',
-        title: 'Preview the link without opening it',
+        title: 'Preview the Link Without Opening It',
         instruction: '<strong>Preview</strong> the “Verify now” link. Never click it.',
         body: 'Why: The real address, shown safely. Success looks like: <code>hxxps://northstar-verify[.]example-login[.]test/login</code>: not Northstar.',
-        waitLabel: 'Next Step: Link previewed, not opened',
+        waitLabel: 'Next Step: Link Previewed, Not Opened',
         check: () => hd9Seen(HD9_A, 'mail-link:', true),
       },
       {
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-report], [data-hd-mail-reported], .hd-mail',
-        title: 'Ask Grace to report the phish',
+        title: 'Ask Grace to Report the Phish',
         instruction: 'Ask Grace to press <strong>Report phishing</strong> in Outlook, and not to delete or forward the message.',
         body: 'Why: Reporting keeps the evidence and tells the SOC. Success looks like: The banner reads “Reported by user · retained as evidence”, with the time. Alert <strong>SEC-405</strong> “Reported phishing campaign” appears in <strong>Endpoint Security</strong>.',
-        waitLabel: 'Next Step: Reported, kept as evidence',
+        waitLabel: 'Next Step: Reported, Kept as Evidence',
         check: () => hd2Did(HD9_A, 'mail-reported') && hd2Did(HD9_A, 'mail-alert-raised'),
       },
       {
         route: '#/helpdesk/exchange-admin', target: '[data-hd-trace-query], #hd-trace-q, [data-hd-trace-row], [data-hd-alert-open]',
-        title: 'Scope it: message trace, then the alert',
+        title: 'Scope It: Message Trace, Then the Alert',
         instruction: 'Run a <strong>message trace</strong> on the sender, then open alert <strong>SEC-405</strong> in <strong>Endpoint Security</strong>.',
         body: 'Why: Scope it for the SOC: who else got it. Success looks like: <strong>10 recipients</strong> (Grace and 9 others), delivered 08:12. SEC-405’s detail: owner Security Operations (SOC), linked to this ticket (INC0010538).',
-        waitLabel: 'Next Step: Trace run, SEC-405 read',
+        waitLabel: 'Next Step: Trace Run, SEC-405 Read',
         check: () => hd9Seen(HD9_A, 'mail-trace') && hd9Seen(HD9_A, 'alert:SEC-405'),
       },
       {
         route: '#/helpdesk/entra-admin', target: '[data-hd-entra-signins], [data-hd-mail-rules], [data-hd-mail-audit], .hd-entra',
-        title: 'Check Grace’s sign-in log and mailbox audit',
+        title: 'Check Grace’s Sign-in Log and Mailbox Audit',
         instruction: 'Open Grace’s <strong>Entra sign-in log</strong>, then her <strong>mailbox audit</strong> (<strong>Inbox rules</strong> and <strong>Audit log</strong> in the Exchange admin center). Clean here means nobody’s in yet. If her sign-in log had shown a sign-in she didn’t make, or her mailbox a rule she didn’t create, this would be a compromise, and the call would be more urgent.',
         body: 'Why: A reported phish is a campaign; a clicked one may be a compromise. Check before you say which. Success looks like: Sign-in log: last sign-in 07:58, Success, the office; nothing since. Mailbox audit: no inbox rules, no changes. <strong>Both clean</strong>.',
-        waitLabel: 'Next Step: Sign-in log and mailbox audit read',
+        waitLabel: 'Next Step: Sign-in Log and Mailbox Audit Read',
         check: () => hd9Seen(HD9_A, `entra-signins:${HD9_GRACE}`) && hd9Seen(HD9_A, `mail-rules:${HD9_GRACE}`) && hd9Seen(HD9_A, `mail-audit:${HD9_GRACE}`),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-assignment-group, [data-hd-field="assignmentGroup"], [data-hd-warm-handoff]',
-        title: 'Hand it to Security Operations',
+        title: 'Hand It to Security Operations',
         instruction: 'On INC0010538, <strong>assign it to Security Operations (SOC)</strong>. Write the <strong>work note</strong> with the lines Reported:, Tried:, Result: and Next action:, and put the eight KB-0050 fields inside them. Attach <strong>KB-0050</strong>, the warm-handoff template. Then press <strong>Warm handoff</strong>. Do not resolve the ticket.',
         body: 'Why: A P2 security ticket is called in, not left in a queue. Success looks like: The history reads “Called Security Operations (SOC) at …”. The note has all eight fields. A model note:<br><strong>Reported:</strong> Grace Kim (HR) received “Mailbox deactivation notice – verify today” from “Northstar IT Service Desk” <code>it-support@northstar-helpdesk.example.net</code> at 08:12. She didn’t click, reply or open anything; she called at 08:55.<br><strong>Tried:</strong> Headers: Reply-To <code>northstar.itdesk@freemail.example</code>, Return-Path <code>bounce@mailer.example-login.test</code>; spf=fail, dkim=none, dmarc=fail. Link previewed, not opened: <code>hxxps://northstar-verify[.]example-login[.]test/login</code>. Grace reported it with Report phishing; the message is kept in her mailbox (alert SEC-405). Message trace: the same message to 9 other staff at 08:12. Grace’s sign-in log: last sign-in 07:58, nothing since; mailbox audit: no rules, no changes. No account changes made.<br><strong>Result:</strong> A credential-phishing campaign to 10 staff. No sign of a click or a compromise so far.<br><strong>Next action:</strong> Security Operations (warm handoff) blocks the sender and removes the message from all 10 mailboxes. Service Desk lets Grace know when it’s done.',
-        waitLabel: 'Next Step: INC0010538 noted, assigned and handed off',
+        waitLabel: 'Next Step: INC0010538 Noted, Assigned and Handed Off',
         check: () => hd9HandedOff(HD9_A) && hd2Rule(HD9_A, { attached: 'KB-0050' }),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
         title: 'Reply to Grace',
-        instruction: 'Reply to Grace with an <strong>additional comment</strong> in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
-        body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model reply: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
-        waitLabel: 'Next Step: Reply posted',
+        instruction: 'Reply to Grace with a <strong>customer note</strong> (Additional comments in ServiceNow) in plain words. Thank her, say IT never asks for a password by email, that it’s reported and kept, and that the security team will remove it from everyone’s inbox.',
+        body: 'Why: She did the right thing; say so, and what happens next. Success looks like: The jargon check passes. A model customer note: Hi Grace, thank you for checking with us first. You were right: that email isn’t from us. Northstar IT never asks for your password by email. It’s reported and kept as evidence, and our security team is removing it from everyone who received it. You don’t need to do anything else; please don’t forward it. – Riley',
+        waitLabel: 'Next Step: Reply Posted',
         check: () => hd2Rule(HD9_A, { comment: true }),
       },
       /* ---- Part B: SEC-2226, Andre Osei, “My work phone was stolen” ---- */
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]',
-        title: 'Part B: triage Andre’s call',
-        instruction: 'Open <strong>My work phone was stolen</strong> (INC0010539) from <strong>Tickets</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
+        title: 'Part B: Triage Andre’s Call',
+        instruction: 'Open <strong>My work phone was stolen</strong> (INC0010539) from <strong>Ticket Queue</strong>. Phone call, 09:10, from a colleague’s mobile. Andre Osei in Sales says: “Someone broke into my car at a client’s site. My work phone was in the glovebox. It happened around 08:20; I only noticed at 08:50. I’m on Tom’s phone.” Triage it: <strong>Category</strong> Security › Lost or stolen device, <strong>Configuration item</strong> NS-PH-0004, <strong>Contact type</strong> Phone, <strong>Impact</strong> 2 and <strong>Urgency</strong> 1.',
         body: 'Why: Company mail and customer data on a phone someone else has now makes this urgent.',
-        waitLabel: 'Next Step: INC0010539 opened, triaged as P2',
+        waitLabel: 'Next Step: INC0010539 Opened, Triaged as P2',
         check: () => hd9Opened(HD9_B) && hd2Triaged(HD9_B, 'Security', 'Lost or stolen device', HD9_PHONE, 'P2'),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-verify], .hd-verify, .hd-caller',
-        title: 'Verify Andre the way KB-0099 says',
+        title: 'Verify Andre the Way KB-0099 Says',
         instruction: 'Search the knowledge base for “stolen phone”, open and attach <strong>KB-0099</strong>, and verify Andre the way it says.',
         body: 'Why: A callback to his mobile is impossible: the phone is stolen, so you need the way KB-0099 gives.',
-        waitLabel: 'Next Step: Andre verified',
+        waitLabel: 'Next Step: Andre Verified',
         check: () => hd2Rule(HD9_B, { verified: true }) && hd2Rule(HD9_B, { attached: 'KB-0099' }),
       },
       {
         route: '#/helpdesk/intune', target: '[data-hd-intune-lock], [data-hd-intune-actions], [data-hd-intune-device]',
-        title: 'Lock the phone',
+        title: 'Lock the Phone',
         instruction: 'In <strong>Intune › Devices</strong>, open <strong>NS-PH-0004</strong> and read its <strong>Last check-in</strong>. Press <strong>Lock</strong>, then read the <strong>Wipe</strong> button.',
         body: 'Why: Lock now; leave the irreversible step to the people who own that decision.',
-        waitLabel: 'Next Step: Lock sent',
+        waitLabel: 'Next Step: Lock Sent',
         check: () => hd9Seen(HD9_B, `intune-device:${HD9_PHONE}`) && hd2Did(HD9_B, 'intune-lock'),
       },
       {
         route: '#/helpdesk/entra-admin', target: '[data-hd-entra-signins], .hd-entra',
-        title: 'Check for sign-ins since the theft',
+        title: 'Check for Sign-ins Since the Theft',
         instruction: 'Open <strong>Entra › Andre Osei › Sign-in logs</strong> and read everything since 08:20.',
         body: 'Why: You need to know whether anyone has used his account from the phone since the theft.',
-        waitLabel: 'Next Step: Sign-in log read',
+        waitLabel: 'Next Step: Sign-in Log Read',
         check: () => hd9Seen(HD9_B, `entra-signins:${HD9_ANDRE}`),
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, #hd-assignment-group, [data-hd-field="assignmentGroup"], [data-hd-warm-handoff], .hd-comments',
-        title: 'Hand it off and reply to Andre',
+        title: 'Hand It Off and Reply to Andre',
         instruction: 'On INC0010539, <strong>assign it to Security Operations (SOC)</strong>, write the <strong>work note</strong> with the KB-0050 fields (Reported, Tried, Result, Next action), press <strong>Warm handoff</strong>, and reply to Andre in plain words. Do not resolve the ticket.',
         body: 'Why: The SOC decides what happens next and watches the account; Andre needs to know what is done and what comes next.',
-        waitLabel: 'Next Step: INC0010539 handed off, Andre answered',
+        waitLabel: 'Next Step: INC0010539 Handed Off, Andre Answered',
         check: () => hd9HandedOff(HD9_B) && hd2Rule(HD9_B, { comment: true }),
       },
       /* ---- Part C: HD-2232, Celia Morales, the floor 4 drill ---- */
       {
         route: '#/helpdesk/tickets', target: '[data-hd-queue-sort], [data-hd-queue-columns], .hd-queue, table',
-        title: 'Part C: read the newest tickets',
+        title: 'Part C: Read the Newest Tickets',
         instruction: 'Shift 4F-Drill is open at 10:10: seven tickets arrived between 10:00 and 10:09. In the queue, add the <strong>Created</strong> column, sort by it and read the seven newest. The first one: Celia Morales (Customer Service Manager), by mobile phone: “Nobody on the 4th floor has network. Teams calls just dropped and we have customers waiting.”',
         body: 'Why: Patterns hide in arrival times.',
-        waitLabel: 'Next Step: Queue sorted by Created',
+        waitLabel: 'Next Step: Queue Sorted by Created',
         check: () => typeof hdState !== 'undefined' && Boolean(hdState) && ((hdState.queueView && Array.isArray(hdState.queueView.columns) && hdState.queueView.columns.includes('created'))),
       },
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], [data-hd-major], [data-hd-major-lead]',
-        title: 'Declare a major incident',
-        instruction: 'Open <strong>INC0010546</strong> (Celia Morales), the parent. Set <strong>Impact</strong> 1 and <strong>Urgency</strong> 1. Press <strong>Propose major incident</strong>, then <strong>Call the Service Desk lead</strong>.',
+        title: 'Declare a Major Incident',
+        instruction: 'Open <strong>INC0010546</strong> (Celia Morales), the parent. Set <strong>Impact</strong> 1 and <strong>Urgency</strong> 1. Press <strong>Propose Major Incident</strong>, then <strong>Call the Service Desk Lead</strong>.',
         body: 'Why: Two customer-facing departments are stopped, so declare early.',
-        waitLabel: 'Next Step: Major incident proposed, lead called',
+        waitLabel: 'Next Step: Major Incident Proposed, Lead Called',
         nudge: 'Not yet: INC0010546 needs Impact 1, Urgency 1 (P1), a proposed major incident and a call to the Service Desk lead.',
         check: () => { const t = hd9Ticket(HD9_P); const m = hd9Major(HD9_P); return hd9Opened(HD9_P) && Boolean(t) && t.priority === 'P1' && m.state === 'Proposed' && Array.isArray(m.calls) && m.calls.length > 0; },
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-pick], [data-hd-major-add], [data-hd-major-child]',
-        title: 'Part C: your turn',
+        title: 'Part C: Your Turn',
         instruction: 'Your turn. Carry on with the incident: you know what a parent needs.',
         body: 'Why: Only real matches belong to one incident.',
-        waitLabel: 'Next Step: Children linked',
+        waitLabel: 'Next Step: Children Linked',
         nudge: 'Not yet. Look at each ticket’s floor and symptom. Only the floor 4 tickets belong to this incident.',
         check: () => HD9_KIDS.every((id) => { const t = hd9Ticket(id); return Boolean(t) && t.parentId === HD9_P; })
           && Boolean(hd9Ticket(HD9_ALONE)) && !hd9Ticket(HD9_ALONE).parentId && !hd9Resolved(HD9_ALONE),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-chat, [data-hd-chat], .hd-caller',
-        title: 'Part C: your turn, with Celia',
+        title: 'Part C: Your Turn, with Celia',
         instruction: 'Your turn. Celia is still on the line.',
         body: 'Why: What the caller sees narrows down where the fault is.',
-        waitLabel: 'Next Step: Celia asked',
+        waitLabel: 'Next Step: Celia Asked',
         nudge: 'Not yet. Ask about her PC’s network icon, the Wi-Fi list on her phone and the floor printer.',
         check: () => hd2Rule(HD9_P, { chat: [HD9_CHAT.icon, HD9_CHAT.wifi, HD9_CHAT.printer] }),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-monitoring], [data-hd-monitor-device]',
-        title: 'Part C: your turn, before you escalate',
+        title: 'Part C: Your Turn, Before You Escalate',
         instruction: 'Your turn. You have what the user sees; what else can you see from the desk?',
         body: 'Why: Join the dots before you escalate.',
-        waitLabel: 'Next Step: Monitoring read',
+        waitLabel: 'Next Step: Monitoring Read',
         nudge: 'Not yet. Open Monitoring on the parent ticket and read each device and the Facilities alert.',
         check: () => hd9Seen(HD9_P, `monitoring:${HD9_P}`) && hd9Major(HD9_P).monitoring === true,
       },
       {
         route: '#/helpdesk/ticket', target: '#hd-assignment-group, [data-hd-field="assignmentGroup"], .hd-team-messages, [data-hd-team], #hd-note-input',
-        title: 'Part C: your turn, with the evidence in hand',
+        title: 'Part C: Your Turn, with the Evidence in Hand',
         instruction: 'Your turn. You know the cause. Who owns the fix?',
         body: 'Why: The team that can fix it needs the evidence in the ticket, not a guess.',
-        waitLabel: 'Next Step: Parent assigned, Facilities told',
+        waitLabel: 'Next Step: Parent Assigned, Facilities Told',
         nudge: 'Not yet. The parent goes to the team that owns the switch, with a work note, and the team that owns the breaker gets a message.',
         check: () => hd2Rule(HD9_P, { group: 'Network Operations' }) && hd2Rule(HD9_P, { note: true })
           && ((hd9State(HD9_P) || {}).teamMessages || []).some((m) => m && /facilit/i.test(String(m.id || ''))),
       },
       {
         route: '#/helpdesk/ticket', target: '.hd-comments, #hd-comment-input',
-        title: 'Update every child through the parent',
-        instruction: 'Post an <strong>additional comment on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
+        title: 'Update Every Child Through the Parent',
+        instruction: 'Post a <strong>customer note (Additional comments in ServiceNow) on the parent</strong>. Give people a workaround they can use now, and say when the next update will come: <strong>by 10:40</strong>, 30 minutes from now on the shift clock.',
         body: 'Why: One message on the parent reaches every child.',
-        waitLabel: 'Next Step: Update posted on the parent',
-        nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40.',
-        // A parent update, copied to every child, that gives a workaround (checked
-        // in general terms) and the next update time.
+        waitLabel: 'Next Step: Update Posted on the Parent',
+        nudge: 'Not yet. Your update on the parent should tell callers what to do in the meantime and when the next update comes: by 10:40. If you already resolved the parent, post the update on it anyway. Its children are resolved too, so they can no longer receive a copy, and the update on the parent counts.',
+        // A parent update that gives a workaround (checked in general terms) and
+        // the next update time, copied to every child that is still open. A child
+        // that was resolved with the parent can't take a copy, so it is skipped.
         check: () => hd2Rule(HD9_P, { comment: true }) && hd9Comments(HD9_P).some((c) => c && typeof c.text === 'string'
           && /workaround|in the meantime|meanwhile|for now|until then/i.test(c.text) && /10[:.]40/.test(c.text)
-          && HD9_KIDS.every((id) => hd9Comments(id).some((k) => k && k.fromParent === HD9_P && k.text === c.text.slice(0, 2000)))),
+          && HD9_KIDS.every((id) => hd9Resolved(id) || hd9Comments(id).some((k) => k && k.fromParent === HD9_P && k.text === c.text.slice(0, 2000)))),
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], .hd-comments',
-        title: 'Part C: your turn, the update is due',
+        title: 'Part C: Your Turn, the Update Is Due',
         instruction: 'Your turn. Time moves only when you press <strong>Advance 30 minutes</strong>. Press it, then keep your promise to update the parent.',
         body: 'Why: Updates come on time even when there is no news.',
-        waitLabel: 'Next Step: Second update posted',
+        waitLabel: 'Next Step: Second Update Posted',
         nudge: 'Not yet. Move the clock on 30 minutes, then post the next update on the parent with the time of the one after it.',
         check: () => {
           const list = hd9Comments(HD9_P);
@@ -2629,10 +2630,10 @@
       },
       {
         route: '#/helpdesk/ticket', target: '[data-hd-major-advance], [data-hd-major-resolve], #hd-major-problem, .hd-chat',
-        title: 'Part C: your turn, the last step',
-        instruction: 'Your turn. Press <strong>Advance 30 minutes</strong> again. Then finish the incident the way you would on a real shift: check from the user’s side, press <strong>Resolve parent</strong>, press <strong>Raise problem</strong>, and leave the unrelated ticket alone.',
+        title: 'Part C: Your Turn, the Last Step',
+        instruction: 'Your turn. Press <strong>Advance 30 minutes</strong> again. Then finish the incident the way you would on a real shift: check from the user’s side, press <strong>Resolve Parent</strong>, press <strong>Raise Problem</strong>, and leave the unrelated ticket alone.',
         body: 'Why: Verify from the user’s side, close the incident properly, then look at the cause.',
-        waitLabel: 'Next Step: Verified, resolved, problem raised',
+        waitLabel: 'Next Step: Verified, Resolved, Problem Raised',
         nudge: 'Not yet. Move the clock on, read Monitoring again, ask Celia to try Teams and the printer, then resolve the parent and raise the problem. INC0010552 stays open.',
         check: () => {
           const m = hd9Major(HD9_P);
@@ -2641,15 +2642,15 @@
         },
       },
       {
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your triage, screens, command, tickets, notes and comments count once your course page confirms it saved them. There is no score.',
+        body: 'Your triage, screens, command, tickets, work notes and customer notes count once your course page confirms it saved them. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/11', 'hd-m09') },
       },
     ],
   });
 
-  /* hd-m10 — Module 2 (key its-10): Lab 2.1, the practice queue. Six tickets,
+  /* hd-m10 — Module 2 (key its-10): Lab 2.5, the practice queue. Six tickets,
    * ten steps, then Finish. Every check reads the saved ticket state, so it
    * passes whatever order the student works in. Feedback only, no points. */
   const HD10_ID = { sam: 'HD-2158', noah: 'HD-2159', luis: 'HD-2160', amir: 'SR-2161', priya: 'HD-2162', maya: 'SEC-2163' };
@@ -2685,6 +2686,7 @@
     if (t.cancelReason === 'Converted' && t.request) return [];
     const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
     const out = [];
+    if (t.assignedTechnician === 'Unassigned') out.push('Assign to Me');
     if (!c || !c.category) out.push('Category');
     if (!c || !c.ci) out.push('Configuration item');
     if (!t.priority) out.push('Impact and Urgency');
@@ -2712,10 +2714,10 @@
       {
         route: '#/helpdesk/tickets',
         target: 'input[data-hd-column]',
-        title: 'See the whole queue',
+        title: 'See the Whole Queue',
         instruction: 'In the queue, open <strong>Columns</strong> and tick <strong>Priority</strong>, <strong>SLA due</strong>, <strong>Category</strong>, <strong>Caller</strong> and <strong>Created</strong>.',
         body: 'Why: you can’t sequence what you can’t see. Success looks like: six rows, with the SLA due column visible. The priority and SLA due columns say “Not set” until you triage.',
-        waitLabel: 'Next Step: All five columns on',
+        waitLabel: 'Next Step: All Five Columns On',
         check: () => {
           if (typeof hdState === 'undefined' || !hdState.queueView || !Array.isArray(hdState.queueView.columns)) return false;
           const cols = hdState.queueView.columns;
@@ -2725,10 +2727,10 @@
       {
         route: '#/helpdesk/tickets',
         target: 'select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"], select[data-hd-field="ci"], tr[data-hd-row]',
-        title: 'Triage every ticket',
-        instruction: 'Work the tickets in the order they arrived: sort by <strong>Created</strong>, oldest first. The first is <strong>INC0010161</strong>, from Amir Patel. Open it, click <strong>Assign to me</strong>, then set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. Each ticket shows its <strong>Contact type</strong>, which is how the caller reached the desk. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
+        title: 'Triage Every Ticket',
+        instruction: 'Work the tickets in the order they arrived: sort by <strong>Created</strong>, oldest first. The first is <strong>INC0010161</strong>, from Amir Patel. Open it, click <strong>Assign to Me</strong>, then set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts, not the caller’s tone. Each ticket shows its <strong>Contact type</strong>, which is how the caller reached the desk. If the ticket doesn’t say which laptop it is, ask the caller in the chat. Then read the coach note that appears on the ticket once its priority is calculated.',
         body: 'Why: priority is calculated from impact and urgency. You never type it. Success looks like: every ticket shows a priority, and the coach note on each ticket says whether your impact and urgency match the facts, and why. This is feedback only, with no points. The request you convert in the next step counts once it is converted, so you do not need to reopen it.',
-        waitLabel: 'Next Step: Every ticket has a priority',
+        waitLabel: 'Next Step: Every Ticket Has a Priority',
         check: () => {
           const lines = [];
           let known = 0;
@@ -2747,19 +2749,19 @@
       {
         route: '#/helpdesk/tickets',
         target: '.hd-convert, tr[data-hd-row]',
-        title: 'Convert the request',
+        title: 'Convert the Request',
         instruction: 'Find the request in the queue. Open it, click <strong>Convert to Request</strong> and choose the catalog item.',
-        body: 'Why: requests need approval and asset tracking, and an incident is the wrong record for them. Success looks like: the incident shows Canceled – Converted, and the request shows Approval = Approved, because the manager already approved it. (The request is INC0010161, from Amir Patel, who asked for a headset.) If you canceled or closed it by mistake, it can’t be converted: press <strong>Reset shift</strong> on the Dashboard to start the queue again.',
-        waitLabel: 'Next Step: Request converted',
+        body: 'Why: requests need approval and asset tracking, and an incident is the wrong record for them. Success looks like: the incident shows Canceled – Converted, and the request shows Approval = Approved, because the manager already approved it. (The request is INC0010161, from Amir Patel, who asked for a headset.) If you canceled or closed it by mistake, it can’t be converted: press <strong>Reset Shift</strong> on the Dashboard to start the queue again.',
+        waitLabel: 'Next Step: Request Converted',
         check: () => { const t = hd10Ticket(HD10_ID.amir); return Boolean(t) && t.cancelReason === 'Converted' && Boolean(t.request) && t.request.approval === 'Approved'; },
       },
       {
         target: '.hd-link,.hd-rewrite, select[data-hd-field="impact"], select[data-hd-field="urgency"]',
         scroll: false, // keep the ticket title and the coach heading in view when the ticket opens
-        title: 'Link two tickets, rewrite the weak one',
-        instruction: 'Find the two tickets that describe one problem. On the weaker one, in <strong>Related tickets</strong>, choose the stronger one and click <strong>Link</strong>. Then rewrite its short description and description so a stranger could act on it, and click <strong>Save and check</strong>. It must say 8 things: <strong>who</strong> is affected, <strong>where</strong> they are, <strong>what</strong> they see, <strong>since when</strong>, <strong>who else is affected</strong>, the <strong>business impact</strong>, <strong>what was tried</strong>, and the <strong>parent ticket’s number</strong>. Linking does not change its priority, so set it to match its parent: <strong>Impact 1</strong> and <strong>Urgency 2</strong>, which gives <strong>P2</strong>.',
-        body: 'Why: two tickets, one cause. Fixing the cause fixes both, and a clear ticket saves the next technician a call. Success looks like: the weaker ticket is linked to its parent, the rewrite has all 8 parts, and the priority is P2. If a part is missing, the coach and the Save and check message name it. Ask Luis in the chat for what you do not know. (The pair is INC0010159 from Noah Williams, written well, and INC0010160 from Luis Ortega, “internet not working”.)',
-        waitLabel: 'Next Step: Linked, rewritten and rated P2',
+        title: 'Link Two Tickets, Rewrite the Weak One',
+        instruction: 'Find the two tickets that describe one problem. On the weaker one, in <strong>Related tickets</strong>, choose the stronger one and click <strong>Link</strong>. Then rewrite its short description and description so a stranger could act on it, and click <strong>Save and Check</strong>. It must say 8 things: <strong>who</strong> is affected, <strong>where</strong> they are, <strong>what</strong> they see, <strong>since when</strong>, <strong>who else is affected</strong>, the <strong>business impact</strong>, <strong>what was tried</strong>, and the <strong>parent ticket’s number</strong>. Linking does not change its priority, so set it to match its parent: <strong>Impact 1</strong> and <strong>Urgency 2</strong>, which gives <strong>P2</strong>.',
+        body: 'Why: two tickets, one cause. Fixing the cause fixes both, and a clear ticket saves the next technician a call. Success looks like: the weaker ticket is linked to its parent, the rewrite has all 8 parts, and the priority is P2. If a part is missing, the coach and the Save and Check message name it. Ask Luis in the chat for what you do not know. (The pair is INC0010159 from Noah Williams, written well, and INC0010160 from Luis Ortega, “internet not working”.)',
+        waitLabel: 'Next Step: Linked, Rewritten and Rated P2',
         check: () => {
           const t = hd10Ticket(HD10_ID.luis);
           if (!t) return false;
@@ -2771,7 +2773,7 @@
           const missing = saved && cfg && typeof hdRewriteMissing === 'function' ? hdRewriteMissing(cfg.checks, saved.short, saved.description) : null;
           const lines = [];
           if (t.parentId !== HD10_ID.noah) lines.push('link it to INC0010159');
-          if (!saved) lines.push('rewrite it and click Save and check');
+          if (!saved) lines.push('rewrite it and click Save and Check');
           else if (missing && missing.length) lines.push(`the rewrite needs ${typeof hdJoinWords === 'function' ? hdJoinWords(missing) : missing.join(', ')}`);
           if (!(String(t.impact) === '1' && String(t.urgency) === '2' && t.priority === 'P2')) lines.push('set Impact 1 and Urgency 2');
           hd10Hint(lines.length ? `Still missing: ${lines.join('; ')}.` : '');
@@ -2781,35 +2783,45 @@
       {
         route: '#/helpdesk/tickets',
         target: '.hd-work-order',
-        title: 'Put the queue in order',
-        instruction: 'Sort the queue by <strong>Priority</strong>, then <strong>SLA due</strong>. Drag the rows into your work order, then click <strong>Check order</strong>.',
+        title: 'Put the Queue in Order',
+        instruction: 'Sort the queue by <strong>Priority</strong>, then <strong>SLA due</strong>. Drag the rows into your work order, then click <strong>Check Order</strong>.',
         body: 'Why: priority comes first, then the clock. Sorting by Created alone gives the wrong order here. Success looks like: the checker accepts your order. If it does not, it names the ticket that is out of place, so move that one and check again.',
-        waitLabel: 'Next Step: Order accepted',
+        waitLabel: 'Next Step: Order Accepted',
         check: () => typeof hdState !== 'undefined' && hdState.workOrderResult === 'ok',
       },
       {
         target: 'select[data-hd-field="category"], #hd-assignment-group, #hd-note-input',
-        title: 'Send the security ticket to the SOC',
-        instruction: 'On the security ticket, <strong>INC0010163</strong>, set <strong>Category</strong> to <strong>Security</strong> and add a work note with the indicators. Do the note <strong>before</strong> you change <strong>Assignment group</strong>. Then set the group to <strong>Security Operations (SOC)</strong> and click <strong>Assign to group</strong>.',
+        title: 'Send the Security Ticket to the SOC',
+        instruction: 'On the security ticket, <strong>INC0010163</strong>, set <strong>Category</strong> to <strong>Security</strong> and add a work note with the indicators. Do the note <strong>before</strong> you change <strong>Assignment group</strong>. Then set the group to <strong>Security Operations (SOC)</strong> and click <strong>Assign to Group</strong>.',
         body: 'Why: security goes to the SOC. It never waits for “later”. Success looks like: the group is Security Operations (SOC) and your note names the sender’s address, the attachment name, what the user clicked and when, and which laptop. (The ticket is INC0010163 from Maya Chen. The attachment is Invoice_8841, and she clicked Enable content.) Once it is assigned, the ticket leaves your Unassigned list. To open it again, change the queue list to <strong>All incidents</strong>.',
-        waitLabel: 'Next Step: Assigned to the SOC with a note',
+        waitLabel: 'Next Step: Assigned to the SOC with a Note',
         check: () => {
           const t = hd10Ticket(HD10_ID.maya);
           if (!t) return false;
           const c = typeof hdClassification === 'function' ? hdClassification(t) : null;
           const missing = [];
           if (!c || !/security/i.test(c.category || '')) missing.push('set Category to Security');
-          if (!hd10Mine(t.notes).length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
-          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to group');
+          const mine = hd10Mine(t.notes);
+          if (!mine.length) missing.push(t.assignmentGroup === 'Security Operations (SOC)' ? 'add a work note (open the ticket from the All incidents list)' : 'add a work note');
+          else {
+            // The ticket's own "Your note needs" list, read across all of the student's notes.
+            const cfg = typeof hdConsole === 'function' ? hdConsole(t).notes : null;
+            const needs = cfg && Array.isArray(cfg.needs) ? cfg.needs : [];
+            const text = mine.map((n) => String((n && n.text) || '')).join('\n');
+            const gaps = needs.filter((item) => { try { return !new RegExp(item.pattern, 'i').test(text); } catch { return true; } })
+              .map((item) => item.label.charAt(0).toLowerCase() + item.label.slice(1));
+            if (gaps.length) missing.push(`the work note needs ${typeof hdJoinWords === 'function' ? hdJoinWords(gaps) : gaps.join(', ')}`);
+          }
+          if (t.assignmentGroup !== 'Security Operations (SOC)') missing.push('set Assignment group to Security Operations (SOC) and click Assign to Group');
           hd10Hint(missing.length ? `Still missing: ${missing.join('; ')}.` : '');
           return missing.length === 0;
         },
       },
       {
         target: '.hd-comments, #hd-next-state, #hd-hold-reason',
-        title: 'Pause while you wait on the caller',
-        instruction: 'On <strong>INC0010162</strong>, the mouse ticket, ask a question in an <strong>Additional comment</strong>. For example, ask if the mouse is wireless and when its batteries were last changed. Then set the state to <strong>On Hold</strong> with the reason <strong>Awaiting Caller</strong>.',
-        body: 'Why: the SLA clock pauses only while you wait on the user. Success looks like: the state shows On Hold – Awaiting Caller and the SLA bar turns grey and says Paused. Priya’s reply may arrive later in the lab. If it has already arrived, this step is done. If you resolved or closed this ticket by mistake, it can’t go On Hold: press <strong>Reset shift</strong> on the Dashboard to start the queue again.',
+        title: 'Pause While You Wait on the Caller',
+        instruction: 'On <strong>INC0010162</strong>, the mouse ticket, ask a question in a <strong>customer note</strong>. For example, ask if the mouse is wireless and when its batteries were last changed. Then set the state to <strong>On Hold</strong> with the reason <strong>Awaiting Caller</strong>.',
+        body: 'Why: the SLA clock pauses only while you wait on the user. Success looks like: the state shows On Hold – Awaiting Caller and the SLA bar turns gray and says Paused. Priya’s reply may arrive later in the lab. If it has already arrived, this step is done. If you resolved or closed this ticket by mistake, it can’t go On Hold: press <strong>Reset Shift</strong> on the Dashboard to start the queue again.',
         waitLabel: 'Next Step: On Hold – Awaiting Caller',
         check: () => {
           const t = hd10Ticket(HD10_ID.priya);
@@ -2821,10 +2833,10 @@
       },
       {
         target: '.hd-kb-search, .hd-related-knowledge',
-        title: 'Attach the Wi-Fi article',
-        instruction: 'On <strong>INC0010159</strong>, the Wi-Fi ticket, search the knowledge base for <strong>wifi no internet</strong>. Open the article and click <strong>Attach knowledge</strong>.',
+        title: 'Attach the Wi-Fi Article',
+        instruction: 'On <strong>INC0010159</strong>, the Wi-Fi ticket, search the knowledge base for <strong>wifi no internet</strong>. Open the article and click <strong>Attach Knowledge</strong>.',
         body: 'Why: a linked article shows the next technician which fix was used. Success looks like: KB-0063 is listed under Related › Knowledge. The article says that when several people in one area lose Wi-Fi, the cause is the network: link the tickets to one parent and escalate it to Network Operations with the area, the start time and the business impact. Never restart network equipment yourself.',
-        waitLabel: 'Next Step: Article attached',
+        waitLabel: 'Next Step: Article Attached',
         check: () => {
           const t = hd10Ticket(HD10_ID.noah);
           const s = hd10State(t); const p = hd10Progress(HD10_ID.noah);
@@ -2833,10 +2845,10 @@
       },
       {
         target: '#hd-note-input, .hd-comments, #hd-assignment-group',
-        title: 'Write for two audiences',
-        instruction: 'On <strong>INC0010158</strong>, the P1 ticket from Customer Service, add one <strong>work note</strong> that includes a line telling the <strong>Service Desk lead</strong>. Add one <strong>Additional comment</strong> for Sam. Set <strong>Assignment group</strong> to <strong>Messaging &amp; Collaboration</strong>, who own the phone app.',
-        body: 'Why: the work note is for IT staff and the comment is for the caller, so each has its own style. The SLA table says the Service Desk lead must be told about every P1. Success looks like: the comment check shows no jargon or internal names, and the ticket shows Escalated under Messaging &amp; Collaboration. Write the comment with four parts: thank Sam, say what is happening in plain words, say what Sam must do (if anything), and say when Sam hears from you next.',
-        waitLabel: 'Next Step: Note, comment and owner done',
+        title: 'Write for Two Audiences',
+        instruction: 'On <strong>INC0010158</strong>, the P1 ticket from Customer Service, add one <strong>work note</strong> that includes a line telling the <strong>Service Desk lead</strong>. Add one <strong>Customer note</strong> for Sam. Set <strong>Assignment group</strong> to <strong>Messaging &amp; Collaboration</strong>, who own the phone app.',
+        body: 'Why: the work note is for IT staff and the customer note is for the caller, so each has its own style. The SLA table says the Service Desk lead must be told about every P1. Success looks like: the customer note check shows no jargon or internal names, and the ticket shows Escalated under Messaging &amp; Collaboration. Write the customer note with four parts: greet Sam by name, state what happened in plain words, state what Sam needs to do, if anything, and tell Sam what happens next. Put the time of your next update in the last part.',
+        waitLabel: 'Next Step: Note, Customer Note and Owner Done',
         check: () => {
           const t = hd10Ticket(HD10_ID.sam);
           const p = hd10Progress(HD10_ID.sam);
@@ -2847,10 +2859,10 @@
       },
       {
         target: '.hd-arrivals,#hd-resolution-code, #hd-next-state',
-        title: 'Resolve it and share the fix',
-        instruction: 'When Priya replies on <strong>INC0010162</strong>, read her message. Set a <strong>Resolution code</strong> and add resolution notes, then resolve the ticket. Click <strong>Create knowledge draft</strong> from it.',
+        title: 'Resolve It and Share the Fix',
+        instruction: 'When Priya replies on <strong>INC0010162</strong>, read her message. Set a <strong>Resolution code</strong> and add resolution notes, then resolve the ticket. Click <strong>Create Knowledge Draft</strong> from it.',
         body: 'Why: close with the how, and share it so the next technician can fix it faster. Success looks like: the state is Resolved and the knowledge draft is in Review. Priya’s reply arrives after you finish the P1 ticket and the mouse ticket is On Hold. If it has not arrived yet, finish the earlier steps first.',
-        waitLabel: 'Next Step: Resolved, with a knowledge draft',
+        waitLabel: 'Next Step: Resolved, with a Knowledge Draft',
         check: () => {
           const t = hd10Ticket(HD10_ID.priya);
           const s = hd10State(t);
@@ -2860,15 +2872,15 @@
       {
         // Reached only after the last work step passes, so Finish never shows
         // before then (ui/coach.js shows Finish on the last step).
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Queue worked. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'Your work counts once your course page confirms it saved it: your triage, work order, notes, comments, link, rewrite and knowledge draft. There is no score.',
+        body: 'Your work counts once your course page confirms it saved it: your triage, work order, notes, customer notes, link, rewrite and knowledge draft. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/2', 'hd-m10') },
       },
     ],
   });
 
-  /* hd-m11 — Module 3 (key its-11): Lab 3.1, a frustrated caller. One ticket,
+  /* hd-m11 — Module 3 (key its-11): Lab 3.5, a frustrated caller. One ticket,
    * eight steps, then Finish. Wes Turner calls about a slow laptop with a
    * deadline today. Every check reads the saved ticket state, so it passes
    * whatever order the student works in. The mood meter is feedback only:
@@ -2903,10 +2915,10 @@
       {
         route: '#/helpdesk/ticket',
         target: '.hd-call, .hd-intake',
-        title: 'Answer the call',
+        title: 'Answer the Call',
         instruction: 'Open <strong>INC0010440</strong>. In the call panel, pick the greeting that gives your name and asks for his name and a callback number. Then set <strong>Caller</strong> to Wes Turner, set <strong>Contact type</strong> to <strong>Phone</strong> and type his callback number.',
         body: 'Why: a professional start tells him who he reached, and the callback number lets you reach him if the call drops. Success looks like: the mood meter stays steady, and Caller, Contact type and the callback number are set. If you pick a poor greeting, read the line under the meter and choose again.',
-        waitLabel: 'Next Step: Caller, Contact type and callback set',
+        waitLabel: 'Next Step: Caller, Contact Type and Callback Set',
         check: () => {
           const t = hd11Ticket(); const p = hd11Progress();
           const c = hd11Class(t);
@@ -2916,19 +2928,19 @@
       {
         route: '#/helpdesk/ticket',
         target: '.hd-call',
-        title: 'Let him finish',
-        instruction: 'Wes will send three messages, a few seconds apart. Choose <strong>Keep listening</strong> until the third one arrives. Then pick the reply that acknowledges what this is costing him.',
+        title: 'Let Him Finish',
+        instruction: 'Wes will send three messages, a few seconds apart. Choose <strong>Keep Listening</strong> until the third one arrives. Then pick the reply that acknowledges what this is costing him.',
         body: 'Why: an upset caller who is cut off gets angrier, and “calm down” tells him his reaction is the problem. Name the impact instead. Success looks like: you picked an empathy line, not “Calm down”, and the meter went down one step. If you replied too early or picked a poor line, read why and choose again. Nothing is lost.',
-        waitLabel: 'Next Step: Acknowledgement chosen',
+        waitLabel: 'Next Step: Acknowledgement Chosen',
         check: () => hd11Rule({ call: true }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-chat, select[data-hd-field="impact"], select[data-hd-field="urgency"], select[data-hd-field="category"]',
-        title: 'Ask three questions, then triage',
+        title: 'Ask Three Questions, Then Triage',
         instruction: 'Ask Wes <strong>when it started</strong>, <strong>whether anything changed</strong> and <strong>how it is affecting his work</strong>. Then set <strong>Category</strong>, <strong>Configuration item</strong>, <strong>Impact</strong> and <strong>Urgency</strong> from the facts.',
         body: 'Why: you need the problem and the impact before you can rate it. Success looks like: all three answers are in the chat, the category and configuration item are set, and the ticket shows a priority. Rate it from who is affected and his deadline, not from his tone, then read the coach note on the ticket once the priority calculates. Never type the priority; it is calculated.',
-        waitLabel: 'Next Step: Three answers and a priority',
+        waitLabel: 'Next Step: Three Answers and a Priority',
         check: () => {
           const t = hd11Ticket(); const c = hd11Class(t);
           return Boolean(t) && hd11Rule({ chat: ['when', 'changed', 'impact'] }) && Boolean(c) && Boolean(c.category) && Boolean(c.ci) && Boolean(t.priority);
@@ -2937,46 +2949,46 @@
       {
         route: '#/helpdesk/ticket',
         target: '.hd-hold, .hd-evidence-card, .hd-kb-search',
-        title: 'Hold, then check his laptop',
+        title: 'Hold, Then Check His Laptop',
         instruction: 'Ask Wes if you may put him on a short hold, and start the hold. While he waits, open the ticket’s <strong>Device health</strong> card. Then search the knowledge base for <strong>disk warning</strong> and open the article. Come back to Wes before two minutes pass.',
         body: 'Why: asking first is basic hold manners, and two minutes of silence feels much longer to the person waiting. Success looks like: the hold ran under two minutes, you opened the Device health card, and you opened KB-0067. If the hold ran out or you started it without asking, start a new hold after you ask and check again.',
-        waitLabel: 'Next Step: Held, card and article opened',
+        waitLabel: 'Next Step: Held, Card and Article Opened',
         check: () => hd11Rule({ held: true }) && hd11Rule({ evidence: 'device-health' }) && hd11Rule({ kb: 'KB-0067' }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-explain',
-        title: 'Explain it in plain words',
+        title: 'Explain It in Plain Words',
         instruction: 'Tell Wes what is wrong and what happens next, in words he would use. Type it in the explanation box and check it. Say what the problem means for his files and who will fix it.',
         body: 'Why: he is not a technician, and a word he does not know feels like being brushed off. Success looks like: the checker finds no flagged terms. If it flags one, it names the word: say what it means for him and check again. A sentence like “your files are safe in OneDrive” helps him.',
-        waitLabel: 'Next Step: Explanation passes',
+        waitLabel: 'Next Step: Explanation Passes',
         check: () => hd11Rule({ explained: true }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '#hd-assignment-group, #hd-note-input, .hd-handoff, [data-hd-warm]',
-        title: 'Hand it to Desktop Support',
-        instruction: 'Set <strong>Assignment group</strong> to <strong>Desktop Support (Tier 2)</strong> and press <strong>Assign to group</strong>. Write a <strong>work note</strong> with the four labels: Reported, Tried, Result and Next action. Then press <strong>Warm handoff</strong>.',
+        title: 'Hand It to Desktop Support',
+        instruction: 'Set <strong>Assignment group</strong> to <strong>Desktop Support (Tier 2)</strong> and press <strong>Assign to Group</strong>. Write a <strong>work note</strong> with the four labels: Reported, Tried, Result and Next action. Then press <strong>Warm handoff</strong>.',
         body: 'Why: a failing disk needs hands-on repair that Tier 1 cannot do, and the next team should not have to start from zero. Success looks like: the note has all four labels with his words and the deadline, what you checked and ruled out, where it stands, and the exact ask with a time. The history shows “Called Desktop Support”. A warm handoff because it is time-critical: the disk could fail before his 3:00 deadline. A routine ticket would go by reassignment with the note. If a label is missing, the feedback names it: add it and save again.',
-        waitLabel: 'Next Step: Assigned, noted and called',
+        waitLabel: 'Next Step: Assigned, Noted and Called',
         check: () => hd11Rule({ group: 'Desktop Support (Tier 2)' }) && hd11Rule({ handoffNote: true }) && hd11Rule({ warmHandoff: true }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '.hd-comments, [data-hd-follow-up]',
-        title: 'Tell Wes, and set the follow-up',
-        instruction: 'Post an <strong>Additional comment</strong> to Wes: who has his ticket, what happens next, and when he will hear from you. Then set a <strong>Follow-up</strong> at that time.',
-        body: 'Why: he needs to know who has it and when he will hear back. Success looks like: the comment names a time you control and the follow-up date is set. Do not promise a fix time; Desktop Support sets that. Promise when you will update him, even if there is no news. If the comment has no time, the feedback tells you: edit it and post again.',
-        waitLabel: 'Next Step: Comment posted, follow-up set',
+        title: 'Tell Wes, and Set the Follow-up',
+        instruction: 'Post a <strong>customer note</strong> to Wes: who has his ticket, what happens next, and when he will hear from you. Then set a <strong>Follow-up</strong> at that time.',
+        body: 'Why: he needs to know who has it and when he will hear back. Success looks like: the customer note names a time you control and the follow-up date is set. Do not promise a fix time; Desktop Support sets that. Promise when you will update him, even if there is no news. If the customer note has no time, the feedback tells you: edit it and post again.',
+        waitLabel: 'Next Step: Customer Note Posted, Follow-up Set',
         check: () => hd11Rule({ commentTime: true }) && hd11Rule({ followUp: true }),
       },
       {
         route: '#/helpdesk/ticket',
         target: '[data-hd-follow-up], .hd-comments',
-        title: 'Keep your promise',
-        instruction: 'Press <strong>Go to follow-up time</strong>. The history shows no update from Desktop Support yet. Post an <strong>Additional comment</strong> to Wes anyway.',
+        title: 'Keep Your Promise',
+        instruction: 'Press <strong>Go to Follow-up Time</strong>. The history shows no update from Desktop Support yet. Post a <strong>customer note</strong> to Wes anyway.',
         body: 'Why: an update on time, even without news, is what keeps a caller’s trust. Success looks like: your update is posted within 10 minutes of the follow-up time. Say that the desktop team has his laptop next, that you have no finish time yet, and when you will update him again. If you posted before the clock moved, press the button and post a new one.',
-        waitLabel: 'Next Step: Update posted on time',
+        waitLabel: 'Next Step: Update Posted on Time',
         check: () => {
           // A student who set a second follow-up afterwards still finishes.
           const t = hd11Ticket();
@@ -2986,9 +2998,9 @@
       {
         // Reached only after the last work step passes, so Finish never shows
         // before then (ui/coach.js shows Finish on the last step).
-        title: 'Finish the lab',
+        title: 'Finish the Lab',
         instruction: 'Call done. Press <strong>Finish</strong> to send your work to your course page.',
-        body: 'The ticket stays open with Desktop Support, and that is right. You kept a promise you could control. That’s what he’ll remember. Your work counts once your course page confirms it saved it: your triage, hold, explanation, note, comments and follow-up. There is no score.',
+        body: 'The ticket stays open with Desktop Support, and that is right. You kept a promise you could control. That’s what he’ll remember. Your work counts once your course page confirms it saved it: your triage, hold, explanation, note, customer notes and follow-up. There is no score.',
         finish: { label: 'Finish', href: itsPortalUrl('#/program/it-support/module/3', 'hd-m11') },
       },
     ],

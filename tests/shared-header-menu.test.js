@@ -1,6 +1,8 @@
 // Shared header and module top bar (added 2026-12-03): below 1,024 px they show one Menu
-// button, and the controls that already existed move into a panel. Slices the render functions
-// out of portal/app.js and runs them in a vm, so no browser is needed.
+// button, and the controls that already existed move into a panel. Since 2026-12-20 header()
+// renders the one Academy top bar (academyTopbar), the same bar as the Help Desk Module Home,
+// with Downloads inside the account menu. Slices the render functions out of portal/app.js
+// and runs them in a vm, so no browser is needed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -17,11 +19,11 @@ const code = [
   // Stubs: the name lookup and the progress numbers come from other parts of app.js.
   'function accountNameText(p) { return (p && p.fullName) || ""; }',
   'function programProgress(user, program) { return program.progress; }',
-  grab('function accountChipHtml'), grab('function accountInitials'),
+  grab('function accountChipHtml'), grab('function accountInitials'), grab('function accountAvatarInner'),
   src.slice(src.indexOf('const HEADER_MENU_ITEM'), src.indexOf('function headerMenuToggleHtml')),
   grab('function headerMenuToggleHtml'), grab('function headerMenuPanelHtml'),
-  grab('function headerMenuUserHtml'), grab('function headerMenuItemsHtml'),
-  grab('function header(user, options = {})'),
+  grab('function headerMenuUserHtml'),
+  grab('function academyTopbar'), grab('function header(user, options = {})'),
   grab('function moduleTopbarModule'), grab('function moduleTopbarTitle'), grab('function moduleTopbar(user'),
 ].join('\n');
 const ctx = vm.createContext({ location: { hash: '#/program/it-support/module/1' } });
@@ -39,51 +41,71 @@ const admin = { username: 'admin', isAdmin: true, isInstructor: false };
 const count = (html, re) => (html.match(re) || []).length;
 const panelOf = (html) => html.match(/<div id="[a-z-]+-menu" data-menu-panel[^>]*>/)[0];
 
-// Header, student on the program page: wide row first, then one Menu button and one hidden panel.
+// Header, student on the program page (2026-12-20): the Help Desk Module Home's top bar. Logo link,
+// name over ID, one initials button with one hidden account menu, one Sign Out. Downloads live in the menu.
 {
   const html = header(student, { program });
-  assert.equal(count(html, /data-menu-toggle/g), 1, 'one Menu button');
+  assert.match(html, /<header class="hdv2-topbar">\s*<nav class="hdv2-topbar-row"/, 'the bar is the sticky <header>; the tour targets "header nav"');
+  assert.match(html, /<a href="#\/portal" class="hdv2-home">/, 'the logo links home');
+  assert.equal(count(html, /data-menu-toggle/g), 1, 'one account button');
   assert.equal(count(html, /data-menu-panel/g), 1, 'one panel');
-  assert.equal(count(html, /data-action="signout"/g), 2, 'Sign Out in the wide row and in the panel');
-  // The wide row's Sign Out comes first, so a test that takes the first one still gets a visible button.
-  assert.ok(html.indexOf('data-action="signout"') < html.indexOf('data-menu-panel'));
+  assert.equal(count(html, /data-action="signout"/g), 1, 'one Sign Out, outside the menu');
+  assert.ok(html.indexOf('data-action="signout"') > html.indexOf('data-menu-panel'));
   assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /aria-controls="mnt-header-menu"/);
+  assert.match(html, /aria-controls="mnt-topbar-menu"/);
   const panel = panelOf(html);
   assert.ok(/class="([^"]*)"/.exec(panel)[1].split(/\s+/).includes('hidden'), 'panel starts closed (plain hidden class)');
   // Never a display utility next to `hidden` (.claude/rules/ui-frontend.md).
   assert.doesNotMatch(panel, /\b(flex|inline-flex|block|grid)\b/);
-  // Existing controls only.
-  const menu = html.slice(html.indexOf('data-menu-panel'));
-  for (const label of ['My Programs', 'Message Instructor', 'Transcript (PDF)', 'Evidence Report (PDF)', 'Progress Data (JSON)', 'Sign Out', '7226425008-HDESK', 'Test Account']) {
+  // Name over ID, and the Module Home's initials.
+  assert.match(html, /<strong>Test Account<\/strong><span>7226425008-HDESK<\/span>/);
+  assert.match(html, /<span class="hdv2-avatar" aria-hidden="true">TA<\/span>/);
+  const menu = html.slice(html.indexOf('data-menu-panel'), html.indexOf('data-action="signout"'));
+  for (const label of ['Curriculum Home', 'My Programs', 'Message Instructor', 'Downloads', 'Transcript (PDF)', 'Evidence Report (PDF)', 'Progress Data (JSON)']) {
     assert.ok(menu.includes(label), `menu has ${label}`);
   }
-  assert.doesNotMatch(menu, /Admin<|Course Dashboard/);
-  // No duplicate element IDs between the wide Downloads list and the menu copy.
+  assert.doesNotMatch(menu, /Module Home|Admin<|Course Dashboard/);
+  // Downloads is no longer its own dropdown, and the bar has no progress widget (the page body has one).
+  assert.doesNotMatch(html, /Open program downloads|<details|Your Progress|role="progressbar"/);
   assert.equal(count(html, /id="student-transcript-pdf-btn"/g), 1);
   assert.equal(count(html, /id="student-evidence-pdf-btn"/g), 1);
-  // The wide row stays off phones; the Menu button stays off wide screens.
-  // On the program page the wide row also holds Downloads, so it switches at 1,280 px (xl).
-  assert.match(html, /class="hidden xl:flex items-center gap-2"/);
-  assert.match(html, /data-menu-toggle[^>]*class="inline-flex xl:hidden/);
-  assert.match(panelOf(html), /class="hidden xl:hidden /);
+  assert.match(menu, /role="group" aria-label="Downloads"/);
+  // No gray Tailwind text in the bar (brand colors come from the hdv2 classes).
+  assert.doesNotMatch(html, /text-gray-\d00/);
 }
 
-// Header without a program: no Downloads group. Instructor and admin get their own links, no student links.
+// Header without a program: no Downloads or Curriculum Home. Instructor and admin get their own links,
+// no student links. Signed out: the logo only.
 {
   const plain = header(student);
-  assert.match(plain, /class="hidden lg:flex items-center gap-2"/, 'other pages switch at 1,024 px (lg)');
-  assert.match(plain, /data-menu-toggle[^>]*class="inline-flex lg:hidden/);
-  assert.doesNotMatch(plain.slice(plain.indexOf('data-menu-panel')), /Downloads/);
+  const plainMenu = plain.slice(plain.indexOf('data-menu-panel'));
+  assert.doesNotMatch(plainMenu, /Downloads|Curriculum Home|student-transcript-pdf-btn/);
+  assert.match(plainMenu, /My Programs/);
   const ins = header(instructor);
   const insMenu = ins.slice(ins.indexOf('data-menu-panel'));
-  assert.match(insMenu, /Course Dashboard/);
+  assert.match(insMenu, /href="#\/admin\/track\/HDESK"[^>]*>.*Course Dashboard/);
   assert.doesNotMatch(insMenu, /My Programs|Message Instructor/);
   const adm = header(admin);
   const admMenu = adm.slice(adm.indexOf('data-menu-panel'));
-  assert.match(admMenu, />Admin</);
+  assert.match(admMenu, /href="#\/admin"[^>]*>.*Admin</);
   assert.doesNotMatch(admMenu, /My Programs|Message Instructor/);
-  assert.equal(count(header(null), /data-menu-/g), 0, 'signed-out header has no menu');
+  const out = header(null);
+  assert.equal(count(out, /data-menu-|data-action="signout"/g), 0, 'signed-out header has no menu');
+  assert.match(out, /class="hdv2-home"/);
+}
+
+// One initials rule everywhere (the Module Home's): first and last word of the stored name; no stored
+// name shows the ID and a person icon, never letters taken from the ID.
+{
+  const initials = (u) => vm.runInContext('accountInitials', ctx)(u);
+  assert.equal(initials({ fullName: 'Ana Maria Lopez' }), 'AL');
+  assert.equal(initials({ fullName: 'Cher' }), 'C');
+  assert.equal(initials({ username: '7226425008-HDESK', name: '7226425008-HDESK' }), '');
+  const noName = header({ username: '7226425008-HDESK', name: '7226425008-HDESK', isAdmin: false, isInstructor: false });
+  assert.match(noName, /<strong>7226425008-HDESK<\/strong><\/p>/, 'the ID alone, no empty second line');
+  assert.match(noName, /hdv2-avatar" aria-hidden="true"><i class="ri-user-line"/);
+  // The SOC module bar's phone menu uses the same rule.
+  assert.match(topbar(student, program), />TA<\/span>/);
 }
 
 // Module top bar: one row on wide screens (no wrap), Menu on phones, progress bar labeled from the same numbers.
@@ -262,3 +284,52 @@ assert.match(src, /openInstructorMessagePane\(menuToggle \|\| messageInstructor\
 }
 
 console.log('ok   shared header and module top bar menu');
+
+// Help Desk module pages' opt-in bar (2026-12-12; the shared Academy bar since 2026-12-20): the logo,
+// one account button, Module Home, Curriculum Home, My Programs and Message Instructor.
+{
+  const html = topbar(student, program, { variant: 'hdesk-v2', moduleNumber: 2 });
+  assert.equal(count(html, /data-menu-toggle/g), 1);
+  assert.equal(count(html, /data-menu-panel/g), 1);
+  assert.ok(/class="([^"]*)"/.exec(panelOf(html))[1].split(/\s+/).includes('hidden'));
+  assert.match(html, /href="#\/program\/it-support\/module\/2"[^>]*>.*Module Home/);
+  assert.match(html, /href="#\/program\/it-support"[^>]*>.*Curriculum Home/);
+  assert.match(html, /href="#\/portal"[^>]*>.*My Programs/);
+  assert.equal(count(html, /data-message-instructor/g), 1);
+  assert.equal(count(html, /data-action="signout"/g), 1);
+  assert.doesNotMatch(html, /Back to Modules|Program \d|Downloads/);
+  assert.match(html, /<strong>Test Account<\/strong><span>7226425008-HDESK<\/span>/);
+  // Same bar as the page header: identical apart from the module's own menu items.
+  const strip = (h) => h.replace(/<div id="mnt-topbar-menu"[\s\S]*?<\/div>\s*<\/div>/, '');
+  assert.equal(strip(html), strip(header(student)), 'module bar and page header match outside the menu');
+  // Staff previewing a module page get no student links.
+  assert.doesNotMatch(topbar(admin, program, { variant: 'hdesk-v2', moduleNumber: 2 }), /data-message-instructor|My Programs/);
+}
+console.log('hdesk-v2 top bar: ok');
+
+// Two menus on one page (Module 2: the account menu and Your Modules): the click that opens one
+// must not close it again because the other was open.
+{
+  const make = (id, open) => {
+    const classes = new Set(open ? [] : ['hidden']);
+    const attrs = { 'aria-controls': id, 'aria-expanded': String(open) };
+    const panel = { id, contains: () => false, classList: { contains: (c) => classes.has(c), add: (c) => classes.add(c) } };
+    const toggle = { contains: (el) => el === toggle, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    return { panel, toggle };
+  };
+  const [first, second] = [make('a', true), make('b', true)];
+  const clicks = [];
+  const doc = {
+    addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); },
+    querySelectorAll: (sel) => (sel === '[data-menu-panel]:not(.hidden)' ? [first, second].map((m) => m.panel).filter((p) => !p.classList.contains('hidden')) : []),
+    querySelector: (sel) => (sel.includes('"a"') ? first : second).toggle,
+  };
+  const wctx = vm.createContext({ document: doc, window: {} });
+  vm.runInContext(['let headerMenuDocumentWired = false;', 'let headerMenuFocusPanelId = null;', grab('function wireHeaderMenus')].join('\n'), wctx);
+  vm.runInContext('wireHeaderMenus()', wctx);
+  clicks[0]({ target: second.toggle });
+  assert.ok(first.panel.classList.contains('hidden'), 'the other menu closes');
+  assert.equal(first.toggle.getAttribute('aria-expanded'), 'false');
+  assert.ok(!second.panel.classList.contains('hidden'), 'the menu just opened stays open');
+}
+console.log('two menus on one page: ok');
