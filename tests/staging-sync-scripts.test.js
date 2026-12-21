@@ -804,6 +804,61 @@ const refused = (res, pattern) => {
   refused(checkBranch('shared/same-date'), /20260201000000_third\.sql, which has the same timestamp as master's newest migration 20260201000000_second\.sql/);
 }
 
+// ------------------------------------------------ check-branch-for-preview.sh
+function checkPreview(branch) {
+  checkRuns += 1;
+  const output = path.join(tmp, `preview-${checkRuns}.out`);
+  const summary = path.join(tmp, `preview-${checkRuns}.summary`);
+  fs.writeFileSync(output, '');
+  fs.writeFileSync(summary, '');
+  const res = run('bash', [path.join(CI, 'check-branch-for-preview.sh'), 'origin', branch], {
+    cwd: branchFixture.work, env: { GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+  });
+  return { ...res, outputs: readOutputs(output), summary: fs.readFileSync(summary, 'utf8') };
+}
+{ // Front-end only: passes with the exact commit and the preview folder.
+  const sha = git(branchFixture.work, 'rev-parse', 'hdesk/code-only');
+  const res = checkPreview('hdesk/code-only');
+  assert.equal(res.status, 0, res.out);
+  assert.deepEqual(res.outputs, { sha, preview: 'hdesk-code-only' });
+  assert.match(res.summary, /preview\/hdesk-code-only\//);
+}
+{ // Anything under supabase/ (migrations or Edge Functions) is refused.
+  for (const branch of ['shared/add-one', 'shared/fn-change']) {
+    const res = checkPreview(branch);
+    assert.equal(res.status, 1, res.out);
+    assert.match(res.out, /::error::Branch .+ changes files under supabase\/.+use Staging test branch/);
+    assert.match(res.out, /Nothing was deployed/);
+    assert.deepEqual(res.outputs, {}, 'a refused branch writes no outputs');
+  }
+}
+{ // Bad names and missing branches are refused before anything else.
+  for (const bad of ['master', 'staging', 'feature/x', 'shared/', 'shared/Upper', 'shared/a;touch pwned',
+    'shared/$(id)', 'shared/../master', 'shared/x.lock', 'hdesk/a/b', '-shared/x']) {
+    const res = checkPreview(bad);
+    assert.equal(res.status, 1, res.out);
+    assert.match(res.out, /::error::The branch name must look like hdesk\/<words> or shared\/<words>/);
+    assert.deepEqual(res.outputs, {}, `${bad} writes no outputs`);
+  }
+  assert.ok(!fs.existsSync(path.join(branchFixture.work, 'pwned')));
+  const missing = checkPreview('shared/never-pushed');
+  assert.equal(missing.status, 1, missing.out);
+  assert.match(missing.out, /::error::Branch shared\/never-pushed does not exist on GitHub/);
+}
+{ // Behind master (a stacked autopilot part): fine for a preview, judged
+  // from where it left master. A branch behind master that adds a migration
+  // (shared/behind) is still refused.
+  const sha = pushBranch('hdesk/behind-front-end', (w) => write(w, 'portal/y.js', '1'), `${branchFixture.master}~1`);
+  const res = checkPreview('hdesk/behind-front-end');
+  assert.equal(res.status, 0, res.out);
+  assert.deepEqual(res.outputs, { sha, preview: 'hdesk-behind-front-end' });
+  assert.match(res.summary, /1 commits behind master/);
+  assert.match(res.out, /::warning::Branch hdesk\/behind-front-end is 1 commits behind master/);
+  const behind = checkPreview('shared/behind');
+  assert.equal(behind.status, 1, behind.out);
+  assert.match(behind.out, /changes files under supabase\/ \(supabase\/migrations\/20260301000000_x\.sql\)/);
+}
+
 // ---------------------------------------------------- check-migration-order.sh
 // Throwaway repos, as bin/ci-check.sh runs it: no arguments, from the checkout.
 {
@@ -998,6 +1053,48 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
   assert.equal(noToken.calls, '');
 }
 
+// ----------------------------------------- staging-preview deploy-preview, run locally
+{
+  const previewYaml = fs.readFileSync(path.join(WORKFLOWS, 'staging-preview.yml'), 'utf8');
+  const deployScript = runBlock(previewYaml, 'name: Dispatch deploy-staging.yml in student-portal-staging');
+  const deployBin = path.join(tmp, 'fake-gh-preview-deploy');
+  fs.mkdirSync(deployBin);
+  fs.writeFileSync(path.join(deployBin, 'gh'), `#!/usr/bin/env bash
+printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
+`, { mode: 0o755 });
+  const sha = git(branchFixture.work, 'rev-parse', 'hdesk/code-only');
+  const deploy = (name, branchSha, preview, extra = {}) => actionsRun(`preview-deploy-${name}`, deployScript, {
+    PATH: `${deployBin}:${process.env.PATH}`,
+    STAGING_DEPLOY_TOKEN: 'deploy-token',
+    BRANCH_SHA: branchSha,
+    PREVIEW: preview,
+    BRANCH: 'hdesk/code-only',
+    ...extra,
+  });
+
+  const ok = deploy('ok', sha, 'hdesk-code-only');
+  assert.equal(ok.status, 0, ok.out);
+  assert.equal(ok.calls.trim(), `deploy-token|workflow run deploy-staging.yml --repo Mission-Next-Technical-Academy/student-portal-staging --ref main -f ref=${sha} -f preview=hdesk-code-only`);
+  assert.match(ok.summary, /student-portal-staging\/preview\/hdesk-code-only\//);
+
+  for (const bad of ['', sha.slice(0, 12), `${sha}\n`]) {
+    const res = deploy(`bad-sha-${checkRuns += 1}`, bad, 'hdesk-code-only');
+    assert.equal(res.status, 1, res.out);
+    assert.match(res.out, /::error::preflight did not report a full commit SHA/);
+    assert.equal(res.calls, '');
+  }
+  for (const bad of ['', 'hdesk/code-only', 'master', 'hdesk-a b', 'hdesk-$(id)', '../hdesk-x']) {
+    const res = deploy(`bad-preview-${checkRuns += 1}`, sha, bad);
+    assert.equal(res.status, 1, res.out);
+    assert.match(res.out, /::error::preflight did not report a valid preview folder/);
+    assert.equal(res.calls, '');
+  }
+  const noToken = deploy('no-token', sha, 'hdesk-code-only', { STAGING_DEPLOY_TOKEN: '' });
+  assert.equal(noToken.status, 1, noToken.out);
+  assert.match(noToken.out, /::error::STAGING_DEPLOY_TOKEN is not set/);
+  assert.equal(noToken.calls, '');
+}
+
 // ------------------------------- staging-test-branch "Take supabase/migrations", run locally
 // The step that brings the branch's files into the secret-holding migrate
 // job, run in throwaway clones of the fixture remote (never in this repo).
@@ -1041,7 +1138,7 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
     const text = fs.readFileSync(path.join(WORKFLOWS, file), 'utf8');
     const code = text.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
     assert.doesNotMatch(code, /pull_request_target/, `${file} must never use pull_request_target`);
-    if (!['staging-sync.yml', 'staging-test-branch.yml'].includes(file)) {
+    if (!['staging-sync.yml', 'staging-test-branch.yml', 'staging-preview.yml'].includes(file)) {
       assert.doesNotMatch(code, /staging-sync|STAGING_DB_URL|STAGING_DEPLOY_TOKEN/, `${file} must not use the staging-sync secrets`);
     }
   }
@@ -1166,6 +1263,44 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
     assert.ok(sync.includes(line.trim()), `action not pinned as in staging-sync.yml: ${line.trim()}`);
   }
 
+  // staging-preview.yml: started from master by hand only; never in the
+  // staging-sync queue and never near the database; only deploy-preview holds
+  // a secret, and it runs no repository code.
+  const previewYaml = fs.readFileSync(path.join(WORKFLOWS, 'staging-preview.yml'), 'utf8');
+  const previewCode = previewYaml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  const previewJobs = jobsOf(previewYaml);
+  assert.match(previewCode, /^on:\n {2}workflow_dispatch:\n {4}inputs:\n {6}ref:\n/m);
+  assert.doesNotMatch(previewCode, /pull_request|^ {2}push:|schedule:|workflow_run|repository_dispatch/m, 'manual runs only');
+  assert.match(previewCode, /^permissions: \{\}$/m);
+  assert.match(previewCode, /^concurrency:\n {2}group: staging-preview-\$\{\{ inputs\.ref \}\}\n/m, 'its own queue per branch');
+  assert.doesNotMatch(previewCode, /group: staging-sync|STAGING_DB_URL|migrate-staging|supabase db|functions deploy|git push|refs\/heads\/staging/);
+  assert.deepEqual(Object.keys(previewJobs), ['preflight', 'deploy-preview']);
+  assert.match(previewJobs.preflight, /^ {4}permissions:\n {6}contents: read\n {4}outputs:/m, 'preflight is read-only');
+  assert.match(previewJobs.preflight, /if: github\.ref != 'refs\/heads\/master'/);
+  assert.match(previewJobs.preflight, /^ {8}run: bash bin\/ci\/check-branch-for-preview\.sh origin "\$BRANCH"$/m);
+  assert.match(previewJobs.preflight, /^ {10}ref: \$\{\{ github\.sha \}\}$/m);
+  assert.match(previewJobs.preflight, /persist-credentials: false/);
+  assert.match(previewJobs['deploy-preview'], /^ {4}needs: preflight$/m);
+  assert.doesNotMatch(previewJobs['deploy-preview'], /^ {4}if:/m, 'deploy only after preflight passed');
+  assert.match(previewJobs['deploy-preview'], /^ {4}permissions: \{\}$/m);
+  assert.doesNotMatch(previewJobs['deploy-preview'], /actions\/checkout|bin\//, 'deploy-preview runs no repository code');
+  for (const [name, body] of Object.entries(previewJobs)) {
+    const usesEnv = /^ {4}environment: staging-sync$/m.test(body);
+    const usesSecrets = /\$\{\{\s*secrets\./.test(body);
+    assert.equal(usesEnv, name === 'deploy-preview', `${name}: environment: staging-sync`);
+    assert.equal(usesSecrets, name === 'deploy-preview', `${name}: secrets`);
+    assert.doesNotMatch(body, /continue-on-error|contents: write|always\(\)/, name);
+    for (const line of body.split('\n').filter((l) => /secrets\./.test(l))) {
+      assert.match(line, /^ {10}[A-Z_]+: \$\{\{ secrets\.[A-Z_]+ \}\}$/, `${name}: secret outside env: -> ${line}`);
+    }
+  }
+  for (const line of previewCode.split('\n').filter((l) => /\$\{\{\s*(inputs|needs|steps)\./.test(l))) {
+    assert.match(line, /^ {2,}([A-Za-z_]+: (staging-preview-)?\$\{\{ (inputs|needs|steps)\.[a-z_.-]+ \}\}|if: .*)$/, `expression outside env:/if:/outputs:/group: -> ${line}`);
+  }
+  for (const line of previewCode.split('\n').filter((l) => /\buses:/.test(l))) {
+    assert.ok(sync.includes(line.trim()), `action not pinned as in staging-sync.yml: ${line.trim()}`);
+  }
+
   // The reminder runs no repository code and only its comment job can write.
   assert.match(reminderYaml, /^ {2}pull_request:\n/m);
   assert.doesNotMatch(reminderYaml, /\$\{\{\s*secrets\./);
@@ -1181,7 +1316,7 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
   // staging-sync.yml (the reminder's inline copy is checked against it above).
   const refPattern = new RegExp(`${PRODUCTION_REF}|${STAGING_REF}`);
   const scripts = fs.readdirSync(CI).filter((f) => f.endsWith('.sh') && f !== 'supabase-refs.sh');
-  for (const file of [...scripts.map((f) => path.join(CI, f)), path.join(WORKFLOWS, 'staging-sync.yml'), path.join(WORKFLOWS, 'staging-test-branch.yml')]) {
+  for (const file of [...scripts.map((f) => path.join(CI, f)), path.join(WORKFLOWS, 'staging-sync.yml'), path.join(WORKFLOWS, 'staging-test-branch.yml'), path.join(WORKFLOWS, 'staging-preview.yml')]) {
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), refPattern, `${path.relative(ROOT, file)} must source supabase-refs.sh, not repeat a project ref`);
   }
 
@@ -1193,7 +1328,7 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
       assert.doesNotMatch(line, /\$\{?(STAGING_DB_URL|STAGING_DEPLOY_TOKEN|GH_TOKEN|db_url)\b/, `${path.basename(file)} prints a secret: ${line}`);
     }
   }
-  for (const [name, text] of [['staging-sync.yml', sync], ['staging-test-branch.yml', testYaml], ['supabase-change-reminder.yml', reminderYaml]]) {
+  for (const [name, text] of [['staging-sync.yml', sync], ['staging-test-branch.yml', testYaml], ['staging-preview.yml', previewYaml], ['supabase-change-reminder.yml', reminderYaml]]) {
     assert.doesNotMatch(text, /set -[a-z]*x/, `${name} must not enable tracing`);
     for (const line of text.split('\n').filter((l) => /\b(echo|printf)\b/.test(l))) {
       assert.doesNotMatch(line, /\$\{?(STAGING_DB_URL|STAGING_DEPLOY_TOKEN|GH_TOKEN|READ_TOKEN)\b/, `${name} prints a secret: ${line}`);

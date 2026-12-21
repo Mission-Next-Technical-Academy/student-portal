@@ -193,6 +193,20 @@ select pg_temp.check(pg_temp.note(E'Reported - laptop dropped today.\nTried - of
 select pg_temp.check(pg_temp.note('Reported: locked out again. Tried: x. Done: unlocked it') = array['Result'], 'note rule: a label not asked for does not split');
 select pg_temp.check(pg_temp.note(E'Tried\n: abcdefg\nResult - signed in ok.', array['reported','tried','result']) = array['Reported'], 'note rule: a label then a line break ends at the line break, as in the browser');
 select pg_temp.check(pg_temp.note(E'Reported: abcd\nTried\nabcd', array['reported','tried']) = array['Reported','Tried'], 'note rule: a bare label at a line start splits a colon part');
+-- Invisible characters (20261219065625_prove_note_check_invisible_chars.sql):
+-- U+FEFF, U+0085 and U+001C to U+001F act as a space, as in the browser. The
+-- same 11 notes and answers are in tests/hdesk-note-invisible-chars.test.js.
+select pg_temp.check(pg_temp.note(E'Reported\uFEFF: locked out this morning.\nTried: unlocked it per the article.\nResult: signed in on the call.') = '{}', 'invisible: U+FEFF between a label and its colon');
+select pg_temp.check(pg_temp.note(E'Reported\u0085: locked out this morning.\nTried: unlocked it per the article.\nResult: signed in on the call.') = '{}', 'invisible: U+0085 between a label and its colon');
+select pg_temp.check(pg_temp.note(E'Reported: locked out this morning.\nTried\u001C: unlocked it per the article.\nResult: signed in on the call.') = '{}', 'invisible: U+001C between a label and its colon');
+select pg_temp.check(pg_temp.note(E'Reported: locked out this morning.\nTried: unlocked it per the article.\nResult\u001F: signed in on the call.') = '{}', 'invisible: U+001F between a label and its colon');
+select pg_temp.check(pg_temp.note(E'Reported: laptop dropped today.\nTried: offered a loaner per the article.\nResult: escalated to the desktop team.\nNext\uFEFFaction: Desktop Support repairs it.', array['reported','tried','result','next']) = '{}', 'invisible: U+FEFF inside "Next action"');
+select pg_temp.check(pg_temp.note(E'Reported: laptop dropped today.\nTried: offered a loaner per the article.\nResult: escalated to the desktop team.\nNext\u001Daction: Desktop Support repairs it.', array['reported','tried','result','next']) = '{}', 'invisible: U+001D inside "Next action"');
+select pg_temp.check(pg_temp.note(E'Reported: locked out this morning.\nTried: \uFEFF\uFEFFab\uFEFF\uFEFF\uFEFF\uFEFF\uFEFF\uFEFF\nResult: signed in on the call.') = array['Tried'], 'invisible: U+FEFF is not counted as a character');
+select pg_temp.check(pg_temp.note(E'Reported: locked out this morning.\nTried: ab\u0085\u0085\u0085\u0085\u0085\u0085\nResult: signed in on the call.') = array['Tried'], 'invisible: U+0085 is not counted as a character');
+select pg_temp.check(pg_temp.note(E'Reported: locked out this morning.\nTried: unlocked it per the article.\nResult: ok\u001E\u001E\u001E\u001E\u001E\u001E') = array['Result'], 'invisible: U+001E is not counted as a character');
+select pg_temp.check(pg_temp.note(E'\uFEFFReported - locked out this morning.\nTried - unlocked it per the article.\nResult - signed in on the call.') = '{}', 'invisible: U+FEFF at the start of the note, before a dash label');
+select pg_temp.check(pg_temp.note(E'Reported - locked out this morning.\u0085Tried - unlocked it per the article.\u0085Result - signed in on the call.') = '{}', 'invisible: U+0085 after a full stop, before a dash label');
 -- Through the engine: a dash note meets the demo key's note criterion.
 select pg_temp.check((public.prove_check(pg_temp.good_work() || jsonb_build_object('resolutionNote', E'Reported - the widget stopped working.\nTried - reset the widget from Settings.\nResult - widget works again.'),
   '{"type":"note_parts","field":"resolutionNote","parts":["reported","tried","result"]}'::jsonb) ->> 'met')::boolean, 'note rule: a dash note meets note_parts');

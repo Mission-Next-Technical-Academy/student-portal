@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 10 (key its-08) Practice It, Lab 10.1 (ui/helpdesk-coaches.js
+// Help Desk Module 10 (key its-08) Practice It, Lab 10.6 (ui/helpdesk-coaches.js
 // "hd-m08"): two remote sessions, coached set its-08-guided.
 //
 //   - Part A on HD-2255 (INC0010533): Marisol Vega's headset plays nothing after
@@ -332,7 +332,7 @@ function testLabOpensOnItsSet() {
   assert.equal(coach.steps.length, LAST + 1, 'Part A steps 1 to 11, Part B steps 1 to 13, then Finish');
   assert.equal(tab.ticket(A).number, 'INC0010533');
   assert.equal(tab.ticket(B).number, 'INC0010537');
-  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 10.1 starts with HD-2255 open');
+  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 10.6 starts with HD-2255 open');
   assert.equal(tab.run("MODULE_COACHES.filter((c) => c.id === 'hd-m08').length"), 1, 'one hd-m08 coach');
 }
 
@@ -661,7 +661,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 10.1 to HD-2255 and HD-2110; an older attempt
+// The instructor sheet maps Lab 10.6 to HD-2255 and HD-2110; an older attempt
 // keeps HD-2110 and HD-2111 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');

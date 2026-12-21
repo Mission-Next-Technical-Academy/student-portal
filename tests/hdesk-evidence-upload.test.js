@@ -12,7 +12,7 @@
 //   - Two quick presses send one set of files and one attempt.
 //   - The files show as "Uploaded" only after the attempt is saved.
 //
-// Work done before Submit (Labs 4.1, 4.2):
+// Work done before Submit (Labs 4.9, 4.10):
 //   - The lab's state (added-file names) is saved to the
 //     student's account (module_progress.case_state) and comes back in another
 //     browser; work kept only in an older browser is copied up.
@@ -149,7 +149,7 @@ async function testRefusedReplacementRemovesTheEarlierFile() {
   assert.match(section(html, 'its02-lab-2-1'), /“photo\.heic” wasn’t added: it isn’t a PNG, JPEG or WebP image\. Only PNG, JPEG or WebP up to 10 MB is accepted\. Your earlier file was removed\. Choose a file again\./);
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Added<\/strong> — desktop\.png/, 'the earlier file is no longer shown');
   assert.doesNotMatch(html, /data-its-submit="lab-its-02-vm-build"/, 'not ready after a refused replacement');
-  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.1 in the simulator to complete this lab.');
+  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.9 in the simulator to complete this lab.');
   assert.ok(!LabRuntime.load('its02-lab-state-v1', user, {}).evDesktop, 'the earlier name is gone from browser storage');
   assert.equal(await run('its02SubmitLab')(LAB21), false, 'Submit does nothing');
   assert.equal(calls(BUCKET).length + inserts().length, 0, 'nothing uploaded or recorded');
@@ -229,7 +229,7 @@ async function testUploadThenInsertWithTheSameId() {
 
   const html = moduleLab(2).view(user, HD);
   // Practice It since Module 4's Prove It moved the gate: saved reads Complete.
-  assert.match(statusLine(html, LAB21), /^Lab 4\.1: Complete · .+$/);
+  assert.match(statusLine(html, LAB21), /^Lab 4\.9: Complete · .+$/);
   assert.match(section(html, 'its02-lab-2-1'), /<strong>Uploaded<\/strong> — Finished Windows desktop: desktop\.png/);
   assert.match(section(html, 'its02-lab-2-1'), /<strong>Uploaded<\/strong> — VM settings summary: settings\.jpg/);
   assert.equal(run(`itswPickedFile(${JSON.stringify(user)}, 'evDesktop')`), null, 'picked files are released once saved');
@@ -250,7 +250,7 @@ async function testFailedUploadRecordsNothing() {
   assert.deepEqual(plain(remove.payload.map((p) => p.split('/').pop())), ['evDesktop.png', 'evVmSettings.jpg'], 'every path tried is removed');
 
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.1 wasn’t submitted. Check your connection, then press Submit Lab 4.1.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.9 wasn’t submitted. Check your connection, then press Submit Lab 4.9.');
   assert.match(html, /data-its-submit="lab-its-02-vm-build"/, 'the student can try again');
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Uploaded/);
 }
@@ -292,7 +292,7 @@ async function testFailedCleanupIsLogged() {
   assert.ok(logged.some(([message, labKey, error]) => message === 'lab evidence cleanup failed' && labKey === LAB21 && error.message === 'remove refused'),
     'a cleanup refused by Storage is logged');
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.1 wasn’t submitted. Check your connection, then press Submit Lab 4.1.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.9 wasn’t submitted. Check your connection, then press Submit Lab 4.9.');
 }
 
 async function testDoubleClickSendsOneSet() {
@@ -477,7 +477,7 @@ async function testClearedSiteDataAsksForTheFileAgain() {
   const html = moduleLab(2).view(again, HD);
   assert.doesNotMatch(html, /Looking for/, 'no copy to look for once the lookup ends');
   assert.match(tile(html, 'its02-ev-vmsettings'), /Choose this file again — “settings\.jpg” isn’t in this browser any more/);
-  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.1 in the simulator to complete this lab.');
+  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.9 in the simulator to complete this lab.');
 }
 
 async function testFileReplacedInAnotherBrowserIsNotRestored() {
