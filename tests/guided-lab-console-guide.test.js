@@ -66,7 +66,7 @@ assert.match(m02Environment, /CASE_ID = 'CASE-025502'/);
 assert.doesNotMatch(m02Environment, /DECISION ARTIFACT|data-m02e-practice-submit|IAM-GUIDED-02/);
 // The Assessment Lab (HR authorization ITSM case) is the only graded M02 ticket; its pane and submit stay separate.
 const m02AssessmentStart = m02Environment.indexOf('function practiceTicketPane()');
-const m02AssessmentEnd = m02Environment.indexOf('function restartPracticeLab()', m02AssessmentStart);
+const m02AssessmentEnd = m02Environment.indexOf('function submitProve()', m02AssessmentStart);
 assert.ok(m02AssessmentStart >= 0 && m02AssessmentEnd > m02AssessmentStart, 'M02 Assessment Lab ticket renderer remains separate');
 const m02AssessmentPanel = m02Environment.slice(m02AssessmentStart, m02AssessmentEnd);
 assert.match(m02AssessmentPanel, /caseRecordPane\(cr/);
@@ -85,12 +85,12 @@ assert.match(m02Environment, /\$\{practicePanel\(\)\}/, 'M02 page continues to m
 const m12 = fs.readFileSync(path.join(portal, 'soc-analyst-module-12.js'), 'utf8');
 // The score feedback panel was removed (c89cce7): the student sees only the ticket review status line.
 const statusStart = m12.indexOf('function moduleTwelveReviewStatus()');
-const statusEnd = m12.indexOf('function moduleTwelveMissionStatus()', statusStart);
+const statusEnd = m12.indexOf('\n}', statusStart);
 assert.ok(statusStart >= 0 && statusEnd > statusStart, 'M12 student review status function exists');
 assert.doesNotMatch(m12.slice(statusStart, statusEnd), /score|points|breakdown|rubric/i, 'M12 student review status hides rubric results');
 assert.doesNotMatch(m12, /moduleTwelveFeedback\(\)/, 'M12 no longer renders the score feedback panel');
 // Submitted state: the shared case record locks and shows the faculty-review message (no score).
 assert.match(m12, /disabled: moduleTwelveState\.submitted === true/, 'M12 ticket locks once submitted');
-assert.match(m12, /lockedMessage: 'Your incident ticket and range actions are recorded for faculty review\.'/, 'M12 submitted ticket explains faculty review');
+assert.match(m12, /lockedMessage: 'Your incident ticket and range actions are waiting for instructor review\. You cannot change the submitted ticket while it is under review\. If your instructor sends it back, update and resubmit it\.'/, 'M12 submitted ticket explains faculty review');
 
 console.log('Guided Lab console guide rules passed.');

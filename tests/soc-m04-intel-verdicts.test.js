@@ -304,14 +304,7 @@ const verdictCriterion = (assessment) => scorer.score({ assessment }, fixture).c
   const explained = result.criteria.find((c) => c.id === 'intelligence-verdicts');
   assert(explained.awards.length > 0 && explained.deductions.length === 1 && explained.misses.length > 0, 'earned/available, awards, deductions and misses all appear in the breakdown');
 
-  const appSource = read('app.js');
-  const start = appSource.indexOf('function adminAttemptReviewCard');
-  const end = appSource.indexOf('\nfunction ', start + 10);
-  const sandbox = vm.createContext({
-    esc: (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
-    adminCaseTicketSubmissionPanel: () => '', adminCapstoneReviewPanel: () => '', adminModuleTwoAccessReviewPanel: () => '', adminResponseDesignReviewPanel: () => '', adminAttemptLabel: () => 'Attempt 1',
-  });
-  vm.runInContext(appSource.slice(start, end), sandbox);
+  const sandbox = require('./portal-vm').loadPortal();
   const card = sandbox.adminAttemptReviewCard({
     ids: ['a1'], name: 'Test Learner', labTitles: ['Module 04'],
     lead: { id: 'a1', student_id: 's1', attempt: 1, score: result.score, pass_threshold: 70, completed_at: '2026-09-24T09:40:00Z', result: { rubric_version: 2, breakdown: local(result.criteria), feedback: local(result.review.feedback), review_payload: local({ ...result, caseId: 'CASE-044424' }) } },
