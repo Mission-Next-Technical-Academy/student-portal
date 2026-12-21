@@ -183,9 +183,10 @@
   }
 
   // The students row's own name columns. A missing column or a failed read just leaves the ID showing.
-  async function loadAccountName(userId) {
+  async function loadAccountName(userId, trackCode) {
+    if (!userId || !trackCode) return '';
     try {
-      const { data, error } = await mntSupabase.from('students').select('first_name, last_name').eq('user_id', userId).maybeSingle();
+      const { data, error } = await mntSupabase.from('students').select('first_name, last_name').eq('user_id', userId).eq('track_code', trackCode).maybeSingle();
       if (error || !data || !data.first_name || !data.last_name) return '';
       return `${data.first_name} ${data.last_name}`.trim();
     } catch (_) {
@@ -343,7 +344,7 @@
       const context = await M360Data.getContext();
       if (!context.authenticated) { location.replace('../index.html#/login'); return; }
       renderAccount(context.studentId, '');
-      loadAccountName(context.userId).then(name => { if (name) renderAccount(context.studentId, name); });
+      loadAccountName(context.userId, context.trackCode).then(name => { if (name) renderAccount(context.studentId, name); });
       if (context.isAdmin) {
         addAdminReviewLink();
         const button = document.getElementById('continueButton');
