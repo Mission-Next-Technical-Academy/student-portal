@@ -64,6 +64,7 @@ node tests/test-account-reset.test.js
 node tests/e2e-private-dir.test.js
 # Module card states
 node tests/module-card-state.test.js
+node tests/module-nav-lock.test.js
 # Shared header and module top bar menu
 node tests/shared-header-menu.test.js
 # SOC Instructor Guide tab (no guide content shipped; SOC staff only)
