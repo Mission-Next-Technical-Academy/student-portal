@@ -545,9 +545,10 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   }
 
   // Security+ note (2026-12-20): the SOC curriculum page only.
-  const SECURITY_NOTE = 'Secondary Security+ Alignment';
+  const SECURITY_NOTE = 'Secondary CompTIA Security+ Alignment';
   const socPage = run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst');
   assert.ok(socPage.includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  assert.ok(socPage.includes('CompTIA Security+ certification is not required for program completion.'));
   // portal/m360-entry.js deletes #sec-career-readiness on every program page, so the note must sit before it.
   assert.ok(socPage.indexOf(SECURITY_NOTE) < socPage.indexOf('id="sec-career-readiness"'), 'the note is outside the career readiness section');
   assert.ok(!helpDeskPage.includes(SECURITY_NOTE), 'Help Desk page has no Security+ note');

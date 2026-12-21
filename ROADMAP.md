@@ -17,7 +17,7 @@ It, Prove It, assessment/scoring, or instructor/admin review work must follow
 requires a durable instructor-reviewable submission, readable student-written
 work, competency-based partial credit, and support for multiple valid paths.
 
-For the SOC Analyst track, Security+ remains the light conceptual spine and
+For the SOC Analyst track, CompTIA Security+ certification objectives remain a light, secondary conceptual reference and
 CySA+-territory hands-on practice provides depth. Each module should move
 through **Learn it → Practice it → Prove it**, where "Prove it" means
 reduced-guidance application that produces the durable, instructor-reviewable
