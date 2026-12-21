@@ -232,6 +232,8 @@ node tests/staging-sync-scripts.test.js
 node tests/ci-scripts.test.js
 # M360 Wave 6 navigation actions workflow
 node tests/m360-wave6-navigation-actions-check.test.js
+# M360 Course Home: Academy top bar, no developer text (2026-12-20)
+node tests/m360-course-home-topbar.test.js
 # SOC Pablo QA tests (PR #277)
 node tests/instructor-help.test.js
 node tests/soc-knowledge-check-retry.test.js

@@ -137,15 +137,79 @@
     notice.textContent = message;
   }
 
-  function addAdminReviewLink() {
-    const actions = document.querySelector('.topbar-actions');
-    if (!actions || document.getElementById('m360AdminReviewLink')) return;
+  function menuLink(id, href, icon, label) {
     const link = document.createElement('a');
-    link.id = 'm360AdminReviewLink';
-    link.className = 'topbar-link';
-    link.href = 'review.html';
-    link.textContent = 'M360 Administration';
-    actions.prepend(link);
+    link.id = id;
+    link.className = 'hdv2-menu-item';
+    link.href = href;
+    const glyph = document.createElement('i');
+    glyph.className = icon;
+    glyph.setAttribute('aria-hidden', 'true');
+    link.append(glyph, ` ${label}`);
+    return link;
+  }
+
+  // Staff get staff links and no student links, as in academyTopbar() (app.js).
+  function addAdminReviewLink() {
+    const menu = document.getElementById('m360AccountMenu');
+    if (!menu || document.getElementById('m360AdminReviewLink')) return;
+    menu.querySelectorAll('[data-m360-student-link]').forEach(link => link.remove());
+    menu.append(
+      menuLink('m360AdminReviewLink', 'review.html', 'ri-shield-check-line', 'M360 Administration'),
+      menuLink('m360AdminPortalLink', '../#/admin', 'ri-shield-user-line', 'Admin')
+    );
+  }
+
+  // Name over ID and the initials circle, by academyTopbar()'s rule: the first letters of the stored
+  // name's first and last words; no stored name shows the ID alone and a person icon.
+  function renderAccount(studentId, name) {
+    const who = document.getElementById('m360AccountWho');
+    const avatar = document.getElementById('m360AccountAvatar');
+    const button = document.getElementById('m360AccountButton');
+    const label = name || studentId || '';
+    if (who) {
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      who.replaceChildren(strong);
+      if (name && studentId) {
+        const id = document.createElement('span');
+        id.textContent = studentId;
+        who.append(id);
+      }
+    }
+    const words = String(name || '').split(/\s+/).filter(Boolean);
+    if (avatar && words.length) avatar.textContent = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+    if (button && label) button.setAttribute('aria-label', `Account menu for ${label}`);
+  }
+
+  // The students row's own name columns. A missing column or a failed read just leaves the ID showing.
+  async function loadAccountName(userId) {
+    try {
+      const { data, error } = await mntSupabase.from('students').select('first_name, last_name').eq('user_id', userId).maybeSingle();
+      if (error || !data || !data.first_name || !data.last_name) return '';
+      return `${data.first_name} ${data.last_name}`.trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function wireAccountMenu() {
+    const button = document.getElementById('m360AccountButton');
+    const menu = document.getElementById('m360AccountMenu');
+    if (!button || !menu) return;
+    const setOpen = (open) => {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    };
+    button.addEventListener('click', () => setOpen(menu.hidden));
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || menu.hidden) return;
+      setOpen(false);
+      button.focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) setOpen(false);
+    });
   }
 
   async function signOutFromM360(event) {
@@ -191,18 +255,19 @@
     }
   }
 
+  // The Academy top bar's Sign Out button, after the account menu that holds My Programs (as in academyTopbar()).
   function ensureSignOutControl() {
-    const actions = document.querySelector('.topbar-actions');
+    const actions = document.querySelector('.hdv2-account');
     if (!actions || document.getElementById('m360SignOut')) return;
-    const link = document.createElement('a');
+    const link = document.createElement('button');
+    link.type = 'button';
     link.id = 'm360SignOut';
-    link.className = 'topbar-link';
-    link.href = '../index.html#/login';
+    link.className = 'hdv2-signout';
     link.textContent = 'Sign Out';
     link.addEventListener('click', signOutFromM360);
-    const myPrograms = Array.from(actions.querySelectorAll('a')).find(item => item.textContent.trim() === 'My Programs');
+    const myPrograms = actions.querySelector('.hdv2-menu-wrap');
     if (myPrograms) myPrograms.insertAdjacentElement('afterend', link);
-    else actions.prepend(link);
+    else actions.append(link);
   }
 
   function setCurrentCard(weeks) {
@@ -266,19 +331,19 @@
       currentStatusText.textContent = 'Complete the ungraded Orientation & Baseline before beginning Week 1.';
       document.querySelectorAll('[data-week-card]').forEach(card => card.classList.remove('current'));
     }
-
-    const pill = document.querySelector('.preview-pill');
-    if (pill) pill.textContent = mode === 'remote' ? 'M360 Course Home · authenticated' : 'M360 Course Home · local fallback';
   }
 
   async function initialize() {
     setProductionLinks();
     ensureSignOutControl();
+    wireAccountMenu();
     try {
       const runtimeReady = await ensureDataRuntime();
       if (!runtimeReady) throw new Error('M360 data runtime unavailable');
       const context = await M360Data.getContext();
       if (!context.authenticated) { location.replace('../index.html#/login'); return; }
+      renderAccount(context.studentId, '');
+      loadAccountName(context.userId).then(name => { if (name) renderAccount(context.studentId, name); });
       if (context.isAdmin) {
         addAdminReviewLink();
         const button = document.getElementById('continueButton');
@@ -301,7 +366,6 @@
           remoteWeek(rows.find(row => Number(row.week_number) === 6)),
           'remote', progress
         );
-        showModeNotice('Authenticated M360 course state is loaded from the durable M360 data store. Technical-course progress remains separate.');
         return;
       }
 

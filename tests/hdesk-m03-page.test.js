@@ -626,7 +626,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 3.6 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-22T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm03p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-11', tickets: TICKETS } });
-  assert.match(html, /Module 03 · Lab 3\.6 · Practice tickets/);
+  assert.match(html, /Module 3 · Lab 3\.6 · Practice tickets/);
   assert.match(html, /HD-2165, HD-2166, HD-2167/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -636,7 +636,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'Lab 3.5 is not in the review queue');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is in the review queue');
   const guided = sheet.render({ ...base, id: 'm03g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 03 · Lab 3\.5 · Guided Lab: a frustrated caller/);
+  assert.match(guided, /Module 3 · Lab 3\.5 · Guided Lab: a frustrated caller/);
 }
 
 function testCiRunsThisFile() {

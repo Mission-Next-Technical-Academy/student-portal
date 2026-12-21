@@ -611,11 +611,11 @@ function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-12-17T15:00:00Z' };
   const practice = sheet.render({ ...base, id: 'm04p-1', lab_key: LAB44, result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] } });
-  assert.match(practice, /Module 04 · Lab 4\.12 · Practice tickets/);
+  assert.match(practice, /Module 4 · Lab 4\.12 · Practice tickets/);
   const guided = sheet.render({ ...base, id: 'm04g-1', lab_key: LAB43, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 04 · Lab 4\.11 · Guided Lab: printers and peripherals/);
-  assert.match(sheet.render({ ...base, id: 'm04v-1', lab_key: LAB41, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 04 · Lab 4\.9 · Guided Lab: build a Windows client VM/);
-  assert.match(sheet.render({ ...base, id: 'm04v-2', lab_key: LAB42, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 04 · Lab 4\.10 · Guided Lab: snapshot, server and a virtual desktop/);
+  assert.match(guided, /Module 4 · Lab 4\.11 · Guided Lab: printers and peripherals/);
+  assert.match(sheet.render({ ...base, id: 'm04v-1', lab_key: LAB41, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.9 · Guided Lab: build a Windows client VM/);
+  assert.match(sheet.render({ ...base, id: 'm04v-2', lab_key: LAB42, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.10 · Guided Lab: snapshot, server and a virtual desktop/);
 }
 
 function testCiRunsThisFile() {

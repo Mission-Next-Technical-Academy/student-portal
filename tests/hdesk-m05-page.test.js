@@ -645,7 +645,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 5.6 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-24T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm05p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS } });
-  assert.match(html, /Module 05 · Lab 5\.6 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 5 · Lab 5\.6 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2181, HD-2182, HD-2183, HD-2186/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -653,7 +653,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 5.5, since the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm05g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 05 · Lab 5\.5 · Guided Lab: the slow-computer sequence and system repair/);
+  assert.match(guided, /Module 5 · Lab 5\.5 · Guided Lab: the slow-computer sequence and system repair/);
 }
 
 function testCiRunsThisFile() {

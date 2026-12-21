@@ -102,6 +102,14 @@ assert.match(tourText, /Your program has \$\{ctx\.moduleCount\} modules over \$\
 // (m360-entry.js's viewPortal) must carry it, under the heading the step names. Staff dashboards don't.
 assert.match(tourText, /replies appear in “Your Conversations” at the bottom of this dashboard\./, 'step 4 names where replies appear');
 assert.match(tourText, /click Message Instructor to send|Click Message Instructor in the account menu/, 'step 4 names Message Instructor in the account menu');
+// Step 2 (2026-12-20) names the account menu the same way step 4 does.
+assert.ok(tourText.includes('“My Programs” in the account menu always brings'), 'step 2 says "in the account menu"');
+assert.ok(!tourText.includes('in the Menu'), 'step 2 no longer says "in the Menu"');
+// Both Message Instructor forms (dashboard panel and account-menu pane) carry the plain warning (2026-12-20).
+const appText = fs.readFileSync(path.join(PORTAL, 'app.js'), 'utf8');
+const plainWarning = 'Don’t include personal information, like your phone number or home address, in your message. It’s against Academy policy.';
+assert.equal(appText.split(plainWarning).length - 1, 2, 'both message forms show the plain personal-information warning');
+assert.ok(!appText.includes('personally identifiable information (PII)'), 'the old PII warning is gone');
 for (const [label, page] of [['Help Desk', pages['#/portal']], ['SOC', run('viewPortal(soc)')]]) {
   assert.ok(page.includes('id="mnt-student-messages"'), `${label} dashboard shows the replies panel`);
   assert.ok(page.includes('>Your Conversations</h2>'), `${label} dashboard panel heading matches step 4`);
