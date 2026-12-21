@@ -756,9 +756,10 @@
   // address bar, a reload would count as a new launch and wipe the lab.
   function stripLaunchParams() {
     const search = new URLSearchParams(location.search);
-    if (!search.has('restart') && !search.has('student')) return;
+    if (!search.has('restart') && !search.has('student') && !search.has('studentAlt')) return;
     search.delete('restart');
     search.delete('student');
+    search.delete('studentAlt');
     const query = search.toString();
     try { history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`); } catch { /* sandboxed */ }
   }
@@ -781,6 +782,11 @@
     const requested = search.get('coach');
     const restart = search.get('restart') === '1';
     const student = search.get('student') || '';
+    // Optional second id for the same student (the portal's pre-migration
+    // anonymous id), so a resume record saved under it still counts. Absent
+    // or equal to `student`: only `student` matches, as before.
+    const studentAltRaw = search.get('studentAlt') || '';
+    const studentAlt = studentAltRaw && studentAltRaw !== student ? studentAltRaw : '';
     stripLaunchParams();
     const restored = loadState();
     if (requested && coachById(requested)) {
@@ -791,10 +797,13 @@
         saveState();
         rememberCoachModule(requestedCoach);
         goToStep(state.step);
-      } else if (resume && resume.id === requested && student && (resume.student === student || !resume.student)) {
+      } else if (resume && resume.id === requested && student
+          && (resume.student === student || !resume.student || (studentAlt && resume.student === studentAlt))) {
         // A record with no student came from a tab opened by an older course
         // page that couldn't name one; the next launch of the same lab from a
-        // current page claims it, so that work can still be saved.
+        // current page claims it, so that work can still be saved. A record
+        // under studentAlt is the same student's pre-migration id; it is
+        // re-saved under `student`, so Finish names the current id.
         state = { id: requested, step: Number(resume.step) || 0, student };
         saveState();
         rememberCoachModule(requestedCoach);

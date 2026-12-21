@@ -244,6 +244,38 @@ function testHdM01OldStepOrderResumesOnAValidStep() {
   assert.equal(tab.reload().coachState().step, 2);
 }
 
+// Anonymous-id migration: the portal may pass the student's pre-migration id
+// as studentAlt=; a resume saved under it still resumes and is re-saved under
+// the current id. Without studentAlt nothing changes.
+const LEGACY_A = 'student-0a1b2c3d';
+const altUrl = (coach, student, alt) => `${SIM_URL}?coach=${coach}&restart=1&student=${student}${alt ? `&studentAlt=${alt}` : ''}#/helpdesk/tickets`;
+function testRelaunchResumesRecordSavedUnderLegacyId() {
+  const local = store();
+  const tab = workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
+  const step = tab.coachState().step;
+  assert.ok(step > 0);
+  assert.equal(tab.resume().student, LEGACY_A);
+  const relaunched = sim(altUrl('hd-m08', STUDENT_A, LEGACY_A), { local });
+  assert.equal(relaunched.coachState().step, step, 'resumes under the new id');
+  assert.equal(relaunched.resume().student, STUDENT_A, 'record re-saved under the current id');
+  assert.equal(relaunched.location.search, '?coach=hd-m08', 'studentAlt leaves the address bar too');
+}
+function testLegacyIdDoesNotResumeAnotherStudentsRecord() {
+  const local = store();
+  workHdM08ToPath(sim(launchUrl('hd-m08', STUDENT_B), { local }));
+  const other = sim(altUrl('hd-m08', STUDENT_A, LEGACY_A), { local });
+  assert.equal(other.coachState().step, 0, 'B\'s record is not A\'s, new or legacy');
+  assert.equal(other.resume().student, STUDENT_A);
+}
+function testLegacyRecordNeedsStudentAlt() {
+  const local = store();
+  workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
+  assert.equal(sim(launchUrl('hd-m08', STUDENT_A), { local }).coachState().step, 0, 'no studentAlt: single-id behavior');
+  const local2 = store();
+  workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local: local2 }));
+  assert.equal(sim(altUrl('hd-m08', STUDENT_A, STUDENT_A), { local: local2 }).coachState().step, 0, 'studentAlt equal to student adds nothing');
+}
+
 function testRelaunchDifferentStudentStartsFresh() {
   const local = store();
   const tab = workHdM08ToPath(sim(launchUrl('hd-m08'), { local }));
@@ -609,6 +641,9 @@ const tests = [
   testReloadKeepsWork,
   testRelaunchSameStudentResumes,
   testRelaunchDifferentStudentStartsFresh,
+  testRelaunchResumesRecordSavedUnderLegacyId,
+  testLegacyIdDoesNotResumeAnotherStudentsRecord,
+  testLegacyRecordNeedsStudentAlt,
   testOtherCoachInBetweenStartsFresh,
   testResetShiftForgetsProgress,
   testFinishConfirmedEndsLab,
