@@ -2,12 +2,12 @@
 // Help Desk Module 4 (key its-02) Practice It, the three coached labs
 // (ui/helpdesk-coaches.js "Module 4 (key its-02). Three coached labs"):
 //
-//   - Lab 4.1 hd-m02-vm: build NS-TEST-W11 on the VM screen. Every step waits
+//   - Lab 4.9 hd-m02-vm: build NS-TEST-W11 on the VM screen. Every step waits
 //     for its real action; a wrong setting is named on the screen.
-//   - Lab 4.2 hd-m02-server: from the VM Lab 4.1 built (same browser): a
+//   - Lab 4.10 hd-m02-server: from the VM Lab 4.9 built (same browser): a
 //     snapshot, a server VM, Internal network and ping both ways, then the
 //     virtual desktop ticket HD-2173 (coached set its-02-server).
-//   - Lab 4.3 hd-m02: printers and peripherals on HD-2134 (coached set
+//   - Lab 4.11 hd-m02: printers and peripherals on HD-2134 (coached set
 //     its-02-guided), B1 to C4.
 //   - The finish message carries work the portal's itsCleanCoachWork keeps.
 //   - A saved run of the old two-ticket hd-m02 is forgotten on load.
@@ -149,7 +149,7 @@ function sim(url, { local = store(), session = store(), opener = null, now = T0 
 // advance() stops at the first step whose action is not done yet.
 const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), step, label); };
 
-/* ------------------------------------------------------------ Lab 4.1 */
+/* ------------------------------------------------------------ Lab 4.9 */
 
 function walkLab41(tab) {
   assert.equal(tab.run('HD_VM.key'), 'its-02', 'the VM screen is on for this coach');
@@ -255,7 +255,7 @@ function testWrongSettingIsNamed() {
   assert.equal(coach.steps[6].check(), true);
 }
 
-/* ------------------------------------------------------------ Lab 4.2 */
+/* ------------------------------------------------------------ Lab 4.10 */
 
 const LEAH_NOTE = 'Reported: virtual desktop stuck on a spinner; closing and reopening the window didn\'t help.\nTried: other VDI-POOL-MKTG sessions Active, so not a pool outage; Leah\'s session Disconnected, hung 9 h; told her unsaved work in it may be lost and she agreed at 10:32; logged that session off per KB-0072.\nResult: new session Active; Leah confirmed her desktop and apps load.';
 const LEAH_COMMENT = 'Hi Leah, your desktop was stuck in an old session on our server, so closing the window couldn\'t reach it. With your OK we cleared it, and you\'re back in with a fresh one. If it happens again, message us. – Riley';
@@ -266,10 +266,10 @@ function testLab42(local) {
   const coach = tab.coach('hd-m02-server');
   assert.equal(coach.steps.length, 13, 'twelve steps, then Finish');
   assert.equal(tab.run('HD_VM.key'), 'its-02');
-  // The launch's reset swaps the tickets and keeps Lab 4.1's VM.
+  // The launch's reset swaps the tickets and keeps Lab 4.9's VM.
   assert.equal(tab.run('hdState.ticketSet'), 'its-02-server');
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')), [LEAH]);
-  assert.equal(tab.vm(W11).installed, true, 'Lab 4.1\'s VM survives the Lab 4.2 launch');
+  assert.equal(tab.vm(W11).installed, true, 'Lab 4.9\'s VM survives the Lab 4.10 launch');
   assert.equal(tab.vm(W11).state, 'Running');
   assert.equal(tab.coachStep(), 0);
   // S1: snapshot.
@@ -364,7 +364,7 @@ function testLab42(local) {
   return done.data.work;
 }
 
-/* ------------------------------------------------------------ Lab 4.3 */
+/* ------------------------------------------------------------ Lab 4.11 */
 
 const PRIYA_NOTE = 'Reported: nothing prints from NS-LT-0094; print spooler error; tried three times.\nTried: other HR users print to NS-HR-MFP01, so only this PC; Get-PrintJob showed four jobs, the first (Benefits_Guide.pdf, 612 pages) in Error; with Priya\'s OK cancelled it, stopped the spooler, cleared the stuck job and started the spooler; unticked Use Printer Offline; the printer answered on port 9100.\nResult: test page printed; Priya confirmed her other three documents printed.';
 const PRIYA_COMMENT = 'Hi Priya, you can print again. One very large file, the 612-page Benefits Guide, got stuck and blocked everything behind it. I cleared it with your OK, and your other three documents have printed. For the guide, try sending it a section at a time, and tell us if it sticks again. – Riley';
@@ -377,7 +377,7 @@ function testLab43() {
   const tab = sim(launchUrl('hd-m02'), { opener });
   const coach = tab.coach('hd-m02');
   assert.equal(coach.steps.length, 12, 'eleven steps, then Finish');
-  assert.equal(tab.run('HD_VM'), null, 'no VM screen in Lab 4.3');
+  assert.equal(tab.run('HD_VM'), null, 'no VM screen in Lab 4.11');
   assert.equal(tab.run('hdState.ticketSet'), 'its-02-guided');
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')), [PRIYA]);
   assert.equal(tab.run('hdShiftNow().toISOString()'), '2026-08-19T09:15:00.000Z');
@@ -511,8 +511,8 @@ portal.render = () => {};
 function testPortalKeepsTheWork(vmWork, serverWork, printerWork) {
   const clean = (work, id) => plain(prun('itsCleanCoachWork')(work, id));
   const a = clean(vmWork, 'hd-m02-vm');
-  assert.ok(a, 'Lab 4.1 work is kept');
-  assert.deepEqual(a.tickets, [], 'Lab 4.1 sends no ticket');
+  assert.ok(a, 'Lab 4.9 work is kept');
+  assert.deepEqual(a.tickets, [], 'Lab 4.9 sends no ticket');
   assert.deepEqual(a.vm.vms.map((v) => [v.name, v.image, v.memoryGb, v.cores, v.diskGb, v.diskType, v.network, v.installed]), [[W11, 'win11', 4, 2, 64, 'dynamic', 'NAT', true]]);
   assert.equal(a.vm.cpuSeen, true);
   assert.deepEqual(a.vm.modesViewed, ['NAT', 'Bridged', 'Internal', 'Host-only']);
@@ -525,8 +525,8 @@ function testPortalKeepsTheWork(vmWork, serverWork, printerWork) {
   const c = clean(printerWork, 'hd-m02');
   assert.deepEqual(c.tickets.map((t) => t.id), [PRIYA]);
   assert.equal(c.tickets[0].status, 'Resolved');
-  assert.equal(c.vm, undefined, 'Lab 4.3 keeps no VM');
-  assert.equal(printerWork.vm, undefined, 'Lab 4.3 sends no VM');
+  assert.equal(c.vm, undefined, 'Lab 4.11 keeps no VM');
+  assert.equal(printerWork.vm, undefined, 'Lab 4.11 sends no VM');
 }
 
 /* ------------------------------------------------------------ resume */

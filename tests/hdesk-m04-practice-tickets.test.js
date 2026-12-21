@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 4 (key its-02) Practice It, Lab 4.4 · Practice tickets
+// Help Desk Module 4 (key its-02) Practice It, Lab 4.12 · Practice tickets
 // (not graded): the practice set 'its-02' (ui/helpdesk-data.js), opened with
 // ?practice=its-02. Four tickets, each on its own clock (console.now):
 //
