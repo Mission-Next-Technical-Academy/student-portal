@@ -66,10 +66,10 @@ assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}.unsynced`), null)
 assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${NEW}.unsynced`), '2026-12-01T00:00:00.000Z');
 assert.equal(JSON.parse(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${NEW}`)).anonymousStudentId, NEW);
 
-// Existing new state is not overwritten by legacy; legacy is dropped
+// Retire a duplicate only if its content matches after the ID change.
 ls.clear();
 ls.setItem(`mnt-portal.lab-state.v1.${LAB}.${NEW}`, JSON.stringify(lab(NEW, { notes: 'new' })));
-ls.setItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`, JSON.stringify(lab(OLD, { notes: 'old' })));
+ls.setItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`, JSON.stringify(lab(OLD, { notes: 'new' })));
 assert.equal(LR.load(LAB, USER, {}).notes, 'new');
 assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`), null);
 
@@ -77,10 +77,20 @@ assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`), null);
 const legacyKey = `mnt-portal.lab-state.v1.${LAB}.${OLD}`;
 const draft = JSON.stringify(lab(OLD, { notes: 'unsent' }));
 ls.setItem(legacyKey, draft);
+assert.equal(LR.load(LAB, USER, {}).notes, 'new');
+assert.equal(ls.getItem(legacyKey), draft, 'different offline copies stay intact even without a marker');
 ls.setItem(legacyKey + '.unsynced', 'pending');
 assert.equal(LR.load(LAB, USER, {}).notes, 'new');
 LR.clearStudentLocalState(USER);
 assert.equal(ls.getItem(legacyKey), draft);
+assert.equal(ls.getItem(legacyKey + '.unsynced'), 'pending');
+
+// A damaged legacy copy still belongs to recovery.
+ls.clear();
+ls.setItem(legacyKey, '{');
+ls.setItem(legacyKey + '.unsynced', 'pending');
+LR.load(LAB, USER, {});
+assert.equal(ls.getItem(legacyKey), '{');
 assert.equal(ls.getItem(legacyKey + '.unsynced'), 'pending');
 
 // Reject an unrelated record before re-stamping its owner.

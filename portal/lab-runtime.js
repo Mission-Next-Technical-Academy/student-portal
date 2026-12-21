@@ -78,10 +78,11 @@ const LabRuntime = (() => {
       const value = JSON.parse(localStorage.getItem(oldKey));
       if (value?.labId !== labId || value.anonymousStudentId !== legacy) return;
       const marker = localStorage.getItem(`${oldKey}.unsynced`);
-      if (localStorage.getItem(newKey) !== null) {
-        if (marker !== null) return;
+      const copy = JSON.stringify({ ...value, anonymousStudentId: current });
+      const existing = localStorage.getItem(newKey);
+      if (existing !== null) {
+        if (existing !== copy || marker !== null) return;
       } else {
-        const copy = JSON.stringify({ ...value, anonymousStudentId: current });
         if (marker !== null) localStorage.setItem(`${newKey}.unsynced`, marker);
         localStorage.setItem(newKey, copy);
         if (localStorage.getItem(newKey) !== copy) return;
