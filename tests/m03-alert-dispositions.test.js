@@ -162,7 +162,7 @@ console.log('Backward compatibility');
 t('old practice state (no dispositions) loads with an empty map', () => {
   reset({ tab: 'search', pins: ['A-1006'], guideStep: 3, guideVersion: 2, determination: {} });
   const st = run("m03eState('practice')");
-  assert.deepStrictEqual(st.dispositions, {}); assert.strictEqual(st.guideStep, 3); assert.strictEqual(st.guideVersion, 5);
+  assert.deepStrictEqual(st.dispositions, {}); assert.strictEqual(st.guideStep, 3); assert.strictEqual(st.guideVersion, 6);
 });
 t('a saved guide position at or after the old handoff step keeps its place', () => {
   reset({ guideStep: 12, guideVersion: 2, determination: {} });

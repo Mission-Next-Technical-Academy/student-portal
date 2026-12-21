@@ -92,7 +92,7 @@ assert.match(hostileSampleHtml, /&lt;img src=x onerror=alert\(4\)&gt;/);
 assert.doesNotMatch(hostileSampleHtml, /<script>|<img src=x/);
 for (const filename of ['soc-m07-assessment-network-ui.js', 'soc-analyst-module-07.js']) {
   const source = fs.readFileSync(path.join(__dirname, '..', 'portal', filename), 'utf8');
-  assert.doesNotMatch(source, /\bfetch\s*\(|\bXMLHttpRequest\b|\bopen\s*\(|\bFileReader\b|\bFormData\b|type\s*=\s*["']file["']/i,
+  assert.doesNotMatch(source, /\bfetch\s*\(|\bXMLHttpRequest\b|(?<!\bMntModal\.)\bopen\s*\(|\bFileReader\b|\bFormData\b|type\s*=\s*["']file["']/i,
     `${filename} has no network, arbitrary open, upload, or filesystem access`);
 }
 

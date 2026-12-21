@@ -218,12 +218,7 @@ t('the Operations tab offers the four dispositions with learner labels and no an
   assert.ok(/Q-13<\/strong> · Needs investigation: The endpoint sensor collector/.test(after), 'the learner sees only their own entries');
 });
 t('the review card renders each disposition readably with the full reasoning, and old attempts still render', () => {
-  const src = read('app.js');
-  const from = src.indexOf('function adminAttemptReviewCard(');
-  const card = src.slice(from, src.indexOf('\n}\n', from) + 3);
-  const rctx = { esc: context.esc, adminAttemptLabel: () => 'Attempt 1', adminCaseTicketSubmissionPanel: () => '', adminCapstoneReviewPanel: () => '', adminModuleTwoAccessReviewPanel: () => '', adminResponseDesignReviewPanel: () => '' };
-  vm.createContext(rctx);
-  vm.runInContext(card, rctx);
+  const rctx = require('./portal-vm').loadPortal();
   const state = withDispositions(CORRECT, restOfShift());
   const scored = plain(scorer.score(state, fixture));
   const html = vm.runInContext(`adminAttemptReviewCard(${JSON.stringify({ lead: { id: 'a1', student_id: 's1', score: scored.score, result: { ...scored, action_history: plain(state.actionHistory) }, completed_at: '2026-09-27T12:00:00Z', attempt: 1 }, ids: ['a1'], name: 'Lab', labTitles: ['M11'] })}, false)`, rctx);
