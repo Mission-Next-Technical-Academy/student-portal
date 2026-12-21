@@ -316,7 +316,7 @@ function testOlderShiftsUnchanged() {
     (shift.tickets || []).forEach((ticket) => ((ticket.console && ticket.console.caller && ticket.console.caller.questions) || [])
       .forEach((q) => assert.ok(!q.afterSeen && !q.replyWhen, `${moduleKey}: no waiting message`)));
   });
-  // Edit IP settings records its screen in Practice It (Lab 9.1 step 8) and in a Prove shift.
+  // Edit IP settings records its screen in Practice It (Lab 9.8 step 8) and in a Prove shift.
   const src = SOURCES.find(([name]) => name === 'helpdesk.js')[1];
   assert.match(src, /panel === 'edit' && adapter\) hdWinSeen/);
   assert.doesNotMatch(src, /panel === 'edit' && adapter && HD_PROVE\) hdWinSeen/);
@@ -432,21 +432,31 @@ async function send(data) {
   return replies;
 }
 
+// The Prove It instructions screen (step 9.10), drawn by the shared engine.
+function proveScreen(user) {
+  page().view(user, HD);
+  prun("HdeskLearn.get('its-04').screen = 'prove'");
+  const html = page().view(user, HD);
+  prun("HdeskLearn.get('its-04').screen = null");
+  return html;
+}
+
 async function testModuleNinePageSubmit(work) {
   freshDb();
   const user = hdUser('m09prove');
   signedIn = user;
   const html = page().view(user, HD);
-  const start = html.indexOf('id="its04-prove-it"');
-  const card = html.slice(start, html.indexOf('</section>', start));
+  const screen = proveScreen(user);
+  const start = screen.indexOf('id="its04-prove-it"');
+  const card = screen.slice(start, screen.indexOf('</section>', start));
   assert.doesNotMatch(card, /Opens soon/);
   assert.match(card, /Type the checklist’s commands in PowerShell/);
   assert.match(card, /35 minutes/);
-  const link = /data-its04-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-04&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 9.1 is Practice It now.
+  // Lab 9.8 is Practice It now.
   const lab1 = html.slice(html.indexOf('id="its04-lab-9-1"'), html.indexOf('</section>', html.indexOf('id="its04-lab-9-1"')));
   assert.match(lab1, /Practice It · coached/);
   assert.match(lab1, /Practice: not graded/);
@@ -473,10 +483,10 @@ async function testModuleNinePageSubmit(work) {
   const { source, ...stored } = plain(rows[0].result);
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-04', LAB).work, 'the cleaned work');
-  const after = page().view(user, HD);
+  const after = proveScreen(user);
   const done = after.slice(after.indexOf('id="its04-prove-it"'));
   const doneCard = done.slice(0, done.indexOf('</section>'));
-  assert.doesNotMatch(doneCard, /data-its04-prove-launch/);
+  assert.doesNotMatch(doneCard, /data-hdl-prove-launch/);
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 

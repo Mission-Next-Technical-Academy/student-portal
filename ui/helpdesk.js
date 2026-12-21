@@ -145,12 +145,12 @@ function hdProveBlockedNotice() {
 // answers (mnt-practice-received). Once it confirms, the shift remembers it
 // (practiceSaved) and never sends again; until then the notice offers a retry.
 const HD_PRACTICE_REPLY_MS = 10000;
-const HD_PRACTICE_RETRY = 'Your completion wasn\'t saved. Make sure your course page is open and you\'re signed in, then press Save my completion.';
+const HD_PRACTICE_RETRY = 'Your completion wasn’t saved. Make sure your course page is open and you’re signed in, then press Save my completion.';
 const HD_PRACTICE_REASONS = {
-  closed: 'Your course page isn\'t open, so your completion wasn\'t saved. Open the practice tickets again from your course page, then press Save my completion.',
-  'signed-out': 'You\'re signed out on your course page, so your completion wasn\'t saved. Sign in there, then press Save my completion.',
-  'no-student': 'These tickets weren\'t opened from your course page, so your completion can\'t be saved. Open them from your course page.',
-  'other-student': 'These tickets were opened for a different student, so your completion wasn\'t saved. Open them from your own course page.',
+  closed: 'Your course page isn’t open, so your completion wasn’t saved. Open the practice tickets again from your course page, then press Save my completion.',
+  'signed-out': 'You’re signed out on your course page, so your completion wasn’t saved. Sign in there, then press Save my completion.',
+  'no-student': 'These tickets weren’t opened from your course page, so your completion can’t be saved. Open them from your course page.',
+  'other-student': 'These tickets were opened for a different student, so your completion wasn’t saved. Open them from your own course page.',
 };
 let hdPracticeSending = false;
 // The State (and On Hold reason) chosen but not yet applied, per ticket:
@@ -491,13 +491,14 @@ function hdRedactCommand(command) {
   const text = String(command);
   const match = new RegExp(HD_PASSWORD_ARG, 'i').exec(text);
   const masked = match ? `${text.slice(0, match.index)}${match[1]}${match[2]}${match[3]}********` : text;
-  const partly = HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
-    masked.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
   // Flags first (ConvertTo-SecureString -AsPlainText -Force Secret): no pattern
-  // above finds the bare word, so mask from the cmdlet to the end of that
-  // pipeline segment unless a pattern above already masked it.
-  return partly.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
-    (all, cmdlet, rest) => (rest.includes('********') ? all : `${cmdlet} ********`));
+  // below finds the bare word, so mask from the cmdlet to the end of that
+  // pipeline segment unless a pattern below will mask a value in it. Decided
+  // before they run, so a typed ******** never passes for a masked value.
+  const flagsFirst = masked.replace(/(convertto-securestring\b)([^|;)]*-asplaintext[^|;)]*)/ig,
+    (all, cmdlet) => ([HD_PASSWORD_LITERAL, ...HD_PASSWORD_BARE].some(source => new RegExp(source, 'i').test(all)) ? all : `${cmdlet} ********`));
+  return HD_PASSWORD_BARE.reduce((value, source) => value.replace(new RegExp(source, 'ig'), '$1********'),
+    flagsFirst.replace(new RegExp(HD_PASSWORD_LITERAL, 'ig'), '$1********'));
 }
 // A password written into a ticket field (work note, customer comment, Prove
 // resolution note or reply): a label (password, passwd, pwd, pw, passcode)
@@ -631,7 +632,28 @@ function hdProveUpgrade(saved) {
 // tickets until HD-2154 joined on 2026-11-15) gets the new ticket fresh; the
 // other tickets keep their work. A completion already saved stays saved.
 function hdPracticeSetUpgrade(saved) {
-  if (!HD_PRACTICE_SET || !saved || !Array.isArray(saved.tickets)) return saved;
+  if (!saved || !Array.isArray(saved.tickets)) return saved;
+  // The shared shift: a ticket since moved to its own set (ownSet, as HD-2110
+  // and HD-2111 were) or removed from the data leaves an old save. The shared
+  // shift reports nothing to the course page, so no graded work is lost. A
+  // coached set (ticketSet) shares the key but holds its own tickets: kept.
+  if (!HD_PRACTICE_SET) {
+    if (saved.ticketSet) return saved;
+    const shared = hdSharedTemplates().map(template => template.id);
+    const kept = saved.tickets.filter(ticket => ticket && (shared.includes(ticket.id) || ticket.raisedFrom));
+    if (kept.length && kept.length < saved.tickets.length) {
+      saved.tickets = kept;
+      if (!kept.some(ticket => ticket.id === saved.selectedTicketId)) saved.selectedTicketId = kept[0].id;
+    }
+    return saved;
+  }
+  // A pre-set priority (console.priorityReason) is the data's, and the student
+  // can't change it: a saved ticket takes the current priority and target, so
+  // the badge matches the reason (HD-2152 moved P3 to P4 on 2026-12-17).
+  saved.tickets.forEach(ticket => {
+    const template = HD_TICKET_TEMPLATES.find(item => item.id === ticket.id);
+    if (template && template.console && template.console.priorityReason) Object.assign(ticket, { priority:template.priority, sla:template.sla });
+  });
   // A ticket another one raises (console.raise, Module 7) joins only when raised.
   const raised = saved.tickets.map(ticket => hdRaiseConfig(ticket)).filter(Boolean).map(config => config.ticket);
   const missing = HD_PRACTICE_SET.set.tickets.filter(id => !raised.includes(id) && !saved.tickets.some(ticket => ticket.id === id));
@@ -711,7 +733,7 @@ function hdComputers() {
   const extra = hdSetExtra('computers');
   return extra.length ? [...HD_COMPUTERS, ...extra] : HD_COMPUTERS;
 }
-// An article marked practiceOnly (KB-0059, Lab 1.2's printer steps) never
+// An article marked practiceOnly (KB-0059, Lab 1.6's printer steps) never
 // shows in a Prove It: it would hand over the Prove It's fix.
 // A practice or coached set may add its own articles (kbArticles, Module 6):
 // they show only in that set, never in the shared shift or a Prove It.
@@ -756,7 +778,15 @@ function hdEvents() {
 // browser. status: checking (no answer yet), unknown (no answer came),
 // not_submitted, returned, waiting or passed.
 const hdProveServer = { status:'checking', notice:'', sending:false, confirming:false };
-function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status))); }
+// Held, not submitted: the work is on its way to the course page (so nothing
+// changes after it was packed), or this browser's saved "waiting" mark has no
+// answer from the server yet (still checking, or the check failed). Never
+// shown as "submitted". Submit stays on while a check failed: pressing it asks
+// the server again, and a returned attempt then opens.
+function hdProvePending() { return !!(hdProveServer.sending || (['checking','unknown'].includes(hdProveServer.status) && hdState.prove && hdState.prove.waiting)); }
+function hdProveLocked() { return !!(HD_PROVE && (HD_PROVE.blocked || ['waiting','passed'].includes(hdProveServer.status) || hdProvePending())); }
+// Locked because the server has the work (or the launch is blocked), not held.
+function hdProveSubmitted() { return hdProveLocked() && !hdProvePending(); }
 // Marks work in this browser that the server doesn't have. A returned attempt
 // never prefills over it (hdProvePrefill); hdProveApply removes the mark once
 // the server has an attempt. Presence only: the computer's clock can be wrong.
@@ -766,7 +796,8 @@ function hdProveEvent(type, detail) {
   const events = hdState.prove.events;
   // A capstone shift tags each action with the open ticket (unless the action
   // names its own) and keeps more of them: ten tickets' work shares one log.
-  events.push({ type, at:new Date().toISOString(), ...hdProveTicketTag(), ...(detail || {}) });
+  const entry = { type, at:new Date().toISOString(), ...hdProveTicketTag(), ...(detail || {}) };
+  events.push(entry);
   const cap = hdCapstone() ? 1500 : 400;
   if (events.length > cap) {
     // A capstone shift drops the oldest event that is not a remote-session
@@ -782,6 +813,7 @@ function hdProveEvent(type, detail) {
   // reload never prefills a returned attempt's actions and laptop over it.
   hdProveEdited();
   if (hdState.prove.freshFor) hdProveSyncSubmit();
+  return entry;
 }
 function hdProveOpened(source, label) {
   // A capstone shift counts a screen once for each ticket it was opened on
@@ -794,6 +826,8 @@ function hdProveOpened(source, label) {
 }
 function hdRerender() { hdCheckArrivals(); if (hdCapstone()) hdCapstoneArrive(true); hdSave(); render(); hdPracticeReport(); }
 function hdEsc(value) { return escHtml(String(value == null ? '' : value)); }
+// The student's own note text: the on-screen name swap leaves it as written.
+function hdOwnWords(author) { return author === 'Riley Morgan' ? ' data-hd-own-words' : ''; }
 function hdTicketById(id) { return hdState.tickets.find(ticket => ticket.id === id); }
 function hdCurrentTicket() { return hdTicketById(hdState.selectedTicketId) || hdState.tickets[0]; }
 function hdUserById(id) {
@@ -864,9 +898,13 @@ function hdTicketChipGo(id) {
 // title and header) instead of keeping the scroll position of the queue they came
 // from. It is used once, on the first mount, so later re-renders keep their place.
 let hdTicketOpenAtTop = false;
+// Set by the 1-second comms timer (hdCommsTimerTick) when a redraw waited.
+let hdCommsRedrawOwed = false;
 // Called by mountView (ui/app.js) once a screen is on the page, so the chip
 // belongs to the live screen and never to the screen's own HTML.
 function hdAfterMount(main) {
+  // Any redraw shows what arrived, so nothing is owed any more.
+  hdCommsRedrawOwed = false;
   if (!main || typeof main.querySelector !== 'function') return;
   if (hdTicketOpenAtTop && typeof currentRoute === 'function' && currentRoute() === 'helpdesk/ticket') { main.scrollTop = 0; hdTicketOpenAtTop = false; }
   const header = main.querySelector('.page-header');
@@ -1076,7 +1114,10 @@ function hdResolveTicket(id) {
   const codeConfig = hdConsole(ticket).resolutionCode;
   const code = codeConfig ? hdConsoleState(ticket).resolutionCode : '';
   if (codeConfig && codeConfig.required && !code) { toast('Choose a resolution code before you resolve this ticket.'); return; }
-  ticket.resolution = scenario ? hdM01CompleteNote(ticket).text : byOutcomes ? hdConsoleCompleteNote(ticket).text : ticket.expectedResolution;
+  // An older diagnosis ticket: the student's own last work note, never the
+  // coach's expected resolution (that would read as the student's words).
+  const ownNote = ticket.notes.filter(note => note.author === 'Riley Morgan').pop();
+  ticket.resolution = scenario ? hdM01CompleteNote(ticket).text : byOutcomes ? hdConsoleCompleteNote(ticket).text : ownNote ? ownNote.text : '';
   ticket.closureCode = code || (ticket.category === 'Service Request' ? 'Request fulfilled' : ticket.category === 'Security Incident' ? 'Escalated to Security' : 'Resolved by support');
   if (ticket.category === 'Security Incident' || ticket.escalationCriteria.some(x => x.startsWith('Always'))) {
     ticket.status = 'Escalated'; ticket.assignedTechnician = ticket.category === 'Security Incident' ? 'Cybersecurity Operations' : 'Enterprise Infrastructure';
@@ -1229,13 +1270,13 @@ VIEWS['helpdesk/ticket'] = () => {
         ${factCards}
         ${evidenceCard}
         ${pathAndDiagnosis}
-        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><label class="hd-sr-label" for="hd-note-input">Add a work note</label><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}${hdNotePromptHtml(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add Work Note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
+        <div class="card"><div class="card-header"><strong>Work notes</strong><span class="muted">${hdConsole(ticket).notes ? 'Reported / Tried / Result (+ Next action if it stays open or goes to another team)' : 'Facts, commands, results, interpretation, next action.'}</span></div><div class="card-body"><div class="hd-note-list">${ticket.notes.length ? ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p${hdOwnWords(note.author)}>${hdEsc(note.text)}</p></div>`).join('') : '<p class="muted">No technician notes yet.</p>'}</div><label class="hd-sr-label" for="hd-note-input">Add a work note</label><textarea id="hd-note-input" class="ipt hd-note-input" rows="7" oninput="hdKeepDraft('${ticket.id}','note',this.value)" placeholder="${scenario ? 'Reported: what Jordan reported&#10;Tried: what you checked and changed, and what each step showed&#10;Result: the outcome and how you confirmed it' : hdConsole(ticket).notes ? hdConsoleNotePlaceholder(ticket) : 'Document the action you took and what the result proved…'}">${hdEsc(hdDraft(ticket, 'note'))}</textarea>${hdNoteNeedsCard(ticket)}${hdNotePromptHtml(ticket)}<button class="btn btn-secondary" onclick="hdAddNote('${ticket.id}')">Add Work Note</button></div></div>${hdConsoleCommentsCard(ticket)}${hdConsoleFeedbackCard(ticket)}
       </div>
       <aside class="hd-ticket-side">
         <div class="card"><div class="card-header"><strong>Ticket controls</strong></div><div class="card-body hd-control-stack">${controls}</div></div>
         ${matrix && !(ticket.escalationCriteria || []).length ? '' : `<div class="card"><div class="card-header"><strong>Escalation criteria</strong></div><div class="card-body">${hdList(ticket.escalationCriteria)}</div></div>`}
         <div class="card"><div class="card-header"><strong>History</strong></div><div class="card-body hd-history">${ticket.troubleshootingHistory.slice().reverse().map(row=>`<div><time>${hdEsc(row.time)}</time><p>${hdEsc(row.action)}</p></div>`).join('')}</div></div>
-        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
+        ${ticket.resolution ? `<div class="card"><div class="card-header"><strong>Resolution</strong>${hdBadge(ticket.closureCode,'ok')}</div><div class="card-body"><p data-hd-own-words>${hdEsc(ticket.resolution)}</p></div></div>` : ''}
       </aside>
     </div>`;
 };
@@ -1496,7 +1537,9 @@ function hdNoteLabels(text, keys) {
 function hdNoteMissingParts(text, parts = HD_NOTE_DEFAULT_PARTS) {
   const keys = parts.filter(key => HD_NOTE_PARTS[key]);
   if (!keys.length) return [];
-  const value = String(text || '');
+  // JavaScript's \s counts U+FEFF, Postgres's counts U+0085 and U+001C-U+001F:
+  // a space first, here and on the server, so both checks agree on them.
+  const value = String(text || '').replace(/[\u001C-\u001F\u0085\uFEFF]/g, ' ');
   const marks = hdNoteLabels(value, keys);
   const found = {};
   marks.forEach((mark, i) => {
@@ -1516,7 +1559,7 @@ function hdDraft(ticket, kind) {
   return drafts && typeof drafts[kind] === 'string' ? drafts[kind] : '';
 }
 function hdKeepDraft(id, kind, value) {
-  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem'].includes(kind)) return;
+  const ticket = hdTicketById(id); if (!ticket || !['note', 'comment', 'resolution', 'rewriteShort', 'rewriteDesc', 'kbTitle', 'kbText', 'caller', 'callback', 'explain', 'followUp', 'problem', 'say'].includes(kind)) return;
   const text = String(value || '').slice(0, HD_DRAFT_MAX);
   ticket.drafts = { ...(ticket.drafts || {}) };
   if (!text || hdPasswordInText(text)) delete ticket.drafts[kind]; else ticket.drafts[kind] = text;
@@ -1616,7 +1659,7 @@ function hdKbSearchArticles(query, articles) {
 }
 function hdKbSearch(event, id) {
   if (event && event.preventDefault) event.preventDefault();
-  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb || hdProveLocked()) return;
   const input = document.getElementById('hd-kb-input');
   const query = String(input ? input.value : '').trim().slice(0, 80);
   const state = hdConsoleState(ticket);
@@ -1632,7 +1675,7 @@ function hdKbSearch(event, id) {
   hdRerender();
 }
 function hdKbOpen(id, articleId) {
-  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdConsole(ticket).kb || hdProveLocked()) return;
   const article = hdKbArticles().find(item => item.id === articleId); if (!article) return;
   const state = hdConsoleState(ticket);
   state.kbOpen = state.kbOpen === articleId ? '' : articleId;
@@ -1705,6 +1748,10 @@ function hdChatAsk(id, questionId) {
   state.chat.push({ id:question.id, question:question.text, reply, whileLocked, time:hdConsoleTime(ticket) });
   // Module 09 (console B): the user moves a cable (link), as asked.
   if (!whileLocked) hdNetLinkChange(question.link);
+  // Module 10 (Prove It): a reply that waited on a PC at the sign-in screen
+  // means the user tried again and got in (HD-2131's "I'm in!").
+  const waitedOn = when && when.when && when.when.machine && when.when.machine.computer;
+  if (waitedOn) hdRemoteSignIn(ticket, waitedOn);
   hdPracticeEvent('caller_question', { ticket:ticket.id, question:question.id });
   // Module 6 (Prove It): the question asked, by its neutral id and its text.
   hdProveEvent('caller_question', { value:question.id, label:question.text });
@@ -1847,7 +1894,10 @@ function hdSetResolutionCode(id, value) {
   if (hdIsMatrix(ticket) && ['Resolved', 'Closed', 'Canceled'].includes(ticket.status)) return;
   const code = hdResolutionCodes(ticket).includes(value) ? value : '';
   hdConsoleState(ticket).resolutionCode = code;
-  if (code) hdHistory(ticket, `Resolution code set to ${code}.`);
+  // One History row per change: the same code again (also after "Choose…") adds none.
+  const line = `Resolution code set to ${code}.`;
+  const last = ticket.troubleshootingHistory.filter(entry => /^Resolution code set to /.test(entry.action)).pop();
+  if (code && (!last || last.action !== line)) hdHistory(ticket, line);
   hdRerender();
 }
 // Actions: what the technician does (walk the user to self-service reset,
@@ -2239,9 +2289,11 @@ function hdKbBody(text) {
 function hdConsoleKbCard(ticket) {
   if (!hdConsole(ticket).kb) return '';
   const state = hdConsoleState(ticket);
+  // A submitted Prove It: the search is shut, as every other control is.
+  const off = hdProveLocked() ? ' disabled' : '';
   const results = state.kbQuery ? hdKbSearchArticles(state.kbQuery, hdKbArticles()) : [];
-  const list = !state.kbQuery ? '' : results.length ? `<div class="hd-note-list hd-kb-results">${results.map(article => `<div data-kb="${hdEsc(article.id)}"><strong>${hdEsc(article.id)} · ${hdEsc(article.title)}</strong><small class="muted"> ${hdEsc(article.audience)}</small> <button type="button" class="btn btn-ghost btn-sm" onclick="hdKbOpen('${ticket.id}','${hdEsc(article.id)}')">${state.kbOpen === article.id ? 'Close' : 'Open'}</button>${state.kbOpen === article.id ? `${hdKbBody(article.summary)}${hdKbConfig(ticket).attach ? ((state.kbAttached || []).includes(article.id) ? '<p class="muted" data-hd-kb-attached>✓ Attached to this ticket</p>' : `<button type="button" class="btn btn-secondary btn-sm" onclick="hdKbAttach('${ticket.id}','${hdEsc(article.id)}')">Attach Knowledge</button>`) : ''}` : ''}</div>`).join('')}</div>` : `<p class="muted">No articles match “${hdEsc(state.kbQuery)}”. Try the symptom words or the exact error code.</p>`;
-  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"><button class="btn btn-primary btn-sm" type="submit">Search</button></form>${list}</div></div>`;
+  const list = !state.kbQuery ? '' : results.length ? `<div class="hd-note-list hd-kb-results">${results.map(article => `<div data-kb="${hdEsc(article.id)}"><strong>${hdEsc(article.id)} · ${hdEsc(article.title)}</strong><small class="muted"> ${hdEsc(article.audience)}</small> <button type="button" class="btn btn-ghost btn-sm" onclick="hdKbOpen('${ticket.id}','${hdEsc(article.id)}')"${off}>${state.kbOpen === article.id ? 'Close' : 'Open'}</button>${state.kbOpen === article.id ? `${hdKbBody(article.summary)}${hdKbConfig(ticket).attach ? ((state.kbAttached || []).includes(article.id) ? '<p class="muted" data-hd-kb-attached>✓ Attached to this ticket</p>' : `<button type="button" class="btn btn-secondary btn-sm" onclick="hdKbAttach('${ticket.id}','${hdEsc(article.id)}')"${off}>Attach Knowledge</button>`) : ''}` : ''}</div>`).join('')}</div>` : `<p class="muted">No articles match “${hdEsc(state.kbQuery)}”. Try the symptom words or the exact error code.</p>`;
+  return `<div class="card hd-kb-search"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Knowledge Base</strong><span class="muted">Search by symptom words or the error code.</span></div><div class="card-body"><form class="filterbar" onsubmit="hdKbSearch(event,'${ticket.id}')"><label class="hd-sr-label" for="hd-kb-input">Search the Knowledge Base</label><input id="hd-kb-input" class="ipt" maxlength="80" value="${hdEsc(state.kbQuery)}" placeholder="e.g. locked out, 0x80070005"${off}><button class="btn btn-primary btn-sm" type="submit"${off}>Search</button></form>${list}</div></div>`;
 }
 function hdConsoleVerifyCard(ticket) {
   const config = hdConsole(ticket).verification; if (!config) return '';
@@ -2343,7 +2395,7 @@ function hdCommentName(ticket) {
 function hdConsoleCommentsCard(ticket) {
   if (!hdConsole(ticket).comments) return '';
   const comments = hdComments(ticket);
-  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer notes yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer note</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add Customer Note</button></div></div>`;
+  return `<div class="card hd-comments"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Customer notes (Additional comments in ServiceNow)</strong><span class="muted">${hdEsc(ticket.requester)} reads these. Plain words, no internal terms.</span></div><div class="card-body"><div class="hd-note-list">${comments.length ? comments.map(comment => `<div><strong>${hdEsc(comment.author)} · ${hdEsc(comment.time)}${comment.fromParent ? ` · Update from parent ${hdEsc(hdTicketLabel(hdTicketById(comment.fromParent) || { id:comment.fromParent }))}` : ''}</strong><p${hdOwnWords(comment.author)}>${hdEsc(comment.text)}</p></div>`).join('') : '<p class="muted">No customer notes yet.</p>'}</div><label class="hd-sr-label" for="hd-comment-input">Customer note</label><textarea id="hd-comment-input" class="ipt hd-note-input" rows="6" maxlength="2000" oninput="hdKeepDraft('${ticket.id}','comment',this.value)" placeholder="Hi ${hdEsc(hdCommentName(ticket))}, …">${hdEsc(hdDraft(ticket, 'comment'))}</textarea><button class="btn btn-secondary" onclick="hdAddComment('${ticket.id}')">Add Customer Note</button></div></div>`;
 }
 function hdConsolePriorityControl(ticket) {
   const reason = hdConsole(ticket).priorityReason;
@@ -3139,7 +3191,7 @@ function hdHasArrivals() { return !!(hdState && hdState.tickets.some(ticket => A
 // draft (state Review), for a ticket whose kb is { attach, draft }.
 function hdKbConfig(ticket) { const kb = hdConsole(ticket).kb; return kb && typeof kb === 'object' ? kb : {}; }
 function hdKbAttach(id, articleId) {
-  const ticket = hdTicketById(id); if (!ticket || !hdKbConfig(ticket).attach) return;
+  const ticket = hdTicketById(id); if (!ticket || !hdKbConfig(ticket).attach || hdProveLocked()) return;
   const article = hdKbArticles().find(item => item.id === articleId); if (!article) return;
   const state = hdConsoleState(ticket);
   state.kbAttached = Array.isArray(state.kbAttached) ? state.kbAttached : [];
@@ -3993,7 +4045,7 @@ function hdCallCard(ticket, now = hdNowMs()) {
   const log = call.log.map(line).join('') + live;
   const talking = total && arrived < total ? `<p class="muted" data-hd-call-talking>${hdEsc(name)} is still talking…</p>` : '';
   const feedback = call.lastLine ? `<div class="callout ${call.lastTone === 'success' ? 'success' : 'warn'}" role="status">${hdEsc(call.lastLine)}</div>` : '';
-  const choices = stage && (!total || arrived > 0) ? `${stage.prompt ? `<p><strong>${hdEsc(stage.prompt)}</strong></p>` : ''}<div style="display:grid;gap:8px">${hdSeededOrder((stage.choices || []).slice(), hdCallSeed(ticket, stage)).map(choice => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdCallChoose('${ticket.id}','${hdEsc(choice.id)}')">${hdEsc(choice.text)}</button>`).join('')}${total ? `<button type="button" class="btn btn-ghost" onclick="hdCallListen('${ticket.id}')">Keep Listening</button>` : ''}</div>` : '';
+  const choices = stage && (!total || arrived > 0) ? `${stage.prompt ? `<p><strong>${hdEsc(stage.prompt)}</strong></p>` : ''}<div style="display:grid;gap:8px">${hdSeededOrder((stage.choices || []).slice(), hdCallSeed(ticket, stage)).map(choice => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdCallChoose('${hdJsArg(ticket.id)}','${hdJsArg(choice.id)}')">${hdEsc(choice.text)}</button>`).join('')}${total ? `<button type="button" class="btn btn-ghost" onclick="hdCallListen('${hdJsArg(ticket.id)}')">Keep Listening</button>` : ''}</div>` : '';
   const ended = call.done ? '<p class="muted">The scripted part of the conversation is done. Carry on with the ticket.</p>' : '';
   const kind = config.style === 'chat' ? 'Chat' : 'Phone call';
   return `<div class="card hd-call" data-hd-call="${hdEsc(stage ? stage.id : 'done')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${kind}</strong><span class="muted">${hdEsc(name)} · ${config.style === 'chat' ? 'in the chat' : 'on the line'}</span></div><div class="card-body">${hdMoodHtml(ticket)}<div class="hd-note-list">${log || '<p class="muted">The conversation hasn’t started yet.</p>'}</div>${talking}${feedback}${choices}${ended}</div></div>`;
@@ -5053,30 +5105,39 @@ function hdDisplayRes(monitor) {
   const res = monitor && monitor.resolution;
   return res && typeof res === 'object' && !Array.isArray(res) && Array.isArray(res.choices) && res.choices.length ? res : null;
 }
+// current is the kept resolution; a pick waiting for Keep changes only shows.
 function hdDisplayCurrent(res) { return String(res.current || res.native || res.choices[0]); }
+function hdDisplayShown(res) { return res.pending && res.pending.to ? String(res.pending.to) : hdDisplayCurrent(res); }
 function hdDisplayProjector(monitor) { return monitor && monitor.projector && typeof monitor.projector === 'object' && !Array.isArray(monitor.projector) ? monitor.projector : null; }
 function hdDisplayPicture(machine, monitor) {
   if (!hdMonitorShows(machine, monitor)) return 'No signal';
   const res = hdDisplayRes(monitor);
-  return !res || !res.native || hdDisplayCurrent(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
+  return !res || !res.native || hdDisplayShown(res) === String(res.native) ? 'Sharp' : 'Fuzzy and cut off';
 }
 function hdDisplayResolution(computerName, monitorId, value) {
   hdMachineChange(computerName, machine => {
     const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
     if (!res || res.pending || !res.choices.map(String).includes(String(value)) || hdDisplayCurrent(res) === String(value)) return false;
     res.pending = { from:hdDisplayCurrent(res), to:String(value) };
-    res.current = String(value);
     return false;
   });
   // The "Keep these display settings?" box is a dialog: focus lands on it, not on a button, so no key press acts by accident.
   hdFocusSoon('[data-hd-resolution-keep]');
 }
 function hdDisplayKeep(computerName, monitorId, keep) {
-  hdMachineChange(computerName, machine => {
-    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId); const res = hdDisplayRes(monitor);
-    if (!res || !res.pending) return false;
+  const pendingRes = machine => { const res = machine && hdDisplayRes(hdDockMonitors(machine).find(item => item && item.id === monitorId)); return res && res.pending ? res : null; };
+  // Revert changes nothing on the PC, so a view-only session allows it too.
+  const reverting = !keep && !hdProveLocked() && pendingRes(hdFeatureMachine(computerName));
+  if (reverting) {
+    // A save from before Keep-only (current already the pick) goes back too.
+    if (reverting.current === reverting.pending.to) reverting.current = reverting.pending.from;
+    delete reverting.pending; hdSave(); render();
+  }
+  else if (keep) hdMachineChange(computerName, machine => {
+    const res = pendingRes(machine); if (!res) return false;
+    const monitor = hdDockMonitors(machine).find(item => item && item.id === monitorId);
     const { from, to } = res.pending; delete res.pending;
-    if (!keep) { res.current = from; return false; }
+    res.current = to;
     hdMachineAction(computerName, 'display-resolution', `changed ${monitor.name || monitor.id}'s resolution from ${from} to ${to}`, { monitor:monitor.id, from, to, picture:hdDisplayPicture(machine, monitor) });
     return undefined;
   });
@@ -5088,7 +5149,7 @@ function hdDisplayExtra(machine, monitor, name, locked) {
   const id = `'${hdJsArg(monitor.id)}'`;
   const info = projector ? `<dl class="hd-dl" data-hd-projector="${hdEsc(monitor.id)}"><dt>Native resolution</dt><dd>${hdEsc((res && res.native) || '')}</dd><dt>Input</dt><dd>${hdEsc(monitor.input || '')}</dd><dt>Lamp hours</dt><dd>${hdEsc(projector.lampHours == null ? '' : projector.lampHours)}</dd><dt>Filter</dt><dd>${hdEsc(projector.filter || 'Clean')}</dd><dt>Picture</dt><dd data-hd-picture>${hdEsc(hdDisplayPicture(machine, monitor))}</dd></dl>` : '';
   if (!res) return info;
-  const current = hdDisplayCurrent(res);
+  const current = hdDisplayShown(res);
   const options = res.choices.map(choice => `<option value="${hdEsc(choice)}" ${String(choice) === current ? 'selected' : ''}>${hdEsc(choice)}${String(choice) === String(res.native) ? ' (Recommended)' : ''}</option>`).join('');
   const keep = res.pending ? `<div class="callout info" role="alertdialog" tabindex="-1" aria-labelledby="hd-keep-title-${hdEsc(monitor.id)}" data-hd-resolution-keep><p><strong id="hd-keep-title-${hdEsc(monitor.id)}">Keep these display settings?</strong></p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},true)">Keep Changes</button><button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdDisplayKeep(${name},${id},false)">Revert</button></div></div>` : '';
   return `${info}<label data-hd-resolution="${hdEsc(monitor.id)}">Display resolution <select class="select" ${locked || (res.pending ? 'disabled' : '')} onchange="hdDisplayResolution(${name},${id},this.value)">${options}</select></label>${keep}`;
@@ -7380,9 +7441,17 @@ function hdVmFinishInstall(name, quiet) {
   hdVmChanged();
 }
 function hdVmPowerOff(name) { const vm = hdVmByName(name); if (!vm || vm.state !== 'Running') return; vm.state = 'Off'; hdVmChanged(); }
-function hdVmDelete(name) {
+// The VM whose "Delete?" box is open: the page's own dialog, as for "Keep
+// these display settings?", not the browser's. Never saved.
+let hdVmDeleteAsk = '';
+function hdVmDeleteCancel() {
+  const name = hdVmDeleteAsk; hdVmDeleteAsk = ''; hdVmRefresh();
+  hdFocusSoon(`[data-hd-vm-detail="${String(name).replace(/"/g, '')}"] [data-hd-vm-delete]`);
+}
+function hdVmDelete(name, sure) {
   const state = hdVmState(); const vm = hdVmByName(name); if (!vm) return;
-  if (typeof confirm === 'function' && !confirm(`Delete ${vm.name}? Its disk and snapshots go with it.`)) return;
+  if (sure !== true) { hdVmDeleteAsk = vm.name; hdVmRefresh(); hdFocusSoon('[data-hd-vm-delete-ask]'); return; }
+  hdVmDeleteAsk = '';
   state.vms = state.vms.filter(item => item !== vm);
   if (state.selected === vm.name) state.selected = '';
   delete hdVmConsoleLines[vm.name];
@@ -7441,7 +7510,13 @@ function hdVmCommand(name, command) {
     const ok = hdVmReaches(vm, target);
     output = hdPingText(target, ok ? [] : null);
     vm.pings.push({ to:target.slice(0, 40), ok, mode:vm.network });
-    if (vm.pings.length > 20) vm.pings.splice(0, vm.pings.length - 20);
+    // Still 20 at most (the course page keeps 20), but each address's first
+    // reply stays: the lab checks read it, so later pings never trim it away.
+    if (vm.pings.length > 20) {
+      const replied = new Set();
+      const sticky = vm.pings.map(item => item.ok && !replied.has(item.to) && !!replied.add(item.to));
+      vm.pings.splice(Math.max(sticky.indexOf(false), 0), vm.pings.length - 20);
+    }
     hdVmSave();
   } else if (/^ipconfig$/i.test(text)) output = `Ethernet adapter Ethernet:\n\n   IPv4 Address. . . . . . . . . . . : ${hdVmAddress(vm)}\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0`;
   else if (/^hostname$/i.test(text)) output = vm.name;
@@ -7528,7 +7603,8 @@ function hdVmDetail(vm) {
   const snapshots = vm.snapshots.map((snapshot, index) => `<li data-hd-vm-snapshot="${hdEsc(snapshot.name)}">📸 ${hdEsc(snapshot.name)} <button type="button" class="btn btn-secondary btn-sm" onclick="hdVmRestore('${name}',${index})">Restore</button></li>`).join('');
   const network = HD_VM_MODES.map(mode => `<option ${vm.network === mode ? 'selected' : ''}>${hdEsc(mode)}</option>`).join('');
   return `<div class="card" data-hd-vm-detail="${hdEsc(vm.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(vm.name)}</strong>${hdBadge(vm.state === 'Running' ? 'Running' : vm.state === 'Installing' ? 'Installing' : 'Powered off', vm.state === 'Running' ? 'ok' : 'warn')}
-    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power Off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${off ? `<button type="button" class="btn btn-primary btn-sm" data-hd-vm-start onclick="hdVmStart('${name}')">Start</button>` : ''}${vm.state === 'Running' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="hdVmPowerOff('${name}')">Power Off</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-hd-vm-delete onclick="hdVmDelete('${name}')">Delete VM</button></span></div><div class="card-body">
+    ${hdVmDeleteAsk === vm.name ? `<div class="callout warning" role="alertdialog" tabindex="-1" aria-labelledby="hd-vm-delete-title" data-hd-vm-delete-ask><p><strong id="hd-vm-delete-title">Delete ${hdEsc(vm.name)}?</strong> Its disk and snapshots go with it.</p><div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="hdVmDelete('${name}',true)">Delete VM</button><button type="button" class="btn btn-secondary btn-sm" onclick="hdVmDeleteCancel()">Cancel</button></div></div>` : ''}
     <dl class="hd-dl"><dt>Install image</dt><dd>${hdEsc(image.label || '—')}</dd><dt>Memory</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().ramGb}" value="${vm.memoryGb}" aria-label="Memory in GB" onchange="hdVmSet('${name}','memoryGb',this.value)"> GB` : `${vm.memoryGb} GB`}</dd><dt>CPU cores</dt><dd>${off ? `<input class="input" type="number" min="1" max="${hdVmHost().cores}" value="${vm.cores}" aria-label="CPU cores" onchange="hdVmSet('${name}','cores',this.value)">` : vm.cores}</dd><dt>Disk</dt><dd>${vm.diskGb} GB, ${vm.diskType === 'fixed' ? 'fixed size' : 'dynamically allocated'}</dd><dt>Network</dt><dd><select class="select" aria-label="Network mode for ${hdEsc(vm.name)}" onchange="hdVmSet('${name}','network',this.value)">${network}</select></dd></dl>
     ${hdVmHintsHtml(vm, true)}
     ${hdVmModeDiagram(vm.network)}
@@ -7570,7 +7646,7 @@ function hdVmDashboardCard() {
   return `<div class="card" data-hd-vm-card><div class="card-header"><strong>Virtualization lab</strong></div><div class="card-body"><p>Build and test practice VMs on ${hdEsc(hdVmHost().name)}.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="navigate('#/helpdesk/vm-manager')">VM Manager</button><button class="btn btn-secondary btn-sm" onclick="navigate('#/helpdesk/task-manager')">Task Manager</button></div></div></div>`;
 }
 window.hdVmNew=hdVmNew; window.hdVmCancelNew=hdVmCancelNew; window.hdVmFormSet=hdVmFormSet; window.hdVmViewMode=hdVmViewMode; window.hdVmCreate=hdVmCreate;
-window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete;
+window.hdVmSelect=hdVmSelect; window.hdVmSet=hdVmSet; window.hdVmStart=hdVmStart; window.hdVmPowerOff=hdVmPowerOff; window.hdVmDelete=hdVmDelete; window.hdVmDeleteCancel=hdVmDeleteCancel;
 window.hdVmSnapshot=hdVmSnapshot; window.hdVmRestore=hdVmRestore; window.hdVmDeleteShortcut=hdVmDeleteShortcut; window.hdVmRunConsole=hdVmRunConsole; window.hdVmTaskTab=hdVmTaskTab;
 window.hdVmState=hdVmState; window.hdVmByName=hdVmByName; window.hdVmSummary=hdVmSummary; window.hdVmAddress=hdVmAddress;
 if (HD_VM) hdVmAskServer();
@@ -8284,7 +8360,7 @@ function hdNetIpconfig(command, machine, computerName) {
       if (option === 'release') {
         if (!hdNetUp(adapter)) { notes.push(`No operation can be performed on ${adapter.name} while it has its media disconnected.`); return; }
         const was = ip.address || '';
-        // Releasing an APIPA address is the same evidence as reading it (Lab 9.1 Part A).
+        // Releasing an APIPA address is the same evidence as reading it (Lab 9.8 Part A).
         if (hdNetApipa(was) && hdNetLinked(adapter)) hdWinSeen(machine, 'ipconfig:apipa');
         adapter.ip = { dhcp:true, address:'', mask:'', gateway:'', dnsServers:[], dhcpServer:'', ...(typeof ip.suffix === 'string' ? { suffix:ip.suffix } : {}) };
         hdMachineAction(computerName, 'ip-release', `released ${adapter.name}'s address (${was || 'none'})`, { adapter:adapter.name, from:was });
@@ -8323,7 +8399,7 @@ function hdNetPing(command, machine) {
   const resolved = hdNetResolve(net, target);
   hdWinSeen(machine, `ping:${resolved.shown}`);
   if (resolved.failed) { hdLastCommandResult = `could not find host ${resolved.shown}`; return `Ping request could not find host ${target}. Please check the name and try again.`; }
-  // A reply from the PC's remembered answer, before any flush: Lab 9.1 Part B's
+  // A reply from the PC's remembered answer, before any flush: Lab 9.8 Part B's
   // coach reads this to tell a student who flushed first what they missed
   // (feedback only; nothing waits for it).
   if (resolved.cached && !HD_PROVE) {
@@ -8621,7 +8697,7 @@ function hdNetPanel(computerName, panel, adapterName) {
   if (panel === 'hardware' && adapter) { hdWinSeen(machine, `net-adapter:${adapter.name}`); hdProveOpened(`net-adapter:${computerName}:${adapter.name}`, `Settings › Network & internet › ${adapter.name} › Hardware properties · ${computerName}`); }
   if (panel === 'wifi' && adapter && hdNetWifiUp(adapter)) { hdWinSeen(machine, 'wifi-properties'); hdProveOpened(`wifi-properties:${computerName}`, `Settings › Network & internet › Wi-Fi › ${adapter.wifi.ssid} › Properties · ${computerName}`); }
   if (panel === 'known' && adapter) { hdWinSeen(machine, 'known-networks'); hdProveOpened(`known-networks:${computerName}`, `Settings › Wi-Fi › Manage known networks · ${computerName}`); }
-  // Edit IP settings opened: Module 9's Lab 9.1 step 8 and its Prove It (a chat message waits for it) read this.
+  // Edit IP settings opened: Module 9's Lab 9.8 step 8 and its Prove It (a chat message waits for it) read this.
   if (panel === 'edit' && adapter) hdWinSeen(machine, `net-edit:${adapter.name}`);
   hdSave(); render();
 }
@@ -9061,10 +9137,11 @@ function hdCommandChangesPc(normalized) {
 // Null unless the computer's active remote session is view only and the
 // command would change it. The message says nothing changed; only Practice
 // says how to get full control.
+const HD_VIEW_ONLY_RESULT = 'blocked: the session is view only';
 function hdViewOnlyWriteBlocked(normalized, computer) {
   const machine = computer && hdFeatureMachine(computer.name);
   if (!machine || !hdRemoteViewOnly(computer.name, machine) || !hdCommandChangesPc(normalized)) return null;
-  hdLastCommandResult = 'blocked: the session is view only';
+  hdLastCommandResult = HD_VIEW_ONLY_RESULT;
   return HD_PROVE ? 'This session is view-only. Nothing changed.' : 'This session is view-only, so nothing changed. Reads still work. Ask for full control in Quick Assist, then run it again.';
 }
 // computerName: the Remote Support command console runs on its remote PC;
@@ -9132,12 +9209,13 @@ function hdRunPowerShell(event) {
   // or Prove. Any other command is shown and recorded exactly as typed.
   const passwordTyped = hdHasPasswordArg(command);
   const shown = hdRedactCommand(command);
-  hdProveEvent('command_run', { command:shown.slice(0, 200), computer:hdState.selectedComputer });
+  const logged = hdProveEvent('command_run', { command:shown.slice(0, 200), computer:hdState.selectedComputer });
   hdM01Tick();
   const computer = hdState.selectedComputer;
   if(command.toLowerCase()==='clear-host'){hdState.powershell=[];} else {
     hdLastCommandResult = '';
     const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword()) : hdPowerShellOutput(command);
+    if (logged && hdLastCommandResult === HD_VIEW_ONLY_RESULT) logged.blocked = true;
     // Module 8: a reset's one-time password is never saved in the transcript;
     // the view shows it from memory until it is marked read (hdAcctOtp).
     const otp = hdAcctOtp && hdAcctOtp.value && output.includes(hdAcctOtp.value) ? hdAcctOtp : null;
@@ -12251,6 +12329,7 @@ function hdRemoteSay(event) {
   const state = hdRemoteState(ticket); const time = hdRemoteTick(ticket); const session = hdRemoteActive(state);
   // opening: said before the first session started (the opening script).
   state.say.push({ time, text, during:session ? session.computer : '', opening:state.sessions.length === 0 });
+  hdClearDraft(ticket, 'say');
   if (state.say.length > 200) state.say.splice(0, state.say.length - 200);
   hdPracticeEvent('remote_say', { ticket:ticket.id, time, text });
   hdProveEvent('remote_say', { time, text, computer:session ? session.computer : '' });
@@ -12268,6 +12347,14 @@ function hdRemoteSay(event) {
   }
   hdSave(); render();
 }
+// The user signs in at the PC: only from the sign-in screen, and only once the
+// clock is right and the trust holds (the domain refuses her otherwise).
+function hdRemoteSignIn(ticket, name) {
+  const machine = hdFeatureMachine(name); const spec = hdRemoteSpec(machine);
+  if (!spec || spec.signedIn !== false || machine.secureChannel === false || !hdRemoteClockCorrect(name, machine)) return;
+  spec.signedIn = true;
+  const session = hdRemoteActive(hdRemoteState(ticket)); if (session && session.computer === name) session.screen = 'desktop';
+}
 function hdRemoteAsk(id) {
   const ticket = hdRemoteWorkTicket(); if (!hdRemoteGuard(ticket)) return;
   const state = hdRemoteState(ticket); const session = hdRemoteActive(state);
@@ -12277,7 +12364,7 @@ function hdRemoteAsk(id) {
   const after = ask.ifClockCorrect && typeof ask.ifClockCorrect === 'object' && hdRemoteClockCorrect(name, machine) ? ask.ifClockCorrect : null;
   const answer = String((after && after.answer) || ask.answer || '');
   if (ask.desktop) spec.desktop = ask.desktop;
-  if (after && after.signIn) { spec.signedIn = true; if (session) session.screen = 'desktop'; }
+  if (after && after.signIn) hdRemoteSignIn(ticket, name);
   state.asks.push({ id, label:ask.label || '', answer, time });
   hdWinSeenSave(machine, [`ask:${id}`]);
   hdPracticeEvent('remote_ask', { ticket:ticket.id, id, time });
@@ -12350,7 +12437,7 @@ function hdRemoteRun(event) {
   const shown = hdMaskPasswordText(hdRedactCommand(command))
     .replace(/(^|\s)(-newpassword)(\s*:\s*|\s+)[\s\S]*$/i, '$1$2 ********')
     .replace(/(convertto-securestring\s+)("[^"]*"|'[^']*'|\S+)/ig, '$1********');
-  hdProveEvent('command_run', { command:shown.slice(0, 200), computer:name, via:'remote-console' });
+  const logged = hdProveEvent('command_run', { command:shown.slice(0, 200), computer:name, via:'remote-console' });
   hdLastCommandResult = '';
   // A Quick Assist session's command line (a PC with Office state) takes only Excel's own switch.
   const onlyExcel = session.tool !== 'remote-support' && !/^excel(\.exe)?(\s|$)/i.test(command);
@@ -12359,6 +12446,7 @@ function hdRemoteRun(event) {
   const word = shown.split(/\s+/)[0];
   const output = passwordTyped ? (HD_PROVE ? hdProveRefusePassword() : hdRefusePassword())
     : onlyExcel ? `${word} : The term '${word}' is not recognized as the name of a cmdlet, function, script file, or operable program.` : hdRemoteConsoleOutput(command, name);
+  if (logged && hdLastCommandResult === HD_VIEW_ONLY_RESULT) logged.blocked = true;
   // Module 8's one-time password is never saved (the PowerShell screen's rule).
   const saved = hdAcctOtp && hdAcctOtp.value && String(output).includes(hdAcctOtp.value) ? String(output).split(hdAcctOtp.value).join(HD_OTP_HIDDEN) : String(output);
   const time = hdRemoteTick(ticket);
@@ -12396,7 +12484,7 @@ function hdRemoteSayCard(ticket, state, name) {
   const opening = HD_PROVE ? null : hdRemoteOpening(ticket);
   const check = opening && opening.said ? `<p class="muted" data-hd-remote-opening="${opening.found.join(' ')}">Opening script: ${HD_REMOTE_OPENING.map(([id]) => `${opening.found.includes(id) ? '✓' : '✗'} ${id}`).join(' · ')}${opening.missing.length ? `. Missing: ${opening.missing.join(', ')}.` : '.'}</p>` : '';
   const locked = hdProveLocked() ? ' disabled' : '';
-  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
+  return `<div class="card" data-hd-remote-say><div class="card-header"><strong>Say to the user</strong><span class="muted">${hdEsc(ticket.requester || '')}</span></div><div class="card-body"><form class="filterbar" onsubmit="hdRemoteSay(event)"><label style="flex:1">What you say <input id="hd-remote-say" class="ipt" maxlength="500" autocomplete="off" placeholder="Type what you say to the user" value="${hdEsc(hdDraft(ticket, 'say'))}" oninput="hdKeepDraft('${hdJsArg(ticket.id)}','say',this.value)"${locked}></label><button class="btn btn-primary btn-sm" type="submit"${locked}>Say</button></form>${check}${lines ? `<ol class="hd-list">${lines}</ol>` : '<p class="muted">Nothing said yet. Each line is saved with its time.</p>'}${asks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-hd-remote-asks><span class="muted">Ask the user:</span>${asks.map(item => `<button type="button" class="btn btn-secondary btn-sm" data-hd-remote-ask="${hdEsc(item.id)}" onclick="hdRemoteAsk('${hdJsArg(item.id)}')"${locked}>${hdEsc(item.label)}</button>`).join('')}</div>` : ''}${answers ? `<ul class="hd-list">${answers}</ul>` : ''}</div></div>`;
 }
 function hdRemoteScreenHtml(ticket, name, machine, control) {
   const spec = hdRemoteSpec(machine) || {}; const computer = hdComputerByName(name) || { user:'' };
@@ -12575,7 +12663,8 @@ function hdProveQueueSet(number, field, value) {
   else if (field === 'ticketClass') ticket.ticketClass = HD_PROVE_CLASSES.includes(text) ? text : '';
   else if (field === 'parent') {
     const parent = hdProveQueueByNumber(text);
-    ticket.parentId = parent && parent.id !== ticket.id && parent.parentId !== ticket.id ? parent.id : '';
+    // No loop at any depth (A under B, B under C, C under A).
+    ticket.parentId = parent && parent.id !== ticket.id && !hdIsAncestorOf(ticket.id, parent) ? parent.id : '';
   } else return;
   ticket.priority = hdMatrixPriority(ticket.impact, ticket.urgency);
   hdProveEvent('field_set', { source:ticket.number, label:field, value:field === 'parent' ? (hdTicketById(ticket.parentId) || {}).number || '' : ticket[field] });
@@ -12689,8 +12778,9 @@ function hdProveQueuePrefill(work) {
     ticket.reason = hdMaskPasswordText(String(sent.reason || '').slice(0, HD_PROVE_QUEUE_LIMITS.reason));
     return ticket;
   });
-  tickets.forEach(ticket => { const parent = tickets.find(item => item.id === ticket.parentId); if (parent && parent.parentId === ticket.id) ticket.parentId = ''; });
   hdState.tickets = tickets.sort(hdProveQueueByCreated);
+  // A loop at any depth loses the link that closes it (hdIsAncestorOf reads hdState.tickets).
+  hdState.tickets.forEach(ticket => { const parent = hdTicketById(ticket.parentId); if (parent && hdIsAncestorOf(ticket.id, parent)) ticket.parentId = ''; });
   const sent = Array.isArray(work.order) ? work.order.filter((id, index, list) => ids.includes(id) && list.indexOf(id) === index) : [];
   prove.order = [...sent, ...hdState.tickets.map(ticket => ticket.id).filter(id => !sent.includes(id))];
   const interrupt = work.interrupt && typeof work.interrupt === 'object' ? work.interrupt : {};
@@ -12755,7 +12845,7 @@ function hdProveQueueTicketView(ticket) {
   const levels = ['1', '2', '3'].map(value => [value, HD_IMPACT_LABELS[value]]);
   // By INC number, which says nothing about the tickets (created order would
   // put the oldest ticket first).
-  const parents = hdState.tickets.filter(item => item.id !== ticket.id && item.parentId !== ticket.id).sort((a, b) => String(a.number).localeCompare(String(b.number)));
+  const parents = hdState.tickets.filter(item => item.id !== ticket.id && !hdIsAncestorOf(ticket.id, item)).sort((a, b) => String(a.number).localeCompare(String(b.number)));
   const parent = ticket.parentId ? hdTicketById(ticket.parentId) : null;
   const children = hdState.tickets.filter(item => item.parentId === ticket.id);
   const replies = ticket.conversation.length ? `<div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Ticket replies</strong></div><div class="card-body hd-note-list">${ticket.conversation.map(reply => `<div><strong>${hdEsc(reply.from)} · ${hdEsc(reply.role)}</strong><p>${hdEsc(reply.text)}</p></div>`).join('')}</div></div>` : '';
@@ -13028,7 +13118,7 @@ function hdCapstonePackage() {
       comments:hdComments(ticket).map(item => ({ author:item.author, time:item.time, text:item.text, ...(item.fromParent ? { fromParent:true } : {}) })),
       assignedTo:ticket.assignedTechnician, ticketState:ticket.status, resolutionCode:ticket.status === 'Resolved' ? ticket.closureCode || '' : '',
       parent:parent ? parent.number : '', ...(major && major.state ? { majorIncident:{ state:major.state, leadCalls:major.calls.length, monitoringOpened:major.monitoring === true } } : {}),
-      commands:events.filter(event => event.type === 'command_run').map(event => ({ command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at })),
+      commands:events.filter(event => event.type === 'command_run').map(hdProveCommandEntry),
       events,
     };
   });
@@ -13143,7 +13233,7 @@ function hdOfficeCommand(command, normalized, name) {
   const args = normalized.replace(/^excel(\.exe)?\s*/, '');
   // A view-only session changes nothing on the PC, so neither start (safe or normal) runs.
   if ((args === '/safe' || !args) && hdRemoteViewOnly(name, machine)) {
-    hdLastCommandResult = 'blocked: the session is view only';
+    hdLastCommandResult = HD_VIEW_ONLY_RESULT;
     return HD_PROVE ? 'This session is view-only. Nothing changed.' : 'This session is view-only, so nothing changed. Reads still work. Ask for full control in Quick Assist, then run it again.';
   }
   if (args === '/safe') {
@@ -13303,6 +13393,8 @@ function hdProveChoose(field, value) {
     hdState.tickets.filter(ticket => (!hdCapstone() || ticket.id === hdCurrentTicket().id) && hdProveClosed(ticket) && ticket.status !== HD_PROVE_CLOSE[work.decision]).forEach(ticket => { ticket.status = 'In Progress'; });
     hdSave();
     render();
+    // The redraw replaced the radio: keep the keyboard on the chosen one.
+    hdFocusSoon('input[name="hd-prove-decision"]:checked');
     return;
   }
   hdSave();
@@ -13402,6 +13494,11 @@ function hdProveText(field, value) {
   hdSave();
   hdProveSyncSubmit();
 }
+// One typed command for the package. blocked: a view-only remote session
+// refused it, so the instructor sheet doesn't list it as if it ran.
+function hdProveCommandEntry(event) {
+  return { command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at, ...(event.blocked === true ? { blocked:true } : {}) };
+}
 // The work the portal receives on Submit: the ticket fields, choices, writing,
 // commands, events and the machine's end state. stepTexts: the portal doesn't
 // load this simulator's data, so the instructor reads the steps from here.
@@ -13414,7 +13511,7 @@ function hdProvePackage() {
   const shift = HD_PROVE.shift;
   return {
     version:1, kind:'hdesk-prove', moduleKey:HD_PROVE.moduleKey, labKey:shift.labKey, rubricVersion:shift.rubricVersion,
-    ticketId:ticket.id, startedAt:prove.startedAt,
+    ticketId:ticket.id, ticketNumber:ticket.number, startedAt:prove.startedAt,
     fields:{ ...prove.fields }, diagnosis:prove.diagnosis, steps:prove.steps.slice(),
     stepTexts:prove.steps.map(id => (ticket.pathPool.find(step => step.id === id) || {}).text || ''), decision:prove.decision,
     // noteIsResolution: resolutionNote is the one Work notes box. workNotes
@@ -13422,7 +13519,7 @@ function hdProvePackage() {
     resolutionNote:prove.resolutionNote, userReply:prove.userReply, noteIsResolution:true,
     workNotes:ticket.notes.map(note => note.text),
     assignedTo:ticket.assignedTechnician, ticketState:ticket.status, resolutionCode:ticket.status === 'Resolved' ? ticket.closureCode || '' : '',
-    commands:prove.events.filter(event => event.type === 'command_run').map(event => ({ command:hdRedactCommand(event.command || ''), computer:event.computer, at:event.at })),
+    commands:prove.events.filter(event => event.type === 'command_run').map(hdProveCommandEntry),
     events:prove.events.map(event => (typeof event.command === 'string' ? { ...event, command:hdRedactCommand(event.command) } : event)),
     machine:shift.printerSummary === true ? hdProvePrinterSummary(shift.selectedComputer)
       : shift.windowsSummary === true ? hdProveWindowsSummary(shift.selectedComputer)
@@ -13457,7 +13554,7 @@ function hdProveRemoteSummary(name) {
     remote: { signedIn:spec.signedIn !== false },
   };
 }
-// A returned attempt's clock and sign-in back onto the PC, as the student left
+// A returned attempt's clock and trust back onto the PC, as the student left
 // them, also in another browser: only the clock's own fields, each with the
 // fixture's type.
 function hdProvePrefillRemote(summary, machine) {
@@ -13719,6 +13816,7 @@ const HD_PROVE_NOTICES = {
   'save-failed': 'Your work wasn\'t saved. Your work is still here. Check your connection, then press Submit.',
   unconfirmed: 'Your course page didn\'t confirm it has your work. Your work is still here. Make sure you\'re signed in on your course page, then press Submit.',
   'stale-draft': 'Nothing was sent.',
+  'check-unanswered': 'Your course page didn’t reply to the attempt check, so nothing was sent. Your work is still here. Press Submit to try again.',
 };
 function hdPortalOrigin() {
   return ['127.0.0.1', 'localhost'].includes(location.hostname) ? `${location.protocol}//${location.hostname}:8768` : location.origin;
@@ -13880,28 +13978,32 @@ function hdProveFreshLog(returnedAt) {
   return true;
 }
 function hdProveApply(reply) {
-  const wasLocked = hdProveLocked();
+  // Held (pending) and submitted draw differently, so a move between them redraws too.
+  const lockView = () => `${hdProveLocked()}|${hdProvePending()}`;
+  const wasLocked = lockView();
   hdProveServer.sending = false;
   if (reply.status) hdProveServer.status = reply.status;
   else if (hdProveServer.status === 'checking') hdProveServer.status = 'unknown';
-  hdProveServer.notice = hdProveLocked() || !reply.reason ? '' : HD_PROVE_NOTICES[reply.reason] || HD_PROVE_NOTICES.unconfirmed;
+  hdProveServer.notice = hdProveSubmitted() || !reply.reason ? '' : HD_PROVE_NOTICES[reply.reason] || HD_PROVE_NOTICES.unconfirmed;
   const returnedAt = reply.status === 'returned' ? reply.returnedAt || (reply.lastWork && reply.lastWork.completedAt) : '';
   const cleared = hdProveFreshLog(returnedAt);
   const prefilled = reply.status === 'returned' && reply.lastWork && hdProvePrefill(reply.lastWork);
-  // Saved so a reload with no course page to ask still knows it was submitted.
+  // Saved so a reload holds the lab while its status check runs (hdProvePending).
   if (reply.status && hdState.prove) {
     hdState.prove.waiting = reply.status === 'waiting';
     if (reply.status === 'waiting' || reply.status === 'passed') delete hdState.prove.editedAt;
     hdSave();
   }
-  if (prefilled || cleared || hdProveLocked() !== wasLocked) render(); else hdProveSyncSubmit();
+  if (prefilled || cleared || lockView() !== wasLocked) render(); else hdProveSyncSubmit();
 }
 function hdProveSubmit() {
   if (hdProveLocked() || hdProveServer.sending || hdProveServer.status === 'checking' || hdProveMissing().length || Object.keys(hdProveRefused).length) return;
+  const work = hdProvePackage();
   hdProveServer.sending = true;
   hdProveServer.notice = '';
-  hdProveSyncSubmit();
-  hdProveAsk('mnt-prove-submit', { work:hdProvePackage() }, hdProveApply);
+  // Redrawn held: the controls are off until the course page answers.
+  hdProveQueueRender();
+  hdProveAsk('mnt-prove-submit', { work }, hdProveApply);
 }
 // The Submit button. The attempt number is asked of the course page at the
 // click, so it is the server's, never this browser's. Cancel sends no work.
@@ -13916,6 +14018,8 @@ function hdProveSubmitClick() {
     // This page has only now heard of the return, and its action log was just
     // cleared: sending would give the instructor an attempt with no actions.
     if (hdState.prove.freshFor !== fresh) hdProveServer.notice = HD_PROVE_NOTICES['stale-draft'];
+    // No answer in time: only the check failed, no work was sent, and Submit is on again.
+    else if (reply.reason === 'unconfirmed' && !hdProveSubmitted()) hdProveServer.notice = HD_PROVE_NOTICES['check-unanswered'];
     hdProveSyncSubmit();
     // A reason means the send could not work either (the note says why).
     if (reply.reason || hdState.prove.freshFor !== fresh || hdProveLocked() || !hdProveSubmitState().enabled) return;
@@ -14009,7 +14113,7 @@ function hdProveSyncSubmit() {
 }
 function hdProveSubmitCard() {
   if (hdProveServer.status === 'passed') return '<p role="status"><strong>Reviewed by your instructor</strong> Your course page has the result.</p>';
-  if (hdProveLocked()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser\'s copy.</p>';
+  if (hdProveSubmitted()) return '<p role="status"><strong>Submitted for faculty review</strong> Your instructor has your work. This page only shows this browser’s copy.</p>';
   const state = hdProveSubmitState();
   return `<button id="hd-prove-submit" class="btn btn-primary" onclick="hdProveSubmitClick()" ${state.enabled ? '' : `disabled aria-disabled="true" style="${hdProveSubmitOffStyle()}"`}>${hdEsc(state.label)}</button><p id="hd-prove-submit-note" class="muted" role="status"${hdProveQueue() ? ' style="max-height:6em;overflow-y:auto;margin:0"' : ''}>${hdEsc(state.note)}</p>`;
 }
@@ -14087,7 +14191,7 @@ function hdProveTicketView(ticket) {
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><label class="hd-sr-label" for="hd-prove-diagnosis">Your diagnosis</label><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Steps you took</strong><span class="muted">Select every step you actually took.</span></div><div class="card-body"><div class="hd-path">${steps.map(step => `<label style="${hdProveChoiceStyle(prove.steps.includes(step.id))}"><input type="checkbox" ${off} onchange="hdProveToggleStep('${step.id}',this.checked);hdProveMark(this)" ${prove.steps.includes(step.id) ? 'checked' : ''}>${hdEsc(step.text)}</label>`).join('')}</div></div></div>
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.resolutionNote)}</strong><span class="muted">${hdEsc(labels.resolutionHint)}</span></div><div class="card-body"><textarea id="hd-prove-note" class="ipt hd-note-input" aria-label="${hdEsc(labels.resolutionNote === 'Work notes' ? 'Work note' : labels.resolutionNote)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('resolutionNote',this.value)">${hdEsc(prove.resolutionNote)}</textarea>${ticket.notes.length ? `<p class="muted">Earlier notes:</p><div class="hd-note-list">${ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p>${hdEsc(note.text)}</p></div>`).join('')}</div>` : ''}</div></div>
+        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.resolutionNote)}</strong><span class="muted">${hdEsc(labels.resolutionHint)}</span></div><div class="card-body"><textarea id="hd-prove-note" class="ipt hd-note-input" aria-label="${hdEsc(labels.resolutionNote === 'Work notes' ? 'Work note' : labels.resolutionNote)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('resolutionNote',this.value)">${hdEsc(prove.resolutionNote)}</textarea>${ticket.notes.length ? `<p class="muted">Earlier notes:</p><div class="hd-note-list">${ticket.notes.map(note => `<div><strong>${hdEsc(note.author)} · ${hdEsc(note.time)}</strong><p${hdOwnWords(note.author)}>${hdEsc(note.text)}</p></div>`).join('')}</div>` : ''}</div></div>
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>${hdEsc(labels.userReply)}</strong><span class="muted">Written to ${hdEsc(ticket.requester)}, in your own words.</span></div><div class="card-body"><textarea id="hd-prove-reply" class="ipt hd-note-input" aria-label="${hdEsc(labels.userReply)}" rows="7" maxlength="4000" ${off} oninput="hdProveText('userReply',this.value)">${hdEsc(prove.userReply)}</textarea></div></div>
         ${hdProveWritingCard('kbDraft', prove, off)}
       </div>
@@ -14142,11 +14246,13 @@ window.hdProveText=hdProveText; window.hdProvePackage=hdProvePackage; window.hdP
 // Opening an evidence screen is recorded once per screen. Each load asks the
 // portal for this attempt's status on the server.
 if (HD_PROVE) {
-  // A Prove It already waiting for its grade is not opened again.
-  // The saved mark covers a reload with the course page closed or signed out.
+  // A Prove It already waiting for its grade is not opened again. Only the
+  // server's answer shows the pop-up: this browser's saved mark can be stale
+  // (the attempt may have been returned since), so a check with no answer
+  // shows the lab, held (hdProvePending) until then, with its note instead.
   if (!HD_PROVE.blocked) hdProveAsk('mnt-prove-status', {}, reply => {
     hdProveApply(reply);
-    if (hdState.prove.waiting) hdSubmittedNotice();
+    if (reply.status === 'waiting') hdSubmittedNotice();
   });
   const HD_PROVE_EVIDENCE_ROUTES = {
     'helpdesk/directory':'User Directory', 'helpdesk/active-directory':'Active Directory', 'helpdesk/windows':'Windows Desktop',
@@ -14159,9 +14265,16 @@ if (HD_PROVE) {
   if (HD_PROVE.shift.servers) Object.assign(HD_PROVE_EVIDENCE_ROUTES, { 'helpdesk/server-services':'Services', 'helpdesk/server-events':'Server event logs' });
   if (Array.isArray(HD_PROVE.shift.changes) && HD_PROVE.shift.changes.length) HD_PROVE_EVIDENCE_ROUTES['helpdesk/change-log'] = 'Change log';
   if (hdMonitoringShift()) HD_PROVE_EVIDENCE_ROUTES['helpdesk/monitoring'] = 'Monitoring';
+  // On a returned or held attempt, the screen the page loads on is not an
+  // opening, nor are its redraws (the status check's answer redraws it), or a
+  // reload alone would count as new work. Every other screen is, and so is
+  // that one after the first move. A first attempt records it as usual.
+  let hdProveLoadRoute = typeof location !== 'undefined' ? String(location.hash || '').replace(/^#\//, '') : '';
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('hashchange', () => { hdProveLoadRoute = ''; });
+  const hdProveReloadScreen = route => route === hdProveLoadRoute && !!(hdState.prove && (hdState.prove.freshFor || hdState.prove.waiting));
   Object.entries(HD_PROVE_EVIDENCE_ROUTES).forEach(([route, label]) => {
     const view = VIEWS[route];
-    if (typeof view === 'function') VIEWS[route] = (...args) => { hdProveOpened(`screen:${route}`, label); return view(...args); };
+    if (typeof view === 'function') VIEWS[route] = (...args) => { if (!hdProveReloadScreen(route)) hdProveOpened(`screen:${route}`, label); return view(...args); };
   });
   // A queue shift: the dashboard is the queue (the dashboard would list the
   // tickets by internal id). A ticket waiting to arrive is checked now and
@@ -14250,8 +14363,8 @@ if (!HD_PROVE && typeof setInterval === 'function') {
 // Module 3 on: a caller's messages arrive and a hold timer counts in real
 // time. The timer text changes in place; a redraw comes only when a message
 // arrives or a hold runs over, and waits while the student is typing.
-// A redraw that waited is owed: the first tick with no focused field does it.
-let hdCommsRedrawOwed = false;
+// A redraw that waited is owed (hdCommsRedrawOwed): the first tick with no
+// focused field does it, unless another redraw paid it first (hdAfterMount).
 function hdCommsTimerTick() {
   hdHoldTimerRefresh();
   if (hdCommsTick()) { hdSave(); hdCommsRedrawOwed = true; }
@@ -14354,13 +14467,28 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   else hdPhoneNoticeMount();
 }
 
+// The launching student's anonymous id (student= in the portal's launch link),
+// read when this script loads: ui/coach.js removes it from the address later.
+// A coached lab reloaded in this tab finds it in the coach's saved state.
+// With neither, the portal sends no name and the screen keeps "Riley Morgan".
+const HD_LAUNCH_STUDENT = (() => {
+  const clean = value => (typeof value === 'string' ? value : '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  try {
+    const sent = clean(new URLSearchParams(location.search).get('student'));
+    if (sent) return sent;
+    const coach = JSON.parse(sessionStorage.getItem('mnt.coach.state') || 'null');
+    return clean(coach && coach.student);
+  } catch (_) { return ''; }
+})();
+
 /* ------------------------------------------------------------------ student's name on screen
  * The simulator's technician is stored as 'Riley Morgan' (assignedTechnician, note and
  * comment authors, the Prove It assignedTo). That value never changes. This block only
- * changes how the text looks: the text nodes on screen swap "Riley Morgan" for the
- * student's "First Last" and "Riley" for "First". Nothing is written to state, drafts,
- * payloads, the address bar or storage. Attributes, input values and textareas are never
- * touched, so a value read back from a control is still the stored one.
+ * changes how the text looks: the text nodes and the title and aria-label attributes on
+ * screen swap "Riley Morgan" for the student's "First Last" and "Riley" for "First".
+ * Nothing is written to state, drafts, payloads, the address bar or storage. Input values,
+ * other attributes and textareas are never touched, so a value read back from a control is
+ * still the stored one. The student's own writing (data-hd-own-words) is never swapped.
  * The portal tab (window.opener) supplies the name by message; with no name, no opener,
  * or no reply in time, the screen keeps "Riley Morgan" / "Riley". */
 const HD_NAME_DEFAULT = { first:'Riley', full:'Riley Morgan' };
@@ -14389,6 +14517,8 @@ function hdNameSkip(node) {
     // An option with no value attribute uses its text as its value: swapping it would change what the select returns.
     if (tag === 'OPTION' && !(typeof el.hasAttribute === 'function' && el.hasAttribute('value'))) return true;
     if (el.isContentEditable === true) return true;
+    // The student's own note: a student named Sam who writes "Riley" still sees "Riley".
+    if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-hd-own-words')) return true;
   }
   return false;
 }
@@ -14397,10 +14527,27 @@ function hdNameApplyText(node) {
   const next = hdNameSwap(node.data);
   if (next !== node.data) { node.data = next; hdNameWritten.set(node, next); }
 }
+// What a screen reader hears and a tooltip shows. Never value.
+const HD_NAME_ATTRS = ['title', 'aria-label'];
+const hdNameAttrWritten = new WeakMap();
+function hdNameApplyAttrs(el) {
+  if (!el || typeof el.getAttribute !== 'function') return;
+  const written = hdNameAttrWritten.get(el) || {};
+  HD_NAME_ATTRS.forEach(attr => {
+    const value = el.getAttribute(attr);
+    // Swapped once: "Mo Riley" must never become "Mo Mo".
+    if (value == null || written[attr] === value) return;
+    const next = hdNameSwap(value);
+    if (next !== value) { el.setAttribute(attr, next); written[attr] = next; hdNameAttrWritten.set(el, written); }
+  });
+}
 function hdNameApplyTree(root) {
   if (!root) return;
   if (root.nodeType === 3) { hdNameApplyText(root); return; }
-  if (root.nodeType !== 1 || typeof document.createTreeWalker !== 'function') return;
+  if (root.nodeType !== 1) return;
+  hdNameApplyAttrs(root);
+  if (typeof root.querySelectorAll === 'function') root.querySelectorAll('[title], [aria-label]').forEach(hdNameApplyAttrs);
+  if (typeof document.createTreeWalker !== 'function') return;
   const walker = document.createTreeWalker(root, 4);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) hdNameApplyText(node);
 }
@@ -14411,16 +14558,35 @@ function hdNameObserve() {
     if (!hdNameChanged()) return;
     records.forEach(record => {
       if (record.type === 'characterData') hdNameApplyText(record.target);
+      else if (record.type === 'attributes') hdNameApplyAttrs(record.target);
       else record.addedNodes.forEach(hdNameApplyTree);
     });
-  }).observe(document.body, { childList:true, subtree:true, characterData:true });
+  }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:HD_NAME_ATTRS });
+}
+/* The top-bar avatar uses the Module Home's rule: the first letter of the first
+ * name and of the last name, and a user icon when the portal sends no name. It
+ * never shows the fixed "ME". Help Desk tabs only (helpDeskOnly, ui/app.js). */
+const HD_AVATAR_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>';
+function hdAvatarInitials(firstName, lastName) {
+  const first = hdNameClean(firstName);
+  if (!first) return '';
+  const words = `${first} ${hdNameClean(lastName)}`.trim().split(/\s+/);
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+}
+function hdAvatarShow(firstName, lastName) {
+  const avatar = document.querySelector('#topbar .avatar');
+  if (!avatar) return;
+  const initials = hdAvatarInitials(firstName, lastName);
+  if (initials) avatar.textContent = initials; else avatar.innerHTML = HD_AVATAR_ICON;
+  avatar.title = initials ? hdNameParts(firstName, lastName).full : 'Student';
 }
 function hdNameAsk() {
   const opener = window.opener && !window.opener.closed ? window.opener : null;
   if (!opener) return;
   const origin = hdPortalOrigin();
   const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  const student = (HD_PROVE && HD_PROVE.student) || (HD_PRACTICE_SET && HD_PRACTICE_SET.student) || '';
+  // Every launch names its student; the portal answers only for that student.
+  const student = (HD_PROVE && HD_PROVE.student) || (HD_PRACTICE_SET && HD_PRACTICE_SET.student) || HD_LAUNCH_STUDENT;
   let timer = 0;
   const finish = () => { clearTimeout(timer); window.removeEventListener('message', onReply); };
   function onReply(event) {
@@ -14429,15 +14595,21 @@ function hdNameAsk() {
     if (!data || data.type !== 'mnt-hd-name-reply' || data.nonce !== nonce) return;
     finish();
     const names = hdNameParts(data.firstName, data.lastName);
+    if (hdAvatarOn()) hdAvatarShow(data.firstName, data.lastName);
     hdNameShown.first = names.first;
     hdNameShown.full = names.full;
     if (hdNameChanged()) hdNameApplyTree(document.body);
   }
   window.addEventListener('message', onReply);
   timer = setTimeout(finish, HD_NAME_REPLY_MS);
-  opener.postMessage({ type:'mnt-hd-name', nonce, ...(student ? { student } : {}) }, origin);
+  opener.postMessage({ type:'mnt-hd-name', nonce, student }, origin);
 }
-function hdNameStart() { hdNameObserve(); hdNameAsk(); }
+const hdAvatarOn = () => typeof helpDeskOnly === 'function' && helpDeskOnly();
+function hdNameStart() {
+  if (hdAvatarOn()) hdAvatarShow('', '');
+  hdNameObserve();
+  hdNameAsk();
+}
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   if (document.readyState === 'loading' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', hdNameStart);
   else hdNameStart();
