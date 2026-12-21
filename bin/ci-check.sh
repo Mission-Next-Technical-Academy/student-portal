@@ -179,6 +179,8 @@ node tests/modal-overlays.test.js
 node tests/hdesk-m01-checks.test.js
 node tests/hdesk-m01-practice-lab.test.js
 node tests/case-state-save-result.test.js
+# Case state: concurrent sessions merge instead of overwriting (CR-172-5)
+node tests/case-state-concurrency.test.js
 # Help Desk Prove It mode: no coach, no answers, machine state
 node tests/hdesk-prove-mode.test.js
 node tests/hdesk-student-name-display.test.js
