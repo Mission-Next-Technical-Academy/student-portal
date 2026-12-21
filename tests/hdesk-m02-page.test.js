@@ -749,7 +749,8 @@ function testInstructorSheets() {
   // The Prove It's staff label comes from the catalogue title (2026-12-20): Assessment Lab, Module 2 with no leading zero.
   const proveMeta = copy(run('adminGradingLabMeta')({ lab_key: PROVE, track_code: 'HDESK' }));
   assert.equal(proveMeta.labTitle, 'Assessment Lab');
-  assert.match(proveMeta.moduleLabel, /^Module 2 · /);}
+  assert.match(proveMeta.moduleLabel, /^Module 2 · /);
+}
 
 // 2026-12-04: Lab 2.5 step 4 must not scroll the page when the Luis ticket opens,
 // or the ticket title and the coach heading leave the screen.
