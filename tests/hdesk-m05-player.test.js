@@ -130,7 +130,7 @@ async function testGatingAndSave() {
   html = view(u);
   assert.match(html, /5\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 5 checks answered/);
   assert.ok(html.includes(esc(lessons[0].comingUp)), '5.1’s Done card shows lesson-01’s Coming up');
-  assert.match(html, /Next: 5\.2 · Slow Machines, Blue Screens and the Repair Ladder/);
+  assert.match(html, /Next: 5\.2 · Slow Machines, Blue Screens, and the Repair Ladder/);
 
   // 5.2 ends inside the filed lesson its-03-lesson-02: no Coming up yet.
   answerAll(2);
@@ -138,7 +138,7 @@ async function testGatingAndSave() {
   html = view(u);
   assert.match(html, /5\.2 · Done/);
   assert.doesNotMatch(html, /Coming up in your lab/);
-  assert.match(html, /Next: 5\.3 · Storage, Updates and BitLocker Recovery/);
+  assert.match(html, /Next: 5\.3 · Storage, Updates, and BitLocker Recovery/);
   // 5.3 ends it: lesson-02's Coming up, then the Knowledge Check.
   answerAll(3);
   await flush();

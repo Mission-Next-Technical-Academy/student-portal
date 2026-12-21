@@ -144,7 +144,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
     [GUIDED, 'Lab 3.5 · Guided Lab: a frustrated caller', 25, 'practice'],
     [PRACTICE, 'Lab 3.6 · Practice tickets', 20, 'practice'],
-    [PROVE, 'Prove It: Independent Ticket', 30, null],
+    [PROVE, 'Module 3 · Prove It: Independent Ticket', 30, null],
   ]);
   labs.forEach((l) => assert.deepEqual(l.parentAllocations.map((a) => [a.code, a.minutes]), [['ITHD-101.2', l.instructionalMinutes]], `${l.key} allocates to ITHD-101.2`));
   const lessons = m.curriculumItems.reduce((sum, item) => sum + item.durationMinutes, 0);
@@ -161,7 +161,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="hdl-shell its11-shell"/);
   assert.match(html, /<p class="hdl-eyebrow">Module 3 · 3 Hours 30 Minutes · Week 2<\/p>/, 'the header shows Module 3, 210 minutes, week 2');
-  assert.match(html, />Customer Service, Documentation and Escalation<\/h1>/);
+  assert.match(html, />Customer Service, Documentation, and Escalation<\/h1>/);
   assert.doesNotMatch(html, /its01-lesson"|data-its-reading-action|munified-nav|its01-hero|its11-check"|data-its11-answer/, 'the old lesson cards, rail, hero and check are gone');
   assert.doesNotMatch(html, /id="its11-prove-it"|id="its11-checks"|\?prove=/, 'Home has no Prove It or check section: they open as screens');
   const shown = words(html);
@@ -184,7 +184,7 @@ function testPageContent() {
     'You don’t need to know what DHCP or a spooler is yet.',
     'Need the priority matrix or the SLA table? They’re in Module 2, Lesson 2.2.',
     'as you practiced in Lab 1.6 with the caller from the CFO’s office',
-    'The exact ask: which team, what you need them to do, and by when.',
+    'The exact ask: which team, what you need them to do, by when, and when you told the user they’ll hear back',
     'Security Operations (SOC)',
   ].forEach((text) => assert.ok(all.includes(esc(text)), `the lessons show: ${text}`));
   // No typed command is asked for anywhere in the module.
@@ -304,7 +304,7 @@ function testProveScreen() {
   const card = section(html, 'its11-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/3">Module 3<\/a><\/li>\s*<li><span aria-current="page">3\.7<\/span>/, 'breadcrumb … › Module 3 › 3.7');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 3 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS11_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no minutes row and no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
@@ -626,7 +626,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 3.6 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-22T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm03p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-11', tickets: TICKETS } });
-  assert.match(html, /Module 03 · Lab 3\.6 · Practice tickets/);
+  assert.match(html, /Module 3 · Lab 3\.6 · Practice tickets/);
   assert.match(html, /HD-2165, HD-2166, HD-2167/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -636,7 +636,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'Lab 3.5 is not in the review queue');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is in the review queue');
   const guided = sheet.render({ ...base, id: 'm03g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 03 · Lab 3\.5 · Guided Lab: a frustrated caller/);
+  assert.match(guided, /Module 3 · Lab 3\.5 · Guided Lab: a frustrated caller/);
 }
 
 function testCiRunsThisFile() {

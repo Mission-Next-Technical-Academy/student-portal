@@ -112,8 +112,8 @@ assert.equal(HD.truthfulModuleStates, true, 'Help Desk opts in');
 });
 assert.equal(run('STATE_STYLES').complete.label, 'Complete', 'default labels unchanged');
 
-// Module 1's Practice It labs: the practice tickets (students see Lab 1.2)
-// and the guided lab (students see Lab 1.1). The old Lab 1.1, LMS &
+// Module 1's Practice It labs: the practice tickets (students see Lab 1.6)
+// and the guided lab (students see Lab 1.5). The old validation lab, LMS &
 // Environment Validation, is retired: kept in LABS for its past attempts.
 const LAB_1 = 'lab-its-01-practice-tickets';
 const LAB_2 = 'lab-its-01-ticket-triage';
@@ -121,7 +121,7 @@ const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
 const TITLE_1 = 'Lab 1.6 · Practice tickets';
 const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
-const PROVE_TITLE = 'Prove It: Independent Ticket';
+const PROVE_TITLE = 'Module 1 · Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
 const REGISTRY = Object.fromEntries(Object.keys(HD.modules).map((key) => [key, run('LABS').filter((l) => l.module === key && l.phase !== 'practice').map((l) => l.key)]));
@@ -285,7 +285,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
 // but never pass the module.
 {
   assert.deepEqual([...REGISTRY['its-01']], [PROVE]);
-  // In course order: the guided lab (Lab 1.1), then the practice tickets (Lab 1.2).
+  // In course order: the guided lab (Lab 1.5), then the practice tickets (Lab 1.6).
   assert.deepEqual([...run('modulePracticeLabKeys')(HD, 'its-01')], [LAB_2, LAB_1]);
   // Both Practice It labs in, no Prove It: Practice Submitted.
   assert.deepEqual([card(hdUser({ latestLabAttemptByKey: { [LAB_1]: finished(), [LAB_2]: finished() } })).state,
@@ -311,7 +311,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.equal(card(firstThree, 'its-02').state, 'not_started');
 }
 
-// The retired old Lab 1.1: out of the program's lab lists, but its past
+// The retired validation lab: out of the program's lab lists, but its past
 // attempts still count as Module 1 activity and still look up by key.
 {
   const labs = run('programLabs')(HD).map((l) => l.key);
@@ -319,9 +319,9 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.ok(labs.includes(LAB_1), 'the practice tickets are');
   const record = run('LABS').find((l) => l.key === RETIRED);
   assert.deepEqual([record.title, record.module, record.retired, record.instructionalMinutes, record.parentAllocations.length], ['LMS & Environment Validation', 'its-01', true, 0, 0]);
-  // Only an old Lab 1.1 attempt: still In Progress, not Not Started.
+  // Only an old validation lab attempt: still In Progress, not Not Started.
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished() } })).state, 'in_progress');
-  // An old Lab 1.1 waiting (or returned) changes nothing: the two live
+  // An old validation lab waiting (or returned) changes nothing: the two live
   // Practice It labs alone give Practice Submitted.
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished(), [LAB_1]: finished(), [LAB_2]: finished() } })).state, 'practice_submitted');
   assert.equal(card(hdUser({ latestLabAttemptByKey: { [RETIRED]: finished({ reviewedAt: 'x', redoRequested: true }), [LAB_1]: finished(), [LAB_2]: finished() } })).state, 'practice_submitted');
@@ -333,7 +333,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
     const keys = new Set(Object.keys(prog.modules || {}));
     assert.deepEqual([...run('programLabs')(prog).map((l) => l.key)], [...run('LABS').filter((l) => keys.has(l.module)).map((l) => l.key)], `${slug} lab list unchanged`);
   });
-  assert.deepEqual([...run('LABS').filter((l) => l.retired === true).map((l) => l.key)], [RETIRED], 'only the old Help Desk Lab 1.1 is retired');
+  assert.deepEqual([...run('LABS').filter((l) => l.retired === true).map((l) => l.key)], [RETIRED], 'only the old Help Desk validation lab is retired');
 }
 
 // The Passed text never claims module content was checked, even for soc-01
@@ -364,17 +364,17 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
-  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.1 are
+  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.5 are
   // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-prove-it').kind, 'PROVE IT');
   assert.equal(meta('lab-its-07-app-cert').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-07-prove-it').kind, 'PROVE IT');
-  // Module 7's Lab 7.1 too, since its Prove It moved the gate.
+  // Module 7's Lab 7.8 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-05-server-ad').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-05-prove-it').kind, 'PROVE IT');
-  // Module 8's Lab 8.1 too, since its Prove It moved the gate.
+  // Module 8's Lab 8.7 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-06-identity-access').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-06-prove-it').kind, 'PROVE IT');
   // Module 9's Lab 9.8 too, since its Prove It moved the gate.
@@ -510,15 +510,71 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // Curriculum legend: opted-in programs (Help Desk) describe a passed
   // module; others keep the old text.
   const OLD_LEGEND = 'Green means the content was opened and every module lab was completed';
-  const NEW_LEGEND = 'Green means you passed the module: your instructor approved its Prove It.';
+  const NEW_LEGEND = 'Green means you passed this module: your instructor approved your Prove It.';
   const helpDeskPage = run('viewProgram')({ ...hdUser(), name: 'Test Student' }, 'it-support');
   assert.ok(helpDeskPage.includes(NEW_LEGEND));
   assert.ok(!helpDeskPage.includes(OLD_LEGEND));
+  assert.ok(helpDeskPage.includes('Learn to Support. Troubleshoot. Resolve.'), 'Help Desk hero tagline');
+  assert.ok(helpDeskPage.includes('Mission Next: IT Help Desk &amp; Career Accelerator'), 'full catalog name in the hero');
+
+  // Help Desk cards show their Module Home's own title, description and
+  // numbers (2026-12-20): Learn It steps, Practice It + Prove It labs, hours.
+  const hdCard = (key) => run('moduleCard')(HD, key, hdUser());
+  Object.keys(HD.modules).forEach((key) => {
+    assert.ok(run('helpDeskHomeFacts')(HD, key), `${key} card reads its Module Home`);
+    assert.ok(!hdCard(key).includes('hands-on'), `${key} card says Hours, not Hours hands-on`);
+  });
+  const m4 = hdCard('its-02');
+  assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
+  assert.match(m4, /5 Labs<\/span>/);
+  assert.match(m4, /11 Hours<\/span>/);
+  assert.match(m4, />Building Your Lab Environment and Supporting Hardware, Devices, and Peripherals<\/h3>/, "the card title matches the Module Home title, serial comma included");
+  const m2 = hdCard('its-10');
+  assert.match(m2, />Ticketing, Service Management, and SLAs<\/h3>/);
+  assert.match(m2, /3 Hours 30 Minutes<\/span>/);
+  assert.ok(m2.includes(run('HdeskLearn.text(ITS10_OBJECTIVE)')), 'Module 2 card shows the Module Home description');
+  const m12 = hdCard('its-12');
+  assert.match(m12, /3 Lessons &amp; Checks<\/span>/);
+  assert.match(m12, /1 Lab<\/span>/);
+  assert.match(m12, /4 Hours<\/span>/);
+  assert.ok(m12.includes(run('its12Text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
   for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
     const page = run('viewProgram')(makeUser(slug, trackCode, { name: 'Test Student' }), slug);
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
+
+  // Security+ note (2026-12-20): the SOC curriculum page only.
+  const SECURITY_NOTE = 'Secondary Security+ Alignment';
+  const socPage = run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst');
+  assert.ok(socPage.includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  // portal/m360-entry.js deletes #sec-career-readiness on every program page, so the note must sit before it.
+  assert.ok(socPage.indexOf(SECURITY_NOTE) < socPage.indexOf('id="sec-career-readiness"'), 'the note is outside the career readiness section');
+  assert.ok(!helpDeskPage.includes(SECURITY_NOTE), 'Help Desk page has no Security+ note');
+  assert.ok(!helpDeskPage.includes('Security+'), 'Help Desk page never names Security+');
+
+  // Lab status panel (2026-12-20): no capstone wording on any Help Desk card
+  // from Modules 1 to 11, in any state the panel shows.
+  Object.entries(HD.modules).filter(([, m]) => !m.isCapstone).forEach(([key]) => {
+    ['needs_redo', 'awaiting_approval', 'in_progress', 'complete'].forEach((state) => {
+      const lab = (status) => ({ key: 'x', title: 'Prove It', status, feedback: [], criticalError: false });
+      const panelHtml = run('truthfulLabStatusPanel')({ state, required: 1, submitted: 1, waiting: state === 'awaiting_approval' ? 1 : 0, labs: [lab(state === 'complete' ? 'passed' : state === 'needs_redo' ? 'returned' : 'waiting')] }, { capstone: false });
+      assert.ok(panelHtml.includes('data-module-lab-status'), `${key} ${state}: panel shows`);
+      assert.doesNotMatch(panelHtml, /capstone/i, `${key} ${state}: panel has no capstone sentence`);
+    });
+    assert.doesNotMatch(hdCard(key), /capstone/i, `${key} card has no capstone wording`);
+  });
+
+  // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
+  // line, which must not show a pointer (the card's click handler skips it).
+  const liveLine = run('liveLessonLine');
+  assert.match(liveLine('https://example.com/live'), /<a data-live-lesson href="https:\/\/example\.com\/live"/);
+  ['', 'https://', 'example.com/live', 'http://example.com/live', 'javascript:alert(1)'].forEach((url) => {
+    const html = liveLine(url);
+    assert.doesNotMatch(html, /<a /, `"${url}" is not a link`);
+    assert.match(html, /Link coming soon/);
+    assert.match(html, /cursor-default/, 'the muted line shows no pointer');
+  });
 
   console.log('module-card-state: ok');
 })().catch((error) => { console.error(error); process.exit(1); });

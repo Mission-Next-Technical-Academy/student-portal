@@ -54,7 +54,7 @@ function fresh(user, responder = () => ({ data: null, error: null })) {
   ctx.supabaseResponder = responder;
   ctx.localStorage.clear();
   // loadedFor = null: this tab loads the student again, as after a sign-in.
-  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null');
+  run("itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null; its01Progress.userId = null; its01Progress.status = 'idle'");
   page().view(user, HD);
 }
 const calls = (table, op) => ctx.supabaseCalls.filter((c) => c.table === table && (!op || c.op === op));
@@ -160,6 +160,25 @@ function testStartHereWords() {
 
 /* ------------------------------------------------------------ the screens */
 
+// Long paragraphs show as short ones, every word kept (2026-12-17): the AI tools
+// rule on page 7 in four, and the grades text after its explorer on page 8 in two.
+function testLongParagraphsSplit() {
+  const u = withState(startDone);
+  fresh(u);
+  const flat = (t) => t.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const paras = (html) => [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1]).replace(/\s+/g, ' ').replace(/ ([:.,;?!])/g, '$1').trim());
+  const ai = lessons[0].blocks.find((b) => /^\*\*AI tools/.test(b.p || '')).p;
+  const page7 = paras(pageHtml(u, 'start', 6));
+  const start = page7.findIndex((p) => p.startsWith('AI tools.'));
+  assert.ok(start >= 0, 'page 7 shows the AI tools rule');
+  assert.equal(page7.slice(start, start + 4).join(' '), flat(ai), 'in four paragraphs, every word');
+  assert.ok(page7[start + 3].startsWith('Not sure?'));
+  const page8 = paras(pageHtml(u, 'start', 7));
+  const keep = page8.findIndex((p) => p.startsWith('Keep a cumulative grade'));
+  assert.ok(keep >= 0 && page8[keep + 1].startsWith('Each Prove It allows 3 attempts'), 'standing, then Prove It attempts');
+  run('M1.player = null');
+}
+
 function testPagesDraw() {
   const u = withState(startDone);
   fresh(u);
@@ -189,9 +208,15 @@ function testReadingsAndDiagrams() {
   const u = withState(startDone);
   fresh(u);
   const all = [1, 2, 3].flatMap((n) => player[n].map((p, i) => pageHtml(u, n, i))).join('');
-  const words = text(all);
+  // Words behind a click (the example note, a pipeline step, the KB cards): open them too.
+  run("M1.ui = { note: 'example', 'method-current': '2' }");
+  let opened = pageHtml(u, 2, 2) + pageHtml(u, 2, 0);
+  run("M1.ui = { kb: ['0', '1', '2', '3'] }");
+  opened += pageHtml(u, 3, 2);
+  run('M1.ui = {}');
+  const words = text(all + opened);
   for (const phrase of ['How to write it down', 'Example note for the printer ticket', 'About priority in Module 1', 'Ticket states in Module 1', 'Triage in Module 1',
-    'Every work note has three parts the next technician can use: Reported: what the user said, in their words.',
+    'Every work note has three parts the next technician can use:', 'Reported: what the user said, in their words.',
     'Every company device has an asset tag', 'Escalating an issue is not failing.', 'Test: open the print queue. The job is stuck, so the theory is confirmed.',
     'and before you hand over or swap a device such as a loaner', 'If the user gives you an error code, search with the exact code']) {
     assert.ok(words.includes(phrase), `Learn It has "${phrase}"`);
@@ -319,7 +344,7 @@ async function testFailedAcknowledgementPutsEarlierValuesBack() {
 }
 
 async function testEarlierAcknowledgementAsksAgain() {
-  // Saved by the old Lab 1.1 page: no version.
+  // Saved by the old validation lab page: no version.
   const u = withState({ aupScrolled: true, aupAcknowledged: true });
   fresh(u);
   let html = pageHtml(u, 'start', 5);
@@ -365,6 +390,9 @@ async function testOrientationCheckFlow() {
   fresh(u);
   // Locked until the policy is acknowledged.
   let html = pageHtml(u, 'start', 8);
+  assert.match(text(html), /Checking your saved progress/, 'the account is asked before the lock shows');
+  await flush();
+  html = draw(u);
   assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
   assert.doesNotMatch(html, /data-its01-oc="pick"/, 'no answer to pick while locked');
   assert.match(text(html), /Answer without the assistance of AI\. No AI tools for this check\./);
@@ -456,6 +484,52 @@ async function testOrientationCheckFailedSave() {
   assert.equal(run('its01StartDone()'), true);
 }
 
+// A progress read that fails must not show the AUP lock to a student who
+// already acknowledged (2026-12-18): it says so and offers Try Again, and the
+// check opens only once the account itself says "acknowledged".
+async function testFailedProgressReadShowsRetry() {
+  const u = hdUser();
+  const serverState = { aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION, aupAcknowledgedAt: '2026-12-01T10:00:00Z' };
+  const progressReads = () => calls('module_progress', 'select').length;
+  fresh(u, (call) => (call.table === 'module_progress' ? { data: null, error: { message: 'timeout' } } : { data: null, error: null }));
+  await quiet(async () => { pageHtml(u, 'start', 8); await flush(); });
+  let html = draw(u);
+  assert.match(text(html), /We couldn’t load your progress\. Try again\./);
+  assert.doesNotMatch(text(html), /Acknowledge the AUP/, 'not the lock message');
+  assert.match(html, /data-its01-oc="reload"/, 'a Try Again button');
+  assert.doesNotMatch(html, /data-its01-oc="pick"/, 'never unlocked on a failed read');
+  assert.equal(run('its01StartDone()'), false);
+  const reads = progressReads();
+  draw(u);
+  await flush();
+  assert.equal(progressReads(), reads, 'a redraw does not read again');
+
+  // Try Again while still failing: asks again and still shows the retry.
+  await quiet(async () => { oc('reload', { k: 'oc-reload' }); await flush(); });
+  assert.ok(progressReads() > reads, 'Try Again reads again');
+  assert.match(text(draw(u)), /We couldn’t load your progress/);
+
+  // Try Again when the account answers: it says acknowledged, so the check opens.
+  ctx.supabaseResponder = (call) => (call.table === 'module_progress' && call.op === 'select'
+    ? { data: [{ case_state: { [STATE_ID]: serverState } }], error: null } : { data: null, error: null });
+  oc('reload', { k: 'oc-reload' });
+  await flush();
+  // Before any full view: the page state itself now holds the account's copy.
+  assert.equal(run('its01AupConfirmed()'), true, 'the account’s acknowledgement is taken in without a reload');
+  html = draw(u);
+  assert.equal((html.match(/data-its01-oc="pick"/g) || []).length, 24, 'the check is open');
+  assert.doesNotMatch(text(html), /couldn’t load your progress|Acknowledge the AUP/);
+
+  // An answered read with nothing acknowledged keeps the lock.
+  const other = hdUser({ userId: '9f3a4b5c-3333-4444-8555-b66677778888', email: 'hdesk-m01c@test.invalid' });
+  fresh(other, (call) => (call.table === 'module_progress' ? { data: [], error: null } : { data: null, error: null }));
+  pageHtml(other, 'start', 8);
+  await flush();
+  html = draw(other);
+  assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
+  assert.doesNotMatch(html, /data-its01-oc="reload"|data-its01-oc="pick"/);
+}
+
 async function testSecondStudentSeesNoAnswers() {
   const first = withState({ aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION });
   fresh(first);
@@ -479,7 +553,11 @@ function testLock() {
   assert.notEqual(startRow.look, 'locked');
   assert.match(startRow.text, /^Start Here · Program Orientation/);
   ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
-  assert.match(text(home), /Finish Start Here first: acknowledge the AUP and pass the orientation check\./);
+  assert.match(text(home), /Finish Start Here first: acknowledge the Acceptable Use Policy \(AUP\) and pass the orientation check\./);
+  // Nothing opened yet: the Learn It group reads Not Started, not In Progress,
+  // and keeps its "next" color (2026-12-20).
+  assert.match(text(home), /Learn It 0 of 5 done Not Started/);
+  assert.match(home, /<div class="hdl-group is-next">/);
   // The lab sections below Home say so too, and offer no launch link.
   assert.doesNotMatch(home, /data-its01-console-launch|data-its01-practice-launch/);
   assert.match(text(home), /Lab 1\.5 · Guided Lab/);
@@ -552,7 +630,9 @@ function testStepNumbers() {
   rows.forEach(([target, pattern]) => assert.match(homeRow(home, target).text, pattern));
   // The order on Home.
   assert.deepEqual(rows.map(([target]) => home.indexOf(`data-hdl-go="${target}"`)).every((at, i, list) => at > 0 && (i === 0 || at > list[i - 1])), true);
-  assert.match(text(home), /Start with orientation, then learn what a Tier 1 technician does/);
+  assert.match(text(home), /By the end of this module you can explain what a Tier 1 technician does/);
+  assert.match(text(home), /Learn It 1 of 5 done In Progress/, 'one step done: the group is In Progress');
+  assert.match(text(home), /Software, Applications, and Endpoint Management/, 'module titles get the serial comma');
   assert.doesNotMatch(text(home), /Lab 1\.[1-4] ·/, 'no old lab numbers');
 }
 
@@ -568,9 +648,9 @@ async function testDoneCard() {
 
 (async () => {
   const tests = [
-    testCoverage, testStartHereWords, testPagesDraw, testReadingsAndDiagrams, testPageGates,
+    testCoverage, testStartHereWords, testLongParagraphsSplit, testPagesDraw, testReadingsAndDiagrams, testPageGates,
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
-    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testSecondStudentSeesNoAnswers,
+    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testFailedProgressReadShowsRetry, testSecondStudentSeesNoAnswers,
     testLock, testUnlocksWithoutAReload, testStepNumbers, testDoneCard,
   ];
   let failed = 0;

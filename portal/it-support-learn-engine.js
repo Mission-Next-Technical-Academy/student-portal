@@ -172,6 +172,23 @@ const HdeskLearn = (() => {
     return modules[moduleKey];
   }
 
+  // Module titles come from portal/data.js: "&" reads "and", and a list of
+  // three or more gets its serial comma ("Hardware, Devices, and Peripherals").
+  // shortcut: treats any ", X and Y" as a list (true for all 12 titles); check a new title that isn't a list.
+  const moduleTitle = (value) => String(value).replace(/ & /g, ' and ').replace(/(, [^,]+?) and /g, '$1, and ');
+
+  // What a module's Home shows, for its card on the program page (2026-12-20):
+  // the title, the description (HTML) and the step counts, read from the
+  // registered steps so the two pages can't drift. Labs are Practice It and
+  // Prove It steps. null when the module doesn't use this engine.
+  function homeFacts(moduleKey, module) {
+    const m = modules[moduleKey];
+    if (!m) return null;
+    const steps = m.config.steps;
+    const lessons = steps.filter((step) => step.section === 'learn').length;
+    return { title: moduleTitle(module.title), description: text(m.config.objective), lessons, labs: steps.length - lessons };
+  }
+
   function createModule(cfg) {
     const P = cfg.idPrefix || cfg.moduleKey.replace(/-/g, '');
     const N = cfg.moduleNumber;
@@ -182,6 +199,15 @@ const HdeskLearn = (() => {
     const sections = cfg.sections || SECTIONS;
     const players = cfg.player;
     const rid = (reading) => itsReadingParse(String(reading));
+    // A reading's ID from its heading block: the "Reading N" number, or, for a
+    // filed lesson with no such heading, the ID cfg.headingReadings gives that
+    // heading's exact text ({ '1b': 'Before You Build: …' }). 0 if none.
+    const readingOf = (block) => {
+      const filed = itsReadingNumberOf(block);
+      if (filed || !cfg.headingReadings || !block || typeof block.h !== 'string') return filed;
+      const found = Object.keys(cfg.headingReadings).find((key) => cfg.headingReadings[key] === block.h);
+      return found === undefined ? 0 : rid(found);
+    };
 
     const m = {
       config: cfg, hash: HASH,
@@ -408,7 +434,7 @@ const HdeskLearn = (() => {
     function stepLink(step, className, inner, aria) {
       return `<a class="${className}" href="${HASH}" data-hdl-go="${step.target}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${inner}</a>`;
     }
-    const title = (value) => String(value).replace(/ & /g, ' and ');
+    const title = moduleTitle;
 
     function boxes(list) {
       return sections.map((section) => {
@@ -435,17 +461,11 @@ const HdeskLearn = (() => {
       return `<div class="hdl-path-heads" style="--hdl-cols:${list.length}">${heads}</div><ol class="hdl-nodes" style="--hdl-cols:${list.length}">${nodes}</ol>`;
     }
 
-    function timeLeft(total) {
-      const hours = Math.floor(total / 60);
-      const minutes = total % 60;
-      return `about ${[hours ? `${hours} hour${hours === 1 ? '' : 's'}` : '', minutes ? `${minutes} minutes` : ''].filter(Boolean).join(' ')} left`;
-    }
-
     function upNext(list) {
       const next = list.find((step) => step.isNext);
       const message = '<button type="button" class="hdl-stuck" data-hdl-message><i class="ri-message-3-line" aria-hidden="true"></i> Stuck? Message Instructor</button>';
       if (next) {
-        const line = `${next.state === 'returned' ? 'Returned by your instructor. ' : ''}${next.about ? `about ${next.about} minutes` : ''}`;
+        const line = next.state === 'returned' ? 'Returned by your instructor.' : '';
         return `<div class="hdl-next">
       <div><span class="hdl-pill"><i class="ri-play-fill" aria-hidden="true"></i> Up Next</span>
         <h3>${next.num} · ${esc(next.title)}</h3>
@@ -465,13 +485,12 @@ const HdeskLearn = (() => {
       const done = list.filter((step) => step.state === 'done').length;
       const percent = Math.round((done / list.length) * 100);
       const all = done === list.length;
-      const left = list.filter((step) => step.state === 'todo' || step.state === 'returned').reduce((sum, step) => sum + (step.about || 0), 0);
       return `<div class="hdl-progress-row">
       <div class="hdl-ring${all ? ' is-done' : ''}" role="img" aria-label="Module ${N} progress: ${percent} percent">
         <svg viewBox="0 0 150 150" aria-hidden="true"><circle class="hdl-ring-track" cx="75" cy="75" r="60"></circle>${done ? `<circle class="hdl-ring-arc" cx="75" cy="75" r="60" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 75 75)"></circle>` : ''}</svg>
         <span aria-hidden="true">${all ? '<i class="ri-check-line"></i>' : `${percent}%`}</span>
       </div>
-      <div><h2 id="${P}-progress-title">Your Progress</h2><p>${done} of ${list.length} steps done${left ? ` · ${timeLeft(left)}` : ''}</p></div>
+      <div><h2 id="${P}-progress-title">Your Progress</h2><p>${done} of ${list.length} steps done</p></div>
     </div>
     ${Object.values(m.saves).includes('failed') ? '<p class="hdl-save-failed" role="alert">A lesson didn’t save, so it is not marked done yet. Open it and go to its last page to try again.</p>' : ''}
     ${upNext(list)}`;
@@ -484,7 +503,10 @@ const HdeskLearn = (() => {
         const has = (value) => own.some((step) => step.state === value);
         const active = own.some((step) => step.isNext) || has('returned');
         const look = done === own.length ? 'done' : active ? 'next' : has('review') ? 'review' : done ? 'next' : 'todo';
-        const chip = has('returned') ? 'Returned' : { done: 'Done', next: 'In Progress', review: 'In Review', todo: 'Not Started' }[look];
+        // A group stays Not Started until a step in it is done or submitted;
+        // look (the color) still marks the group the next step is in.
+        const begun = done || has('review');
+        const chip = has('returned') ? 'Returned' : { done: 'Done', next: begun ? 'In Progress' : 'Not Started', review: 'In Review', todo: 'Not Started' }[look];
         const open = m.open[section.id] ?? own.some((step) => step.isNext);
         const rows = own.map((step) => `<li>${stepLink(step, `hdl-row is-${step.look}`, `<span class="hdl-row-icon" aria-hidden="true"><i class="${step.locked ? 'ri-lock-line' : step.icon}"></i></span><span class="hdl-row-title">${step.num} · ${esc(step.title)}</span><span class="hdl-chip">${step.label}</span>`)}</li>`).join('');
         return `<div class="hdl-group is-${look}">
@@ -607,11 +629,12 @@ const HdeskLearn = (() => {
     function blocks(list) {
       return list.map((block) => {
         if (block.h) {
-          const reading = itsReadingNumberOf(block);
+          const reading = readingOf(block);
           // Students see the lesson numbers, from the steps. The data keeps
           // 'Reading N', which names the saved done mark.
           const step = reading && stepOfReading(reading);
-          const heading = !reading ? block.h : step ? block.h.replace(/^Reading \S+/, `Lesson ${step.num}`) : block.h.replace(/^Reading /, `Lesson ${N}.`);
+          const named = itsReadingNumberOf(block);
+          const heading = !reading ? block.h : !named ? `Lesson ${step ? step.num : `${N}.${reading}`} · ${block.h}` : step ? block.h.replace(/^Reading \S+/, `Lesson ${step.num}`) : block.h.replace(/^Reading /, `Lesson ${N}.`);
           return `<h4${reading ? ` id="${P}-reading-${reading}"` : ''}>${esc(heading)}</h4>`;
         }
         if (block.h5) return `<h5>${esc(block.h5)}</h5>`;
@@ -645,7 +668,7 @@ const HdeskLearn = (() => {
       for (const lesson of cfg.lessons) {
         let start = -1;
         for (let i = 0; i <= lesson.blocks.length; i += 1) {
-          const number = i < lesson.blocks.length ? itsReadingNumberOf(lesson.blocks[i]) : -1;
+          const number = i < lesson.blocks.length ? readingOf(lesson.blocks[i]) : -1;
           if (start >= 0 && number) return { lesson, blocks: lesson.blocks.slice(start, i), head: lesson.blocks[start - 1], first: start === 1, last: i === lesson.blocks.length };
           if (number === want) start = i + 1;
         }
@@ -820,7 +843,7 @@ const HdeskLearn = (() => {
       return `<ul class="hdl-cards">${list.map((card, i) => {
         const shown = open.includes(String(i));
         return `<li>${partButton('add', key, i, shown, 'hdl-flip', `<strong>${esc(card.name)}</strong><span>${text(card.front)}</span>${shown ? '' : `<em>${esc(prompt)} →</em>`}`, 'aria-expanded')}
-      <div class="hdl-flip-back" data-live="${key}" aria-live="polite">${shown ? card.back : ''}</div></li>`;
+      <div class="hdl-flip-back" data-live="${key}:${i}" aria-live="polite">${shown ? card.back : ''}</div></li>`;
       }).join('')}</ul>`;
     }
 
@@ -1015,7 +1038,7 @@ const HdeskLearn = (() => {
       const done = Boolean(doneDate(id));
       const open = pageOpen(id);
       const right = done ? pages.length : pages.filter((_, i) => pageRight(id, i)).length;
-      const pageTitle = (p) => p.title || list[p.h].h5;
+      const pageTitle = (p) => p.title || list[p.h].h5 || list[p.h].h;
       const last = index === pages.length - 1;
       const canGo = !last && (done || pageRight(id, index));
       const rows = pages.map((p, i) => {
@@ -1179,7 +1202,7 @@ const HdeskLearn = (() => {
       const step = steps.find((entry) => entry.labKey === prove.labKey);
       // The ticket count is the rubric's, which matches ui/helpdesk-data.js (a unit test checks it).
       const tickets = (typeof HDESK_PROVE_RUBRICS !== 'undefined' && HDESK_PROVE_RUBRICS[prove.labKey] || {}).ticketCount;
-      const facts = [step.about ? `About ${step.about} minutes` : '', Number.isInteger(tickets) ? `${tickets} tickets` : '', 'No coach'].filter(Boolean);
+      const facts = [Number.isInteger(tickets) ? `${tickets} tickets` : '', 'No coach'].filter(Boolean);
       const prep = prove.prepLabKey && !itsLabRail(user, [prove.prepLabKey]).isComplete
         ? `<p class="hdl-prove-note">Work ${esc(prove.prepLabName)}, the guided lab, first: it prepares you for this.</p>` : '';
       const before = submitted ? '' : `<h2 id="${P}-prove-before">Before You Start</h2>
@@ -1264,8 +1287,13 @@ ${options.after ? options.after() : ''}
       if (again) again.focus({ preventScroll: true });
     }
 
+    // The live region waiting to be refilled: { part, page, timer }.
+    let pendingLive = null;
+
     // Redraws the player in place. Focus stays on the control that was used, and
-    // the part's live region is refilled so it is announced.
+    // the part's live region is refilled so it is announced. A redraw of the same
+    // page before the refill (a save landing) keeps the announcement; a newer pick
+    // replaces it, and another page or Module Home cancels it.
     function draw(focusKey, livePart) {
       const main = document.querySelector(`${SHELL} [data-hdl-main]`);
       if (!main || !m.player || !m.user) return;
@@ -1276,12 +1304,27 @@ ${options.after ? options.after() : ''}
       const control = (key && main.querySelector(`[data-k="${key}"]`))
         || ((key || held) && (main.querySelector('[data-hdl-done]') || main.querySelector('[data-hdl-page-title]')));
       if (control) control.focus({ preventScroll: true });
-      if (!livePart) return;
-      main.querySelectorAll(`[data-live="${livePart}"]`).forEach((live) => {
-        const html = live.innerHTML;
-        live.innerHTML = '';
-        setTimeout(() => { live.innerHTML = html; }, 100);
-      });
+      const page = `${m.player.reading}:${m.player.page}`;
+      if (pendingLive) clearTimeout(pendingLive.timer);
+      if (livePart) pendingLive = { part: livePart, page };
+      else if (!pendingLive || pendingLive.page !== page) { pendingLive = null; return; }
+      const pending = pendingLive;
+      // The regions are found again when the timer fires, so a redraw in between
+      // never leaves the refill on a region that is no longer on the page.
+      const regions = () => {
+        const now = document.querySelector(`${SHELL} [data-hdl-main]`);
+        const found = [];
+        if (now) now.querySelectorAll(`[data-live="${pending.part}"]`).forEach((live) => found.push(live));
+        return found;
+      };
+      const html = regions().map((live) => live.innerHTML);
+      regions().forEach((live) => { live.innerHTML = ''; });
+      pending.timer = setTimeout(() => {
+        if (pendingLive !== pending) return;
+        pendingLive = null;
+        if (!m.player || `${m.player.reading}:${m.player.page}` !== pending.page) return;
+        regions().forEach((live, i) => { live.innerHTML = html[i] === undefined ? live.innerHTML : html[i]; });
+      }, 100);
     }
 
     function focusTitle() {
@@ -1374,8 +1417,9 @@ ${options.after ? options.after() : ''}
 
     // The module's own save changed something a gate or the lock reads:
     // redraw what is open.
-    function refresh() {
-      if (m.player) { saveIfLast(m.player.reading); draw(); } else if (m.screen) screenDraw(); else rerender();
+    // livePart: on a player page, the data-live region to announce again after the redraw.
+    function refresh(livePart) {
+      if (m.player) { saveIfLast(m.player.reading); draw(undefined, livePart); } else if (m.screen) screenDraw(); else rerender();
     }
 
     // Opens a step: a lesson, a screen, or a section on Module Home.
@@ -1447,11 +1491,15 @@ ${options.after ? options.after() : ''}
           m.ui[key] = [...new Set([...seen(key), value])];
           m.ui[`${key}-current`] = value;
         }
+        // The module may act on a part's pick (cfg.onPart), such as saving a finished sort.
+        if (typeof cfg.onPart === 'function') cfg.onPart(key, value, m.ui);
         // A switch above a ticket card announces the card itself.
         const holder = part.closest('.hdl-part');
         const ticketed = part.dataset.hdlSet && holder && holder.querySelector('[data-live="ticket"]');
+        // A flip card announces only its own back (its region is named by the card's data-k).
+        const flip = String(part.className || '').split(' ').includes('hdl-flip');
         if (m.player) saveIfLast(m.player.reading);
-        draw(part.dataset.k, ticketed ? 'ticket' : key);
+        draw(part.dataset.k, ticketed ? 'ticket' : flip ? part.dataset.k : key);
         return true;
       }
       return false;
@@ -1712,7 +1760,7 @@ ${options.after ? options.after() : ''}
   }
 
   return {
-    register, get, SECTIONS, LETTERS, DG, text, table, day, random: Math.random,
+    register, get, homeFacts, moduleTitle, SECTIONS, LETTERS, DG, text, table, day, random: Math.random,
     svg: { wrap, boxLines, boxHeight, box, arrow, label, markers, frame },
   };
 })();

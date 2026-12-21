@@ -164,7 +164,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 12, 'practice', [['ITHD-101.8', 12]]],
     [PRACTICE, 'Lab 11.9 · Practice tickets (not graded)', 8, 'practice', [['ITHD-101.8', 8]]],
-    [PROVE, 'Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
+    [PROVE, 'Module 11 · Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 30, 'ITHD-101.8 keeps the old lab’s 30 minutes');
@@ -193,10 +193,11 @@ function testPageContent() {
   const shown = words(html);
   assert.doesNotMatch(shown, PLAN_ID, 'no plan task id on the page');
   assert.doesNotMatch(shown, OLD_LAB_NUMBERS, 'no old lab number on Module Home');
-  // The objective, word for word, in the header, ending with the competencies line.
+  // The objective, word for word, in the header; no internal mapping notes (2026-12-20).
   const objective = run('ITS09_OBJECTIVE');
   assert.ok(shown.includes(objective.replace(/\s+/g, ' ')), 'the header shows the objective');
-  assert.match(objective, /Competencies: 8 Security hygiene and escalation \(proved\) · 3 Ticketing \(proved\) · 7 Communication \(proved\) · 9 Triage and escalation \(proved\) · 1 AD basics \(practiced\) · 4 Identity and sign-in logs \(practiced\)\.$/);
+  assert.match(objective, /do a warm handoff to the Security team/);
+  assert.doesNotMatch(objective, /Competencies:|hand off warmly/);
   // One lab count only: from the step list.
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress|<dt>Practice Labs<\/dt>/);
 
@@ -359,7 +360,7 @@ function testLabCards() {
   assert.match(practice, /“Check my work” feedback and no score/);
   assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: work each to its handoff and give it your work note.');
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map(labTitle), [
-    'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.9 · Practice tickets (not graded)', 'Prove It: Independent Ticket',
+    'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.9 · Practice tickets (not graded)', 'Module 11 · Prove It: Independent Ticket',
   ]);
   ['its09-check-security', 'its09-check-escalation', 'its09-lab-11-1', 'its09-lab-11-2', 'its09-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
   // Lab 11.8 is Practice It: a saved attempt reads Complete at once, with no instructor review.
@@ -389,7 +390,7 @@ function testHome() {
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its09-reading-1').look, 'next');
   ['its09-reading-2', 'its09-reading-5', 'its09-check-security', 'its09-check-escalation'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
-  assert.match(homeRow(html, 'its09-reading-3').text, /11\.3 · Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More/);
+  assert.match(homeRow(html, 'its09-reading-3').text, /11\.3 · Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Anymore/);
   assert.match(homeRow(html, 'its09-check-security').text, /11\.6 · Knowledge Check: Security/);
   assert.match(homeRow(html, 'its09-check-escalation').text, /11\.7 · Knowledge Check: Escalation/);
   assert.match(homeRow(html, 'its09-lab-11-1').text, /11\.8 · Guided Lab/);
@@ -429,7 +430,7 @@ function testProveScreen() {
   const card = section(html, 'its09-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/11">Module 11<\/a><\/li>\s*<li><span aria-current="page">11\.10<\/span>/, 'breadcrumb … › Module 11 › 11.10');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 11 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS09_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /<li>No coach<\/li>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
@@ -753,6 +754,21 @@ async function testGuidedLabSave() {
     assert.ok(trimmed.tickets.find((t) => t.id === id).notes.length >= 1, `${id} keeps a work note`);
   }
   assert.equal(run('its09Lab1Complete')(trimmed), true, 'a finished lab with long notes is still complete');
+  assert.ok(JSON.stringify(trimmed).length <= 48 * 1024, 'the trimmed work fits the limit');
+  assert.ok(trimmed.tickets.every((t) => t.notes.length >= 1 && !t.statusHistory.length && !t.customerComments.length), 'every ticket keeps its last note; history and comments go first');
+
+  // Every ticket's history and customer comments go before any student note:
+  // one ticket's long notes stay whole while other tickets' clicks are dropped.
+  const clicks = Array.from({ length: 20 }, (_, n) => ({ time: '10:' + String(n).padStart(2, '0'), action: 'a'.repeat(180) }));
+  const noisy = labWork([
+    ticket('SEC-2135', 'Escalated', Array.from({ length: 8 }, (_, n) => longNote(n))),
+    ...['SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'].map((id) => ({ ...(id.startsWith('SEC') ? handed(id) : ticket(id)), statusHistory: clicks })),
+  ]);
+  noisy.tickets[1].customerComments = Array.from({ length: 3 }, () => ({ author: 'Riley Morgan', time: '10:10', text: 'c'.repeat(2000) }));
+  assert.ok(JSON.stringify(noisy).length > 48 * 1024, 'the second fixture is over the limit');
+  const kept = run('itsCleanCoachWork')(noisy);
+  assert.ok(JSON.stringify(kept).length <= 48 * 1024, 'the second trimmed work fits the limit');
+  assert.equal(kept.tickets[0].notes.length, 8, 'the student\'s notes stay whole while history can go');
 
   // The save fails: not received, nothing shows submitted.
   user = hdUser();

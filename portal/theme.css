@@ -9,15 +9,13 @@
   --mn-mist: #F5F8FB; --mn-white: #FFFFFF; --mn-ink: #15212B; --mn-muted: #5E6B76;
   --mn-font-heading: "Roboto", Arial, sans-serif; --mn-font-body: "Open Sans", Arial, sans-serif; --mn-font-technical: "JetBrains Mono", Consolas, monospace;
 }
-/* Fonts apply to the portal shell only (body.mn-portal in portal/index.html). theme.css is also loaded by the
-   SOC range tools, the imported CLI labs and the M360 pages, which do not load vendor/fonts.css and keep their
-   own fonts (2026-12-09, follow-up to PR #253). */
-body.mn-portal { font-family: var(--mn-font-body); }
-/* :where() keeps these at zero extra specificity so module-specific code fonts still win (PR #254 review).
-   !important: Tailwind's font-sans/font-body classes on a heading would otherwise win. */
+/* Only pages that load vendor/fonts.css opt in. Lab-specific styles still win. */
+body:where(.mn-portal, .mn-soc-lab) { font-family: var(--mn-font-body); }
+:where(.mn-soc-lab) :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading); font-weight: 700; }
+/* Portal headings must also override Tailwind's font utilities. */
 :where(.mn-portal) :is(h1, h2, h3, h4) { font-family: var(--mn-font-heading) !important; font-weight: 700; }
-:where(.mn-portal) :is(code, kbd, samp, pre) { font-family: var(--mn-font-technical); }
-:where(.mn-portal) .font-mono { font-family: var(--mn-font-technical); }
+:where(.mn-portal, .mn-soc-lab) :is(code, kbd, samp, pre),
+:where(.mn-portal, .mn-soc-lab) .font-mono { font-family: var(--mn-font-technical); }
 
 :root {
   --mn-theme-page: #f5f8fb;
@@ -118,6 +116,17 @@ html[data-mn-theme="night"] :where(table th, .table-header) {
   color: var(--mn-theme-text);
 }
 html[data-mn-theme="night"] :where(table td, table th) { border-color: var(--mn-theme-border); }
+/* Program page brand-token pills and buttons, and the dashboard messages panel (2026-12-20):
+   Mist, Light Slate and Ink have no night value, so give them the night surface, border and text. */
+html[data-mn-theme="night"] :is([data-program-page], #mnt-student-messages) :where(.bg-\[var\(--mn-mist\)\], .hover\:bg-\[var\(--mn-mist\)\]:hover) {
+  background-color: var(--mn-theme-surface-raised) !important;
+}
+html[data-mn-theme="night"] :is([data-program-page], #mnt-student-messages) :where(.border-\[var\(--mn-light-slate\)\]) {
+  border-color: var(--mn-theme-border) !important;
+}
+html[data-mn-theme="night"] :is([data-program-page], #mnt-student-messages) :where(.text-\[var\(--mn-ink\)\]) {
+  color: var(--mn-theme-text) !important;
+}
 
 /* Persistent control occupies the same upper-right corner on every surface. */
 .mn-theme-toggle {

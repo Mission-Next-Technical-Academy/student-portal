@@ -37,6 +37,12 @@ node scripts/soc-entity-identity-lint.js --strict --no-write
 echo "== New migrations are dated after master's newest =="
 bash bin/ci/check-migration-order.sh
 
+echo '== Every public table and view has a grant or a revoke all =='
+bash bin/ci/check-table-grants.sh
+
+echo '== Every .claude/rules file is in the CLAUDE.md rules index =='
+bash bin/ci/check-rules-index.sh
+
 echo '== Diff whitespace =='
 git diff --check
 
@@ -97,6 +103,7 @@ node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
 node tests/hdesk-m06-practice-tickets.test.js
 node tests/hdesk-m06-page.test.js
+node tests/hdesk-m06-player.test.js
 node tests/hdesk-m06-prove.test.js
 node tests/hdesk-m07-console-a.test.js
 node tests/hdesk-m07-console-b.test.js
@@ -109,6 +116,7 @@ node tests/hdesk-m08-console-b.test.js
 node tests/hdesk-m08-guided-lab.test.js
 node tests/hdesk-m08-practice-tickets.test.js
 node tests/hdesk-m08-page.test.js
+node tests/hdesk-m08-player.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m09-player.test.js
 node tests/hdesk-m10-page.test.js
@@ -119,6 +127,7 @@ node tests/hdesk-m12-page.test.js
 node tests/hdesk-m07-guided-lab.test.js
 node tests/hdesk-m07-practice-tickets.test.js
 node tests/hdesk-m07-page.test.js
+node tests/hdesk-m07-player.test.js
 node tests/hdesk-m07-prove.test.js
 node tests/hdesk-m08-prove.test.js
 node tests/hdesk-m09-prove.test.js
@@ -143,6 +152,7 @@ node tests/hdesk-m04-vm-screen.test.js
 node tests/hdesk-m04-guided-labs.test.js
 node tests/hdesk-m04-practice-tickets.test.js
 node tests/hdesk-m04-page.test.js
+node tests/hdesk-m04-player.test.js
 node tests/hdesk-m04-prove.test.js
 node tests/hdesk-m03-guided-lab.test.js
 node tests/hdesk-m03-practice-tickets.test.js
@@ -158,8 +168,11 @@ node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js
 node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
+node tests/hdesk-note-invisible-chars.test.js
 node tests/hdesk-sim-nav.test.js
+node tests/hdesk-sim-only-areas.test.js
 node tests/hdesk-m01-orientation.test.js
+node tests/hdesk-m01-lessons.test.js
 node tests/welcome-first-name.test.js
 node tests/orientation-tour.test.js
 node tests/modal-overlays.test.js
@@ -173,6 +186,7 @@ node tests/hdesk-student-name-display.test.js
 node tests/hdesk-prove-submit.test.js
 node tests/hdesk-prove-resubmit-fresh-log.test.js
 node tests/hdesk-faculty-grading.test.js
+node tests/transcript-records-text.test.js
 node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js
@@ -203,6 +217,7 @@ node tests/signout-clears-local-state.test.js
 node tests/faculty-roster.test.js
 # Grading badge counts only gradable Prove It
 node tests/grading-badge.test.js
+node tests/staff-lab-labels.test.js
 # Approved below pass
 node tests/approved-below-pass.test.js
 node tests/login-announcements.test.js
@@ -214,8 +229,30 @@ node tests/lab-attempt-evidence-panel.test.js
 node tests/soc-m12-capstone-risks.test.js
 # Staging automation scripts and workflow boundaries (offline, throwaway git repos)
 node tests/staging-sync-scripts.test.js
+node tests/ci-scripts.test.js
 # M360 Wave 6 navigation actions workflow
 node tests/m360-wave6-navigation-actions-check.test.js
+# SOC Pablo QA tests (PR #277)
+node tests/instructor-help.test.js
+node tests/soc-knowledge-check-retry.test.js
+node tests/soc-formative-practice.test.js
+node tests/soc-m02-knowledge-reset.test.js
+node tests/soc-m03-knowledge-reset.test.js
+node tests/soc-m04-lesson-reset.test.js
+node tests/soc-m06-lesson-reset.test.js
+node tests/soc-m08-lesson-reset.test.js
+node tests/soc-m07-practice.test.js
+node tests/soc-m09-practice.test.js
+node tests/soc-m09-practice-runtime.test.js
+node tests/soc-m10-learn-practice.test.js
+node tests/soc-m11-formative-persistence.test.js
+node tests/soc-m12-practice-runtime.test.js
+node tests/soc-learn-practice-pending.test.js
+node tests/m01-lesson-recheck.test.js
+node tests/soc-m01-lesson-content.test.js
+node tests/soc-m05-lesson-version.test.js
+node tests/soc-m10-m11-lesson-reading.test.js
+node tests/soc-m07-m09-lesson-content.test.js
 NODE_TESTS
 )"
 set --
