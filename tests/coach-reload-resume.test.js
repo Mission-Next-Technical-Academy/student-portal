@@ -39,15 +39,21 @@ const store = (initial) => {
 function element(id) {
   const classes = new Set();
   const listeners = {};
+  // One child per selector, so a button the code finds by '#id' is the same
+  // one getElementById returns later.
+  const kids = new Map();
   return {
     id, hidden: false, innerHTML: '', className: '', dataset: {},
     classList: {
       add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
       toggle: (c, on) => { if (on === undefined ? !classes.has(c) : on) classes.add(c); else classes.delete(c); },
     },
-    listeners,
+    listeners, kids,
     addEventListener: (type, fn) => { listeners[type] = fn; },
-    querySelector: () => element(''),
+    querySelector: (sel) => {
+      if (!kids.has(sel)) kids.set(sel, element(String(sel).replace(/^#/, '')));
+      return kids.get(sel);
+    },
     querySelectorAll: () => [],
     setAttribute() {},
     focus() {},
@@ -69,7 +75,8 @@ function sim(url, { local, session, opener = null, pathChecked = false } = {}) {
   const document = {
     readyState: 'loading', body,
     addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') loaded.push(fn); },
-    getElementById: (id) => byId.get(id) || null,
+    getElementById: (id) => byId.get(id)
+      || [...byId.values()].map((el) => el.kids && el.kids.get(`#${id}`)).find(Boolean) || null,
     createElement: () => element(''),
     querySelector: () => null,
     querySelectorAll: (sel) => (pathChecked && sel === '.hd-path input:checked' ? [{}] : []),
@@ -147,7 +154,7 @@ function fakeOpener() {
   return { sent, names, closed: false, focus() {}, postMessage: (data, origin) => (data && data.type === 'mnt-hd-name' ? names : sent).push({ data: JSON.parse(JSON.stringify(data)), origin }) };
 }
 
-// hd-m08 (Module 10's Lab 10.1, two tickets: HD-2255 then HD-2110, last step
+// hd-m08 (Module 10's Lab 10.6, two tickets: HD-2255 then HD-2110, last step
 // 24): triage HD-2255 and verify Marisol — the student is then on step 3, the
 // opening script. Until 2026-11-24 these tests used hd-m03 on HD-2109; Module
 // 5's lab replaced that coach. Until 2026-11-27 hd-m08 walked HD-2110 then
@@ -167,7 +174,7 @@ function testFirstLaunchStartsFreshAndCleansAddress() {
   // A previous coach's leftover tickets and a note in the shared save.
   const before = sim(launchUrl('hd-m01'), { local });
   assert.equal(before.screenTickets().length, 4, 'Module 1 page shows its four tickets');
-  assert.deepEqual(sim(launchUrl('hd-m02'), { local: store() }).screenTickets().sort(), ['HD-2134'], 'Module 4 Lab 4.3 shows its one ticket');
+  assert.deepEqual(sim(launchUrl('hd-m02'), { local: store() }).screenTickets().sort(), ['HD-2134'], 'Module 4 Lab 4.11 shows its one ticket');
   before.run(`hdState.tickets[0].notes.push({ author: 'x', time: 't', text: 'old note' }); hdSave();`);
 
   const tab = sim(launchUrl('hd-m08'), { local });
@@ -175,7 +182,7 @@ function testFirstLaunchStartsFreshAndCleansAddress() {
   assert.deepEqual(tab.screenTickets().sort(), ['HD-2110', 'HD-2255'], 'the page is redrawn after the reset, not left showing the old queue');
   assert.equal(tab.coachState().step, 0);
   assert.equal(tab.location.search, '?coach=hd-m08', 'restart and student leave the address bar');
-  // Lab 10.1's first step lives on the ticket (HD-2255 starts open).
+  // Lab 10.6's first step lives on the ticket (HD-2255 starts open).
   assert.equal(tab.location.hash, '#/helpdesk/ticket');
   assert.deepEqual(tab.resume(), { id: 'hd-m08', step: 0, student: STUDENT_A });
 }
@@ -465,11 +472,11 @@ function testSocM01FinishUnchanged() {
 
 /* ----------------------------------- a launch that didn't ask for a coach */
 
-// Staging, Nov 16: Lab 1.1's Finish couldn't reach the course page, so the
+// Staging, Nov 16: Lab 1.5's Finish couldn't reach the course page, so the
 // hd-m01 coach stayed on its last step in that tab's sessionStorage.
-// "Coursework" then turned the tab into the course page, and Lab 1.2 opened
+// "Coursework" then turned the tab into the course page, and Lab 1.6 opened
 // from it in a new tab, which starts with a copy of the tab's sessionStorage.
-// The practice set showed the Lab 1.1 coach panel, also after a reload.
+// The practice set showed the Lab 1.5 coach panel, also after a reload.
 const PRACTICE_URL = `${SIM_URL}?practice=its-01&student=${STUDENT_A}#/helpdesk/tickets`;
 const panelOpen = (tab) => Boolean(tab.ctx.document.getElementById('coach-panel')) && !tab.ctx.document.getElementById('coach-panel').hidden;
 
@@ -489,7 +496,7 @@ function testPracticeLaunchShowsNoCoach() {
   assert.equal(practice.coachState(), null, 'the practice set runs with no coach');
   assert.equal(panelOpen(practice), false, 'no coach panel over the practice tickets');
   assert.equal(practice.location.search, '?practice=its-01', 'student leaves the address bar, as before');
-  // Lab 1.1's module number came along too; left there, the corner dock
+  // Lab 1.5's module number came along too; left there, the corner dock
   // offered SOC Module 1's "Take the tour", which opens another coach panel.
   assert.equal(practice.ctx.sessionStorage.getItem('mnt.coach.lastModule'), null, 'no module number left for the tour button');
 
@@ -497,10 +504,10 @@ function testPracticeLaunchShowsNoCoach() {
   assert.equal(reloaded.coachState(), null, 'still no coach after a reload');
   assert.equal(panelOpen(reloaded), false);
 
-  // Lab 1.1 wasn't saved, so reopening it still resumes on its Finish step.
+  // Lab 1.5 wasn't saved, so reopening it still resumes on its Finish step.
   assert.deepEqual(practice.resume(), { id: 'hd-m01', step: last, student: STUDENT_A }, 'the in-progress record is kept');
   const lab11 = sim(launchUrl('hd-m01'), { local, opener: fakeOpener() });
-  assert.equal(lab11.coachState().step, last, 'Lab 1.1 resumes where it stopped');
+  assert.equal(lab11.coachState().step, last, 'Lab 1.5 resumes where it stopped');
   assert.equal(panelOpen(lab11), true);
 }
 
@@ -524,7 +531,77 @@ function testSocTourReloadKeepsStep() {
   assert.equal(panelOpen(tab), true);
 }
 
+/* ------------------------------------ the corner dock knows the program */
+
+// Help Desk and SOC share module numbers, so the dock's Coursework link and
+// "Take the tour" button go by the program of the last coach, not the number.
+const dockButton = (tab, id) => tab.ctx.document.getElementById(id);
+const courseworkLink = (tab) => {
+  tab.location.href = '';
+  dockButton(tab, 'mnt-exit-btn').listeners.click({ preventDefault() {} });
+  return tab.location.href;
+};
+
+function testHelpDeskDockLinksToItsOwnModule() {
+  const tab = sim(launchUrl('hd-m01'), { local: store() });
+  assert.match(tab.panelHtml(), /Module 1 · step 1 of/, 'Help Desk pages say Module 1');
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/program/it-support/module/1`, 'while the coach runs');
+  tab.run('stopModuleCoach()');
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/program/it-support/module/1`, 'after it stops');
+  assert.equal(dockButton(tab, 'mnt-tour-btn').hidden, true, 'no SOC Module 1 tour in a Help Desk tab');
+  // A later load of the tab with no coach and no opener.
+  const later = sim(`${SIM_URL}#/helpdesk/tickets`, { local: store(), session: store(tab.ctx.sessionStorage.map) });
+  assert.equal(courseworkLink(later), `${PORTAL}/#/program/it-support/module/1`);
+  assert.equal(dockButton(later, 'mnt-tour-btn').hidden, true);
+  // The coach's module, not the number in its id: hd-m10 is Module 2.
+  const m2 = sim(launchUrl('hd-m10'), { local: store() });
+  assert.match(m2.panelHtml(), /Module 2 · step 1 of/);
+  assert.equal(courseworkLink(m2), `${PORTAL}/#/program/it-support/module/2`);
+}
+
+// A relaunch from the portal resumes the lab in a new tab (empty
+// sessionStorage). After Reset shift ends the coach, the dock still knows
+// the Help Desk module.
+function testHelpDeskResumedLabKeepsDockModule() {
+  const local = store();
+  sim(launchUrl('hd-m10'), { local });
+  const relaunched = sim(launchUrl('hd-m10'), { local });
+  assert.equal(relaunched.coachState().id, 'hd-m10', 'the lab resumed');
+  relaunched.run('forgetModuleCoachProgress()');
+  assert.equal(relaunched.coachState(), null);
+  assert.equal(courseworkLink(relaunched), `${PORTAL}/#/program/it-support/module/2`);
+  assert.equal(dockButton(relaunched, 'mnt-tour-btn').hidden, true);
+}
+
+// A practice tab opened from a tab that ran SOC's tour copies its
+// sessionStorage, but the SOC module is not the practice tab's.
+function testHelpDeskPracticeIgnoresSocModule() {
+  const session = store([['mnt.coach.lastModule', '1'], ['mnt.coach.lastProgram', 'soc-analyst']]);
+  const tab = sim(PRACTICE_URL, { local: store(), session });
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/portal`, 'no SOC module link');
+  assert.equal(dockButton(tab, 'mnt-tour-btn').hidden, true, 'no SOC tour');
+}
+
+function testSocDockUnchanged() {
+  const tab = sim(`${SIM_URL}#/defender/alerts`, { local: store() });
+  tab.run("startModuleCoach('m01-orientation')");
+  assert.match(tab.panelHtml(), /Module 01 · step 1 of/, 'SOC keeps Module 01');
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/program/soc-analyst/module/1`);
+  assert.equal(dockButton(tab, 'mnt-tour-btn').hidden, true, 'no tour button while a coach runs');
+  tab.run('stopModuleCoach()');
+  assert.equal(courseworkLink(tab), `${PORTAL}/#/program/soc-analyst/module/1`);
+  assert.equal(dockButton(tab, 'mnt-tour-btn').hidden, false, 'the tour can be replayed');
+  // A tab saved before the program was kept has only the number: SOC.
+  const old = sim(`${SIM_URL}#/defender/alerts`, { local: store(), session: store([['mnt.coach.lastModule', '1']]) });
+  assert.equal(courseworkLink(old), `${PORTAL}/#/program/soc-analyst/module/1`);
+  assert.equal(dockButton(old, 'mnt-tour-btn').hidden, false);
+}
+
 const tests = [
+  testHelpDeskDockLinksToItsOwnModule,
+  testHelpDeskPracticeIgnoresSocModule,
+  testHelpDeskResumedLabKeepsDockModule,
+  testSocDockUnchanged,
   testPracticeLaunchShowsNoCoach,
   testHelpDeskCoachNeedsItsLaunch,
   testSocTourReloadKeepsStep,

@@ -58,7 +58,7 @@ const ITS12_LESSON = {
         { p: 'At that point you escalate with evidence: what you saw, when it started, what you tried and what happened.' },
         { p: 'Two rules come before any table:' },
         { ul: [
-          '**If something smells of burning, smokes or swells, power it off and unplug it before anything else**, and keep people away.',
+          '**If something smells of burning, smokes or swells, keep people away, and switch off and unplug only if that is safe, then escalate.** If there is smoke or fire, also follow the site’s emergency procedure.',
           '**If a drive might be failing, back up before you change anything.**',
         ] },
         { table: {
@@ -68,7 +68,7 @@ const ITS12_LESSON = {
             ['No power, no lights, no fans', 'Outlet, power strip, power supply, laptop adapter', 'Try a known-good outlet and cable; check the adapter light; escalate a failed power supply', 'Module 10'],
             ['Fans run, beeps, no picture', 'The PC failed its power-on self-test (memory, graphics, board)', 'Note the beep pattern and when it started; escalate to Desktop Support', 'Module 10'],
             ['Random shutdowns or restarts under load', 'Overheating, failing power supply', 'Check vents and fans and Event ID 41; escalate for cleaning or the power supply', 'Modules 5 and 10'],
-            ['Burning smell, smoke, swollen parts', 'Power or board failure', '**Power off and unplug now**, keep people away, escalate', 'Module 10'],
+            ['Burning smell, smoke, swollen parts', 'Power or board failure', '**Keep people away; switch off and unplug only if it’s safe**, escalate', 'Module 10'],
             ['Blue screen', 'Driver, memory, disk', 'Read the stop code; roll back the recent change', 'Module 5'],
             ['Clicking drive, S.M.A.R.T. warning, slow file access', 'Failing drive', '**Back up first**; escalate the replacement', 'Modules 3 and 5'],
             ['RAID “degraded” or one disk “failed”', 'One disk in the array failed', 'Escalate now: the array has no more protection until it’s replaced', 'Module 4'],
@@ -186,7 +186,7 @@ function its12Cards() {
 const ITS12_DIAGRAMS = {
   symptoms: {
     title: 'Symptom to first action',
-    band: { title: 'Burning smell, smoke, swelling: power off first.', gone: true },
+    band: { title: 'Burning smell, smoke, swelling: safety first.', gone: true },
     lanes: [
       { symptom: { title: 'Power, heat and boot', text: 'No power, beeps, random shutdowns' }, check: 'Known-good outlet and cable; note the beep pattern; check vents', fixed: 'The outlet, cable or adapter was the cause', escalate: 'Power supply, memory or board: Desktop Support' },
       { symptom: { title: 'Blue screen and storage', text: 'Stop code, clicking drive, degraded array' }, check: 'Read the stop code; back up before you change anything', fixed: 'The recent change was rolled back', escalate: 'A failing drive or array: the replacement' },
@@ -798,6 +798,12 @@ function its12NavSections(user) {
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS12_LAB_KEY]), scrollId: 'its12-capstone' },
   ];
 }
+// What this page shows, for Module 12's card on the program page (2026-12-20),
+// in HdeskLearn.homeFacts' shape: the lessons plus the readiness check, and
+// the capstone lab.
+function its12HomeFacts(module) {
+  return { title: module.title, description: its12Text(ITS12_OBJECTIVE), lessons: ITS12_READING_NUMBERS.length + 1, labs: ITS12_LAB_KEYS.length };
+}
 function its12Rail(user) {
   return moduleProgressShell(its12NavSections(user), { moduleKey: 'its12', stageKey: 'its-12' });
 }
@@ -806,7 +812,7 @@ function viewItsModuleTwelve(user, program) {
   its12Load(user);
   const module = program.modules['its-12'];
   return `<div class="its12-shell">
-    ${moduleTopbar(user, program)}
+    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 12 })}
     ${its12Rail(user)}
     <main class="its01-main">
       <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>

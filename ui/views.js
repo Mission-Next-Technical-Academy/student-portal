@@ -11036,7 +11036,7 @@ VIEWS['m365-admin/admin-centers'] = () => `
 // is the Help Desk track (hd-* markup), which has its own owners.
 // ---------------------------------------------------------------------------
 (function setupClickableKeyboardAccess() {
-  if (typeof document === 'undefined' || window.__clickableKbd) return;
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || window.__clickableKbd) return;
   window.__clickableKbd = true;
   const SEL = 'tr[onclick], div[onclick], span[onclick], section[onclick], li[onclick], td[onclick]';
   const NATIVE = 'button, input, select, textarea, a[href], summary, [contenteditable="true"]';
