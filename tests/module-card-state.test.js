@@ -1,11 +1,11 @@
 // Module card states on the program page.
 //
 // Two contracts:
-//   1. Programs without `truthfulModuleStates` (SOC, AI/ML, Electrical) render
+//   1. Programs without `truthfulModuleStates` (AI/ML, Electrical) render
 //      exactly what they rendered before that flag existed. Their card HTML is
-//      compared with a snapshot captured from master at f67bde1.
+//      compared with the existing snapshot. SOC entries cover the reviewed states.
 //      Regenerate only on purpose: UPDATE_LEGACY_SNAPSHOT=1 node tests/module-card-state.test.js
-//   2. Opted-in programs (Help Desk) derive every card state from database
+//   2. Opted-in programs (Help Desk and SOC) derive every card state from database
 //      data alone; browser storage never changes the result.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -102,12 +102,13 @@ function legacyScenarios() {
   }
 }
 
-/* ------------------------------------------- 2. opted-in programs (Help Desk) */
+/* ------------------------------------------- 2. opted-in programs (Help Desk and SOC) */
 
 const HD = program('it-support');
 assert.equal(HD.truthfulModuleStates, true, 'Help Desk opts in');
+assert.equal(program('soc-analyst').truthfulModuleStates, true, 'SOC opts in (PR #60 decision D3)');
 ['soc-analyst', 'ai-ml', 'electrical'].forEach((slug) => {
-  assert.notEqual(program(slug).truthfulModuleStates, true, `${slug} does not opt in`);
+  if (slug !== 'soc-analyst') assert.notEqual(program(slug).truthfulModuleStates, true, `${slug} does not opt in`);
   assert.equal(program(slug).stateLabels, undefined, `${slug} keeps the default labels`);
 });
 assert.equal(run('STATE_STYLES').complete.label, 'Complete', 'default labels unchanged');
@@ -350,6 +351,49 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.equal(card(practiceOnly, 'soc-01', soc).state, 'in_progress');
 }
 
+// SOC truthful card states (decision D3): the six unrequired labs are optional,
+// so the registry-failure fallback equals the real required labs; an approval
+// below the pass mark is not a pass; a multi-lab module counts per lab.
+{
+  const soc = program('soc-analyst');
+  const UNREQUIRED = ['lab-soc-environment', 'lab-endpoint-independent', 'lab-threat-hunt', 'lab-independent-response', 'lab-evidence-collection', 'lab-soc-metrics'];
+  UNREQUIRED.forEach((key) => assert.equal(run('LABS').find((l) => l.key === key).optional, true, `${key} is optional`));
+  const REQUIRED = { 'soc-01': ['lab-soc-escalation'], 'soc-05': ['lab-endpoint-investigation'], 'soc-06': ['lab-threat-hunt-independent'],
+    'soc-07': ['lab-email-triage', 'lab-network-investigation', 'lab-network-email-independent'], 'soc-08': ['lab-vuln-prioritization', 'lab-vuln-queue'],
+    'soc-09': ['lab-active-incident'], 'soc-10': ['lab-attack-mapping'], 'soc-11': ['lab-exec-report'] };
+  // course_module_labs failed to load: the fallback is the LABS catalogue and
+  // must not demand an unrequired lab, so a submitted Prove It shows Submitted.
+  Object.entries({ 'soc-01': 'lab-soc-escalation', 'soc-05': 'lab-endpoint-investigation', 'soc-06': 'lab-threat-hunt-independent',
+    'soc-09': 'lab-active-incident', 'soc-10': 'lab-attack-mapping', 'soc-11': 'lab-exec-report' }).forEach(([mod, key]) => {
+    assert.deepEqual([...run('moduleRequiredLabKeys')(soc, mod, makeUser('soc-analyst', 'SOCAN'))], [key], `${mod} fallback requires only its Prove It`);
+    const c = run('moduleCardState')(soc, mod, makeUser('soc-analyst', 'SOCAN', { latestLabAttemptByKey: { [key]: finished() } }), true);
+    assert.equal(c.state, 'awaiting_approval', `${mod} shows submitted when the registry read failed`);
+  });
+  ['soc-07', 'soc-08'].forEach((mod) => assert.deepEqual([...run('moduleRequiredLabKeys')(soc, mod, makeUser('soc-analyst', 'SOCAN'))].sort(), [...REQUIRED[mod]].sort(), `${mod} fallback keeps its required labs`));
+  // An attempt on an unrequired lab never reads as awaiting approval.
+  UNREQUIRED.forEach((key) => {
+    const mod = run('LABS').find((l) => l.key === key).module;
+    const user = makeUser('soc-analyst', 'SOCAN', { requiredLabsByModuleKey: REQUIRED, latestLabAttemptByKey: { [key]: finished() } });
+    assert.equal(run('moduleCardState')(soc, mod, user, true).state, 'in_progress', `${key} attempt is only activity`);
+  });
+  // Approved below the pass mark reads not passed, and legacy rows cannot show "passed".
+  const below = makeUser('soc-analyst', 'SOCAN', { requiredLabsByModuleKey: REQUIRED, latestLabAttemptByKey: { 'lab-soc-escalation': approved({ belowPass: true }) } });
+  const b = card(below, 'soc-01', soc);
+  assert.equal(b.state, 'needs_redo');
+  assert.deepEqual(b.lines.map((l) => l[0]), ['returned']);
+  assert.equal(b.dot, NOT_PASSED_DOT);
+  const atPass = makeUser('soc-analyst', 'SOCAN', { requiredLabsByModuleKey: REQUIRED, latestLabAttemptByKey: { 'lab-soc-escalation': approved({ belowPass: false }) } });
+  assert.deepEqual(card(atPass, 'soc-01', soc).lines.map((l) => l[0]), ['passed']);
+  // Help Desk's card keeps its own behaviour: belowPass does not change it.
+  const hdBelow = hdUser({ latestLabAttemptByKey: { [PROVE]: approved({ belowPass: true }) } });
+  assert.equal(run('moduleCardState')(HD, 'its-01', hdBelow, true).labs.find((l) => l.key === PROVE).status, 'passed', 'Help Desk card status unchanged by belowPass');
+  // M07: one Prove It submitted of three reads per lab, not "all submitted".
+  const m07 = makeUser('soc-analyst', 'SOCAN', { requiredLabsByModuleKey: REQUIRED, latestLabAttemptByKey: { 'lab-email-triage': finished() } });
+  const c7 = run('moduleCardState')(soc, 'soc-07', m07, true);
+  assert.notEqual(c7.state, 'awaiting_approval');
+  assert.deepEqual(c7.labs.map((l) => l.status), ['waiting', 'not_submitted', 'not_submitted']);
+}
+
 // Lab Attempts: Module 1's Practice It labs and its Prove It are separate
 // items under Module 1, so a Prove It never hides a Practice It attempt.
 {
@@ -484,7 +528,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // and its in-session copy, renders exactly master's "opened" card.
   {
     const expected = JSON.parse(fs.readFileSync(SNAPSHOT, 'utf8'));
-    for (const [slug, track, key] of [['soc-analyst', 'SOCAN', 'soc-01'], ['ai-ml', 'AIENG', 'aim-01']]) {
+    for (const [slug, track, key] of [['ai-ml', 'AIENG', 'aim-01']]) {
       const user = makeUser(slug, track);
       ctx.localStorage.clear();
       ctx.supabaseResponder = () => ({ data: null, error: null });
@@ -497,7 +541,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   }
 
   // A saved Help Desk submit updates the card's copy without a reload; SOC's
-  // copy (kept by its own module pages) is left alone.
+  // copy is updated too now that SOC opts in (decision D3).
   ctx.supabaseResponder = () => ({ data: null, error: null });
   const hd = hdUser();
   assert.equal(await run('recordLabAttempt')(hd, LAB_1, { state: 'complete' }), true);
@@ -505,7 +549,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.ok(hd.latestLabAttemptByKey[LAB_1].completedAt);
   const socUser = makeUser('soc-analyst', 'SOCAN');
   await run('recordLabAttempt')(socUser, 'lab-soc-escalation', { state: 'complete' });
-  assert.deepEqual(Object.keys(socUser.latestLabAttemptByKey), []);
+  assert.deepEqual(Object.keys(socUser.latestLabAttemptByKey), ['lab-soc-escalation'], 'SOC is opted in: a saved submit updates the card copy');
 
   // Curriculum legend: opted-in programs (Help Desk) describe a passed
   // module; others keep the old text.
@@ -538,7 +582,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m12, /1 Lab<\/span>/);
   assert.match(m12, /4 Hours<\/span>/);
   assert.ok(m12.includes(run('its12Text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
-  for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
+  for (const [slug, trackCode] of [['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
     const page = run('viewProgram')(makeUser(slug, trackCode, { name: 'Test Student' }), slug);
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
@@ -547,6 +591,8 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // Security+ note (2026-12-20): the SOC curriculum page only.
   const SECURITY_NOTE = 'Secondary Security+ Alignment';
   const socPage = run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst');
+  assert.ok(socPage.includes(NEW_LEGEND), 'SOC shows the reviewed module legend');
+  assert.ok(!socPage.includes(OLD_LEGEND), 'SOC no longer uses the activity legend');
   assert.ok(socPage.includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
   // portal/m360-entry.js deletes #sec-career-readiness on every program page, so the note must sit before it.
   assert.ok(socPage.indexOf(SECURITY_NOTE) < socPage.indexOf('id="sec-career-readiness"'), 'the note is outside the career readiness section');
