@@ -352,7 +352,8 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       { ...savedTicket('SR-2222', { worked: true, status: 'In Progress' }), console: { kbOpened: ['KB-0097'], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [], request: { item: 'New starter laptop setup', requestedFor: 'Kenji Watanabe', approval: 'Approved', state: 'Closed Complete', fields: [] } } },
     ]),
     expect: {
-      html: ['data-sheet-section="scenario-hd-2212"', 'data-sheet-section="lab-work-hd-2212"', 'data-sheet-section="lab-work-hd-2213"', 'data-sheet-section="lab-work-sr-2222"', 'Closed Complete'],
+      // HD-2212 has questions to ask, so its question row and check stay.
+      html: ['data-sheet-section="scenario-hd-2212"', 'data-sheet-section="lab-work-hd-2212"', 'data-sheet-section="lab-work-hd-2213"', 'data-sheet-section="lab-work-sr-2222"', 'Closed Complete', 'Questions asked', 'Asked the user before each change'],
       notHtml: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"', 'data-sheet-section="customer-comment-sr-2222"', 'data-sheet-section="context-sr-2222"'],
     },
   },
@@ -363,17 +364,28 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m04-older', 'lab-its-04-connectivity', [savedTicket('HD-2104', { worked: true }), savedTicket('HD-2105', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"'], notHtml: ['data-sheet-section="scenario-hd-2212"'] },
   },
+  // The six-ticket queue: a ticket the student never worked has no saved
+  // number, and its section is still titled with its INC number.
+  {
+    name: 'Queue sections are titled with INC numbers, worked or not',
+    row: coachRow('hdesk-queue-titles', 'lab-its-10-priority-queue', [savedTicket('HD-2158', { worked: true, priority: 'P1' })]),
+    expect: {
+      html: ['The Wi-Fi outage: knowledge · INC0010159', 'The security ticket · INC0010163', 'The understated P1: two audiences · INC0010158', 'The request logged as an incident · INC0010161'],
+      notHtml: ['· HD-2159', '· SEC-2163', '· HD-2158', '· SR-2161', '· HD-2160', '· HD-2162'],
+    },
+  },
   // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
   {
     name: 'Lab 10.6 new attempt grades HD-2255 and HD-2110',
     row: coachRow('hdesk-m08-lab101', 'lab-its-08-unfamiliar-problems', [
-      savedTicket('HD-2255', { worked: true, priority: 'P4' }),
+      { ...savedTicket('HD-2255', { worked: true, priority: 'P4' }), console: { kbOpened: [], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [] } },
       savedTicket('HD-2110', { worked: true, priority: 'P3', status: 'In Progress' }),
     ]),
     expect: {
       html: ['Module 10 · Two remote sessions', 'data-sheet-section="lab-work-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'],
-      notHtml: ['data-sheet-section="scenario-hd-2111"'],
+      // Neither ticket has chat questions: no "None" row and no "0 of 0" check.
+      notHtml: ['data-sheet-section="scenario-hd-2111"', 'Questions asked', 'Asked the user before each change', '0 of 0'],
     },
   },
   // An attempt saved before 2026-11-27 holds HD-2110 and HD-2111 and keeps the

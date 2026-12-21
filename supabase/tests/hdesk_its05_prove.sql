@@ -8,6 +8,7 @@
 --   - the migration: Lab 7.8 no longer gates Module 7, the Prove It gates it
 --     and takes an official grade, Lab 7.9 has no row, and the backup table
 --     has no API access;
+--   - the migration's demotion, on rows set up for it;
 --   - the engine on a package of Module 7's shape: screens recorded by their
 --     source (a screen and the typed line record the same source, so both
 --     earn alike), a source for the wrong share or user earns nothing, two
@@ -45,6 +46,81 @@ select pg_temp.check(not has_table_privilege('anon', 'public.module_progress_its
   and not has_table_privilege('authenticated', 'public.module_progress_its05_gate_backup', 'select')
   and not has_table_privilege('authenticated', 'public.module_progress_its05_gate_backup', 'insert'),
   'no API role can read or write the backup table');
+
+-- ------------------------------------------------------------ demotion
+-- The migration's one-time demotion (step 4) never had a row to demote when
+-- it ran, so it runs here on rows set up for it. The statements between the
+-- two "copied" lines are 20261126021451_hdesk_its05_prove.sql lines 100-128,
+-- unchanged: change them together.
+--   student 51: complete, no override, no passing Prove It: demoted, backed up;
+--   student 52: complete with an admin override: stays complete;
+--   student 53: in progress: untouched.
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('f5000000-0000-0000-0000-000000000051','00000000-0000-0000-0000-000000000000','authenticated','authenticated','its05-demote-a@test.local'),
+  ('f5000000-0000-0000-0000-000000000052','00000000-0000-0000-0000-000000000000','authenticated','authenticated','its05-demote-b@test.local'),
+  ('f5000000-0000-0000-0000-000000000053','00000000-0000-0000-0000-000000000000','authenticated','authenticated','its05-demote-c@test.local');
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900000551-HDESK', 'f5000000-0000-0000-0000-000000000051', 'HDESK', true, false, false),
+  ('9900000552-HDESK', 'f5000000-0000-0000-0000-000000000052', 'HDESK', true, false, false),
+  ('9900000553-HDESK', 'f5000000-0000-0000-0000-000000000053', 'HDESK', true, false, false);
+-- Rows completed under the old gate: set up directly, as hdesk_faculty_gate.sql does.
+alter table public.module_progress disable trigger module_progress_guard_completion;
+insert into public.module_progress (user_id, track_code, module_key, state, percent, started_at, completed_at, admin_override, updated_at) values
+  ('f5000000-0000-0000-0000-000000000051', 'HDESK', 'its-05', 'complete', 100, '2026-11-20 09:00+00', '2026-11-21 10:00+00', false, '2026-11-21 10:00+00'),
+  ('f5000000-0000-0000-0000-000000000052', 'HDESK', 'its-05', 'complete', 100, '2026-11-20 09:00+00', '2026-11-21 10:00+00', true, '2026-11-21 10:00+00'),
+  ('f5000000-0000-0000-0000-000000000053', 'HDESK', 'its-05', 'in_progress', 40, '2026-11-20 09:00+00', null, false, '2026-11-21 10:00+00');
+alter table public.module_progress enable trigger module_progress_guard_completion;
+
+-- copied from 20261126021451_hdesk_its05_prove.sql lines 100-128
+insert into public.module_progress_its05_gate_backup (user_id, track_code, module_key, state, percent, completed_at)
+select mp.user_id, mp.track_code, mp.module_key, mp.state, mp.percent, mp.completed_at
+from public.module_progress mp
+where mp.track_code = 'HDESK'
+  and mp.module_key = 'its-05'
+  and mp.state = 'complete'
+  and not exists (
+    select 1 from public.student_verified_module_progress v
+    where v.user_id = mp.user_id and v.track_code = mp.track_code
+      and v.module_key = mp.module_key and v.complete
+  )
+on conflict (user_id, module_key) do nothing;
+
+alter table public.module_progress disable trigger module_progress_guard_immutable;
+alter table public.module_progress disable trigger module_progress_touch;
+update public.module_progress mp
+set state = 'in_progress',
+    percent = least(mp.percent, 99),
+    completed_at = null
+where mp.track_code = 'HDESK'
+  and mp.module_key = 'its-05'
+  and mp.state = 'complete'
+  and not exists (
+    select 1 from public.student_verified_module_progress v
+    where v.user_id = mp.user_id and v.track_code = mp.track_code
+      and v.module_key = mp.module_key and v.complete
+  );
+alter table public.module_progress enable trigger module_progress_touch;
+alter table public.module_progress enable trigger module_progress_guard_immutable;
+-- end of the copied lines
+
+select pg_temp.check((select state = 'in_progress' and percent = 99 and completed_at is null and updated_at = '2026-11-21 10:00+00'
+  from public.module_progress where user_id = 'f5000000-0000-0000-0000-000000000051' and module_key = 'its-05'),
+  'demotion: an unsupported complete row goes back to in progress, 99%, no completed date, updated_at kept');
+select pg_temp.check((select track_code = 'HDESK' and state = 'complete' and percent = 100 and completed_at = '2026-11-21 10:00+00'
+  from public.module_progress_its05_gate_backup where user_id = 'f5000000-0000-0000-0000-000000000051' and module_key = 'its-05'),
+  'demotion: the backup row keeps the before-image');
+select pg_temp.check((select state = 'complete' and percent = 100 and completed_at is not null
+  from public.module_progress where user_id = 'f5000000-0000-0000-0000-000000000052' and module_key = 'its-05'),
+  'demotion: a row with an admin override stays complete');
+select pg_temp.check((select state = 'in_progress' and percent = 40
+  from public.module_progress where user_id = 'f5000000-0000-0000-0000-000000000053' and module_key = 'its-05'),
+  'demotion: an in-progress row is untouched');
+select pg_temp.check(not exists (select 1 from public.module_progress_its05_gate_backup
+  where user_id in ('f5000000-0000-0000-0000-000000000052', 'f5000000-0000-0000-0000-000000000053')),
+  'demotion: only the demoted row is backed up');
+select pg_temp.check((select bool_and(tgenabled = 'O') and count(*) = 2 from pg_trigger
+  where tgrelid = 'public.module_progress'::regclass and tgname in ('module_progress_guard_immutable', 'module_progress_touch')),
+  'demotion: both triggers are on again');
 
 -- ------------------------------------------------------------ the key
 -- Points: triage 10, investigation 40, action 30 (automatic, 80) and

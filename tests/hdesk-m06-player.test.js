@@ -139,7 +139,7 @@ async function testGatingAndSave() {
   html = view(u);
   assert.match(html, /6\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 10 checks answered/);
   assert.ok(html.includes(esc(lessons[0].comingUp)), '6.1’s Done card shows its Coming up');
-  assert.match(html, /Next: 6\.2 · Admin Rights, UAC and Least Privilege/);
+  assert.match(html, /Next: 6\.2 · Admin Rights, UAC, and Least Privilege/);
 
   // 6.2 and 6.3 each show their own Coming up.
   answerAll(2);

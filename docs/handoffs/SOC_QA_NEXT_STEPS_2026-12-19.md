@@ -1,6 +1,17 @@
 # SOC QA — agent handoff
 
-Updated 2026-12-19 (10:20 CET: added the "Sent for grading" task). Coordinate existing work before opening new PRs.
+Updated 2026-12-21. Check the latest PR head before using earlier validation results.
+
+## Review against master `680f1b3` · 2026-12-21
+
+GitHub reported no merge conflicts on these eight branches after sync. Alex owns the follow-up. Keep drafts in review until their dependencies and acceptance checks are complete.
+
+- [x] #280 `64601f2` and #281 `28cd4c3`. GitHub CI passed 160/160 and 159/159. The navigation test now runs in CI. The simulator rendered 172/172 views with zero dead routes and no load errors locally. Check keyboard focus and layout in a browser.
+- [ ] #241 `bc598fe`. All 10 diploma tests and account reset checks passed locally. Verify the watermarked preview on a synthetic test account.
+- [ ] #284 `09ebe55`. The module card test passed. Only 24 SOC snapshot entries changed. Check M07 and M08 partial submissions and required lab mappings on staging.
+- [ ] #287 `a871c2f`. The SOC-only wording and placement test passed. The separate `node bin/curriculum-check.js` crashes in `allocationsCell` on both master and this branch. It expects 17 SOC labs but processes 71 catalogue records across programs. Reconcile SOC lab metadata, missing allocations and the validator’s scope with the curriculum owner. Keep instructional minutes and validation requirements intact.
+- [ ] #285 `fe672b3`. Local tests passed for conflicting drafts, corrupted records, reset, save results and reload recovery. Confirm identity through the authenticated portal before resuming under a different ID in #300. Do not rely on a URL parameter alone. Verify Help Desk compatibility and test the combined migration with two synthetic accounts before rollout.
+- [ ] #286. Migration `20261217120000` sorts before master’s `20261219065625`. Check the staging and production migration histories before changing its timestamp. Never rename an applied migration. Run the migration order and database tests before release.
 
 ## #277 — SOC Learn It and answer recovery
 
@@ -11,10 +22,10 @@ Updated 2026-12-19 (10:20 CET: added the "Sent for grading" task). Coordinate ex
 - [ ] Test authorized and unauthorized roster access on staging with synthetic accounts. Not yet run.
 - [ ] Run `bin/db-security-check.sh` on local Supabase. Not run: the agent workspace has no Docker.
 
-## #254 — theme fonts on the portal shell only
+## #254 — local lab fonts and portal heading styles
 
-- [x] Code review and CI. It merges cleanly with master at `56395c4`. `bash bin/ci-check.sh` on the merge: 137 run, 137 passed, 0 failed. Fonts now apply only under `body.mn-portal`, and `:where()` keeps module code fonts winning. No migration.
-- [ ] Verify portal fonts and range/imported lab rendering on staging. Blocked: needs a staging session. Low-risk note: M360 pages still load `theme.css` with the old `?v=` tag, so browsers holding a cached copy may keep the old global fonts until the cache expires.
+- [x] `174c71e` loads local fonts on 11 SOC lab pages. Checked stylesheet links on 12 pages including the portal. The imported lab package passed `npm run check`.
+- [ ] Request fresh review. Verify portal headings and lab code blocks at 1280 and 1512 px on staging.
 
 ## HIGH PRIORITY: students see only "Sent for grading" until an instructor decides
 
@@ -73,17 +84,16 @@ Status is based on GitHub records and PR descriptions on 2026-12-20; staging cla
 - [ ] [#325](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/325): resolve the Help Desk return-lock mismatch before merge. Proposed instructor text says only later modules lock, while current gate locks every other module. Megan must decide whether to restore accurate current wording or coordinate a separately reviewed gate change; do not describe the change as already shipped.
 - [ ] [#324](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/324): review the welcome-tour changes; determine how students find instructor replies. The PR reports the final revised help step was not viewed in a fresh signed-in tour, so verify when a suitable synthetic account is available.
 - [ ] Review [#322](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/322) simulator course isolation, [#323](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/323) Help Desk module-home consistency, and [#326](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/326) curriculum dashboard. Check current heads, CI and merge conflicts before action; #322 and #323 were reported non-mergeable at this check. Respect Help Desk ownership and existing PRs.
-- [ ] Megan's earlier follow-ups already have draft work: [#281](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/281) simulator keyboard access and [#280](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/280) module navigation test/CI. Reconcile with current master and verify the final head rather than opening duplicates; both were reported non-mergeable at this check.
 
 ### SOC Prove It resubmissions
 
-2026-12-20 · Owner Alex · [Draft #283](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/283) · Static review of `master` (`5e03075`) and `ab319dc`. Implementation and signed-in testing remain open.
+2026-12-21 · Owner Alex · [#283](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/283) · `6a78eb0` passed 159/159 in CI and all 35 Help Desk submission checks locally. Signed-in acceptance remains open.
 
 SOC Modules 1–12 use [the same save and reload checks](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/5e03075827f14d8d051e3b22306ecfd5cfd92913/portal/app.js#L5080-L5130). A case can save its submitted flag before the new attempt reaches the server. If the tab closes before rollback, `proveItLatchIsStale()` sees the older row and can leave the draft locked. An instructor return already reopens work. For a below-pass review without a return, [students are asked to contact the instructor](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/5e03075827f14d8d051e3b22306ecfd5cfd92913/portal/case-record.js#L182-L195). Preserve that rule.
 
 Help Desk [checks the server before submission and again after a failed write](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/5e03075827f14d8d051e3b22306ecfd5cfd92913/portal/it-support-shared.js#L1469-L1514). The [draft test](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/ab319dceef7240b0e94490ccb75bd2b771e8c51d/tests/below-pass-prove-it.test.js#L93-L96) passes a Help Desk key to the SOC helper with a SOCAN user. It does not exercise Help Desk. Keep Help Desk as a regression check.
 
-**Recommended change in #283**
+**Behavior to verify in #283**
 
 - [ ] Keep the attempt ID [already fetched at sign-in](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/5e03075827f14d8d051e3b22306ecfd5cfd92913/portal/app.js#L361-L367) in `latestLabAttemptByKey`. In `recordProveItAttempt()`, persist the previous ID per student, track and lab when an allowed retry starts, before replacing the local status. Skip keys already awaiting review. This adds no query to a normal save and needs no migration.
 - [ ] On reload, keep the existing missing-row recovery. Match the [database rule](https://github.com/Mission-Next-Technical-Academy/student-portal/blob/5e03075827f14d8d051e3b22306ecfd5cfd92913/supabase/migrations/20261121230614_approved_below_pass_allows_resubmit.sql#L75-L92) for the latest active attempt (completed time, then ID, both descending). Reopen the draft only if a successful read still shows the recorded prior attempt, retry is allowed and this tab has no pending or confirmed save. A newer row, a pending review or a passing approval keeps its server status. Leave unmarked older records alone. Clear the retry marker once the save or recovery is confirmed.
@@ -96,8 +106,7 @@ Help Desk [checks the server before submission and again after a failed write](h
 
 ### Existing work worth reconciling
 
-- [ ] [#286](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/286) covers concurrent case-state saves. This draft affects shared behavior and needs current-head validation and owner coordination.
-- [ ] [#285](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/285) and [#300](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/300): coordinate student-ID migration with coach compatibility to preserve in-progress work; #285 was reported non-mergeable. [#255](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/255): review self-hosted SOC lab dependencies and staging behavior. Confirm each remains needed against current master.
+- [ ] [#255](https://github.com/Mission-Next-Technical-Academy/student-portal/pull/255): review self-hosted SOC lab dependencies and staging behavior. Confirm each remains needed against current master.
 
 ## SOC Learn It and Prove It alignment
 

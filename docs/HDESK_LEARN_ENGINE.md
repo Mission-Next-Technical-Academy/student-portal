@@ -114,7 +114,7 @@ questions, options and feedback lines show inline code too.
 
 ## Steps
 
-A step is `{ num, section, icon, target, short, title, about? }` plus one of:
+A step is `{ num, section, icon, target, short, title }` plus one of:
 
 - `reading: id`: a lesson in the player.
 - `start: id`: a lesson from `sources`. It opens like a reading.
@@ -125,8 +125,10 @@ A step is `{ num, section, icon, target, short, title, about? }` plus one of:
   the Prove It screen use this one rule, the module cards' rule
   (`helpDeskProveStates` in `portal/app.js`), 2026-12-17.
 
-Students see `num` as the lesson number, also in the reading headings. With
-no `about`, the row shows no time.
+Students see `num` as the lesson number, also in the reading headings. No
+step shows a time (2026-12-20): every Module Home shows the same progress
+card. Every Prove It step's `short` and `title` are "Assessment Lab", and a
+program check's `short` is "Knowledge Check" (2026-12-20).
 
 ## State
 

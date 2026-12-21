@@ -180,9 +180,12 @@ function testPageContent() {
   const source = fs.readFileSync(PAGE_FILE, 'utf8');
   assert.doesNotMatch(source, /Module 0?5\b|server VM|build a domain|CompTIA|220-1201|HD-2108|HD-2117|Windows Server 20\d\d/i);
   assert.doesNotMatch(source, /five servers|Lab 7\.[12]\b/i, 'no server count and no old lab numbers');
-  // The objective: A+ Core 1 2.3 and 2.4, competencies 1, 3 and 9.
+  // The objective: three plain sentences, then A+ Core 1 2.3 and 2.4; no
+  // internal mapping notes (2026-12-20).
+  assert.match(shown, /By the end of this module you can say what each server role/);
+  assert.match(shown, /fix what the Service Desk may fix or escalate it with what you found\./);
   assert.match(shown, /A\+ Core 1: 2\.3 services provided by networked hosts · 2\.4 common network configuration concepts \(DNS, DHCP, VLAN\)/);
-  assert.match(shown, /Competencies: 1 AD basics · 3 Ticketing discipline · 9 Triage and escalation judgment\./);
+  assert.doesNotMatch(shown, /Competencies:|hand on with evidence/);
   assert.doesNotMatch(shown, /\*\*|`/, 'no raw markup in the header text');
 
   // Every page together is the reading text a student can see
@@ -689,7 +692,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 7.9 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-25T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm07p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-05', tickets: TICKETS } });
-  assert.match(html, /Module 07 · Lab 7\.9 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 7 · Lab 7\.9 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2191, HD-2192, HD-2193, HD-2194, HD-2195/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -697,7 +700,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 7.8, since the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is reviewed');
   const guided = sheet.render({ ...base, id: 'm07g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 07 · Lab 7\.8 · Guided Lab: the morning server check/);
+  assert.match(guided, /Module 7 · Lab 7\.8 · Guided Lab: the morning server check/);
 }
 
 function testCiRunsThisFile() {

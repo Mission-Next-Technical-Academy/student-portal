@@ -510,15 +510,60 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   // Curriculum legend: opted-in programs (Help Desk) describe a passed
   // module; others keep the old text.
   const OLD_LEGEND = 'Green means the content was opened and every module lab was completed';
-  const NEW_LEGEND = 'Green means you passed the module: your instructor approved its Prove It.';
+  const NEW_LEGEND = 'Green means you passed this module: your instructor approved your Prove It.';
   const helpDeskPage = run('viewProgram')({ ...hdUser(), name: 'Test Student' }, 'it-support');
   assert.ok(helpDeskPage.includes(NEW_LEGEND));
   assert.ok(!helpDeskPage.includes(OLD_LEGEND));
+  assert.ok(helpDeskPage.includes('Learn to Support. Troubleshoot. Resolve.'), 'Help Desk hero tagline');
+  assert.ok(helpDeskPage.includes('Mission Next: IT Help Desk &amp; Career Accelerator'), 'full catalog name in the hero');
+
+  // Help Desk cards show their Module Home's own title, description and
+  // numbers (2026-12-20): Learn It steps, Practice It + Prove It labs, hours.
+  const hdCard = (key) => run('moduleCard')(HD, key, hdUser());
+  Object.keys(HD.modules).forEach((key) => {
+    assert.ok(run('helpDeskHomeFacts')(HD, key), `${key} card reads its Module Home`);
+    assert.ok(!hdCard(key).includes('hands-on'), `${key} card says Hours, not Hours hands-on`);
+  });
+  const m4 = hdCard('its-02');
+  assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
+  assert.match(m4, /5 Labs<\/span>/);
+  assert.match(m4, /11 Hours<\/span>/);
+  assert.match(m4, />Building Your Lab Environment and Supporting Hardware, Devices, and Peripherals<\/h3>/, "the card title matches the Module Home title, serial comma included");
+  const m2 = hdCard('its-10');
+  assert.match(m2, />Ticketing, Service Management, and SLAs<\/h3>/);
+  assert.match(m2, /3 Hours 30 Minutes<\/span>/);
+  assert.ok(m2.includes(run('HdeskLearn.text(ITS10_OBJECTIVE)')), 'Module 2 card shows the Module Home description');
+  const m12 = hdCard('its-12');
+  assert.match(m12, /3 Lessons &amp; Checks<\/span>/);
+  assert.match(m12, /1 Lab<\/span>/);
+  assert.match(m12, /4 Hours<\/span>/);
+  assert.ok(m12.includes(run('its12Text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
   for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
     const page = run('viewProgram')(makeUser(slug, trackCode, { name: 'Test Student' }), slug);
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);
     assert.ok(!page.includes(NEW_LEGEND), `${slug} does not show the new legend`);
   }
+
+  // Security+ note (2026-12-20): the SOC curriculum page only.
+  const SECURITY_NOTE = 'Secondary Security+ Alignment';
+  const socPage = run('viewProgram')(makeUser('soc-analyst', 'SOCAN', { name: 'Test Student' }), 'soc-analyst');
+  assert.ok(socPage.includes(SECURITY_NOTE), 'SOC page keeps the Security+ note');
+  // portal/m360-entry.js deletes #sec-career-readiness on every program page, so the note must sit before it.
+  assert.ok(socPage.indexOf(SECURITY_NOTE) < socPage.indexOf('id="sec-career-readiness"'), 'the note is outside the career readiness section');
+  assert.ok(!helpDeskPage.includes(SECURITY_NOTE), 'Help Desk page has no Security+ note');
+  assert.ok(!helpDeskPage.includes('Security+'), 'Help Desk page never names Security+');
+
+  // Lab status panel (2026-12-20): no capstone wording on any Help Desk card
+  // from Modules 1 to 11, in any state the panel shows.
+  Object.entries(HD.modules).filter(([, m]) => !m.isCapstone).forEach(([key]) => {
+    ['needs_redo', 'awaiting_approval', 'in_progress', 'complete'].forEach((state) => {
+      const lab = (status) => ({ key: 'x', title: 'Prove It', status, feedback: [], criticalError: false });
+      const panelHtml = run('truthfulLabStatusPanel')({ state, required: 1, submitted: 1, waiting: state === 'awaiting_approval' ? 1 : 0, labs: [lab(state === 'complete' ? 'passed' : state === 'needs_redo' ? 'returned' : 'waiting')] }, { capstone: false });
+      assert.ok(panelHtml.includes('data-module-lab-status'), `${key} ${state}: panel shows`);
+      assert.doesNotMatch(panelHtml, /capstone/i, `${key} ${state}: panel has no capstone sentence`);
+    });
+    assert.doesNotMatch(hdCard(key), /capstone/i, `${key} card has no capstone wording`);
+  });
 
   // Live Lesson line: only an https:// URL becomes a link; anything else is the muted
   // line, which must not show a pointer (the card's click handler skips it).

@@ -149,8 +149,8 @@ function testPageBeforeCompletion() {
   assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.6 · Practice tickets<\/h2>/);
   assert.match(html, /<h2 id="its01-lab-1-2-title">Lab 1\.5 · Guided Lab: A Day in the Life of an L1 Technician<\/h2>/);
   assert.match(html, /data-its01-practice-launch[^>]*target="_blank" rel="opener"/, 'opened with an opener, so the simulator can report back');
-  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve, escalate or route each one.');
-  assert.match(html, /Practice: not graded\. Your answers aren’t sent\. Finish all four tickets: resolve, escalate or route each one\. The simulator then tells this page/);
+  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve, escalate, or route each one.');
+  assert.match(html, /Practice: not graded\. Your answers aren’t sent\. Finish all four tickets: resolve, escalate, or route each one\. The simulator then tells this page/);
   assert.match(html, /Hana Okafor needs her team printer added to her laptop/);
   assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /closed all (three|four)|Close all (three|four)/i, 'ServiceNow\'s Closed state is taught in Module 2');
   // "not graded" once in each lab's intro, not in its kicker as well.
@@ -300,7 +300,7 @@ async function testCompletionSaveFails() {
   console.error = () => {};
   try { await moduleOne().onMessage(completion(source)); } finally { console.error = logged; }
   assert.deepEqual(replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
-  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), 'Finish all four tickets: resolve, escalate or route each one.', 'nothing shows as complete');
+  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), 'Finish all four tickets: resolve, escalate, or route each one.', 'nothing shows as complete');
 }
 
 /* ------------------------------------------------------ instructor sheets */

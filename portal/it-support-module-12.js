@@ -798,6 +798,12 @@ function its12NavSections(user) {
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS12_LAB_KEY]), scrollId: 'its12-capstone' },
   ];
 }
+// What this page shows, for Module 12's card on the program page (2026-12-20),
+// in HdeskLearn.homeFacts' shape: the lessons plus the readiness check, and
+// the capstone lab.
+function its12HomeFacts(module) {
+  return { title: module.title, description: its12Text(ITS12_OBJECTIVE), lessons: ITS12_READING_NUMBERS.length + 1, labs: ITS12_LAB_KEYS.length };
+}
 function its12Rail(user) {
   return moduleProgressShell(its12NavSections(user), { moduleKey: 'its12', stageKey: 'its-12' });
 }
@@ -806,7 +812,7 @@ function viewItsModuleTwelve(user, program) {
   its12Load(user);
   const module = program.modules['its-12'];
   return `<div class="its12-shell">
-    ${moduleTopbar(user, program)}
+    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 12 })}
     ${its12Rail(user)}
     <main class="its01-main">
       <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>

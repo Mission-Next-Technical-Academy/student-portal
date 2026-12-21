@@ -168,7 +168,9 @@ node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js
 node tests/hdesk-m01-practice-tickets.test.js
 node tests/hdesk-m01-ticket-1d.test.js
+node tests/hdesk-note-invisible-chars.test.js
 node tests/hdesk-sim-nav.test.js
+node tests/hdesk-sim-only-areas.test.js
 node tests/hdesk-m01-orientation.test.js
 node tests/hdesk-m01-lessons.test.js
 node tests/welcome-first-name.test.js
@@ -230,6 +232,27 @@ node tests/staging-sync-scripts.test.js
 node tests/ci-scripts.test.js
 # M360 Wave 6 navigation actions workflow
 node tests/m360-wave6-navigation-actions-check.test.js
+# SOC Pablo QA tests (PR #277)
+node tests/instructor-help.test.js
+node tests/soc-knowledge-check-retry.test.js
+node tests/soc-formative-practice.test.js
+node tests/soc-m02-knowledge-reset.test.js
+node tests/soc-m03-knowledge-reset.test.js
+node tests/soc-m04-lesson-reset.test.js
+node tests/soc-m06-lesson-reset.test.js
+node tests/soc-m08-lesson-reset.test.js
+node tests/soc-m07-practice.test.js
+node tests/soc-m09-practice.test.js
+node tests/soc-m09-practice-runtime.test.js
+node tests/soc-m10-learn-practice.test.js
+node tests/soc-m11-formative-persistence.test.js
+node tests/soc-m12-practice-runtime.test.js
+node tests/soc-learn-practice-pending.test.js
+node tests/m01-lesson-recheck.test.js
+node tests/soc-m01-lesson-content.test.js
+node tests/soc-m05-lesson-version.test.js
+node tests/soc-m10-m11-lesson-reading.test.js
+node tests/soc-m07-m09-lesson-content.test.js
 NODE_TESTS
 )"
 set --

@@ -183,7 +183,7 @@ async function testGatingAndSave() {
   assert.match(html, /10\.2 · Done/);
   assert.ok(html.includes(esc(comingOf(2))), '10.2’s own Coming up');
   assert.ok(!html.includes(esc(comingOf(3))), 'not 10.3’s');
-  assert.match(html, /Next: 10\.3 · Power, Heat and Displays at Tier 1/);
+  assert.match(html, /Next: 10\.3 · Power, Heat, and Displays at Tier 1/);
   answerAll(3);
   await flush();
   open(3, 3);

@@ -54,40 +54,40 @@
   const EARLIER_TICKETS_BY_LAB = { 'lab-its-01-ticket-triage': ['HD-2101'], 'lab-its-02-device-manager': ['HD-2106'], 'lab-its-03-blank-desktop': ['HD-2109'], 'lab-its-07-app-cert': ['HD-2119'], 'lab-its-05-server-ad': ['HD-2108', 'HD-2117'], 'lab-its-06-identity-access': ['SR-2107', 'HD-2118'], 'lab-its-04-connectivity': ['HD-2104', 'HD-2105'], 'lab-its-08-unfamiliar-problems': ['HD-2110', 'HD-2111'], 'lab-its-09-security-incidents': ['SEC-2114', 'SEC-2115'] };
   const TITLES = {
     // Retired 2026-11-10; kept so its past attempts still open.
-    'lab-its-01-lms-validation': 'Module 01 · LMS & Environment Validation',
-    'lab-its-01-ticket-triage': 'Module 01 · Guided Ticket Triage',
-    'lab-its-01-practice-tickets': 'Module 01 · Lab 1.6 · Practice tickets',
-    'lab-its-02-vm-build': 'Module 04 · Lab 4.9 · Guided Lab: build a Windows client VM (checked, not graded)',
-    'lab-its-02-vm-snapshot-server': 'Module 04 · Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
-    'lab-its-02-device-manager': 'Module 04 · Lab 4.11 · Guided Lab: printers and peripherals',
-    'lab-its-02-print-spooler': 'Module 04 · Lab 4.12 · Practice tickets (not graded)',
-    'lab-its-03-blank-desktop': 'Module 05 · Lab 5.5 · Guided Lab: the slow-computer sequence and system repair',
-    'lab-its-03-practice-tickets': 'Module 05 · Lab 5.6 · Practice tickets (not graded)',
-    'lab-its-03-prove-it': 'Module 05 · Prove It: Independent Ticket',
-    'lab-its-04-connectivity': 'Module 09 · Lab 9.8 · Guided Lab: the connectivity checklist',
-    'lab-its-04-practice-tickets': 'Module 09 · Lab 9.9 · Practice tickets (not graded)',
-    'lab-its-04-prove-it': 'Module 09 · Prove It: Independent Ticket',
-    'lab-its-05-server-ad': 'Module 07 · Lab 7.8 · Guided Lab: the morning server check',
-    'lab-its-05-practice-tickets': 'Module 07 · Lab 7.9 · Practice tickets (not graded)',
-    'lab-its-05-prove-it': 'Module 07 · Prove It: Independent Ticket',
-    'lab-its-06-identity-access': 'Module 08 · Lab 8.7 · Guided Lab: an identity morning',
-    'lab-its-06-practice-tickets': 'Module 08 · Lab 8.8 · Practice tickets (not graded)',
-    'lab-its-06-prove-it': 'Module 08 · Prove It: Independent Ticket',
-    'lab-its-07-app-cert': 'Module 06 · Lab 6.5 · Guided Lab: Endpoint Check',
-    'lab-its-07-practice-tickets': 'Module 06 · Lab 6.6 · Practice tickets (not graded)',
-    'lab-its-07-prove-it': 'Module 06 · Prove It: Independent Ticket',
+    'lab-its-01-lms-validation': 'Module 1 · LMS & Environment Validation',
+    'lab-its-01-ticket-triage': 'Module 1 · Guided Ticket Triage',
+    'lab-its-01-practice-tickets': 'Module 1 · Lab 1.6 · Practice tickets',
+    'lab-its-02-vm-build': 'Module 4 · Lab 4.9 · Guided Lab: build a Windows client VM (checked, not graded)',
+    'lab-its-02-vm-snapshot-server': 'Module 4 · Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)',
+    'lab-its-02-device-manager': 'Module 4 · Lab 4.11 · Guided Lab: printers and peripherals',
+    'lab-its-02-print-spooler': 'Module 4 · Lab 4.12 · Practice tickets (not graded)',
+    'lab-its-03-blank-desktop': 'Module 5 · Lab 5.5 · Guided Lab: the slow-computer sequence and system repair',
+    'lab-its-03-practice-tickets': 'Module 5 · Lab 5.6 · Practice tickets (not graded)',
+    'lab-its-03-prove-it': 'Module 5 · Prove It: Independent Ticket',
+    'lab-its-04-connectivity': 'Module 9 · Lab 9.8 · Guided Lab: the connectivity checklist',
+    'lab-its-04-practice-tickets': 'Module 9 · Lab 9.9 · Practice tickets (not graded)',
+    'lab-its-04-prove-it': 'Module 9 · Prove It: Independent Ticket',
+    'lab-its-05-server-ad': 'Module 7 · Lab 7.8 · Guided Lab: the morning server check',
+    'lab-its-05-practice-tickets': 'Module 7 · Lab 7.9 · Practice tickets (not graded)',
+    'lab-its-05-prove-it': 'Module 7 · Prove It: Independent Ticket',
+    'lab-its-06-identity-access': 'Module 8 · Lab 8.7 · Guided Lab: an identity morning',
+    'lab-its-06-practice-tickets': 'Module 8 · Lab 8.8 · Practice tickets (not graded)',
+    'lab-its-06-prove-it': 'Module 8 · Prove It: Independent Ticket',
+    'lab-its-07-app-cert': 'Module 6 · Lab 6.5 · Guided Lab: Endpoint Check',
+    'lab-its-07-practice-tickets': 'Module 6 · Lab 6.6 · Practice tickets (not graded)',
+    'lab-its-07-prove-it': 'Module 6 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',
     'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
     'lab-its-09-practice-tickets': 'Module 11 · Lab 11.9 · Practice tickets (not graded)',
     'lab-its-09-prove-it': 'Module 11 · Prove It: Independent Ticket',
-    'lab-its-10-priority-queue': 'Module 02 · Lab 2.5 · Guided Lab: Queue Shift',
-    'lab-its-10-practice-tickets': 'Module 02 · Lab 2.6 · Practice Tickets (not graded)',
-    'lab-its-10-prove-it': 'Module 02 · Prove It: Queue Shift',
-    'lab-its-11-handoff-documentation': 'Module 03 · Lab 3.5 · Guided Lab: a frustrated caller',
-    'lab-its-11-practice-tickets': 'Module 03 · Lab 3.6 · Practice tickets (not graded)',
-    'lab-its-11-prove-it': 'Module 03 · Prove It: Independent Ticket',
+    'lab-its-10-priority-queue': 'Module 2 · Lab 2.5 · Guided Lab: Queue Shift',
+    'lab-its-10-practice-tickets': 'Module 2 · Lab 2.6 · Practice Tickets (not graded)',
+    'lab-its-10-prove-it': 'Module 2 · Assessment Lab',
+    'lab-its-11-handoff-documentation': 'Module 3 · Lab 3.5 · Guided Lab: a frustrated caller',
+    'lab-its-11-practice-tickets': 'Module 3 · Lab 3.6 · Practice tickets (not graded)',
+    'lab-its-11-prove-it': 'Module 3 · Prove It: Independent Ticket',
     'lab-its-12-capstone': 'Module 12 · IT Help Desk Capstone',
   };
   const workTickets = (result) => result.work && Array.isArray(result.work.tickets) ? result.work.tickets : [];
@@ -154,16 +154,17 @@
   // tests/hdesk-m02-guided-lab.test.js keeps the two in step), not a Prove
   // It key.
   const QUEUE_TICKETS = [
-    { id: 'HD-2158', priority: 'P1', focus: 'The understated P1: two audiences', prompt: 'A whole department can’t take customer calls, however calmly Sam asked. Look for the Service Desk lead being told, the hand-off to Messaging & Collaboration, a note with Reported / Tried / Result / Next action, and a customer note in plain words with no internal names.' },
-    { id: 'HD-2159', priority: 'P2', focus: 'The Wi-Fi outage: knowledge', prompt: 'Several people in one area: the cause is the network. Look for KB-0063 attached and the outage handled as the parent.' },
-    { id: 'HD-2160', priority: 'P2', focus: 'The same outage told badly: link and rewrite', prompt: 'Look for the link to the parent and a rewrite a stranger could follow: who, what, where, when and impact.' },
-    { id: 'SEC-2163', priority: 'P2', focus: 'The security ticket', prompt: 'Security goes to the SOC at once. Look for Security Operations as the group and a work note with the indicators (sender, attachment name, what was clicked and when, which laptop).' },
-    { id: 'HD-2162', priority: 'P4', focus: 'The overstated low ticket: waiting on the caller', prompt: 'Capital letters aren’t urgency. Look for a question to Priya, On Hold – Awaiting Caller while waiting, then a resolution with a code and notes and a knowledge draft in Review.' },
-    { id: 'SR-2161', priority: 'P5', focus: 'The request logged as an incident', prompt: 'Nothing is broken: it is a request. Look for Convert to Request with the manager’s approval on the RITM.' },
+    { id: 'HD-2158', priority: 'P1', number: 'INC0010158', focus: 'The understated P1: two audiences', prompt: 'A whole department can’t take customer calls, however calmly Sam asked. Look for the Service Desk lead being told, the hand-off to Messaging & Collaboration, a note with Reported / Tried / Result / Next action, and a customer note in plain words with no internal names.' },
+    { id: 'HD-2159', priority: 'P2', number: 'INC0010159', focus: 'The Wi-Fi outage: knowledge', prompt: 'Several people in one area: the cause is the network. Look for KB-0063 attached and the outage handled as the parent.' },
+    { id: 'HD-2160', priority: 'P2', number: 'INC0010160', focus: 'The same outage told badly: link and rewrite', prompt: 'Look for the link to the parent and a rewrite a stranger could follow: who, what, where, when and impact.' },
+    { id: 'SEC-2163', priority: 'P2', number: 'INC0010163', focus: 'The security ticket', prompt: 'Security goes to the SOC at once. Look for Security Operations as the group and a work note with the indicators (sender, attachment name, what was clicked and when, which laptop).' },
+    { id: 'HD-2162', priority: 'P4', number: 'INC0010162', focus: 'The overstated low ticket: waiting on the caller', prompt: 'Capital letters aren’t urgency. Look for a question to Priya, On Hold – Awaiting Caller while waiting, then a resolution with a code and notes and a knowledge draft in Review.' },
+    { id: 'SR-2161', priority: 'P5', number: 'INC0010161', focus: 'The request logged as an incident', prompt: 'Nothing is broken: it is a request. Look for Convert to Request with the manager’s approval on the RITM.' },
   ];
   const QUEUE_IDS = QUEUE_TICKETS.map((entry) => entry.id);
   const QUEUE_GROUPS = { 'HD-2158': 'Messaging & Collaboration', 'SEC-2163': 'Security Operations (SOC)' };
-  const queueLabel = (ticket, id) => (ticket && ticket.number) || id;
+  // A ticket the student never worked has no saved number: use the queue's own (from ui/helpdesk-data.js).
+  const queueLabel = (ticket, id) => (ticket && ticket.number) || (QUEUE_TICKETS.find((entry) => entry.id === id) || {}).number || id;
   const listText = (value) => (Array.isArray(value) && value.length ? value.join(', ') : 'None');
   function queueTicketSection(entry, ticket) {
     const saved = Boolean(ticket);
@@ -510,18 +511,21 @@
     const work = ticket && ticket.console ? ticket.console : null;
     const has = Boolean(work);
     const comments = has && Array.isArray(ticket.customerComments) ? ticket.customerComments.filter((comment) => comment && comment.text) : [];
+    // A ticket with no chat questions (Lab 9.8 Part C, Lab 10.6, the Lab 11.8
+    // children) shows no question row and no "0 of 0" check.
+    const asks = spec.questions.length > 0;
     return [
       {
         id: `lab-work-${id.toLowerCase()}`, title: `Lab work · ${id}`, recordedSince: '2026-11-24',
         instructorPrompt: spec.prompt,
         answer: [
           ['Articles opened', has ? (work.kbOpened.length ? work.kbOpened : 'None') : null],
-          ['Questions asked', has ? (work.chatAsked.length ? work.chatAsked : 'None') : null],
+          ...(asks ? [['Questions asked', has ? (work.chatAsked.length ? work.chatAsked : 'None') : null]] : []),
           ['Resolution code', has ? text(work.resolutionCode) || 'None' : null],
         ],
         checks: [
           { label: 'Opened the lab’s knowledge articles', expected: spec.articles.join(' and '), test: () => (has ? spec.articles.every((kb) => work.kbOpened.includes(kb)) : null), given: () => (has ? work.kbOpened.join(', ') || 'None' : null), fix: 'Open the article the step names from the ticket’s knowledge search, and follow it.' },
-          { label: 'Asked the user before each change', expected: 'Every question the lab asks', test: () => (has ? spec.questions.every((q) => work.chatAsked.includes(q)) : null), given: () => (has ? `${spec.questions.filter((q) => work.chatAsked.includes(q)).length} of ${spec.questions.length}` : null), fix: 'Ask before you change how a person’s PC starts, empty their Recycle Bin or restart it, and confirm the fix from their side.' },
+          ...(asks ? [{ label: 'Asked the user before each change', expected: 'Every question the lab asks', test: () => (has ? spec.questions.every((q) => work.chatAsked.includes(q)) : null), given: () => (has ? `${spec.questions.filter((q) => work.chatAsked.includes(q)).length} of ${spec.questions.length}` : null), fix: 'Ask before you change how a person’s PC starts, empty their Recycle Bin or restart it, and confirm the fix from their side.' }] : []),
         ],
       },
       {
