@@ -84,6 +84,49 @@ assert.ok(socSteps.find((s) => s.id === 'prove-it').selectors[0].includes('data-
 run('LiveRefresh.busyState = () => null');
 assert.equal(run('(AcademyOrientation.isOpen = () => true, portalLiveBusy())'), 'viewing');
 
+// 4a. Tour wording and style (2026-12-20): Title Case step titles, "Click" only, curly apostrophes and quotes.
+const stepTitles = [...tourSourceText().matchAll(/^\s+title: '([^']+)',$/gm)].map((m) => m[1]);
+function tourSourceText() { return fs.readFileSync(path.join(PORTAL, 'orientation.js'), 'utf8'); }
+for (const title of ['Getting Around the Academy', 'Where Your Coursework Lives', 'Getting Help', 'This Is Your Program',
+  'Your Training Begins Here', 'Graded Work Gets Reviewed', 'You’re Ready']) {
+  assert.ok(stepTitles.includes(title), `tour step title "${title}"`);
+}
+const tourText = tourSourceText();
+assert.ok(tourText.includes('Skip Orientation</button>'), 'Skip Orientation is Title Case');
+assert.ok(tourText.includes('Click the highlighted button to continue.'), 'click hint says button and ends with a period');
+assert.doesNotMatch(tourText, /\b(Press|Select) \$\{|Select it|Replies come back|highlighted control/, 'tour steps say Click, not Press or Select');
+const copyLines = tourText.split('\n').filter((line) => line.includes('`') && !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+assert.doesNotMatch(copyLines, /"My Programs"|"Redo Requested"|[a-z]'(ll|re|s|t)\b/, 'tour copy uses curly quotes and apostrophes');
+assert.match(tourText, /Your program has \$\{ctx\.moduleCount\} modules over \$\{ctx\.weeks\} week/, 'step 6 uses the plain wording');
+// Step 4 (2026-12-20) names the dashboard's replies panel, so the dashboard every program's student sees
+// (m360-entry.js's viewPortal) must carry it, under the heading the step names. Staff dashboards don't.
+assert.match(tourText, /replies appear in “Your Conversations” at the bottom of this dashboard\./, 'step 4 names where replies appear');
+assert.match(tourText, /click Message Instructor to send|Click Message Instructor in the account menu/, 'step 4 names Message Instructor in the account menu');
+// Step 2 (2026-12-20) names the account menu the same way step 4 does.
+assert.ok(tourText.includes('“My Programs” in the account menu always brings'), 'step 2 says "in the account menu"');
+assert.ok(!tourText.includes('in the Menu'), 'step 2 no longer says "in the Menu"');
+// Both Message Instructor forms (dashboard panel and account-menu pane) carry the plain warning (2026-12-20).
+const appText = fs.readFileSync(path.join(PORTAL, 'app.js'), 'utf8');
+const plainWarning = 'Don’t include personal information, like your phone number or home address, in your message. It’s against Academy policy.';
+assert.equal(appText.split(plainWarning).length - 1, 2, 'both message forms show the plain personal-information warning');
+assert.ok(!appText.includes('personally identifiable information (PII)'), 'the old PII warning is gone');
+for (const [label, page] of [['Help Desk', pages['#/portal']], ['SOC', run('viewPortal(soc)')]]) {
+  assert.ok(page.includes('id="mnt-student-messages"'), `${label} dashboard shows the replies panel`);
+  assert.ok(page.includes('>Your Conversations</h2>'), `${label} dashboard panel heading matches step 4`);
+}
+ctx.staff = user('it-support', { isAdmin: true });
+assert.ok(!run('viewPortal(staff)').includes('id="mnt-student-messages"'), 'staff dashboards have no replies panel');
+ctx.replied = user('soc-analyst', { studentMessages: [
+  { id: 'm1', thread_id: 't1', subject: 'Lab <help>', body: 'Question', sender_role: 'student', created_at: '2026-12-20T10:00:00Z' },
+  { id: 'm2', thread_id: 't1', subject: 'Lab <help>', body: 'Reply text', sender_role: 'faculty', track_code: 'SOCAN', created_at: '2026-12-20T11:00:00Z' },
+] });
+const repliedPage = run('viewPortal(replied)');
+assert.ok(repliedPage.includes('Reply text') && repliedPage.includes('Lab &lt;help&gt;'), 'a faculty reply is listed, escaped');
+const tourCss = fs.readFileSync(path.join(PORTAL, 'orientation.css'), 'utf8');
+assert.doesNotMatch(tourCss, /#475569/, 'tour body text uses a brand token');
+const buttonSize = (cls) => new RegExp(`\\.${cls} \\{[^}]*font-size: ([\\d.]+rem)`).exec(tourCss)[1];
+assert.equal(buttonSize('mnt-orient-back'), buttonSize('mnt-orient-next'), 'Back and Next are the same size');
+
 // 4b. A target hidden by a resize (still connected, no client rects) is treated as missing: the
 // ring hides and the card switches to the centred layout, and back again when it reappears.
 const tourSource = fs.readFileSync(path.join(PORTAL, 'orientation.js'), 'utf8');

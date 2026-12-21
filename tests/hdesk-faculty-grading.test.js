@@ -504,7 +504,8 @@ async function testHistoryReadsOnlyForOfficialGradeLabs() {
 function testLabAttemptsInstructions() {
   const unchanged = "Each pill is a module phase's latest attempt — click one to open it. The score is the system's pregrade; your approval is what unlocks the next module.";
   // 2026-12-13: on a Help Desk tab, approval no longer unlocks; a return locks.
-  const helpDeskText = unchanged.replace('your approval is what unlocks the next module', "returning an attempt locks the student’s other modules until they resubmit");
+  // 2026-12-20: the help text names only the modules after the returned one.
+  const helpDeskText = unchanged.replace('your approval is what unlocks the next module', 'returning an attempt locks only the modules after it until the student resubmits');
   const panel = prun('adminLabAttemptsPanel');
   const soc = { id: 's', user_id: 'u', student_id: '9900000002-SOCAN', track_code: 'SOCAN', lab_key: 'lab-identity-investigation', score: 90, pass_threshold: 70, completed_at: '2026-10-30T10:00:00Z' };
   const helpDesk = { ...soc, id: 'h', track_code: 'HDESK', lab_key: 'lab-its-02-vm-build' };
@@ -516,7 +517,10 @@ function testLabAttemptsInstructions() {
   const official = row({ pass_threshold: '70.00' });
   const mixed = panel({ pendingRows: [official], gradedRows: [helpDesk] });
   assert.match(mixed, /your grade on the grading sheet is the official score, and Approve is only available at 70 or more with no critical error\./);
-  assert.match(mixed, /On every other lab, the score is the system's pregrade; returning an attempt locks the student’s other modules until they resubmit\./);
+  assert.match(mixed, /On every other lab, the score is the system's pregrade; returning an attempt locks only the modules after it until the student resubmits\./);
+  // Status key labels are Title Case.
+  const key = panel().match(/aria-label="Status key">([\s\S]*?)<\/div>/)[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(key, 'Under Review Passed Completed (Practice, No Score) Returned / Failed Not Reviewed (Replaced)');
   assert.doesNotMatch(mixed, /click one to open it\. The score is the system's pregrade/, 'the old sentence no longer speaks for every lab');
   assert.match(panel({ gradedRows: [row({ pass_threshold: 75 })] }), /available at 75 or more/, 'the mark comes from the attempt, not this file');
 }

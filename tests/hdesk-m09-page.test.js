@@ -223,8 +223,8 @@ function testPageContent() {
   assert.doesNotMatch(source, /Windows Server 20\d\d|comptia\.org|itsRegisterCoachModule|its06/i);
   // The objective, word for word, with its marks drawn.
   assert.ok(shown.includes('A+ Core 1: 2.1 TCP and UDP ports and protocols · 2.2 wireless networking technologies · 2.4 network configuration concepts (VPN) · 2.5 networking hardware · 2.6 SOHO network configuration and IP addressing · 2.7 internet connection types and network types · 2.8 networking tools · 3.2 cable types and connectors · 5.5 troubleshoot network issues.'));
-  assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practiced: 9 Triage and escalation judgment.'));
-  assert.ok(shown.includes('trace a user’s connection from the desk to the internet and check the physical link first'));
+  assert.doesNotMatch(shown, /Competencies:/, 'no internal mapping notes on the hero (2026-12-20)');
+  assert.ok(shown.includes('trace a user’s connection from the desk to the internet, check the physical link first'));
   assert.doesNotMatch(shown, /`|(?<!\*)\*\*(?!\*)/, 'no stray marks on Home');
 
   // Five lessons (9.1 to 9.5), each page headed "Learn It · Lesson 9.N"; students never see "Reading N".
@@ -1074,7 +1074,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 9.9 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-26T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm09p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-04', tickets: TICKETS } });
-  assert.match(html, /Module 09 · Lab 9\.9 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 9 · Lab 9\.9 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2214, HD-2215, HD-2219, HD-2220, HD-2221/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -1082,7 +1082,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 9.8, now the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm09g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 09 · Lab 9\.8 · Guided Lab: the connectivity checklist/);
+  assert.match(guided, /Module 9 · Lab 9\.8 · Guided Lab: the connectivity checklist/);
 }
 
 function testCiRunsThisFile() {

@@ -193,10 +193,11 @@ function testPageContent() {
   const shown = words(html);
   assert.doesNotMatch(shown, PLAN_ID, 'no plan task id on the page');
   assert.doesNotMatch(shown, OLD_LAB_NUMBERS, 'no old lab number on Module Home');
-  // The objective, word for word, in the header, ending with the competencies line.
+  // The objective, word for word, in the header; no internal mapping notes (2026-12-20).
   const objective = run('ITS09_OBJECTIVE');
   assert.ok(shown.includes(objective.replace(/\s+/g, ' ')), 'the header shows the objective');
-  assert.match(objective, /Competencies: 8 Security hygiene and escalation \(proved\) · 3 Ticketing \(proved\) · 7 Communication \(proved\) · 9 Triage and escalation \(proved\) · 1 AD basics \(practiced\) · 4 Identity and sign-in logs \(practiced\)\.$/);
+  assert.match(objective, /do a warm handoff to the Security team/);
+  assert.doesNotMatch(objective, /Competencies:|hand off warmly/);
   // One lab count only: from the step list.
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress|<dt>Practice Labs<\/dt>/);
 
@@ -389,7 +390,7 @@ function testHome() {
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its09-reading-1').look, 'next');
   ['its09-reading-2', 'its09-reading-5', 'its09-check-security', 'its09-check-escalation'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
-  assert.match(homeRow(html, 'its09-reading-3').text, /11\.3 · Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Any More/);
+  assert.match(homeRow(html, 'its09-reading-3').text, /11\.3 · Credentials, Least Privilege, MFA, and When an Account Isn’t Theirs Anymore/);
   assert.match(homeRow(html, 'its09-check-security').text, /11\.6 · Knowledge Check: Security/);
   assert.match(homeRow(html, 'its09-check-escalation').text, /11\.7 · Knowledge Check: Escalation/);
   assert.match(homeRow(html, 'its09-lab-11-1').text, /11\.8 · Guided Lab/);

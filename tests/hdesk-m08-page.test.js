@@ -175,7 +175,7 @@ function testPageContent() {
   const html = page().view(user, HD);
   assert.match(html, /class="hdl-shell its06-shell"/);
   assert.match(html, /Module 8 · 6 Hours · Week 4/, 'the header shows Module 8, 360 minutes, week 4');
-  assert.match(html, />Identity, Accounts and Access Management<\/h1>/, 'the engine writes "and" for "&"');
+  assert.match(html, />Identity, Accounts, and Access Management<\/h1>/, 'the engine writes "and" for "&", with the serial comma');
   assert.doesNotMatch(html, /its01-lesson"|data-its-reading-action|munified-nav|its01-hero|its06-hero|id="its06-check-/, 'the old lesson cards, rail, hero and inline checks are gone');
   assert.doesNotMatch(html, /\?prove=/, 'Home has no Prove It launch: it opens as a screen');
   const shown = words(html);
@@ -184,7 +184,9 @@ function testPageContent() {
   assert.doesNotMatch(html, /comptia\.org/i);
   assert.doesNotMatch(shown, /Lab 8\.[12]\b|Reading \d/, 'no old lab number, never Reading N');
   assert.match(shown, /A\+ Core 1: 1\.3 mobile device network connectivity and application support · 4\.2 cloud models and SaaS \(reinforced\)/);
-  assert.match(shown, /Competencies: 1 AD\/Entra basics · 4 M365\/Entra admin center · 8 Security hygiene; practiced: 3 Ticketing discipline · 7 Communication under pressure · 9 Triage and escalation judgment\./);
+  // Three plain sentences, no internal mapping notes (2026-12-20).
+  assert.match(shown, /fix it, or escalate it to Tier 2 with what you found\./);
+  assert.doesNotMatch(shown, /Competencies:|when it is Tier 2’s/);
 
   // The lessons: Lesson 8.N on each of its pages; 8.3 and 8.4 are one filed lesson.
   const all = [1, 2, 3, 4].map((n) => lessonPages(n));
@@ -727,7 +729,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 8.8 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-25T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm08p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-06', tickets: TICKETS } });
-  assert.match(html, /Module 08 · Lab 8\.8 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 8 · Lab 8\.8 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2198, HD-2199, HD-2200, HD-2201/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -735,7 +737,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 8.7, now the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm08g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 08 · Lab 8\.7 · Guided Lab: an identity morning/);
+  assert.match(guided, /Module 8 · Lab 8\.7 · Guided Lab: an identity morning/);
 }
 
 function testCiRunsThisFile() {

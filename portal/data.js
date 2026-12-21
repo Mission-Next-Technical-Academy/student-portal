@@ -159,8 +159,9 @@ const PROGRAMS = [
     category: 'Information Technology',
     icon: 'ri-customer-service-2-line',
     eyebrow: 'Mission Next',
-    cardTitle: 'IT Help Desk & Career Accelerator',
-    title: 'IT Help Desk & Career Accelerator',
+    cardTitle: 'Mission Next: IT Help Desk & Career Accelerator',
+    title: 'Mission Next: IT Help Desk & Career Accelerator',
+    tagline: 'Learn to Support. Troubleshoot. Resolve.',
     description:
       'Enterprise Windows Server networks, Active Directory management, and enterprise ticket lifecycle training for real-world IT environments.',
     badge: 'Launch into IT Support in 6 weeks',
@@ -182,7 +183,7 @@ const PROGRAMS = [
     },
     compliance: {
       revision: ITS_CURRICULUM_REVISION,
-      programName: 'IT Help Desk & Career Accelerator',
+      programName: 'Mission Next: IT Help Desk & Career Accelerator',
       credential: 'Diploma',
       delivery: 'Online / approved distance education',
       weeks: 6,
@@ -2642,7 +2643,7 @@ const LABS = [
     skills: ['Incident vs Request', 'Ticket States', 'Documentation'], portalEntry: '#/program/it-support/module/2' }),
   // Module 2's Prove It: the queue shift (?prove=its-10), scored on the
   // server and graded by the instructor. It gates Module 2's completion.
-  itsLab({ key: 'lab-its-10-prove-it', module: 'its-10', title: 'Prove It: Queue Shift', difficulty: 'Foundational', minutes: 20,
+  itsLab({ key: 'lab-its-10-prove-it', module: 'its-10', title: 'Assessment Lab', difficulty: 'Foundational', minutes: 20,
     parentAllocations: [allocation('ITHD-101.2', 20)], objective: 'Independently work a new ticket queue: classify and prioritize every ticket, link tickets about one outage, order the queue by priority and SLA time left, and document the work.',
     description: 'An independent Prove It on a queue you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Ticket Triage', 'Prioritization', 'Documentation'], portalEntry: '#/program/it-support/module/2' }),

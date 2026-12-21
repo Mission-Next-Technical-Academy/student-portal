@@ -266,7 +266,30 @@ function testLabsAreSaveTargets() {
   proveModules.forEach((moduleKey) => assert.ok(catalogue.some(([key, module]) => key === `lab-${moduleKey}-prove-it` && module === moduleKey), `lab-${moduleKey}-prove-it exists`));
 }
 
-const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+// Lock pages (2026-12-20): Modules 2 to 11 say nothing about the capstone; the
+// capstone's own lock page names its rule (every part of Modules 1 to 11).
+function testLockPages() {
+  const page = (moduleKey, user = hdUser({ loaded: true, items: [item()] })) => text(run('viewNoAccess')(user, HD, 'module_locked', moduleKey));
+  const two = page('its-10');
+  assert.match(two, /Submit the Previous Module First/);
+  assert.match(two, /once you submit the Prove It for the one before it\./);
+  assert.doesNotMatch(two, /capstone/i, 'Module 2 lock page: no capstone sentence');
+  assert.doesNotMatch(page('its-09'), /capstone/i, 'Module 11 lock page: no capstone sentence');
+  const twelve = page('its-12');
+  assert.match(twelve, /Finish Modules 1 to 11 First/);
+  assert.match(twelve, /open the capstone once every part of Modules 1 to 11 is complete: lessons, checks, guided labs, practice labs, and Prove Its\./);
+  assert.doesNotMatch(twelve, /Submit the Previous Module First|after every module is approved/);
+  // A returned module still wins: the student is told what to resubmit.
+  const lab = run('moduleRequiredLabKeys')(HD, 'its-10', hdUser())[0];
+  const returned = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true, supersededAt: null };
+  const back = page('its-12', hdUser({ loaded: true, items: [item()] }, { latestLabAttemptByKey: { [lab]: returned } }));
+  assert.match(back, /Resubmit First/);
+  // SOC keeps its own wording and is never treated as the Help Desk capstone.
+  const soc = program('soc-analyst');
+  assert.match(text(run('viewNoAccess')(hdUser(), soc, 'module_locked', 'soc-12')), /Complete the Previous Module First/);
+}
+
+const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
   testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
 (async () => {
   for (const test of tests) {
