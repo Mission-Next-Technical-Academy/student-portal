@@ -1,6 +1,6 @@
 // Help Desk Module 1 Practice It, Guided Lab 1: INC0010150 (HD-2150), Sam
 // Rivera's lockout, worked with the console features (ui/helpdesk.js), the
-// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.2 save
+// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.5 save
 // (portal/it-support-module-01.js) and its instructor sheet
 // (portal/admin-sheets/hdesk.js).
 //
@@ -427,6 +427,8 @@ const hdUser = () => ({
   enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
   remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
   latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+  // Start Here is done, so Module 1's labs are open.
+  remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: prun('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: prun('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } },
 });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const inserts = () => portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert' && c.payload.lab_key === LAB12);

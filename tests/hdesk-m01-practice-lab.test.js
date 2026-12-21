@@ -1,10 +1,10 @@
-// Help Desk Module 1, Lab 1.2: the practice tickets (HD-2151, HD-2152,
+// Help Desk Module 1, Lab 1.6: the practice tickets (HD-2151, HD-2152,
 // SEC-2153, HD-2154) as a Practice It lab, key lab-its-01-practice-tickets.
 // Not graded, no score. The simulator reports when all four are closed
 // (tests/hdesk-m01-practice-tickets.test.js covers that side); the course page
-// saves one completion record. The old Lab 1.1 (LMS & Environment
+// saves one completion record. The old validation lab (LMS & Environment
 // Validation, lab-its-01-lms-validation) is retired: off the lab lists, its
-// past attempts still readable. The guided lab now shows as Lab 1.1.
+// past attempts still readable. The guided lab now shows as Lab 1.5.
 //
 //   - The catalogue: the new lab (15 minutes, ITHD-101.1), the retired one
 //     (no minutes, no allocation), the visible numbers.
@@ -47,6 +47,8 @@ function hdUser(attempts = {}) {
     enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
     remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
     latestLabAttemptByKey: attempts, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+    // Start Here is done, so Module 1's labs are open.
+    remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: run('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: run('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } },
   };
 }
 function fresh(user) {
@@ -68,12 +70,13 @@ function statusLine(html, labKey) {
   assert.ok(match, `a status line for ${labKey}`);
   return match[1];
 }
-function railRow(html, scrollId) {
-  const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>([\\s\\S]*?)</a>`).exec(html);
-  assert.ok(match, `a rail row for ${scrollId}`);
-  return { ticked: match[1].includes('mnav-chip-complete'), locked: match[1].includes('mnav-chip-locked'), text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
+// A Module Home row (Module 1 runs on the Learn It engine; it has no left rail).
+function railRow(html, target) {
+  const match = new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${target}">([\\s\\S]*?)</a>`).exec(html);
+  assert.ok(match, `a Module Home row for ${target}`);
+  return { ticked: match[1] === 'done', locked: match[1] === 'locked', text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
 }
-const percent = (html) => Number((/class="munified-percent">(\d+)%/.exec(html) || [])[1]);
+const percent = (html) => Number((/aria-label="Module 1 progress: (\d+) percent"/.exec(html) || [])[1]);
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /* ------------------------------------------------------------ catalogue */
@@ -81,10 +84,10 @@ const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'num
 function testCatalogue() {
   const labs = copy(run('programLabs')(HD).filter((lab) => lab.module === 'its-01').map((lab) => [lab.key, lab.title, lab.instructionalMinutes, lab.phase || '', lab.parentAllocations]));
   assert.deepEqual(labs, [
-    // In course order, so the program page lists Lab 1.1 before Lab 1.2.
-    [GUIDED, 'Lab 1.1 · Guided Lab: A Day in the Life of an L1 Technician', 25, 'practice', [{ code: 'ITHD-101.1', minutes: 25 }]],
-    [PRACTICE, 'Lab 1.2 · Practice tickets', 15, 'practice', [{ code: 'ITHD-101.1', minutes: 15 }]],
-    [PROVE, 'Prove It: Independent Ticket', 20, '', [{ code: 'ITHD-101.1', minutes: 20 }]],
+    // In course order, so the program page lists Lab 1.5 before Lab 1.6.
+    [GUIDED, 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician', 25, 'practice', [{ code: 'ITHD-101.1', minutes: 25 }]],
+    [PRACTICE, 'Lab 1.6 · Practice tickets', 15, 'practice', [{ code: 'ITHD-101.1', minutes: 15 }]],
+    [PROVE, 'Module 1 · Prove It: Independent Ticket', 20, '', [{ code: 'ITHD-101.1', minutes: 20 }]],
   ]);
   // Module 1's 60 lab minutes under ITHD-101.1 are unchanged.
   assert.equal(labs.reduce((total, lab) => total + lab[2], 0), 60);
@@ -109,7 +112,7 @@ function testModuleOneCardText() {
   // "CompTIA" appears only in Module 1's reference documents, not its card or lesson records.
   assert.doesNotMatch(module.summary, /CompTIA/);
   module.curriculumItems.forEach((item) => ['objective', 'learn'].forEach((field) => assert.doesNotMatch(item[field] || '', /CompTIA/, `${item.key} ${field}`)));
-  // Lab 1.2 names all four tickets; the Prove It objective no longer asks to categorize and prioritize.
+  // Lab 1.6 names all four tickets; the Prove It objective no longer asks to categorize and prioritize.
   const lab12 = run('LABS').find((lab) => lab.key === PRACTICE);
   assert.match(lab12.objective, /^Work four tickets on your own/);
   assert.match(lab12.description, /^Four unguided tickets .* Finish all four /);
@@ -130,7 +133,7 @@ function testModuleOneCardText() {
   module.curriculumItems.forEach((item) => ['objective', 'learn', 'practice', 'prove'].forEach((field) => assert.doesNotMatch(item[field], /lab environment|five-step|evidence|two-login|sandbox/i, `${item.key} ${field}`)));
 }
 
-// A returned old Lab 1.1 attempt opens no redo notice: there is nothing on the
+// A returned old validation lab attempt opens no redo notice: there is nothing on the
 // page to redo it with (fetchUserDetails skips retired labs).
 function testRetiredLabOpensNoRedo() {
   const source = fs.readFileSync(path.join(__dirname, '..', 'portal', 'app.js'), 'utf8');
@@ -143,26 +146,24 @@ function testPageBeforeCompletion() {
   const user = hdUser();
   fresh(user);
   const html = moduleOne().view(user, HD);
-  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.2 · Practice tickets<\/h2>/);
-  assert.match(html, /<h2 id="its01-lab-1-2-title">Lab 1\.1 · Guided Lab: A Day in the Life of an L1 Technician<\/h2>/);
+  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.6 · Practice tickets<\/h2>/);
+  assert.match(html, /<h2 id="its01-lab-1-2-title">Lab 1\.5 · Guided Lab: A Day in the Life of an L1 Technician<\/h2>/);
   assert.match(html, /data-its01-practice-launch[^>]*target="_blank" rel="opener"/, 'opened with an opener, so the simulator can report back');
-  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve, escalate or route each one.');
-  assert.match(html, /Practice: not graded\. Your answers aren’t sent\. Finish all four tickets: resolve, escalate or route each one\. The simulator then tells this page/);
+  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve, escalate, or route each one.');
+  assert.match(html, /Practice: not graded\. Your answers aren’t sent\. Finish all four tickets: resolve, escalate, or route each one\. The simulator then tells this page/);
   assert.match(html, /Hana Okafor needs her team printer added to her laptop/);
   assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /closed all (three|four)|Close all (three|four)/i, 'ServiceNow\'s Closed state is taught in Module 2');
   // "not graded" once in each lab's intro, not in its kicker as well.
   assert.match(html, /<p class="its01-kicker">Practice It · coached<\/p>/);
   assert.match(html, /<p class="its01-kicker">Practice It · on your own<\/p>/);
-  assert.match(html, /Start Lab 1\.1 walkthrough/);
-  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '3 labs · 0 practice complete · 0 passed');
-  assert.equal(railRow(html, 'its01-lab-1-2').text, 'Lab 1.1 · Guided Lab');
+  assert.match(html, /Start Lab 1\.5 walkthrough/);
+  assert.match(railRow(html, 'its01-lab-1-2').text, /^1\.5 · Guided Lab/);
   const row = railRow(html, 'its01-practice-tickets');
-  assert.equal(row.text, 'Lab 1.2 · Practice tickets');
-  assert.equal(row.locked, false, 'the practice tickets open at any time');
-  // Guided lab before practice tickets, both before the Prove It.
+  assert.match(row.text, /^1\.6 · Practice Tickets/);
+  assert.equal(row.locked, false, 'open once Start Here is done');
+  // Guided lab before practice tickets (the Prove It is its own screen).
   assert.ok(html.indexOf('id="its01-lab-1-2"') < html.indexOf('id="its01-practice-tickets"'));
-  assert.ok(html.indexOf('id="its01-practice-tickets"') < html.indexOf('id="its01-prove-it"'));
-  assert.doesNotMatch(html, /LMS &amp; Environment Validation|Guided Lab 1\b|Lab 1\.2 walkthrough/);
+  assert.doesNotMatch(html, /LMS &amp; Environment Validation|Guided Lab 1\b|Lab 1\.[12] walkthrough/);
 }
 
 function testPageAfterCompletion() {
@@ -174,10 +175,9 @@ function testPageAfterCompletion() {
   const user = hdUser({ [PRACTICE]: { completedAt: new Date().toISOString(), reviewedAt: null, redoRequested: false, supersededAt: null, result: { source: 'mnt-practice-complete', practiceSet: 'its-01', tickets: OLD_TICKETS } } });
   fresh(user);
   const html = moduleOne().view(user, HD);
-  assert.equal(statusLine(html, PRACTICE), `Lab 1.2: Complete · ${DAY}`);
+  assert.equal(statusLine(html, PRACTICE), `Lab 1.6: Complete · ${DAY}`);
   assert.equal(railRow(html, 'its01-practice-tickets').ticked, true);
-  assert.ok(percent(html) > before, `the rail percent counts Lab 1.2 (${before}% → ${percent(html)}%)`);
-  assert.equal((/id="its01-status">([^<]*)</.exec(html) || [])[1], '3 labs · 1 practice complete · 0 passed');
+  assert.ok(percent(html) > before, `the progress counts Lab 1.6 (${before}% → ${percent(html)}%)`);
   assert.doesNotMatch(html, /waiting for instructor review|In review/);
 }
 
@@ -195,7 +195,7 @@ async function testCompletionSavedOnce() {
   assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-01', tickets: TICKETS }, 'completion and ticket ids only: no answers');
   assert.ok(row.completed_at, 'the time is saved');
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-01', nonce: 'p-1', saved: true }, origin: SIM }]);
-  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), `Lab 1.2: Complete · ${DAY}`);
+  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), `Lab 1.6: Complete · ${DAY}`);
   // Again (a second tab, a retry): answered as saved, nothing inserted.
   await moduleOne().onMessage(completion(source, { nonce: 'p-2' }));
   assert.equal(inserts().length, 1);
@@ -248,7 +248,7 @@ async function testCompletionNeverSavedTwiceAcrossTabs() {
   assert.equal(inserts().length, 0);
   assert.equal(ctx.supabaseCalls.filter(isRead)[0].filters.user_id, 'user-m01p', 'reads only this student\'s rows');
   assert.deepEqual(catcher.replies.map((r) => [r.data.saved, r.data.reason]), [[true, undefined]]);
-  assert.match(statusLine(moduleOne().view(user, HD), PRACTICE), /^Lab 1\.2: Complete /);
+  assert.match(statusLine(moduleOne().view(user, HD), PRACTICE), /^Lab 1\.6: Complete /);
 
   // Only a superseded (set aside, e.g. by a reset) or returned record: it
   // doesn't count, so the new work gets its own record.
@@ -300,7 +300,7 @@ async function testCompletionSaveFails() {
   console.error = () => {};
   try { await moduleOne().onMessage(completion(source)); } finally { console.error = logged; }
   assert.deepEqual(replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
-  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), 'Finish all four tickets: resolve, escalate or route each one.', 'nothing shows as complete');
+  assert.equal(statusLine(moduleOne().view(user, HD), PRACTICE), 'Finish all four tickets: resolve, escalate, or route each one.', 'nothing shows as complete');
 }
 
 /* ------------------------------------------------------ instructor sheets */
@@ -310,14 +310,14 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'the practice tickets have a sheet');
   const row = { id: 'm01p-1', lab_key: PRACTICE, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-10T15:00:00Z', result: { source: 'mnt-practice-complete', practiceSet: 'its-01', tickets: TICKETS } };
   const html = sheet.render(row);
-  assert.match(html, /Lab 1\.2 · Practice tickets/);
+  assert.match(html, /Lab 1\.6 · Practice tickets/);
   assert.doesNotMatch(html, /\(not graded\)/);
   assert.match(html, /Practice completion/);
   assert.match(html, /HD-2151, HD-2152, SEC-2153, HD-2154/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.match(html, /Tickets finished/);
   assert.doesNotMatch(html, /Tickets closed|closed every/);
-  // The old Lab 1.1 sheet is unchanged: title, evidence files, policy.
+  // The old validation lab sheet is unchanged: title, evidence files, policy.
   assert.ok(sheet.has({ lab_key: RETIRED }));
   const old = sheet.render({ id: 'm01-old', lab_key: RETIRED, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-10-20T15:00:00Z',
     result: { aup: true, evidence_files: [{ field: 'evidence1', name: 'desk.png', size: 2048 }, { field: 'evidence2', name: 'lms.png', size: 2048 }] } });

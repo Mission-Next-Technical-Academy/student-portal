@@ -213,11 +213,12 @@ function officialLabStanding(labKey, attemptRows) {
 
 const OFFICIAL_AWAITING_REVIEW = 'Awaiting review';
 const OFFICIAL_RETURNED = 'Returned';
+const OFFICIAL_EARLIER_ATTEMPT = 'Earlier attempt: doesn’t count toward the grade';
 
 // One attempt's line in the records, from the decision that stands.
 // staffLabels (staff views only): the newest attempt says "Awaiting review"
-// or "Returned" instead of "In progress". Students' own downloads keep
-// "In progress".
+// or "Returned", and an older finished attempt says it doesn't count,
+// instead of "In progress". Students' own downloads keep "In progress".
 function officialAttemptRecord(row, standing, staffLabels = false) {
   return standing.passed && row.id === standing.newestId
     ? { status: 'Pass', state: 'complete', score: standing.score, date: standing.decidedAt }
@@ -227,7 +228,9 @@ function officialAttemptRecord(row, standing, staffLabels = false) {
         ? { status: OFFICIAL_AWAITING_REVIEW, state: 'in_progress', score: null, date: null, awaiting: true }
         : staffLabels && standing.returned && row.id === standing.newestId
           ? { status: OFFICIAL_RETURNED, state: 'in_progress', score: null, date: null }
-          : { status: 'In progress', state: 'in_progress', score: null, date: null };
+          : staffLabels && row.completed_at && row.id !== standing.newestId
+            ? { status: OFFICIAL_EARLIER_ATTEMPT, state: 'earlier_attempt', score: null, date: null }
+            : { status: 'In progress', state: 'in_progress', score: null, date: null };
 }
 
 // A correction gives an attempt a second decision. The student sees only the
@@ -366,7 +369,7 @@ async function fetchUserDetails(userId, trackCode) {
     // in the same table, so one query drives the student's full inbox.
     mntSupabase
       .from('student_messages')
-      .select('id, thread_id, subject, body, sender_role, sender_identity, context, created_at, read_at')
+      .select('id, thread_id, subject, body, sender_role, sender_identity, track_code, context, created_at, read_at')
       .eq('student_id', userId)
       .eq('track_code', trackCode)
       .order('created_at', { ascending: true }),
@@ -556,6 +559,7 @@ async function signIn(identifier, password) {
   }
   _cachedUser = null;
   _cachedUserPromise = null;
+  adminRosterCohortSelection = 'all';
   const core = await buildCoreUserFromSession(data.session);
   if (payload.login_event_id) recordLoginGeo(payload.login_event_id);
   // Same check as buildUserFromSession: this path renders without a reload,
@@ -801,14 +805,14 @@ function capstoneGateLine(item) {
 function capstoneGateListHtml(items, { links = true } = {}) {
   const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
   return `<p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
-    <ul class="text-sm space-y-1" data-capstone-gate-list>
+    <ul class="text-base space-y-1" data-capstone-gate-list>
       ${rows.map((item, index) => {
         const first = index === 0 || rows[index - 1].module_number !== item.module_number;
         const line = esc(capstoneGateLine(item));
         const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
           ? `<a href="${esc(item.link)}" class="text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]">${line}</a>`
           : line;
-        return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-gray-600" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
+        return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-[var(--mn-muted)]" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
       }).join('')}
     </ul>`;
 }
@@ -1384,6 +1388,7 @@ function adminOpenRedoRequestsHtml(redoRows) {
  * it has one, with earlier attempts folded underneath. The tab badge counts
  * attempts awaiting review. */
 let adminOpenAttemptPanel = null; // reopened after a decision re-renders the tab
+let adminFocusOpenAttempt = false; // "Open attempt" from another program: focus the pill after render
 
 // A tab can list official-grade labs and other labs together, so it names both
 // only when it does. A tab with no official-grade lab keeps its wording as it was.
@@ -1391,7 +1396,7 @@ function adminLabAttemptsGuidance(rows) {
   const official = rows.find((row) => labTakesOfficialGrade(row.lab_key));
   const helpDesk = rows.length > 0 && rows.every((row) => row.track_code === 'HDESK');
   const effect = helpDesk
-    ? "returning an attempt locks the student’s other modules until they resubmit"
+    ? 'returning an attempt locks only the modules after it until the student resubmits'
     : 'your approval is what unlocks the next module';
   if (!official) return `The score is the system's pregrade; ${effect}.`;
   const mark = Number(official.pass_threshold);
@@ -1410,10 +1415,11 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
       <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
       <p class="text-gray-600 text-sm">${pendingCount ? `<strong class="text-[var(--mn-mission-blue-dark)]">${pendingCount} awaiting your review.</strong> ` : 'Nothing awaiting review. '}Each pill is a module phase's latest attempt — click one to open it. ${adminLabAttemptsGuidance([...pendingRows, ...gradedRows, ...supersededRows, ...autogradedRows])}</p>
       <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-600" aria-label="Status key">
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Under review</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Under Review</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Passed</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Returned / failed</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Not reviewed (replaced)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--mn-mission-blue)]"></span>Completed (Practice, No Score)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Returned / Failed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Not Reviewed (Replaced)</span>
       </div>
     </div>`;
   if (!groups.length) {
@@ -1423,12 +1429,15 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
   const status = (row) => {
     const hasScore = row.score !== null && row.score !== undefined;
     const passing = hasScore && Number(row.score) >= Number(row.pass_threshold ?? 70);
-    if (pending.has(row.id)) return { label: 'Under review', tone: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-400' };
+    if (pending.has(row.id)) return { label: 'Under Review', tone: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-400' };
     if (legacy.has(row.id)) return { label: 'Legacy', tone: 'bg-gray-50 text-gray-600 border-gray-200', dot: 'bg-gray-300' };
-    if (superseded.has(row.id)) return { label: 'Not reviewed', tone: 'bg-gray-50 text-gray-600 border-gray-200', dot: 'bg-gray-300' };
+    if (superseded.has(row.id)) return { label: 'Not Reviewed', tone: 'bg-gray-50 text-gray-600 border-gray-200', dot: 'bg-gray-300' };
     // A faculty send-back is "Returned" (the student is redoing it), not a fail.
     if (!autograded.has(row.id) && row.redo_requested) return { label: 'Returned', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' };
     if (!autograded.has(row.id) && hasScore && !passing) return { label: 'Approved below pass', tone: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-400' };
+    // A completion-only practice lab has no score to pass: it is done, not passed.
+    // Not green: green means passed (style guide).
+    if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-blue-50 text-[var(--mn-mission-blue-dark)] border-blue-200', dot: 'bg-[var(--mn-mission-blue)]' };
     return autograded.has(row.id) && hasScore && !passing
       ? { label: 'Failed', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' }
       : { label: 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
@@ -1703,8 +1712,12 @@ function adminProgramRosterChip(label, value, tone) {
   return `<span class="inline-flex flex-col rounded-md border ${toneClass} px-2 py-1 text-xs leading-tight"><span class="text-xs font-semibold uppercase tracking-wide opacity-70">${esc(label)}</span><span class="font-bold">${esc(value)}</span></span>`;
 }
 
-function adminProgramRoster(rows) {
-  return `<section aria-labelledby="program-roster-title" class="order-4 mb-6"><div class="flex items-end justify-between gap-4 mb-4"><div><h2 id="program-roster-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Student program progress</h2><p class="text-sm text-gray-600 mt-1">One work-item bar combines technical modules and accepted M360 weeks; it is not an attendance or credential claim.</p></div></div><div class="space-y-3">${rows.map((row) => {
+function adminProgramRoster(rows, { cohortFilter = false, selectedCohort = 'all' } = {}) {
+  const cohortOptions = Array.from(new Map(rows.filter((row) => row.cohort_id && row.cohort_name).map((row) => [row.cohort_id, { id: row.cohort_id, name: row.cohort_name }])).values())
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const hasUnassignedCohort = rows.some((row) => !row.cohort_id || !row.cohort_name);
+  const filterHtml = cohortFilter ? `<div class="flex flex-col sm:flex-row sm:items-end gap-3 mb-4"><label for="admin-roster-cohort-filter" class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Filter this SOC Analyst roster by cohort<select id="admin-roster-cohort-filter" data-admin-roster-cohort-filter class="block mt-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm font-normal text-gray-900"><option value="all" ${selectedCohort === 'all' ? 'selected' : ''}>All cohorts</option>${cohortOptions.map((cohort) => `<option value="${esc(cohort.id)}" ${selectedCohort === cohort.id ? 'selected' : ''}>${esc(cohort.name)}</option>`).join('')}${hasUnassignedCohort ? `<option value="unassigned" ${selectedCohort === 'unassigned' ? 'selected' : ''}>No cohort assigned</option>` : ''}</select></label><p class="text-xs text-gray-600" data-roster-filter-status role="status" aria-live="polite"></p></div>` : '';
+  return `<section aria-labelledby="program-roster-title" class="order-4 mb-6"><div class="flex items-end justify-between gap-4 mb-4"><div><h2 id="program-roster-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Student program progress</h2><p class="text-sm text-gray-600 mt-1">One work-item bar combines technical modules and accepted M360 weeks; it is not an attendance or credential claim.</p></div></div>${filterHtml}<div class="space-y-3" data-admin-roster-cards>${rows.map((row) => {
     const { completed, required, percent } = programWorkItemProgress(row);
     const technicalCompleted = Number(row.technical_completed || 0);
     const technicalRequired = Number(row.technical_required || 12);
@@ -1722,8 +1735,28 @@ function adminProgramRoster(rows) {
     // first-glance data. renderStudentDetail() below presents the readiness
     // fields inside the expanded record.
     const detailId = `admin-inline-detail-${row.student_id}`;
-    return `<article class="bg-white border border-gray-200 rounded-xl p-5 ${row.enrolled === false ? 'opacity-70' : ''}"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="text-sm text-gray-600 mt-1">${esc((adminTrackMeta(row.track_code) || {}).eyebrow || row.track_code)} · ${esc(academicStatusLabel(deriveAcademicStatus(row)))}</p></div><button type="button" data-admin-progress-detail="${esc(row.student_id)}" aria-controls="${esc(detailId)}" aria-expanded="false" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:underline">View details <i class="ri-arrow-down-s-line" aria-hidden="true"></i></button></div><div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${percent}%"></div></div><div class="flex flex-wrap items-center justify-between gap-2 mt-2"><span class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Coursework ${completed} / ${required}</span><span class="text-xs font-semibold rounded-full px-2.5 py-1 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]">${esc(m360ProgressStatus(row))}</span></div><div class="mt-3 flex flex-wrap gap-1.5">${technicalChip}${m360Chip}</div><div id="${esc(detailId)}" data-admin-inline-detail="${esc(row.student_id)}" class="grid transition-all duration-300 ease-out" style="grid-template-rows:0fr"><div class="overflow-hidden"><div class="pt-5"></div></div></div></article>`;
+    const cohortKey = row.cohort_id && row.cohort_name ? row.cohort_id : 'unassigned';
+    return `<article data-roster-cohort="${esc(cohortKey)}" ${selectedCohort !== 'all' && selectedCohort !== cohortKey ? 'hidden' : ''} class="bg-white border border-gray-200 rounded-xl p-5 ${row.enrolled === false ? 'opacity-70' : ''}"><div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(row.student_id)}${accountNameHtml(row)}</p><p class="text-sm text-gray-600 mt-1">${esc((adminTrackMeta(row.track_code) || {}).eyebrow || row.track_code)} · ${esc(academicStatusLabel(deriveAcademicStatus(row)))}</p></div><button type="button" data-admin-progress-detail="${esc(row.student_id)}" aria-controls="${esc(detailId)}" aria-expanded="false" class="inline-flex items-center gap-1 text-sm font-semibold text-[var(--mn-mission-blue-dark)] hover:underline">View details <i class="ri-arrow-down-s-line" aria-hidden="true"></i></button></div><div class="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-[#f97316]" style="width:${percent}%"></div></div><div class="flex flex-wrap items-center justify-between gap-2 mt-2"><span class="text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Coursework ${completed} / ${required}</span><span class="text-xs font-semibold rounded-full px-2.5 py-1 bg-[#eef4fa] text-[var(--mn-mission-blue-dark)]">${esc(m360ProgressStatus(row))}</span></div><div class="mt-3 flex flex-wrap gap-1.5">${technicalChip}${m360Chip}</div><div id="${esc(detailId)}" data-admin-inline-detail="${esc(row.student_id)}" class="grid transition-all duration-300 ease-out" style="grid-template-rows:0fr"><div class="overflow-hidden"><div class="pt-5"></div></div></div></article>`;
   }).join('')}</div></section>`;
+}
+
+function wireAdminRosterCohortFilter() {
+  const select = document.querySelector('[data-admin-roster-cohort-filter]');
+  const roster = select?.closest('section');
+  if (!select || !roster) return;
+  const cards = Array.from(roster.querySelectorAll('[data-roster-cohort]'));
+  const status = roster.querySelector('[data-roster-filter-status]');
+  const apply = () => {
+    adminRosterCohortSelection = select.value;
+    let visible = 0;
+    cards.forEach((card) => {
+      card.hidden = select.value !== 'all' && card.dataset.rosterCohort !== select.value;
+      if (!card.hidden) visible += 1;
+    });
+    if (status) status.textContent = `Showing ${visible} of ${cards.length} learners in this SOC Analyst course.`;
+  };
+  select.addEventListener('change', apply);
+  apply();
 }
 
 function adminDashboardSummary(rows) {
@@ -3646,8 +3679,8 @@ function computeFixedCreditHours(program, moduleScores, awardRows, awardError) {
       creditedProgramHours: toHours(creditedProgramMinutes),
       fullyReconciledForCompletion: creditedProgramMinutes === programRequiredMinutes,
       note: careerRequiredMinutes
-        ? 'Technical module allocations reconcile to 70 hours. The separately catalogued 12-hour M360 companion brings the approved programme baseline to 82 hours, but its browser-local checklist is not durable evidence and is not counted as an institutional credit award.'
-        : 'All approved programme hours are allocated across the available course records.',
+        ? `Technical module allocations reconcile to ${toHours(technicalRequiredMinutes)} hours. The separately catalogued ${toHours(careerRequiredMinutes)}-hour M360 companion brings the approved program baseline to ${toHours(programRequiredMinutes)} hours, but its browser-local checklist is not durable evidence and is not counted as an institutional credit award.`
+        : 'All approved program hours are allocated across the available course records.',
     },
   };
 }
@@ -3905,7 +3938,7 @@ function assessProgressGradesCompletion(program,moduleScores, capstoneRecord, ho
     progressPercentage: Number(progressPercentage.toFixed(1)),
     academicAverage: academicAverage === null ? null : Number(academicAverage.toFixed(1)),
     moduleGrades,
-    gradeScale: `${passingThreshold}/100 passing threshold per module (docs/specs/ASSESSMENT_REPORTING_SPEC.md §2)`,
+    gradeScale: `${passingThreshold}/100 passing threshold per module`,
     capstoneOutcome: capstoneRecord.status,
     programCompletionAssessment: {
       status: verifiableConditionsMet ? 'all_currently_verifiable_conditions_met' : (provisionalCompletion ? 'provisional_completion' : 'incomplete'),
@@ -4036,6 +4069,12 @@ async function buildTranscriptData(studentId, identity) {
   };
 }
 
+// The evaluator's display name; the user ID when no name is loaded (a
+// student's own download only loads the student's own name).
+function evaluatorName(userId) {
+  return accountNameText({ user_id: userId }) || userId;
+}
+
 /* --------------------------------------------------------------- G2 / B3 */
 /* Pure(ish) data builder for the supporting-evidence record (labs, rubric
  * breakdowns, capstone critical-error detail, evaluator/artifact fields).
@@ -4070,7 +4109,7 @@ async function buildEvidencePacketData(studentId, identity) {
       competenciesEvaluated: a.rubricResult && typeof a.rubricResult === 'object' ? Object.keys(a.rubricResult) : [],
       submittedArtifactReference: (() => { const artifact = bundle.artifactRows.find((x) => x.lab_key === a.labKey); return artifact ? `Portfolio artifact ${artifact.id}` : 'No durable artifact recorded for this attempt'; })(),
       artifactIntegrityMetadata: (() => { const artifact = bundle.artifactRows.find((x) => x.lab_key === a.labKey); return artifact && artifact.content_sha256 ? `SHA-256 ${artifact.content_sha256}` : 'Not available'; })(),
-      evaluatorReviewer: a.officialGrade ? a.officialGrade.created_by : a.labKey === capstoneRecord.labKey ? capstoneRecord.review.reviewedBy : 'Not applicable — optional faculty review begins with capstone',
+      evaluatorReviewer: a.officialGrade ? evaluatorName(a.officialGrade.created_by) : a.labKey === capstoneRecord.labKey ? evaluatorName(capstoneRecord.review.reviewedBy) : 'Not applicable — optional faculty review begins with capstone',
       reviewDate: a.officialGrade ? a.officialGrade.created_at : a.labKey === capstoneRecord.labKey ? capstoneRecord.review.reviewedAt : null,
       reviewNotes: a.labKey === capstoneRecord.labKey ? capstoneRecord.review.notes : null,
       supervisionMethod: a.labKey === capstoneRecord.labKey ? capstoneRecord.review.supervisionMethod : 'Automated scoring; no faculty review required for this module',
@@ -4088,7 +4127,7 @@ async function buildEvidencePacketData(studentId, identity) {
     labs,
     capstone: {
       ...capstoneRecord,
-      evaluatorReviewer: capstoneRecord.review.reviewedBy,
+      evaluatorReviewer: evaluatorName(capstoneRecord.review.reviewedBy),
       supervisionMethod: capstoneRecord.review.supervisionMethod,
     },
     correctionsOrOverrides: [],
@@ -4240,15 +4279,20 @@ function isMissingTestAccountSchema(error) {
 // Adds is_test_account to each roster row (admin roster only).
 async function mergeTestAccountFlags(rows) {
   if (!rows || !rows.length || TEST_ACCOUNTS.available === false) return;
-  const { data, error } = await mntSupabase.from('students').select('student_id, is_test_account');
+  const { data, error } = await mntSupabase.from('students').select('student_id, is_test_account, is_admin, is_instructor');
   if (error) {
     if (isMissingTestAccountSchema(error)) TEST_ACCOUNTS.available = false;
     else console.error('Could not load test-account flags', error);
     return;
   }
   TEST_ACCOUNTS.available = true;
-  const flags = new Map((data || []).map((r) => [r.student_id, r.is_test_account === true]));
-  rows.forEach((row) => { row.is_test_account = flags.get(row.student_id) === true; });
+  const byId = new Map((data || []).map((r) => [r.student_id, r]));
+  rows.forEach((row) => {
+    const account = byId.get(row.student_id);
+    row.is_test_account = !!account && account.is_test_account === true;
+    // The database refuses the test flag on admin and instructor accounts.
+    row.is_staff_account = !!account && (account.is_admin === true || account.is_instructor === true);
+  });
 }
 
 /* Help Desk only. A student whose view row reads "completed" but whose capstone
@@ -4288,11 +4332,14 @@ async function mergeProvisionalCompletion(rows) {
     const status = readFailed ? null : outcome.get(row.user_id);
     if (!readFailed && !passed.has(row.user_id)) return;
     if (status === 'approved') return; // final
+    // The view's "completed" counts technical work only: Provisional also needs M360 done.
+    const m360Done = programRequirementsComplete(row);
     // Not final: no completion date and no diploma.
     row.completionDate = null;
     row.completion_date = null;
     row.program_requirements_complete = false;
     if (status === 'changes_requested') { row.status = 'active'; row.capstoneChangesRequested = true; return; }
+    if (!m360Done) { row.status = 'active'; return; }
     row.status = 'provisional_completion';
     row.provisionalCompletion = true;
   });
@@ -4403,18 +4450,18 @@ async function removeTestEvidenceFiles(row, moduleKeys) {
 function testResetSummaryText(result) {
   const deleted = (result && result.deleted) || {};
   const labels = {
-    module_progress: 'module records',
-    lab_attempts: 'lab attempts',
-    module_completion_evidence: 'completion evidence items',
-    portfolio_artifacts: 'portfolio items',
-    capstone_reviews: 'capstone reviews',
-    capstone_submissions: 'capstone submissions',
-    student_course_hour_awards: 'hour awards',
-    sim_state: 'saved lab environments',
+    module_progress: ['module record', 'module records'],
+    lab_attempts: ['lab attempt', 'lab attempts'],
+    module_completion_evidence: ['completion evidence item', 'completion evidence items'],
+    portfolio_artifacts: ['portfolio item', 'portfolio items'],
+    capstone_reviews: ['capstone review', 'capstone reviews'],
+    capstone_submissions: ['capstone submission', 'capstone submissions'],
+    student_course_hour_awards: ['hour award', 'hour awards'],
+    sim_state: ['saved lab environment', 'saved lab environments'],
   };
   const parts = Object.entries(labels)
     .filter(([key]) => Number(deleted[key]) > 0)
-    .map(([key, label]) => `${deleted[key]} ${label}`);
+    .map(([key, [one, many]]) => `${deleted[key]} ${Number(deleted[key]) === 1 ? one : many}`);
   const evidence = result && result.evidence;
   if (evidence && evidence.removed > 0) parts.push(`${evidence.removed} evidence file${evidence.removed === 1 ? '' : 's'}`);
   let text = parts.length ? `Erased ${parts.join(', ')}.` : 'There was no saved progress to erase.';
@@ -4431,12 +4478,15 @@ function testResetSummaryText(result) {
 // test account. Keep display utilities (inline-flex, block, …) off the
 // button: in the bundled Tailwind they override the `hidden` attribute and
 // the button would show on real students. Nothing renders on the instructor
-// dashboard or against a database without the migration.
+// dashboard, against a database without the migration, or on a staff row
+// (the database refuses the flag there; the staff track codes back up the flags).
+const STAFF_TRACK_CODES = ['ADMIN', 'SOCANINST', 'HDINST'];
 function testAccountRosterControlsHtml(row, instructorDashboard) {
   if (instructorDashboard || !TEST_ACCOUNTS.available) return '';
+  if (row.is_staff_account || STAFF_TRACK_CODES.includes(row.track_code)) return '';
   const id = esc(row.student_id);
   return `
-                             <div class="mt-2 flex items-center gap-3">
+                             <div class="mt-2 flex items-center gap-3 font-sans">
                                <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer" title="Only test accounts can have their progress reset">
                                  <input type="checkbox" data-admin-test-account="${id}" ${row.is_test_account ? 'checked' : ''} aria-label="Test account: ${id}" />
                                  Test account
@@ -4455,6 +4505,7 @@ function testResetConfirmed(value) {
 }
 
 // The reset dialog. onDone runs after a successful reset (re-renders the roster).
+// No scope is preselected, so one stray click can't choose "Erase all progress".
 async function openTestResetModal(row, trigger, onDone) {
   document.getElementById('test-reset-modal')?.remove();
   const { modules } = testResetModulesForRow(row);
@@ -4466,6 +4517,7 @@ async function openTestResetModal(row, trigger, onDone) {
     .from('module_progress')
     .select('module_key, state')
     .eq('user_id', row.user_id);
+  if (!trigger?.isConnected) return; // signed out during the read
   if (progressResult.error) console.error('test reset: module_progress read failed', progressResult.error);
   (progressResult.data || []).forEach((r) => stateByModule.set(r.module_key, r.state));
   const stateLabel = (key) => {
@@ -4491,7 +4543,7 @@ async function openTestResetModal(row, trigger, onDone) {
         <fieldset class="space-y-2">
           <legend class="text-sm font-semibold text-[var(--mn-mission-blue-dark)] mb-1">What should be erased?</legend>
           <label class="flex items-start gap-3 rounded-lg border border-gray-200 px-3 py-2.5 cursor-pointer" data-test-reset-option>
-            <input type="radio" name="scope" value="all" class="mt-1" checked />
+            <input type="radio" name="scope" value="all" class="mt-1" />
             <span><span class="block text-sm font-semibold text-gray-900">Erase all progress</span>
             <span class="block text-xs text-gray-600">Every module, lab attempt, grade, uploaded evidence file, portfolio item and capstone submission for this student.</span></span>
           </label>
@@ -4538,7 +4590,7 @@ async function openTestResetModal(row, trigger, onDone) {
     pane.remove();
     trigger?.focus();
   };
-  const scope = () => form.querySelector('input[name="scope"]:checked').value;
+  const scope = () => form.querySelector('input[name="scope"]:checked')?.value || '';
   const selectedModules = () => [...form.querySelectorAll('input[name="module"]:checked')].map((el) => el.value);
   const refresh = () => {
     modulesBox.hidden = scope() !== 'modules';
@@ -4549,9 +4601,9 @@ async function openTestResetModal(row, trigger, onDone) {
       option.style.backgroundColor = on ? '#fff7ed' : '';
     });
     const confirmed = testResetConfirmed(form.elements.confirm.value);
-    const hasTarget = scope() === 'all' || selectedModules().length > 0;
+    const hasTarget = scope() === 'all' || (scope() === 'modules' && selectedModules().length > 0);
     submit.disabled = busy || !confirmed || !hasTarget;
-    submit.textContent = scope() === 'all'
+    submit.textContent = !scope() ? 'Erase Progress' : scope() === 'all'
       ? 'Erase all progress'
       : `Erase ${selectedModules().length || ''} module${selectedModules().length === 1 ? '' : 's'}`.replace('  ', ' ');
   };
@@ -4616,22 +4668,26 @@ const PROGRESS_RESET_SEEN_PREFIX = 'mnt-portal.progress-reset-seen.v1';
 const LAB_STATE_PREFIX = 'mnt-portal.lab-state.v1.';
 
 function clearLocalProgressForReset(user, moduleKeys) {
-  const anon = LabRuntime.anonymousStudentId(user);
   const ownIds = LabRuntime.studentIdsFor(user); // current and pre-D2 legacy id
   const programSlug = TRACK_CODE_TO_PROGRAM_SLUG[user.trackCode];
   const all = !Array.isArray(moduleKeys);
   const mods = all ? [] : moduleKeys;
-  const compact = mods.map((mk) => mk.replace('-', ''));
+  // SOC lab ids drop the program prefix ('m01-first-soc-alert-v2' for soc-01).
+  const compact = mods.flatMap((mk) => (/^soc-\d+$/.test(mk) ? [mk.replace('-', ''), `m${mk.slice(4)}-`] : [mk.replace('-', '')]));
   const remove = (store, test) => Object.keys(store).filter(test).forEach((k) => store.removeItem(k));
 
-  // Per-lab runtime state: mnt-portal.lab-state.v1.<labId>.<anon>; labIds
-  // look like 'aim01-cli-utility-v1' (module key without its hyphen).
-  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && ownIds.some((id) => k.endsWith(`.${id}`))
+  // Per-lab runtime state: mnt-portal.lab-state.v1.<labId>.<anon>, plus its
+  // ".unsynced" save marker; labIds look like 'aim01-cli-utility-v1' (module
+  // key without its hyphen).
+  remove(localStorage, (k) => k.startsWith(LAB_STATE_PREFIX) && ownIds.some((id) => k.endsWith(`.${id}`) || k.endsWith(`.${id}.unsynced`))
     && (all || compact.some((c) => k.slice(LAB_STATE_PREFIX.length).startsWith(c))));
+
+  // Module 1's old "Lesson 1.1 closed" memory (before Start Here moved to the player).
+  if (all || mods.includes('its-01')) localStorage.removeItem(`its01-lesson-closed:${user.userId}`);
 
   // Simulator state (defender-lab.*). The simulator names a student's own
   // saved work after the anonymous id the portal sends in every launch
-  // (student=, the same LabRuntime.anonymousStudentId as `anon` here):
+  // (student=, including the previous ID during migration):
   // defender-lab.helpdesk.prove.v1.<module>.<student-…> and
   // defender-lab.helpdesk.practice.v1.<set>.<student-…>. Another student's
   // key is never touched. Keys with no student id are shared by everyone on
@@ -5302,24 +5358,24 @@ function truthfulLabStatusPanel(card, { capstone = false } = {}) {
       ? { box: 'border-[#bfdbfe] bg-[#eff6ff]', text: 'text-[#1d4ed8]', icon: 'ri-time-line' }
       : card.state === 'complete'
         ? { box: 'border-green-200 bg-green-50', text: 'text-green-800', icon: 'ri-checkbox-circle-line' }
-        : { box: 'border-gray-200 bg-gray-50', text: 'text-gray-700', icon: 'ri-flask-line' };
+        : { box: 'border-[var(--mn-light-slate)] bg-[var(--mn-mist)]', text: 'text-[var(--mn-ink)]', icon: 'ri-flask-line' };
   const footer = card.state === 'needs_redo'
     ? 'See your marked lab for your instructor’s notes on each section, then open the module to resubmit. Your other modules stay locked until you do.'
     : card.submitted < card.required
       ? 'The next module unlocks once every required lab is submitted.'
       : card.waiting
-        ? (capstone ? 'Your instructor is reviewing your work.' : 'You can keep going while your instructor reviews. The capstone opens after every module is approved.')
+        ? (capstone ? 'Your instructor is reviewing your work.' : 'You can keep going while your instructor reviews.')
         : card.state === 'complete'
           ? 'You passed this module. Open it to review your work.'
           : 'Every required lab is approved. Open the module to finish its remaining steps.';
   return `<div class="mb-3 rounded-lg border ${tone.box} px-3 py-2.5" data-module-lab-status>
-          <p class="text-xs font-semibold ${tone.text} flex items-center gap-1.5"><i class="${tone.icon}" aria-hidden="true"></i>${card.submitted} of ${card.required} required lab${card.required === 1 ? '' : 's'} submitted</p>
-          <ul class="mt-1.5 space-y-1 text-xs ${tone.text}">
+          <p class="text-sm font-semibold ${tone.text} flex items-center gap-1.5"><i class="${tone.icon}" aria-hidden="true"></i>${card.submitted} of ${card.required} required lab${card.required === 1 ? '' : 's'} submitted</p>
+          <ul class="mt-1.5 space-y-1 text-base ${tone.text}">
             ${card.labs.map((lab) => `<li data-lab-status="${lab.status}">${truthfulLabLine(lab)}${lab.feedback.length
               ? ` <span class="opacity-90">(${lab.feedback.length} note${lab.feedback.length === 1 ? '' : 's'} from your instructor)</span>`
               : ''}</li>`).join('')}
           </ul>
-          <p class="mt-1.5 text-xs ${tone.text} opacity-90">${footer}</p>
+          <p class="mt-1.5 text-base ${tone.text} opacity-90">${footer}</p>
         </div>`;
 }
 
@@ -5465,11 +5521,18 @@ function accountChipHtml(id, p) {
   return `<span class="acct-chip"><span class="acct-chip-id">${esc(id)}</span>${name ? `<span class="acct-name acct-chip-name" title="${esc(name)}">${esc(name)}</span>` : ''}</span>`;
 }
 
-// Avatar initials: from the stored first + last name when there is one,
-// otherwise from the account label as before.
+// Avatar initials, one rule for every top bar (2026-12-20, the Help Desk Module Home's rule): the
+// first letter of the stored name's first and last words. No stored name gives '', and the caller
+// shows a person icon instead (the account label is an ID, so its letters would mean nothing).
 function accountInitials(user) {
-  const label = accountNameText(user) || String((user && user.name) || '');
-  return label.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  const words = accountNameText(user).split(/\s+/).filter(Boolean);
+  return words.length ? (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() : '';
+}
+
+// The initials circle's content: the initials, or a person icon when there is no stored name.
+function accountAvatarInner(user) {
+  const initials = accountInitials(user);
+  return initials ? esc(initials) : '<i class="ri-user-line" aria-hidden="true"></i>';
 }
 
 // Plain-text label for status/confirm strings: "ID (First Last)" or just "ID".
@@ -5513,7 +5576,7 @@ document.addEventListener('click', (event) => {
 
 function chip(text, compact) {
   const size = compact ? 'text-xs px-2.5 py-1 rounded-lg' : 'text-sm px-4 py-2 rounded-xl';
-  return `<span class="bg-gray-50 border border-gray-200 text-gray-600 font-medium ${size}">${esc(text)}</span>`;
+  return `<span class="bg-[var(--mn-mist)] border border-[var(--mn-light-slate)] text-[var(--mn-muted)] font-medium ${size}">${esc(text)}</span>`;
 }
 
 // A program's live labs. A lab record marked `retired: true` (Help Desk
@@ -5538,6 +5601,17 @@ function formatHandsOnDuration(minutes) {
   return `${base} hands-on`;
 }
 
+// A Help Desk module card shows its Module Home's own title, description (HTML)
+// and step counts (2026-12-20), so the two pages can't drift. null for other
+// programs, which keep their card text.
+function helpDeskHomeFacts(program, key) {
+  if (program.slug !== 'it-support') return null;
+  const module = program.modules[key];
+  const facts = typeof HdeskLearn !== 'undefined' ? HdeskLearn.homeFacts(key, module) : null;
+  if (facts) return facts;
+  return key === 'its-12' && typeof its12HomeFacts === 'function' ? its12HomeFacts(module) : null;
+}
+
 function moduleParentRecords(program, module, labs) {
   const codes = new Set();
   [...(module.curriculumItems || []), ...labs].forEach((record) => {
@@ -5551,25 +5625,25 @@ function curriculumItemRow(item) {
   return `
   <div class="bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4">
     <div class="flex items-start justify-between gap-4 flex-wrap mb-2">
-      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm">${esc(item.title)}</p>
-      <span class="text-gray-600 text-xs whitespace-nowrap">${formatInstructionalMinutes(item.durationMinutes)}</span>
+      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base">${esc(item.title)}</p>
+      <span class="text-[var(--mn-muted)] text-sm whitespace-nowrap">${formatInstructionalMinutes(item.durationMinutes)}</span>
     </div>
-    <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(item.objective)}</p>
+    <p class="text-[var(--mn-muted)] text-base leading-relaxed mb-3">${esc(item.objective)}</p>
     <div class="flex flex-wrap gap-2">
       ${(item.parentAllocations || []).map((allocation) => `
-        <span class="bg-white border border-gray-200 text-gray-600 text-xs font-medium px-2.5 py-1 rounded-lg">
+        <span class="bg-white border border-[var(--mn-light-slate)] text-[var(--mn-muted)] text-xs font-medium px-2.5 py-1 rounded-lg">
           ${esc(allocation.code)} · ${formatInstructionalMinutes(allocation.minutes)}
         </span>`).join('')}
     </div>
   </div>`;
 }
 
-/* Phone menu (below 1,024 px; below 1,280 px on the program page, where the wide row also holds
- * Downloads and the Your Progress widget). The header and the module top bar show the
- * logo (or Back) plus one Menu button; the controls that already exist in the
+/* Phone menu of the generic module top bar (below 1,024 px; SOC and other courses' module pages).
+ * The bar shows Back plus one Menu button; the controls that already exist in the
  * wide row move into the panel and nothing new is added. The wide row and the
  * panel are two copies of the same controls, so wireCommon() wires every
- * Sign Out and Message Instructor button, not only the first. */
+ * Sign Out and Message Instructor button, not only the first. The page header
+ * uses academyTopbar() instead (2026-12-20). */
 const HEADER_MENU_ITEM = 'flex w-full items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-medium text-gray-700 hover:bg-[#1F4E79]/8 text-left cursor-pointer';
 const HEADER_MENU_SIGNOUT = 'mt-1 w-full min-h-[44px] bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer';
 
@@ -5587,125 +5661,69 @@ function headerMenuPanelHtml(panelId, label, innerHtml, bp = 'lg') {
 
 function headerMenuUserHtml(user, label) {
   return `<div class="flex items-center gap-2 px-4 py-2 text-sm text-gray-600">
-        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-semibold text-xs flex items-center justify-center">${esc(accountInitials(user))}</span>
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-semibold text-xs flex items-center justify-center">${accountAvatarInner(user)}</span>
         ${accountChipHtml(label, user)}
       </div>`;
 }
 
-function headerMenuItemsHtml(user, program) {
-  const mi = HEADER_MENU_ITEM;
-  const studentLinks = (user.isAdmin || user.isInstructor) ? '' : `
-      <a href="#/portal" class="${mi}">My Programs</a>
-      <button type="button" data-message-instructor class="${mi}"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>`;
-  const adminLink = user.isAdmin ? `<a href="#/admin" class="${mi}">Admin</a>` : '';
-  const courseLink = (user.isInstructor && !user.isAdmin)
-    ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="${mi}">Course Dashboard</a>` : '';
-  const downloads = program ? `
-      <p class="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-600">Downloads</p>
-      <button type="button" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)</button>
-      <button type="button" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)</button>
-      <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="${mi}"><i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)</button>` : '';
-  return `${studentLinks}${adminLink}${courseLink}${downloads}
-      ${headerMenuUserHtml(user, user.name)}
-      <button type="button" data-action="signout" class="${HEADER_MENU_SIGNOUT}">Sign Out</button>`;
+/* The one Academy top bar (2026-12-20): every page built with header() (My Programs, the
+ * curriculum page, lock pages, admin and M360 entry) and the Help Desk module pages
+ * (moduleTopbar's 'hdesk-v2' variant). The logo (the M mark on phones) links home; the
+ * stored name sits over the ID; the initials button opens the account menu, wired by
+ * wireHeaderMenus(); then Sign Out. options.program adds Curriculum Home,
+ * options.moduleNumber adds Module Home, options.downloads adds the Downloads group
+ * (only the curriculum page sets window.__mntCurrentProgram, which those buttons read).
+ * Staff get Admin or Course Dashboard and no student links. Styled (hdv2-*) in
+ * it-support-learn-engine.css, which every page loads. The sticky <header> is the bar
+ * itself, so pages need no top padding under it. */
+function academyTopbar(user, options = {}) {
+  const logo = `<a href="#/portal" class="hdv2-home">
+        <img src="assets/logo.png" alt="Mission Next Technical Academy" class="hdv2-logo" />
+        <img src="assets/mark.png" alt="Mission Next Technical Academy" class="hdv2-mark" />
+      </a>`;
+  if (!user) return `
+  <header class="hdv2-topbar"><nav class="hdv2-topbar-row" aria-label="Academy">${logo}</nav></header>`;
+  const name = accountNameText(user);
+  const id = user.username || user.name || 'Student';
+  const staff = user.isAdmin || user.isInstructor;
+  const program = options.program;
+  const link = (href, icon, label) => `<a href="${href}" class="hdv2-menu-item"><i class="${icon}" aria-hidden="true"></i> ${label}</a>`;
+  const download = (fn, icon, label, idAttr = '') => `<button type="button"${idAttr} onclick="${fn}(window.__mntCurrentUser, window.__mntCurrentProgram)" class="hdv2-menu-item"><i class="${icon}" aria-hidden="true"></i> ${label}</button>`;
+  const items = [
+    program && options.moduleNumber != null ? link(`#/program/${esc(program.slug)}/module/${Number(options.moduleNumber)}`, 'ri-home-4-line', 'Module Home') : '',
+    program ? link(`#/program/${esc(program.slug)}`, 'ri-list-check', 'Curriculum Home') : '',
+    staff ? '' : link('#/portal', 'ri-apps-line', 'My Programs'),
+    staff ? '' : '<button type="button" data-message-instructor class="hdv2-menu-item"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>',
+    user.isAdmin ? link('#/admin', 'ri-shield-user-line', 'Admin') : '',
+    user.isInstructor && !user.isAdmin && (user.instructorTrackCodes || [])[0] ? link(`#/admin/track/${esc(user.instructorTrackCodes[0])}`, 'ri-dashboard-line', 'Course Dashboard') : '',
+    options.downloads ? `<div class="hdv2-menu-group" role="group" aria-label="Downloads"><p class="hdv2-menu-label" aria-hidden="true">Downloads</p>
+              ${download('downloadStudentTranscriptPdf', 'ri-file-text-line', 'Transcript (PDF)', ' id="student-transcript-pdf-btn"')}
+              ${download('downloadStudentEvidencePdf', 'ri-file-list-3-line', 'Evidence Report (PDF)', ' id="student-evidence-pdf-btn"')}
+              ${download('exportStudentRecord', 'ri-download-2-line', 'Progress Data (JSON)')}</div>` : '',
+  ].filter(Boolean).join('\n            ');
+  return `
+  <header class="hdv2-topbar">
+    <nav class="hdv2-topbar-row" aria-label="Academy">
+      ${logo}
+      <div class="hdv2-account">
+        <p class="hdv2-account-who"><strong>${esc(name || id)}</strong>${name ? `<span>${esc(id)}</span>` : ''}</p>
+        <div class="hdv2-menu-wrap">
+          <button type="button" class="hdv2-account-button" data-menu-toggle aria-expanded="false" aria-controls="mnt-topbar-menu" aria-label="Account menu for ${esc(name || id)}">
+            <span class="hdv2-avatar" aria-hidden="true">${accountAvatarInner(user)}</span>
+            <i class="ri-arrow-down-s-line hdv2-chevron" aria-hidden="true"></i>
+          </button>
+          <div id="mnt-topbar-menu" data-menu-panel role="region" aria-label="Account menu" class="hidden hdv2-menu">
+            ${items}
+          </div>
+        </div>
+        <button type="button" data-action="signout" class="hdv2-signout">Sign Out</button>
+      </div>
+    </nav>
+  </header>`;
 }
 
 function header(user, options = {}) {
-  const program = options.program;
-  // The program page's wide row also carries Downloads, so it needs 1,280 px; every other page 1,024 px.
-  const wide = program ? 'xl' : 'lg';
-  const progress = program ? programProgress(user, program) : null;
-  const programTools = program && progress ? `
-    <div class="hidden xl:flex items-center gap-3 pl-4 ml-4 border-l border-gray-200" aria-label="Your program progress">
-      <div class="min-w-[9.5rem]">
-        <div class="flex items-baseline justify-between gap-3 mb-1">
-          <span class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-mission-blue)]">Your Progress</span>
-          <span class="text-xs font-bold text-[var(--mn-mission-blue-dark)] whitespace-nowrap">${progress.done} / ${progress.total} · ${progress.percent}%</span>
-        </div>
-        <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-label="Program progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}">
-          <div class="h-full bg-[#f97316] rounded-full" style="width: ${progress.percent}%"></div>
-        </div>
-      </div>
-    </div>
-    <details class="relative shrink-0 group">
-      <summary class="relative list-none inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-2.5 py-1.5 rounded-lg cursor-pointer select-none" aria-label="Open program downloads">
-        <i class="ri-download-2-line" aria-hidden="true"></i> Downloads <i class="ri-arrow-down-s-line text-base leading-none transition-transform group-open:rotate-180" aria-hidden="true"></i>
-        <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
-      </summary>
-      <div class="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-50">
-        <button type="button" id="student-transcript-pdf-btn" onclick="downloadStudentTranscriptPdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
-          <i class="ri-file-text-line" aria-hidden="true"></i> Transcript (PDF)
-        </button>
-        <button type="button" id="student-evidence-pdf-btn" onclick="downloadStudentEvidencePdf(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
-          <i class="ri-file-list-3-line" aria-hidden="true"></i> Evidence Report (PDF)
-        </button>
-        <button type="button" onclick="exportStudentRecord(window.__mntCurrentUser, window.__mntCurrentProgram)" class="w-full text-left text-xs font-semibold text-gray-600 hover:text-[var(--mn-mission-blue-dark)] hover:bg-[#1F4E79]/8 px-3 py-2 rounded-lg inline-flex items-center gap-2 cursor-pointer">
-          <i class="ri-download-2-line" aria-hidden="true"></i> Progress Data (JSON)
-        </button>
-      </div>
-    </details>` : '';
-  return `
-  <header>
-    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-100">
-      <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
-        <!-- The asset is the full wordmark, so it stands alone. Pairing it with
-             a "Mission Next / Technical Academy" text block would say the name twice. -->
-        <div class="flex items-center min-w-0">
-          <a href="#/portal" class="flex items-center cursor-pointer shrink-0">
-            <img src="assets/logo.png" alt="Mission Next Technical Academy" class="h-9 sm:h-11 w-auto" />
-          </a>
-          ${programTools ? `<div class="hidden ${wide}:flex items-center">${programTools}</div>` : ''}
-        </div>
-        ${
-          user
-            ? `<div class="flex items-center gap-2">
-                 <div class="hidden ${wide}:flex items-center gap-2">
-                 ${
-                   (user.isAdmin || user.isInstructor)
-                     ? ''
-                     : `<a href="#/portal" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 whitespace-nowrap group">
-                          My Programs
-                          <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
-                        </a>
-                        <button type="button" data-message-instructor aria-label="Message Instructor" title="Message Instructor" class="relative inline-flex items-center gap-1.5 text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-3 sm:px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 whitespace-nowrap group">
-                          <i class="ri-message-3-line" aria-hidden="true"></i><span class="hidden sm:inline">Message Instructor</span>
-                          <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
-                        </button>`
-                 }
-                 ${
-                   user.isAdmin
-                     ? `<a href="#/admin" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 group">
-                        Admin
-                        <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
-                      </a>`
-                     : ''
-                 }
-                 ${
-                   user.isInstructor && !user.isAdmin
-                     ? `<a href="#/admin/track/${esc(user.instructorTrackCodes[0])}" class="relative text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300 cursor-pointer px-4 py-2 rounded-lg hover:bg-[#1F4E79]/8 group">
-                        Course Dashboard
-                        <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
-                      </a>`
-                     : ''
-                 }
-                 <span class="hidden md:inline-flex items-center gap-2 text-sm text-gray-600 px-3">
-                   <span class="w-8 h-8 rounded-full bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-semibold text-xs flex items-center justify-center">
-                     ${esc(accountInitials(user))}
-                   </span>
-                   ${accountChipHtml(user.name, user)}
-                 </span>
-                 <button data-action="signout" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer">
-                   Sign Out
-                 </button>
-                 </div>
-                 ${headerMenuToggleHtml('mnt-header-menu', wide)}
-               </div>`
-            : ''
-        }
-      </div>
-      ${user ? headerMenuPanelHtml('mnt-header-menu', 'Account menu', headerMenuItemsHtml(user, programTools ? program : null), wide) : ''}
-    </nav>
-  </header>`;
+  return academyTopbar(user, { program: options.program, downloads: !!options.program });
 }
 
 /* Resolve the catalogue record represented by a module route. Keeping this in
@@ -5959,41 +5977,10 @@ function wireMissionNextLabGating(root, bucket, onChange) {
  * data-action="signout" is picked up by wireCommon() automatically (same
  * attribute the main header() button uses), so no extra wiring is needed
  * per module. */
-/* Opt-in bar (options.variant 'hdesk-v2'), used only by Help Desk Module 2:
- * the full logo (the M mark on phones), the student's name, an account menu
- * button that reuses wireHeaderMenus(), and its own Sign Out button.
- * Styled in it-support-module-10.css. */
-function moduleTopbarHdeskV2(user, program, moduleNumber) {
-  const name = accountNameText(user);
-  const id = user.username || user.name || 'Student';
-  const words = name.split(/\s+/).filter(Boolean);
-  const initials = words.length ? (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() : '';
-  return `
-  <header class="hdv2-topbar">
-    <div class="hdv2-topbar-row">
-      <img src="assets/logo.png" alt="Mission Next Technical Academy" class="hdv2-logo" />
-      <img src="assets/mark.png" alt="Mission Next Technical Academy" class="hdv2-mark" />
-      <div class="hdv2-account">
-        <p class="hdv2-account-who"><strong>${esc(name || id)}</strong>${name ? `<span>${esc(id)}</span>` : ''}</p>
-        <div class="hdv2-menu-wrap">
-          <button type="button" class="hdv2-account-button" data-menu-toggle aria-expanded="false" aria-controls="mnt-topbar-menu" aria-label="Account menu for ${esc(name || id)}">
-            <span class="hdv2-avatar" aria-hidden="true">${initials ? esc(initials) : '<i class="ri-user-line"></i>'}</span>
-            <i class="ri-arrow-down-s-line hdv2-chevron" aria-hidden="true"></i>
-          </button>
-          <div id="mnt-topbar-menu" data-menu-panel role="region" aria-label="Account menu" class="hidden hdv2-menu">
-            <a href="#/program/${esc(program.slug)}/module/${Number(moduleNumber)}" class="hdv2-menu-item"><i class="ri-home-4-line" aria-hidden="true"></i> Module Home</a>
-            <a href="#/program/${esc(program.slug)}" class="hdv2-menu-item"><i class="ri-list-check" aria-hidden="true"></i> Curriculum Home</a>
-            <button type="button" data-message-instructor class="hdv2-menu-item"><i class="ri-message-3-line" aria-hidden="true"></i> Message Instructor</button>
-          </div>
-        </div>
-        <button type="button" data-action="signout" class="hdv2-signout">Sign Out</button>
-      </div>
-    </div>
-  </header>`;
-}
-
+/* Opt-in bar (options.variant 'hdesk-v2'), used by the Help Desk module pages:
+ * the shared Academy top bar (academyTopbar) with Module Home and Curriculum Home. */
 function moduleTopbar(user, program, options = {}) {
-  if (options.variant === 'hdesk-v2') return moduleTopbarHdeskV2(user, program, options.moduleNumber);
+  if (options.variant === 'hdesk-v2') return academyTopbar(user, { program, moduleNumber: options.moduleNumber });
   const progress = programProgress(user, program);
   const backHref = options.backHref || `#/program/${program.slug}`;
   const backLabel = options.backLabel || 'Back to Modules';
@@ -6800,15 +6787,15 @@ function viewLogin() {
 
 const PROGRAM_BUTTON_NAMES = { 'it-support': 'IT Help Desk', 'soc-analyst': 'SOC Analyst' };
 
-// Live Lesson line. An empty URL renders plain muted text: no href="#", so
-// students never click a link that does nothing.
+// Live Lesson line. Only an https:// URL becomes a link; an empty or malformed one
+// (no scheme would be a broken relative link) renders plain muted text instead.
 function liveLessonLine(url) {
   const cls = 'inline-flex items-center gap-1.5 text-xs font-semibold self-start';
-  return url
+  return /^https:\/\/[^\s/]/i.test(String(url || ''))
     ? `<a data-live-lesson href="${esc(url)}" target="_blank" rel="noopener" class="${cls} text-[var(--mn-mission-blue-dark)] underline">
          <span aria-hidden="true">🎥</span>LIVE LESSON<span class="sr-only"> (opens in a new tab)</span>
        </a>`
-    : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600">
+    : `<span data-live-lesson aria-disabled="true" class="${cls} text-gray-600 cursor-default">
          <span aria-hidden="true">🎥</span>LIVE LESSON · Link coming soon
        </span>`;
 }
@@ -6906,28 +6893,29 @@ function studentMessagesPanel(messages = []) {
     return bLast.localeCompare(aLast);
   });
   const formatTime = (value) => value ? new Date(value).toLocaleString() : '—';
-  return `<section class="py-2 px-8 pb-16" aria-labelledby="student-messages-title">
+  return `<section id="mnt-student-messages" class="py-2 px-8 pb-16" aria-labelledby="student-messages-title">
     <div class="max-w-5xl mx-auto grid lg:grid-cols-5 gap-6">
-      <div class="lg:col-span-2 bg-[#f0f4f8] border border-[#bfdbfe] rounded-2xl p-6 h-fit">
-        <div class="flex items-center gap-2 mb-2"><i class="ri-message-3-line text-xl text-[var(--mn-mission-blue-dark)]" aria-hidden="true"></i><h2 id="student-messages-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Message instructor</h2></div>
-        <p class="text-sm text-gray-600 mb-5">Send a plain-text question to your course instructor. Replies stay here in your portal.</p>
+      <div class="lg:col-span-2 bg-[var(--mn-mist)] border border-[var(--mn-light-slate)] rounded-2xl p-6 h-fit">
+        <div class="flex items-center gap-2 mb-2"><i class="ri-message-3-line text-2xl text-[var(--mn-mission-blue-dark)]" aria-hidden="true"></i><h2 id="student-messages-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Message Instructor</h2></div>
+        <p class="text-base text-[var(--mn-muted)] mb-5">Send a plain-text question to your course instructor. Replies stay here in your portal.</p>
         <form data-student-message-form class="space-y-3">
-          <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="What do you need help with?" /></label>
-          <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your question or describe where you are stuck."></textarea></label>
-          <button type="submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
-          <p data-student-message-status class="text-sm" role="status"></p>
+          <label class="block text-base font-semibold text-[var(--mn-mission-blue-dark)]">Subject<input name="subject" maxlength="160" required class="mt-1 w-full bg-white border border-[var(--mn-muted)] rounded-lg px-3 py-2 text-base text-[var(--mn-ink)]" placeholder="What do you need help with?" /></label>
+          <label class="block text-base font-semibold text-[var(--mn-mission-blue-dark)]">Message<textarea name="body" maxlength="10000" required rows="6" class="mt-1 w-full bg-white border border-[var(--mn-muted)] rounded-lg px-3 py-2 text-base text-[var(--mn-ink)]" placeholder="Write your question or describe where you are stuck."></textarea></label>
+          <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900">Don’t include personal information, like your phone number or home address, in your message. It’s against Academy policy.</p>
+          <button type="submit" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-base px-4 py-2 rounded-lg">Send Message</button>
+          <p data-student-message-status class="text-sm text-[var(--mn-ink)]" role="status"></p>
           <p data-student-message-error class="text-sm text-[#b91c1c]" role="alert"></p>
         </form>
       </div>
       <div class="lg:col-span-3">
-        <h2 class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Your conversations</h2>
-        ${threadList.length ? `<div class="space-y-4">${threadList.map(([threadId, thread]) => `<article class="bg-white border border-gray-200 rounded-xl p-5" data-message-thread="${esc(threadId)}">
+        <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Your Conversations</h2>
+        ${threadList.length ? `<div class="space-y-4">${threadList.map(([threadId, thread]) => `<article class="bg-white border border-[var(--mn-light-slate)] rounded-2xl p-5" data-message-thread="${esc(threadId)}">
           <h3 class="font-semibold text-[var(--mn-mission-blue-dark)] mb-3">${esc(thread.subject)}</h3>
-          <div class="space-y-3">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 ${message.sender_role === 'faculty' ? 'bg-[#f0f7ff] border border-[#bfdbfe]' : 'bg-gray-50 border border-gray-100'}">
-            <div class="flex items-center justify-between gap-3 text-xs mb-1"><strong class="text-[var(--mn-mission-blue-dark)]">${esc(messageSenderLabel(message))}</strong><span class="text-gray-600">${esc(formatTime(message.created_at))}</span></div>
-            <p class="text-sm text-gray-700 whitespace-pre-wrap">${esc(message.body)}</p>
+          <div class="space-y-3">${thread.rows.map((message) => `<div class="rounded-lg px-3 py-2 border ${message.sender_role === 'faculty' ? 'bg-[var(--mn-mist)] border-[var(--mn-light-slate)]' : 'bg-white border-[var(--mn-light-slate)]'}">
+            <div class="flex items-center justify-between gap-3 text-xs mb-1"><strong class="text-[var(--mn-mission-blue-dark)]">${esc(messageSenderLabel(message))}</strong><span class="text-[var(--mn-muted)]">${esc(formatTime(message.created_at))}</span></div>
+            <p class="text-base text-[var(--mn-ink)] whitespace-pre-wrap">${esc(message.body)}</p>
           </div>`).join('')}</div>
-        </article>`).join('')}</div>` : `<div class="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center text-sm text-gray-600">No messages yet. Start a conversation with your instructor when you need support.</div>`}
+        </article>`).join('')}</div>` : `<div class="bg-[var(--mn-mist)] border border-[var(--mn-light-slate)] rounded-2xl p-8 text-center text-base text-[var(--mn-muted)]">No messages yet. Start a conversation with your instructor when you need support.</div>`}
       </div>
     </div>
   </section>`;
@@ -6942,7 +6930,7 @@ function viewPortal(user) {
 
   return `
   ${header(user)}
-  <main class="pt-16">
+  <main>
     <section class="relative py-16 px-8 overflow-hidden"
              style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
       <div class="mnt-stars"></div>
@@ -7003,9 +6991,9 @@ const STATE_STYLES = {
   awaiting_approval: { label: 'Awaiting Approval', icon: 'ri-time-line', cls: 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]' },
   // Reached only by programs with truthfulModuleStates (moduleCardState()).
   practice_submitted: { label: 'Practice Submitted', icon: 'ri-flask-line', cls: 'bg-[#f0fdfa] border-[#99f6e4] text-[#0f766e]' },
-  not_started: { label: 'Not Started', icon: 'ri-circle-line',          cls: 'bg-gray-50 border-gray-200 text-gray-600' },
-  locked:      { label: 'Locked',      icon: 'ri-lock-line',            cls: 'bg-gray-50 border-gray-200 text-gray-600' },
-  draft:       { label: 'In Development', icon: 'ri-tools-line',        cls: 'bg-gray-50 border-gray-200 text-gray-600' },
+  not_started: { label: 'Not Started', icon: 'ri-circle-line',          cls: 'bg-[var(--mn-mist)] border-[var(--mn-light-slate)] text-[var(--mn-muted)]' },
+  locked:      { label: 'Locked',      icon: 'ri-lock-line',            cls: 'bg-[var(--mn-mist)] border-[var(--mn-light-slate)] text-[var(--mn-muted)]' },
+  draft:       { label: 'In Development', icon: 'ri-tools-line',        cls: 'bg-[var(--mn-mist)] border-[var(--mn-light-slate)] text-[var(--mn-muted)]' },
 };
 
 // One numbered button per module in the program nav, beside Curriculum, so a
@@ -7019,9 +7007,10 @@ function moduleJumpButtons(program, user) {
       const m = program.modules[key];
       if (!m) return '';
       const done = moduleCompletion(program, key, user).complete;
-      return `<a href="#sec-module-${m.number}" data-module-jump="${m.number}" title="Module ${String(m.number).padStart(2, '0')} · ${esc(m.title)}"
+      const home = helpDeskHomeFacts(program, key);
+      return `<a href="#sec-module-${m.number}" data-module-jump="${m.number}" title="Module ${m.number} · ${esc(home ? home.title : m.title)}"
          class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors
-                ${done ? 'text-[#166534] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[var(--mn-mission-blue-dark)] bg-gray-50 hover:bg-[#1F4E79]/10'}">${String(m.number).padStart(2, '0')}</a>`;
+                ${done ? 'text-[#166534] bg-[#dcfce7]/60 hover:bg-[#dcfce7]' : 'text-[var(--mn-mission-blue-dark)] bg-[var(--mn-mist)] hover:bg-[#1F4E79]/10'}">${String(m.number).padStart(2, '0')}</a>`;
     }).join('')}
   </span>`;
 }
@@ -7045,6 +7034,10 @@ if (typeof document !== 'undefined' && !window.moduleJumpBound) {
 
 function moduleCard(program, key, user) {
   const m = program.modules[key];
+  // home.description is HTML built from the repo's own module text, never
+  // from student or database text, so it goes in unescaped.
+  const home = helpDeskHomeFacts(program, key);
+  const title = home ? home.title : m.title;
   // Locked is DERIVED here, never stored. PLATFORM_ARCHITECTURE.md §4.3.
   const unlocked = hasModuleAccess(user, program.slug, key);
   const failedToResubmit = helpDeskFailedModules(program, user);
@@ -7076,35 +7069,39 @@ function moduleCard(program, key, user) {
   const moduleActionLabel = state === 'complete' ? 'Review Module' : ['in_progress', 'needs_redo', 'awaiting_approval', 'practice_submitted'].includes(state) ? 'Continue Module' : 'Start Module';
 
   return `
-  <div id="sec-module-${m.number}" class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden scroll-mt-32 ${unlocked ? '' : 'mnt-locked'}" data-module-card>
-    <div class="w-full p-7 flex items-start gap-5 hover:bg-gray-50/60 transition-colors">
-      <div class="flex-1 min-w-0 flex items-start gap-5">
+  <div id="sec-module-${m.number}" class="bg-white border border-[var(--mn-light-slate)] rounded-2xl shadow-sm overflow-hidden scroll-mt-32 ${unlocked ? '' : 'mnt-locked'}" data-module-card>
+    <div class="w-full p-5 sm:p-7 flex flex-wrap sm:flex-nowrap items-start gap-5 hover:bg-[var(--mn-mist)] transition-colors">
+      <div class="flex-1 basis-full sm:basis-0 min-w-0 flex flex-wrap sm:flex-nowrap items-start gap-5">
 
       <div class="w-12 h-12 shrink-0 flex items-center justify-center rounded-xl bg-[#1F4E79]/8 text-[var(--mn-mission-blue-dark)] font-bold">
         ${String(m.number).padStart(2, '0')}
       </div>
 
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-0 basis-full sm:basis-0 order-last sm:order-none">
         <div class="flex items-center gap-3 flex-wrap mb-1.5">
           <span class="inline-flex items-center gap-1.5 border ${s.cls} text-xs font-semibold px-2.5 py-1 rounded-full">
             <i class="${s.icon}"></i>${s.label}
           </span>
           ${m.isCapstone ? '<span class="inline-flex items-center gap-1.5 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-widest">Capstone</span>' : ''}
         </div>
-        <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-base leading-snug mb-2">${esc(m.title)}</h3>
-        <p class="text-gray-600 text-sm leading-relaxed mb-3">${esc(m.summary)}</p>
+        <h3 class="text-[var(--mn-mission-blue-dark)] font-bold text-lg leading-snug mb-2">${esc(title)}</h3>
+        <p class="text-[var(--mn-muted)] text-base leading-relaxed mb-3">${home ? home.description : esc(m.summary)}</p>
         ${truthful ? truthfulLabStatusPanel(truthful, { capstone: !!m.isCapstone }) : ''}${!truthful && openRedo ? `<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
-          <p class="text-xs font-semibold text-red-700 flex items-center gap-1.5"><i class="ri-error-warning-line" aria-hidden="true"></i>Redo requested: ${esc(openRedo.labTitle)}</p>
-          <p class="mt-1 text-xs text-red-700/90">${openRedo.feedback.length ? `Your instructor left ${openRedo.feedback.length} note${openRedo.feedback.length === 1 ? '' : 's'}.` : 'Your instructor sent this back.'} ${markedLabLinkHtml(openRedo.labKey)}</p>
+          <p class="text-sm font-semibold text-red-700 flex items-center gap-1.5"><i class="ri-error-warning-line" aria-hidden="true"></i>Redo requested: ${esc(openRedo.labTitle)}</p>
+          <p class="mt-1 text-base text-red-700/90">${openRedo.feedback.length ? `Your instructor left ${openRedo.feedback.length} note${openRedo.feedback.length === 1 ? '' : 's'}.` : 'Your instructor sent this back.'} ${markedLabLinkHtml(openRedo.labKey)}</p>
         </div>` : ''}
         ${!truthful && state === 'awaiting_approval' ? `<div class="mb-3 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2.5">
-          <p class="text-xs font-semibold text-[#1d4ed8] flex items-center gap-1.5"><i class="ri-time-line" aria-hidden="true"></i>Submitted for instructor review</p>
-          <p class="mt-1 text-xs text-[#1d4ed8]/90">The next module unlocks as soon as your instructor approves this lab.</p>
+          <p class="text-sm font-semibold text-[#1d4ed8] flex items-center gap-1.5"><i class="ri-time-line" aria-hidden="true"></i>Submitted for instructor review</p>
+          <p class="mt-1 text-base text-[#1d4ed8]/90">The next module unlocks as soon as your instructor approves this lab.</p>
         </div>` : ''}
-        <div class="flex items-center gap-4 text-xs text-gray-600 flex-wrap">
-          ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
+        <div class="flex items-center gap-4 text-sm text-[var(--mn-muted)] flex-wrap">
+          ${home
+            ? `<span><i class="ri-book-open-line"></i> ${home.lessons} ${home.lessons === 1 ? 'Lesson or Check' : 'Lessons &amp; Checks'}</span>
+          <span><i class="ri-flask-line"></i> ${home.labs} Lab${home.labs === 1 ? '' : 's'}</span>
+          ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatInstructionalMinutes(m.durationMinutes)}</span>` : ''}`
+            : `${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
           ${curriculumItems.length ? `<span><i class="ri-book-open-line"></i> ${curriculumItems.length} Curriculum Block${curriculumItems.length === 1 ? '' : 's'}</span>` : ''}
-          ${labs.length ? `<span><i class="ri-flask-line"></i> ${labs.length} Performance Lab${labs.length === 1 ? '' : 's'}</span>` : ''}
+          ${labs.length ? `<span><i class="ri-flask-line"></i> ${labs.length} Performance Lab${labs.length === 1 ? '' : 's'}</span>` : ''}`}
           <span>Week ${m.week}</span>
         </div>
       </div>
@@ -7114,11 +7111,11 @@ function moduleCard(program, key, user) {
               role="status" aria-label="${completionLabel}" title="${completionLabel}"></span>
       </span>
       </div>
-      <button type="button" aria-expanded="false" aria-controls="body-${esc(key)}" aria-label="View curriculum blocks and labs for ${esc(m.title)}" title="View curriculum blocks and labs" data-acc
+      <button type="button" aria-expanded="false" aria-controls="body-${esc(key)}" aria-label="View curriculum blocks and labs for ${esc(title)}" title="View curriculum blocks and labs" data-acc
               data-program="${esc(program.slug)}" data-module="${esc(key)}"
-              class="w-8 h-8 shrink-0 grid place-items-center rounded-full bg-gray-50 border border-gray-200 hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] cursor-pointer"
+              class="w-8 h-8 shrink-0 grid place-items-center rounded-full bg-[var(--mn-mist)] border border-[var(--mn-light-slate)] hover:border-[var(--mn-mission-blue-dark)] hover:bg-[#f0f4f8] cursor-pointer"
               >
-        <i class="ri-arrow-down-s-line acc-chev text-xl text-gray-600 transition-transform duration-200" aria-hidden="true"></i>
+        <i class="ri-arrow-down-s-line acc-chev text-xl text-[var(--mn-muted)] transition-transform duration-200" aria-hidden="true"></i>
       </button>
       ${unlocked && m.status !== 'draft'
         ? `<a href="#/program/${esc(program.slug)}/module/${m.number}"
@@ -7129,26 +7126,26 @@ function moduleCard(program, key, user) {
 
     <div class="acc-body" id="body-${esc(key)}">
       <div>
-        <div class="px-7 pb-7">
+        <div class="px-5 sm:px-7 pb-5 sm:pb-7">
           <div class="h-px bg-gray-100 mb-6"></div>
 
           ${
             m.skills.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Skills Developed</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-muted)] mb-3">Skills Developed</p>
                  <div class="flex flex-wrap gap-2 mb-6">${m.skills.map((sk) => chip(sk, true)).join('')}</div>`
               : ''
           }
 
           ${
             curriculumItems.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Curriculum Blocks</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-muted)] mb-3">Curriculum Blocks</p>
                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-6">
                    ${curriculumItems.map(curriculumItemRow).join('')}
                  </div>`
               : m.isCapstone
               ? `<div class="bg-[#fff7ed] border border-[#fed7aa] rounded-xl px-5 py-4 mb-6">
-                   <p class="text-[#9a3412] font-medium text-sm mb-1">Integrated Prove assessment</p>
-                   <p class="text-[#9a3412]/80 text-sm">No new instructional blocks are introduced in the capstone.</p>
+                   <p class="text-[#9a3412] font-medium text-base mb-1">Integrated Prove assessment</p>
+                   <p class="text-[#9a3412]/80 text-base">No new instructional blocks are introduced in the capstone.</p>
                  </div>`
               : ''
           }
@@ -7158,12 +7155,12 @@ function moduleCard(program, key, user) {
             // tracked in docs/specs/CURRICULUM_ALIGNMENT_ARCHITECTURE.md and
             // docs/specs/CURRICULUM_MAP.md, not surfaced to students here.
             parentRecords.length
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Technical Parent Mapping</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-muted)] mb-3">Technical Parent Mapping</p>
                  <div class="flex flex-col gap-2 mb-6">
                    ${parentRecords.map((parent) => `
                      <div class="border border-gray-100 rounded-xl px-4 py-3">
                        <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-xs mb-1">${esc(parent.code)}</p>
-                       <p class="text-gray-600 text-xs leading-relaxed">${esc(parent.title)}</p>
+                       <p class="text-[var(--mn-muted)] text-base leading-relaxed">${esc(parent.title)}</p>
                      </div>`).join('')}
                  </div>`
               : ''
@@ -7176,20 +7173,20 @@ function moduleCard(program, key, user) {
                      <i class="ri-tools-line text-lg text-[var(--mn-mission-blue-dark)]"></i>
                    </div>
                    <div>
-                     <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Lessons and labs are being authored.</p>
-                     <p class="text-gray-600 text-sm">
+                     <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">Lessons and labs are being authored.</p>
+                     <p class="text-[var(--mn-muted)] text-base">
                        This module's place in the program is set. Its lessons, hands-on exercises, and skills will
                        appear here as the curriculum is completed.
                      </p>
                    </div>
                  </div>`
               : unlocked
-              ? `<p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-3">Hands-On Labs</p>
+              ? `<p class="text-xs font-semibold uppercase tracking-widest text-[var(--mn-muted)] mb-3">Hands-On Labs</p>
                  <div class="flex flex-col gap-3 mb-6">
                    ${
                      labs.length
                        ? labs.map((l) => labRow(l)).join('')
-                       : '<p class="text-gray-600 text-sm">No lab in this module.</p>'
+                       : '<p class="text-[var(--mn-muted)] text-base">No lab in this module.</p>'
                    }
                  </div>
                  <a href="#/program/${esc(program.slug)}/module/${m.number}"
@@ -7204,23 +7201,23 @@ function moduleCard(program, key, user) {
                    <div>
                      ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
                        ? `<div data-capstone-gate>
-                            <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+                            <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
                             ${user.capstoneGate && user.capstoneGate.loaded
                               ? capstoneGateListHtml(user.capstoneGate.items)
-                              : '<p class="text-gray-600 text-sm" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                              : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
                           </div>`
                      : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
                        ? (failedToResubmit.length
-                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">${esc(helpDeskResubmitText(failedToResubmit))}</p>`
-                          : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Submit the previous module’s Prove It to unlock this one.</p>`)
+                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">${esc(helpDeskResubmitText(failedToResubmit))}</p>`
+                          : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">Submit the previous module’s Prove It to unlock this one.</p>`)
                      : isModuleEntitled(user, program.slug, key)
-                       ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">Complete the previous module to unlock this one.</p>
-                          <p class="text-gray-600 text-sm">
+                       ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">Complete the previous module to unlock this one.</p>
+                          <p class="text-[var(--mn-muted)] text-base">
                             Each module opens once the one before it is marked complete. The outline stays visible so
                             you can see what is coming next.
                           </p>`
-                       : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm mb-1">This module is not included in your enrollment.</p>
-                          <p class="text-gray-600 text-sm">
+                       : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">This module is not included in your enrollment.</p>
+                          <p class="text-[var(--mn-muted)] text-base">
                             Lessons and labs are unavailable, but the module outline stays visible so you can see what the
                             full program covers.
                           </p>`}
@@ -7262,11 +7259,11 @@ function labRow(lab) {
       <i class="ri-flask-line text-lg text-[var(--mn-mission-blue-dark)]"></i>
     </div>
     <div class="flex-1 min-w-0">
-      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm">${esc(lab.title)}</p>
-      <p class="text-gray-600 text-xs mt-0.5">${esc(lab.difficulty)} · ${formatInstructionalMinutes(lab.instructionalMinutes || lab.minutes)}</p>
+      <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base">${esc(lab.title)}</p>
+      <p class="text-[var(--mn-muted)] text-sm mt-0.5">${esc(lab.difficulty)} · ${formatInstructionalMinutes(lab.instructionalMinutes || lab.minutes)}</p>
     </div>
-    <span class="text-gray-600 font-semibold text-xs whitespace-nowrap">
-      Hands-on lab
+    <span class="text-[var(--mn-muted)] font-semibold text-xs whitespace-nowrap">
+      Hands-On Lab
     </span>
   </div>`;
 }
@@ -7295,7 +7292,7 @@ function viewProgram(user, slug) {
 
   return `
   ${header(user, { program })}
-  <main class="pt-16">
+  <main data-program-page>
 
     <!-- hero -->
     <section class="relative py-16 px-8 overflow-hidden"
@@ -7309,7 +7306,7 @@ function viewProgram(user, slug) {
         <div class="inline-flex items-center gap-2 bg-white/10 text-white/80 text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6 border border-white/15">
           <span class="w-1.5 h-1.5 rounded-full bg-[#f97316]"></span>${esc(program.category)}
         </div>
-        <h1 class="text-3xl font-bold text-white mb-4">${esc(displayTitle)}</h1>
+        <h1 class="text-[2rem] font-bold text-white mb-4">${esc(displayTitle)}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-6"></div>
         <p class="text-white/80 text-base max-w-2xl mb-3">${esc(program.tagline || '')}</p>
         <p class="text-white/55 text-base max-w-2xl">${esc(program.intro || program.description)}</p>
@@ -7322,8 +7319,8 @@ function viewProgram(user, slug) {
         ${
           !program.isPublished
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-tools-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
-                 <p class="text-white/80 text-sm">
+                 <i class="ri-tools-line text-white/80 text-lg mt-0.5" aria-hidden="true"></i>
+                 <p class="text-white/80 text-base">
                    ${program.slug === 'it-support'
                      ? 'This <strong class="text-white">12-module Help Desk outline is in development</strong>. Lesson and lab allocations remain unresolved, including the approved virtualization requirement; no training-hour claim is shown here.'
                      : 'This <strong class="text-white">12-module outline is in development</strong>. Lessons, labs, hours, and the capstone remain draft until this track\'s governing curriculum is mapped and reviewed.'}
@@ -7334,8 +7331,8 @@ function viewProgram(user, slug) {
         ${
           enrollment.accessMode === 'partial'
             ? `<div class="mt-8 inline-flex items-start gap-3 bg-white/10 border border-white/15 rounded-xl px-5 py-4 max-w-2xl">
-                 <i class="ri-information-line text-[var(--mn-mission-blue)] text-lg mt-0.5"></i>
-                 <p class="text-white/80 text-sm">
+                 <i class="ri-information-line text-white/80 text-lg mt-0.5" aria-hidden="true"></i>
+                 <p class="text-white/80 text-base">
                    Your enrollment covers <strong class="text-white">${enrollment.modules.length} of ${prog.total} modules</strong>.
                    Remaining modules stay visible but locked.
                  </p>
@@ -7348,10 +7345,10 @@ function viewProgram(user, slug) {
     <!-- concise program summary -->
     <section class="py-8 px-8 mnt-band border-b border-gray-100">
       <div class="max-w-7xl mx-auto">
-        <div class="bg-white border border-gray-200 rounded-2xl px-4 py-3 shadow-sm mb-4">
+        <div class="bg-white border border-[var(--mn-light-slate)] rounded-2xl px-4 py-3 shadow-sm mb-4">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
             <p class="text-[var(--mn-mission-blue)] text-xs font-semibold uppercase tracking-widest whitespace-nowrap">Your Progress</p>
-            <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm whitespace-nowrap">${prog.done} of ${prog.total} modules</p>
+            <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base whitespace-nowrap">${prog.done} of ${prog.total} modules</p>
             <div class="flex-1 min-w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-label="Program progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.percent}">
               <div class="h-full bg-[#f97316] rounded-full transition-all" style="width: ${prog.percent}%"></div>
             </div>
@@ -7365,25 +7362,25 @@ function viewProgram(user, slug) {
                 const c = program.compliance;
                 const hasCareer = !!c.careerHours;
                 const technicalTheory = c.technicalTheoryHours || (hasCareer ? c.theoryHours - c.careerHours : c.theoryHours);
-                return `<div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+                return `<div class="bg-white border border-[var(--mn-light-slate)] rounded-2xl shadow-sm overflow-hidden">
                   <div class="grid grid-cols-2 ${compactStats.length > 2 ? 'md:grid-cols-4' : 'md:grid-cols-3'} divide-x divide-y md:divide-y-0 divide-gray-100">
                     ${compactStats.map((s) => `
                       <div class="flex items-center gap-2.5 px-4 py-3">
                         <i class="${esc(s.icon)} text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
                         <div>
-                          <p class="text-gray-600 text-xs uppercase tracking-wide">${esc(s.label)}</p>
-                          <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${esc(s.value)}</p>
+                          <p class="text-[var(--mn-muted)] text-xs uppercase tracking-wide">${esc(s.label)}</p>
+                          <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base leading-snug">${esc(s.value)}</p>
                         </div>
                       </div>`).join('')}
                     <div class="flex items-center gap-2.5 px-4 py-3">
                       <i class="ri-time-line text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
                       <div>
-                        <p class="text-gray-600 text-xs uppercase tracking-wide">Program hours</p>
-                        <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${c.totalHours} clock hours</p>
+                        <p class="text-[var(--mn-muted)] text-xs uppercase tracking-wide">Program Hours</p>
+                        <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base leading-snug">${c.totalHours} clock hours</p>
                       </div>
                     </div>
                   </div>
-                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 bg-slate-50 border-t border-gray-100 text-xs text-gray-600">
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 bg-slate-50 border-t border-gray-100 text-sm text-[var(--mn-muted)]">
                     <span><strong class="text-[var(--mn-mission-blue-dark)]">${c.technicalHours}h</strong> technical training</span>
                     ${hasCareer ? `<span><strong class="text-[var(--mn-mission-blue-dark)]">${c.careerHours}h</strong> M360 career readiness</span>` : ''}
                     <span><strong class="text-[var(--mn-mission-blue-dark)]">${technicalTheory}h</strong> technical theory</span>
@@ -7391,12 +7388,12 @@ function viewProgram(user, slug) {
                   </div>
                 </div>`;
               })()
-            : `<div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+            : `<div class="bg-white border border-[var(--mn-light-slate)] rounded-2xl shadow-sm overflow-hidden">
                 <div class="grid grid-cols-2 md:grid-cols-3 divide-x divide-y md:divide-y-0 divide-gray-100">
                   ${compactStats.map((s) => `
                     <div class="flex items-center gap-2.5 px-4 py-3">
                       <i class="${esc(s.icon)} text-base text-[var(--mn-mission-blue)]" aria-hidden="true"></i>
-                      <div><p class="text-gray-600 text-xs uppercase tracking-wide">${esc(s.label)}</p><p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm leading-snug">${esc(s.value)}</p></div>
+                      <div><p class="text-[var(--mn-muted)] text-xs uppercase tracking-wide">${esc(s.label)}</p><p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base leading-snug">${esc(s.value)}</p></div>
                     </div>`).join('')}
                 </div>
               </div>`
@@ -7405,14 +7402,14 @@ function viewProgram(user, slug) {
     </section>
 
     <!-- program nav -->
-    <nav class="sticky top-16 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-100">
+    <nav class="sticky mnt-below-topbar z-40 bg-white/95 backdrop-blur-sm border-b border-gray-100">
       <div class="max-w-7xl mx-auto px-8 flex gap-1 overflow-x-auto" style="scrollbar-width: none">
         ${[
           ['Curriculum', 'curriculum'],
           [program.careerReadiness ? 'M360 Companion' : 'Career Readiness', 'career-readiness'],
         ].map(([label, anchor]) => `
           <a href="#sec-${anchor}" data-section-jump="sec-${anchor}"
-             class="relative whitespace-nowrap text-gray-600 hover:text-[var(--mn-mission-blue-dark)] text-sm font-medium transition-all duration-300
+             class="relative whitespace-nowrap text-[var(--mn-muted)] hover:text-[var(--mn-mission-blue-dark)] text-base font-medium transition-all duration-300
                     cursor-pointer px-4 py-4 hover:bg-[#1F4E79]/8 group">
             ${label}
             <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-[#f97316] rounded-full transition-all duration-300 group-hover:w-3/4"></span>
@@ -7421,16 +7418,16 @@ function viewProgram(user, slug) {
     </nav>
 
     <!-- curriculum -->
-    <section id="sec-curriculum" class="py-16 px-8 scroll-mt-32">
+    <section id="sec-curriculum" class="py-16 px-4 sm:px-8 scroll-mt-32">
       <div class="max-w-7xl mx-auto">
-        <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-3">Curriculum</h2>
+        <h2 class="text-[1.75rem] font-bold text-[var(--mn-mission-blue-dark)] mb-3">Curriculum</h2>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mb-3"></div>
         <div id="sec-curriculum-summary" class="flex items-center justify-between gap-4 flex-wrap mb-12">
-          <p class="text-gray-600 text-base">6 Weeks · 12 Modules</p>
-          <p class="inline-flex items-center gap-2 text-gray-600 text-xs">
+          <p class="text-[var(--mn-muted)] text-base">6 Weeks · 12 Modules</p>
+          <p class="inline-flex items-center gap-2 text-[var(--mn-muted)] text-base">
             <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e] ring-4 ring-[#dcfce7]"></span>
             ${program.truthfulModuleStates === true
-              ? 'Green means you passed the module: your instructor approved its Prove It.'
+              ? 'Green means you passed this module: your instructor approved your Prove It.'
               : 'Green means the content was opened and every module lab was completed'}
           </p>
         </div>
@@ -7445,6 +7442,21 @@ function viewProgram(user, slug) {
               ${w.modules.map((k) => moduleCard(program, k, user)).join('')}
             </div>
           </div>`).join('')}
+
+        ${
+          // SOC only (owner decision 2026-12-20). It sits in the curriculum section, not the
+          // career readiness one, because m360-entry.js removes that whole section on every program page.
+          program.compliance && program.slug === 'soc-analyst'
+            ? `<div class="border-t border-gray-100 pt-8 max-w-4xl" data-security-plus-note>
+                 <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-base mb-2">Secondary Security+ Alignment</p>
+                 <p class="text-[var(--mn-muted)] text-base leading-relaxed">
+                   Some SOC concepts may overlap with CompTIA Security+ objectives. Any future crosswalk is secondary
+                   metadata only and does not define this syllabus. Mission Next is independent of CompTIA, and
+                   Security+ is not required for program completion.
+                 </p>
+               </div>`
+            : ''
+        }
       </div>
     </section>
 
@@ -7460,15 +7472,15 @@ function viewProgram(user, slug) {
                    <div class="inline-flex items-center gap-2 bg-[#1F4E79]/10 text-[var(--mn-mission-blue)] text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6">
                      ${esc(program.careerReadiness.code)} · Separate Companion Course
                    </div>
-                   <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4 leading-tight">M360 Career Readiness Companion</h2>
+                   <h2 class="text-[1.75rem] font-bold text-[var(--mn-mission-blue-dark)] mb-4 leading-tight">M360 Career Readiness Companion</h2>
                    <div class="w-12 h-1 bg-[#f97316] rounded-full mb-6"></div>
-                   <p class="text-gray-600 text-base leading-relaxed mb-3">${esc(program.careerReadiness.title)}</p>
-                   <p class="text-gray-600 text-sm leading-relaxed">${esc(program.careerReadiness.boundary)}</p>
+                   <p class="text-[var(--mn-muted)] text-base leading-relaxed mb-3">${esc(program.careerReadiness.title)}</p>
+                   <p class="text-[var(--mn-muted)] text-base leading-relaxed">${esc(program.careerReadiness.boundary)}</p>
                  </div>
                  <div class="bg-[#f8fafc] border border-gray-100 rounded-2xl p-6 min-w-56">
-                   <p class="text-gray-600 text-xs mb-1">Separate duration</p>
+                   <p class="text-[var(--mn-muted)] text-sm mb-1">Separate Duration</p>
                    <p class="text-[var(--mn-mission-blue-dark)] text-2xl font-bold">${program.careerReadiness.hours} Hours</p>
-                   <p class="text-gray-600 text-xs font-medium mt-3">${m360Sum.completed}/${m360Sum.total} Complete</p>
+                   <p class="text-[var(--mn-muted)] text-sm font-medium mt-3">${m360Sum.completed}/${m360Sum.total} Complete</p>
                  </div>
                </div>
                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -7479,31 +7491,18 @@ function viewProgram(user, slug) {
                    <div class="bg-[#f8fafc] border border-gray-100 rounded-xl px-5 py-4 cursor-pointer transition-all hover:border-[var(--mn-mission-blue)] hover:shadow-md"
                         onclick="toggleM360ItemCompletion('${item.key}')">
                      <div class="flex items-start justify-between gap-2 mb-2">
-                       <p class="text-[var(--mn-mission-blue-dark)] font-medium text-sm flex-1">${esc(item.title)}</p>
+                       <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base flex-1">${esc(item.title)}</p>
                        ${isCompleted ? `<i class="ri-check-circle-fill text-[#f97316] text-base flex-shrink-0"></i>` : `<i class="ri-checkbox-blank-circle-line text-gray-300 text-base flex-shrink-0"></i>`}
                      </div>
-                     <p class="text-gray-600 text-xs">${formatInstructionalMinutes(item.durationMinutes)}</p>
+                     <p class="text-[var(--mn-muted)] text-sm">${formatInstructionalMinutes(item.durationMinutes)}</p>
                    </div>`;
                  }).join('')}
                </div>`;
               })()
             : `<div class="text-center max-w-3xl mx-auto">
-                 <h2 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Career Readiness</h2>
-                 <p class="text-gray-600">Career-readiness curriculum details for this track are still in development.</p>
+                 <h2 class="text-[1.75rem] font-bold text-[var(--mn-mission-blue-dark)] mb-4">Career Readiness</h2>
+                 <p class="text-[var(--mn-muted)] text-base">Career-readiness curriculum details for this track are still in development.</p>
                </div>`
-        }
-
-        ${
-          program.compliance
-            ? `<div class="mt-12 border-t border-gray-100 pt-8 max-w-4xl">
-                 <p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mb-2">Secondary Security+ alignment</p>
-                 <p class="text-gray-600 text-xs leading-relaxed">
-                   Some SOC concepts may overlap with CompTIA Security+ objectives. Any future crosswalk is secondary
-                   metadata only and does not define this syllabus. Mission Next is independent of CompTIA, and
-                   Security+ is not required for program completion.
-                 </p>
-               </div>`
-            : ''
         }
       </div>
     </section>
@@ -7514,7 +7513,7 @@ function viewProgram(user, slug) {
 function viewInDevelopment(user, program) {
   return `
   ${header(user)}
-  <main class="pt-16">
+  <main>
     <section class="relative py-16 px-8 overflow-hidden"
              style="background: linear-gradient(150deg, #0c1e32 0%, #123754 50%, #162d4a 100%)">
       <div class="mnt-stars"></div>
@@ -7547,27 +7546,30 @@ function viewInDevelopment(user, program) {
   ${footer()}`;
 }
 
-function viewNoAccess(user, program, reason = 'not_enrolled') {
+function viewNoAccess(user, program, reason = 'not_enrolled', moduleKey = null) {
   const moduleLocked = reason === 'module_locked';
   const failed = moduleLocked ? helpDeskFailedModules(program, user) : [];
   const helpDesk = !!program && program.slug === 'it-support';
+  const capstone = moduleLocked && helpDesk && isCapstoneGateModule(program.slug, (program.modules || {})[moduleKey]);
   return `
   ${header(user)}
-  <main class="pt-16">
+  <main>
     <section class="py-24 px-8">
       <div class="max-w-xl mx-auto text-center">
         <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
           <i class="ri-lock-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You are not enrolled in this program' : failed.length ? 'Resubmit First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the previous module first'}</h1>
+        <h1 class="text-[2rem] leading-tight font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You Are Not Enrolled in This Program' : failed.length ? 'Resubmit First' : capstone ? 'Finish Modules 1 to 11 First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the Previous Module First'}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
-        <p class="text-gray-600 text-base mb-8">
+        <p class="text-[var(--mn-muted)] text-base mb-8">
           ${failed.length
             ? esc(helpDeskResubmitText(failed))
+            : capstone
+            ? 'You’ll be able to open the capstone once every part of Modules 1 to 11 is complete: lessons, checks, guided labs, practice labs, and Prove Its.'
             : moduleLocked && helpDesk
-            ? 'You’ll be able to open this module once you submit the Prove It for the one before it. The capstone opens after every module is approved.'
+            ? 'You’ll be able to open this module once you submit the Prove It for the one before it.'
             : moduleLocked
-            ? 'You\'ll be able to open this module once the one before it is marked complete.'
+            ? 'You’ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
         </p>
         <a href="#/portal" class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5
@@ -7580,7 +7582,7 @@ function viewNoAccess(user, program, reason = 'not_enrolled') {
 
 function viewNotFound(user) {
   return `${header(user)}
-  <main class="pt-16"><section class="py-24 px-8 text-center">
+  <main><section class="py-24 px-8 text-center">
     <h1 class="text-3xl font-bold text-[var(--mn-mission-blue-dark)] mb-4">Page not found</h1>
     <a href="#/portal" class="text-[var(--mn-mission-blue)] font-semibold text-sm">Back to My Programs</a>
   </section></main>${footer()}`;
@@ -7607,6 +7609,7 @@ let adminActiveTab = 'progress';
 // Reuse it for that one immediate re-render instead of displaying the global
 // loader and issuing a duplicate roster request after the lazy tab finishes.
 let adminRosterSnapshot = null;
+let adminRosterCohortSelection = 'all';
 
 // Secondary admin surfaces are deliberately loaded on first tab selection.
 // This cache is page-session state only; it contains no credentials or raw
@@ -8025,7 +8028,7 @@ function viewAdmin(user, rows, error, activeStudents, extra) {
   };
 
   return `${header(user)}
-  <main class="pt-16">
+  <main>
     <section class="py-8 px-8">
       <div class="max-w-6xl mx-auto">
         <div class="mb-3">
@@ -8279,7 +8282,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                  ` : ''}
                  ${instructorDashboard ? '' : adminTrackAdministrationStrip(rows, activeTrackCode, activeTrackCode ? new Map(gradingCountsByTrack).set(activeTrackCode, trackGradingItemCount) : gradingCountsByTrack, unreadMessageCountsByTrack)}
                  ${activeTrack ? `<section class="order-3 bg-[#f8fafc] border border-gray-200 rounded-xl p-4 mb-4"><h2 class="text-lg font-bold text-[var(--mn-mission-blue-dark)]">${esc(activeTrack.title)} summary</h2><p class="text-sm text-gray-600 mt-1">${rosterRows.filter((r) => r.enrolled !== false).length} enrolled · ${rosterRows.filter((r) => (r.modules_complete || 0) === 0 && (r.modules_in_progress || 0) === 0).length} not started · ${rosterRows.filter((r) => (r.modules_complete || 0) >= 12).length} technical complete · ${rosterRows.filter((r) => r.m360_course_complete).length} M360 complete · ${rosterRows.filter((r) => Number(r.work_items_completed || 0) >= 18 && !r.m360_course_complete).length} verification pending</p></section>` : ''}
-                 ${activeTrackCode ? adminProgramRoster(rosterRows) : ''}
+                 ${activeTrackCode ? adminProgramRoster(rosterRows, { cohortFilter: instructorDashboard && activeTrackCode === 'SOCAN', selectedCohort: adminRosterCohortSelection }) : ''}
                  ${!activeTrackCode ? `
                  <div class="order-3 bg-[#f8fafc] border border-gray-200 rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                    <p class="text-sm text-gray-600">Average progress across enrolled student accounts: <strong class="text-[var(--mn-mission-blue-dark)]">${avgComplete.toFixed(0)}%</strong></p>
@@ -8316,6 +8319,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                              ${!instructorDashboard && row.is_test_account ? '<span data-test-badge class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">TEST</span>' : ''}
                              ${cheatingFlagsByStudentId.has(row.student_id) ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 cursor-help" title="${esc(cheatingFlagsByStudentId.get(row.student_id).join(' · '))}">Review</span>` : ''}
                              ${accountNameHtml(row)}
+                             ${testAccountRosterControlsHtml(row, instructorDashboard)}
                            </td>
                            <td class="px-6 py-4 text-sm text-gray-600">${esc(row.track_code)}</td>
                            <td class="px-6 py-4 text-sm text-gray-600">${esc(row.program_slug || '—')}</td>
@@ -8331,11 +8335,11 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            <td class="px-6 py-4 text-sm text-gray-600">${row.capstone_overall_score !== null && row.capstone_overall_score !== undefined ? row.capstone_overall_score.toFixed(2) : '—'}</td>
                            <td class="px-6 py-4 text-sm text-gray-600">${row.last_active !== null ? new Date(row.last_active).toLocaleDateString() : '—'}</td>
                            <td class="px-6 py-4 text-sm">
-                             <label class="inline-flex items-center gap-2 cursor-pointer">
+                             ${instructorDashboard ? `<span class="text-xs font-semibold text-gray-600">${esc(row.adminStateLabel)}</span>` : `<label class="inline-flex items-center gap-2 cursor-pointer">
                                <input type="checkbox" class="sr-only peer" data-admin-enrollment="${esc(row.student_id)}" ${row.enrolled !== false ? 'checked' : ''} aria-label="Enrollment for ${esc(row.student_id)}" />
                                <span class="relative w-10 h-5 rounded-full bg-gray-300 peer-checked:bg-[#22c55e] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:bg-white after:rounded-full after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
                                <span class="text-xs font-semibold text-gray-600">${esc(row.adminStateLabel)}</span>
-                             </label>
+                             </label>`}
                              ${row.enrolled !== false && row.enrollmentDate
                                ? `<div class="ml-12 text-xs text-gray-600 mt-1">Since ${new Date(row.enrollmentDate).toLocaleDateString()}</div>`
                                : (row.enrolled === false && row.withdrawalDate
@@ -8344,7 +8348,6 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                            </td>
                            <td class="px-6 py-4 text-sm whitespace-nowrap">
                              <button type="button" data-admin-snapshot="${esc(row.student_id)}" class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline" title="Download a recoverable progress snapshot for this student">Save Progress File</button>
-                             ${testAccountRosterControlsHtml(row, instructorDashboard)}
                            </td>
                          </tr>
                          <tr class="admin-cred-row" data-cred-row="${esc(row.student_id)}">
@@ -8729,6 +8732,7 @@ function portalLiveBusy() {
   if (busy) return busy;
   // The orientation tour is open: never redraw the page under it, on any step (click steps are not modal).
   if (typeof AcademyOrientation !== 'undefined' && AcademyOrientation.isOpen()) return 'viewing';
+  if (typeof InstructorHelp !== 'undefined' && InstructorHelp.isOpen()) return 'viewing';
   return document.querySelector('#app [aria-expanded="true"]') ? 'viewing' : null;
 }
 
@@ -9042,7 +9046,7 @@ async function render(options = {}) {
           ? 'faculty_course_student_progress'
           : 'admin_student_program_progress';
         const rosterColumns = user.isInstructor && !user.isAdmin
-          ? 'student_id, user_id, track_code, is_enrolled, technical_completed, technical_required, technical_percent, technical_in_progress, technical_last_active, lab_attempts_count, capstone_submissions_count'
+          ? 'student_id, user_id, track_code, is_enrolled, technical_completed, technical_required, technical_percent, technical_in_progress, technical_last_active, lab_attempts_count, capstone_submissions_count, cohort_id, cohort_name, cohort_start_date, cohort_end_date'
           : 'student_id, user_id, track_code, program_slug, is_enrolled, technical_completed, technical_required, technical_percent, technical_in_progress, technical_last_active, m360_required, m360_record_exists, m360_accepted_weeks, m360_required_weeks, m360_graded_weeks, m360_final_grade, m360_start_here_complete, m360_spotlight_complete, m360_attendance_complete, m360_course_complete, networking_comfort, interview_readiness, support_flag, work_items_completed, work_items_required, work_items_percent, program_requirements_complete, status, enrollment_date, withdrawal_date, completion_date, scheduled_start_date, scheduled_completion_date, program_version_code, credential_code, credential_name, geography_classification, credited_technical_minutes, credited_career_minutes, credited_program_minutes';
         let rosterQuery = mntSupabase
           .from(rosterView)
@@ -9204,6 +9208,7 @@ async function render(options = {}) {
     const wiredRows = normalizedTrackData ? normalizedTrackData.rosterRows : filterByTrack(dashboardRows, activeTrackCode);
     const wiredActiveStudents = normalizedTrackData ? normalizedTrackData.detailStudents : filterByTrack(activeStudents, activeTrackCode);
     wireAdmin(wiredRows, wiredActiveStudents, cheatingFlagsByUserId, gradingQueueRows, facultyMessageRows);
+    if (typeof InstructorHelp !== 'undefined') InstructorHelp.mount(user, activeTrackCode); // tour + "?" help (instructor-help.js)
     app.setAttribute('aria-busy', 'false');
     if (liveView) LiveRefresh.restoreView(app, window, liveView);
     else window.scrollTo(0, 0);
@@ -9225,13 +9230,13 @@ async function render(options = {}) {
     const program = PROGRAMS.find((item) => item.slug === labMatch[1]);
     app.innerHTML = hasModuleAccess(user, program.slug, labModule.moduleKey)
       ? viewMissionNextLab(user, program, labModule, labMatch[3])
-      : viewNoAccess(user, program, enrollmentFor(user, program.slug) ? 'module_locked' : 'not_enrolled');
+      : viewNoAccess(user, program, enrollmentFor(user, program.slug) ? 'module_locked' : 'not_enrolled', labModule.moduleKey);
   } else if (moduleLab) {
     const program = PROGRAMS.find((item) => item.slug === moduleMatch[1]);
     const canAccessModule = hasModuleAccess(user, program.slug, moduleLab.moduleKey);
     app.innerHTML = canAccessModule
       ? moduleLab.view(user, program)
-      : viewNoAccess(user, program, enrollmentFor(user, program.slug) ? 'module_locked' : 'not_enrolled');
+      : viewNoAccess(user, program, enrollmentFor(user, program.slug) ? 'module_locked' : 'not_enrolled', moduleLab.moduleKey);
   } else if (programMatch) {
     app.innerHTML = viewProgram(user, programMatch[1]);
   } else {
@@ -9584,6 +9589,8 @@ function wireCommon() {
       if (chip.getAttribute('aria-disabled') === 'true') { showModuleNavLock(chip); return; }
       const target = document.getElementById(chip.dataset.mnavChipScroll);
       revealCourseCardTarget(target);
+      // Keyboard focus follows the row to its section, so closing the drawer doesn't drop it.
+      if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
       markModuleNavCurrent(chip, true);
       // Close the phone drawer after a row tap, as the section links do.
       if (document.getElementById('mquick-nav-drawer') && window.innerWidth <= 920) setModuleNavDrawerOpen(false);
@@ -9731,6 +9738,32 @@ function markedLabLinkHtml(labKey, label = 'See your marked lab') {
   return `<button type="button" class="mnt-marked-lab-link" data-action="open-marked-lab" data-lab-key="${esc(labKey)}">${esc(label)} <i class="ri-arrow-right-line" aria-hidden="true"></i></button>`;
 }
 
+// modal-a11y.js failed to load: a plain document Escape handler stands in for the MntModal layer.
+// close() removes it, so the dialog's own close (which calls layer.close) cleans it up. A dialog
+// removed some other way (reopened over itself) drops its handler on the next key. As in MntModal,
+// only the top dialog still on screen acts on Escape.
+const plainEscapeLayers = [];
+function plainEscapeLayer(dialog, onEscape) {
+  const layer = {
+    dialog,
+    close() {
+      document.removeEventListener('keydown', onKey);
+      const index = plainEscapeLayers.indexOf(layer);
+      if (index >= 0) plainEscapeLayers.splice(index, 1);
+    },
+  };
+  function onKey(event) {
+    if (!dialog.isConnected) { layer.close(); return; }
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (plainEscapeLayers.filter((other) => other.dialog.isConnected).pop() !== layer) return;
+    event.preventDefault();
+    onEscape();
+  }
+  plainEscapeLayers.push(layer);
+  document.addEventListener('keydown', onKey);
+  return layer;
+}
+
 async function openMarkedLab(labKey, trigger) {
   document.getElementById('marked-lab-dialog')?.remove();
   const backdrop = document.createElement('div');
@@ -9752,7 +9785,10 @@ async function openMarkedLab(labKey, trigger) {
   document.body.appendChild(backdrop);
   // MntModal: Escape goes to the top layer only (so it never also reaches an open tour), Tab stays inside.
   if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: backdrop.querySelector('[data-close-marked-lab]'), restoreFocus: null });
-  else backdrop.querySelector('[data-close-marked-lab]').focus();
+  else {
+    layer = plainEscapeLayer(backdrop, close);
+    backdrop.querySelector('[data-close-marked-lab]').focus();
+  }
   const body = backdrop.querySelector('[data-marked-lab-body]');
   const fail = (message) => { body.innerHTML = `<p class="mnt-marked-lab-status">${esc(message)}</p>`; };
   try {
@@ -9811,7 +9847,7 @@ function openInstructorMessagePane(trigger) {
   pane.innerHTML = `
     <section role="dialog" aria-modal="true" aria-labelledby="instructor-message-pane-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
       <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4">
-        <h2 id="instructor-message-pane-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Message instructor</h2>
+        <h2 id="instructor-message-pane-title" class="text-2xl font-bold text-[var(--mn-mission-blue-dark)]">Message Instructor</h2>
         <button type="button" data-close-instructor-message aria-label="Close message pane" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 hover:text-[var(--mn-mission-blue-dark)]"><i class="ri-close-line text-xl" aria-hidden="true"></i></button>
       </div>
       <form data-instructor-message-pane-form class="space-y-4 px-6 py-5">
@@ -9821,11 +9857,11 @@ function openInstructorMessagePane(trigger) {
         <label class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">Message
           <textarea name="body" maxlength="10000" required rows="7" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Write your message."></textarea>
         </label>
-        <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Do not post personally identifiable information(PII) into these input fields for reasons of security, and privacy. Doing so would be a violation of Academy Policy.</p>
+        <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900">Don’t include personal information, like your phone number or home address, in your message. It’s against Academy policy.</p>
         <div class="flex items-center justify-between gap-3">
           <p data-instructor-message-pane-status class="text-sm" role="status"></p>
           <p data-instructor-message-pane-error class="text-sm text-[#b91c1c]" role="alert"></p>
-          <button type="submit" class="shrink-0 bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send message</button>
+          <button type="submit" class="shrink-0 bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg">Send Message</button>
         </div>
       </form>
     </section>`;
@@ -9878,7 +9914,10 @@ function openInstructorMessagePane(trigger) {
   document.body.appendChild(pane);
   // MntModal: focus in, Tab kept inside, page behind inert, Escape goes to the top layer only.
   if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: form.elements.subject, restoreFocus: null });
-  else form.elements.subject.focus();
+  else {
+    layer = plainEscapeLayer(pane, close);
+    form.elements.subject.focus();
+  }
 }
 
 function wireStudentMessages() {
@@ -10022,13 +10061,14 @@ function wireModuleNavCurrentRow() {
       if (box.height > 0 && box.top <= line) current = link;
     });
     // At the very bottom the last sections can't reach the line: keep the row
-    // the student chose while its section is on screen.
+    // the student chose while its section is on screen and has not reached the line.
+    // Once it has, the section being read (current) takes the highlight.
     const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
     const chosen = rail.querySelector('[aria-current="true"]');
     if (atBottom && chosen && chosen.getAttribute('aria-disabled') !== 'true') {
       const chosenTarget = document.getElementById(chosen.dataset.mnavChipScroll || chosen.dataset.mquickNavScroll);
       const chosenBox = chosenTarget?.getBoundingClientRect();
-      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0) return;
+      if (chosenBox && chosenBox.height > 0 && chosenBox.top < window.innerHeight && chosenBox.bottom > 0 && chosenBox.top > line) return;
     }
     if (current && current.getAttribute('aria-current') !== 'true') markModuleNavCurrent(current);
   };
@@ -10071,6 +10111,8 @@ function wireModuleQuickNavRail() {
       const scrollId = link.dataset.mquickNavScroll;
       const target = document.getElementById(scrollId);
       revealCourseCardTarget(target);
+      // Keyboard focus follows the row to its section, so closing the drawer doesn't drop it.
+      if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
       // Close the drawer on mobile after clicking a link
       const drawer = document.getElementById('mquick-nav-drawer');
       const toggle = document.querySelector('[data-mquick-nav-toggle]');
@@ -10353,6 +10395,8 @@ function wireAdmin(dashboardRows, activeStudents, cheatingFlagsByUserId, grading
   cheatingFlagsByUserId = cheatingFlagsByUserId || new Map();
   gradingQueueRows = gradingQueueRows || [];
   facultyMessageRows = facultyMessageRows || [];
+
+  wireAdminRosterCohortFilter();
 
   const tabButtons = document.querySelectorAll('[data-admin-tab]');
   const tabPanels = {
@@ -10897,6 +10941,11 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
   if (adminOpenAttemptPanel) {
     const chip = Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === adminOpenAttemptPanel);
     if (chip) setAttemptPanel(chip.closest('[data-grading-student]'), adminOpenAttemptPanel);
+    // Once, after "Open attempt" switched program: bring the pill into view.
+    if (chip && adminFocusOpenAttempt) {
+      chip.focus();
+      adminFocusOpenAttempt = false;
+    }
   }
 
   document.querySelectorAll('[data-action="admin-grading-approve"]').forEach((btn) => {
@@ -11197,6 +11246,13 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       const message = document.getElementById('admin-report-status');
       if (!row) return;
       const desired = testToggle.checked;
+      // Ticking makes Reset Progress able to erase this account, so a wrong row
+      // must be caught here. Unticking stays one click.
+      if (desired && !confirm(`Mark ${accountLabelText(studentId)} as a test account? Reset Progress can then erase all of this account’s coursework and evidence files. Only tick this for a test account, never a real student.`)) {
+        testToggle.checked = false;
+        testToggle.focus();
+        return;
+      }
       testToggle.disabled = true;
       const error = await setTestAccountRemote(studentId, desired);
       testToggle.disabled = false;
@@ -11336,7 +11392,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
             <button type="button" data-action="admin-confirm-generate-report" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Confirm &amp; Download PDF</button>
             <button type="button" data-action="admin-download-compliance-gap-pdf" class="bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download Internal Gap Report (PDF)</button>
             <button type="button" data-action="admin-download-report-json" class="bg-white border border-gray-200 text-gray-600 hover:text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Download data (JSON, secondary)</button>
-            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-600 hover:text-gray-600 text-sm px-2 cursor-pointer">Cancel</button>
+            <button type="button" data-action="admin-cancel-report-preview" class="text-gray-600 hover:text-gray-800 text-sm px-2 cursor-pointer">Cancel</button>
           </div>
         </div>`;
 
@@ -11572,9 +11628,26 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         const openAttemptBtn = event.target.closest('[data-admin-open-attempt]');
         if (openAttemptBtn) {
           const key = openAttemptBtn.getAttribute('data-admin-open-attempt');
+          const findChip = () => Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === key);
+          // A student filter on the Lab Attempts tab can hide the card: clear it.
+          const foundChip = findChip();
+          const filteredCard = foundChip && foundChip.closest('[data-grading-student]');
+          if (filteredCard && filteredCard.hidden) {
+            document.querySelectorAll('[data-grading-filter]').forEach((input) => { input.value = ''; input.dispatchEvent(new Event('input')); });
+          }
+          // No program selected (All Students has no Lab Attempts tab): open the
+          // student's program on that tab; render() reopens and focuses the attempt.
+          const trackCode = resolveAdminTrackCode([null, openAttemptBtn.getAttribute('data-admin-open-attempt-track')]);
+          if (!findChip() && trackCode && location.hash !== `#/admin/track/${trackCode}`) {
+            adminActiveTab = 'grading';
+            adminOpenAttemptPanel = key;
+            adminFocusOpenAttempt = true;
+            location.hash = `#/admin/track/${trackCode}`;
+            return;
+          }
           const tab = document.querySelector('[data-admin-tab="grading"]');
           if (tab) tab.click();
-          const chip = Array.from(document.querySelectorAll('[data-attempt-chip]')).find((el) => el.dataset.attemptChip === key);
+          const chip = findChip();
           if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
           else if (chip) chip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           // The button is now in the hidden Progress tab: move focus to the pill.
@@ -11660,7 +11733,16 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
         // The roster's Provisional Completion and the diploma list depend on this
         // review: reload the roster and redraw, so no stale row stays on screen.
         adminRosterSnapshot = null;
+        const inMainPanel = detailPanel.id === 'student-detail-panel';
         await render({ reuseAdminRoster: false, silent: true, preserveView: true });
+        // The redraw empties the panel: open the same student again with the
+        // new page's handlers. A student no longer listed leaves it empty.
+        if (inMainPanel) {
+          const select = document.getElementById('student-detail-select');
+          if (select) { select.value = studentId; select.dispatchEvent(new Event('change')); }
+        } else {
+          document.querySelector(`[data-admin-progress-detail="${CSS.escape(studentId)}"]`)?.click();
+        }
       });
     });
   }
@@ -11688,9 +11770,20 @@ function adminModuleOrder(trackCode, moduleKey) {
   return module && Number.isFinite(module.number) ? module.number : Infinity;
 }
 
-function adminLabLabel(labKey) {
+// The generic Assessment Lab saves as `<module key>-assessment-module`
+// (moduleAssessmentLabKey), which has no LABS entry.
+function adminAssessmentModuleKey(labKey) {
+  const match = /^(.+)-assessment-module$/.exec(String(labKey || ''));
+  return match ? match[1] : '';
+}
+
+function adminLabLabel(labKey, trackCode) {
   const lab = LABS.find((l) => l.key === labKey);
-  return lab ? lab.title : labKey;
+  if (lab) return lab.title;
+  const assessmentModule = adminAssessmentModuleKey(labKey);
+  if (!assessmentModule) return labKey;
+  const number = trackCode ? adminModuleOrder(trackCode, assessmentModule) : Infinity;
+  return Number.isFinite(number) ? `Module ${number} · Assessment Lab` : 'Assessment Lab';
 }
 
 /* Grading/Graded tabs group attempts student → module → item so faculty can
@@ -11710,7 +11803,8 @@ function adminGradingLabMeta(row) {
   const lab = LABS.find((l) => l.key === row.lab_key);
   // Knowledge checks are recorded as `<module key>-knowledge-check`.
   const knowledgeCheck = !lab && /^(.+)-knowledge-check$/.exec(String(row.lab_key || ''));
-  const moduleKey = lab ? lab.module : knowledgeCheck ? knowledgeCheck[1] : '';
+  const assessmentModule = !lab && adminAssessmentModuleKey(row.lab_key);
+  const moduleKey = lab ? lab.module : knowledgeCheck ? knowledgeCheck[1] : assessmentModule || '';
   const slug = TRACK_CODE_TO_PROGRAM_SLUG[row.track_code];
   const program = PROGRAMS.find((p) => p.slug === slug);
   const module = program && program.modules && program.modules[moduleKey];
@@ -11728,10 +11822,13 @@ function adminGradingLabMeta(row) {
   return {
     moduleKey: module ? moduleKey : 'other',
     number: number === null ? 999 : number,
-    moduleLabel: module ? `Module ${String(number).padStart(2, '0')} · ${module.title}` : 'Other labs',
-    labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : row.lab_key,
+    moduleLabel: module ? `Module ${number} · ${module.title}` : 'Other labs',
+    labTitle: lab ? lab.title : knowledgeCheck ? 'Knowledge check' : assessmentModule ? 'Assessment Lab' : row.lab_key,
     kind,
-    itemName: module ? `Module ${number} · ${kind}` : (lab ? lab.title : row.lab_key),
+    // The Assessment Lab keeps its own item name, so its pill never merges
+    // with the module's Prove It pill (both are keyed by this name).
+    itemName: module && assessmentModule ? `Module ${number} · Assessment Lab`
+      : module ? `Module ${number} · ${kind}` : (lab ? lab.title : row.lab_key),
   };
 }
 
@@ -11840,7 +11937,7 @@ function adminModuleStatusHtml(m, labRows) {
   const labKey = officialLabForModule(m.module_key);
   const standing = labKey ? officialLabStanding(labKey, labRows) : null;
   if (standing && standing.attempted) {
-    const label = standing.passed ? 'Pass'
+    const label = standing.passed ? 'Passed'
       : standing.awaiting ? OFFICIAL_AWAITING_REVIEW
       : standing.critical ? OFFICIAL_CRITICAL_RESULT
       : standing.returned ? OFFICIAL_RETURNED
@@ -11859,22 +11956,27 @@ function adminLabRecordCells(l, labRows, student) {
     const attemptKey = record.awaiting && student && student.student_id
       ? `${student.student_id}|${adminGradingLabMeta({ lab_key: l.lab_key, track_code: student.track_code }).itemName}`
       : '';
-    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]" data-admin-open-attempt="${esc(attemptKey)}">Open attempt</button>` : '';
-    return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.status}</span>${openLink}</td>
+    const openLink = attemptKey ? ` <button type="button" class="ml-1 text-xs font-semibold text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]" data-admin-open-attempt="${esc(attemptKey)}" data-admin-open-attempt-track="${esc(student.track_code)}">Open attempt</button>` : '';
+    // Records keep "Pass"; this staff table says "Passed", as the rail does.
+    return `<td class="px-4 py-2"><span style="color:${adminStateColor(record.state)}">${record.state === 'complete' ? 'Passed' : record.status}</span>${openLink}</td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(record.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${record.date ? adminDate(record.date) : '—'}</td>`;
   }
-  return `<td class="px-4 py-2"><span style="color:${adminStateColor(l.state)}">${adminStateLabel(l.state)}</span></td>
+  // Help Desk: without an official grade a finished lab is only submitted, not
+  // passed; only an official pass (above) reads green. Other programs take no
+  // official grade, so their finished labs keep green "Complete".
+  const state = l.state === 'complete' && student && student.track_code === 'HDESK' ? 'submitted' : l.state;
+  return `<td class="px-4 py-2"><span style="color:${adminStateColor(state)}">${adminStateLabel(state)}</span></td>
                  <td class="px-4 py-2 text-gray-600">${adminScore(l.score)}</td>
                  <td class="px-4 py-2 text-gray-600">${adminDate(l.completed_at)}</td>`;
 }
 
 function adminStateLabel(state) {
-  return state === 'complete' ? 'Complete' : state === 'in_progress' ? 'In Progress' : 'Not Started';
+  return state === 'complete' ? 'Complete' : state === 'in_progress' ? 'In Progress' : state === 'submitted' ? 'Submitted' : 'Not Started';
 }
 
 function adminStateColor(state) {
-  return state === 'complete' ? '#22c55e' : state === 'in_progress' ? '#f97316' : '#9ca3af';
+  return state === 'complete' ? '#22c55e' : state === 'in_progress' ? '#f97316' : state === 'submitted' ? '#4b5563' : '#9ca3af';
 }
 
 function adminScore(value) {
@@ -11968,19 +12070,22 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Lab</th>
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Status</th>
                <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Score</th>
-               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Completed</th>
+               <th class="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase tracking-wide">Submitted</th>
              </tr>
            </thead>
            <tbody>
              ${labRows.slice()
-               .sort((a, b) => String(a.lab_key).localeCompare(String(b.lab_key)) || new Date(a.started_at || a.completed_at || 0) - new Date(b.started_at || b.completed_at || 0))
+               // Module display order first (its-10 is Module 2), then lab key, so
+               // a lab's attempts stay together, oldest first, for the numbering below.
+               .sort((a, b) => (adminGradingLabMeta({ lab_key: a.lab_key, track_code: row.track_code }).number - adminGradingLabMeta({ lab_key: b.lab_key, track_code: row.track_code }).number)
+                 || String(a.lab_key).localeCompare(String(b.lab_key)) || new Date(a.started_at || a.completed_at || 0) - new Date(b.started_at || b.completed_at || 0))
                .map((l) => {
                  const attemptNumber = (labAttemptIndex.get(l.lab_key) || 0) + 1;
                  labAttemptIndex.set(l.lab_key, attemptNumber);
                  const attemptLabel = labAttemptCounts.get(l.lab_key) > 1 ? ` <span class="text-xs text-gray-600">(Attempt ${attemptNumber} of ${labAttemptCounts.get(l.lab_key)})</span>` : '';
                  return `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">${esc(adminLabLabel(l.lab_key))}${attemptLabel}</td>
+                 <td class="px-4 py-2 text-gray-900">${esc(adminLabLabel(l.lab_key, row.track_code))}${attemptLabel}</td>
                  ${adminLabRecordCells(l, labRows, row)}
                </tr>`;
                }).join('')}

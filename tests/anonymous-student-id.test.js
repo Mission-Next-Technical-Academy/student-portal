@@ -73,6 +73,22 @@ ls.setItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`, JSON.stringify(lab(OLD, { no
 assert.equal(LR.load(LAB, USER, {}).notes, 'new');
 assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${OLD}`), null);
 
+// Conflicting unsynced work must survive load and sign-out.
+const legacyKey = `mnt-portal.lab-state.v1.${LAB}.${OLD}`;
+const draft = JSON.stringify(lab(OLD, { notes: 'unsent' }));
+ls.setItem(legacyKey, draft);
+ls.setItem(legacyKey + '.unsynced', 'pending');
+assert.equal(LR.load(LAB, USER, {}).notes, 'new');
+LR.clearStudentLocalState(USER);
+assert.equal(ls.getItem(legacyKey), draft);
+assert.equal(ls.getItem(legacyKey + '.unsynced'), 'pending');
+
+// Reject an unrelated record before re-stamping its owner.
+ls.clear();
+ls.setItem(legacyKey, JSON.stringify(lab('student-deadbeef')));
+assert.equal(LR.load(LAB, USER, {}).notes, '');
+assert.equal(ls.getItem(`mnt-portal.lab-state.v1.${LAB}.${NEW}`), null);
+
 // Another account's state is not adopted
 ls.clear();
 ls.setItem(`mnt-portal.lab-state.v1.${LAB}.${NEW}`, JSON.stringify(lab('student-deadbeef')));
@@ -118,7 +134,9 @@ ls.setItem(`defender-lab.helpdesk.prove.v1.m1.${NEW}`, '1');
 ls.setItem('defender-lab.helpdesk.prove.v1.m1.student-11111111', '1');
 ls.setItem(`mnt.m360-101.progress.v1.${OLD}`, '{"completedItems":[1]}');
 ls.setItem('mnt.coach.resume', JSON.stringify({ student: OLD }));
+ls.setItem(legacyKey + '.unsynced', 'pending');
 run('clearLocalProgressForReset')(USER, null);
+assert.equal(ls.getItem(legacyKey + '.unsynced'), null);
 assert.equal(ls.getItem(`mnt-portal.lab-state.v1.aim01x.${NEW}`), null);
 assert.equal(ls.getItem(`mnt-portal.lab-state.v1.aim01y.${OLD}`), null);
 assert.ok(ls.getItem('mnt-portal.lab-state.v1.aim01z.student-11111111'));

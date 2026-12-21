@@ -67,30 +67,28 @@ const LabRuntime = (() => {
     return `${PREFIX}.${labId}.${anonymousStudentId(user)}`;
   }
 
-  // Copy state saved under the legacy id to the current id (re-stamped), with
-  // its unsynced marker, then remove the legacy keys. No-op when the current
-  // key already exists or there is nothing legacy.
+  // Preserve conflicting unsent work. Validate the original owner and lab
+  // before changing either key, including on a retry after a storage error.
   function migrateLegacyLabState(labId, user) {
     try {
-      const current = anonymousStudentId(user);
-      const legacy = legacyAnonymousStudentId(user);
-      if (current === legacy) return;
-      const newKey = `${PREFIX}.${labId}.${current}`;
+      const [current, legacy] = studentIdsFor(user);
+      if (!legacy) return;
+      const newKey = storageKey(labId, user);
       const oldKey = `${PREFIX}.${labId}.${legacy}`;
-      const oldRaw = localStorage.getItem(oldKey);
-      if (oldRaw === null) return;
-      if (localStorage.getItem(newKey) === null) {
-        let value = null;
-        try { value = JSON.parse(oldRaw); } catch (_) { value = null; }
-        if (value && typeof value === 'object' && !Array.isArray(value)) {
-          localStorage.setItem(newKey, JSON.stringify({ ...value, anonymousStudentId: current }));
-          const marker = localStorage.getItem(`${oldKey}.unsynced`);
-          if (marker !== null && localStorage.getItem(`${newKey}.unsynced`) === null) localStorage.setItem(`${newKey}.unsynced`, marker);
-        }
+      const value = JSON.parse(localStorage.getItem(oldKey));
+      if (value?.labId !== labId || value.anonymousStudentId !== legacy) return;
+      const marker = localStorage.getItem(`${oldKey}.unsynced`);
+      if (localStorage.getItem(newKey) !== null) {
+        if (marker !== null) return;
+      } else {
+        const copy = JSON.stringify({ ...value, anonymousStudentId: current });
+        if (marker !== null) localStorage.setItem(`${newKey}.unsynced`, marker);
+        localStorage.setItem(newKey, copy);
+        if (localStorage.getItem(newKey) !== copy) return;
       }
       localStorage.removeItem(oldKey);
       localStorage.removeItem(`${oldKey}.unsynced`);
-    } catch (_) { /* storage unavailable: nothing to migrate */ }
+    } catch (_) { /* Keep the original when storage or parsing fails. */ }
   }
 
   function cloneDefaults(defaults) {

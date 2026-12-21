@@ -353,10 +353,18 @@ async function testModuleFourPageSubmit(work) {
   freshDb();
   const user = hdUser('m04prove');
   signedIn = user;
-  const html = page().view(user, HD);
+  // The Prove It is a screen of the shared Help Desk engine (step 4.13), not a card on Home.
+  const proveScreen = () => {
+    page().view(user, HD);
+    prun("HdeskLearn.get('its-02').screen = 'prove'");
+    const view = page().view(user, HD);
+    prun("HdeskLearn.get('its-02').screen = null");
+    return view;
+  };
+  const html = proveScreen();
   const start = html.indexOf('id="its02-prove-it"');
   const card = html.slice(start, html.indexOf('</section>', start));
-  const link = /data-its02-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-02&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
@@ -381,9 +389,9 @@ async function testModuleFourPageSubmit(work) {
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-02', LAB).work, 'the cleaned work');
   // Submitted: the card opens nothing more.
-  const after = page().view(user, HD);
+  const after = proveScreen();
   const done = after.slice(after.indexOf('id="its02-prove-it"'));
-  assert.doesNotMatch(done.slice(0, done.indexOf('</section>')), /data-its02-prove-launch/);
+  assert.doesNotMatch(done.slice(0, done.indexOf('</section>')), /data-hdl-prove-launch/);
 }
 
 (async () => {

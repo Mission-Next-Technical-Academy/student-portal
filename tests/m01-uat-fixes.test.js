@@ -27,7 +27,7 @@ async function main() {
   const lesson = global('MODULE_ONE_ALERT_ORIENTATION').lessons[0];
   const answers = {};
   (lesson.knowledgeCheck?.questions || []).forEach((q) => { answers[q.id] = q.correctId; });
-  moduleState.lessonWork['1'] = { checked: true, answers };
+  moduleState.lessonWork['1'] = { questionVersion: 2, checked: true, answers };
   const evidenceInserts = () => calls().filter((c) => c.table === 'module_completion_evidence' && c.op === 'insert').flatMap((c) => c.payload.map((row) => row.evidence_key));
   ctx.moduleOneSave(); await tick();
   assert.deepEqual([...evidenceInserts()], ['lesson-1']);
