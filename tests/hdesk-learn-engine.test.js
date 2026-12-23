@@ -270,6 +270,73 @@ function testPlaceVersion() {
   M.picks = {};
 }
 
+// A student can have two anonymous ids: the current one and an older (legacy)
+// one still in storage, history entries and open simulator tabs. Both are the
+// student's own; without LabRuntime.studentIdsFor there is only the one id.
+function testOwnStudentIds() {
+  const u = user('two-ids');
+  const real = LabRuntime.anonymousStudentId;
+  const realFor = LabRuntime.studentIdsFor;
+  const LEGACY = real(u);
+  const NEW = 'student-0123456789abcdef';
+  const OTHER = real(user('someone-else'));
+  const store = ctx.localStorage;
+  // The vm's store has no length/key, which forgetOthers walks.
+  run(`Object.defineProperty(localStorage, 'length', { configurable: true, get() { return Object.keys(this._s).length; } });
+    localStorage.key = function (i) { return Object.keys(this._s)[i]; };`);
+  const keyOf = (id) => LabRuntime.storageKey('its99-player-1', u).replace(LEGACY, id);
+  const mismatch = (student) => run('itsCoachStudentMismatch')({ data: { student } }, u);
+  const reload = (historyState) => {
+    ctx.history.state = historyState;
+    M.player = null;
+    M.screen = null;
+    M.loadedFor = null;
+    view(u);
+  };
+  const lessonOpens = (who) => { reload({ its99: { who, reading: 1, page: 0, n: 1 } }); return Boolean(M.player); };
+  const screenOpens = (who) => { reload({ its99screen: 'one', who }); return M.screen === 'one'; };
+  const seed = () => [LEGACY, NEW, OTHER].forEach((id) => {
+    store.setItem(keyOf(id), JSON.stringify({ labId: 'its99-player-1', anonymousStudentId: id, page: 0, picks: {} }));
+    store.setItem(`${keyOf(id)}.unsynced`, 'pending');
+  });
+  const left = (id) => [keyOf(id), `${keyOf(id)}.unsynced`].map((key) => store.getItem(key) !== null);
+  try {
+    // Two ids: the portal now names the student by the new one.
+    fresh(u, { startDone: true });
+    LabRuntime.anonymousStudentId = () => NEW;
+    LabRuntime.studentIdsFor = () => [NEW, LEGACY];
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], 'the legacy place and its marker stay');
+    assert.deepEqual(left(NEW), [true, true], 'so do the current ones');
+    assert.deepEqual(left(OTHER), [false, false], "another student's are removed");
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(lessonOpens), [true, true, false, false], 'a lesson history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(screenOpens), [true, true, false, false], 'a screen history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, '', undefined].map(mismatch), [null, null, 'other-student', 'no-student', 'no-student']);
+
+    // No studentIdsFor: only the one id counts.
+    LabRuntime.anonymousStudentId = real;
+    delete LabRuntime.studentIdsFor;
+    fresh(u, { startDone: true });
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], "the student's own place and marker stay");
+    assert.deepEqual(left(NEW), [false, false], 'an id LabRuntime does not name is another student');
+    assert.deepEqual(left(OTHER), [false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(lessonOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(screenOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER, '', undefined].map(mismatch), [null, 'other-student', 'other-student', 'no-student', 'no-student']);
+  } finally {
+    LabRuntime.anonymousStudentId = real;
+    if (realFor) LabRuntime.studentIdsFor = realFor; else delete LabRuntime.studentIdsFor;
+    delete store.length;
+    delete store.key;
+    ctx.history.state = null;
+    M.player = null;
+    M.screen = null;
+  }
+}
+
 // A check that saves no answers (two): a pass being sent again after a
 // reload shows its status on the intro, not a Start that does nothing, and
 // Try Again resends that pass.
@@ -883,6 +950,7 @@ async function testFlipCardAnnouncements() {
   await testLastPageSavesWhenGateOpens();
   await testTickOpensLastGate();
   testPlaceVersion();
+  testOwnStudentIds();
   testResendWithoutPicks();
   await testLock();
   testNoMinutes();
