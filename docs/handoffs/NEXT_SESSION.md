@@ -1,3 +1,7 @@
+**2026-12-23 · Codex for Alex · #283 · Shared `portal/app.js` (comments only), `tests/below-pass-prove-it.test.js`, `docs/handoffs/NEXT_SESSION.md`**
+- Retry recovery over a previous attempt needs the marker in the same browser profile and origin. Another device or cleared storage can leave the draft locked. The separate missing-row check still works.
+- Pending synthetic staging checks for #319: In SOC M07 and M08, confirm one lab is already pending on the server while another write fails. Verify edits survive, nothing resends automatically and the next submit sends only the failed key. Check the Help Desk simulator separately before merge.
+
 **2026-12-20 (Megan; branch `shared/qa-leftovers-m360-wording-size`, PR #329 "Production QA leftovers"; shared `portal/app.js`, `portal/orientation.js`, `portal/index.html` (`?v=` bumps), `tests/fixtures/module-card-legacy-snapshot.json`, `tests/orientation-tour.test.js`; Help Desk `portal/data.js`, `portal/admin-sheets/hdesk.js`, `ui/helpdesk-data.js` — please review the shared ones):**
 - **Message Instructor warning, every program:** both forms (dashboard panel and account-menu pane) now read “Don’t include personal information, like your phone number or home address, in your message. It’s against Academy policy.”
 - **Tour step 2, both programs:** “My Programs” in the account menu (was “in the Menu”). Step ids and targets are unchanged.

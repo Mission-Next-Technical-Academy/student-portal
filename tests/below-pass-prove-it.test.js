@@ -156,6 +156,33 @@ async function main() {
   assert.doesNotMatch(checks[0].columns, /score|pass_threshold|result/, 'the recheck never reads scores');
   assert.equal(checks[0].filters.lab_key, 'lab-d');
   assert.equal(checks[0].filters['superseded_at:is'], null);
+  // M07/M08: a confirmed duplicate survives rollback of a sibling write.
+  const mixed = loaded('student-mixed', {});
+  const keys = ['lab-pending', 'lab-failed'];
+  const mixedSent = [];
+  let rollbacks = 0;
+  let offline = true;
+  ctx.supabaseResponder = (call) => {
+    if (call.table !== 'lab_attempts') return { data: [], error: null };
+    if (call.op === 'insert') {
+      mixedSent.push(call.payload.lab_key);
+      if (call.payload.lab_key === keys[0]) return refused;
+      return offline ? { data: null, error: { code: '500', message: 'write failed' } } : { data: [], error: null };
+    }
+    assert.equal(call.filters.lab_key, keys[0]);
+    return { data: [{ id: 'existing', lab_key: keys[0], completed_at: 'later', reviewed_at: null }], error: null };
+  };
+  const submitMixed = () => ctx.recordProveItAttempt(mixed, keys, { state: 'complete', score: 76 }, () => { rollbacks += 1; });
+  assert.equal(await submitMixed(), false);
+  assert.equal(rollbacks, 1);
+  assert.deepEqual(mixedSent, keys, 'no automatic resend');
+  assert.equal(mixed.latestLabAttemptByKey[keys[0]].id, 'existing');
+  assert.equal(mixed.latestLabAttemptByKey[keys[1]], undefined);
+  offline = false;
+  assert.equal(await submitMixed(), true);
+  assert.deepEqual(mixedSent, [...keys, keys[1]], 'retry only the failed lab');
+  assert.equal(rollbacks, 1);
+
   // Recheck fails: edits kept (rollback), banner asks for a status check, no resend.
   const unsure = loaded('student-14', { 'lab-u': { ...returnedPrior, id: 'u-old' } });
   let unsureRolledBack = 0;

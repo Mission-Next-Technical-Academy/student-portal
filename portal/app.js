@@ -5052,10 +5052,10 @@ function recalledProveItRetry(user, labKey) {
   try { return store.getItem(proveItRetryKey(user, labKey)) || null; } catch (e) { return null; }
 }
 
-// The database rule for a new submit over the latest active attempt
-// (guard_lab_attempt_single_pending, 20261121230614): allowed only after a
-// review that returned it or left it below pass. Pending review and a passing
-// approval refuse. A superseded row is not the latest active attempt.
+// Recovery intentionally uses only returned or below-pass reviews. The SQL
+// guard (20261121230614) can also allow retries for incomplete state or
+// critical errors. Sign-in omits state and result, so those signals alone
+// cannot reopen a draft here. The server decides whether to accept a write.
 function proveItRetryAllowedOver(attempt) {
   return !!attempt && !!attempt.id && !!attempt.reviewedAt && !attempt.supersededAt
     && (attempt.redoRequested === true || attempt.belowPass === true);
@@ -5239,7 +5239,7 @@ function proveItLatchIsStale(user, labKeys) {
       if (!latest) return true;
       // An older attempt exists. Reopen only when the successful sign-in read
       // still shows the exact attempt this student was retrying over and the
-      // database would accept a retry over it. Unmarked records keep their
+      // review indicates a return or a below-pass score. Unmarked records keep their
       // server status (e.g. "contact your instructor" after a below-pass review).
       const prior = recalledProveItRetry(user, key);
       if (!prior) return false;
