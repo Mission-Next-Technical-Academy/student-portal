@@ -52,7 +52,7 @@ function loadPortal() {
         const builder = {
           select(columns) { call.columns = columns; return builder; },
           eq(column, value) { call.filters[column] = value; return builder; },
-          not() { return builder; }, in() { return builder; }, order() { return builder; }, limit() { return builder; },
+          not() { return builder; }, is(column, value) { call.filters[column + ':is'] = value; return builder; }, in() { return builder; }, order() { return builder; }, limit() { return builder; },
           insert(payload) { call.op = 'insert'; call.payload = payload; return builder; },
           update(payload) { call.op = 'update'; call.payload = payload; return builder; },
           upsert(payload, options) { call.op = 'upsert'; call.payload = payload; call.options = options || {}; return settle(); },
