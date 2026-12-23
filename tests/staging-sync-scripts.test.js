@@ -1083,7 +1083,7 @@ printf '%s|%s\\n' "$GH_TOKEN" "$*" >> "$FAKE_GH_CALLS"
     assert.match(res.out, /::error::preflight did not report a full commit SHA/);
     assert.equal(res.calls, '');
   }
-  for (const bad of ['', 'hdesk/code-only', 'master', 'hdesk-a b', 'hdesk-$(id)', '../hdesk-x']) {
+  for (const bad of ['', 'hdesk/code-only', 'master', 'hdesk-a b', 'hdesk-$(id)', '../hdesk-x', 'hdesk-a..b']) {
     const res = deploy(`bad-preview-${checkRuns += 1}`, sha, bad);
     assert.equal(res.status, 1, res.out);
     assert.match(res.out, /::error::preflight did not report a valid preview folder/);
