@@ -146,6 +146,36 @@ function testListWritesNothing() {
   }
 }
 
+// Module 12 counted from another page, with this browser holding a lesson
+// date the server doesn't have yet: counted, and nothing is saved or resent.
+function testModuleTwelveReadOnly() {
+  fresh();
+  run('its12State = null; its12User = null');
+  const user = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true } });
+  const LabRuntime = run('LabRuntime');
+  const key = LabRuntime.storageKey('its-12-readings-v1', user);
+  const local = JSON.stringify({ labId: 'its-12-readings-v1', anonymousStudentId: LabRuntime.anonymousStudentId(user), readings: { 'its-12-reading-1': '2026-12-20T10:00:00Z' } });
+  ctx.localStorage.setItem(key, local);
+  page(2).view(user, HD);
+  ctx.supabaseCalls.length = 0;
+  const list = engine('its-10').moduleList(user, HD);
+  LabRuntime.flushAllCaseStateWrites();
+  assert.equal(box(list, 'its-12'), '3 Tasks to Complete: Learn It · 2 left Prove It · 1 left');
+  assert.equal(ctx.supabaseCalls.filter((c) => c.op !== 'select').length, 0, 'no database write');
+  assert.equal(ctx.localStorage.getItem(key), local, 'this browser’s copy is untouched');
+}
+
+// The sign-in read of the lab attempts failed: nothing is known, so nothing
+// locks, and a returned student still sees Reopen.
+function testFailedAttemptReadNeverLocks() {
+  fresh();
+  const user = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true }, labAttemptsLoaded: false });
+  assert.notEqual(homeRow(page(2).view(user, HD), 'its10-prove-it').look, 'locked');
+  fresh();
+  const loaded = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true }, labAttemptsLoaded: true });
+  assert.equal(homeRow(page(2).view(loaded, HD), 'its10-prove-it').look, 'locked');
+}
+
 // A second student signing in without a reload sees their own counts.
 function testSecondStudent() {
   fresh();
@@ -288,7 +318,7 @@ function testDraftKeptWhileLocked() {
   assert.equal(ctx.localStorage.getItem(draftKey), draft, 'the draft is still there once it opens');
 }
 
-const tests = [testCounts, testOneTaskAndDone, testModuleOneFromAnotherPage, testListWritesNothing, testSecondStudent,
+const tests = [testCounts, testOneTaskAndDone, testModuleOneFromAnotherPage, testListWritesNothing, testModuleTwelveReadOnly, testFailedAttemptReadNeverLocks, testSecondStudent,
   testNoLabDone, testOneLabLeftAndUpNext, testAllLabsDone, testModuleFourLabs, testNeverLocksAgain, testStaffAndOverride,
   testModuleOneStartHereFirst, testDraftKeptWhileLocked];
 let failed = 0;

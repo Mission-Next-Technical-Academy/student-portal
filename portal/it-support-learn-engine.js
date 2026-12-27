@@ -179,7 +179,10 @@ const HdeskLearn = (() => {
   function savedCopy(user, moduleKey, stateId) {
     const held = user && user.remoteCaseState && user.remoteCaseState[moduleKey];
     const server = held && typeof held === 'object' && held[stateId] ? held[stateId] : (held && held.labId === stateId ? held : null);
-    return { ...LabRuntime.load(stateId, user, {}), ...(server && typeof server === 'object' ? server : {}) };
+    const local = LabRuntime.load(stateId, user, {});
+    const remote = server && typeof server === 'object' ? server : {};
+    // This browser's save that never landed is the newest copy, as in loadCaseState.
+    return LabRuntime.isCaseStateUnsynced(stateId, user) ? { ...remote, ...local } : { ...local, ...remote };
   }
 
   // A module's saved lesson dates, read only (the itsReadingsState fields).
@@ -418,10 +421,12 @@ const HdeskLearn = (() => {
     // The Prove It lock (2026-12-26): the Prove It opens once every Practice It
     // step is done or submitted. A Prove It already submitted, returned or
     // passed never locks again; staff and an admin override are never locked.
-    // Page only: the server check is a separate task.
+    // Page only: the server check is a separate task. When the sign-in read of
+    // the lab attempts failed, nothing is known, so nothing locks: a returned
+    // student must never lose Reopen to a failed read.
     const proveStep = cfg.prove ? steps.find((step) => step.labKey === cfg.prove.labKey) : null;
     const openLabs = (user = m.user) => steps.filter((step) => step.section === 'practice' && !['done', 'review'].includes(stepState(user, step)));
-    const proveLockOn = (user = m.user) => Boolean(proveStep && user && !staff(user)
+    const proveLockOn = (user = m.user) => Boolean(proveStep && user && !staff(user) && user.labAttemptsLoaded !== false
       && (user.remoteVerifiedModuleProgress || {})[cfg.moduleKey] !== true
       && stepState(user, proveStep) === 'todo' && openLabs(user).length);
     const proveLockText = (user = m.user) => `Finish ${andList(openLabs(user).map((step) => `Lab ${step.num}`))} to unlock your Prove It.`;
@@ -1265,7 +1270,7 @@ const HdeskLearn = (() => {
     /* ------------------------------------------ Prove It instructions */
 
     // Start opens the queue shift in the simulator (?prove=<moduleKey>); the
-    // instructor reviews it. Practice It is recommended first, never required.
+    // instructor reviews it. Practice It comes first: the Prove It lock (proveLockOn, 2026-12-26).
     // A submitted attempt has nothing left to open. What it shows comes from
     // the server's attempt (itsLabStatus); the simulator reports back by
     // message (itsProveReceiveMessage). The pass mark is the database's
@@ -1850,7 +1855,8 @@ ${options.after ? options.after() : ''}
       list.addEventListener('click', (event) => {
         const item = itemOf(event.target);
         const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
-        if (!item || !touch) return;
+        // event.detail 0: Enter on a keyboard, which already showed the box by focus.
+        if (!item || !touch || event.detail === 0) return;
         const link = item.querySelector('a');
         if (item.classList.contains('is-open') && link) return;
         const open = !item.classList.contains('is-open');
