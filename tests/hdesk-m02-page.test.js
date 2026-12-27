@@ -177,7 +177,8 @@ function testHome() {
   assert.match(html, /1\/4 Done[\s\S]*0\/2 Done[\s\S]*0\/1 Passed/);
   // Same progress card as every Module Home: no time left, no step time (2026-12-20).
   assert.match(html, /<p>1 of 7 steps done<\/p>/);
-  assert.match(html, /<h3>2\.2 · Impact, Urgency, Priority, and SLAs<\/h3>\s*<\/div>/);
+  // Up Next: the title, then only the Prove It lock line (2026-12-26), no step time.
+  assert.match(html, /<h3>2\.2 · Impact, Urgency, Priority, and SLAs<\/h3>\s*<p class="hdl-next-lock"><i class="ri-lock-line" aria-hidden="true"><\/i> 2\.7 · Assessment Lab: Locked\. Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\.<\/p><\/div>/);
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.match(html, /aria-label="Step 2\.2, Learn It: Impact and SLAs, Up Next"/);
   assert.equal(homeRow(html, 'its10-reading-1').look, 'done');
