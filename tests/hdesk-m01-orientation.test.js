@@ -156,9 +156,9 @@ function testStartHereWords() {
     'Career Readiness Core (M360-101)', 'Attendance and Identity', 'Academic Integrity', 'Grades and Progress', 'Records, Privacy, Withdrawal and Refunds'].forEach((word) => assert.ok(all.includes(JSON.stringify(word).slice(1, -1)), `Start Here has "${word}"`));
   assert.doesNotMatch(all, /gradebook|Two Logins|sandbox|virtual machine|\bVM\b|lab login|lab-environment|five-step/i);
   assert.doesNotMatch(all, /to be confirmed/i);
-  // Start Here's words are left as approved, "three short lessons" included,
-  // though Module 1 now has five (flagged for Megan 2026-12-27).
-  assert.match(all, /three short lessons/);
+  // This describes every module, and lesson counts differ, so it names no number (Megan, 2026-12-27).
+  assert.match(all, /Learn It \(short lessons\)/);
+  assert.doesNotMatch(all, /(three|five|\d) short lessons/i);
 }
 
 /* ------------------------------------------------------------ the screens */
