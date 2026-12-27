@@ -161,10 +161,9 @@ function testEveryScreenOpensAndIsRecorded() {
 function testPowerOptions() {
   const tab = start();
   tab.screen(LT, 'power-options');
-  tab.form({ 'hd-lid-Battery': 'Sleep', 'hd-lid-PluggedIn': 'Do nothing', 'hd-fast-startup': false });
-  tab.run(`hdPowerLidSave(${j(LT)})`);
-  tab.form({ 'hd-usb-Battery': 'Enabled', 'hd-usb-PluggedIn': 'Disabled' });
-  tab.run(`hdPowerUsbSave(${j(LT)}); hdPowerPlanSet(${j(LT)}, 'Balanced'); hdPowerPlanSet(${j(LT)}, 'Power saver')`);
+  // Choosing a plan also saves the other choices on the page.
+  tab.form({ 'hd-lid-Battery': 'Sleep', 'hd-lid-PluggedIn': 'Do nothing', 'hd-fast-startup': false, 'hd-usb-Battery': 'Enabled', 'hd-usb-PluggedIn': 'Disabled' });
+  tab.run(`hdPowerSave(${j(LT)}, 'Balanced'); hdPowerSave(${j(LT)}); hdPowerSave(${j(LT)}, 'Power saver')`);
   assert.deepEqual(tab.machine(LT).powerOptions, { plan: 'Power saver', lidBattery: 'Sleep', lidPluggedIn: 'Do nothing', fastStartup: false, usbBattery: 'Enabled', usbPluggedIn: 'Disabled' });
   assert.deepEqual(tab.actions(), ['lid-action-set', 'fast-startup-set', 'usb-suspend-set', 'power-plan-set']);
   assert.match(tab.view('helpdesk/power-options'), /<option selected>Do nothing<\/option>/);
@@ -214,7 +213,8 @@ function testSyncNeedsTheTimeService() {
   assert.match(tab.out('w32tm /resync'), /0x80070426/);
   assert.match(tab.out('w32tm /query /status'), /0x80070426/);
   tab.out('Start-Service W32Time');
-  tab.run(`hdTimeSync(${j(LT)})`);
+  // A later resync from either route clears the error.
+  tab.out('w32tm /resync');
   assert.doesNotMatch(tab.view('helpdesk/time-language'), /data-hd-sync-failed/);
   assert.equal(tab.machine(LT).clock.offsetMinutes, 0);
 }
@@ -247,6 +247,8 @@ function testSafeBoot() {
   assert.equal(tab.machine(LT).safeMode, true);
   tab.run("['choose','troubleshoot','advanced','startup-settings','startup-menu'].forEach((step) => hdWinRecoveryGo('TEST-LT-91', step)); hdWinStartupOption('TEST-LT-91', 1)");
   assert.equal(tab.machine(LT).safeMode, true);
+  assert.ok(!tab.actions().includes('safe-mode-started'), 'the student did not choose Safe Mode');
+  assert.doesNotMatch(tab.view('helpdesk/settings-recovery'), /start Windows normally\./);
   assert.doesNotMatch(tab.run("JSON.stringify(hdTicketById('HD-9601').troubleshootingHistory)"), /out of Safe Mode/);
   tab.tab(LT, 'system-config', 'boot');
   tab.form({ 'hd-safe-boot': false, 'hd-safe-network': false });
