@@ -334,9 +334,29 @@ function testDiskpartAndFormat() {
   assert.equal(tab.run(`hdShellPrompt(${j(LT)})`), `PS ${HOME}>`, 'Restart closes DiskPart');
 }
 
+function testRefusalsCannotBeSteppedAround() {
+  const tab = start();
+  assert.match(tab.out('rmdir /s/q Documents\\Setup-Temp'), /plain rmdir is enough/);
+  assert.match(tab.out('dir Documents'), /Setup-Temp/);
+  assert.match(tab.out('rmdir Documents'), /Access is denied/);
+  assert.match(tab.out('md \\\\NOSUCH\\share\\x'), /cannot find the path/);
+  assert.match(tab.out('net use G: \\\\NOSUCH\\share'), /System error 53/);
+  assert.equal(tab.out('cd \\'), '');
+  assert.equal(tab.out('cd'), 'C:\\');
+  assert.match(tab.out('dir /b'), /Directory: C:\\\n/);
+  assert.match(tab.out('Get-Volume'), /E\s+TESTUSB\s+FAT32/);
+  assert.doesNotMatch(tab.out('Get-Volume'), /\nD /);
+  assert.match(tab.out('Get-Disk'), /2\s+Online\s+465 GB/);
+  // A mistyped share is a mistake, not a password.
+  for (const command of ['net use H: \\TEST-FILE01\\Home\\testuser', 'net use -?', 'net use | more', 'net user MNT-Support | more']) {
+    assert.doesNotMatch(tab.type(command), /password/, command);
+  }
+}
+
 function testPasswordsAndViewOnly() {
   const tab = start();
-  for (const command of ['net user MNT-Support Sup3rSecret!', 'net use H: \\\\TEST-FILE01\\Home\\testuser /user:northstar\\x Sup3rSecret!', 'net use \\\\TEST-FILE01\\Home Sup3rSecret!']) {
+  for (const command of ['net user MNT-Support Sup3rSecret!', 'net use H: \\\\TEST-FILE01\\Home\\testuser /user:northstar\\x Sup3rSecret!', 'net use \\\\TEST-FILE01\\Home Sup3rSecret!',
+    'hostname; net user MNT-Support Sup3rSecret!', 'cd C:\\Users; net user MNT-Support Sup3rSecret!', 'cmd /c "net user MNT-Support Sup3rSecret!"', 'C:\\Windows\\System32\\net.exe user MNT-Support Sup3rSecret!']) {
     const shown = tab.type(command);
     assert.doesNotMatch(shown, /Sup3rSecret/, command);
     assert.match(shown, /\*{8}[\s\S]*password/, command);
@@ -353,7 +373,7 @@ function testPasswordsAndViewOnly() {
 }
 
 const TESTS = [testNoLiveDataTurnsAToolOn, testGradedShiftsUnchanged, testOlderPcAnswersAsBefore, testEveryToolOpensAndIsRecorded, testUsersTab, testServices,
-  testTaskScheduler, testResourceMonitorAndLocalUsers, testDiskManagement, testStorageBox, testCommands, testDiskpartAndFormat, testPasswordsAndViewOnly];
+  testTaskScheduler, testResourceMonitorAndLocalUsers, testDiskManagement, testStorageBox, testCommands, testDiskpartAndFormat, testRefusalsCannotBeSteppedAround, testPasswordsAndViewOnly];
 let failed = 0;
 TESTS.forEach((test) => {
   try { test(); console.log(`  ok ${test.name}`); } catch (error) { failed += 1; console.error(`  FAIL ${test.name}\n${error.stack}`); }

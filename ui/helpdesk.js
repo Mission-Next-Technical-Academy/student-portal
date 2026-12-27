@@ -5754,6 +5754,8 @@ VIEWS['helpdesk/system-config'] = () => {
  * storage-box. */
 function hdSessionUnsaved(computerName, session) {
   if (!session.unsavedUntil) return false;
+  // A graded shift keeps its actions in its own log.
+  if (HD_PROVE) return !((hdState.prove && hdState.prove.events) || []).some(event => event.type === 'action_taken' && event.value === session.unsavedUntil);
   const ticket = hdMachineTicket(computerName);
   return !(ticket && hdConsoleState(ticket).actions.some(action => action.id === session.unsavedUntil));
 }
@@ -5929,8 +5931,11 @@ function hdDiskChoose(computerName, diskNumber, index, what) {
   const volume = disk && hdWinList(disk, 'volumes')[index]; if (!volume) return;
   const name = volume.letter ? `${volume.letter}:` : `the volume on Disk ${diskNumber}`;
   if (typeof confirm === 'function' && !confirm(what === 'format' ? `Formatting erases all data on ${name}. Format it?` : `Deleting erases all data on ${name}. Delete this volume?`)) return;
-  hdMachineChange(computerName, () => { hdMachineAction(computerName, `volume-${what}-chosen`, `chose ${what === 'format' ? 'Format' : 'Delete Volume'} on ${name} (Disk Management)`, { disk:diskNumber, letter:volume.letter || '' }); });
-  if (!HD_PROVE && typeof toast === 'function') toast('Recorded as your choice. This training shell never erases a disk.');
+  // The message is inside the change, so a view-only session never says it.
+  hdMachineChange(computerName, () => {
+    hdMachineAction(computerName, `volume-${what}-chosen`, `chose ${what === 'format' ? 'Format' : 'Delete Volume'} on ${name} (Disk Management)`, { disk:diskNumber, letter:volume.letter || '' });
+    if (!HD_PROVE && typeof toast === 'function') toast('Recorded as your choice. This training shell never erases a disk.');
+  });
 }
 VIEWS['helpdesk/disk-management'] = () => {
   const found = hdWinScreen('disk-management'); if (!found) return hdMachineMissing('Disk Management');
@@ -6056,7 +6061,12 @@ function hdCmdIsFile(machine, path) {
   return !!name && hdCmdFiles(machine, path.slice(0, at + 1)).some(file => file.name.toLowerCase() === name);
 }
 function hdCmdDriveExists(machine, path) {
-  return /^\\\\/.test(path) || /^c:/i.test(path) || !!hdCmdDrive(machine, path) || !!hdVolumeAt(machine, path.slice(0, 1).toUpperCase());
+  // A network path needs a server this computer already knows.
+  if (/^\\\\/.test(path)) {
+    const server = `\\\\${path.split('\\')[2]}\\`.toLowerCase();
+    return [...Object.keys(hdWinFiles(machine) || {}), ...hdNetDrives(machine).map(drive => String(drive.path))].some(item => `${item}\\`.toLowerCase().startsWith(server));
+  }
+  return /^c:/i.test(path) || !!hdCmdDrive(machine, path) || !!hdVolumeAt(machine, path.slice(0, 1).toUpperCase());
 }
 // Adds an empty folder to the files list.
 function hdCmdAddFolder(machine, path) {
@@ -6087,7 +6097,7 @@ function hdCmdCd(computer, machine, raw) {
   // Keep the folder's own capitals.
   const key = hdWinPathKey(path);
   const known = hdCmdFolders(computer, machine).find(item => hdWinPathKey(item) === key || hdWinPathKey(item).startsWith(`${key}\\`));
-  hdCmdShell(machine).cwd = known && !hdCmdDrive(machine, path) ? known.slice(0, key.length) : path;
+  hdCmdShell(machine).cwd = known && !hdCmdDrive(machine, path) && !path.endsWith('\\') ? known.slice(0, key.length) : path;
   hdLastCommandResult = `now in ${hdCmdShell(machine).cwd}`;
   return '';
 }
@@ -6104,7 +6114,8 @@ function hdCmdMd(computer, machine, args) {
   }).filter(Boolean).join('\n');
 }
 function hdCmdRmdir(computer, machine, args) {
-  const deep = args.some(arg => /^(\/s|-r|-recurse)$/i.test(arg));
+  // /s, also written together with another switch (/s/q, /q/s).
+  const deep = args.some(arg => /^(-r|-recurse)$/i.test(arg) || (arg.startsWith('/') && /\/s(\/|$)/i.test(arg)));
   const raw = args.find(arg => !/^[\/-]/.test(arg));
   if (!raw) return 'The syntax of the command is incorrect.';
   const cwd = hdCmdCwd(computer, machine); const path = hdCmdResolve(raw, cwd);
@@ -6119,7 +6130,9 @@ function hdCmdRmdir(computer, machine, args) {
   const key = hdWinPathKey(hdCmdReal(machine, path));
   const under = (value) => { const other = hdWinPathKey(hdCmdReal(machine, value)); return other === key || other.startsWith(`${key}\\`); };
   // Never a drive root, a Windows folder or anything holding the profile.
-  if (/^[a-z]:$/.test(key) || /^c:\\(windows|program files|users)$/.test(key) || under(hdCmdHome(computer, machine))) return HD_DENIED;
+  const homeKey = hdWinPathKey(hdCmdHome(computer, machine));
+  const standard = key.startsWith(`${homeKey}\\`) && /^(desktop|documents|downloads|pictures)$/.test(key.slice(homeKey.length + 1));
+  if (/^[a-z]:$/.test(key) || /^c:\\(windows|program files|users)$/.test(key) || standard || under(hdCmdHome(computer, machine))) return HD_DENIED;
   if (under(cwd)) return 'The process cannot access the file because it is being used by another process.';
   if (!empty) return 'The directory is not empty.';
   const files = hdWinFiles(machine) || {};
@@ -6345,7 +6358,8 @@ function hdCmdCommand(command, computer) {
   }
   if (name === 'whoami') return null;
   if (name === 'cd') return hdCmdCd(computer, machine, rest);
-  if (name === 'dir') return hdCmdDir(computer, machine, rest.split('|')[0].trim());
+  // dir's own switches (/a, /b ...) change nothing here.
+  if (name === 'dir') return hdCmdDir(computer, machine, rest.split('|')[0].replace(/(^|\s)\/[abdoqsw](:[a-z-]*)?(?=\s|$)/gi, '').trim().replace(/^["']|["']$/g, ''));
   if (name === 'md') return hdCmdMd(computer, machine, args);
   if (name === 'rmdir') return hdCmdRmdir(computer, machine, args);
   if (name === 'robocopy') return hdCmdRobocopy(computer, machine, args);
@@ -6356,21 +6370,27 @@ function hdCmdCommand(command, computer) {
   return `Microsoft DiskPart version 10.0.26100.1\n\nCopyright (C) Microsoft Corporation.\nOn computer: ${computer.name}`;
 }
 // `net user <name> <password>` and `net use ... <password>` put a password on
-// the line with no flag. Only a shell line that starts with the command is
-// checked, so a work note that names it is never flagged. Returns the masked
-// line, or null.
+// the line with no flag. net is found anywhere on a shell line, with or without
+// a path (after cd ...; or cmd /c too). Only the two shells call this, so a work
+// note that names the command is never flagged. Returns the line masked from
+// the password to the end, or null.
 function hdNetPasswordLine(command, computerName) {
-  const tokens = String(command).trim().match(/"[^"]*"|'[^']*'|\S+/g) || [];
-  if (tokens.length < 3 || !/^net(\.exe)?$/i.test(tokens[0]) || !/^use(r)?$/i.test(tokens[1])) return null;
-  if (!hdCmdMachine(hdComputerByName(computerName) || hdComputers()[0])) return null;
-  const user = tokens[1].toLowerCase() === 'user';
+  const text = String(command).trim();
+  const found = /(^|[\s;&|("'\\/])net1?(\.exe)?["']?\s+use(r)?(?=\s)/i.exec(text);
+  if (!found || !hdCmdMachine(hdComputerByName(computerName) || hdComputers()[0])) return null;
+  const start = found.index + found[0].length;
+  const user = !!found[3];
   let names = 0;
-  const at = tokens.findIndex((token, index) => {
-    if (index < 2 || token.startsWith('/') || token === '*') return false;
-    if (user) return ++names === 2;
-    return !/^["']?([a-z]:|\\\\.*)["']?$/i.test(token);
-  });
-  return at < 0 ? null : `${tokens.slice(0, at).join(' ')} ********`;
+  for (const match of text.slice(start).matchAll(/"[^"]*"|'[^']*'|\S+/g)) {
+    const token = match[0];
+    // A pipe or a second command ends the line that could hold one.
+    if (/^[|;&>]/.test(token)) return null;
+    if (token.startsWith('/') || token === '*') continue;
+    // net use: a drive, a path (mistyped with one \ too) and -? are not passwords.
+    if (!user && /^(["']?([a-z]:["']?$|\\\\|\\[^\\]*\\)|-\?$)/i.test(token)) continue;
+    if (!user || ++names === 2) return `${text.slice(0, start + match.index)}********`;
+  }
+  return null;
 }
 
 // Virtual Desktops: pools and sessions from a ticket's console.vdi.
@@ -7099,6 +7119,14 @@ function hdWinCommand(command, normalized, machine, computerName) {
   if (defender !== null) return defender;
   const typed = hdWinTypedCommand(command, normalized, machine);
   if (typed !== null) return typed;
+  // A PC with its own drives (Module 5) answers as Disk Management shows them.
+  if (hdDisks(machine).length && normalized === 'get-volume') {
+    return ['DriveLetter FileSystemLabel FileSystem HealthStatus SizeGB', '----------- --------------- ---------- ------------ ------',
+      ...hdVolumes(machine).filter(item => hdDiskStatus(item.disk) === 'Online').map(({ disk, volume }) => `${String(volume.letter || '').padEnd(11)} ${String(volume.label || '').padEnd(15)} ${String(volume.fs || 'RAW').padEnd(10)} ${String(volume.status || 'Healthy').padEnd(12)} ${volume.sizeGb || disk.sizeGb || 0}`)].join('\n');
+  }
+  if (hdDisks(machine).length && normalized === 'get-disk') {
+    return ['Number OperationalStatus Size', '------ ----------------- ------', ...hdDisks(machine).map(disk => `${String(disk.number).padEnd(6)} ${hdDiskStatus(disk).padEnd(17)} ${disk.sizeGb || 0} GB`)].join('\n');
+  }
   // A PC with its own account list (Module 5) answers from it.
   const accounts = hdLocalUsers(machine);
   if (accounts.length && /^get-localuser(\s*\||$)/.test(normalized)) {
