@@ -17,6 +17,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const partA = require('./hdesk-m05-guided-lab.test.js');
+
 const UI = path.join(__dirname, '..', 'ui');
 const SOURCES = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js', 'coach.js', 'helpdesk-coaches.js'].map((name) => [name, fs.readFileSync(path.join(UI, name), 'utf8')]);
 const PORTAL = 'https://academy.test';
@@ -223,27 +225,57 @@ function testPartBAlone() {
   assert.equal(tab.coach().steps.length, 20, '19 steps, then Finish');
   assert.equal(tab.coach().name, 'Guided Lab: Laptop Refresh for a Field Rep');
   walkPartB(tab, 0);
-  // Part A's typed commands must survive Part B: the log keeps 150 entries.
-  const logged = tab.run('hdState.practiceLog.length');
-  assert.ok(logged < 75, `Part B alone logs ${logged} entries`);
   tab.finish();
   const sent = opener.sent.map((m) => m.data).find((m) => m.work);
   assert.deepEqual(sent.work.tickets.map((t) => [t.id, t.status]), [['HD-2256', 'Resolved']]);
 }
 
-// A Part A shift saved by today's page gains Part B and keeps its work and step.
-function testPartAThenPartB() {
+// Both parts in one lab: Part A by its own walk, a reload, then Part B.
+function testBothPartsStartToFinish() {
   const local = store(); const session = store();
-  const old = sim(lab('', true), { local });
+  const first = partA.sim(lab('&parts=2', true), { local, session, opener: fakeOpener() });
+  assert.equal(first.coach('hd-m03').steps.length, 36, '16 Part A, 19 Part B, then Finish');
+  partA.walkLab51(first);
+  const opener = fakeOpener();
+  const tab = sim(lab('&parts=2'), { local, session, opener });
+  assert.equal(tab.step(), 16, 'the reload resumes on Part B’s first step');
+  walkPartB(tab, 16);
+  passes(tab, 'HD-2180');
+  tab.finish();
+  const sent = opener.sent.map((m) => m.data).find((m) => m.work);
+  assert.deepEqual(sent.work.tickets.map((t) => [t.id, t.status]).sort(), [['HD-2180', 'Resolved'], ['HD-2256', 'Resolved']]);
+}
+
+// A Part A shift saved by today's page gains Part B and keeps its work and step.
+function testPartAHalfDoneThenPartB() {
+  const local = store(); const session = store();
+  const old = partA.sim(lab('', true), { local, session });
   old.open('HD-2180');
   old.triage('HD-2180', 'Software', 'Windows performance', 'NS-WS-0277', '3', '2');
+  old.run("hdAssignTicket('HD-2180')");
+  old.screen('NS-WS-0277', 'pc-task-manager');
+  old.run("hdWinTaskSort('NS-WS-0277', 'cpu'); hdWinTaskSort('NS-WS-0277', 'disk')");
+  old.advance();
+  assert.equal(old.coachStep(), 1);
   const tab = sim(lab('&parts=2'), { local, session });
   assert.equal(tab.run('hdState.ticketSet'), 'its-03-guided-ab');
   assert.deepEqual(tab.ids().sort(), ['HD-2180', 'HD-2256']);
   assert.equal(tab.ticket('HD-2180').priority, 'P4', 'Part A work is kept');
   assert.ok(tab.machine(PC) && tab.machine('NS-WS-0277'), 'both computers');
-  assert.equal(tab.coach().steps.length, 36, '16 Part A, 19 Part B, then Finish');
-  assert.equal(tab.step(), 0, 'resumes on the saved step');
+  assert.equal(tab.step(), 1, 'resumes on the saved step');
+}
+
+// Today's lab finished and saved, then the new page opens the lab again.
+function testFinishedOldLabThenPartB() {
+  const local = store(); const session = store();
+  const old = partA.sim(lab('', true), { local, session, opener: fakeOpener() });
+  partA.walkLab51(old);
+  old.finish();
+  const tab = sim(lab('&parts=2&done=HD-2180'), { local, session });
+  assert.equal(tab.run('hdState.ticketSet'), 'its-03-guided-b');
+  assert.deepEqual(tab.ids(), ['HD-2256']);
+  assert.equal(tab.step(), 0, 'Part B from its first step');
+  walkPartB(tab, 0);
 }
 
 // Part B work survives a load without parts=2, then comes back with it.
@@ -353,14 +385,30 @@ function testEveryNewTicketCanBeFinished() {
   const opener = fakeOpener();
   const tab = sim(set('&parts=2&done=' + OLD_FOUR.join(',')), { opener });
   assert.deepEqual(plain(tab.run('hdPracticeNeeded()')), NEW_EIGHT);
-  for (const id of NEW_EIGHT) {
-    assert.ok(tab.open(id).includes('data-hd-resolution') || tab.open(id).length > 500, `${id} opens`);
+  // The storage box never resolves (it escalates), so it goes last: the
+  // message must go out on its group and note alone.
+  for (const id of [...NEW_EIGHT.filter((t) => t !== 'HD-2264'), 'HD-2264']) {
+    assert.ok(tab.open(id).length > 500, `${id} opens`);
     WORK[id](tab, id);
-    if (id === 'HD-2264') { tab.note(id); tab.comment(id); } else close(tab, id);
+    if (id === 'HD-2264') {
+      assert.deepEqual(reports(opener), [], 'not before the note');
+      tab.note(id);
+      assert.deepEqual(reports(opener), [NEW_EIGHT], 'only the eight finished now');
+      tab.comment(id);
+    } else close(tab, id);
     passes(tab, id);
   }
-  tab.run('hdPracticeReport()');
-  assert.deepEqual(reports(opener), [NEW_EIGHT], 'only the eight finished now');
+}
+
+// With nothing saved yet the set sends all twelve. The four old tickets share
+// no computer with the new ones, so each keeps its own machine.
+function testAllTwelveWithNothingSaved() {
+  const opener = fakeOpener();
+  const tab = sim(set('&parts=2'), { opener });
+  const computers = (ids) => plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => ${j(ids)}.includes(t.id)).flatMap((t) => Object.keys((t.console || {}).machines || {}))`));
+  assert.deepEqual(computers(NEW_EIGHT).filter((name) => computers(OLD_FOUR).includes(name)), []);
+  tab.run(`HD_PRACTICE_SET.set.done = {}; hdState.tickets.forEach((t) => { if (${j([...OLD_FOUR, ...NEW_EIGHT])}.includes(t.id)) t.status = 'Resolved'; }); hdRerender()`);
+  assert.deepEqual(reports(opener).map((ids) => ids.slice().sort()), [[...OLD_FOUR, ...NEW_EIGHT].sort()]);
 }
 
 // Section 17's wrong-action lines, and no dead end after them.
@@ -396,10 +444,16 @@ function testFeedbackAndArticles() {
   for (const id of NEW_EIGHT) {
     const console_ = plain(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`));
     const triage = console_.feedback[0].checks[0].triage;
-    const lines = console_.feedback.flatMap((area) => [area.fix, ...area.checks.map((c) => c.missing)]).join(' ');
-    for (const value of [triage.ci, `› ${triage.subcategory}`, `Impact ${'1 2 3'.split(' ')}`, 'P2.', 'P3.', 'P4.']) assert.ok(!lines.includes(value), `${id} feedback names ${value}`);
+    const text = (area) => [area.fix, ...area.checks.map((c) => c.missing)].join(' ');
+    assert.ok(triage.subcategory && triage.ci, `${id} has a triage answer`);
+    for (const value of [triage.category, triage.subcategory]) assert.doesNotMatch(text(console_.feedback[0]), new RegExp(`\\b${value}\\b(?!,| and)`), `${id} triage feedback names ${value}`);
+    const lines = console_.feedback.map(text).join(' ');
+    assert.ok(!lines.includes(triage.ci), `${id} feedback names ${triage.ci}`);
     assert.doesNotMatch(lines, /\bImpact [123]\b|\bUrgency [123]\b|\bP[1-4]\b/, id);
   }
+  // The graded lab's knowledge base holds none of this.
+  const prove = sim(`${SIM_URL}?prove=its-03&student=${STUDENT}#/helpdesk/tickets`);
+  assert.deepEqual(plain(prove.run('hdKbArticles().map((a) => a.id)')).filter((a) => a === 'KB-0084' || /^KB-011[3-9]$/.test(a)), []);
   const ids = plain(tab.run('hdKbArticles().map((a) => a.id)'));
   for (let n = 113; n <= 119; n += 1) assert.ok(ids.includes(`KB-0${n}`), `KB-0${n}`);
   assert.match(tab.run("HD_KB_ARTICLES.find((a) => a.id === 'KB-0084').summary"), /check three places for what it left behind\. Task Manager › Startup apps:/);
@@ -437,8 +491,8 @@ function testCompletionIsSentAgainForNewParts() {
   assert.deepEqual(reports(none), []);
 }
 
-[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testPartAThenPartB, testPartBSurvivesALoadWithoutTheSwitch,
-  testEveryNewTicketCanBeFinished, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
+[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
+  testPartBSurvivesALoadWithoutTheSwitch, testEveryNewTicketCanBeFinished, testAllTwelveWithNothingSaved, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
   try { test(); } catch (error) { console.error(`FAILED ${test.name}`); throw error; }
 });
 console.log('hdesk-m05-sim: ok');

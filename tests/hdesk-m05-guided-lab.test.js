@@ -174,6 +174,12 @@ function testLab51() {
   const coach = tab.coach('hd-m03');
   assert.equal(coach.steps.length, 17, 'sixteen steps, then Finish');
   assert.equal(coach.module, 5);
+  walkLab51(tab);
+  return checkLab51(tab, opener);
+}
+// Steps 1 to 16, from a fresh lab to the ticket resolved. Also walked inside
+// the two-part lab by tests/hdesk-m05-sim.test.js (2026-12-27).
+function walkLab51(tab) {
   // 1: triage, Task Manager › Processes by CPU, then by Disk.
   triage(tab);
   at(tab, 0, '1 waits for Task Manager');
@@ -288,6 +294,8 @@ function testLab51() {
   tab.resolve(NOAH, 'Freed space, finished the update, repairs clean; boot 52 s.');
   assert.equal(tab.ticket(NOAH).status, 'Resolved');
   at(tab, 16, 'at Finish');
+}
+function checkLab51(tab, opener) {
   // Every "Check my work" area is met, with no critical error.
   const feedback = tab.feedback(NOAH);
   feedback.areas.forEach((area) => assert.ok(area.ok, `${NOAH} ${area.area}: ${area.text}`));
@@ -583,6 +591,9 @@ function testNothingFromTheGradedTicket() {
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m05-guided-lab\.test\.js/);
 }
+
+module.exports = { sim, walkLab51 };
+if (require.main !== module) return;
 
 let failed = 0;
 const runTest = (name, fn) => {
