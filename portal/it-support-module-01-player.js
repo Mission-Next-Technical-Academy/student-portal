@@ -707,7 +707,7 @@ const ITS01_PARTS = {
   // Block 16's license table, one button per term, with the ticket each explains.
   licenses(blocks) {
     const t = blocks[16].table;
-    return its01Kit().explorer('license', { caption: t.caption, head: t.head.concat('A ticket it explains'), rows: t.rows.map((row, i) => row.concat(ITS01_LICENSE_TICKETS[i] || '')) }, 'Click a term to see its meaning and one ticket it explains.', 'terms');
+    return its01Kit().explorer('license', { caption: t.caption, head: t.head.concat('A ticket it explains'), rows: t.rows.map((row, i) => row.concat(ITS01_LICENSE_TICKETS[i] || '')) }, 'Click a term to see its meaning and, for most terms, a ticket it explains.', 'terms');
   },
   // Block 24's table, with a button per line that highlights its row.
   regulated(blocks) {

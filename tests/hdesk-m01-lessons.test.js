@@ -156,7 +156,7 @@ function testParts() {
   open(4, 0);
   assert.match(view(u), /Warm-Up: From an Earlier Lesson[\s\S]*Try it: which document covers it\?/);
   open(4, 1);
-  assert.match(text(view(u)), /Click a term to see its meaning and one ticket it explains\.[\s\S]*0 of 7 terms explored/);
+  assert.match(text(view(u)), /Click a term to see its meaning and, for most terms, a ticket it explains\.[\s\S]*0 of 7 terms explored/);
   run("M1.ui = { 'license-current': '1', license: ['1'] }");
   assert.match(text(view(u)), /A ticket it explains: “The setup screen says: free for home use only\.”/);
   open(4, 2);
