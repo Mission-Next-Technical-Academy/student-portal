@@ -22,6 +22,10 @@ insert into public.faculty_course_assignments (user_id, track_code) values
 insert into public.site_sessions (user_id, auth_session_id) values
   ('d0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001'),
   ('d0000000-0000-0000-0000-000000000004', 'e0000000-0000-0000-0000-000000000004');
+-- Module 1's practice labs, submitted: the Prove It is refused without them (20261227182503).
+insert into public.lab_attempts (user_id, track_code, lab_key, state, completed_at)
+  select 'd0000000-0000-0000-0000-000000000001', 'HDESK', lab_key, 'complete', now()
+  from unnest(array['lab-its-01-ticket-triage', 'lab-its-01-practice-tickets']) lab_key;
 
 create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
