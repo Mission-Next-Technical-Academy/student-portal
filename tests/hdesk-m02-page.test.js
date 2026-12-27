@@ -188,7 +188,7 @@ function testHome() {
   // Your Modules: Module 1 passed and linked, Module 3 named and not a link.
   assert.match(html, /1 of 12 passed/);
   assert.match(html, /<a class="hdl-mod is-passed" href="#\/program\/it-support\/module\/1">/);
-  assert.match(html, /<span class="hdl-mod"><span class="hdl-mod-num">3<\/span>[\s\S]{0,200}Opens after Module 2 Prove It/);
+  assert.match(html, /<span class="hdl-mod"[^>]*><span class="hdl-mod-num">3<\/span>[\s\S]{0,200}Opens after Module 2 Prove It/);
   assert.equal((html.match(/class="hdl-mod-num"/g) || []).length, 12);
   assert.doesNotMatch(html, /href="#\/program\/it-support\/module\/3"/);
 
@@ -272,7 +272,8 @@ function onScreen(user, name) {
 }
 
 function testProveScreen() {
-  const user = hdUser();
+  // The Prove It opens once both labs are submitted (2026-12-26).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its10-prove-it');
@@ -282,8 +283,7 @@ function testProveScreen() {
   assert.doesNotMatch(card, /About \d+ minutes/, 'no step time on the card (2026-12-20)');
   ['Plan on about 20 minutes.', '6 tickets', 'No coach', 'Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 2.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
+    'Once you submit, Module 3 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)) || card.includes(text), `the card shows ${text}`));
   // Start opens the simulator exactly as before.
   assert.match(card, /<a class="hdl-continue" data-hdl-prove-launch href="[^"]*\?prove=its-10&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
   assert.match(card, /<a class="hdl-back" href="#\/program\/it-support\/module\/2">Not Yet<\/a>/);
@@ -292,10 +292,9 @@ function testProveScreen() {
   const set = data.slice(data.indexOf("title: 'Assessment Lab'"));
   assert.equal((set.slice(0, set.indexOf('\n    ],')).match(/^ {6}\{ id: '/gm) || []).length, 6, 'the its-10 Prove It set has 6 tickets');
 
-  // Lab 2.5 done: no Lab 2.5 line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 2\.5, the guided lab, first/);
+  // The old guided-lab line is gone: the open screen offers Start.
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);

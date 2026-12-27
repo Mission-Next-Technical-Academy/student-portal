@@ -317,7 +317,8 @@ function testHome() {
 /* ------------------------------------------------- 5.4 and 5.7 screens */
 
 function testProveScreen() {
-  const user = hdUser();
+  // The Prove It opens once both labs are submitted (2026-12-26).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its03-prove-it');
@@ -328,8 +329,7 @@ function testProveScreen() {
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no minutes row and no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 6 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 5.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Once you submit, Module 6 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   // Module 6 is the next module by number, and only the Prove It gates Module 5.
   assert.equal(HD.modules['its-07'].number, 6);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-03', hdUser())), [PROVE]);
@@ -340,10 +340,9 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 5.5 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 5\.5, the guided lab, first/);
+  // The old guided-lab line is gone: the open screen offers Start.
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
