@@ -164,6 +164,7 @@ node tests/hdesk-m02-practice-tickets.test.js
 node tests/hdesk-m02-page.test.js
 node tests/hdesk-m02-player.test.js
 node tests/hdesk-learn-engine.test.js
+node tests/hdesk-flashcards.test.js
 node tests/hdesk-tasks-left-prove-lock.test.js
 node tests/hdesk-m02-prove.test.js
 node tests/hdesk-m03-prove.test.js

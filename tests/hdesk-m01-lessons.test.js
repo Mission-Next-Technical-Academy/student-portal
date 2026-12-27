@@ -1,10 +1,11 @@
-// Help Desk Module 1: Lessons 1.1 to 1.3 on the shared Learn It engine
-// (portal/it-support-module-01-player.js). Updated 2026-12-17.
+// Help Desk Module 1: Lessons 1.1 to 1.5 on the shared Learn It engine
+// (portal/it-support-module-01-player.js). Updated 2026-12-27.
 //
 //   - Every block of each lesson is on exactly one page, in order, and every
 //     page draws all of its words (also the words behind a click).
-//   - Every page has one to two Check Your Understanding questions, 3 options each.
-//     A wrong pick never shows the right answer; Next waits for every question.
+//   - Every page has one to three Check Your Understanding questions, 3 options
+//     each. A wrong pick never shows the right answer; Next waits for every
+//     question. Lessons 1.4 and 1.5 open with a warm-up that Next waits for too.
 //   - The last right page saves the lesson's existing done date (itsReadingSet),
 //     once the account confirms it; a failed save keeps the answers.
 //   - The names and numbers in the player data are not the simulator's.
@@ -24,6 +25,7 @@ ctx.render = () => {};
 const HD = run(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 const LabRuntime = run('LabRuntime');
 const player = run('ITS01_PLAYER');
+const LESSONS = [1, 2, 3, 4, 5];
 const STATE_ID = 'its01-lms-validation-v1';
 const VERSION = '2026-11-15';
 const startDone = { aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION, aupAcknowledgedAt: '2026-12-01T10:00:00Z', orientationCheckCompleted: true, orientationCheckCompletedAt: '2026-12-01T10:05:00Z' };
@@ -44,6 +46,7 @@ async function flush() {
 const view = (u) => run(`MODULE_LABS['it-support/1']`).view(u, HD);
 const open = (reading, page = 0) => run(`M1.player = { reading: ${reading}, page: ${page} }`);
 const pick = (choice, question = 0) => run('M1.pick')(question, choice);
+const warmUp = (choice) => run('M1.pickWarm')(choice);
 const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-01', n);
 function fresh(u, responder = () => ({ data: null, error: null })) {
@@ -53,19 +56,25 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => {
+    open(reading, i);
+    if (page.warm) warmUp(page.warm.answer);
+    questionsOf(page).forEach((check, q) => pick(check.answer, q));
+  });
 }
 
 function testShape() {
-  assert.equal([1, 2, 3].map((n) => player[n].length).join(), '2,3,5');
-  assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '21,111,11111');
+  assert.equal(LESSONS.map((n) => player[n].length).join(), '2,3,5,3,2');
+  assert.equal(LESSONS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '21,111,11111,333,33');
+  // One warm-up each, on the first page of Lessons 1.4 and 1.5 only.
+  assert.equal(LESSONS.flatMap((n) => player[n].map((page, i) => (page.warm ? `${n}.${i}` : ''))).filter(Boolean).join(), '4.0,5.0');
   const parts = Object.keys(run('ITS01_PARTS'));
-  [1, 2, 3].forEach((n) => player[n].forEach((page) => {
-    [...Object.values(page.swap || {}), ...Object.values(page.after || {})].forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`));
+  LESSONS.forEach((n) => player[n].forEach((page) => {
+    [...Object.values(page.swap || {}), ...Object.values(page.after || {}), ...(page.parts || [])].forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`));
     [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
   }));
-  const all = [1, 2, 3].flatMap((n) => player[n].flatMap(questionsOf));
-  assert.equal(all.length, 11);
+  const all = LESSONS.flatMap((n) => player[n].flatMap((page) => questionsOf(page).concat(page.warm || [])));
+  assert.equal(all.length, 28);
   all.forEach((check) => {
     assert.ok(check.options.length >= 3, `3 or more options: ${check.q}`);
     assert.ok(check.options[check.answer], 'the answer is an option');
@@ -83,7 +92,7 @@ function openEverything() {
 function testEveryPageDrawsAllWords() {
   const u = user('draw');
   fresh(u);
-  [1, 2, 3].forEach((n) => {
+  LESSONS.forEach((n) => {
     const { blocks } = run('M1.reading')(n);
     player[n].forEach((page, i) => {
       open(n, i);
@@ -100,12 +109,17 @@ function testEveryPageDrawsAllWords() {
       if (n === 3 && i === 4) {
         for (let s = 0; s < 5; s += 1) { run(`M1.ui = { 'states-current': '${s}', states: ['${s}'] }`); shown += text(view(u)); }
       }
+      // The license table is a button per term (lesson 1.4, page 2).
+      if (n === 4 && i === 1) {
+        for (let s = 0; s < 7; s += 1) { run(`M1.ui = { 'license-current': '${s}', license: ['${s}'] }`); shown += text(view(u)); }
+      }
       if (n === 2 && i === 2) { run("M1.ui = { note: 'example' }"); shown += text(view(u)); }
       page.at.forEach((at) => {
         const b = blocks[at];
-        const words = [b.p, b.ul, b.ol, b.note && b.note.text, b.note && b.note.title].flat().filter(Boolean);
+        const cells = b.table ? [b.table.caption, ...b.table.rows.flat()] : [];
+        const words = [b.p, b.h5, b.ul, b.ol, b.note && b.note.text, b.note && b.note.title, ...cells].flat().filter(Boolean);
         const squash = (s) => s.replace(/\s+/g, '');
-        words.forEach((w) => assert.ok(squash(shown).includes(squash(plainText(w))),`lesson 1.${n} page ${i + 1} shows "${w.slice(0, 50)}"`));
+        words.forEach((w) => assert.ok(squash(shown).includes(squash(plainText(w))), `lesson 1.${n} page ${i + 1} shows "${w.slice(0, 50)}"`));
       });
       run('M1.ui = {}');
     });
@@ -139,6 +153,21 @@ function testParts() {
   open(3, 4);
   assert.match(view(u), /0 of 5 states explored/);
   assert.match(view(u), /its01-router/);
+  open(4, 0);
+  assert.match(view(u), /Warm-Up: From an Earlier Lesson[\s\S]*Try it: which document covers it\?/);
+  open(4, 1);
+  assert.match(text(view(u)), /Click a term to see its meaning and one ticket it explains\.[\s\S]*0 of 7 terms explored/);
+  run("M1.ui = { 'license-current': '1', license: ['1'] }");
+  assert.match(text(view(u)), /A ticket it explains: “The setup screen says: free for home use only\.”/);
+  open(4, 2);
+  run('M1.ui = {}');
+  assert.doesNotMatch(view(u), /class="is-lit"/);
+  run("M1.ui = { 'regulated-current': '0', regulated: ['0'] }");
+  assert.match(view(u), /<tr class="is-lit"><td>Personal government-issued information<\/td>/, '"A passport number" lights its row');
+  open(5, 0);
+  assert.match(view(u), /Pick the Limit/);
+  open(5, 1);
+  assert.match(view(u), /Try it: may it go into a public AI tool\?/);
   run('M1.ui = {}');
 }
 
@@ -168,8 +197,31 @@ async function testGatingAndSave() {
   assert.match(text(view(u)), /Next: 1\.2/);
   answerAll(3);
   await flush();
-  assert.match(text(view(u)), /Next: 1\.4 · Knowledge Check/);
-  assert.match(text(view(u)), /Coming up in your lab/);
+  assert.match(text(view(u)), /Next: 1\.4 · Policies, Licenses and Regulated Data/);
+  assert.doesNotMatch(text(view(u)), /Coming up in your lab/, 'the lab preview moved to the last lesson');
+
+  // The warm-up: the three page questions alone do not open the next page.
+  open(4, 0);
+  player[4][0].check && questionsOf(player[4][0]).forEach((check, q) => pick(check.answer, q));
+  html = view(u);
+  assert.match(html, /data-k="forward" disabled/);
+  assert.match(html, /Answer every question on this page to go on\./);
+  warmUp(1);
+  assert.match(view(u), /data-k="forward" disabled/, 'a wrong warm-up keeps Next shut');
+  assert.doesNotMatch(view(u), /Verification comes before a device is handed over/, 'and never shows the right answer’s reason');
+  warmUp(0);
+  assert.match(view(u), /data-k="forward">Next Page/);
+  // The warm-up picks come back with the saved place, like the page's own.
+  run('M1.keep')(4);
+  run('M1.picks = {}');
+  run('M1.recall')(4);
+  assert.deepEqual([...run("M1.picks['4.0.w']")], [1, 0]);
+
+  answerAll(4);
+  answerAll(5);
+  await flush();
+  assert.match(text(view(u)), /Next: 1\.6 · Knowledge Check/);
+  assert.match(text(view(u)), /Coming up in your lab:[^.]*\(Lab 1\.8, the guided lab\)/);
 }
 
 async function testFailedSave() {
@@ -188,8 +240,11 @@ function testNamesAndNumbers() {
   const sim = fs.readFileSync(path.join(__dirname, '../ui/helpdesk-data.js'), 'utf8');
   const source = fs.readFileSync(path.join(__dirname, '../portal/it-support-module-01-player.js'), 'utf8');
   (source.match(/\b(INC|RITM)\d{7}\b/g) || []).forEach((n) => assert.ok(!sim.includes(n), `${n} is not in the simulator data`));
-  // The asset tag card reads its ID from the filed lesson; the player data holds no tag of its own.
-  assert.ok(!/NS-[A-Z]{2}-\d{4}/.test(source), 'no asset tag in the player data');
+  // The asset tag card reads its ID from the filed lesson. The only tag the
+  // player data holds is that lesson's own example, in Lesson 1.5's warm-up.
+  const example = /\(for example (NS-[A-Z]{2}-\d{4})\)/.exec(run('ITS01_LESSONS[1].blocks').map((b) => b.p || '').join(' '))[1];
+  assert.deepEqual([...source.matchAll(/NS-[A-Z]{2}-\d{4}/g)].map((m) => m[0]), [example]);
+  assert.doesNotMatch(String(run('ITS01_PARTS.assetTag')), /NS-[A-Z]{2}-\d{4}/, 'no asset tag in the card');
 }
 
 (async () => {
