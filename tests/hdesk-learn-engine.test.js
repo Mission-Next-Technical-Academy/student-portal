@@ -452,7 +452,9 @@ function testNextModuleLine() {
   const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
   const screen = (key) => {
     const mod = run(`HdeskLearn.get('${key}')`);
-    const u = user(`next-${key}`);
+    // Every Practice It lab submitted, so the Prove It screen opens (2026-12-26 lock).
+    const labs = mod.config.steps.filter((step) => step.section === 'practice').map((step) => [step.labKey, { completedAt: '2026-12-20T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }]);
+    const u = user(`next-${key}`, { latestLabAttemptByKey: Object.fromEntries(labs) });
     mod.view(u, hd);
     mod.screen = 'prove';
     try { return mod.view(u, hd); } finally { mod.screen = null; }
@@ -622,7 +624,8 @@ function testHomeRefreshKeepsFocus() {
   };
   const els = { '[data-hdl-boxes]': box([]), '[data-hdl-path]': box(['p1', 'p2']), '[data-hdl-progress]': box([]), '[data-hdl-groups]': box(['g1', 'g2', 'g3']) };
   const realDocument = ctx.document;
-  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], activeElement: els['[data-hdl-groups]'].controls[1] };
+  // getElementById: the tasks-left box in Your Modules (not drawn in this fake).
+  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], getElementById: () => null, activeElement: els['[data-hdl-groups]'].controls[1] };
   ctx.document = fake;
   try {
     M.refreshHome();

@@ -572,11 +572,13 @@ function testLock() {
   // Start Here itself opens.
   assert.match(pageHtml(u, 'start', 0), /Page 1 of 9/);
 
-  // Finished: every step opens.
+  // Finished: every step opens, but the Prove It still waits for its labs (2026-12-26).
   const done = withState(startDone);
   fresh(done);
   home = draw(done);
-  ['its01-reading-1', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  ['its01-reading-1', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  closed(home, 'its01-prove-it');
+  assert.match(homeRow(home, 'its01-prove-it').text, /Finish Lab 1\.5 and Lab 1\.6 to unlock your Prove It\./);
   assert.equal(homeRow(home, 'its01-start').look, 'done');
   assert.match(home, /data-its01-console-launch/);
   assert.match(pageHtml(done, 1, 0), /Learn It · Lesson 1\.1</);

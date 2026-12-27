@@ -377,6 +377,8 @@ async function testModuleSevenPageSubmit(work) {
   // Module 7 is on the shared engine: Home lists the steps; the Prove It is a screen of its own (7.10).
   const html = page().view(user, HD);
   const proveScreen = (u) => {
+    // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+    prun("HdeskLearn.get('its-05').config.steps").filter((s) => s.section === 'practice').forEach((s) => { u.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
     page().view(u, HD);
     prun("HdeskLearn.get('its-05')").screen = 'prove';
     const shown = page().view(u, HD);
