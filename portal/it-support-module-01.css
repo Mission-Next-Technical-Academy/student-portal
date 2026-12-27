@@ -13,7 +13,7 @@
 .its01-main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 44px 0 80px; }
 
 /* Lesson 1.4: the regulated data row a button picked (2026-12-27). */
-.its10-table tr.is-lit td { color: #172d42; background: #ffe3d3; box-shadow: inset 0 -2px 0 var(--mn-signal-orange); }
+.its01-shell .its10-table tr.is-lit td { color: #172d42; background: #ffe3d3; box-shadow: inset 0 -2px 0 var(--mn-signal-orange); }
 
 /* Stats always sit under the description: beside the rail the column is too
    narrow for both side by side at any width. */

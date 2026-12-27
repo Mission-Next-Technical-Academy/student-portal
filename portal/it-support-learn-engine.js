@@ -719,7 +719,7 @@ const HdeskLearn = (() => {
     function deckMark(cardId, value) {
       try {
         LabRuntime.save(marksId, m.user, { labId: marksId, anonymousStudentId: LabRuntime.anonymousStudentId(m.user), marks: { ...deckMarks(), [cardId]: value }, savedAt: new Date().toISOString() });
-      } catch (_) { /* storage blocked or full: the marks last until reload */ }
+      } catch (_) { /* storage blocked or full: the mark is not kept */ }
     }
 
     // One pass through cards (positions in deck.cards). from: a set id or 'mixed'.

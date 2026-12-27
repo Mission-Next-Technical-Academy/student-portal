@@ -381,7 +381,7 @@ function testOrientationData() {
     });
   });
   assert.equal(run('ITS01_CHECK_PASS_TENTHS'), 7);
-  // Knowledge Check 1.4 (until the lesson work replaces it): the 8 and the 4.
+  // The Knowledge Check (step 1.6): the 8 and the 4.
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.questions.length')), 12);
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.title')), 'Knowledge Check');
   // Lesson numbers in the Why lines follow the new numbering (1.1 to 1.3).
@@ -633,7 +633,8 @@ function testNoOldLabNumbers() {
     const stale = fs.readFileSync(path.join(root, file), 'utf8').split('\n')
       // The review sheet's dated history of which ticket each lab used stays as written.
       .filter((line) => !/^\s*\/\/.*HD-2101|^\s*\/\/ HD-2150 \(Lab 1\.5 from 2026-11-09\)/.test(line))
-      .filter((line) => /Lab 1\.[1-7]\b/.test(line));
+      // Old lab numbers, and the old numbers of the check and lab steps.
+      .filter((line) => /Lab 1\.[1-7]\b|Knowledge Check 1\.[1-5]\b|1\.4 · Knowledge|1\.5 · Guided|1\.6 · Practice|1\.7 · Assessment/.test(line));
     assert.deepEqual(stale, [], file);
   });
 }
