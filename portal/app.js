@@ -5561,7 +5561,9 @@ function labSaveFailedText(detail) {
 }
 
 window.addEventListener('mnt:lab-attempt-save-failed', (event) => {
-  if (document.getElementById('mnt-lab-attempt-save-failed')) return;
+  // One banner at a time, showing the newest failure's words.
+  const shown = document.querySelector('#mnt-lab-attempt-save-failed p');
+  if (shown) { shown.textContent = labSaveFailedText(event.detail); return; }
   document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc(labSaveFailedText(event.detail))}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
 });
 document.addEventListener('click', (event) => {
