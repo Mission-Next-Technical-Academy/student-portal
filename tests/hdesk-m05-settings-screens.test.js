@@ -150,7 +150,9 @@ function testEveryScreenOpensAndIsRecorded() {
     assert.doesNotMatch(tab.screen(LT, screen), /Not available|Nothing to show/, screen);
     assert.ok(tab.machine(LT).seen.includes(screen), `${screen} seen`);
   }
+  tab.run('var focused = []; hdFocusSoon = (css) => focused.push(css)');
   tab.tab(LT, 'explorer-options', 'view');
+  assert.equal(tab.run('focused[0]'), '[data-hd-win-tab="view"]', 'keyboard focus stays on the chosen tab');
   tab.tab(LT, 'time-language', 'language');
   tab.tab(LT, 'sound-panel', 'recording');
   tab.tab(LT, 'system-config', 'boot');
@@ -258,6 +260,7 @@ function testSafeBoot() {
   tab.run(`hdWinRestart(${j(LT)})`);
   assert.equal(tab.machine(LT).safeMode, false);
   assert.doesNotMatch(tab.view('helpdesk/system-config'), /data-hd-msconfig-restart/);
+  assert.match(tab.view('helpdesk/system-config'), /id="hd-safe-minimal" [^>]*disabled>/, 'greyed until Safe boot is ticked');
   assert.match(tab.tab(LT, 'system-config', 'general'), /checked disabled> Normal startup/);
   assert.equal(tab.actions().filter((id) => id === 'safe-boot-set').length, 1);
   assert.match(tab.tab(LT, 'system-config', 'startup'), /Task Manager/);
