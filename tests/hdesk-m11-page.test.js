@@ -289,7 +289,8 @@ function testMfaAndInboxRuleCauseStaysInTheReadings() {
   assert.doesNotMatch(words(section(html, 'its09-lab-11-2')), MFA_CAUSE);
   // The engine's capstone line says "approved" about grading, not the case: only that sentence is left out.
   const capstoneLine = 'Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its.';
-  const proveWords = words(onScreen(user, 'prove'));
+  // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
+  const proveWords = words(onScreen(hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() }), 'prove'));
   assert.ok(proveWords.includes(capstoneLine), 'the Prove It screen shows the capstone line');
   assert.doesNotMatch(proveWords.replace(capstoneLine, ''), MFA_CAUSE);
   assert.doesNotMatch(JSON.stringify(copy(run('LABS').filter((l) => l.module === 'its-09'))), MFA_CAUSE);
@@ -424,7 +425,8 @@ function testHome() {
 /* ------------------------------------------------- 11.10 Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its09-prove-it');
@@ -435,12 +437,11 @@ function testProveScreen() {
   assert.match(card, /<li>No coach<\/li>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 11.8, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   // Module 12 is the next module by number, and only the Prove It gates Module 11.
   assert.equal(HD.modules['its-12'].number, 12);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-09', hdUser())), [PROVE]);
-  // The Prove It step is open: no lock on it (the lock decision is not made).
+  // With both labs submitted, the opened screen carries no lock line.
   assert.doesNotMatch(card, /locked|Locked/);
   // Start opens the simulator exactly as before; Not Yet goes back to Module Home.
   assert.match(card, /<a class="hdl-continue" data-hdl-prove-launch href="[^"]*\?prove=its-09&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
@@ -449,10 +450,8 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 11.8 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 11\.8, the guided lab, first/);
+  // The old "Work Lab 11.8, the guided lab, first" line is gone (2026-12-26).
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);

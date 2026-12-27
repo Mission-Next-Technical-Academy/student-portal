@@ -166,7 +166,7 @@ function testOldTicketsKeepTheOldClockAndStates() {
   // set's own ticket, listed in a coached or practice set, and none of them
   // is on the shared shift, which runs no set.
   const plain = sim({ withTest: false });
-  const realSets = plain.run("[...Object.values(HD_COACHED_SETS), ...Object.values(HD_PRACTICE_SETS)].flatMap((set) => set.tickets)");
+  const realSets = plain.run("[...Object.values(HD_COACHED_SETS), ...Object.values(HD_PRACTICE_SETS)].flatMap((set) => [...set.tickets, ...((set.parts2 || {}).tickets || [])])");
   const matrixTickets = JSON.parse(JSON.stringify(plain.run("HD_TICKET_TEMPLATES.filter((t) => (t.console && t.console.matrix) || t.ownSet).map((t) => ({ id:t.id, ownSet:t.ownSet === true }))")));
   // HD-2109 is the one hidden template (ownSet, no set, no console): Module 5
   // retired it from the queue on 2026-11-24, and the capstone and older

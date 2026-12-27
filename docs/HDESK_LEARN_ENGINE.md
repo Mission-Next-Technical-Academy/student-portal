@@ -1,10 +1,12 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 How the 2026-12-17 changes were checked: read against the engine source, and
-`bash bin/ci-check.sh` passed with the tests named above.
+`bash bin/ci-check.sh` passed with the tests named above. How the 2026-12-26
+changes were checked: read against the engine source, and `bash bin/ci-check.sh`
+passed with `tests/hdesk-tasks-left-prove-lock.test.js` added.
 
 The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
 the Knowledge Check screens, the Prove It instructions screen and the shared
@@ -168,9 +170,51 @@ to keep the written order.
 ## Prove It
 
 `prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
-The screen shows the summary and the steps to start. With `prepLabKey`, it
-tells the student to work that lab first until it is complete. `pendingText`
+The screen shows the summary and the steps to start. `pendingText`
 is the status line before a submit (default: "…when you finish the queue.").
+`nextModule` drives the "what opens next" line (updated 2026-12-26): while an
+earlier module's Prove It is returned, it says the student must resubmit that
+one first.
+
+The Prove It lock (2026-12-26). The Prove It step opens only when every step
+with `section: 'practice'` is done or submitted. The engine reads the module's
+own steps, so a module that gains a lab needs no change here. Until then the
+step is closed like a `lock` step: on Module Home, by link, by a saved place, by
+a history entry and by Back. Its row and path node read "Locked" with "Finish
+Lab N.x and Lab N.y to unlock your Prove It." (only the labs still open; three
+or more take the serial comma). The path node shows a lock in its circle and
+carries the line in its tooltip and screen-reader label. Up Next says so too,
+whichever step is next (2026-12-27). Asking for the
+closed Prove It shows that line on Module Home once, with a link to the first
+open lab. These never lock: a Prove It already submitted, returned or passed;
+staff (admins and instructors); a module with an admin override
+(`remoteVerifiedModuleProgress[moduleKey]`). A `lock` (Module 1's Start Here)
+speaks first. The page lock only: the server check is a separate task, and the
+simulator's own `?prove=` link is not closed by it. `prepLabKey` and
+`prepLabName` are no longer read: the old "Work Lab N.x, the guided lab,
+first" line is gone (2026-12-26).
+
+## Your Modules: the tasks-left box (2026-12-26)
+
+Every module not passed shows a box under its status on hover (where the
+device can hover), keyboard focus or a phone tap: "N Tasks to Complete:" ("1
+Task" for one), then one chip per part with steps: "Learn It · N left", or a
+green "Learn It · Done". A task left is a step not started or returned; a step
+submitted and waiting for review is not. A locked row takes keyboard focus
+(`tabindex="0"`); each row points at its box with `aria-describedby`. Escape
+closes the box first, then the menu. On a phone the first tap on an open
+module shows its box and a second tap follows the link. On a device that can
+hover, the box floats over the rows below; when the open list has no room
+below the row, it opens above the row instead (`is-up`, 2026-12-27).
+
+- `module.tasksLeft(user)`: `[{ title, steps, left }]` per part. When the module
+  isn't loaded for that student, it reads `HdeskLearn.savedCopy` and
+  `HdeskLearn.savedReadings` (read only: no load, no save, no "opened" mark).
+  A `sources` lesson's `isDone(saved, user)` then gets that copy, so it must
+  read the state it is given (Module 1's Start Here does).
+- Module 12 is not on the engine: `its12TasksLeft(user)` in
+  `portal/it-support-module-12.js` counts its own page rows, one lesson at a time.
+- Tests: `tests/hdesk-tasks-left-prove-lock.test.js`.
 
 ## Sources
 
@@ -202,6 +246,9 @@ questions saves the lesson.
 link, by a saved place, by a history entry and by Back. Home shows the message
 and a button to the start step. The lock reads saved state only. Admins and
 instructors are never locked.
+
+A module without `lock` still has the Prove It lock (see Prove It, 2026-12-26).
+`module.locked(step)` covers both.
 
 The lock closes the engine's steps only. Links the module draws itself (in
 `after`, such as lab launch buttons) are not closed: the module must check
