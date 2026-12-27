@@ -397,6 +397,9 @@ const WORK = {
     tab.ask(id, 'when');
     tab.screen(pc, 'pc-services');
     tab.kb(id, 'KB-0116');
+    // Nothing started yet: the feedback doesn't say it works.
+    assert.ok(failed(tab, id).some((line) => /still cannot reach what it needs/.test(line)));
+    assert.ok(!failed(tab, id).some((line) => /It works now/.test(line)));
     tab.run(`hdPcServiceStart('${pc}', 'ScanBridgeSvc', 'services')`);
     tab.ask(id, 'scan');
     assert.ok(failed(tab, id).some((line) => /It works now\. What happens after the next restart\?/.test(line)));
