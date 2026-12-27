@@ -99,6 +99,7 @@ node tests/hdesk-m04-console-features.test.js
 node tests/hdesk-m05-console-a.test.js
 node tests/hdesk-m05-console-b.test.js
 node tests/hdesk-m05-settings-screens.test.js
+node tests/hdesk-m05-admin-tools.test.js
 node tests/hdesk-m06-console-a.test.js
 node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
