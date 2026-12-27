@@ -457,6 +457,9 @@ const HdeskLearn = (() => {
     function stepsOf(user) {
       const list = steps.map((step) => ({ ...step, state: stepState(user, step), locked: locked(step, user) }));
       const open = list.filter((step) => !step.locked);
+      // The locked Prove It's line, worked out once per draw (lockNote reads it).
+      const note = !lockOn(user) && proveLockOn(user) ? proveLockText(user) : '';
+      list.forEach((step) => { step.note = note && proveStep && step.labKey === proveStep.labKey ? note : ''; });
       const next = open.find((step) => step.state === 'returned') || open.find((step) => step.state === 'todo');
       list.forEach((step) => {
         step.isNext = step === next;
@@ -482,7 +485,7 @@ const HdeskLearn = (() => {
     /* ---------------------------------------------------- Module Home */
 
     // A locked Prove It's line, "Finish Lab 2.5 and Lab 2.6 to unlock your Prove It." ('' otherwise).
-    const lockNote = (step) => (step.locked && proveStep && step.labKey === proveStep.labKey && !lockOn() ? proveLockText() : '');
+    const lockNote = (step) => step.note || '';
 
     function stepLink(step, className, inner, aria) {
       return `<a class="${className}" href="${HASH}" data-hdl-go="${step.target}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${inner}</a>`;

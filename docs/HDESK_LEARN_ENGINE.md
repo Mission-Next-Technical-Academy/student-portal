@@ -4,7 +4,9 @@ Updated 2026-12-26 (the Prove It lock and the tasks-left box in Your Modules; ch
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 How the 2026-12-17 changes were checked: read against the engine source, and
-`bash bin/ci-check.sh` passed with the tests named above.
+`bash bin/ci-check.sh` passed with the tests named above. How the 2026-12-26
+changes were checked: read against the engine source, and `bash bin/ci-check.sh`
+passed with `tests/hdesk-tasks-left-prove-lock.test.js` added.
 
 The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
 the Knowledge Check screens, the Prove It instructions screen and the shared
