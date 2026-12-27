@@ -769,6 +769,21 @@
   // coach's launch leaves any of the three alone.
   hd2ForgetStale('hd-m03', new URLSearchParams(location.search).get('coach') !== 'hd-m03' ? ['its-03-guided', 'its-03-guided-ab', 'its-03-guided-b']
     : HD3_PARTS ? [HD3_KEY] : ['its-03-guided', 'its-03-guided-ab']);
+  // Read now: coach.js takes restart out of the address once the page loads.
+  const HD3_RESTART = new URLSearchParams(location.search).get('restart') === '1';
+  // A saved Part B shift keeps its work when a launch of another shape (an
+  // older tab without parts=2, or done=HD-2180) starts the steps again.
+  const hd3Reset = () => {
+    const saved = typeof hdState !== 'undefined' && hdState ? hdState.ticketSet : '';
+    if (!HD3_RESTART && saved !== HD3_KEY && ['its-03-guided-ab', 'its-03-guided-b'].includes(saved)) {
+      const wanted = hdCoachedSets()[HD3_KEY];
+      if (wanted.tickets.some((id) => !hdState.tickets.some((t) => t.id === id))) {
+        hdState.ticketSet = 'its-03-guided-ab';
+        hdAddSetTickets(hdState, wanted);
+      }
+      hdSave();
+    } else if (typeof hdUseTicketSet === 'function') hdUseTicketSet(HD3_KEY);
+  };
 
   const HDB_ID = 'HD-2256';
   const HDB_PC = 'NS-LT-0463';
@@ -776,9 +791,10 @@
   const hdbSeen = (key) => (hdbMachine().seen || []).includes(key);
   const hdbTyped = (pattern) => hd2Typed(HDB_PC, pattern);
   const hdbOldLaptop = 'c:\\users\\ebrooks\\documents\\old-laptop';
-  // Files now under Documents\Old-Laptop, however they got there.
+  // Files in the folders directly under Documents\Old-Laptop, however they got
+  // there. A copy from the drive's root lands one level too deep: not counted.
   const hdbCopied = () => Object.entries(hdbMachine().files || {})
-    .filter(([folder]) => folder.toLowerCase().startsWith(`${hdbOldLaptop}\\`))
+    .filter(([folder]) => folder.toLowerCase().startsWith(`${hdbOldLaptop}\\`) && !folder.slice(hdbOldLaptop.length + 1).includes('\\'))
     .reduce((sum, [, list]) => sum + (typeof hdFolderFiles === 'function' ? hdFolderFiles(list).length : 0), 0);
   const hdbCommand = (...lines) => ` <details><summary>Show me the command</summary>${lines.map((line) => `<code>${line}</code>`).join(' then ')}</details>`;
   const hdbStep = (route, target, title, instruction, why, success, waitLabel, check) => ({ route, target, title, instruction, body: `Why: ${why} Success looks like: ${success}`, waitLabel: `Next Step: ${waitLabel}`, check });
@@ -837,7 +853,8 @@
     hdbStep(...HDB_PS, 'Check the Copy',
       `Go to the new folder and list what is in it.${hdbCommand('cd C:\\Users\\ebrooks\\Documents\\Old-Laptop', 'dir')}`,
       'Check the copy from the destination’s side.', '9 folders listed.', 'Copy Checked',
-      () => (hdState.practiceLog || []).some((e) => e && e.type === 'command_run' && e.computer === HDB_PC && String(e.result || '').toLowerCase() === `9 items in ${hdbOldLaptop}`)),
+      // 10: the nine folders, plus one left by a copy from the drive's root.
+      () => (hdState.practiceLog || []).some((e) => e && e.type === 'command_run' && e.computer === HDB_PC && [`9 items in ${hdbOldLaptop}`, `10 items in ${hdbOldLaptop}`].includes(String(e.result || '').toLowerCase()))),
     hdbStep(...HDB_PS, 'Remove the Empty Setup Folder',
       `Remove the empty folder Setup-Temp in Documents.${hdbCommand('rmdir C:\\Users\\ebrooks\\Documents\\Setup-Temp')}`,
       'The setup left an empty folder behind. rmdir removes only an empty folder, which makes it safe.', 'the folder is gone from dir.', 'Folder Removed',
@@ -854,7 +871,7 @@
       'Open <strong>Settings › Apps › Installed apps</strong> and compare it with the <strong>Software Catalog</strong>. ZipFast Free is not in the catalog. Uninstall it, and tell Elena that 7-Zip is the approved app. Then check <strong>Task Manager › Startup apps</strong>, <strong>Task Scheduler</strong> and <strong>Services</strong> for anything it left behind.',
       'An app that is not in the catalog is not approved. Some apps leave a startup entry, a task or a changed service behind (KB-0084).', 'ZipFast Free is gone. Nothing of it is left in any of the three places.', 'App Removed and Checked',
       () => !(hdbMachine().installedApps || []).some((app) => app.name === 'ZipFast Free') && hd2Rule(HDB_ID, { chat: ['zipfast'] })
-        && hdbSeen('task-manager:startup') && hdbSeen('task-scheduler') && hdbSeen('pc-services')),
+        && hdbSeen('software-catalog') && hdbSeen('task-manager:startup') && hdbSeen('task-scheduler') && hdbSeen('pc-services')),
     hdbStep(...HDB_PS, 'Format Her USB Drive',
       `Find Elena’s USB drive by its size, 57 GB, and note its letter. Then format it as exFAT.${hdbCommand('diskpart', 'list volume', 'exit', 'format E: /FS:exFAT /Q')}`,
       'Formatting erases a drive, so find it by size, not by guessing the letter. exFAT lets the trade-show booth’s Mac read and write it, and holds her 6 GB video.', '“Format complete.” Volume E shows exFAT.', 'USB Drive Formatted',
@@ -877,7 +894,7 @@
     summary: 'Noah Williams in Sales says his desk PC has crawled since Monday. Read the evidence in the right order, free space the safe way, repair and check Windows, finish the update and prove the fix. Feedback only, no score.',
     completionToken: 'hd-m03', home: '#/helpdesk/tickets',
     resetState: () => {
-      if (typeof hdUseTicketSet === 'function') hdUseTicketSet(HD3_KEY);
+      hd3Reset();
       if (typeof hdState !== 'undefined' && hdState) hdState.selectedTicketId = null;
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/pc-task-manager', '#/helpdesk/settings-storage',

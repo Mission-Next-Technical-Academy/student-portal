@@ -2378,7 +2378,12 @@ const HD_TICKET_TEMPLATES = [
       kb:true,
       caller:{ name:'Elena Brooks', style:'chat', questions:[
         { id:'zipfast', text:'ZipFast Free is not in our Software Catalog, so it isn’t approved. 7-Zip is the approved app for the same job.', reply:'OK, 7-Zip is fine. Please remove the other one.' },
-        { id:'confirm', text:'Please check your files, the clock, the microphone and the printer. Is everything there?', reply:'Yes, my files, the clock, the microphone and the printer are all good. Thank you!' },
+        { id:'confirm', text:'Please check your files, the clock, the microphone and the printer. Is everything there?', reply:'Not all of it yet.',
+          replyWhen:[{ when:{ all:[
+            { machine:{ computer:'NS-LT-0463', path:['clock', 'offsetMinutes'], value:0 } },
+            { machine:{ computer:'NS-LT-0463', path:['sound', 'input'], value:'headset' } },
+            { machine:{ computer:'NS-LT-0463', path:['devicesPrinters', 'default'], value:'NS-SLS-PRN01 on NS-PRINT01' } },
+          ] }, reply:'Yes, my files, the clock, the microphone and the printer are all good. Thank you!' }] },
       ] },
       machines:{
         'NS-LT-0463':{
@@ -2552,8 +2557,8 @@ const HD_TICKET_TEMPLATES = [
         { area:'Diagnosis', checks:[{ chat:['who', 'signout'], missing:'Ask how the PC is shared during the day.' }], good:'You asked how the PC is shared.', fix:'Ask who else uses the PC and how they finish their shift.' },
         { area:'Action', checks:[
           { action:'contact', missing:'Check with anyone whose work could be affected before you change anything.' },
-          { action:'user-signed-off', missing:'Memory is still nearly full.' },
-          { seen:'task-manager:performance', computer:'NS-WS-0101', after:'user-signed-off', missing:'Check the memory again after your change.' },
+          { machine:{ computer:'NS-WS-0101', path:['performance', 'memory'], value:31 }, missing:'Memory is still nearly full.' },
+          { any:[{ seen:'task-manager:performance', computer:'NS-WS-0101', after:'user-signed-off' }, { seen:'task-manager:performance', computer:'NS-WS-0101', after:'restart' }], missing:'Check the memory again after your change.' },
         ], good:'You asked first, freed the memory and checked the result.', fix:'Ask before you touch another person’s work. Then free the memory and check the result.' },
         hdIts03Docs([HD_ITS03_RESOLVED]),
       ],
@@ -2651,7 +2656,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Action', checks:[
           { action:'task-enabled', missing:'The export will not run on its own yet.' },
           { action:'task-run', missing:'There is still no file for today.' },
-          { typed:'^(dir|get-childitem|gci)\\b', computer:'NS-WS-0479', missing:'Confirm the result in the caller’s folder.' },
+          { any:[{ typed:'^(dir|get-childitem|gci|ls)\\b.*reports', computer:'NS-WS-0479' }, { typed:'^(cd|set-location)\\b.*reports', computer:'NS-WS-0479' }], missing:'Confirm the result in the caller’s folder.' },
         ], good:'You fixed it, ran it and checked the folder.', fix:'Fix the cause, produce today’s file, then check the caller’s folder.' },
         hdIts03Docs([HD_ITS03_RESOLVED]),
       ],
@@ -2667,7 +2672,7 @@ const HD_TICKET_TEMPLATES = [
       caller:{ name:'Sam Rivera', style:'phone', questions:[
         { id:'when', text:'When did it start?', reply:'Monday, after the weekend updates.' },
         { id:'others', text:'Does anyone else have it?', reply:'The person next to me scans fine.' },
-        { id:'scan', text:'Please scan one page. Does it work now?', afterAction:'service-start', replyBefore:'Same message: ScanBridge service is not running.', reply:'Yes, it scanned.' },
+        { id:'scan', text:'Please scan one page. Does it work now?', reply:'Same message: ScanBridge service is not running.', replyWhen:[{ when:{ machine:{ computer:'NS-WS-0480', path:['services', 0, 'status'], value:'Running' } }, reply:'Yes, it scanned.' }] },
       ] },
       machines:{
         'NS-WS-0480':{
@@ -2731,7 +2736,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Keychain Access', 'NS-LT-0486', 'KB-0117', 'KB-0024', 'Tier 1', 'Tier 2', 'P4', 'SLA'] },
       feedback:[
         hdIts03Triage('Software', 'macOS', 'NS-LT-0486', 'P4'),
-        { area:'Verification', checks:[{ verified:true, missing:'Verify the caller first (KB-0024).' }], good:'You verified the caller before you helped.', fix:'Verify the caller first (KB-0024).' },
+        { area:'Verification', checks:[{ verified:true, missing:'Verify the caller first (KB-0024).' }], good:'You verified the caller (KB-0024).', fix:'Verify the caller first (KB-0024).' },
         { area:'Diagnosis', checks:[{ chat:['earlier', 'signin'], missing:'Ask the questions that show which password works where.' }, { kb:'KB-0117', missing:'Search the Knowledge Base for the pop-up.' }], good:'You found out which password works where.', fix:'Ask which password works where, then search the Knowledge Base.' },
         { area:'Action', checks:[{ call:true, missing:'The pop-up is not cleared yet.' }], good:'You guided him step by step, and he typed every password himself.', fix:'Guide the user one step at a time, and let the user type every password.' },
         hdIts03Docs([HD_ITS03_RESOLVED]),
@@ -2792,7 +2797,7 @@ const HD_TICKET_TEMPLATES = [
       caller:{ name:'Sofia Martin', style:'chat', questions:[
         { id:'before', text:'Was the drive working before the repair?', reply:'Yes, for a year.' },
         { id:'connect', text:'May I connect to your PC?', reply:'Please do.' },
-        { id:'schedule', text:'Can you open one of your schedules?', afterAction:'drive-letter-set', replyBefore:'There’s still no D: in File Explorer.', reply:'Yes! They’re all there.' },
+        { id:'schedule', text:'Can you open one of your schedules?', reply:'There’s still no D: in File Explorer.', replyWhen:[{ when:{ machine:{ computer:'NS-WS-0460', path:['disks', 1, 'volumes', 0, 'letter'], value:'D' } }, reply:'Yes! They’re all there.' }] },
       ] },
       evidence:[{ id:'related', title:'Related ticket', rows:[{ label:'Note', value:'Second drive refitted, 9:10 AM.' }] }],
       machines:{

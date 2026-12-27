@@ -171,8 +171,12 @@ function testWhatTheCoachSends() {
 /* --------------------------------------------------------------- Part B */
 
 const PC = 'NS-LT-0463';
-function walkPartB(tab, first) {
+// slip: the student copies from the drive's root first and asks Elena to
+// check before doing anything; neither may strand the lab.
+function walkPartB(tab, first, slip = false) {
   const at = (step, label) => { tab.advance(); assert.equal(tab.step(), first + step, label); };
+  const lastReply = () => plain(tab.run("hdConsoleState(hdTicketById('HD-2256')).chat.slice(-1)[0].reply"));
+  if (slip) { tab.open('HD-2256'); tab.ask('HD-2256', 'confirm'); assert.equal(lastReply(), 'Not all of it yet.'); }
   at(0, 'B1 waits for triage');
   assert.match(tab.open('HD-2256'), /data-hd-machines/);
   tab.triage('HD-2256', 'Hardware', 'Laptop', PC, '3', '2');
@@ -197,6 +201,7 @@ function walkPartB(tab, first) {
   tab.type(PC, 'robocopy /?');
   assert.match(tab.type(PC, 'robocopy H:\\Old-Laptop C:\\Users\\ebrooks\\Documents\\Old-Laptop /MIR'), /\/MIR deletes files at the destination\. Use \/E\./);
   tab.type(PC, 'md C:\\Users\\ebrooks\\Documents\\Old-Laptop');
+  if (slip) { tab.type(PC, 'robocopy H:\\ C:\\Users\\ebrooks\\Documents\\Old-Laptop /E'); at(11, 'B12 does not count a copy one level too deep'); }
   assert.match(tab.type(PC, 'robocopy H:\\Old-Laptop C:\\Users\\ebrooks\\Documents\\Old-Laptop /E'), /Files :\s+148\s+148\s+0\s+0\s+0/); at(12, 'B12');
   tab.type(PC, 'cd C:\\Users\\ebrooks\\Documents\\Old-Laptop'); tab.type(PC, 'dir'); at(13, 'B13');
   assert.match(tab.type(PC, 'rmdir /s C:\\Users\\ebrooks\\Documents\\Setup-Temp'), /\/s deletes a folder and everything in it\. This folder is empty, so plain rmdir is enough\./);
@@ -205,6 +210,7 @@ function walkPartB(tab, first) {
   assert.match(tab.type(PC, 'net user'), /MNT-Support/); tab.screen(PC, 'local-users'); at(16, 'B16');
   tab.screen(PC, 'settings-apps'); tab.run(`hdWinUninstall('${PC}', 'ZipFast Free')`);
   tab.ask('HD-2256', 'zipfast');
+  tab.screen(PC, 'software-catalog');
   tab.screen(PC, 'pc-task-manager'); tab.run(`hdWinTaskTab('${PC}', 'startup')`);
   tab.screen(PC, 'task-scheduler'); tab.screen(PC, 'pc-services'); at(17, 'B17');
   tab.type(PC, 'diskpart'); tab.type(PC, 'list volume'); tab.type(PC, 'exit');
@@ -275,7 +281,53 @@ function testFinishedOldLabThenPartB() {
   assert.equal(tab.run('hdState.ticketSet'), 'its-03-guided-b');
   assert.deepEqual(tab.ids(), ['HD-2256']);
   assert.equal(tab.step(), 0, 'Part B from its first step');
-  walkPartB(tab, 0);
+  walkPartB(tab, 0, true);
+}
+
+// A launch of another shape (an older course tab without parts=2, or done=)
+// keeps a saved Part B shift; restart=1 still starts fresh.
+function testAnotherLaunchKeepsPartB() {
+  for (const [first, next] of [['&parts=2&done=HD-2180', ''], ['&parts=2', '&parts=2&done=HD-2180'], ['&parts=2&done=HD-2180', '&parts=2']]) {
+    const local = store();
+    const tab = sim(lab(first, true), { local });
+    tab.open('HD-2256');
+    tab.triage('HD-2256', 'Hardware', 'Laptop', PC, '3', '2');
+    const again = sim(lab(next), { local });
+    assert.equal(again.ticket('HD-2256').priority, 'P4', `${first} then ${next || 'no switch'}`);
+    if (next !== '&parts=2&done=HD-2180') assert.ok(again.ids().includes('HD-2180'), 'Part A is there too');
+    // restart=1 with no unfinished run recorded still starts fresh.
+    local.removeItem('mnt.coach.resume');
+    const fresh = sim(lab(next, true), { local });
+    assert.equal(fresh.ids().includes('HD-2256') ? fresh.ticket('HD-2256').priority : '', '', `restart after ${first}, ${next || 'no switch'}`);
+  }
+}
+
+// Other valid ways to the same end, and replies that wait for the real state.
+function testOtherPaths() {
+  const tab = sim(set('&parts=2'), { opener: fakeOpener() });
+  const reply = (id) => plain(tab.run(`hdConsoleState(hdTicketById('${id}')).chat.slice(-1)[0].reply`));
+  const checks = (id, area) => tab.feedback(id).areas.find((a) => a.area === area);
+  // 5-I: Automatic and a restart, without pressing Start.
+  tab.run("hdPcServiceStartupSet('NS-WS-0480', 'ScanBridgeSvc', 'x')");
+  tab.input('hd-startup', 'Automatic'); tab.run("hdPcServiceStartupSet('NS-WS-0480', 'ScanBridgeSvc', 'hd-startup'); hdWinRestart('NS-WS-0480')");
+  tab.ask('HD-2262', 'scan');
+  assert.equal(reply('HD-2262'), 'Yes, it scanned.');
+  // 5-F: restart once Lucia has saved.
+  tab.act('HD-2259', 'contact');
+  tab.run("hdWinRestart('NS-WS-0101')");
+  tab.screen('NS-WS-0101', 'pc-task-manager'); tab.screenTab('NS-WS-0101', 'pc-task-manager', 'performance');
+  tab.run("hdWinTaskTab('NS-WS-0101', 'performance')");
+  assert.deepEqual(criticals(tab, 'HD-2259'), []);
+  assert.doesNotMatch(checks('HD-2259', 'Action').text, /Memory is still nearly full/);
+  // 5-L: the wrong letter doesn't show her files.
+  tab.screen('NS-WS-0460', 'disk-management');
+  tab.input('hd-letter-1-0', 'E'); tab.run("hdDiskLetterSet('NS-WS-0460', 1, 0)");
+  tab.ask('HD-2265', 'schedule');
+  assert.equal(reply('HD-2265'), 'There’s still no D: in File Explorer.');
+  // 5-H: a dir somewhere else is not a look in the Reports folder.
+  tab.type('NS-WS-0479', 'dir C:\\Users');
+  assert.match(checks('HD-2261', 'Action').text, /export will not run/);
+  assert.equal(tab.run("hdConsoleRule(hdTicketById('HD-2261'), hdConsole(hdTicketById('HD-2261')).feedback.find((a) => a.area === 'Action').checks[2])"), false);
 }
 
 // Part B work survives a load without parts=2, then comes back with it.
@@ -492,7 +544,7 @@ function testCompletionIsSentAgainForNewParts() {
 }
 
 [testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
-  testPartBSurvivesALoadWithoutTheSwitch, testEveryNewTicketCanBeFinished, testAllTwelveWithNothingSaved, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
+  testPartBSurvivesALoadWithoutTheSwitch, testAnotherLaunchKeepsPartB, testOtherPaths, testEveryNewTicketCanBeFinished, testAllTwelveWithNothingSaved, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
   try { test(); } catch (error) { console.error(`FAILED ${test.name}`); throw error; }
 });
 console.log('hdesk-m05-sim: ok');
