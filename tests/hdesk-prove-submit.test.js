@@ -786,13 +786,14 @@ const homeRow = (html) => {
 const WAITING = { completedAt: '2026-10-01T15:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
 
 async function testModuleOnePage() {
-  let user = resetWorld(startedStudent());
+  // Labs 1.5 and 1.6 submitted: the Prove It opens (2026-12-26 lock).
+  let user = resetWorld(startedStudent({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': WAITING, 'lab-its-01-practice-tickets': WAITING } }));
   let html = moduleOneHtml(user);
   const card = proveSection(moduleOneHtml(user, 'prove'));
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, /Work Lab 1\.5, the guided lab, first: it prepares you for this\./);
+  assert.doesNotMatch(card, /the guided lab, first/, 'the old "Work Lab 1.5 first" line is gone');
   const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
-  assert.ok(link, 'a launch link with no Practice It submitted: no lock');
+  assert.ok(link, 'a launch link once both Practice It labs are submitted');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-01&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
 
@@ -800,7 +801,7 @@ async function testModuleOnePage() {
   assert.doesNotMatch(html, /standard-its-01-assessment-module/);
   assert.doesNotMatch(html, /data-standard-assessment="true"/);
   assert.doesNotMatch(html, /data-module-assessment-form|Assessment Lab submission/i);
-  assert.equal(homeRow(html), 'todo', 'open (not locked behind Practice It)');
+  assert.equal(homeRow(html), 'todo', 'open once Labs 1.5 and 1.6 are submitted');
   // Practice It done alone doesn't make the Prove It done.
   user = resetWorld(startedStudent({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': { ...WAITING, reviewedAt: 'x' } } }));
   assert.notEqual(homeRow(moduleOneHtml(user)), 'done');

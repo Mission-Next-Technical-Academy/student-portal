@@ -548,6 +548,8 @@ async function send(data) {
 
 // The Prove It instructions screen (step 3.7), drawn by the shared engine.
 function proveScreen(user) {
+  // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+  prun("HdeskLearn.get('its-11').config.steps").filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
   page().view(user, HD);
   prun("HdeskLearn.get('its-11').screen = 'prove'");
   const html = page().view(user, HD);
