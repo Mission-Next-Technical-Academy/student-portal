@@ -324,13 +324,24 @@ function testDiskpartAndFormat() {
   assert.match(tab.out('hostname'), /LIST VOLUME/, 'inside DiskPart every line goes to DiskPart');
   assert.match(tab.out('exit'), /Leaving DiskPart/);
   assert.match(tab.out('format C: /FS:NTFS /Q'), /That is not the USB drive/);
-  assert.match(tab.out('format D: /Q'), /cannot find the drive/);
+  // Any letter but the USB drive's gets the same stop, mapped or not there.
+  assert.match(tab.out('format D: /Q'), /That is not the USB drive/);
+  tab.out('net use H: \\\\TEST-FILE01\\Home\\testuser');
+  assert.match(tab.out('format H: /Q'), /That is not the USB drive/);
+  tab.out('net use H: /delete');
   assert.match(tab.out('format E: /FS:FAT32 /Q'), /too big for FAT32/);
   assert.match(tab.out('format E: /FS:exFAT /Q'), /Format complete\.$/);
   assert.equal(tab.machine(LT).disks[1].volumes[0].fs, 'exFAT');
   assert.equal(tab.machine(LT).disks[0].volumes[0].fs, 'NTFS');
   assert.equal(tab.machine(LT).files['E:\\Photos'], undefined);
-  assert.deepEqual(tab.actions(), ['diskpart-refused', 'format-refused', 'volume-formatted']);
+  assert.deepEqual(tab.actions(), ['diskpart-refused', 'format-refused', 'format-refused', 'drive-mapped', 'format-refused', 'drive-removed', 'volume-formatted']);
+  // Files keyed under a letter no drive has yet are not there.
+  tab.run(`hdState.machines[${j(LT)}].files['D:\\\\Sheets'] = [{ name: 'week.xlsx' }]`);
+  assert.match(tab.out('dir D:\\Sheets'), /Cannot find path/);
+  tab.form({ 'hd-letter-2-0': 'D' });
+  tab.screen(LT, 'disk-management');
+  tab.run(`hdDiskLetterSet(${j(LT)}, 2, 0)`);
+  assert.match(tab.out('dir D:\\Sheets'), /week\.xlsx/);
   tab.out('diskpart');
   tab.run(`hdWinRestart(${j(LT)})`);
   assert.equal(tab.run(`hdShellPrompt(${j(LT)})`), `PS ${HOME}>`, 'Restart closes DiskPart');
