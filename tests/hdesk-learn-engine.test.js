@@ -450,9 +450,9 @@ function testCheckChoiceCode() {
 // approved (2026-12-17).
 function testNextModuleLine() {
   const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
-  const screen = (key) => {
+  const screen = (key, extra) => {
     const mod = run(`HdeskLearn.get('${key}')`);
-    const u = user(`next-${key}`);
+    const u = user(`next-${key}`, extra);
     mod.view(u, hd);
     mod.screen = 'prove';
     try { return mod.view(u, hd); } finally { mod.screen = null; }
@@ -463,6 +463,15 @@ function testNextModuleLine() {
   const eleven = screen('its-09');
   assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
   assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+  // 2026-12-17: an EARLIER returned Prove It (Module 4, key its-02) changes the
+  // line; a returned LATER one (Module 11, key its-09) does not.
+  const returned = { completedAt: '2026-12-17T10:00:00Z', reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, supersededAt: null, score: 64 };
+  const back = (key) => ({ latestLabAttemptByKey: Object.fromEntries(run('moduleRequiredLabKeys')(hd, key, user('keys')).map((lab) => [lab, returned])) });
+  const tenBehind = screen('its-08', back('its-02'));
+  assert.match(tenBehind, /Once you resubmit your Module 4 Prove It and submit this one, Module 11 opens\./);
+  assert.doesNotMatch(tenBehind, /even before it’s graded/);
+  assert.match(screen('its-08', back('its-09')), /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.match(screen('its-02', back('its-02')), /Once you submit, Module 5 opens, even before it’s graded\./, 'its own return keeps the plain line');
 }
 
 // itsStillSignedIn: a late save keeps the page only for the student still signed in.

@@ -171,6 +171,9 @@ to keep the written order.
 The screen shows the summary and the steps to start. With `prepLabKey`, it
 tells the student to work that lab first until it is complete. `pendingText`
 is the status line before a submit (default: "…when you finish the queue.").
+`nextModule` drives the "what opens next" line (updated 2026-12-26): while an
+earlier module's Prove It is returned, it says the student must resubmit that
+one first.
 
 ## Sources
 
