@@ -58,7 +58,7 @@ function freshDb() {
       return { data: db.attempts.filter((row) => row.lab_key === call.filters.lab_key).slice().reverse().slice(0, call.columns === 'id, superseded_at' ? Infinity : 1), error: null };
     }
     const insert = () => {
-      if (db.failInsert) return { data: null, error: { message: db.failInsert } };
+      if (db.failInsert) return { data: null, error: typeof db.failInsert === 'string' ? { message: db.failInsert } : db.failInsert };
       const latest = db.attempts.filter((row) => row.lab_key === call.payload.lab_key).pop();
       if (latest && (!latest.reviewed_at || !latest.redo_requested)) return { data: null, error: { code: 'P0001', message: 'refused' } };
       db.attempts.push({ id: `row-${db.attempts.length + 1}`, reviewed_at: null, redo_requested: false, superseded_at: null, ...call.payload });
@@ -443,6 +443,25 @@ async function testFailuresKeepWorkAndShowNoSuccess() {
   await flush();
   assert.equal(db.attempts.length, 1);
   assert.equal(tab.run('hdProveLocked()'), true);
+
+  // The database refuses because labs are left (2026-12-27): its words are shown
+  // instead of the connection advice, and the draft is kept.
+  resetWorld();
+  tab = await openTab();
+  fill(tab);
+  const words = 'Finish these labs to unlock your Prove It: Practice tickets.';
+  db.failInsert = { code: 'P0001', hint: 'prove_labs_left', message: words };
+  tab.run('hdProveSubmit()');
+  await flush();
+  assertHonestFailure(tab, /^Finish these labs to unlock your Prove It: Practice tickets\. Your work is still here\.$/);
+  assert.equal(db.attempts.length, 0);
+  assert.equal(vm.runInContext(`labSaveFailedText({ refusal: ${JSON.stringify(words)} })`, portal), words, 'the course page banner says the same');
+  assert.match(vm.runInContext("labSaveFailedText({ labKey: 'lab-siem-triage', code: '23514' })", portal), /check your connection/, 'every other failure, SOC included, keeps the old banner');
+  // The next failure is its own: the refusal does not linger.
+  db.failInsert = 'network';
+  tab.run('hdProveSubmit()');
+  await flush();
+  assertHonestFailure(tab, /wasn.t saved.*Check your connection/);
 
   // The server can't be read.
   resetWorld();
