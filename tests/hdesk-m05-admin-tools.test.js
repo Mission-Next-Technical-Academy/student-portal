@@ -370,6 +370,10 @@ function testPasswordsAndViewOnly() {
     assert.match(tab.out(command), /view-only/, command);
   }
   assert.match(tab.out('net use'), /no entries/, 'reads still answer');
+  assert.match(tab.out('net user Guest /active:yes'), /view-only/);
+  tab.out('diskpart');
+  assert.match(tab.out('clean'), /view-only/);
+  assert.deepEqual(tab.actions(), [], 'a view-only session records no action');
 }
 
 const TESTS = [testNoLiveDataTurnsAToolOn, testGradedShiftsUnchanged, testOlderPcAnswersAsBefore, testEveryToolOpensAndIsRecorded, testUsersTab, testServices,

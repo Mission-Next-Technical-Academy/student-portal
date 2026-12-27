@@ -6268,6 +6268,7 @@ function hdCmdDiskpart(computer, machine, line) {
     return `${disk ? 'Disk' : 'Volume'} ${number} is ${disk ? 'now ' : ''}the selected ${disk ? 'disk' : 'volume'}.`;
   }
   if (/^(clean|format|delete|convert|create|extend|shrink|active|inactive|assign|remove|attributes|offline|online)$/.test(verb)) {
+    if (hdRemoteViewOnly(computer.name, machine)) return hdViewOnlyRefusal();
     hdLastCommandResult = 'refused: DiskPart write';
     hdMachineAction(computer.name, 'diskpart-refused', `tried "${line}" in DiskPart; nothing changed`, { command:line.slice(0, 80) });
     if (HD_PROVE) return HD_DENIED;
@@ -6342,7 +6343,7 @@ function hdCmdCommand(command, computer) {
   if (!hdOwn(HD_CMD_HELP, name)) return null;
   if (args.includes('/?') || args.includes('-?')) { hdLastCommandResult = `help: ${name}`; return HD_CMD_HELP[name]; }
   const writes = name === 'md' || name === 'rmdir' || name === 'format' || (name === 'robocopy' && !args.some(arg => arg.toLowerCase() === '/l'))
-    || (name === 'net use' && args.length > 0);
+    || (name === 'net use' && args.length > 0) || (name === 'net user' && args.length > 1);
   if (writes && hdRemoteViewOnly(computer.name, machine)) return hdViewOnlyRefusal();
   // The path after cd or dir, spaces and all.
   const rest = line.replace(/^\S+\s*/, '').replace(/^(\/d\s+|-(literal)?path\s+|-force\s*)+/i, '').trim().replace(/^["']|["']$/g, '');
