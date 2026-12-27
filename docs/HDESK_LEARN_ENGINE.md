@@ -179,8 +179,9 @@ own steps, so a module that gains a lab needs no change here. Until then the
 step is closed like a `lock` step: on Module Home, by link, by a saved place, by
 a history entry and by Back. Its row and path node read "Locked" with "Finish
 Lab N.x and Lab N.y to unlock your Prove It." (only the labs still open; three
-or more take the serial comma). Up Next says so too, whichever step is next
-(2026-12-27). Asking for the
+or more take the serial comma). The path node shows a lock in its circle and
+carries the line in its tooltip and screen-reader label. Up Next says so too,
+whichever step is next (2026-12-27). Asking for the
 closed Prove It shows that line on Module Home once, with a link to the first
 open lab. These never lock: a Prove It already submitted, returned or passed;
 staff (admins and instructors); a module with an admin override

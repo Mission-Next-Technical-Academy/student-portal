@@ -197,7 +197,7 @@ function testNoLabDone() {
   const row = homeRow(home, 'its10-prove-it');
   assert.equal(row.look, 'locked');
   assert.equal(row.text, '2.7 · Assessment Lab Finish Lab 2.5 and Lab 2.6 to unlock your Prove It. Locked');
-  assert.match(home, /title="Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."><a class="hdl-node-link" href="[^"]*" data-hdl-go="its10-prove-it" aria-label="Step 2\.7, Prove It: Assessment Lab, Locked\. Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."/);
+  assert.match(home, /title="Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."><a class="hdl-node-link" href="[^"]*" data-hdl-go="its10-prove-it" aria-label="Step 2\.7, Prove It: Assessment Lab, Locked\. Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."><span class="hdl-circle" aria-hidden="true"><i class="ri-lock-line"><\/i><\/span>/);
   // The screen and its Start button stay closed, even from a direct link or saved place.
   const screen = proveScreen('its-10', 2, user);
   assert.equal(screen.open, false);
@@ -225,6 +225,7 @@ function testOneLabLeftAndUpNext() {
   const open = page(2).view(user, HD);
   assert.notEqual(homeRow(open, 'its10-prove-it').look, 'locked');
   assert.doesNotMatch(open, /unlock your Prove It/);
+  assert.match(open, /data-hdl-go="its10-prove-it" aria-label="[^"]*"><span class="hdl-circle" aria-hidden="true">2\.7<\/span>/, 'the open Prove It shows its number again');
 }
 
 function testAllLabsDone() {
