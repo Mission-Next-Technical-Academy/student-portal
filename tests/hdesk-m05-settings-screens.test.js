@@ -104,8 +104,9 @@ const start = (options) => { const tab = sim(options); tab.open('HD-9601'); retu
 
 function testNoLiveDataTurnsAScreenOn() {
   const tab = sim({ url: 'https://academy.test/sim/#/helpdesk/tickets' });
-  // Nothing in the shipped data has a new key (the content part adds them).
-  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id)).map((t) => (t.console || {}).machines),
+  // Nothing in the shipped data has a new key, but for the tickets the content
+  // part added on 2026-12-27 (HD-2256, HD-2258 to HD-2265).
+  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
     ...Object.values(HD_PROVE_SHIFTS).map((s) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) {
