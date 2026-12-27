@@ -56,11 +56,11 @@ const TOOLS = {
   ],
   commandLine: { home: HOME },
   files: {
-    [`${HOME}\\Documents\\Setup-Temp`]: [],
+    [`${HOME}\\Documents\\Spare-Folder`]: [],
     [`${HOME}\\Documents\\Reports`]: [{ name: 'export-old.csv' }],
-    [`${SHARE}\\Old-Laptop`]: [{ name: 'root.txt' }],
-    [`${SHARE}\\Old-Laptop\\Alpha`]: [{ name: 'alpha-#.txt', count: 3 }],
-    [`${SHARE}\\Old-Laptop\\Bravo`]: [{ name: 'bravo.txt' }],
+    [`${SHARE}\\Test-Copy`]: [{ name: 'root.txt' }],
+    [`${SHARE}\\Test-Copy\\Alpha`]: [{ name: 'alpha-#.txt', count: 3 }],
+    [`${SHARE}\\Test-Copy\\Bravo`]: [{ name: 'bravo.txt' }],
     'E:\\Photos': [{ name: 'photo.jpg' }],
   },
   uptimeDays: 3,
@@ -284,30 +284,30 @@ function testCommands() {
   }
   assert.deepEqual(tab.actions(), [], '/? does nothing');
   assert.equal(tab.out('cd'), HOME);
-  assert.match(tab.out(`robocopy H:\\Old-Laptop ${HOME}\\Documents\\Old-Laptop /E`), /Accessing Source Directory/, 'not before the drive is mapped');
+  assert.match(tab.out(`robocopy H:\\Test-Copy ${HOME}\\Documents\\Test-Copy /E`), /Accessing Source Directory/, 'not before the drive is mapped');
   assert.match(tab.out(`net use H: ${SHARE}`), /completed successfully/);
   assert.match(tab.out('net use H: \\\\TEST-FILE01\\Home\\testuser'), /System error 85/);
   assert.match(tab.out('net use G: \\\\TEST-FILE01\\Nothing'), /System error 67/);
   assert.match(tab.out('net use'), /OK\s+H:\s+\\\\TEST-FILE01/);
-  assert.equal(tab.out(`md ${HOME}\\Documents\\Old-Laptop`), '');
-  assert.match(tab.out(`md ${HOME}\\Documents\\Old-Laptop`), /already exists/);
-  assert.match(tab.out(`robocopy H:\\Old-Laptop ${HOME}\\Documents\\Old-Laptop /MIR`), /\/MIR deletes files at the destination\. Use \/E\./);
-  const copied = tab.out(`robocopy H:\\Old-Laptop ${HOME}\\Documents\\Old-Laptop /E`);
+  assert.equal(tab.out(`md ${HOME}\\Documents\\Test-Copy`), '');
+  assert.match(tab.out(`md ${HOME}\\Documents\\Test-Copy`), /already exists/);
+  assert.match(tab.out(`robocopy H:\\Test-Copy ${HOME}\\Documents\\Test-Copy /MIR`), /\/MIR deletes files at the destination\. Use \/E\./);
+  const copied = tab.out(`robocopy H:\\Test-Copy ${HOME}\\Documents\\Test-Copy /E`);
   assert.match(copied, /Dirs :\s+3\s+2\s+1\s+0\s+0\s+0/);
   assert.match(copied, /Files :\s+5\s+5\s+0\s+0\s+0\s+0/);
-  assert.equal(tab.out(`cd ${HOME.toLowerCase()}\\documents\\old-laptop`), '');
-  assert.equal(tab.out('cd'), `${HOME}\\Documents\\Old-Laptop`);
-  assert.equal(tab.run(`hdShellPrompt(${j(LT)})`), `PS ${HOME}\\Documents\\Old-Laptop>`);
+  assert.equal(tab.out(`cd ${HOME.toLowerCase()}\\documents\\test-copy`), '');
+  assert.equal(tab.out('cd'), `${HOME}\\Documents\\Test-Copy`);
+  assert.equal(tab.run(`hdShellPrompt(${j(LT)})`), `PS ${HOME}\\Documents\\Test-Copy>`);
   assert.match(tab.out('dir'), /d----[^\n]*Alpha\n[\s\S]*d----[^\n]*Bravo[\s\S]*root\.txt/);
   assert.match(tab.out('dir Alpha'), /alpha-3\.txt/);
   assert.equal(tab.out('cd..'), '');
   assert.equal(tab.out('cd'), `${HOME}\\Documents`);
   assert.match(tab.out('dir Nowhere'), /Cannot find path/);
-  assert.match(tab.out('rmdir /s Setup-Temp'), /\/s deletes a folder and everything in it\. This folder is empty, so plain rmdir is enough\./);
-  assert.match(tab.out('rmdir Old-Laptop'), /not empty/);
+  assert.match(tab.out('rmdir /s Spare-Folder'), /\/s deletes a folder and everything in it\. This folder is empty, so plain rmdir is enough\./);
+  assert.match(tab.out('rmdir Test-Copy'), /not empty/);
   assert.match(tab.out(`rmdir ${HOME}`), /Access is denied/);
-  assert.equal(tab.out('rmdir Setup-Temp'), '');
-  assert.doesNotMatch(tab.out('dir'), /Setup-Temp/);
+  assert.equal(tab.out('rmdir Spare-Folder'), '');
+  assert.doesNotMatch(tab.out('dir'), /Spare-Folder/);
   assert.match(tab.out(`dir ${HOME}\\Documents`), /Reports/);
   assert.match(tab.out('net use H: /delete'), /H: was deleted successfully/);
   assert.match(tab.out('net use'), /no entries/);
@@ -338,8 +338,8 @@ function testDiskpartAndFormat() {
 
 function testRefusalsCannotBeSteppedAround() {
   const tab = start();
-  assert.match(tab.out('rmdir /s/q Documents\\Setup-Temp'), /plain rmdir is enough/);
-  assert.match(tab.out('dir Documents'), /Setup-Temp/);
+  assert.match(tab.out('rmdir /s/q Documents\\Spare-Folder'), /plain rmdir is enough/);
+  assert.match(tab.out('dir Documents'), /Spare-Folder/);
   assert.match(tab.out('rmdir Documents'), /Access is denied/);
   assert.match(tab.out('md \\\\NOSUCH\\share\\x'), /cannot find the path/);
   assert.match(tab.out('net use G: \\\\NOSUCH\\share'), /System error 53/);
@@ -368,7 +368,7 @@ function testPasswordsAndViewOnly() {
   // A work note that names the command is not a password.
   assert.equal(tab.run("hdMaskPasswordText('I ran net user to list the local accounts')"), 'I ran net user to list the local accounts');
   tab.run('hdRemoteViewOnly = () => true');
-  for (const command of ['md C:\\x', 'rmdir Documents\\Setup-Temp', 'robocopy C:\\a C:\\b /E', 'net use H: /delete', 'format E: /Q']) {
+  for (const command of ['md C:\\x', 'rmdir Documents\\Spare-Folder', 'robocopy C:\\a C:\\b /E', 'net use H: /delete', 'format E: /Q']) {
     assert.match(tab.out(command), /view-only/, command);
   }
   assert.match(tab.out('net use'), /no entries/, 'reads still answer');
