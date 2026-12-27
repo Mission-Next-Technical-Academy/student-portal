@@ -55,25 +55,80 @@ function testAccess() {
   assert.equal(access(hdUser({ loaded: true, items: [] }, { remoteVerifiedModuleProgress: { 'its-01': true } }), 'it-support', 'its-10'), true, 'and opens when it is');
 }
 
-// 2026-12-13: submitting opens the next module; a returned Prove It locks the rest.
+// 2026-12-13: submitting opens the next module. 2026-12-17 (Megan): a returned
+// Prove It locks only the modules after the lowest-numbered returned module.
+const keyOf = (number) => Object.values(HD.modules).find((module) => module.number === number).key;
+const sent = { completedAt: '2026-12-17T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null, score: 82 };
+const returned = { ...sent, reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, score: 64 };
+// Every required lab of each listed module (by display number) in one state.
+const attemptsFor = (numbers, attempt) => Object.fromEntries(numbers.flatMap((number) => run('moduleRequiredLabKeys')(HD, keyOf(number), hdUser()).map((lab) => [lab, attempt])));
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const openNumbers = (user) => Object.values(HD.modules).filter((module) => run('hasModuleAccess')(user, 'it-support', module.key)).map((module) => module.number).sort((a, b) => a - b);
+
 function testUnlockOnSubmit() {
   const access = run('hasModuleAccess');
   const [one, two] = ['its-01', 'its-10'];
-  const lab = (key) => run('moduleRequiredLabKeys')(HD, key, hdUser())[0];
-  const sent = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
-  const returned = { ...sent, reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true };
   const user = (attempts, extra) => hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: attempts, ...extra });
-  assert.equal(access(user({ [lab(one)]: sent }), 'it-support', two), true, 'submitted opens the next module');
-  const failed = user({ [lab(one)]: sent, [lab(two)]: returned });
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
-  assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
-  const capstoneBack = { [lab('its-12')]: returned };
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user(capstoneBack), 'it-support', key)), ['its-12'], 'a returned capstone stays open alone');
+  assert.equal(access(user(attemptsFor([1], sent)), 'it-support', two), true, 'submitted opens the next module');
+  assert.deepEqual(openNumbers(user({ ...attemptsFor([1], sent), ...attemptsFor([2], returned) })), [1, 2], 'a returned Module 2 keeps Modules 1 and 2 open');
+  assert.equal(access(user(attemptsFor([1, 2], sent)), 'it-support', one), true, 'resubmitting opens the rest');
+  // A returned capstone (gate open) stays open, and so does everything before it.
+  const capstoneBack = { ...attemptsFor(range(1, 11), sent), ...attemptsFor([12], returned) };
+  assert.deepEqual(openNumbers(user(capstoneBack)), range(1, 12), 'a returned capstone locks nothing');
   const gateShut = { capstoneGate: { loaded: true, items: [item()] } };
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user({ ...capstoneBack, [lab(one)]: returned }, gateShut), 'it-support', key)), [one], 'with earlier work also returned, only that work opens');
-  assert.equal(access(user(capstoneBack, gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
-  assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
-  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
+  assert.deepEqual(openNumbers(user({ ...attemptsFor([12], returned), ...attemptsFor([1], returned) }, gateShut)), [1], 'with Module 1 also returned, only Module 1 opens');
+  assert.equal(access(user(attemptsFor([12], returned), gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
+  assert.equal(access(user(attemptsFor([1], { ...sent, supersededAt: sent.completedAt })), 'it-support', two), false, 'a reset attempt does not count');
+  assert.equal(access(user(attemptsFor([1], returned), { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
+}
+
+function testReturnedLocksOnlyLaterModules() {
+  // The capstone's gate list has an item here, so it stays shut on its own gate.
+  const user = (attempts, extra) => hdUser({ loaded: true, items: [item()] }, { latestLabAttemptByKey: attempts, ...extra });
+  // Module 3's key is its-11: it must sort as Module 3, not by key.
+  assert.equal(keyOf(3), 'its-11');
+  // Modules 1 to 9 submitted, then Module 4 returned: Modules 1 to 4 open; 5 to 12 lock,
+  // even 5 and 6, which the student had already submitted.
+  const fourBack = { ...attemptsFor(range(1, 9), sent), ...attemptsFor([4], returned) };
+  assert.deepEqual(openNumbers(user(fourBack)), [1, 2, 3, 4], 'a returned Module 4 locks Modules 5 to 12');
+  // Two returned (Modules 3 and 6): everything from Module 4 on locks.
+  const twoBack = { ...attemptsFor(range(1, 9), sent), ...attemptsFor([3, 6], returned) };
+  assert.deepEqual(openNumbers(user(twoBack)), [1, 2, 3], 'Modules 3 and 6 returned lock from Module 4 on');
+  assert.deepEqual([...run('helpDeskFailedModules')(HD, user(twoBack))].map((module) => module.number), [3, 6], 'the list sorts by display number');
+  // Resubmitting Module 3 makes Module 6 the lowest: Modules 1 to 6 open, 7 on stay locked.
+  assert.deepEqual(openNumbers(user({ ...twoBack, ...attemptsFor([3], sent) })), [1, 2, 3, 4, 5, 6], 'resubmitting Module 3 opens up to Module 6');
+  // Resubmitting both reopens Modules 1 to 10 (Module 11 waits on Module 10's submit; 12 on its gate list).
+  assert.deepEqual(openNumbers(user({ ...twoBack, ...attemptsFor([3, 6], sent) })), range(1, 10), 'resubmitting both reopens them');
+  // An admin override on the returned module reopens the later ones.
+  const overridden = user(fourBack, { remoteVerifiedModuleProgress: { [keyOf(4)]: true } });
+  assert.deepEqual(openNumbers(overridden), range(1, 10), 'an override on Module 4 reopens them');
+  // An override on a LATER module does not: it stays locked behind Module 4.
+  assert.equal(run('hasModuleAccess')(user(fourBack, { remoteVerifiedModuleProgress: { [keyOf(6)]: true } }), 'it-support', keyOf(6)), false, 'an override on Module 6 alone keeps it locked');
+  // The capstone stays locked while any earlier Prove It is returned, even with an empty gate list.
+  const emptyGate = { capstoneGate: { loaded: true, items: [] } };
+  assert.equal(run('hasModuleAccess')(user({ ...attemptsFor(range(1, 11), sent), ...attemptsFor([4], returned) }, emptyGate), 'it-support', 'its-12'), false, 'the capstone stays locked');
+  assert.equal(run('hasModuleAccess')(user(attemptsFor(range(1, 11), sent), emptyGate), 'it-support', 'its-12'), true, 'and opens on its gate once nothing is returned');
+}
+
+function testReturnedLockMessages() {
+  const fourBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 9), sent), ...attemptsFor([4], returned) } });
+  ctx.localStorage.clear();
+  const card = (number) => text(run('moduleCard')(HD, keyOf(number), fourBack));
+  assert.match(card(6), /Resubmit your Module 4 Prove It to continue\. The modules after it stay locked until you do\./, 'a later card names Module 4');
+  assert.doesNotMatch(card(3), /Resubmit your Module/, 'an earlier card has no resubmit line');
+  assert.match(card(4), /then open the module to resubmit\. The modules after it stay locked until you do\./, 'the returned card says what it locks');
+  const capstoneBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 11), sent), ...attemptsFor([12], returned) } });
+  const capstoneCard = text(run('moduleCard')(HD, 'its-12', capstoneBack));
+  assert.match(capstoneCard, /then open the module to resubmit\./);
+  assert.doesNotMatch(capstoneCard, /modules after it/, 'nothing comes after the capstone');
+  const lockPage = text(run('viewNoAccess')(fourBack, HD, 'module_locked', keyOf(7)));
+  assert.match(lockPage, /Resubmit First/);
+  assert.match(lockPage, /Resubmit your Module 4 Prove It to continue\./);
+  const twoBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 9), sent), ...attemptsFor([3, 6], returned) } });
+  assert.match(text(run('viewNoAccess')(twoBack, HD, 'module_locked', keyOf(8))), /Resubmit your Module 3 Prove It/, 'only the lowest returned module is named');
+  // A module locked for the normal reason (no earlier submit) keeps the normal page.
+  const normal = text(run('viewNoAccess')(hdUser({ loaded: true, items: [] }), HD, 'module_locked', keyOf(3)));
+  assert.match(normal, /Submit the Previous Module First/);
 }
 
 function testSocUnchanged() {
@@ -85,6 +140,12 @@ function testSocUnchanged() {
     remoteModuleDetail: {}, openLabRedosByModuleKey: {}, latestLabAttemptByKey: {},
   };
   assert.equal(run('hasModuleAccess')(user, 'soc-analyst', 'soc-12'), true, 'the SOC capstone opens by the old rule, with no list');
+  // A returned SOC lab locks nothing new: SOC keeps the approval gate (2026-12-17).
+  const socLab = run('moduleRequiredLabKeys')(soc, 'soc-03', user)[0];
+  const socBack = { ...user, latestLabAttemptByKey: { [socLab]: { completedAt: '2026-12-17T10:00:00Z', reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, supersededAt: null, score: 64 } } };
+  assert.deepEqual(Object.keys(soc.modules).filter((key) => run('hasModuleAccess')(socBack, 'soc-analyst', key)), Object.keys(soc.modules), 'every verified SOC module stays open');
+  assert.equal(run('helpDeskFailedModules')(soc, socBack).length, 0);
+  assert.doesNotMatch(text(run('viewNoAccess')(socBack, soc, 'module_locked', 'soc-05')), /Resubmit/);
   assert.equal(run('isCapstoneGateModule')('soc-analyst', soc.modules['soc-12']), false);
   assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-12']), true);
   assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-10']), false);
@@ -289,7 +350,7 @@ function testLockPages() {
   assert.match(text(run('viewNoAccess')(hdUser(), soc, 'module_locked', 'soc-12')), /Complete the Previous Module First/);
 }
 
-const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
   testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
 (async () => {
   for (const test of tests) {

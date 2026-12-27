@@ -172,6 +172,9 @@ to keep the written order.
 `prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
 The screen shows the summary and the steps to start. `pendingText`
 is the status line before a submit (default: "…when you finish the queue.").
+`nextModule` drives the "what opens next" line (updated 2026-12-26): while an
+earlier module's Prove It is returned, it says the student must resubmit that
+one first.
 
 The Prove It lock (2026-12-26). The Prove It step opens only when every step
 with `section: 'practice'` is done or submitted. The engine reads the module's
