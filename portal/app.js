@@ -5351,7 +5351,7 @@ function truthfulLabStatusPanel(card, { capstone = false } = {}) {
         ? { box: 'border-green-200 bg-green-50', text: 'text-green-800', icon: 'ri-checkbox-circle-line' }
         : { box: 'border-[var(--mn-light-slate)] bg-[var(--mn-mist)]', text: 'text-[var(--mn-ink)]', icon: 'ri-flask-line' };
   const footer = card.state === 'needs_redo'
-    ? 'See your marked lab for your instructor’s notes on each section, then open the module to resubmit. The modules after it stay locked until you do.'
+    ? `See your marked lab for your instructor’s notes on each section, then open the module to resubmit.${capstone ? '' : ' The modules after it stay locked until you do.'}`
     : card.submitted < card.required
       ? 'The next module unlocks once every required lab is submitted.'
       : card.waiting

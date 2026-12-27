@@ -116,6 +116,11 @@ function testReturnedLockMessages() {
   const card = (number) => text(run('moduleCard')(HD, keyOf(number), fourBack));
   assert.match(card(6), /Resubmit your Module 4 Prove It to continue\. The modules after it stay locked until you do\./, 'a later card names Module 4');
   assert.doesNotMatch(card(3), /Resubmit your Module/, 'an earlier card has no resubmit line');
+  assert.match(card(4), /then open the module to resubmit\. The modules after it stay locked until you do\./, 'the returned card says what it locks');
+  const capstoneBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 11), sent), ...attemptsFor([12], returned) } });
+  const capstoneCard = text(run('moduleCard')(HD, 'its-12', capstoneBack));
+  assert.match(capstoneCard, /then open the module to resubmit\./);
+  assert.doesNotMatch(capstoneCard, /modules after it/, 'nothing comes after the capstone');
   const lockPage = text(run('viewNoAccess')(fourBack, HD, 'module_locked', keyOf(7)));
   assert.match(lockPage, /Resubmit First/);
   assert.match(lockPage, /Resubmit your Module 4 Prove It to continue\./);
