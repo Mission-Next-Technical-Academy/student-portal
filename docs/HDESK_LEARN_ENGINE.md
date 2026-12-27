@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-27 (the database half of the Prove It lock; checked against the migration and `supabase/tests/hdesk_prove_labs_gate.sql`). Earlier 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 How the 2026-12-17 changes were checked: read against the engine source, and
@@ -186,8 +186,16 @@ closed Prove It shows that line on Module Home once, with a link to the first
 open lab. These never lock: a Prove It already submitted, returned or passed;
 staff (admins and instructors); a module with an admin override
 (`remoteVerifiedModuleProgress[moduleKey]`). A `lock` (Module 1's Start Here)
-speaks first. The page lock only: the server check is a separate task, and the
-simulator's own `?prove=` link is not closed by it. `prepLabKey` and
+speaks first.
+
+The database half (2026-12-27, `20261227182503_hdesk_prove_labs_gate.sql`). The
+page cannot close the simulator's own `?prove=` link, so a trigger on
+`lab_attempts` refuses the Prove It (Modules 1 to 11) while a practice lab has no
+submitted attempt. It reads the labs from `hdesk_capstone_gate_items`, not from
+the module's steps: **a module that gains or loses a practice lab also needs its
+row in that table changed**, or the database and the page will disagree. The
+refusal carries the hint `prove_labs_left`; the simulator and the course page
+show its message, which names the labs without numbers. `prepLabKey` and
 `prepLabName` are no longer read: the old "Work Lab N.x, the guided lab,
 first" line is gone (2026-12-26).
 

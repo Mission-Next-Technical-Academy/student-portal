@@ -5025,6 +5025,9 @@ function markModuleLabComplete(user, programSlug, moduleKey, labKey, completed =
 // insert is still in flight; proveItLatchIsStale() reads this so it never
 // reopens a case whose attempt is on its way or already landed.
 const labAttemptSaves = new Map();
+// `${userId}:${labKey}` -> the database's own words for the one refusal a student
+// can act on, Help Desk's Prove It lock (20261227182503).
+const labAttemptRefusals = new Map();
 
 function recordLabAttempt(user, labKey, {
   id = null, state, score = null, result = {}, submittedAt = null,
@@ -5039,8 +5042,10 @@ function recordLabAttempt(user, labKey, {
   if (labAttemptSaves.get(saveKey) !== 'saved') labAttemptSaves.set(saveKey, 'pending');
   const notifySaveFailure = (error) => {
     if (labAttemptSaves.get(saveKey) === 'pending') labAttemptSaves.delete(saveKey);
+    const refusal = error && error.hint === 'prove_labs_left' ? error.message : '';
+    if (refusal) labAttemptRefusals.set(saveKey, refusal);
     window.dispatchEvent(new CustomEvent('mnt:lab-attempt-save-failed', {
-      detail: { labKey, code: error && error.code || '', message: error && error.message || '' },
+      detail: { labKey, code: error && error.code || '', message: error && error.message || '', ...(refusal ? { refusal } : {}) },
     }));
   };
   return Promise.resolve()
@@ -5550,9 +5555,14 @@ async function setAccountName(userId, firstName, lastName) {
 
 Object.assign(window, { accountNameText, accountNameHtml, accountLabelText, loadAccountNames, setAccountName });
 
-window.addEventListener('mnt:lab-attempt-save-failed', () => {
+// A refusal with its own words is not a connection problem, so it replaces the advice.
+function labSaveFailedText(detail) {
+  return (detail && detail.refusal) || 'Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.';
+}
+
+window.addEventListener('mnt:lab-attempt-save-failed', (event) => {
   if (document.getElementById('mnt-lab-attempt-save-failed')) return;
-  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc('Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.')}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
+  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc(labSaveFailedText(event.detail))}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
 });
 document.addEventListener('click', (event) => {
   if (event.target.closest('[data-dismiss-lab-save-failed]')) document.getElementById('mnt-lab-attempt-save-failed')?.remove();
