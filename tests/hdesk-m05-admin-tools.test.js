@@ -191,7 +191,9 @@ function testUsersTab() {
   assert.match(page, /11\.8 GB/);
   assert.match(page, /2\.3 GB/);
   assert.doesNotMatch(page, /data-hd-sign-off="Test Active"/);
+  tab.run('var focused = []; hdFocusSoon = (css) => focused.push(css)');
   tab.run(`hdWinSignOffUser(${j(LT)}, 'Test Other')`);
+  assert.equal(tab.run('focused[0]'), '[data-hd-win-tab="users"]', 'keyboard focus stays in Task Manager');
   assert.deepEqual(tab.actions(), ['user-signed-off-unsaved']);
   assert.equal(tab.machine(LT).performance.memory, 31);
   assert.deepEqual(tab.machine(LT).userSessions.map((s) => s.user), ['Test Active']);
