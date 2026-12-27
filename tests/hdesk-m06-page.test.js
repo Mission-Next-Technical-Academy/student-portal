@@ -17,7 +17,7 @@
 //     the results.
 //   - The Prove It instructions screen (6.7) opens the simulator shift
 //     (?prove=its-07), in its not started, submitted and returned states. It
-//     is open from the start (no lock on Lab 6.5 or Lab 6.6).
+//     opens once Lab 6.5 and Lab 6.6 are submitted (2026-12-26).
 //   - Lab 6.5: the coach's Finish saves an attempt only when HD-2176 is
 //     resolved.
 //   - Lab 6.6: the practice set's message saves one completion record.
@@ -329,7 +329,8 @@ function testHome() {
 /* ------------------------------------------------- 6.4 and 6.7 screens */
 
 function testProveScreen() {
-  const user = hdUser();
+  // The Prove It opens once both labs are submitted (2026-12-26).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its07-prove-it');
@@ -340,23 +341,19 @@ function testProveScreen() {
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no minutes row and no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 7 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 6.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Once you submit, Module 7 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   // Module 7 is the next module by number, and only the Prove It gates Module 6.
   assert.equal(HD.modules['its-05'].number, 7);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-07', hdUser())), [PROVE]);
-  // The Prove It is open from the start: Start opens the simulator exactly as
-  // before, and nothing locks it behind Lab 6.5 or Lab 6.6. Not Yet goes back to Module Home.
+  // With both labs submitted, Start opens the simulator exactly as before. Not Yet goes back to Module Home.
   assert.match(card, /<a class="hdl-continue" data-hdl-prove-launch href="[^"]*\?prove=its-07&amp;student=[^"]*" target="_blank" rel="opener">[\s\S]*?Start Prove It<\/a>/);
   assert.match(card, /<a class="hdl-back" href="#\/program\/it-support\/module\/6">Not Yet<\/a>/);
   assert.match(statusLine(card, PROVE), /Press Submit in the simulator when you finish the ticket\./, 'one ticket, not a queue');
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 6.5 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 6\.5, the guided lab, first/);
+  // The old guided-lab line is gone.
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);

@@ -396,7 +396,10 @@ function testLessonTwoTopicStaysInLessonTwo() {
   assert.doesNotMatch(run('ITS04_OBJECTIVE'), CAUSE);
   assert.doesNotMatch(JSON.stringify(copy(run('ITS04_CARD_SORT'))), CAUSE);
   ['its04-lab-9-1', 'its04-lab-9-2'].forEach((id) => assert.doesNotMatch(words(section(html, id)), CAUSE, `${id} never names the Lesson 9.2 topic`));
-  assert.doesNotMatch(words(onScreen(user, 'prove')), CAUSE, 'the Prove It screen never names it');
+  // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
+  const proveScreen = words(onScreen(hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() }), 'prove'));
+  assert.match(proveScreen, /Start Prove It/);
+  assert.doesNotMatch(proveScreen, CAUSE, 'the Prove It screen never names it');
   const labCards = words(html.slice(html.indexOf('id="its04-lab-9-1"'), html.indexOf('id="its04-sources"')));
   assert.doesNotMatch(labCards, /microwave|2\.4 GHz|fiber|cellular|guest|VPN|personal phone/i, 'the lab cards name no practice cause');
   const all = checks();
@@ -584,7 +587,8 @@ function testHome() {
 /* ------------------------------------------------ 9.10 Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its04-prove-it');
@@ -597,9 +601,8 @@ function testProveScreen() {
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 10 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 9.8, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
-  // The Prove It step stays open, as before: nothing here locks it behind the labs.
+    'Once you submit, Module 10 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+  // With both labs submitted, the opened screen carries no lock line.
   assert.doesNotMatch(card, /locked|Finish .* first to open/i);
   // Module 10 is the next module by number, and only the Prove It gates Module 9.
   assert.equal(Object.values(HD.modules).filter((m) => m.number === 10).length, 1);
@@ -611,10 +614,9 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 9.8 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 9\.8, the guided lab, first/);
+  // The old "Work Lab 9.8, the guided lab, first" line is gone (2026-12-26).
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
