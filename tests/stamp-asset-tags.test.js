@@ -87,6 +87,11 @@ for (const dir of sites) fs.rmSync(dir, { recursive: true, force: true });
 
 // Source pages: no hand-written tags, and every tagged file exists.
 function checkSource(name, html, dir) {
+  // The script stamps only double-quoted src/href tags, and fails the deploy on any other ?v=auto.
+  const mentions = (html.match(/[^\s"'=]+\.(?:js|css)\?v=/g) || []).filter((m) => !m.includes(':'));
+  const stampable = html.match(/(?:src|href)="[^"?#:]+\.(?:js|css)\?v=[^"]*"/g) || [];
+  assert.equal(stampable.length, mentions.length,
+    `${name}: write every .js and .css ?v= as src="file?v=auto" or href="file?v=auto", not in a comment or single quotes.`);
   for (const [ref, tag] of Object.entries(tags(html))) {
     if (dir) assert.ok(fs.existsSync(path.join(dir, ref)), `${name} tags a missing file: ${ref}`);
     if (ref === 'release.js') continue;
@@ -95,6 +100,8 @@ function checkSource(name, html, dir) {
 }
 assert.throws(() => checkSource('sample', '<script src="app.js?v=20261227-fix"></script>'),
   /Use \?v=auto\. The deploy writes the real tag\./);
+assert.throws(() => checkSource('sample', "<script src='app.js?v=auto'></script>"), /not in a comment or single quotes/);
+assert.throws(() => checkSource('sample', '<!-- app.js?v=auto -->'), /not in a comment or single quotes/);
 for (const folder of ['portal', 'ui']) {
   const dir = path.join(ROOT, folder);
   const html = read(dir, 'index.html');
