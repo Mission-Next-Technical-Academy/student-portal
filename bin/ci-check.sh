@@ -96,6 +96,8 @@ node tests/hdesk-m01-practice.test.js
 # Help Desk console features: off by default, each one on per ticket
 node tests/hdesk-console-features.test.js
 node tests/hdesk-m02-console-features.test.js
+# Module 2: the Assets screen and request tools
+node tests/hdesk-m02-console-assets.test.js
 node tests/hdesk-m03-console-features.test.js
 node tests/hdesk-m04-console-features.test.js
 node tests/hdesk-m05-console-a.test.js

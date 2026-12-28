@@ -119,10 +119,6 @@ const PINNED = {
     views: { 'ad-users': 'b471c6a1f648c9e8610e57dbca2678e49da689cec977d6fc2a2d7bc1603319ac', 'ad-groups': '7b0e397ee55dfd5eacbbca2326bf3fceb4276eff1eee24dfe4c406a9f1421106', 'ad-computers': 'e292bd673ac4b06603731a7a7e38737639751faa0f2515047cbc133b209e5c73', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': '45331a340e9a947b85b387915d9e638a4410d0eb2495bb4ef9fc427b8a06326f' },
     commands: ['90f10fcf756f42714243379dd1eea491723c98f3f19bbd5c9428ba61230d65a2', '00a4a15c0f84b903cdb109469462278bd6a006fa90fdd81ab17ee7453f1d1958', '6f7751159be5fff3d71ae2146d7de0cf6e51ec1e11ff325d271afcf1ef99c116', '5d8afa92b8e12595af98c6a5e069d624e10e9b26ae76b6eaef80232cd3db238b', 'e0bd8109cdd4eeabff18a8f248b5327e0fcf22706640b7527bf80fdb6f3a95a3', '961e44229f290d8a9cc12e5e686190d9da9567503f8e01ac3985a3df9c0698a2', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '233c41f17cb739d36d48db8b799cdd60b0258ea73fbb065967da669a89388c82', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '5692b8e2679e8d2c7e4fbaa9ae8d4c9fcf225af308e36cb7c41b3f376ef0e9f5', 'c54d5f1013cb1cae5f5bf891fab046a9b512c0f40d632a00e32ffb3922eae75b', '822f101519f299d12e476f86d9de9ca59219d374598e81a03247a27410921b31', '0846b9c34b6f557e55124822d5e6171ea2f6b8eef835de76cdb052b40e4039d1', 'bb74089469a3748442e8b8efcc68940df59d6f97490470b9d60f5fbf3b5311ee'],
   },
-  'its-03': {
-    views: { 'ad-users': '5dca614b0a4da5c4ad768e24275f60536ff5ea4bfcd194aefcdad6222c86957b', 'ad-groups': '7b0e397ee55dfd5eacbbca2326bf3fceb4276eff1eee24dfe4c406a9f1421106', 'ad-computers': 'c34a24af8d5748c5f6a2bc0efbf69ba936f38763faebf71eb24c2b8b4ffcd1d8', dns: 'ec8cc2cb154e4a1c86c39a62a4d44f9a7daa1cf7949da59faba185b58ec45a5c', dhcp: '035f41dee02049a7c8fcffa378300c84c9fffc77357f102069fea75933641248', 'group-policy': '45331a340e9a947b85b387915d9e638a4410d0eb2495bb4ef9fc427b8a06326f' },
-    commands: ['da0be4c1a41b01a77f61cee792a1f0597bdd74a1f3e19325e14548ec1c6a1a83', '00a4a15c0f84b903cdb109469462278bd6a006fa90fdd81ab17ee7453f1d1958', '71bd8c9247b3a8c00d75b1b18774670cebfa286a6f839d6244049000230888ad', '5d8afa92b8e12595af98c6a5e069d624e10e9b26ae76b6eaef80232cd3db238b', 'e0bd8109cdd4eeabff18a8f248b5327e0fcf22706640b7527bf80fdb6f3a95a3', '961e44229f290d8a9cc12e5e686190d9da9567503f8e01ac3985a3df9c0698a2', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '6db0a73bcebdb70bf3d6b7829c7bce18579d2ddb771c8a16cb04e9829d53939f', 'a848596a004dfc8ae5a8e00e62b12933170a88b754b910149d4d6ebf85946ed0', '5692b8e2679e8d2c7e4fbaa9ae8d4c9fcf225af308e36cb7c41b3f376ef0e9f5', 'c54d5f1013cb1cae5f5bf891fab046a9b512c0f40d632a00e32ffb3922eae75b', '822f101519f299d12e476f86d9de9ca59219d374598e81a03247a27410921b31', '0846b9c34b6f557e55124822d5e6171ea2f6b8eef835de76cdb052b40e4039d1', 'de8eada0601aea1d5cfa480657b3fc9a558b5e0cedabe9c14f5b04e4a60c23c1'],
-  },
 };
 const proveUrl = (key) => `https://academy.test/sim/?prove=${key}&student=student-m07b#/helpdesk/tickets`;
 // The Users table OU now wraps at its commas (hdOuCode). Taking only those tags out must give
@@ -153,7 +149,9 @@ function assertOff(tab, label) {
 function testOldTicketsTurnNothingOn() {
   assertPinned(() => sim({ withTest: false }), PINNED.shared, 'shared (plain)');
   assertPinned(() => sim(), PINNED.shared, 'shared (test tickets loaded)');
-  for (const key of ['its-01', 'its-03']) assertPinned(() => sim({ url: proveUrl(key), withTest: false }), PINNED[key], `prove ${key}`);
+  for (const key of ['its-01']) assertPinned(() => sim({ url: proveUrl(key), withTest: false }), PINNED[key], `prove ${key}`);
+  // Module 5's graded ticket has its own tools since 2026-12-28; none of these.
+  assertOff(sim({ url: proveUrl('its-03'), withTest: false }), 'prove its-03');
   const plain = sim({ withTest: false });
   assertOff(sim(), 'shared');
   // Module 7's own sets and tickets turn these on: tests/hdesk-m07-guided-lab.test.js
