@@ -13,7 +13,7 @@
 //   - Each ticket's critical errors: recorded, shown at once and listed first.
 //   - Right owner: Tier 1, Desktop Support per KB-0071, or the SOC route
 //     (Category Security › Suspicious request, Caller Unverified).
-//   - Lab 1.6's completion: once all four are closed, one message to the
+//   - Lab 1.9's completion: once all four are closed, one message to the
 //     course page (ticket ids only, no answers, no score), answered and then
 //     never sent again; a retry when it wasn't saved. The Module 1 page links
 //     the set (tests/hdesk-m01-practice-lab.test.js covers the page's save).
@@ -615,7 +615,7 @@ function testFeedbackNeverScoresCategoryOrPriority() {
   assert.match(JSON.stringify(tab.feedback('HD-2151').flags), /Wrote a password in a ticket field/);
 }
 
-/* ------------------------------- Lab 1.6's completion reaches the portal */
+/* ------------------------------- Lab 1.9's completion reaches the portal */
 
 const notice = (tab) => (/data-hd-practice-notice="([a-z]+)"[^>]*>([\s\S]*?)<\/div>/.exec(tab.view('helpdesk/tickets')) || [null, '', '']).slice(1);
 
@@ -706,7 +706,7 @@ function testModuleOnePageLinksTheSet() {
     remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: prun('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: prun('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } } };
   const html = prun("MODULE_LABS['it-support/1']").view(user, HD);
   const student = prun('LabRuntime').anonymousStudentId(user);
-  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.6 · Practice tickets<\/h2>/);
+  assert.match(html, /<h2 id="its01-practice-tickets-title">Lab 1\.9 · Practice tickets<\/h2>/);
   assert.ok(html.includes(`?practice=its-01&amp;student=${student}#/helpdesk/tickets`) || html.includes(`?practice=its-01&student=${student}#/helpdesk/tickets`));
   assert.match(html, /data-its01-practice-launch[^>]*rel="opener"/);
   assert.match(html, /Practice: not graded\. Your answers aren’t sent\./);

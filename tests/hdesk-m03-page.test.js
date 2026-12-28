@@ -183,7 +183,7 @@ function testPageContent() {
   [
     'You don’t need to know what DHCP or a spooler is yet.',
     'Need the priority matrix or the SLA table? They’re in Module 2, Lesson 2.2.',
-    'as you practiced in Lab 1.6 with the caller from the CFO’s office',
+    'as you practiced in Lab 1.9 with the caller from the CFO’s office',
     'The exact ask: which team, what you need them to do, by when, and when you told the user they’ll hear back',
     'Security Operations (SOC)',
   ].forEach((text) => assert.ok(all.includes(esc(text)), `the lessons show: ${text}`));
@@ -298,7 +298,8 @@ function testHome() {
 /* ------------------------------------------------- 3.4 and 3.7 screens */
 
 function testProveScreen() {
-  const user = hdUser();
+  // The Prove It opens once both labs are submitted (2026-12-26).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its11-prove-it');
@@ -309,8 +310,7 @@ function testProveScreen() {
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no minutes row and no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 4 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 3.5, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Once you submit, Module 4 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   // Only the Prove It gates Module 3.
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-11', hdUser())), [PROVE]);
   // Start opens the simulator exactly as before; Not Yet goes back to Module Home.
@@ -321,10 +321,9 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 3.5 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 3\.5, the guided lab, first/);
+  // The old guided-lab line is gone: the open screen offers Start.
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);

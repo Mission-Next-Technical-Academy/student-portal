@@ -270,6 +270,73 @@ function testPlaceVersion() {
   M.picks = {};
 }
 
+// A student can have two anonymous ids: the current one and an older (legacy)
+// one still in storage, history entries and open simulator tabs. Both are the
+// student's own; without LabRuntime.studentIdsFor there is only the one id.
+function testOwnStudentIds() {
+  const u = user('two-ids');
+  const real = LabRuntime.anonymousStudentId;
+  const realFor = LabRuntime.studentIdsFor;
+  const LEGACY = real(u);
+  const NEW = 'student-0123456789abcdef';
+  const OTHER = real(user('someone-else'));
+  const store = ctx.localStorage;
+  // The vm's store has no length/key, which forgetOthers walks.
+  run(`Object.defineProperty(localStorage, 'length', { configurable: true, get() { return Object.keys(this._s).length; } });
+    localStorage.key = function (i) { return Object.keys(this._s)[i]; };`);
+  const keyOf = (id) => LabRuntime.storageKey('its99-player-1', u).replace(LEGACY, id);
+  const mismatch = (student) => run('itsCoachStudentMismatch')({ data: { student } }, u);
+  const reload = (historyState) => {
+    ctx.history.state = historyState;
+    M.player = null;
+    M.screen = null;
+    M.loadedFor = null;
+    view(u);
+  };
+  const lessonOpens = (who) => { reload({ its99: { who, reading: 1, page: 0, n: 1 } }); return Boolean(M.player); };
+  const screenOpens = (who) => { reload({ its99screen: 'one', who }); return M.screen === 'one'; };
+  const seed = () => [LEGACY, NEW, OTHER].forEach((id) => {
+    store.setItem(keyOf(id), JSON.stringify({ labId: 'its99-player-1', anonymousStudentId: id, page: 0, picks: {} }));
+    store.setItem(`${keyOf(id)}.unsynced`, 'pending');
+  });
+  const left = (id) => [keyOf(id), `${keyOf(id)}.unsynced`].map((key) => store.getItem(key) !== null);
+  try {
+    // Two ids: the portal now names the student by the new one.
+    fresh(u, { startDone: true });
+    LabRuntime.anonymousStudentId = () => NEW;
+    LabRuntime.studentIdsFor = () => [NEW, LEGACY];
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], 'the legacy place and its marker stay');
+    assert.deepEqual(left(NEW), [true, true], 'so do the current ones');
+    assert.deepEqual(left(OTHER), [false, false], "another student's are removed");
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(lessonOpens), [true, true, false, false], 'a lesson history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(screenOpens), [true, true, false, false], 'a screen history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, '', undefined].map(mismatch), [null, null, 'other-student', 'no-student', 'no-student']);
+
+    // No studentIdsFor: only the one id counts.
+    LabRuntime.anonymousStudentId = real;
+    delete LabRuntime.studentIdsFor;
+    fresh(u, { startDone: true });
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], "the student's own place and marker stay");
+    assert.deepEqual(left(NEW), [false, false], 'an id LabRuntime does not name is another student');
+    assert.deepEqual(left(OTHER), [false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(lessonOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(screenOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER, '', undefined].map(mismatch), [null, 'other-student', 'other-student', 'no-student', 'no-student']);
+  } finally {
+    LabRuntime.anonymousStudentId = real;
+    if (realFor) LabRuntime.studentIdsFor = realFor; else delete LabRuntime.studentIdsFor;
+    delete store.length;
+    delete store.key;
+    ctx.history.state = null;
+    M.player = null;
+    M.screen = null;
+  }
+}
+
 // A check that saves no answers (two): a pass being sent again after a
 // reload shows its status on the intro, not a Start that does nothing, and
 // Try Again resends that pass.
@@ -450,9 +517,11 @@ function testCheckChoiceCode() {
 // approved (2026-12-17).
 function testNextModuleLine() {
   const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
-  const screen = (key) => {
+  const screen = (key, extra = {}) => {
     const mod = run(`HdeskLearn.get('${key}')`);
-    const u = user(`next-${key}`);
+    // Every Practice It lab submitted, so the Prove It screen opens (2026-12-26 lock); extra attempts go on top.
+    const labs = mod.config.steps.filter((step) => step.section === 'practice').map((step) => [step.labKey, { completedAt: '2026-12-20T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }]);
+    const u = user(`next-${key}`, { ...extra, latestLabAttemptByKey: { ...Object.fromEntries(labs), ...extra.latestLabAttemptByKey } });
     mod.view(u, hd);
     mod.screen = 'prove';
     try { return mod.view(u, hd); } finally { mod.screen = null; }
@@ -463,6 +532,15 @@ function testNextModuleLine() {
   const eleven = screen('its-09');
   assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
   assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+  // 2026-12-17: an EARLIER returned Prove It (Module 4, key its-02) changes the
+  // line; a returned LATER one (Module 11, key its-09) does not.
+  const returned = { completedAt: '2026-12-17T10:00:00Z', reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, supersededAt: null, score: 64 };
+  const back = (key) => ({ latestLabAttemptByKey: Object.fromEntries(run('moduleRequiredLabKeys')(hd, key, user('keys')).map((lab) => [lab, returned])) });
+  const tenBehind = screen('its-08', back('its-02'));
+  assert.match(tenBehind, /Once you resubmit your Module 4 Prove It and submit this one, Module 11 opens\./);
+  assert.doesNotMatch(tenBehind, /even before it’s graded/);
+  assert.match(screen('its-08', back('its-09')), /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.match(screen('its-02', back('its-02')), /Once you submit, Module 5 opens, even before it’s graded\./, 'its own return keeps the plain line');
 }
 
 // itsStillSignedIn: a late save keeps the page only for the student still signed in.
@@ -622,7 +700,8 @@ function testHomeRefreshKeepsFocus() {
   };
   const els = { '[data-hdl-boxes]': box([]), '[data-hdl-path]': box(['p1', 'p2']), '[data-hdl-progress]': box([]), '[data-hdl-groups]': box(['g1', 'g2', 'g3']) };
   const realDocument = ctx.document;
-  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], activeElement: els['[data-hdl-groups]'].controls[1] };
+  // getElementById: the tasks-left box in Your Modules (not drawn in this fake).
+  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], getElementById: () => null, activeElement: els['[data-hdl-groups]'].controls[1] };
   ctx.document = fake;
   try {
     M.refreshHome();
@@ -883,6 +962,7 @@ async function testFlipCardAnnouncements() {
   await testLastPageSavesWhenGateOpens();
   await testTickOpensLastGate();
   testPlaceVersion();
+  testOwnStudentIds();
   testResendWithoutPicks();
   await testLock();
   testNoMinutes();

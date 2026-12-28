@@ -355,6 +355,8 @@ async function testModuleFourPageSubmit(work) {
   signedIn = user;
   // The Prove It is a screen of the shared Help Desk engine (step 4.13), not a card on Home.
   const proveScreen = () => {
+    // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+    prun("HdeskLearn.get('its-02').config.steps").filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
     page().view(user, HD);
     prun("HdeskLearn.get('its-02').screen = 'prove'");
     const view = page().view(user, HD);

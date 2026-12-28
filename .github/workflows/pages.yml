@@ -70,6 +70,10 @@ jobs:
           # the "Verify the assembled site" step below fail-fasts instead if
           # that tag is ever missing from the assembled output.
 
+          # Last, after every file has its final contents: each ?v= tag becomes
+          # a hash of its file. Source pages carry ?v=auto.
+          python3 bin/stamp-asset-tags.py _site
+
       - name: Verify the assembled site
         run: |
           set -euo pipefail
@@ -84,6 +88,12 @@ jobs:
           grep -Eq "version: '1\.[0-9]+'" _site/release.js
           grep -Eq 'release\.js\?v=1\.[0-9]+' _site/index.html
           grep -q 'src="m360-entry.js?v=' _site/index.html
+          unstamped="$(grep -hoE '[^"]+\.(js|css)\?v=[^"]*' _site/index.html _site/sim/index.html \
+            | grep -vE '^(https?:)?//|^release\.js\?v=|\?v=[0-9a-f]{10}$' || true)"
+          if [ -n "$unstamped" ]; then
+            echo "::error::Version tags the deploy did not write: ${unstamped//$'\n'/, }"
+            exit 1
+          fi
           # A hardcoded simulator origin is the one regression that looks fine
           # in CI and breaks every lab button in production. The localhost
           # literal is legitimate inside the hostname-guarded branch, so match
