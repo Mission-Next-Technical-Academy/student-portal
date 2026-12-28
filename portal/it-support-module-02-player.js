@@ -8,7 +8,7 @@
  * 4.4 that means after the "Reading 2b" heading). An h or h5 block named by `h`
  * is the page's title; `title` gives a string title instead. `swap` replaces a
  * block with one of Module 4's parts below. Every block of a reading shows on
- * exactly one page (the Knowledge Check block in Lesson 4.2 is step 4.6).
+ * exactly one page (the Knowledge Check block in Lesson 4.2 is step 4.13).
  *
  * Prove It safety: no question or part here reuses the Prove It ticket's
  * story. The reading text shows as written.

@@ -550,6 +550,9 @@
     'HD-2232': { articles: [], questions: ['icon', 'wifi', 'printer', 'retry'],
       prompt: 'Lab 11.8 Part C, the parent. Look in the ticket history for: Impact 1 and Urgency 1 (P1), Propose major incident, the call to the Service Desk lead, the five floor 4 tickets added as children (the password reset left alone), Celia’s three answers, Monitoring read, the ticket assigned to Network Operations with a note, the message to Facilities, an update at 10:10 with a workaround and a next-update time, the clock moved on and a second update at 10:40, the clock moved on again before Celia was asked to retry, the parent resolved with its children, and the problem raised.' },
     'HD-2288': { articles: ['KB-0130'], questions: [], prompt: 'Lab 3.8 Part B, the desk visit. Read the articles opened and the customer note.' },
+    // Module 4 Lab 4.20 Part B (2026-12-28): a desk visit too, so no diagnosis
+    // or step checklist is read off it.
+    'HD-2300': { articles: ['KB-0130', 'KB-0136'], questions: [], prompt: 'Lab 4.20 Part B, the desk visit. Read the articles opened and the customer note.' },
     'HD-2233': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
     'HD-2234': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },
     'HD-2235': { articles: [], questions: [], comment: false, notes: false, prompt: 'Lab 11.8 Part C, a child. It should be linked to the parent, take the parent’s priority, show the parent’s updates and close with the parent.' },

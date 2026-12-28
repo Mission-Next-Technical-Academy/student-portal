@@ -618,6 +618,10 @@ async function testSecondStudentStartsFresh() {
 function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-12-17T15:00:00Z' };
+  // The desk visit has no diagnosis or step checklist, so neither is asked of it.
+  const visit = sheet.render({ ...base, id: 'm04g-2', lab_key: LAB43, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [{ id: 'HD-2300', status: 'Resolved', diagnosisCorrect: null, console: { kbOpened: ['KB-0130', 'KB-0136'], chatAsked: [], noteMissing: [], lastCommentJargon: [] } }] } } });
+  assert.match(visit, /Lab work · HD-2300/);
+  assert.doesNotMatch(visit, /Troubleshooting path · HD-2300/);
   const practice = sheet.render({ ...base, id: 'm04p-1', lab_key: LAB44, result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] } });
   assert.match(practice, /Module 4 · Lab 4\.21 · Practice tickets/);
   const guided = sheet.render({ ...base, id: 'm04g-1', lab_key: LAB43, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });

@@ -16,7 +16,7 @@
  *   - Lessons 4.6 to 4.12: Readings 4 to 10, the A+ lessons. Reading 4 is filed
  *     in its-02-lesson-01, 5 in lesson-02, 6 to 9 in lesson-03 and 10 in
  *     lesson-04, so readings 1 to 3 keep their keys.
- *   - Knowledge Checks 4.6 (virtual machines), 4.7 (hardware) and 4.8 (A+),
+ *   - Checks 4.13 to 4.17 (virtual machines, hardware and three A+ Checks),
  *     each a screen of its own, with a 70% pass mark.
  *   - The labs' state and cards, drawn further down this file.
  *
@@ -663,9 +663,9 @@ const ITS02_CARD_SORT = {
   ],
 };
 
-/* Steps 4.6, 4.7 and 4.8: three Knowledge Checks, each a screen of its own
- * (drawn by the engine; its h1 adds the step number). Each passes at 70% and
- * saves to its own completed and completed-at fields. The student answers every
+/* Steps 4.13 to 4.17: two Knowledge Checks and three A+ Checks, each a screen
+ * of its own (drawn by the engine; its h1 adds the step number). Each passes at
+ * 70% and saves to its own completed and completed-at fields. The student answers every
  * question with no feedback, submits, then sees every result at once: a right
  * answer shows its why line, a wrong answer its ifWrong line, which never names
  * or hints at the right answer. ifWrong has null on the right answer. The
@@ -813,7 +813,7 @@ const ITS02_CHECKS = {
       { q: 'What does a PC’s power supply do with the electricity from the wall?',
         choices: ['Turns AC into DC at 3.3, 5 and 12 volts', 'Turns DC into AC at 110 volts', 'Stores it like a battery', 'Raises it to 240 volts'], answer: 0,
         why: 'Those are the voltages the parts use.',
-        ifWrong: [null, 'Wall power is already AC.', 'A power supply holds no charge to run on.', 'Parts need far lower voltages.'] },
+        ifWrong: [null, 'Wall power is already AC.', 'A power supply is not a battery. It can’t run the PC with the cord out.', 'Parts need far lower voltages.'] },
       { q: 'An older laptop takes memory modules with 204 pins that run at 1.5 volts. Which generation is that?',
         choices: ['DDR5', 'DDR4', 'mSATA', 'DDR3'], answer: 3,
         why: 'Its laptop module has 204 pins and runs at 1.5 volts.',
@@ -921,7 +921,7 @@ const ITS02_COACH_LABS = {
   'hd-m02-server': { labKey: ITS02_LAB22_KEY, label: 'Lab 4.19', start: 'Start Lab 4.19 in the simulator', section: 'its02-lab-2-2' },
   'hd-m02': { labKey: ITS02_LAB23_KEY, label: 'Lab 4.20', start: 'Start Lab 4.20 walkthrough', section: 'its02-lab-2-3' },
 };
-const ITS02_COACH_INCOMPLETE = 'Your lab wasn’t saved: it isn’t finished yet. Your work is still in the simulator. Finish every step there, then press Finish again.';
+const ITS02_COACH_INCOMPLETE = 'Your lab wasn’t saved: it isn’t finished yet. Your work is still in the simulator. Finish every step there, then press Finish again. If a step is missing there, close that tab and open the lab from this page.';
 // The student's practice VMs, saved beside this page's own state (ui/helpdesk.js VM screen).
 const ITS02_VM_STATE_ID = 'its02-vm-state-v1';
 // Tickets 4-A to 4-J. 4-C and 4-D got new causes (2026-12-27), so result.parts
@@ -938,8 +938,9 @@ const ITS02_PROVE_KEY = 'lab-its-02-prove-it';
 const ITS02_WALKTHROUGH_START = ITS02_COACH_LABS['hd-m02'].start;
 
 // Saved to the account with the labs' state: the earlier evidence files'
-// names, whether a coach was started, and when the card sort and the three
-// Knowledge Checks were passed. Never answers or a score.
+// names, whether a coach was started, and when the card sort and the five
+// checks were passed. The two newest A+ Checks also save the picks for their
+// review screen. Never a score.
 const ITS02_DEFAULT_STATE = {
   evDesktop: null, evVmSettings: null,
   evSnapshot: null, evPing1: null, evPing2: null,

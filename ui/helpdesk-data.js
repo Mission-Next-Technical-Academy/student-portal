@@ -1304,7 +1304,7 @@ const HD_BENCH = {
 // targets: the settings each lab asks for, so the screen can name a setting
 // that is off (practice feedback, not a score).
 const HD_VM_LABS = {
-  // Module 4 (key its-02) Labs 4.9 and 4.10.
+  // Module 4 (key its-02) Labs 4.18 and 4.19.
   'its-02': {
     coaches:['hd-m02-vm', 'hd-m02-server'],
     host:{ name:'NS-SD-TRAIN01', ramGb:16, cores:8, cpu:'8-core training processor', virtualization:'Enabled' },
