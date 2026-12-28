@@ -35,7 +35,7 @@ const its10Learn = HdeskLearn.register({
   steps: ITS10_STEPS,           // Module Home rows, in order
   objective: '…',               // the header's one line
   checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
-  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.9', summary: '…', nextModule: 3 },  // 2026-12-28
   state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
   // Optional: sources, gates, lock, sections, idPrefix (below).
 });

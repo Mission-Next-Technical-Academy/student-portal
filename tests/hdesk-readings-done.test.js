@@ -34,7 +34,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 // key. A new reading is added at the end of its page; none is renamed.
 const PAGES = {
   'its-01': [1, [1, 2, 3, 4, 5], 'its01-lessons'],
-  'its-10': [2, [1, 2, 3], 'its10-lessons'],
+  'its-10': [2, [1, 2, 3, 4, 5, 6], 'its10-lessons'],
   'its-11': [3, [1, 2, 3, 4, 5], 'its11-lessons'],
   'its-02': [4, [1, '1b', 2, '2b', 3], 'its02-lessons'],
   'its-03': [5, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'its03-lessons'],
@@ -77,11 +77,11 @@ const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].m
 function railRow(html, scrollId) {
   // Modules on the shared engine (1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11) have no rail: their reading
   // rows stand in for the Readings row (Module 8 has four; Modules 1, 3, 4, 7, 9 and 11 have five;
-  // Module 5 has ten).
+  // Module 2 has six; Module 5 has ten).
   const engine = /^(its01|its10|its11|its03|its07|its05|its02|its06|its04|its08|its09)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-${engine[1] === 'its02' ? '\\w+' : '\\d+'}">`, 'g'))];
-    assert.equal(rows.length, engine[1] === 'its01' || engine[1] === 'its02' || engine[1] === 'its05' ||engine[1] === 'its04' || engine[1] === 'its09' || engine[1] === 'its11' ? 5 : engine[1] === 'its06' ? 4 : engine[1] === 'its03' ? 10 : 3, 'one row per reading');
+    assert.equal(rows.length, engine[1] === 'its01' || engine[1] === 'its02' || engine[1] === 'its05' ||engine[1] === 'its04' || engine[1] === 'its09' || engine[1] === 'its11' ? 5 : engine[1] === 'its06' ? 4 : engine[1] === 'its03' ? 10 : engine[1] === 'its10' ? 6 : 3, 'one row per reading');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>`).exec(html);
@@ -271,8 +271,9 @@ async function testPages() {
     if (moduleKey === 'its-01' || moduleKey === 'its-10' || moduleKey === 'its-11' || moduleKey === 'its-03' || moduleKey === 'its-07' || moduleKey === 'its-05' || moduleKey === 'its-02' || moduleKey === 'its-06' || moduleKey === 'its-04' || moduleKey === 'its-08' || moduleKey === 'its-09') {
       assert.deepEqual(controlsIn(html), []);
       // Module 4's Lesson 4.2 has no "Reading N" heading: its key 1b comes from the engine's headingReadings.
-      // Module 5 files Readings 6 and 7 in its first lesson, so its source order differs.
-      const inSource = moduleKey === 'its-03' ? [1, 6, 7, 2, 3, 4, 5, 8, 9, 10] : numbers.filter((n) => n !== '1b');
+      // Module 5 files Readings 6 and 7 in its first lesson, and Module 2 files
+      // Reading 4 there, so their source order differs.
+      const inSource = moduleKey === 'its-03' ? [1, 6, 7, 2, 3, 4, 5, 8, 9, 10] : moduleKey === 'its-10' ? [1, 4, 2, 3, 5, 6] : numbers.filter((n) => n !== '1b');
       assert.deepEqual(copy(run(`itsReadingNumbersIn(HdeskLearn.get('${moduleKey}').config.lessons.flatMap((lesson) => lesson.blocks))`)), inSource);
       assert.equal(railRow(html, scrollId).ticked, false);
       for (const n of numbers) await done(user, moduleKey, n);
