@@ -33,8 +33,8 @@ const seed = (labId, user, state) => LabRuntime.save(labId, user, { ...LabRuntim
 // Module 1 saves only a finished HD-2150 (tests/hdesk-m01-guided-lab.test.js).
 const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Resolved', console: {
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
-// Module 4's Lab 4.11 counts only finished work too: HD-2134 resolved.
-const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
+// Module 4's Lab 4.20 too: HD-2134 and HD-2300 resolved, Parts C and D done.
+const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }, { id: 'HD-2300', status: 'Resolved' }], parts: ['C', 'D'] };
 // Module 11's Lab 11.8 too: SEC-2135 and SEC-2226 handed off with a note, HD-2232 resolved.
 const handedOff = (id) => ({ id, status: 'Escalated', notes: [{ author: 'Student', time: '10:00', text: 'Handed to Security Operations.' }] });
 const M11_FINISHED_WORK = { version: 1, tickets: [handedOff('SEC-2135'), handedOff('SEC-2226'), { id: 'HD-2232', status: 'Resolved' }] };
@@ -214,7 +214,7 @@ async function testEvidenceSubmitRefreshesHome() {
   }
 }
 
-/* -------------------------------------- Module 4 (its-02), Labs 4.11/4.12 (walkthrough) */
+/* -------------------------------------- Module 4 (its-02), Labs 4.20/4.21 (walkthrough) */
 
 async function testWalkthroughResubmitsOnlyReturnedLab() {
   const user = hdUser({ attempts: { [LAB23]: returned(), [LAB24]: approved() }, feedback: { [LAB23]: note('Restart the spooler before clearing the queue.') } });
