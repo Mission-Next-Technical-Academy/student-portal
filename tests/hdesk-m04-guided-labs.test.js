@@ -617,16 +617,32 @@ function testBenchData() {
   const steps = plain(tab.run('HD_BENCH.parts')).flatMap((part) => part.steps);
   const lines = steps.flatMap((step) => step.controls).map((c) => c.stop || c.notYet).filter(Boolean);
   ['Power off and strap on first.', 'Inside the bag. The outside can hold a charge.', 'The notch is in a different place.', 'That is the laptop size.', 'This board takes DDR4 only.',
-    'Too few watts, and no plug for the graphics card.', 'This workroom’s wall power is 120 V. The wrong setting can destroy it.', 'Never. Its parts hold a dangerous charge. It is replaced whole.',
+    'Too few watts, and no plug for the graphics card.', 'This workroom’s wall power is 120 V. Set to 230 V here, the PC just won’t start. The other mistake is worse: 115 V on 230 V power can destroy the supply.', 'Never. Its parts hold a dangerous charge. It is replaced whole.',
     'A pea-sized dot. More than that insulates.', 'Eyes and lungs first.', 'The charger is out. The battery is still live.', 'The plug may fit. The voltage does not match.', 'That is the desktop size.',
     'It still holds someone’s files.', 'Match the color to its triangle.', 'Ten keys will be dead. Seat it straight, then latch it.', 'Battery last.',
-    'Too much power. Use the wall outlet.', 'Staples jam the feeder. Use the flatbed.', 'Hot enough to burn. Wait for the panel to say Ready to open.', 'The message will come back. Reset the count.',
-    'Toner is fine enough to pass through it. Use a damp cloth.', 'Use the maker’s cartridge.'].forEach((line) => assert.ok(lines.includes(line), `no button gives: ${line}`));
+    'Too much power. Use the wall outlet.', 'Staples jam the feeder. Use the flatbed.', 'Hot enough to burn. Let it cool first.', 'The message will come back. Reset the count.',
+    'Toner is fine enough to pass through it. Use a damp cloth, or a vacuum made for toner. Wash your hands in cold water: warm water sets toner.', 'Use the maker’s cartridge.'].forEach((line) => assert.ok(lines.includes(line), `no button gives: ${line}`));
   steps.forEach((step) => {
     const ids = step.controls.map((c) => c.id);
     assert.equal(new Set(ids).size, ids.length, `${step.id}: control ids repeat`);
     step.controls.forEach((c) => (c.after || []).forEach((id) => assert.ok(ids.includes(id), `${step.id} ${c.id}: no control ${id}`)));
   });
+}
+
+// The safety and accuracy wording (2026-12-28): the 230 V line, the wrist strap
+// around power-on, and the impact printer's paper thickness lever.
+function testSafetyWording() {
+  const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
+  const steps = plain(tab.run('HD_BENCH.parts')).flatMap((part) => part.steps);
+  const step = (id) => steps.find((s) => s.id === id);
+  const control = (id, name) => step(id).controls.find((c) => c.id === name);
+  assert.equal(control('C6', 'psu-230').stop, 'This workroom’s wall power is 120 V. Set to 230 V here, the PC just won’t start. The other mistake is worse: 115 V on 230 V power can destroy the supply.');
+  assert.match(step('C10').do, /^Take off the strap\. Plug in and switch on\. Open the firmware settings\. /);
+  assert.match(step('C12').do, /Put the strap back on and clip it to bare metal\./);
+  assert.match(step('C18').do, /Take off the strap and start the laptop\./);
+  assert.deepEqual(control('D10', 'gap').after, ['paper']);
+  assert.equal(control('D10', 'gap').notYet, 'Load the paper first.');
+  assert.deepEqual(control('D10', 'form').after, ['ribbon', 'paper', 'gap']);
 }
 
 // Without parts=2 nothing is new, and a saved Part A shift gains Part B.
@@ -800,7 +816,7 @@ const printerWork = runTest('testLab43', testLab43);
 if (lab41 && serverWork && printerWork) runTest('testPortalKeepsTheWork', () => testPortalKeepsTheWork(lab41.work, serverWork, printerWork));
 else { failed += 1; console.error('FAIL testPortalKeepsTheWork (a lab walk failed)'); }
 const tests = [testWrongSettingIsNamed, testLab43ServerSpoolerIsCritical, testOldTwoTicketRunIsForgotten, testEveryStepRouteAndText, testCoachedSetsStayOutOfTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile,
-  testLab43Parts, testBenchData, testPartsOffAndUpgrade, testTicketlessPartsList];
+  testLab43Parts, testBenchData, testSafetyWording, testPartsOffAndUpgrade, testTicketlessPartsList];
 tests.forEach((test) => runTest(test.name, test));
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log(`hdesk-m04-guided-labs: all ${tests.length + 4} passed`);
