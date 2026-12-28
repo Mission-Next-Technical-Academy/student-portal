@@ -2,8 +2,8 @@
 // on the shared Help Desk Learn It engine (it-support-learn-engine.js), as
 // Modules 2 and 5:
 //
-//   - The catalogue: the four filed lessons unchanged; Lab 4.11 25 min and
-//     Lab 4.12 15 min and a 20-minute Prove It, all ITHD-101.4; the two VM labs
+//   - The catalogue: the four filed lessons unchanged; Lab 4.20 25 min and
+//     Lab 4.21 15 min and a 20-minute Prove It, all ITHD-101.4; the two VM labs
 //     stay 90 + 90 under ITHD-101.3. 480 + 180 = 660 minutes in all.
 //   - Module Home: shown as Module 4 in week 2; five lessons (4.1 to 4.5) from
 //     four filed lesson keys, three Knowledge Checks (4.6 to 4.8), four labs

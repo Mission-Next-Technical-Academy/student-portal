@@ -359,7 +359,7 @@ const ITS02_LESSONS = [
       ] },
       { p: 'Lesson 4.3 said static can kill parts. That spark is **electrostatic discharge (ESD)**. A charge too small for you to feel can damage a chip. At Northstar, work inside a case belongs to Desktop Support (KB-0071). You use this page when you receive, store or hand over a part, and on the training bench.' },
       { table: { caption: 'Static and power', head: ['On the exam', 'What it is', 'How to use it'], rows: [
-        ['ESD strap', 'A wrist strap with a cord', 'Clip the cord to bare metal on the case. You and the PC stay at the same charge, so no spark jumps. Never wear one inside a power supply'],
+        ['ESD strap', 'A wrist strap with a cord', 'Clip the cord to bare metal on the case. You and the PC stay at the same charge, so no spark jumps. Take it off before you plug the PC in. Never wear one inside a power supply'],
         ['ESD mat', 'A mat that drains static away', 'The PC and loose parts sit on it. The strap can clip to it'],
         ['Antistatic bags', 'The silver or pink bag a part ships in', 'Store and carry a part **inside** the bag. Never rest a part on top of one: the outside can hold a charge'],
         ['Equipment grounding', 'The third, round pin on a power plug is the ground. It carries a fault’s electricity away safely', 'Never break it off, and never use an adapter that skips it'],

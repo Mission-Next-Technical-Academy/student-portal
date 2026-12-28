@@ -76,7 +76,7 @@ const inserts = (labKey) => ctx.supabaseCalls.filter((c) => c.table === 'lab_att
 const resubmitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-resubmit="${labKey}"[^>]*>`).exec(html) || [null])[0];
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/* ------------------------------------------------ Module 4 (its-02), Lab 4.9 (evidence) */
+/* ------------------------------------------------ Module 4 (its-02), Lab 4.18 (evidence) */
 
 const LAB21 = 'lab-its-02-vm-build';
 const LAB22 = 'lab-its-02-vm-snapshot-server';
@@ -96,7 +96,7 @@ async function testReturnedEvidenceLabResubmitsOnce() {
   let html = moduleLab(2).view(user, HD);
   assert.match(html, /Show the RAM setting in the screenshot\./, 'the return note is on the Module 2 page');
   const before = resubmitButton(html, LAB21);
-  assert.ok(before, 'a returned Lab 4.9 shows a Resubmit button');
+  assert.ok(before, 'a returned Lab 4.18 shows a Resubmit button');
   assert.match(before, /disabled/, 'Resubmit is disabled until a file is added or replaced');
 
   // No new file since the return: the button does nothing.
@@ -119,7 +119,7 @@ async function testReturnedEvidenceLabResubmitsOnce() {
 
   // Two quick presses send one attempt.
   await Promise.all([run('its02ResubmitLab')(LAB21), run('its02ResubmitLab')(LAB21)]);
-  assert.equal(inserts(LAB21).length, 1, 'exactly one new attempt for Lab 4.9');
+  assert.equal(inserts(LAB21).length, 1, 'exactly one new attempt for Lab 4.18');
   assert.equal(inserts().length, 1, 'no other lab is submitted');
   assert.equal(inserts(LAB21)[0].payload.state, 'complete');
 
@@ -165,7 +165,7 @@ async function testWaitingOrApprovedEvidenceLabCannotResubmit() {
 }
 
 async function testFirstSubmissionUsesSubmitButton() {
-  // Never submitted: adding both files sends nothing; Submit Lab 4.9 sends
+  // Never submitted: adding both files sends nothing; Submit Lab 4.18 sends
   // one attempt, the same explicit pattern as Resubmit.
   const user = hdUser();
   fresh(user);
@@ -175,12 +175,12 @@ async function testFirstSubmissionUsesSubmitButton() {
   await settle();
   assert.equal(inserts().length, 0, 'adding files never submits');
   await run('its02SubmitLab')(LAB21);
-  assert.equal(inserts(LAB21).length, 1, 'Submit Lab 4.9 sends one attempt');
+  assert.equal(inserts(LAB21).length, 1, 'Submit Lab 4.18 sends one attempt');
   assert.equal(resubmitButton(moduleLab(2).view(user, HD), LAB21), null, 'no Resubmit button for a first submission');
 }
 
 // Module Home's summary is redrawn after each saved submit or resubmit of
-// Lab 4.9 or 4.10, never after a failed write (2026-12-17).
+// Lab 4.18 or 4.10, never after a failed write (2026-12-17).
 async function testEvidenceSubmitRefreshesHome() {
   run('var homeRefreshes = 0; var realRefreshHome = its02Learn.refreshHome; its02Learn.refreshHome = () => { homeRefreshes += 1; }');
   try {
