@@ -391,11 +391,14 @@ function hdApplySetOverrides(set, tickets) {
 }
 // Module 4 parts=2 gives two tickets a new cause (ticketOverrides). A shift
 // saved without it drops them, with their computers and pools, so they are
-// added again fresh.
+// added again fresh. One the course page already saved (done=) keeps its work.
+function hdOldCauseKept(ticket) {
+  return !ticket.consoleFromSet && HD_PARTS.done.includes(ticket.id);
+}
 function hdDropOldCauses(saved, set) {
   const old = saved.tickets.filter(ticket => {
     const over = hdSetTicketOverride(set, ticket.id);
-    return over && over.console && !ticket.consoleFromSet;
+    return over && over.console && !ticket.consoleFromSet && !hdOldCauseKept(ticket);
   }).map(ticket => ticket.id);
   if (!old.length) return;
   saved.tickets = saved.tickets.filter(ticket => !old.includes(ticket.id));
@@ -1503,7 +1506,9 @@ function hdConsole(ticket) {
       ...(convert && convert.items.length ? { convert } : {}), ...(teamMessages.length ? { teamMessages } : {}) };
   }
   const over = hdSetTicketOverride(hdActiveSetSafe(), ticket.id);
-  if (over && over.console) return over.console;
+  if (over && over.console && !hdOldCauseKept(ticket)) return over.console;
+  // Built from a set's override, opened without it (parts=2 left off).
+  if (ticket.consoleFromSet === true && ticket.console) return ticket.console;
   const template = HD_TICKET_TEMPLATES.find(item => item.id === ticket.id);
   return (template && template.console) || {};
 }
@@ -5039,7 +5044,7 @@ VIEWS['helpdesk/printer-properties'] = () => {
   const locked = hdProveLocked() ? 'disabled' : '';
   const args = `'${hdJsArg(computer.name)}','${hdJsArg(name)}'`;
   const tabs = [['ports', 'Ports'], ['advanced', 'Advanced'], ['preferences', 'Printing preferences']].map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" onclick="hdPrinterTab('${id}')">${label}</button>`).join('');
-  const choose = (field, value, current, text) => `<tr><td>${value === current ? '✓ ' : ''}${hdEsc(text || value)}</td><td>${value === current ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} onclick="hdPrinterSet(${args},'${field}','${hdJsArg(value)}')">Use This</button>`}</td></tr>`;
+  const choose = (field, value, current, text) => `<tr><td>${value === current ? '✓ ' : ''}${hdEsc(text || value)}</td><td>${value === current ? '<span class="muted">In use</span>' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} aria-label="Use This: ${hdEsc(text || value)}" onclick="hdPrinterSet(${args},'${field}','${hdJsArg(value)}')">Use This</button>`}</td></tr>`;
   let body = '';
   if (tab === 'ports') {
     const ports = Array.isArray(machine.ports) ? machine.ports.slice() : [];
@@ -7862,7 +7867,7 @@ VIEWS['helpdesk/onedrive'] = () => {
       return `<div data-hd-sync-problem="${index}"><strong>${hdEsc(file.name)}</strong><p><code data-hd-sync-path>${hdEsc(hdWinOneDrivePath(oneDrive, file))}</code></p><ul class="hd-list">${causes.map(cause => `<li data-hd-sync-cause>${hdEsc(cause)}</li>`).join('')}</ul><form class="filterbar" onsubmit="event.preventDefault();hdWinOneDriveRenameFrom(${n},${index})"><label>Rename <select id="hd-od-target-${index}" class="select" ${locked}>${options}</select></label><label>New name <input id="hd-od-name-${index}" class="ipt" maxlength="120" ${locked}></label><button type="submit" class="btn btn-secondary btn-sm" ${locked} data-hd-od-rename>Rename</button><button type="button" class="btn btn-ghost btn-sm" ${locked} data-hd-od-delete onclick="hdWinOneDriveDelete(${n},${index})">Delete File</button></form></div>`;
     }).join('')}</div>${error}` : `<p class="muted" data-hd-sync-none>No sync problems.</p>${error}`;
   } else if (tab === 'backup') {
-    const rows = oneDrive.backup.map((item, index) => `<tr data-hd-backup-folder="${hdEsc(item.folder)}"><td>${hdEsc(item.folder)}</td><td>${hdEsc(item.holds || '')}</td><td>${hdBadge(item.on ? 'Up to date' : 'Not backed up', item.on ? 'ok' : 'warn')}</td><td>${item.on ? '' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-backup-on onclick="hdWinOneDriveBackup(${n},${index})">Start Backup</button>`}</td></tr>`).join('');
+    const rows = oneDrive.backup.map((item, index) => `<tr data-hd-backup-folder="${hdEsc(item.folder)}"><td>${hdEsc(item.folder)}</td><td>${hdEsc(item.holds || '')}</td><td>${hdBadge(item.on ? 'Up to date' : 'Not backed up', item.on ? 'ok' : 'warn')}</td><td>${item.on ? '' : `<button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-backup-on aria-label="Start Backup: ${hdEsc(item.folder)}" onclick="hdWinOneDriveBackup(${n},${index})">Start Backup</button>`}</td></tr>`).join('');
     body = `<p class="muted">Folders OneDrive backs up from this PC.</p>${hdTable('data-hd-backup-folders', ['Folder', 'Holds', 'Status', ''], rows, 'No folders listed.')}`;
   } else {
     const synced = hdWinOneDriveFiles(oneDrive).filter(file => !hdWinOneDriveCauses(oneDrive, file).length);

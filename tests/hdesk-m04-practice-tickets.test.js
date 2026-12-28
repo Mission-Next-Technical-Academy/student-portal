@@ -33,8 +33,8 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null, parts = false, local = store(), set = 'its-02' } = {}) {
-  const u = new URL(`https://academy.test/sim/?practice=${set}&student=student-m04p0001${parts ? '&parts=2' : ''}#/helpdesk/tickets`);
+function sim({ opener = null, parts = false, done = '', local = store(), set = 'its-02' } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=${set}&student=student-m04p0001${parts ? '&parts=2' : ''}${done ? `&done=${done}` : ''}#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
@@ -505,6 +505,34 @@ function testWrongMovesOnTheNewCauses() {
   assert.equal(pool.actions('HD-2304').length, 0);
 }
 
+// A step tried too early, or a button that only says where to go, is refused
+// and can be pressed again. It is never ticked as done.
+function testEarlyAndScreenOnlyButtons() {
+  const tab = sim({ parts: true }); const press = (id, action) => tab.run(`hdConsoleAction('${id}', '${action}')`);
+  const taken = (id) => tab.actions(id).length;
+  tab.open('HD-2304'); tab.run("hdVerify('HD-2304', 'callback')");
+  press('HD-2304', 'card-spare'); press('HD-2304', 'card-light');
+  assert.equal(taken('HD-2304'), 0);
+  ['card-touch', 'card-light', 'card-spare'].forEach((action) => press('HD-2304', action));
+  assert.equal(taken('HD-2304'), 3);
+  [['HD-2301', 'card-clean'], ['HD-2302', 'card-postscript'], ['HD-2302', 'card-short-edge'], ['HD-2305', 'card-backup'], ['HD-2305', 'card-message']].forEach(([id, action]) => {
+    tab.open(id); press(id, action);
+    assert.equal(taken(id), 0, `${action} is not marked done`);
+    assert.match(tab.lastToast(), /^A button here does not/);
+  });
+  tab.open('HD-2172'); tab.checkWork('HD-2172');
+  assert.match(JSON.stringify(tab.feedback('HD-2172')), /Reported \/ Tried \/ Result \/ Next action work note/);
+}
+
+// Reopened without parts=2, a ticket built with the new cause keeps it.
+function testReopenedWithoutPartsKeepsTheNewCause() {
+  const local = store();
+  sim({ local, parts: true }).run('hdSave()');
+  const plainAgain = sim({ local });
+  assert.equal(plainAgain.run("hdConsole(hdTicketById('HD-2172')) === hdTicketById('HD-2172').console"), true);
+  assert.equal(plainAgain.run("hdConsole(hdTicketById('HD-2172')).resolutionCode"), false);
+}
+
 // 4-E: a test page from Marisol's PC shows the same result as the printer's.
 function testATestPageFromThePcCounts() {
   const tab = sim({ parts: true }); const id = 'HD-2301';
@@ -559,6 +587,17 @@ function testAnOldSaveGetsTheNewCauses() {
   assert.equal(sim({ local, parts: true }).machine(DESK).printQueues[BADGE].printed.length, 2);
 }
 
+// A ticket the course page already saved (done=) keeps its old cause and work.
+function testASavedTicketKeepsItsOldCause() {
+  const local = store();
+  const before = sim({ local });
+  before.open('HD-2171'); before.run("hdTicketById('HD-2171').status = 'Resolved'"); before.run('hdSave()');
+  const after = sim({ local, parts: true, done: 'HD-2171' });
+  assert.equal(after.ticket('HD-2171').status, 'Resolved');
+  assert.equal(after.run("hdConsole(hdTicketById('HD-2171')) === HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2171').console"), true);
+  assert.equal(after.run("hdTicketById('HD-2172').consoleFromSet"), true, 'the one not saved gets the new cause');
+}
+
 // The new printer and OneDrive controls stay off unless a ticket turns them on.
 function testOlderTicketsGetNoNewControls() {
   const old = sim();
@@ -586,8 +625,8 @@ function testCiRunsThisFile() {
 }
 
 const tests = [testSetOpensOnItsOwnClocks, test4A, test4B, test4C, test4D, testCompletionAfterAllFour, testNoScoreInTheView,
-  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testATestPageFromThePcCounts,
-  testNewArticlesAreFoundAndListed, testAnOldSaveGetsTheNewCauses, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
+  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testEarlyAndScreenOnlyButtons, testReopenedWithoutPartsKeepsTheNewCause,testATestPageFromThePcCounts,
+  testNewArticlesAreFoundAndListed, testAnOldSaveGetsTheNewCauses, testASavedTicketKeepsItsOldCause, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
