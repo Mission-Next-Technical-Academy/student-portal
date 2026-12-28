@@ -1141,7 +1141,7 @@ const HdeskLearn = (() => {
       }).join('')}
     <div class="hdl-part"><p class="hdl-part-label">${esc(prompt)} Each button highlights the matching table row.</p>
     <div class="hdl-finds">${finds.map(([name], i) => partButton('add', key, i, current === String(i), `hdl-find${found.includes(String(i)) ? ' is-seen' : ''}`, `${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(name)}`)).join('')}</div>
-    <p class="hdl-count" data-live="${key}" aria-live="polite">${lit ? `${esc(lit[0])}: ${text(lit[1])}` : ''}</p></div>`;
+    <p class="hdl-count" data-live="${key}" aria-live="polite">${lit ? `${esc(lit[0])}${/[.?!]$/.test(lit[0]) ? '' : ':'} ${text(lit[1])}` : ''}</p></div>`;
     }
 
     function ticket(tone, rows, foot = '') {
