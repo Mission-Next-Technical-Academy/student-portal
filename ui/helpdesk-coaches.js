@@ -90,7 +90,7 @@
       ...(vm ? { vm } : {}),
       ...queue,
       // Finished parts that have no ticket, one letter each (hdFinishPart).
-      ...(Array.isArray(hdState.labParts) && hdState.labParts.length ? { parts: hdState.labParts.slice(0, 8) } : {}),
+      ...(!HD_VM_COACHES.includes(coach && coach.id) && Array.isArray(hdState.labParts) && hdState.labParts.length ? { parts: hdState.labParts.slice(0, 8) } : {}),
       selectedTicketId: hdState.selectedTicketId || '',
       tickets: tickets.map((ticket) => ({
         id: ticket.id,
@@ -660,7 +660,7 @@
     hd2bStep('#/helpdesk/ticket', '#hd-note-input, .hd-comments, #hd-resolution-code', 'Resolve It',
       'Write the work note and the customer note, set the resolution code to <strong>Solution provided</strong>, then resolve.',
       'The next technician reads what was done, and what is still open with other teams', 'the checker finds the loaner’s tag, the Facilities report and the Desktop Support task in the note', 'Resolved',
-      () => hd2bRule({ note: true }) && hd2bRule({ notePattern: 'NS-MN-0307' }) && hd2bRule({ notePattern: 'facilities' }) && hd2bRule({ notePattern: 'desktop support' })
+      () => hd2bRule({ note: true }) && hd2bRule({ notePattern: 'NS-MN-0307' }) && hd2bRule({ notePattern: 'facilities' }) && hd2bRule({ notePattern: 'desktop support' }) && hd2bRule({ notePattern: 'next action' })
         && hd2bRule({ comment: true }) && hd2bRule({ code: 'Solution provided' }) && hd2bRule({ status: 'Resolved' })),
   ];
   // Parts C and D: one coach step per bench step, from the same data.

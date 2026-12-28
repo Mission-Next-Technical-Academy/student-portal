@@ -574,6 +574,7 @@ function testLab43Parts() {
   tab.comment(DELPHINE, DEL_COMMENT);
   tab.resolve(DELPHINE, 'Loaner monitor set up and confirmed.');
   at(tab, 23, 'B12 done');
+  assert.ok(tab.run("NAV.helpdesk.some((n) => n.route === '#/helpdesk/training-bench')"), 'the bench is in the menu once Part B is resolved');
   plain(tab.run(`hdConsoleFeedback(hdTicketById('${DELPHINE}'))`)).areas.forEach((area) => assert.ok(area.ok, `${DELPHINE} ${area.area}: ${area.text}`));
 
   // Parts C and D: the bench. A wrong pick is named, kept and not passed.
@@ -635,6 +636,7 @@ function testPartsOffAndUpgrade() {
   assert.equal(off.run('hdState.ticketSet'), 'its-02-guided');
   assert.match(bench(off), /The bench opens from Part C/);
   assert.equal(off.run('HD_BENCH.parts[0].steps.some((s) => hdBenchStepDone(s.id))'), false);
+  assert.equal(off.run("NAV.helpdesk.some((n) => n.route === '#/helpdesk/training-bench')"), false);
   off.open(PRIYA);
   off.triage(PRIYA, 'Hardware', 'Printer', MFP, '3', '2');
   off.run(`hdSelectComputer('${LAPTOP}')`);

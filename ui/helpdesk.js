@@ -740,11 +740,11 @@ let hdState = hdLoadState();
 if (hdHasArrivals() && hdCheckArrivals(true)) hdSave();
 // Tickets due to join since the shift was saved, and the Assets menu entry.
 if (hdAddDueTickets()) hdSave();
-hdSyncAssetsNav();
+hdSyncAssetsNav(); hdSyncBenchNav();
 // Closed earlier but not confirmed (the course page was closed, or the save
 // failed): try once more when the practice set opens.
 if (HD_PRACTICE_SET) setTimeout(() => { if (!hdState.practiceSaved && hdPracticeClosed()) hdPracticeReport(); }, 0);
-function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
+function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
 // Another coach's reset (hd1Reset, hdResetTicketScope) swaps a coached set's
 // tickets for its own. The set's clock, work order and queue view then belong
 // to no ticket, so they leave the save with the set.
@@ -9515,6 +9515,15 @@ function hdVmFinishCards() {
  * step's buttons. Off unless the running set is HD_BENCH.set. Checked, never
  * scored: wrong picks are kept and shown. Saved as hdState.bench. */
 function hdBenchOn() { return typeof HD_BENCH !== 'undefined' && !!hdState && hdState.ticketSet === HD_BENCH.set; }
+// The menu entry shows once Part C can have opened the bench, so a student who
+// leaves it can get back.
+function hdSyncBenchNav() {
+  const at = NAV.helpdesk.findIndex(item => item.route === '#/helpdesk/training-bench');
+  const on = hdBenchOn() && (!!hdState.bench || (hdTicketById(HD_BENCH.ticket) || {}).status === 'Resolved');
+  if (on === (at >= 0)) return;
+  if (on) NAV.helpdesk.push({ route:'#/helpdesk/training-bench', label:'Training Bench', icon:'🔧' });
+  else NAV.helpdesk.splice(at, 1);
+}
 function hdBenchState() {
   const bench = hdState.bench = hdState.bench || {};
   bench.done = Array.isArray(bench.done) ? bench.done : []; bench.wrong = Array.isArray(bench.wrong) ? bench.wrong : [];
