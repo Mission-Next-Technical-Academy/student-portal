@@ -1,3 +1,11 @@
+**2026-12-27 (Megan; branch `shared/automatic-version-tags`, "The deploy writes the version tags"; shared `portal/index.html`, `ui/index.html`, `.github/workflows/pages.yml`, `bin/ci-check.sh`, `bin/stamp-asset-tags.py` (new), `tests/stamp-asset-tags.test.js` (new), `tests/modal-overlays.test.js` — please review those):**
+Nobody edits `?v=` tags on the portal page or the simulator page by hand anymore. Both pages say `?v=auto`, and the deploy writes a hash of each file, so a tag changes only when its file does.
+- **If your open PR conflicts on `portal/index.html` or `ui/index.html`:** merge `master` into your branch. In the conflict, keep `?v=auto` on every `.js` and `.css` tag, and keep any other line your PR changes. Then run `bash bin/ci-check.sh`.
+- **If Git merges your PR without a conflict:** a hand-written tag can still slip in, for example on a new script line. `tests/stamp-asset-tags.test.js` catches it and says "Use ?v=auto. The deploy writes the real tag." Run the check after merging `master`, before you merge the PR. On `master`, that failure stops the deploy.
+- **A new script or stylesheet:** give it `?v=auto`.
+- **Not changed:** the `release.js` tag (the deploy already stamps it), favicons, M360 pages, imported labs, range tools, tags inside CSS files, and local testing.
+- **No migration.**
+
 **2026-12-27 (Megan; branch `shared/module-one-aplus-lessons-and-flashcards`, PR #339 "Help Desk Module 1: two new lessons, the A+ Check and flashcards"; shared `portal/app.js` (one line), `portal/index.html` (one new script tag and `?v=` bumps), `portal/data.js` (Help Desk Module 1 entries only), `bin/ci-check.sh` (one new test), `supabase/migrations/20261227191237_m01_aplus_hdesk_capstone_gate.sql`, `supabase/tests/hdesk_capstone_gate.sql` — please review those):**
 Help Desk Module 1 gains Lessons 1.4 and 1.5, an A+ Check and optional flashcards. SOC pages and SOC records do not change.
 - **Shared `portal/app.js`:** the module card shows "1 Flashcard Deck" when a Help Desk module has a deck. SOC cards never reach that line.
