@@ -2469,7 +2469,7 @@ const LABS = [
   // Module 5's guided lab. Students see it as Lab 5.14; the key is older than
   // that numbering. Since 2026-11-24 Module 5's Prove It gates completion (the
   // its03 Prove It migration) and Lab 5.14 is Practice It.
-  itsLab({ key: 'lab-its-03-blank-desktop', module: 'its-03', title: 'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair',difficulty: 'Foundational', minutes: 25, phase: 'practice',
+  itsLab({ key: 'lab-its-03-blank-desktop', module: 'its-03', title: 'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair', difficulty: 'Foundational', minutes: 25, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.4', 25)], objective: 'Work a slow desk PC in the right order with Windows’ tool screens, free space safely, run the system-file repairs, restart to finish an update, and prove the fix with the boot time. Then set up a field rep’s new laptop.',
     description: 'Two coach-guided tickets in the IT Service Desk simulator, a slow desk PC and a laptop refresh, each step with a why and what success looks like. Feedback only, no score.',
     skills: ['Windows Performance', 'System Repair', 'Evidence-Based Diagnosis'], portalEntry: '#/program/it-support/module/5' }),

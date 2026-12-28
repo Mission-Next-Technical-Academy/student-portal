@@ -894,10 +894,10 @@ const HD_COACHED_SETS = {
   'its-02-guided': { title:'Lab 4.11 · Guided Lab: printers and peripherals', tickets:['HD-2134'], now:'2026-08-19T09:15:00Z' },
   'its-02-server': { title:'Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop', tickets:['HD-2173'], now:'2026-08-20T10:30:00Z' },
   // Module 5: Lab 5.14 (coach hd-m03) on Wednesday 10:30.
-  'its-03-guided': { title:'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair',tickets:['HD-2180'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'] },
+  'its-03-guided': { title:'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'] },
   // With parts=2 the lab goes on to Part B (HD-2256). -b is Part B alone, for a
   // student whose Part A is already saved (done=HD-2180).
-  'its-03-guided-ab': { title:'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair',tickets:['HD-2180', 'HD-2256'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'], ...HD_ITS03_EXTRA },
+  'its-03-guided-ab': { title:'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180', 'HD-2256'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'], ...HD_ITS03_EXTRA },
   'its-03-guided-b': { title:'Guided Lab: Laptop Refresh for a Field Rep', tickets:['HD-2256'], now:'2026-08-19T10:30:00Z', ...HD_ITS03_EXTRA },
   // Module 6: Lab 6.5 (coach hd-m07) on Wednesday 10:30.
   'its-07-guided': { title:'Lab 6.5 · Guided Lab: Endpoint Check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
