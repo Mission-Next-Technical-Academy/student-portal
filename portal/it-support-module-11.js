@@ -346,7 +346,7 @@ const ITS11_LESSONS = [
           ['Meet them', 'Do it by the time you gave. If it will slip, say so before the time', '“I said 3:00. I need until 4:00, and here is why.”'],
           ['Communicate status', 'Update on time, even with no news', '“No change yet. Next update by 1:00.”'],
           ['Offer repair or replacement options', 'When there is more than one way forward, lay out each one: how long it takes, what the customer keeps or loses, and what needs approval. The customer chooses, inside policy', '“We can send yours for repair, about a week, with a loaner. Or you can have a standard one today.”'],
-          ['Document the service', 'Leave a record the customer can read: what was wrong, what you did, what changed for them, and what to do if it comes back', 'The closing customer note'],
+          ['Document the service', 'Leave a record the customer can read: what was wrong, what you did, what changed for them, and what to do if it comes back', 'The closing customer note (Additional comments in ServiceNow)'],
           ['Follow up later', 'A day or two after the fix, ask whether it is still working', '“Checking in on Tuesday’s fix. Is everything still working?”'],
         ],
       } },
