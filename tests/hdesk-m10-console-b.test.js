@@ -161,7 +161,8 @@ const PINNED = {
   'coached:its-04-guided': { screens: 'cccd3fc422f0d04b40a939a2ffa58886ae7778be6bfa891196a3050738eb0154', commands: 'daf9d63962e4b3f3c9da814bb8c0e18e891474b684b357a83c56fbe44bc9ac86' },
   'prove:its-01': { screens: '0ae266dfc30018cb9d62ecd5e85aaf86b858a13d935e5de0c154bc15d02aa1e9', commands: 'f512e41c0cf02f5439afb5b5fcf0efc764f5f8355a4fc9d20f888a1231394b41' },
   'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '3514ddd201bb30a5566e71915cae7969c561145813cfc13f1fd7207e8d3f4af2' },
-  'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '050ab7d7b43d513e46f72a5d69eddaac107e3a08aaabadf1435a2098f1fe15b0' },
+  // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+  'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '785315c63e6d4ff9550836eeafe9b0dec8ea268a97f5f5a30dfe5f034931d64f' },
   'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '0499a47c1e7815a13fb6c7fb8d27d955ed90eeae7b93fab0d62e3a2341e4382b' },
   'prove:its-03': { screens: 'a727d267b9124dfc0e8e3533b8dbabb60aba88b660f71639f0c77da10e905e02', commands: '740f86aaaf7ec176a68268e43150abf22140f5ec1ad72e82b13ad4126918f644' },
   'prove:its-07': { screens: '8f40e1c543cf5062f585d60d322bc0ac3670ee98a9fa9bfea182a3e58baee5cb', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
