@@ -292,7 +292,7 @@ function testModuleOneStartHereFirst() {
   fresh();
   run('its01State = null');
   const started = hdUser({ remoteCaseState: { 'its-01': { [M1_STATE]: startDone } } });
-  assert.match(homeRow(page(1).view(started, HD), 'its01-prove-it').text, /Finish Lab 1\.5 and Lab 1\.6 to unlock your Prove It\./);
+  assert.match(homeRow(page(1).view(started, HD), 'its01-prove-it').text, /Finish Lab 1\.8 and Lab 1\.9 to unlock your Prove It\./);
   practiceKeys('its-01').forEach((key) => { started.latestLabAttemptByKey[key] = sent(); });
   assert.equal(proveScreen('its-01', 1, started).open, true);
 }
