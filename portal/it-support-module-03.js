@@ -93,7 +93,7 @@ const ITS03_LESSONS = [
         ['Performance Monitor', '`perfmon.msc`', 'Record performance over time, for a problem that comes and goes'],
         ['Group Policy Editor', '`gpedit.msc`', 'The policy settings on this one PC. Company-wide policy comes from the domain (Module 7)'],
       ] } },
-      { p: 'Two of these are missing on Home edition: Group Policy Editor and Local Users and Groups (Lesson 5.4).' },
+      { p: 'Two of these are missing on Home edition: Group Policy Editor (Lesson 5.4) and Local Users and Groups.' },
       { h5: 'Reading a Scheduled Task' },
       { p: 'In Task Scheduler, a task that is **Disabled** never runs. **Ready** means it is waiting for its trigger. A **Last Run Result** of `0x0` means it finished without an error. `0x41303` means it has not run yet. For any other code, look it up before you decide what went wrong. At Northstar, Tier 1 may enable, disable or run a task when a KB article says so. Tier 1 does not create or delete tasks.' },
       { table: { caption: 'Six more tools', head: ['Tool', 'Type this', 'Use it for', 'Care'], rows: [
@@ -358,7 +358,7 @@ const ITS03_LESSONS = [
       { p: 'On some company PCs, Set time automatically is grayed out, because the company’s servers control the time. Then check the Windows Time service. If it is running and the clock is still wrong, escalate.' },
       { p: 'A clock that jumps back to an old date every time the PC loses power is a different problem: the small battery on the motherboard. That one is hardware.' },
       { h5: 'You Already Know the Other Seven' },
-      { p: 'Blue screen (BSOD), degraded performance, boot issues, frequent shutdowns, application crashes and no OS found are in Lesson 5.2. The seventh is **slow profile load**: sign-in sits at “Welcome” for minutes. A very large profile, or a profile that loads over the network, is the usual cause (Lesson 5.1).' },
+      { p: 'Blue screen (BSOD), degraded performance, boot issues, frequent shutdowns, application crashes and no OS found (“No boot device found”) are in Lesson 5.2. The seventh is **slow profile load**: sign-in sits at “Welcome” for minutes. A very large profile, or a profile that loads over the network, is the usual cause (Lesson 5.1).' },
       { p: 'Drives usually warn you before they die. Hard disk drives (HDDs) have moving parts, so you can hear them fail. Solid-state drives (SSDs) have none, so you rely on lights, warnings and speed.' },
       { h5: 'Drive and RAID symptoms' },
       { table: { caption: 'What You Hear', head: ['Sign', 'What it means', 'Your move'], rows: [
