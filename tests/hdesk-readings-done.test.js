@@ -33,7 +33,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 // These keys are saved on students' accounts: this list must never change a
 // key. A new reading is added at the end of its page; none is renamed.
 const PAGES = {
-  'its-01': [1, [1, 2, 3], 'its01-lessons'],
+  'its-01': [1, [1, 2, 3, 4, 5], 'its01-lessons'],
   'its-10': [2, [1, 2, 3], 'its10-lessons'],
   'its-11': [3, [1, 2, 3], 'its11-lessons'],
   'its-02': [4, [1, '1b', 2, '2b', 3], 'its02-lessons'],
@@ -76,11 +76,11 @@ const writes = (moduleKey) => ctx.supabaseCalls.filter((c) => c.table === 'modul
 const controlsIn = (html) => [...html.matchAll(/data-its-reading="([^"]+)"/g)].map((m) => m[1]);
 function railRow(html, scrollId) {
   // Modules on the shared engine (1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 11) have no rail: their reading
-  // rows stand in for the Readings row (Module 8 has four; Modules 4, 7, 9 and 11 have five).
+  // rows stand in for the Readings row (Module 8 has four; Modules 1, 4, 7, 9 and 11 have five).
   const engine = /^(its01|its10|its11|its03|its07|its05|its02|its06|its04|its08|its09)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-${engine[1] === 'its02' ? '\\w+' : '\\d'}">`, 'g'))];
-    assert.equal(rows.length, engine[1] === 'its02' || engine[1] === 'its05' || engine[1] === 'its04' || engine[1] === 'its09' ? 5 : engine[1] === 'its06' ? 4 : 3, 'one row per reading');
+    assert.equal(rows.length, engine[1] === 'its01' || engine[1] === 'its02' || engine[1] === 'its05' ||engine[1] === 'its04' || engine[1] === 'its09' ? 5 : engine[1] === 'its06' ? 4 : 3, 'one row per reading');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>`).exec(html);
