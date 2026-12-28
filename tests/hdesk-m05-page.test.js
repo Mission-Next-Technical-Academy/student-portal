@@ -302,6 +302,12 @@ function testHome() {
   assert.deepEqual([count('learn'), count('practice'), count('prove')], [13, 2, 1]);
   assert.match(html, new RegExp(`0/${count('learn')} Done[\\s\\S]*0/${count('practice')} Done[\\s\\S]*0/${count('prove')} Passed`), 'the header boxes count Learn It, Practice It and Prove It');
   assert.match(html, /0 of 16 steps done/);
+  // Sixteen steps take two rows of eight; Module 4's thirteen stay on one.
+  const rows = (view) => [...view.matchAll(/<ol class="hdl-nodes" style="--hdl-cols:(\d+)">([\s\S]*?)<\/ol>/g)].map((m) => [Number(m[1]), (m[2].match(/<li /g) || []).length]);
+  assert.deepEqual(rows(html), [[8, 8], [8, 8]]);
+  const four = run(`MODULE_LABS['it-support/4']`).view(user, HD);
+  assert.deepEqual(rows(four), [[13, 13]]);
+  page().view(user, HD);
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its03-reading-1').look, 'next');
