@@ -131,6 +131,8 @@ if (pinArg) {
   console.log(JSON.stringify(pins, null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = {
   // shared.commands re-pinned 2026-11-27 by Module 10's sim part: HD-2110 and
   // HD-2111 left the shared shift (ownSet), so the saved ticket list after each
@@ -147,6 +149,8 @@ const PINNED = {
   'practice:its-04': { screens: 'cac1683218da82ab28ae4269c2f895564ca22b731e060729c695af4de21ad87a', commands: '04110951b6f84424f360f00a8da46156f1ca528f9aaf75c5ee9cc78cf5e15b76' },
   'coached:its-10-guided': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '9622c57340dc8a04c5ed3297cc885857c2ed27922d34fd061a261adcfa84d6b3' },
   'coached:its-11-guided': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
+  // 2026-12-28: Module 3's two-part lab (parts=2).
+  'coached:its-11-guided-ab': { screens: 'dc03870e1b1c54075c4a7f1b56076b9dad06b2ab976b1c55a0570bb4529f56ed', commands: '00b6ddbd7a155c45771b2b8c140f231070a5fb09841762702dd240497947775b' },
   'coached:its-02-guided': { screens: '04db475df9ebec3f3da2e245a4198e5d941286faebf56db9838f8ed5efad593f', commands: '08306f00d9f0cdd844322d27455e6a8a34b9f19effcc6a38475f0a3795ea8de5' },
   'coached:its-02-server': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '00bad60f112a36d8fdeb0e003ec4871d67239f2645f6b50092fa459563874559' },
   'coached:its-03-guided': { screens: '60d4f8753ece8323c54a00fc07a4439c8672a24ae0e955b70ba06362e33ba94d', commands: '3ac4033bf98a47250b59a790cdc02e4ce2e570b46227fec70effcf0055f7378c' },
@@ -159,7 +163,7 @@ const PINNED = {
   'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '3514ddd201bb30a5566e71915cae7969c561145813cfc13f1fd7207e8d3f4af2' },
   'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '050ab7d7b43d513e46f72a5d69eddaac107e3a08aaabadf1435a2098f1fe15b0' },
   'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '0499a47c1e7815a13fb6c7fb8d27d955ed90eeae7b93fab0d62e3a2341e4382b' },
-  'prove:its-03': { screens: '77289c21eaffcafe1e6d570807b42125184c79279044a2fae085de568c7602cf', commands: '18cae90fc5995f5228f6378c779d1f04cf264d938103dacd614b8ea08279694d' },
+  'prove:its-03': { screens: 'a727d267b9124dfc0e8e3533b8dbabb60aba88b660f71639f0c77da10e905e02', commands: '740f86aaaf7ec176a68268e43150abf22140f5ec1ad72e82b13ad4126918f644' },
   'prove:its-07': { screens: '8f40e1c543cf5062f585d60d322bc0ac3670ee98a9fa9bfea182a3e58baee5cb', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
   'prove:its-05': { screens: '1063ae4cf661bd21c4f932930f6495ebb979706b4d3c568a1f4807ba43eeefd0', commands: '2951067c5d62c7a870f9aaf44bbd803f89261d87d5280ba1ab905c09bebef13a' },
   'prove:its-06': { screens: 'a6ace161d1fd65accebbcd2864cede534e24bbed296422c965374a7543beeaf6', commands: '8c57662e32f842a687b7147a4e75baf22c38303ddc711aa8a1b4bbfbe7f74841' },
