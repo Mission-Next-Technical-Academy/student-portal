@@ -4228,7 +4228,8 @@ function hdToolRule(ticket, rule) {
     const note = list.notes[spec.row] || '';
     return !!note && (!spec.pattern || test(spec.pattern, note));
   }
-  if (rule.vendorCase) return !!state.vendorCase;
+  // vendorCase: true | { serial?, code? }
+  if (rule.vendorCase) return !!state.vendorCase && ['serial', 'code'].every(key => rule.vendorCase[key] === undefined || same(state.vendorCase[key], rule.vendorCase[key]));
   if (rule.reportSent) return !!(state.report && state.report.sent);
   if (rule.reportClean) return !!(state.report && state.report.sent && !state.report.sent.issues.length);
   return undefined;

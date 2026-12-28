@@ -5,7 +5,7 @@
  * search, the checklist, tasks, purchase requests, the vendor case, the
  * incident report, a record to read, and tickets that join later.
  *
- * Everything is tried on test-only tickets and sets defined here (HD-93xx, TEST
+ * Everything is tried on test-only tickets and sets defined here (HD-922x, TEST
  * text), never in ui/helpdesk-data.js. No Module 2 content. Older tickets are
  * pinned against master. Added 2026-12-28. */
 process.env.TZ = 'UTC';
@@ -104,12 +104,12 @@ const base = (spec) => ({
 const matrix = { impact: '3', urgency: '3' };
 const classify = { categories: { Hardware: ['Laptop'] } };
 const TICKETS = [
-  base({ id: 'HD-9301', description: 'TEST laptop', console: {
+  base({ id: 'HD-9221', description: 'TEST laptop', console: {
     matrix, classify, assets: true, ciSearch: { feedback: { 'TL-0002': 'TEST that one works' } },
     purchase: { number: 'RITM9000001' }, vendorCase: { vendor: 'TEST Vendor', number: 'CASE-1', visit: 'TEST engineer by Friday' },
     refuse: { resolve: 'TEST nothing is fixed yet', group: { 'Network Operations': 'TEST nothing points at the network' }, hold: { 'Awaiting Caller': { text: 'TEST you are not waiting on them', critical: true } } },
   } }),
-  base({ id: 'HD-9302', description: 'TEST new starter', console: {
+  base({ id: 'HD-9222', description: 'TEST new starter', console: {
     matrix, assets: true, request: { number: 'RITM9000002', item: 'TEST onboarding', requestedFor: 'TEST Dana Poe', approver: 'TEST Lee Ray' },
     checklist: { title: 'TEST checklist', rows: [
       { id: 'laptop', text: 'TEST laptop row', owner: 'Service Desk', state: 'Open' },
@@ -118,8 +118,8 @@ const TICKETS = [
     ] },
     tasks: { fields: [{ id: 'server', label: 'Server' }] },
   } }),
-  base({ id: 'HD-9303', description: 'TEST report', console: {
-    matrix, classify, report: { number: 'INC-TEST', history: 'HD-9304', parts: [
+  base({ id: 'HD-9223', description: 'TEST report', console: {
+    matrix, classify, report: { number: 'INC-TEST', history: 'HD-9224', parts: [
       { id: 'what', label: 'What happened' }, { id: 'when', label: 'When' }, { id: 'done', label: 'What was done' },
       { id: 'cause', label: 'Cause', locked: 'Owner: TEST team' },
     ], checks: [
@@ -128,22 +128,26 @@ const TICKETS = [
       { part: 'done', everyTime: true, text: 'TEST each action needs its time' },
     ] },
   } }),
-  base({ id: 'HD-9304', description: 'TEST old incident', status: 'Resolved', resolution: 'TEST fixed', closureCode: 'Solved (Permanently)', console: { readOnly: true, link: true, history: [{ time: 'Mon 08:12', action: 'TEST calls started to fail' }] } }),
-  base({ id: 'HD-9305', description: 'TEST joins on escalate', console: { matrix } }),
-  base({ id: 'HD-9306', description: 'TEST joins next day', console: { matrix } }),
+  base({ id: 'HD-9224', description: 'TEST old incident', status: 'Resolved', resolution: 'TEST fixed', closureCode: 'Solved (Permanently)', console: { readOnly: true, link: true, history: [{ time: 'Mon 08:12', action: 'TEST calls started to fail' }] } }),
+  base({ id: 'HD-9225', description: 'TEST joins on escalate', console: { matrix } }),
+  base({ id: 'HD-9226', description: 'TEST joins next day', console: { matrix } }),
 ];
 const SETS = {
   [SET]: {
     title: 'TEST assets', tickets: TICKETS.map((t) => t.id), now: '2026-08-19T13:05:00Z',
     users: [{ id: 'u-t1', name: 'TEST Dana Poe' }, { id: 'u-t2', name: 'TEST Lee Ray' }],
-    joins: { 'HD-9305': { ticket: 'HD-9302', status: 'Escalated' }, 'HD-9306': { nextDay: 1 } },
+    joins: { 'HD-9225': { ticket: 'HD-9222', status: 'Escalated' }, 'HD-9226': { nextDay: 1 } },
     ...DATA,
   },
 };
+// The same shift as a practice set, with the tickets it needs done.
+const PRACTICE = 'test-assets-practice';
+const PRACTICE_SETS = { [PRACTICE]: { ...SETS[SET], complete: ['HD-9221', 'HD-9225'], done: { 'HD-9221': [{ vendorCase: { serial: 'ser-0003' } }], 'HD-9225': [{ status: 'Escalated' }] } } };
 function addTestData(ctx, proveData) {
-  ctx.__test = { tickets: TICKETS, sets: SETS, proveData };
+  ctx.__test = { tickets: TICKETS, sets: SETS, practiceSets: PRACTICE_SETS, proveData };
   vm.runInContext(`__test.tickets.forEach((t) => HD_TICKET_TEMPLATES.push(hdTicket(JSON.parse(JSON.stringify(t)))));
     Object.assign(HD_COACHED_SETS, JSON.parse(JSON.stringify(__test.sets)));
+    Object.assign(HD_PRACTICE_SETS, JSON.parse(JSON.stringify(__test.practiceSets)));
     if (__test.proveData) Object.assign(HD_PROVE_SHIFTS['its-10'], JSON.parse(JSON.stringify(__test.proveData)));`, ctx);
 }
 
@@ -188,7 +192,7 @@ function testOlderTicketsUnchanged() {
 function testAssetsScreen() {
   const tab = assetSim();
   assert.equal(tab.menu(), true);
-  tab.open('HD-9301');
+  tab.open('HD-9221');
   let page = tab.assets();
   for (const tag of ['TL-0001', 'TL-0002', 'TP-0003', 'TEST phone service']) assert.ok(page.includes(tag), tag);
   tab.call('hdAssetFilter', 'status', 'In stock');
@@ -204,7 +208,7 @@ function testAssetsScreen() {
   assert.match(page, /Related Items/);
   assert.match(page, /Depends on: <button/);
   assert.match(page, /Leased from TEST Vendor, contract C-1/);
-  assert.equal(tab.rule('HD-9301', { assetOpened: 'TL-0001' }), true);
+  assert.equal(tab.rule('HD-9221', { assetOpened: 'TL-0001' }), true);
   tab.call('hdAssetOpen', 'TEST phone service');
   assert.match(tab.assets(), /Used by: <button/);
   assert.doesNotMatch(tab.assets(), /Update the Record/, 'a record with no status is read only');
@@ -213,25 +217,25 @@ function testAssetsScreen() {
   tab.call('hdAssetOpen', 'TL-0001');
   Object.assign(tab.inputs, { 'hd-asset-user': '', 'hd-asset-status': 'In stock', 'hd-asset-location': 'TEST Desk' });
   tab.call('hdAssetSave', 'TL-0001');
-  assert.equal(tab.rule('HD-9301', { asset: { id: 'TL-0001', assignedTo: '', status: 'In stock', location: 'test desk' } }), true);
-  assert.ok(tab.ticket('HD-9301').troubleshootingHistory.some((row) => row.action.startsWith('Asset TL-0001 saved')));
+  assert.equal(tab.rule('HD-9221', { asset: { id: 'TL-0001', assignedTo: '', status: 'In stock', location: 'test desk' } }), true);
+  assert.ok(tab.ticket('HD-9221').troubleshootingHistory.some((row) => row.action.startsWith('Asset TL-0001 saved')));
   // A refused assignment changes nothing and is kept for "Check my work".
   tab.call('hdAssetOpen', 'TP-0003');
   Object.assign(tab.inputs, { 'hd-asset-user': 'TEST Lee Ray', 'hd-asset-location': 'TEST HQ' });
   delete tab.inputs['hd-asset-status'];
   tab.call('hdAssetSave', 'TP-0003');
-  assert.equal(tab.rule('HD-9301', { asset: { id: 'TP-0003', assignedTo: '' } }), true);
+  assert.equal(tab.rule('HD-9221', { asset: { id: 'TP-0003', assignedTo: '' } }), true);
   assert.match(tab.assets(), /TEST wipe it first/);
-  assert.deepEqual(tab.ticket('HD-9301').consoleState.critical.map((c) => c.id), ['refused:assign:TP-0003']);
+  assert.deepEqual(tab.ticket('HD-9221').consoleState.critical.map((c) => c.id), ['refused:assign:TP-0003']);
 
   tab.call('hdAssetTab', 'stock');
   tab.call('hdStockMove', 'TEST headset', -1);
-  assert.equal(tab.rule('HD-9301', { stock: { item: 'TEST headset', change: -1 } }), true);
+  assert.equal(tab.rule('HD-9221', { stock: { item: 'TEST headset', change: -1 } }), true);
   tab.call('hdStockMove', 'TEST dock', -1);
   assert.equal(tab.toasts.at(-1), 'Stock shows 0. Nothing can be issued.');
   tab.call('hdStockMove', 'TEST dock', 1);
   assert.equal(tab.toasts.at(-1), 'TEST never mark returned what you did not see');
-  assert.equal(tab.rule('HD-9301', { stock: { item: 'TEST dock', change: 0 } }), true);
+  assert.equal(tab.rule('HD-9221', { stock: { item: 'TEST dock', change: 0 } }), true);
 
   tab.call('hdAssetTab', 'licenses');
   tab.inputs['hd-license-user-1'] = 'TEST Dana Poe';
@@ -239,15 +243,15 @@ function testAssetsScreen() {
   assert.equal(tab.toasts.at(-1), 'No license is free. Raise a purchase request.');
   tab.inputs['hd-license-user-0'] = 'TEST Dana Poe';
   tab.call('hdLicenseMove', 0, 'assign');
-  assert.equal(tab.rule('HD-9301', { license: { name: 'TEST Draw', assignedTo: 'TEST Dana Poe' } }), true);
+  assert.equal(tab.rule('HD-9221', { license: { name: 'TEST Draw', assignedTo: 'TEST Dana Poe' } }), true);
   tab.inputs['hd-license-user-0'] = 'TEST Lee Ray';
   tab.call('hdLicenseMove', 0, 'release');
-  assert.equal(tab.rule('HD-9301', { license: { name: 'TEST Draw', releasedFrom: 'TEST Lee Ray' } }), true);
+  assert.equal(tab.rule('HD-9221', { license: { name: 'TEST Draw', releasedFrom: 'TEST Lee Ray' } }), true);
   tab.inputs['hd-license-user-0'] = 'TEST Nobody';
   tab.call('hdLicenseMove', 0, 'assign');
   assert.equal(tab.toasts.at(-1), 'Choose who the license is for first.');
 
-  const progress = tab.progress('HD-9301').assets;
+  const progress = tab.progress('HD-9221').assets;
   assert.deepEqual(progress.stock, [{ item: 'TEST headset', from: 2, to: 1 }]);
   assert.deepEqual(progress.licenses, [{ name: 'TEST Draw', assigned: ['TEST Dana Poe'], released: ['TEST Lee Ray'] }]);
   assert.deepEqual(progress.records.map((r) => r.id), ['TL-0001']);
@@ -255,7 +259,7 @@ function testAssetsScreen() {
   // A reload keeps the changes.
   const again = assetSim(tab.local);
   assert.equal(again.menu(), true);
-  assert.equal(again.rule('HD-9301', { stock: { item: 'TEST headset', change: -1 } }), true);
+  assert.equal(again.rule('HD-9221', { stock: { item: 'TEST headset', change: -1 } }), true);
   // Another coach's reset takes the menu entry and the changes away.
   again.run('hdState.tickets = hdFreshState().tickets; hdSave()');
   assert.equal(again.menu(), false);
@@ -268,11 +272,11 @@ function testAssetsOwnership() {
   const tab = assetSim();
   tab.call('hdAssetTab', 'stock');
   tab.call('hdStockMove', 'TEST dock', 1);
-  assert.deepEqual(tab.ticket('HD-9301').consoleState.critical.map((c) => c.id), ['refused:stock:TEST dock']);
-  tab.open('HD-9304');
+  assert.deepEqual(tab.ticket('HD-9221').consoleState.critical.map((c) => c.id), ['refused:stock:TEST dock']);
+  tab.open('HD-9224');
   tab.call('hdStockMove', 'TEST headset', -1);
-  assert.ok(tab.ticket('HD-9301').troubleshootingHistory.some((row) => row.action.startsWith('Stock: issued')));
-  assert.equal(tab.ticket('HD-9304').troubleshootingHistory.length, 1);
+  assert.ok(tab.ticket('HD-9221').troubleshootingHistory.some((row) => row.action.startsWith('Stock: issued')));
+  assert.equal(tab.ticket('HD-9224').troubleshootingHistory.length, 1);
 
   tab.run("hdActiveSet().assets[1].assignedTo = 'TEST Leaver'");
   tab.call('hdAssetOpen', 'TL-0002');
@@ -281,162 +285,190 @@ function testAssetsOwnership() {
 
 function testCiSearch() {
   const tab = assetSim();
-  let page = tab.open('HD-9301');
+  let page = tab.open('HD-9221');
   assert.match(page, /id="hd-ci-query"/);
   assert.doesNotMatch(page, /<select class="select" data-hd-field="ci"/);
   tab.inputs['hd-ci-query'] = 'ser-nothing';
-  tab.call('hdCiSearch', null, 'HD-9301');
-  assert.match(tab.open('HD-9301'), /No asset matches/);
+  tab.call('hdCiSearch', null, 'HD-9221');
+  assert.match(tab.open('HD-9221'), /No asset matches/);
   tab.inputs['hd-ci-query'] = 'laptop';
-  tab.call('hdCiSearch', null, 'HD-9301');
-  page = tab.open('HD-9301');
+  tab.call('hdCiSearch', null, 'HD-9221');
+  page = tab.open('HD-9221');
   assert.match(page, /data-hd-ci-result="TL-0002"/);
-  tab.call('hdCiPick', 'HD-9301', 'TL-0002');
-  assert.equal(tab.ticket('HD-9301').classification.ci, 'TL-0002');
-  assert.match(tab.open('HD-9301'), /TEST that one works/);
+  tab.call('hdCiPick', 'HD-9221', 'TL-0002');
+  assert.equal(tab.ticket('HD-9221').classification.ci, 'TL-0002');
+  assert.match(tab.open('HD-9221'), /TEST that one works/);
   // Without console.ciSearch the list stays.
-  assert.match(tab.open('HD-9303'), /<select class="select" data-hd-field="ci"/);
+  assert.match(tab.open('HD-9223'), /<select class="select" data-hd-field="ci"/);
 }
 
 function testRequestTools() {
   const tab = assetSim();
-  let page = tab.open('HD-9302');
+  let page = tab.open('HD-9222');
   assert.match(page, /Requested item RITM9000002/);
   assert.match(page, /data-sla="none">No SLA/);
   assert.doesNotMatch(page, /Close the Request/);
   assert.match(page, /Open Checklist/);
-  assert.equal(tab.rule('HD-9302', { checklistOpened: true }), false);
-  tab.call('hdChecklistToggle', 'HD-9302');
-  assert.equal(tab.rule('HD-9302', { checklistOpened: true }), true);
-  tab.call('hdChecklistTick', 'HD-9302', 'server');
+  assert.equal(tab.rule('HD-9222', { checklistOpened: true }), false);
+  tab.call('hdChecklistToggle', 'HD-9222');
+  assert.equal(tab.rule('HD-9222', { checklistOpened: true }), true);
+  tab.call('hdChecklistTick', 'HD-9222', 'server');
   assert.equal(tab.toasts.at(-1), 'That row belongs to another team. Tick only what you did.');
-  tab.call('hdChecklistTick', 'HD-9302', 'dock');
+  tab.call('hdChecklistTick', 'HD-9222', 'dock');
   assert.equal(tab.toasts.at(-1), 'TEST one item is still waiting');
-  tab.call('hdChecklistTick', 'HD-9302', 'laptop');
-  assert.equal(tab.rule('HD-9302', { checklistTicked: 'laptop' }), true);
-  assert.equal(tab.rule('HD-9302', { checklistTicked: 'server' }), false);
-  tab.call('hdKeepDraft', 'HD-9302', 'tool:row.dock', 'TEST dock is on order');
-  tab.call('hdChecklistNote', 'HD-9302', 'dock');
-  assert.equal(tab.rule('HD-9302', { checklistNote: { row: 'dock', pattern: 'on order' } }), true);
-  assert.match(tab.open('HD-9302'), /Note: TEST dock is on order/);
+  tab.call('hdChecklistTick', 'HD-9222', 'laptop');
+  assert.equal(tab.rule('HD-9222', { checklistTicked: 'laptop' }), true);
+  assert.equal(tab.rule('HD-9222', { checklistTicked: 'server' }), false);
+  tab.call('hdKeepDraft', 'HD-9222', 'tool:row.dock', 'TEST dock is on order');
+  tab.call('hdChecklistNote', 'HD-9222', 'dock');
+  assert.equal(tab.rule('HD-9222', { checklistNote: { row: 'dock', pattern: 'on order' } }), true);
+  assert.match(tab.open('HD-9222'), /Note: TEST dock is on order/);
 
-  tab.call('hdKeepDraft', 'HD-9302', 'tool:task.group', 'Desktop Support (Tier 2)');
-  tab.call('hdKeepDraft', 'HD-9302', 'tool:task.field.server', 'phones.example');
-  tab.call('hdTaskAdd', 'HD-9302');
-  assert.equal(tab.rule('HD-9302', { task: { group: 'Desktop Support (Tier 2)', fields: { server: 'PHONES.EXAMPLE' } } }), true);
-  assert.equal(tab.rule('HD-9302', { task: { group: 'Network Operations' } }), false);
-  tab.call('hdTaskRemove', 'HD-9302', 0);
-  assert.equal(tab.rule('HD-9302', { task: { group: 'Desktop Support (Tier 2)' } }), false);
+  tab.call('hdKeepDraft', 'HD-9222', 'tool:task.group', 'Desktop Support (Tier 2)');
+  tab.call('hdKeepDraft', 'HD-9222', 'tool:task.field.server', 'phones.example');
+  tab.call('hdTaskAdd', 'HD-9222');
+  assert.equal(tab.rule('HD-9222', { task: { group: 'Desktop Support (Tier 2)', fields: { server: 'PHONES.EXAMPLE' } } }), true);
+  assert.equal(tab.rule('HD-9222', { task: { group: 'Network Operations' } }), false);
+  tab.call('hdTaskRemove', 'HD-9222', 0);
+  assert.equal(tab.rule('HD-9222', { task: { group: 'Desktop Support (Tier 2)' } }), false);
 
   // A password never goes into a tool's text.
-  tab.call('hdKeepDraft', 'HD-9302', 'tool:row.dock', 'password: Hunter2!x');
-  assert.equal(tab.run("hdDraft(hdTicketById('HD-9302'), 'tool:row.dock')"), '');
+  tab.call('hdKeepDraft', 'HD-9222', 'tool:row.dock', 'password: Hunter2!x');
+  assert.equal(tab.run("hdDraft(hdTicketById('HD-9222'), 'tool:row.dock')"), '');
 
-  tab.open('HD-9301');
+  tab.open('HD-9221');
   // A password typed on screen is refused, not silently dropped: nothing is
   // added and nothing is stored.
-  tab.open('HD-9302');
+  tab.open('HD-9222');
   Object.assign(tab.inputs, { 'hd-tool-task.group': 'Desktop Support (Tier 2)', 'hd-tool-task.text': 'password: Hunter2!x' });
-  tab.call('hdTaskAdd', 'HD-9302');
-  assert.deepEqual(tab.progress('HD-9302').tasks, []);
-  assert.equal(tab.ticket('HD-9302').passwordWritten, true);
+  tab.call('hdTaskAdd', 'HD-9222');
+  assert.deepEqual(tab.progress('HD-9222').tasks, []);
+  assert.equal(tab.ticket('HD-9222').passwordWritten, true);
   assert.doesNotMatch(tab.local.getItem(tab.run('hdStateKey()')), /Hunter2/);
   delete tab.inputs['hd-tool-task.group']; delete tab.inputs['hd-tool-task.text'];
 
-  tab.open('HD-9301');
-  tab.call('hdPurchaseRaise', 'HD-9301');
+  tab.open('HD-9221');
+  tab.call('hdPurchaseRaise', 'HD-9221');
   assert.equal(tab.toasts.at(-1), 'Choose the catalog item first.');
   for (const [key, value] of Object.entries({ catalog: 'Hardware purchase', item: 'TEST dock', quantity: '2', reason: 'TEST none left', approver: 'TEST Lee Ray' })) {
-    tab.call('hdKeepDraft', 'HD-9301', `tool:purchase.${key}`, value);
+    tab.call('hdKeepDraft', 'HD-9221', `tool:purchase.${key}`, value);
   }
-  tab.call('hdPurchaseRaise', 'HD-9301');
-  page = tab.open('HD-9301');
+  tab.call('hdPurchaseRaise', 'HD-9221');
+  page = tab.open('HD-9221');
   assert.match(page, /Approval: Requested/);
   assert.match(page, /Identify the need · Done/);
   assert.match(page, /Approve the budget · Next/);
-  assert.equal(tab.rule('HD-9301', { purchase: { catalog: 'Hardware purchase', quantity: 2, approver: 'TEST Lee Ray', itemPattern: 'dock' } }), true);
-  assert.equal(tab.progress('HD-9301').purchase.number, 'RITM9000001');
-  tab.call('hdPurchaseCancel', 'HD-9301');
-  assert.equal(tab.progress('HD-9301').purchase, null);
+  assert.equal(tab.rule('HD-9221', { purchase: { catalog: 'Hardware purchase', quantity: 2, approver: 'TEST Lee Ray', itemPattern: 'dock' } }), true);
+  assert.equal(tab.progress('HD-9221').purchase.number, 'RITM9000001');
+  tab.call('hdPurchaseCancel', 'HD-9221');
+  assert.equal(tab.progress('HD-9221').purchase, null);
 }
 
 function testRefusalsAndVendorCase() {
   const tab = assetSim();
-  tab.open('HD-9301');
-  tab.call('hdMatrixTransition', 'HD-9301', 'In Progress');
-  tab.call('hdMatrixAssignGroup', 'HD-9301', 'Network Operations');
+  tab.open('HD-9221');
+  tab.call('hdMatrixTransition', 'HD-9221', 'In Progress');
+  tab.call('hdMatrixAssignGroup', 'HD-9221', 'Network Operations');
   assert.equal(tab.toasts.at(-1), 'TEST nothing points at the network');
-  assert.equal(tab.ticket('HD-9301').status, 'In Progress');
+  assert.equal(tab.ticket('HD-9221').status, 'In Progress');
   tab.inputs['hd-hold-reason'] = 'Awaiting Caller';
-  tab.call('hdMatrixTransition', 'HD-9301', 'On Hold');
-  assert.equal(tab.ticket('HD-9301').status, 'In Progress');
-  assert.match(tab.open('HD-9301'), /callout bad" role="alert" data-hd-refused>TEST you are not waiting on them/);
-  tab.call('hdMatrixTransition', 'HD-9301', 'Resolved');
+  tab.call('hdMatrixTransition', 'HD-9221', 'On Hold');
+  assert.equal(tab.ticket('HD-9221').status, 'In Progress');
+  assert.match(tab.open('HD-9221'), /callout bad" role="alert" data-hd-refused>TEST you are not waiting on them/);
+  tab.call('hdMatrixTransition', 'HD-9221', 'Resolved');
   assert.equal(tab.toasts.at(-1), 'TEST nothing is fixed yet');
-  assert.equal(tab.ticket('HD-9301').status, 'In Progress');
+  assert.equal(tab.ticket('HD-9221').status, 'In Progress');
 
-  tab.call('hdVendorCaseOpen', 'HD-9301');
-  assert.equal(tab.rule('HD-9301', { vendorCase: true }), false);
-  tab.call('hdKeepDraft', 'HD-9301', 'tool:vendor.serial', 'SER-0003');
-  tab.call('hdKeepDraft', 'HD-9301', 'tool:vendor.code', 'E-42');
-  tab.call('hdVendorCaseOpen', 'HD-9301');
-  assert.equal(tab.rule('HD-9301', { vendorCase: true }), true);
-  assert.match(tab.open('HD-9301'), /CASE-1/);
+  tab.call('hdVendorCaseOpen', 'HD-9221');
+  assert.equal(tab.rule('HD-9221', { vendorCase: true }), false);
+  tab.call('hdKeepDraft', 'HD-9221', 'tool:vendor.serial', 'SER-0003');
+  tab.call('hdKeepDraft', 'HD-9221', 'tool:vendor.code', 'E-42');
+  tab.call('hdVendorCaseOpen', 'HD-9221');
+  assert.equal(tab.rule('HD-9221', { vendorCase: true }), true);
+  assert.match(tab.open('HD-9221'), /CASE-1/);
   // Awaiting Vendor isn't refused, and it clears the old reason.
   tab.inputs['hd-hold-reason'] = 'Awaiting Vendor';
-  tab.call('hdMatrixTransition', 'HD-9301', 'On Hold');
-  assert.equal(tab.ticket('HD-9301').status, 'On Hold');
-  assert.doesNotMatch(tab.open('HD-9301'), /data-hd-refused/);
+  tab.call('hdMatrixTransition', 'HD-9221', 'On Hold');
+  assert.equal(tab.ticket('HD-9221').status, 'On Hold');
+  assert.doesNotMatch(tab.open('HD-9221'), /data-hd-refused/);
 }
 
 function testReportAndRecord() {
   const tab = assetSim();
-  const record = tab.open('HD-9304');
-  assert.match(record, /data-hd-record="HD-9304"/);
+  const record = tab.open('HD-9224');
+  assert.match(record, /data-hd-record="HD-9224"/);
   assert.match(record, /TEST calls started to fail/);
   assert.doesNotMatch(record, /hd-next-state|<textarea|Assign to me/i);
 
-  let page = tab.open('HD-9303');
+  let page = tab.open('HD-9223');
   assert.match(page, /Owner: TEST team/);
   assert.match(page, /Open the Ticket’s History/);
-  tab.call('hdReportCheck', 'HD-9303', true);
+  tab.call('hdReportCheck', 'HD-9223', true);
   assert.equal(tab.toasts.at(-1), 'Fill in “What happened” first.');
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.what', 'TEST calls failed because of a change.');
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.when', 'Started 08:12.');
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.done', 'I called the lead.');
-  tab.call('hdReportCheck', 'HD-9303', true);
-  assert.equal(tab.rule('HD-9303', { reportSent: true }), true);
-  assert.equal(tab.rule('HD-9303', { reportClean: true }), false);
-  assert.deepEqual(tab.progress('HD-9303').report.issues, ['TEST leave the cause out', 'TEST give three times', 'TEST each action needs its time']);
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.what', 'TEST calls failed.');
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.when', 'Started 08:12, reported 08:20, restored 09:05.');
-  tab.call('hdKeepDraft', 'HD-9303', 'tool:report.done', 'Riley called the lead at 08:25.');
-  tab.call('hdReportCheck', 'HD-9303', true);
-  assert.equal(tab.rule('HD-9303', { reportClean: true }), true);
-  assert.match(tab.open('HD-9303'), /Nothing to change/);
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.what', 'TEST calls failed because of a change.');
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.when', 'Started 08:12.');
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.done', 'I called the lead.');
+  tab.call('hdReportCheck', 'HD-9223', true);
+  assert.equal(tab.rule('HD-9223', { reportSent: true }), true);
+  assert.equal(tab.rule('HD-9223', { reportClean: true }), false);
+  assert.deepEqual(tab.progress('HD-9223').report.issues, ['TEST leave the cause out', 'TEST give three times', 'TEST each action needs its time']);
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.what', 'TEST calls failed.');
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.when', 'Started 08:12, reported 08:20, restored 09:05.');
+  tab.call('hdKeepDraft', 'HD-9223', 'tool:report.done', 'Riley called the lead at 08:25.');
+  tab.call('hdReportCheck', 'HD-9223', true);
+  assert.equal(tab.rule('HD-9223', { reportClean: true }), true);
+  assert.match(tab.open('HD-9223'), /Nothing to change/);
 }
 
 function testTicketsThatJoin() {
   const tab = assetSim();
-  assert.equal(tab.ids().includes('HD-9305'), false);
-  assert.equal(tab.ids().includes('HD-9306'), false);
-  assert.equal(assetSim(tab.local).ids().includes('HD-9305'), false, 'a reload adds nothing early');
-  tab.open('HD-9302');
-  tab.call('hdMatrixAssignGroup', 'HD-9302', 'Desktop Support (Tier 2)');
-  assert.equal(tab.ids().includes('HD-9305'), true);
+  assert.equal(tab.ids().includes('HD-9225'), false);
+  assert.equal(tab.ids().includes('HD-9226'), false);
+  assert.equal(assetSim(tab.local).ids().includes('HD-9225'), false, 'a reload adds nothing early');
+  tab.open('HD-9222');
+  tab.call('hdMatrixAssignGroup', 'HD-9222', 'Desktop Support (Tier 2)');
+  assert.equal(tab.ids().includes('HD-9225'), true);
   assert.equal(tab.menu(), true, 'the set stays active with a joined ticket');
   tab.run('hdState.daysMoved = 1; hdRerender()');
-  assert.equal(tab.ids().includes('HD-9306'), true);
+  assert.equal(tab.ids().includes('HD-9226'), true);
   const again = assetSim(tab.local);
-  assert.equal(again.ids().filter((id) => id === 'HD-9305' || id === 'HD-9306').length, 2);
+  assert.equal(again.ids().filter((id) => id === 'HD-9225' || id === 'HD-9226').length, 2);
 
   // Joins on "opened", with the set's own version of the ticket.
   const opened = sim();
-  opened.run(`HD_COACHED_SETS['${SET}'].joins['HD-9305'] = { ticket:'HD-9301', opened:true }; HD_COACHED_SETS['${SET}'].ticketOverrides = { 'HD-9305':{ description:'TEST own words' } }`);
+  opened.run(`HD_COACHED_SETS['${SET}'].joins['HD-9225'] = { ticket:'HD-9221', opened:true }; HD_COACHED_SETS['${SET}'].ticketOverrides = { 'HD-9225':{ description:'TEST own words' } }`);
   assert.equal(opened.call('hdUseTicketSet', SET), true);
-  assert.equal(opened.ids().includes('HD-9305'), false);
-  opened.open('HD-9301');
-  assert.equal(opened.ticket('HD-9305').description, 'TEST own words');
+  assert.equal(opened.ids().includes('HD-9225'), false);
+  opened.open('HD-9221');
+  assert.equal(opened.ticket('HD-9225').description, 'TEST own words');
+}
+
+// A practice set: a ticket still to join is not done, and nothing breaks.
+function testPracticeSet() {
+  const url = `https://academy.test/sim/?practice=${PRACTICE}&student=stu-1#/helpdesk/tickets`;
+  const tab = sim({ url });
+  assert.equal(tab.menu(), true);
+  assert.equal(tab.ids().includes('HD-9225'), false);
+  tab.open('HD-9221');
+  tab.call('hdKeepDraft', 'HD-9221', 'tool:vendor.serial', 'SER-0003');
+  tab.call('hdKeepDraft', 'HD-9221', 'tool:vendor.code', 'E-42');
+  tab.call('hdVendorCaseOpen', 'HD-9221');
+  assert.equal(tab.rule('HD-9221', { vendorCase: { serial: 'ser-0003', code: 'e-42' } }), true);
+  assert.equal(tab.rule('HD-9221', { vendorCase: { serial: 'SER-0001' } }), false);
+  assert.equal(tab.run('hdPracticeClosed()'), false, 'a needed ticket has not joined yet');
+
+  const again = sim({ url, local: tab.local });
+  assert.equal(again.ids().includes('HD-9225'), false);
+  again.open('HD-9222');
+  again.call('hdMatrixAssignGroup', 'HD-9222', 'Desktop Support (Tier 2)');
+  assert.equal(again.ids().includes('HD-9225'), true);
+  assert.equal(again.run('hdPracticeClosed()'), false);
+  again.open('HD-9225');
+  again.call('hdMatrixAssignGroup', 'HD-9225', 'Desktop Support (Tier 2)');
+  assert.equal(again.run('hdPracticeClosed()'), true);
+  const third = sim({ url, local: tab.local });
+  assert.equal(third.ids().includes('HD-9225'), true);
+  assert.equal(third.run('hdPracticeClosed()'), true);
 }
 
 function testProve() {
@@ -457,7 +489,7 @@ function testProve() {
   for (const key of ['screen:helpdesk/assets', 'assets:TL-0001', 'assets:stock']) assert.ok(opened.includes(key), key);
 }
 
-for (const test of [testOlderTicketsUnchanged, testAssetsScreen, testAssetsOwnership, testCiSearch, testRequestTools, testRefusalsAndVendorCase, testReportAndRecord, testTicketsThatJoin, testProve]) {
+for (const test of [testOlderTicketsUnchanged, testAssetsScreen, testAssetsOwnership, testCiSearch, testRequestTools, testRefusalsAndVendorCase, testReportAndRecord, testTicketsThatJoin, testPracticeSet, testProve]) {
   test();
   console.log(`ok ${test.name}`);
 }
