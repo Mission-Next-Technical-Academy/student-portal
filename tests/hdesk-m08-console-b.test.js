@@ -109,6 +109,8 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -146,9 +148,9 @@ const PINNED = {
   'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
   'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
   // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
-  'prove:its-11': { tickets: 'e62903b1cfa0bcb91861f0a0d48d46e491df8da66d91c2e541f17831ca04420c', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  'prove:its-11': { tickets: 'b4da8151aa032379363ba572290baa7248bafe7bcc399d7eda5312ffd2ced1c6', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
   'prove:its-02': { tickets: '74773e2327e30ed223c5af6933cbdd834e168c046ee7be4eb0cda14ee20ce3b2', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '45ef365a4e95b07c97b6448e52487373a971057ad32b85ce112ec8c469bcbc5e', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
   'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
   'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
