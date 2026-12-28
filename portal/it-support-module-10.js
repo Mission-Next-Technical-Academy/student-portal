@@ -94,7 +94,7 @@ const ITS10_LESSONS = [
           ['User information', 'Caller (on a request: Requested for)', 'Name, department, location and how to reach them', 'You verify this person, and every update goes to them'],
           ['Device information', 'Configuration item (CI)', 'The device or service: its asset tag, model, operating system and how it connects', 'The next technician can spot a pattern, such as one model or one Windows version'],
           ['Description of issues', 'Short description and Description', 'The exact symptom or error, when it started, and how to make it happen again', 'A stranger can act without calling the user back'],
-          ['Categories', 'Category / Subcategory', 'What kind of problem it is', 'Categories send the ticket to the right team, and feed the reports that show what breaks most'],
+          ['Categories', 'Category / Subcategory', 'What kind of problem it is', 'Categories help pick the right team, and feed the reports that show what breaks most'],
         ],
       } },
       { h5: 'Why You Will See Two Names' },
@@ -471,7 +471,7 @@ const ITS10_LESSONS = [
         'Tick only the rows that are yours, and only what you did or saw.',
         'Someone who changes departments gets a short version of both: old access off, new access on.',
       ] },
-      { p: 'You will do the account rows in Modules 8 and 9. In this module you do the Service Desk’s equipment rows.' },
+      { p: 'You will do the account rows in Modules 7 and 8. In this module you do the Service Desk’s equipment rows.' },
       { note: { title: 'On the Exam', text: 'CompTIA says “new user/onboarding setup checklist” and “user off-boarding checklist”. Northstar’s tickets say “new starter” and “leaver”.' } },
       { p: 'Lesson 2.2’s SLA table is an **internal SLA**: a promise from one part of Northstar, the Service Desk, to another, the staff. An **external SLA**, also called a third-party SLA, is written into a contract with an outside provider: an internet provider, a cloud service, or the company that repairs leased copiers.' },
       { table: {

@@ -405,10 +405,10 @@ const ITS10_PLAYER = {
           ],
         },
         {
-          q: 'Besides sending a ticket to a team, what are categories used for?',
+          q: 'Besides helping to pick the right team, what are categories used for?',
           answer: 1,
           options: [
-            ['Pausing the SLA clock', 'Only a waiting state does that.'],
+            ['Pausing the SLA clock', 'A category never changes the SLA clock.'],
             ['Reports that show which kinds of problems happen most', 'A manager can see where to add staff or fix a cause.'],
             ['Proving who the caller is', 'Verification does that.'],
           ],
@@ -636,7 +636,7 @@ const ITS10_PLAYER = {
           q: 'Which line belongs in an incident report?',
           answer: 0,
           options: [
-            ['“10:05: drive restored. Three people in Finance confirmed they could open files.”', 'A fact, with its time.'],
+            ['“10:20: Dana Whitlock confirmed that Finance could open files again.”', 'A fact, with its time.'],
             ['“The server team was careless again.”', 'That is blame, not a fact.'],
             ['“It was probably a bad update.”', 'That is a guess.'],
           ],
@@ -700,9 +700,9 @@ const ITS10_PLAYER = {
           q: 'An off-boarding checklist lists a laptop, a phone and a monitor. The leaver handed in the laptop and the monitor. What do you tick?',
           answer: 0,
           options: [
-            ['Only the two items you received, with a note about the phone', 'The record says what really came back.'],
+            ['Leave the equipment row open, record the laptop and the monitor as returned, and note the missing phone and who was told', 'The row stays open until everything in it is done, and the record shows what came back and what is still missing.'],
             ['All three, since she has left', 'Then the record would be false.'],
-            ['Nothing until the phone arrives', 'The two items you hold should be recorded today.'],
+            ['Record nothing until the phone arrives', 'The two items you hold should be recorded today.'],
           ],
         },
         {
@@ -886,7 +886,7 @@ const ITS10_PARTS = {
   },
   names() {
     const lines = [
-      ['Noor Aziz, Sales, floor 3, extension 4417', 'user', 'It says who has the problem and how to reach her.'],
+      ['Noor Aziz, Sales, floor 3, extension 4438', 'user', 'It says who has the problem and how to reach her.'],
       ['NS-LT-0122, Windows 11 Enterprise 24H2, on Wi-Fi', 'device', 'Tag, operating system and connection.'],
       ['Outlook shows ‘Cannot send’ since 09:10, on every message with an attachment.', 'issue', 'The exact error, when it started and how to repeat it.'],
       ['Software › Email', 'category', 'The kind of problem.'],
@@ -955,10 +955,10 @@ const ITS10_PARTS = {
       caption: 'A custom installation procedure',
       head: ['Part', 'Sample line'],
       rows: [
-        ['Before you start', 'A free license (Assets › Software Licenses). Windows 11. Desktop Support rights.'],
+        ['Before you start', 'A license seat assigned to the user (Assets › Software Licenses). Windows 11. Desktop Support rights.'],
         ['The steps', 'Server: phones.northstar.example · Site code: HQ-01 · Queue group: the user’s team'],
         ['How to check it worked', 'Sign in. The status line shows Connected and the site code.'],
-        ['What to do if it fails', 'Copy the error text into the ticket and escalate to Desktop Support.'],
+        ['What to do if it fails', 'Copy the error text into the task. Don’t run it again as Typical.'],
       ],
     }, 'Click each part to see a sample line.', 'parts');
   },

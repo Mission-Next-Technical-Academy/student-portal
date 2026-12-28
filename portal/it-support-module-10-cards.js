@@ -96,7 +96,7 @@ const ITS10_CARDS = (() => {
       ['User information', 'On your screen: Caller. Name, department, location and how to reach them.'],
       ['Device information', 'On your screen: Configuration item (CI). The device or service, with its asset tag, model and operating system.'],
       ['Description of issues', 'On your screen: Short description and Description. The exact symptom or error, and when it started.'],
-      ['Categories', 'On your screen: Category / Subcategory. They send the ticket to the right team and feed the reports.'],
+      ['Categories', 'On your screen: Category / Subcategory. Categories help pick the right team and feed the reports.'],
       ['Issue description', 'The Reported part of your note: symptom, who or what, and where. Written when the ticket is logged.'],
       ['Progress notes', 'Work notes and customer notes: what was tried, with evidence. Written every time something is done or learned.'],
       ['Issue resolution', 'Resolution code and Resolution notes: what fixed it and how you confirmed it.'],
