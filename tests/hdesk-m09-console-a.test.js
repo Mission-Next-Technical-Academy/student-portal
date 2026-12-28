@@ -105,7 +105,7 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // Module 10's sets (its-08, its-08-guided) are newer and reuse the network
 // lines (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b'];
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -182,7 +182,8 @@ const PINNED = {
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: 'f26ad40b44e4f2ad3308dc418093d0875ee42f1ac21590824b40dc6061bff428', screens: '8172b9a1925d6e59cafc3a10f7b86ab46cd4bb174aa52c4d95c6b10ef410abf0', commands: 'fc6226fbbb1a5bcf8b9400475b80a8f33099511902da85cd63ba24980125bb75' },
   'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '8999e9155bc261ac42e1dabd4d01dc1c267495e0945a1f93198134e202316c32', commands: '364cb867b052af29f050f2d8d582401fa33578e88b733010e025a00fd79d2657' },
-  'prove:its-11': { tickets: '7d7d948d0ea5b22f5a2d7e0001faa75a40083b76f582b33f4f1e983eb098359a', screens: '5ea757a11a421d4d35a4d1032ae534212652c5bfbd07fe08f9725ab77c0207f5', commands: 'dcf49cd5094920cddd398db32302856865f897d2a2fcfbe0baeb0ba9223d60af' },
+  // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+  'prove:its-11': { tickets: '4a60aa7240c4637dfae5026f6fec55a3061fb2efbaddd4fb02de1ca74b526559', screens: '5ea757a11a421d4d35a4d1032ae534212652c5bfbd07fe08f9725ab77c0207f5', commands: 'dcf49cd5094920cddd398db32302856865f897d2a2fcfbe0baeb0ba9223d60af' },
   // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
   'prove:its-02': { tickets: '348dd0d926e4649c41210aa94af886850d7cdb16527faccbe2c1f4cdebf33fab', screens: 'e7da476c4992aa52d9ce0b08b8a7216bb1f58cfb03b611f4539d195ef0d7cc8e', commands: '450282b9d6a370e56ec71d168a964a55a3e7595e219b7994fab3eaeb34df76a1' },
   'prove:its-03': { tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '037540919879887a22bc74dd4b3f45425ca3382b5a2ce938dca53f3dcbde4a0c', commands: 'cf465736570bd6e21ab9f24858045fd431a923e8e30b37db67be8d0bc8df1ba1' },
