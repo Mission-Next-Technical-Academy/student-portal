@@ -625,8 +625,8 @@ function testCiRunsThisFile() {
 }
 
 const tests = [testSetOpensOnItsOwnClocks, test4A, test4B, test4C, test4D, testCompletionAfterAllFour, testNoScoreInTheView,
-  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testEarlyAndScreenOnlyButtons, testReopenedWithoutPartsKeepsTheNewCause,testATestPageFromThePcCounts,
-  testNewArticlesAreFoundAndListed, testAnOldSaveGetsTheNewCauses, testASavedTicketKeepsItsOldCause, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
+  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testEarlyAndScreenOnlyButtons,
+  testReopenedWithoutPartsKeepsTheNewCause, testATestPageFromThePcCounts, testNewArticlesAreFoundAndListed,testAnOldSaveGetsTheNewCauses, testASavedTicketKeepsItsOldCause, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
