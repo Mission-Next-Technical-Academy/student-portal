@@ -347,6 +347,7 @@ function testTicket2GIncidentReport() {
   one('when', 'started 08:30, restored 09:12', 'Give three times: when it started, when it was reported and when it was restored.');
   one('done', 'The service was restored.', 'Each action needs its time and who did it.');
   assert.equal(done(tab, 'HD-2280'), false, 'checking is not sending');
+  assert.deepEqual(report({ ...model, who: `${model.who} Their calls failed to connect.` }, false), [], 'a plain fact is not blame');
   assert.deepEqual(report(model), []);
   tab.note('HD-2280', 'Reported: the lead asked for the Service Desk\'s parts of the incident report for Tuesday\'s phone outage, by 15:00.\nTried: filled in the four parts from the ticket\'s history, using KB-0129.\nResult: report sent to the lead. Cause and follow-up are left for Messaging & Collaboration.');
   allOk(tab, 'HD-2280');
@@ -360,6 +361,33 @@ function testAllSevenFinishTheLab() {
   assert.equal(tab.run('hdPracticeClosed()'), true);
   tab.run("hdTicketById('HD-2280').status = 'In Progress'");
   assert.equal(tab.run('hdPracticeClosed()'), false);
+  // Closed is only reached from Resolved and has no way back: it counts too.
+  tab.run("hdTicketById('HD-2280').status = 'Resolved'; hdTicketById('HD-2157').status = 'Closed'");
+  assert.equal(tab.run('hdPracticeClosed()'), true);
+}
+
+function testNoDeadEnds() {
+  // A Closed HD-2157 takes no more attempts, so it can't hold Next day shut.
+  const shut = sim();
+  shut.run("hdConvertSet('HD-2155', 'item', 'Calendar delegate access'); hdConvertSet('HD-2155', 'requestedFor', 'Nina Patel'); hdConvertSet('HD-2155', 'mailbox', 'Omar Haddad'); hdConvertSet('HD-2155', 'permission', 'Editor (delegate)'); hdConvertToRequest('HD-2155')");
+  shut.run("hdMatrixAssignGroup('HD-2156', 'Desktop Support (Tier 2)')");
+  shut.run("hdTicketById('HD-2157').status = 'Resolved'; hdNextDay()");
+  assert.equal(shut.ticket('HD-2277'), undefined, 'Resolved can still be reopened, so it waits');
+  shut.run("hdTicketById('HD-2157').status = 'Closed'; hdNextDay()");
+  assert.ok(shut.ticket('HD-2277'));
+  // Canceled can't be undone, so the new tickets refuse it.
+  const tab = dayTwo();
+  ['HD-2277', 'HD-2278', 'HD-2279', 'HD-2280'].forEach((id) => {
+    tab.open(id); tab.run(`hdMatrixAssignToMe(hdTicketById('${id}'))`); tab.state(id, 'Canceled');
+    assert.notEqual(tab.ticket(id).status, 'Canceled', id);
+    assert.equal(refused(tab, id), 'This work is still needed, so the ticket can’t be canceled.', id);
+  });
+  // A mistyped vendor case can be canceled and opened again.
+  tool(tab, 'vendor.serial', 'WRONG'); tool(tab, 'vendor.code', 'SC-542'); tab.run("hdVendorCaseOpen('HD-2279')");
+  assert.match(tab.open('HD-2279'), /Cancel This Case/);
+  tab.run("hdVendorCaseCancel('HD-2279')");
+  assert.equal(tab.ticket('HD-2279').consoleState.vendorCase, undefined);
+  assert.match(tab.open('HD-2279'), /Open Vendor Case/);
 }
 
 function testCompletionNeedsAllSeven() {
@@ -396,7 +424,7 @@ function testSavedRunApprovedAtConversionStillLoads() {
   assert.ok(again.ticket('HD-2155').consoleState.actions.some((a) => a.id === 'grant'), 'the grant goes through');
 }
 
-const tests = [testTheSetOpensOnWednesday, testTicket2ARequestAndApproval, testTicket2BLinksAndNextDay, testTicket2CThreeAttemptsThenResolve, testNewTicketsArriveOnNextDay, testTicket2DDeadDock, testTicket2ELeaver, testTicket2FLeasedCopier, testTicket2GIncidentReport, testAllSevenFinishTheLab, testCompletionNeedsAllSeven, testSavedRunApprovedAtConversionStillLoads];
+const tests = [testTheSetOpensOnWednesday, testTicket2ARequestAndApproval, testTicket2BLinksAndNextDay, testTicket2CThreeAttemptsThenResolve, testNewTicketsArriveOnNextDay, testTicket2DDeadDock, testTicket2ELeaver, testTicket2FLeasedCopier, testTicket2GIncidentReport, testAllSevenFinishTheLab, testNoDeadEnds, testCompletionNeedsAllSeven, testSavedRunApprovedAtConversionStillLoads];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

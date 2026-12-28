@@ -251,6 +251,10 @@ function testPartBStopsAndChecks() {
   tab.state('HD-2276', 'Resolved');
   assert.equal(stopped(), 'The dock and the laptop setup are still open. Leave the request open with a Next action.');
   assert.notEqual(tab.ticket('HD-2276').status, 'Resolved');
+  tab.run("hdChecklistTick('HD-2276', 'signin')");
+  assert.equal(stopped(), 'Jada starts Monday. Leave this row open until her first sign-in.');
+  tab.state('HD-2276', 'Canceled');
+  assert.equal(stopped(), 'This work is still needed, so the ticket can’t be canceled.');
 }
 
 function testPartBPassesAndChecksAgainAtTheEnd() {
@@ -464,9 +468,11 @@ function testPortalAndSheet(work) {
   const row = { id: 'm02g-1', lab_key: LAB21, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-19T15:00:00Z', result: { source: 'mnt-coach-complete', work: clean } };
   const built = sheet.evaluate(row);
   const ids = plain(built.sections.map((s) => s.id));
-  assert.deepEqual(ids, ['queue-work-order', ...['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'].map((id) => `queue-${id.toLowerCase()}`)]);
-  built.sections.forEach((s) => assert.equal(s.status, 'pass', s.id));
+  assert.deepEqual(ids, ['queue-work-order', ...['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161', 'HD-2276'].map((id) => `queue-${id.toLowerCase()}`)]);
+  // Part B's section has no checks: it only shows what was recorded.
+  built.sections.filter((s) => s.id !== 'queue-hd-2276').forEach((s) => assert.equal(s.status, 'pass', s.id));
   const html = sheet.render(row);
+  assert.match(html, /NS-LT-0468 · Jada Whitcomb/);
   [REWRITE_DESC, 'Wireless mouse pointer freezes: replace the batteries first', 'told the Service Desk lead at 08:37', 'Our collaboration team is working on it'].forEach((text) => assert.ok(html.includes(text.replace(/"/g, '&quot;')) || html.includes(text), `the sheet shows: ${text}`));
   assert.match(html, /1\. INC0010158/);
   assert.doesNotMatch(html, /Priority decision|Priority justification/);

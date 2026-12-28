@@ -1047,6 +1047,8 @@ const HD_M02_CATEGORIES = {
 };
 // Part B and tickets 2-D to 2-F also need a dock and a printer (2026-12-28).
 const HD_M02_DEVICE_CATEGORIES = { ...HD_M02_CATEGORIES, Hardware:[...HD_M02_CATEGORIES.Hardware, 'Docking station', 'Printer'] };
+// Canceled can't be undone, so Module 2's new tickets refuse it (2026-12-28).
+const HD_M02_NO_CANCEL = 'This work is still needed, so the ticket can’t be canceled.';
 
 // Categories for the Module 3 tickets; each ticket adds its own CI list.
 const HD_M03_CATEGORIES = {
@@ -1707,11 +1709,11 @@ const HD_TICKET_TEMPLATES = [
         { id:'laptop', text:'Laptop issued from stock and assigned in the asset record', owner:'Service Desk', state:'Open' },
         { id:'accessories', text:'Accessories and app licenses issued', owner:'Service Desk', state:'Open', refuse:'One item in this row is still waiting. Leave it open with a note.' },
         { id:'setup', text:'Laptop set up and connected to the network', owner:'Desktop Support', state:'Open' },
-        { id:'signin', text:'First sign-in, password change and the acceptable use policy, with the user', owner:'Service Desk', state:'Open' },
+        { id:'signin', text:'First sign-in, password change and the acceptable use policy, with the user', owner:'Service Desk', state:'Open', refuse:'Jada starts Monday. Leave this row open until her first sign-in.' },
       ] },
       purchase:{ number:'RITM0010168' },
       tasks:{ fields:[{ id:'server', label:'Server' }, { id:'site', label:'Site code' }, { id:'queue', label:'Queue group' }] },
-      refuse:{ resolve:'The dock and the laptop setup are still open. Leave the request open with a Next action.' },
+      refuse:{ resolve:'The dock and the laptop setup are still open. Leave the request open with a Next action.', cancel:HD_M02_NO_CANCEL },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P1', 'P2', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'RITM', 'KB-0124', 'KB-0125', 'catalog item'] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ ci:'NS-LT-0468' }, missing:'Set the request’s Configuration item to the laptop you issued.' }], good:'The request shows the laptop you issued.', fix:'Search Assets in the Configuration item box and choose NS-LT-0468.' },
@@ -1733,7 +1735,7 @@ const HD_TICKET_TEMPLATES = [
       ] },
       purchase:{ refuse:'Check the dock’s record first. Something on it changes who pays.' },
       actions:[{ id:'tom-buys', text:'Tell Tom to buy a dock and claim the cost back', critical:true, feedback:'Staff never buy company equipment themselves. A device with no asset tag has no record and no warranty with Northstar.' }],
-      refuse:{ resolve:'Nothing is fixed yet. The ticket stays open until the dock is replaced.' },
+      refuse:{ resolve:'Nothing is fixed yet. The ticket stays open until the dock is replaced.', cancel:HD_M02_NO_CANCEL },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P4', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'KB-0126'] },
       feedback:[
         { area:'Triage', checks:[{ priority:'P4', missing:'Set Impact and Urgency from the facts: one person is affected, he has client calls this afternoon, and he can work from the next desk.' }, { triage:{ ci:'NS-DK-0107' }, missing:'Set the Configuration item to the device that failed.' }], good:'A P4, recorded against the dock.', fix:'One person is affected (Impact 3), with client calls today and the next desk to work from (Urgency 2). The Configuration item is NS-DK-0107.' },
@@ -1743,7 +1745,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a customer note for Tom in plain words, with no internal names.' }], good:'A complete work note, and a plain-words customer note for Tom.', fix:'Write a Reported / Tried / Result note with a Next action, and tell Tom what happened and when he will hear next.' },
       ],
     } }),
-  hdTicket({ id:'HD-2278', ownSet:true, number:'RITM0010167', requester:'Priya Shah', department:'Human Resources', category:'Request', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:00:00Z', shortDescription:'A leaver’s equipment',
+  hdTicket({ id:'HD-2278', ownSet:true, number:'RITM0010167', requester:'Priya Shah', department:'Human Resources', category:'Request', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T11:45:00Z', shortDescription:'A leaver’s equipment',
     description:'Corinne Albright, Marketing Specialist, leaves today. Her last day ends at 17:00. She has dropped her equipment at the front desk. Her manager: Rosa Delgado.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
@@ -1760,7 +1762,7 @@ const HD_TICKET_TEMPLATES = [
       evidence:[{ id:'drop-off', title:'Front desk drop-off card', rows:[{ label:'Card', value:'Received from C. Albright at 11:40: one laptop (NS-LT-0469), one USB headset. Ines Calder, Front Desk.' }] }],
       teamMessages:[{ id:'rosa', to:'Rosa Delgado', from:'Rosa Delgado', text:'Does Corinne still have a dock at home?', reply:'Yes, she worked from home on Fridays. I will ask her to bring it in or post it.' }],
       tasks:{},
-      refuse:{ resolve:'The dock is still out, so the request stays open.' },
+      refuse:{ resolve:'The dock is still out, so the request stays open.', cancel:HD_M02_NO_CANCEL },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['SLA', 'Tier 1', 'Tier 2', 'CI', 'RITM', 'KB-0128', 'catalog item'] },
       feedback:[
         { area:'Checklist', checks:[{ checklistOpened:true, missing:'Open the User Off-Boarding Checklist and find the Service Desk’s two rows.' }, { checklistTicked:'licenses', missing:'Tick “Software licenses released” once the license is released.' }, { checklistNote:{ row:'equipment', pattern:'dock' }, missing:'Add a note on “Equipment collected” about the dock.' }], good:'You found the Service Desk’s rows and ticked only what was done.', fix:'Tick “Software licenses released”, and leave “Equipment collected” open with a note about the dock.' },
@@ -1783,7 +1785,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'side-panel', text:'Tell Hannah to open the side panel and look for a jam', critical:true, feedback:'Only the vendor’s engineer may open a leased copier. Opening it can hurt someone and break the contract.' },
         { id:'sla-risk', text:'Tell the Service Desk lead the SLA is at risk', feedback:'Compare the two times again. Tell your lead if the visit slips.' },
       ],
-      refuse:{ resolve:'The copier is still down. The ticket stays yours until the engineer has been and Hannah confirms.',
+      refuse:{ cancel:HD_M02_NO_CANCEL, resolve:'The copier is still down. The ticket stays yours until the engineer has been and Hannah confirms.',
         hold:{ 'Awaiting Caller':'You are not waiting on Hannah. That state stops a clock that should keep running.' },
         group:{ 'Desktop Support (Tier 2)':'Read the copier’s record. It says who may repair it, and KB-0127 says who logs the call.', 'Network Operations':'The copier shows a service code. Nothing here points at the network.' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['P3', 'SLA', 'Impact', 'Urgency', 'Tier 1', 'Tier 2', 'CI', 'On Hold', 'Awaiting Vendor', 'KB-0127'] },
@@ -1798,7 +1800,7 @@ const HD_TICKET_TEMPLATES = [
     description:'Please fill in the Service Desk’s parts of the incident report for Tuesday’s Customer Service phone outage. Messaging & Collaboration will add the cause and the follow-up. I need it by 15:00 for the operations meeting.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: {
-      matrix:{}, kb:true,
+      matrix:{}, kb:true, refuse:{ cancel:HD_M02_NO_CANCEL },
       report:{ title:'Incident report', number:'INC0010158', history:'HD-2282', parts:[
         { id:'happened', label:'What happened' },
         { id:'when', label:'When (started, reported, restored)' },
@@ -1808,7 +1810,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'followup', label:'Follow-up', locked:'Owner: Messaging & Collaboration' },
       ], checks:[
         { part:'happened', avoid:'\\bupdate\\b|because|caused|connector|\\bbroke', text:'The cause belongs to the team that fixed it. Keep to what was seen and done.' },
-        { part:'*', avoid:'\\bslow|should have|fault of|failed to|blame|careless|their fault', text:'A report records facts. Leave out blame.' },
+        { part:'*', avoid:'\\bslow|should have|fault of|blame|careless|their fault', text:'A report records facts. Leave out blame.' },
         { part:'*', avoid:'probably|\\bi think\\b|maybe|\\bmight\\b|\\bi guess|possibly|\\bseems?\\b|likely', text:'A guess is not a fact. Leave it out.' },
         { part:'when', times:3, text:'Give three times: when it started, when it was reported and when it was restored.' },
         { part:'done', everyTime:true, text:'Each action needs its time and who did it.' },

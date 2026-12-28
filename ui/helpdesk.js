@@ -192,7 +192,7 @@ function hdPracticeClosed() {
     const ticket = hdState.tickets.find(item => item.id === id);
     if (ticket && Array.isArray(done[id]) && done[id].length) return done[id].every(rule => hdConsoleRule(ticket, rule));
     // A converted incident (Canceled – Converted) is closed too.
-    return Boolean(ticket && (['Resolved', 'Escalated'].includes(ticket.status) || (ticket.status === 'Canceled' && ticket.cancelReason === 'Converted')));
+    return Boolean(ticket && (['Resolved', 'Closed', 'Escalated'].includes(ticket.status) || (ticket.status === 'Canceled' && ticket.cancelReason === 'Converted')));
   });
 }
 function hdPracticeReport() {
@@ -2806,7 +2806,11 @@ function hdMatrixTransition(id, status) {
     hdRerender(); return;
   }
   if (status === 'In Progress' && ticket.status === 'New') { hdMatrixAssignToMe(ticket); hdRerender(); return; }
-  if (status === 'Canceled') ticket.cancelReason = 'Canceled';
+  if (status === 'Canceled') {
+    const stop = (hdConsole(ticket).refuse || {}).cancel;
+    if (stop) { hdRefuse(ticket, stop, 'cancel'); return; }
+    ticket.cancelReason = 'Canceled';
+  }
   if (status === 'In Progress' && ticket.status === 'Resolved') { ticket.closureCode = ''; ticket.resolution = ''; }
   hdMatrixSetStatus(ticket, status);
   hdHistory(ticket, status === 'In Progress' ? 'State changed to In Progress.' : `State changed to ${status}.`);
@@ -3413,7 +3417,8 @@ function hdWorkOrderSubmit() {
 // that still need work today.
 function hdNextDayRuleMet(rule) {
   const ticket = hdTicketById(rule.ticket); if (!ticket) return true;
-  if (rule.attempts) return hdContactAttempts(ticket).length >= rule.attempts;
+  // A Closed ticket takes no more attempts, so it can't hold the day shut.
+  if (rule.attempts) return ticket.status === 'Closed' || hdContactAttempts(ticket).length >= rule.attempts;
   const done = Array.isArray(rule.done) ? rule.done : [];
   return done.some(kind => (kind === 'converted' && ticket.status === 'Canceled' && ticket.cancelReason === 'Converted')
     || (kind === 'resolved' && ['Resolved', 'Closed'].includes(ticket.status))
@@ -4098,12 +4103,18 @@ function hdVendorCaseOpen(id) {
   state.vendorCase = { number:String(config.number || ''), serial, code };
   hdToolSaved(ticket, ['vendor.serial', 'vendor.code'], `Vendor case ${config.number} opened with ${config.vendor}: ${config.visit}.`, 'vendor_case_opened');
 }
+function hdVendorCaseCancel(id) {
+  const ticket = hdTicketById(id); const state = ticket && hdConsole(ticket).vendorCase && hdConsoleState(ticket);
+  if (!state || !state.vendorCase || hdTicketDone(ticket)) return;
+  const number = state.vendorCase.number; delete state.vendorCase;
+  hdToolSaved(ticket, [], `Vendor case ${number} canceled.`, 'vendor_case_canceled');
+}
 function hdVendorCaseCard(ticket) {
   const config = hdConsole(ticket).vendorCase; if (!config) return '';
   const opened = hdConsoleState(ticket).vendorCase;
   if (!opened && hdTicketDone(ticket)) return '';
   const body = opened
-    ? `<dl class="hd-dl"><dt>Vendor</dt><dd>${hdEsc(config.vendor)}</dd><dt>Case number</dt><dd>${hdEsc(opened.number)}</dd><dt>Serial number</dt><dd>${hdEsc(opened.serial)}</dd><dt>Service code</dt><dd>${hdEsc(opened.code)}</dd><dt>Visit</dt><dd>${hdEsc(config.visit)}</dd></dl>`
+    ? `<dl class="hd-dl"><dt>Vendor</dt><dd>${hdEsc(config.vendor)}</dd><dt>Case number</dt><dd>${hdEsc(opened.number)}</dd><dt>Serial number</dt><dd>${hdEsc(opened.serial)}</dd><dt>Service code</dt><dd>${hdEsc(opened.code)}</dd><dt>Visit</dt><dd>${hdEsc(config.visit)}</dd></dl>${hdTicketDone(ticket) ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="hdVendorCaseCancel('${ticket.id}')">Cancel This Case</button>`}`
     : `<div style="display:grid;gap:8px">${hdToolInput(ticket, 'vendor.serial', 'Serial number')}${hdToolInput(ticket, 'vendor.code', 'Service code')}<div><button type="button" class="btn btn-secondary" onclick="hdVendorCaseOpen('${ticket.id}')">Open Vendor Case</button></div></div>`;
   return `<div class="card" data-hd-vendor-case="${opened ? 'open' : 'none'}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Vendor case</strong><span class="muted">${hdEsc(config.vendor)}</span></div><div class="card-body">${body}</div></div>`;
 }
