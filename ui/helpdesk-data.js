@@ -5427,7 +5427,7 @@ const HD_PROVE_SHIFTS = {
       { tag: 'NS-LT-0068', name: 'Northstar Standard Laptop SL-14', type: 'Laptop', assignedTo: 'Elena Ruiz', location: 'Logistics', status: 'In use', note: 'Healthy' },
       { tag: 'NS-HH-0014', name: 'HS-14', type: 'Handheld scanner', assignedTo: 'Dock A shared pool', location: 'Warehouse, dock A', status: 'In use',
         note: 'Also depending on Warehouse wireless network (dock A): 11 more handheld scanners and both dock A label printers.' },
-      { tag: 'NS-LT-0104', name: 'Northstar Standard Laptop SL-14', type: 'Laptop', assignedTo: 'Grace Kim', location: 'Human Resources', status: 'In use' },
+      { tag: 'NS-LT-0205', name: 'Northstar Standard Laptop SL-14', type: 'Laptop', assignedTo: 'Grace Kim', location: 'Human Resources', status: 'In use' },
       { name: 'Warehouse wireless network (dock A)', type: 'Service' },
     ],
     relationships: [

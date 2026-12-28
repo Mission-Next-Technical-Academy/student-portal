@@ -1771,6 +1771,7 @@ function itsProveQueueReviewPanel(row, work) {
   // ticket; a version 1 attempt shows as before.
   const assets = listed.some((id) => 'ci' in tickets[id]);
   const findings = listed.filter((id) => String(tickets[id].finding || '').trim());
+  const opened = (Array.isArray(work.events) ? work.events : []).filter((entry) => entry && entry.type === 'evidence_opened').map((entry) => entry.label || entry.source);
   // The course page always saves positions that match the order. A row saved
   // another way may not, and the automatic order checks read the positions.
   const mismatch = listed.some((id) => tickets[id].position !== order.indexOf(id) + 1);
@@ -1796,7 +1797,9 @@ function itsProveQueueReviewPanel(row, work) {
     <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s queue, in their work order</h3>
     <div class="mt-1 overflow-x-auto"><table class="w-full text-left text-sm text-gray-900"><thead><tr class="text-xs font-semibold text-gray-600"><th class="py-1 pr-3">Place</th><th class="py-1 pr-3">Ticket</th><th class="py-1 pr-3">Class</th><th class="py-1 pr-3">Impact</th><th class="py-1 pr-3">Urgency</th><th class="py-1 pr-3">Priority</th><th class="py-1 pr-3">Parent</th>${assets ? '<th class="py-1 pr-3">Configuration item</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
     <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">What the student did in the simulator</h3>
-    <dl class="mt-1 grid gap-2 sm:grid-cols-3"><div><dt class="text-xs font-semibold text-gray-600">Time used</dt><dd class="text-sm text-gray-900">${minutes == null ? '—' : `${text(minutes)} min`}</dd></div><div><dt class="text-xs font-semibold text-gray-600">Work order moves</dt><dd class="text-sm text-gray-900">${text(moves)}</dd></div><div><dt class="text-xs font-semibold text-gray-600">New ticket</dt><dd class="text-sm text-gray-900">${text(arrival)}</dd></div></dl>
+    <dl class="mt-1 grid gap-2 sm:grid-cols-3"><div><dt class="text-xs font-semibold text-gray-600">Time used</dt><dd class="text-sm text-gray-900">${minutes == null ? '—' : `${text(minutes)} min`}</dd></div><div><dt class="text-xs font-semibold text-gray-600">Work order moves</dt><dd class="text-sm text-gray-900">${text(moves)}</dd></div><div><dt class="text-xs font-semibold text-gray-600">New ticket</dt><dd class="text-sm text-gray-900">${text(arrival)}</dd></div></dl>${assets ? `
+    <h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Evidence opened</h4>
+    ${opened.length ? `<ul class="mt-1 list-disc pl-5 text-sm text-gray-900">${opened.map((label) => `<li>${text(label)}</li>`).join('')}</ul>` : '<p class="mt-1 text-sm text-gray-500">None recorded.</p>'}` : ''}
     ${work.passwordWritten === true ? '<p class="mt-1 text-sm font-semibold text-amber-900" data-its-prove-password-written>The student wrote a password in a ticket field. It was refused and not saved.</p>' : ''}
     ${work.logTrimmed ? '<p class="mt-1 text-xs text-gray-500">The oldest recorded actions were left out to fit. All the student’s writing is above.</p>' : ''}
     ${itsProveDecisionsHtml(row)}

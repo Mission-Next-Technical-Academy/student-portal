@@ -465,6 +465,7 @@ function testReviewPanelAndGradingCard(saved) {
   // Each Configuration item and finding, in full.
   const written = plain(saved);
   Object.assign(written.tickets[written.order[0]], { ci: ANY, finding: 'Arbitrary finding, in full.' });
+  written.events = [...written.events, { type: 'evidence_opened', source: 'helpdesk/assets', label: 'Arbitrary screen' }];
   const panel = prun('itsProveReviewPanel')({ ...row, result: written });
   assert.match(panel, /Configuration item<\/th>/);
   assert.match(panel, /Student’s findings[\s\S]*Arbitrary finding, in full\./);
@@ -472,7 +473,8 @@ function testReviewPanelAndGradingCard(saved) {
   // A version 1 attempt, without the fields, shows as before.
   const old = plain(saved);
   Object.values(old.tickets).forEach((t) => { delete t.ci; delete t.finding; });
-  assert.doesNotMatch(prun('itsProveReviewPanel')({ ...row, result: old }), /Configuration item|Student’s findings/);
+  assert.match(panel, /Evidence opened[\s\S]*Arbitrary screen/);
+  assert.doesNotMatch(prun('itsProveReviewPanel')({ ...row, result: old }), /Configuration item|Student’s findings|Evidence opened/);
   const forged = plain(saved);
   forged.tickets[forged.order[0]].position = 4;
   assert.match(prun('itsProveReviewPanel')({ ...row, result: forged }), /data-its-prove-order-mismatch/, 'positions that disagree with the order are flagged');
