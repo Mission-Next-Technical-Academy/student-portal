@@ -152,6 +152,8 @@ const PINNED = {
   'practice:its-06': { screens: '83fca3ffa2dd04459caeabfb4d62ebdd0feab85bf5c86a0a01c9be7a04177892', commands: '478f3a894aed682f0f335205c54b0ed02505ef80b63e4fda2edcb9424eb0762e' },
   'coached:its-10-guided': { screens: 'f979da86b0a9d4e9ee97d450c18ef7c09efb175da28ae55c1696e429afc2fa03', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
   'coached:its-11-guided': { screens: '10a1bedb3d5d73a9c2be0ea0f4707ee0e0e51c25a91e4851151916be113246a9', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
+  // 2026-12-28: Module 3's two-part lab (parts=2).
+  'coached:its-11-guided-ab': { screens: '46e8eddcd2c69457e24781ed5f91c8d30d1ba3e5d98aaeefc644dc3e8f35726f', commands: 'f606832f582aea75fd1465b65f49f596a79b8f2fbf0bcea9b7087820dd1ffe0a' },
   'coached:its-02-guided': { screens: '238e4b68a2b76ad93f5ecd1fdc835d0373afcf9f3e5758f456feacd3ff38af4d', commands: '7aa3fdcfdc70af7d8eae42f11e47d67ffdba9c6eb818fb26a02f8087814e8b8b' },
   'coached:its-02-server': { screens: '10a1bedb3d5d73a9c2be0ea0f4707ee0e0e51c25a91e4851151916be113246a9', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
   'coached:its-03-guided': { screens: '3ac9e85476a372154a6ef494fc5d9b072bdf12aeaf2d23cf6260bce2a90ecd0f', commands: '3d7de878129c7ae369f1159fb7536c1ab32278b57e29e39bc32112e4f311960a' },

@@ -616,7 +616,40 @@ function itsCleanConsoleWork(input) {
     outcomes: outcomes ? Object.fromEntries(ITS_CONSOLE_OUTCOMES.map((key) => [key, outcomes[key] === true])) : null,
     ...itsCleanMatrixWork(input),
     ...itsCleanCommsWork(input),
+    ...itsCleanAssetsWork(input),
   };
+}
+// Module 2 (key its-10) asset and request-tool work (ui/helpdesk.js
+// hdToolsProgress, 2026-12-28): asset changes, checklist, purchase request and
+// tasks. Each key only when the ticket sent it, so older work keeps its shape.
+function itsCleanAssetsWork(input) {
+  const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
+  const list = (value, max, size) => Array.isArray(value) ? value.slice(-max).map((item) => text(item, size)).filter(Boolean) : [];
+  const object = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  const rows = (value, max) => Array.isArray(value) ? value.slice(-max).filter((row) => object(row)) : [];
+  const count = (value) => Number.isInteger(value) && value >= 0 ? Math.min(value, 9999) : 0;
+  const pairs = (value, size) => Object.fromEntries(Object.entries(object(value) || {}).slice(0, 8).map(([key, item]) => [key.slice(0, 24), text(item, size)]));
+  const out = {};
+  const assets = object(input.assets);
+  if (assets) {
+    out.assets = {
+      opened: list(assets.opened, 12, 40),
+      records: rows(assets.records, 12).map((row) => ({ id: text(row.id, 40), assignedTo: text(row.assignedTo, 80), status: text(row.status, 30), location: text(row.location, 60) })),
+      stock: rows(assets.stock, 10).map((row) => ({ item: text(row.item, 60), from: count(row.from), to: count(row.to) })),
+      licenses: rows(assets.licenses, 6).map((row) => ({ name: text(row.name, 60), assigned: list(row.assigned, 6, 80), released: list(row.released, 6, 80) })),
+    };
+  }
+  const checklist = object(input.checklist);
+  if (checklist) out.checklist = { opened: checklist.opened === true, ticked: list(checklist.ticked, 10, 24), notes: pairs(checklist.notes, 200) };
+  if ('purchase' in input) {
+    const purchase = object(input.purchase);
+    out.purchase = purchase ? {
+      number: text(purchase.number, 16), catalog: text(purchase.catalog, 60), item: text(purchase.item, 120), quantity: count(purchase.quantity),
+      reason: text(purchase.reason, 200), approver: text(purchase.approver, 80), approval: text(purchase.approval, 20),
+    } : null;
+  }
+  if ('tasks' in input) out.tasks = rows(input.tasks, 4).map((task) => ({ group: text(task.group, 60), text: text(task.text, 200), kb: text(task.kb, 16), fields: pairs(task.fields, 120) }));
+  return out;
 }
 // Module 3 (key its-11) call and handoff work (ui/helpdesk.js
 // hdCommsProgress): the call's progress, caller details, holds, the
@@ -779,6 +812,25 @@ function itsCleanCoachWork(input, coachId) {
 const ITS_VM_COACHES = ['hd-m02-vm', 'hd-m02-server'];
 const ITS_VM_MODES = ['NAT', 'Bridged', 'Internal', 'Host-only'];
 const ITS_VM_MAX_CHARS = 8192;
+// Windows Setup and repair inside a client VM (added 2026-12-28): the same
+// values the simulator keeps (ui/helpdesk.js hdVmSetupFields).
+const ITS_VM_STAGES = ['boot', 'language', 'edition', 'license', 'type', 'where', 'parts', 'installing', 'region', 'keyboard', 'device', 'account', 'updating', 'repairing'];
+const ITS_VM_EDITIONS = ['Home', 'Pro', 'Enterprise'];
+const ITS_VM_VERSIONS = ['23H2', '24H2'];
+const ITS_VM_SEEN = ['about', 'update', 'storage', 'compat', 'files', 'reset', 'diskmgmt'];
+// Each field only when set, so a VM from before them is stored unchanged.
+function itsVmSetupFields(vm) {
+  const out = {};
+  if (ITS_VM_EDITIONS.includes(vm.edition)) out.edition = vm.edition;
+  if (ITS_VM_VERSIONS.includes(vm.version)) out.version = vm.version;
+  if (vm.partitionStyle === 'GPT') out.partitionStyle = 'GPT';
+  if (ITS_VM_STAGES.includes(vm.setupStage)) out.setupStage = vm.setupStage;
+  if (typeof vm.account === 'string' && /^[A-Za-z0-9-]{1,20}$/.test(vm.account)) out.account = vm.account;
+  ['repairInstalled', 'pxeTried', 'upgradeTried', 'loadDriverSeen'].forEach((key) => { if (vm[key] === true) out[key] = true; });
+  const seen = Array.isArray(vm.seen) ? ITS_VM_SEEN.filter((item) => vm.seen.includes(item)) : [];
+  if (seen.length) out.seen = seen;
+  return out;
+}
 function itsCleanVmState(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || input.version !== 1 || !Array.isArray(input.vms) || input.vms.length > 4) return null;
   let size = 0;
@@ -799,10 +851,11 @@ function itsCleanVmState(input) {
       state: ['Off', 'Installing', 'Running'].includes(vm.state) ? vm.state : 'Off', installed: vm.installed === true,
       installStartedAt: Number.isFinite(vm.installStartedAt) ? vm.installStartedAt : 0, shortcut: vm.shortcut !== false,
       snapshots: Array.isArray(vm.snapshots) ? vm.snapshots.slice(0, 5).filter((item) => item && typeof item.name === 'string' && item.name.trim())
-        .map((item) => ({ name: text(item.name, 40), shortcut: item.shortcut !== false, at: text(item.at, 40) })) : [],
+        .map((item) => ({ name: text(item.name, 40), shortcut: item.shortcut !== false, at: text(item.at, 40), ...(ITS_VM_VERSIONS.includes(item.version) ? { version: item.version } : {}) })) : [],
       pings: Array.isArray(vm.pings) ? vm.pings.slice(-20).filter((item) => item && typeof item.to === 'string')
         .map((item) => ({ to: text(item.to, 40), ok: item.ok === true, mode: mode(item.mode) })) : [],
       restored: int(vm.restored, 0, 99, 0), shortcutDeleted: vm.shortcutDeleted === true,
+      ...itsVmSetupFields(vm),
     });
   }
   const form = input.form && typeof input.form === 'object' && !Array.isArray(input.form) ? {
