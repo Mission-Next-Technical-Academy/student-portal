@@ -145,6 +145,8 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -167,6 +169,8 @@ const PINNED = {
   'practice:its-06': { tickets: '12b83fe79be86815ed48071bb15c9c804a84df176083307d53a37ca10bf8e6af', screens: 'bb3f0fdf9d635ce1b4c35b73eb96262aa08478baed5da8a74f770d9251286b8e', commands: '20844e603e99176ea2aa2eced7a070a028b934c92dec8c904424bb5c259fe0cd' },
   'coached:its-10-guided': { tickets: '9f63b0330bc584796b9bf859efbfd04632da47a34ed0ac11bc722a9911bd709f', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-11-guided': { tickets: '36e10dbf4f9607fe5077b6b9825096774c3b7a7aff9a5f8a1513b56f384e3d87', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  // 2026-12-28: Module 3's two-part lab (parts=2).
+  'coached:its-11-guided-ab': { tickets: '421194b764b90c320225e9867f1900f0577d85decb7ccfe9db32c5dafaac21c9', screens: 'a98c316e9c9085b36ae642dea523d1c536e4f3d1fe3c0dfb948eea741ee84cdd', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '69bbbbd59996d9d934267fbce1ddf82d55c431221475c24c4674b4c0a5c88972', commands: '0556983a81ed20d0516241d1274ec5c85e4d3c9b1b0d94ea8dbaec0af59f2e44' },
   'coached:its-02-server': { tickets: '7b6737e2c6bfcefdc900b693477dff084e3c57cc68f687d4a563d5c6257dc9bd', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '76131a1c3624cc2f62322a5049ddcd8f575148bf9693e2f3e624f68836615271', commands: '3831cb0884fe12c9aa73627a65296eaf1591413cde1b2b1e937e6ae6173c3c67' },
@@ -180,7 +184,7 @@ const PINNED = {
   'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '8999e9155bc261ac42e1dabd4d01dc1c267495e0945a1f93198134e202316c32', commands: '364cb867b052af29f050f2d8d582401fa33578e88b733010e025a00fd79d2657' },
   'prove:its-11': { tickets: '7d7d948d0ea5b22f5a2d7e0001faa75a40083b76f582b33f4f1e983eb098359a', screens: '5ea757a11a421d4d35a4d1032ae534212652c5bfbd07fe08f9725ab77c0207f5', commands: 'dcf49cd5094920cddd398db32302856865f897d2a2fcfbe0baeb0ba9223d60af' },
   'prove:its-02': { tickets: '670588c2970ce93c465f027bc1dc74aa667b9cd99774faad8de471a1997d44e7', screens: 'e7da476c4992aa52d9ce0b08b8a7216bb1f58cfb03b611f4539d195ef0d7cc8e', commands: '450282b9d6a370e56ec71d168a964a55a3e7595e219b7994fab3eaeb34df76a1' },
-  'prove:its-03': { tickets: '310fb54e5a2725a2c4c6c644b56c2758261ee436c205d151b025676729b4f416', screens: '576e0b2c2d225e4720c9db384733b819ee19d62d29825e17a140016aedae2061', commands: 'a48db74eb88210bb768e1762955ec5f4212db26f95506f3354d73b522fa87d2e' },
+  'prove:its-03': { tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '037540919879887a22bc74dd4b3f45425ca3382b5a2ce938dca53f3dcbde4a0c', commands: 'cf465736570bd6e21ab9f24858045fd431a923e8e30b37db67be8d0bc8df1ba1' },
   'prove:its-07': { tickets: '45dc6854df0af10e909906fb0169cde902c78ab343bf5bb0a1eded635d7addf4', screens: '4e7de16eb8b1f52b9247d72b04df917d6b1c6ca46bdd9cf3de11c203619868be', commands: 'c4f6e41043ce66276ebf0fd40bdd221a25aba71b859dd1936a4cf7529909adc1' },
   'prove:its-05': { tickets: '5de6f1737084fcb0b6d837247788cf2baa2fcd589a92106222d4f09ee9bb44dc', screens: '02442a37b7b31ced12324b12195c40a9ed31b61f5b6a0557c15646237c25723a', commands: '1d02f85300908e7fb40f9eeeb5b7f4a1dc968f7520fe2a9a56d1d05ea678c5dc' },
   'prove:its-06': { tickets: '70a1cd95417a5dc7339817b0bd4de918e14e89a399d007a5a67dbb4b47a5e195', screens: '85a964af3d446784e3812de0e6fb09854f8dfb832f2af28c8223affec892637f', commands: 'b86f39f019d25aa7847f47bde5c55ca50db94b06c522859b71335f419da12509' },
