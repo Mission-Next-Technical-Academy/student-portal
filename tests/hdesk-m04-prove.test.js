@@ -132,7 +132,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-02-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-02-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 20);
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
   assert.equal(tab.run('hdShiftNow().toISOString()'), new Date(SHIFT.now).toISOString(), 'the shift clock');
@@ -193,15 +193,96 @@ function testReplyArrivesAfterAPrint() {
   // A reload keeps it.
   const again = sim('its-02', 'stu-arrival', local, session);
   assert.ok(ticketView(again).includes(again.run('hdEsc')(arrival.text)), 'the reply survives a reload');
-  // Paper size changed before anything printed: the reply never claims a fault that is gone.
+  // Paper size changed before anything printed: the first reply never claims a
+  // fault that is gone; the next one (version 2, 2026-12-28) arrives instead.
   const first = sim('its-02', 'stu-arrival-media');
   first.run(`hdPrinterSet(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)}, 'media', ${JSON.stringify(QUEUE.mediaSizes.find((s) => s !== QUEUE.media))})`);
   first.run(`hdPrinterSet(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)}, 'port', ${JSON.stringify(OTHER_PORT)})`);
   assert.ok(first.machine(MAIN).printQueues[PRINTER].printed.length > 0);
-  assert.doesNotMatch(ticketView(first), /data-hd-prove-replies/, 'no reply once the paper size changed');
+  same(first.ticket().consoleState.arrived.map((entry) => entry.id), [SPEC.console.arrivals[1].id], 'no first reply once the paper size changed');
   // Other Prove shifts have no arrivals.
   assert.equal(sim('its-01', 'stu-m1-arr').run('hdHasArrivals()'), false);
   assert.equal(sim('its-11', 'stu-m3-arr').run('hdHasArrivals()'), false);
+}
+
+// Version 2 (2026-12-28): the label printer itself.
+const AT = SHIFT.atPrinter;
+const STEPS = ['off', 'cool', 'wipe', 'test'];
+// The queue's first print, then a label at the size on the asset record.
+function printFullSize(tab) {
+  tab.run(`hdPrinterSet(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)}, 'port', ${JSON.stringify(OTHER_PORT)})`);
+  tab.run(`hdPrinterSet(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)}, 'media', ${JSON.stringify(AT.labelSize)})`);
+  tab.run(`hdQueueTestPage(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)})`);
+}
+const step = (tab, id) => tab.run(`hdAtPrinterStep(${JSON.stringify(id)})`);
+const arrived = (tab) => (tab.ticket().consoleState.arrived || []).map((entry) => entry.id);
+
+function testAtThePrinter() {
+  const local = store();
+  const session = store();
+  const tab = sim('its-02', 'stu-printer', local, session);
+  const questions = SPEC.console.caller.questions;
+  const hidden = ticketView(tab);
+  assert.doesNotMatch(hidden, /data-hd-at-printer/, 'no printer card before the reply');
+  questions.forEach((q) => assert.ok(!hidden.includes(tab.run('hdEsc')(q.text)), 'no question before the reply'));
+  printFullSize(tab);
+  assert.ok(arrived(tab).includes(AT.after), 'the reply that opens the printer steps');
+  const shown = ticketView(tab);
+  assert.match(shown, /data-hd-at-printer/);
+  questions.forEach((q) => assert.ok(shown.includes(tab.run('hdEsc')(q.text)), q.id));
+  assert.equal([...shown.matchAll(/hdAtPrinterStep\('/g)].length, STEPS.length);
+  // Each question and the one article are recorded on the attempt.
+  questions.forEach((q) => {
+    tab.run(`hdChatAsk(hdState.tickets[0].id, ${JSON.stringify(q.id)})`);
+    assert.ok(tab.prove().events.some((e) => e.type === 'caller_question' && e.value === q.id), q.id);
+  });
+  SHIFT.kbArticles.forEach((article) => {
+    tab.run(`hdKbOpen(hdState.tickets[0].id, ${JSON.stringify(article.id)})`);
+    assert.ok(tab.prove().events.some((e) => e.type === 'evidence_opened' && e.source === `kb:${article.id}`), article.id);
+  });
+  // Off: neither station reaches it, and jobs wait.
+  step(tab, 'off');
+  [MAIN, OTHER].forEach((name) => assert.doesNotMatch(tab.ps(name, `Test-NetConnection ${AT.address} -Port 9100`), /TcpTestSucceeded : True/, name));
+  tab.run(`hdQueueTestPage(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)})`);
+  assert.equal(tab.machine(MAIN).printQueues[PRINTER].jobs.length, 1, 'waits while off');
+  step(tab, 'cool');
+  step(tab, 'wipe');
+  assert.ok(arrived(tab).length === 2, 'nothing more until a label prints');
+  step(tab, 'test');
+  assert.equal(tab.machine(MAIN).printQueues[PRINTER].jobs.length, 0, 'printed once on');
+  assert.equal(arrived(tab).length, 3, 'the last reply');
+  same(tab.prove().atPrinter, { power: 'On', cooled: false, debris: false, wiped: true, wipedHot: false, cleanLabel: true });
+  STEPS.forEach((id) => assert.ok(tab.prove().events.some((e) => e.type === 'action_taken' && e.value === `at-printer-${id}`), id));
+  same(sim('its-02', 'stu-printer', local, session).prove().atPrinter, tab.prove().atPrinter, 'a reload keeps it');
+  // Wiped with the power on is recorded, and stays recorded.
+  const hot = sim('its-02', 'stu-printer-hot');
+  printFullSize(hot);
+  step(hot, 'wipe');
+  step(hot, 'off');
+  step(hot, 'cool');
+  step(hot, 'wipe');
+  assert.equal(hot.prove().atPrinter.wipedHot, true);
+  // The worst case stays far inside the machine limit, and an instructor reads it.
+  fill(tab);
+  const work = plain(tab.run('hdProvePackage()'));
+  assert.ok(JSON.stringify(work.machine).length < 1024);
+  assert.match(prun('itsProvePrinterLines')(work).join('\n'), /The printer itself: power on; head wiped: yes; wiped while on or warm: no/);
+  // A returned attempt puts the printer back; one from version 1 reopens open.
+  const lastWork = plain(prun('itsProvePrefillWork')({ completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...clean(work, 'its-02', LAB).work } }));
+  const back = sim('its-02', 'stu-printer-back');
+  assert.equal(back.run('hdProvePrefill')(lastWork), true);
+  same(plain(back.run('hdProvePackage()')).machine.labelPrinter, work.machine.labelPrinter);
+  const old = sim('its-02', 'stu-printer-old');
+  assert.equal(old.run('hdProvePrefill')({ ...lastWork, ticketState: 'Resolved', closureCode: 'Solved', machine: { printQueues: work.machine.printQueues } }), true);
+  assert.equal(old.ticket().status, 'In Progress');
+  assert.equal(old.prove().atPrinter.debris, true, 'the printer starts as this version starts it');
+  // No other shift has any of it.
+  ['its-01', 'its-03', 'its-11'].forEach((key) => {
+    const other = sim(key, `stu-none-${key}`);
+    assert.equal(other.prove().atPrinter, undefined, key);
+    other.run('hdState.selectedTicketId = hdState.tickets[0].id');
+    assert.doesNotMatch(other.view('helpdesk/ticket'), /data-hd-at-printer/, key);
+  });
 }
 
 function testPackageCarriesASmallSummary() {
@@ -218,7 +299,7 @@ function testPackageCarriesASmallSummary() {
   for (let i = 0; i < 20; i += 1) tab.run(`hdQueueTestPage(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)})`);
   tab.ps(OTHER, `Get-PrintJob -PrinterName ${PRINTER}`);
   const work = plain(tab.run('hdProvePackage()'));
-  same(Object.keys(work.machine), ['printQueues'], 'only the queue summary');
+  same(Object.keys(work.machine), ['labelPrinter', 'printQueues'], 'the printer and the queue summary');
   same(Object.keys(work.machine.printQueues), Object.keys(SHIFT.machines[MAIN].printQueues));
   const summary = work.machine.printQueues[PRINTER];
   same(Object.keys(summary).sort(), ['driver', 'media', 'port', 'printed', 'queued', 'testPages']);
@@ -402,7 +483,7 @@ async function testModuleFourPageSubmit(work) {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testCommandsReadOnlyTheirComputer, testReplyArrivesAfterAPrint]) {
+  for (const test of [testFreshShift, testCommandsReadOnlyTheirComputer, testReplyArrivesAfterAPrint, testAtThePrinter]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;

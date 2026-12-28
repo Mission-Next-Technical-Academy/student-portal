@@ -138,6 +138,7 @@ if (process.argv.includes('--print-pins')) {
 // ticket moved; every other hash is unchanged.
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
 const PINNED = require('./hdesk-m11-console-a.pins.json');
 
 // Every older shift looks and answers exactly as on master, with every new key absent.

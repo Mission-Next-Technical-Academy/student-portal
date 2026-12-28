@@ -193,6 +193,47 @@ begin
     'polished writing alone earns only the writing points (20)');
 end $$;
 
+-- ------------------------------------------------------------ version 2
+-- 20261228210000_hdesk_its02_prove_v2.sql (2026-12-28), run again from the
+-- local migration history: it refuses while a version 1 attempt waits for
+-- review, and otherwise retires the version 1 key only.
+create temp table m as
+  select statements from supabase_migrations.schema_migrations where version = '20261228210000';
+select pg_temp.check((select count(*) = 1 and bool_and(cardinality(statements) >= 2) from m), 'the version 2 migration is in the local history');
+
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('c4000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'm04-v2@test.local');
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900400001-HDESK', 'c4000000-0000-0000-0000-000000000001', 'HDESK', true, false, false);
+update public.assessment_answer_keys set is_active = false where track_code = 'HDESK' and lab_key = 'lab-its-02-prove-it';
+insert into public.assessment_answer_keys (track_code, lab_key, rubric_version, revision, key, note)
+  values ('HDESK', 'lab-its-02-prove-it', 'hdesk-its-02-prove-v1', 990, (select key from k), 'made-up, rolled back');
+insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+  values ('c4000000-0000-0000-0000-000000000001', 'HDESK', 'lab-its-02-prove-it', 'submitted', null,
+    '{"kind":"hdesk-prove"}'::jsonb, 'hdesk-its-02-prove-v1', 'instructor-review-v1', now(), now());
+
+do $$
+declare
+  v_stmt text;
+  v_refused boolean := false;
+begin
+  begin
+    foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  exception when raise_exception then
+    v_refused := sqlerrm like '%waiting for review%';
+  end;
+  perform pg_temp.check(v_refused, 'refused while a version 1 attempt waits for review');
+  perform pg_temp.check((select is_active from public.assessment_answer_keys where lab_key = 'lab-its-02-prove-it' and revision = 990),
+    'a refused run leaves the version 1 key active');
+  -- Reviewed (approved or returned) is no longer waiting.
+  update public.lab_attempts set reviewed_at = now() where user_id = 'c4000000-0000-0000-0000-000000000001';
+  foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  perform pg_temp.check(not (select is_active from public.assessment_answer_keys where lab_key = 'lab-its-02-prove-it' and revision = 990),
+    'with nothing waiting, the version 1 key is retired');
+  perform pg_temp.check(exists (select 1 from public.lab_attempts where user_id = 'c4000000-0000-0000-0000-000000000001' and rubric_version = 'hdesk-its-02-prove-v1'),
+    'the version 1 attempt stays');
+end $$;
+
 \o
 select 'hdesk_its02_prove: all checks passed' as result;
 rollback;
