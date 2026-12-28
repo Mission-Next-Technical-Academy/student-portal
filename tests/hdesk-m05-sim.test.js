@@ -252,6 +252,17 @@ function testBothPartsStartToFinish() {
   assert.deepEqual(sent.work.tickets.map((t) => [t.id, t.status]).sort(), [['HD-2180', 'Resolved'], ['HD-2256', 'Resolved']]);
 }
 
+// The tickets load in a random order: a fresh lab always opens the one step 1
+// names, and that step leaves the page at the top (staging, 2026-12-27).
+function testTheLabOpensItsFirstTicket() {
+  for (let i = 0; i < 12; i += 1) {
+    const both = sim(lab('&parts=2', true));
+    assert.equal(both.run('hdCurrentTicket().id'), 'HD-2180', 'Part A opens on Noah’s ticket');
+    assert.equal(both.coach().steps[0].scroll, false);
+  }
+  assert.equal(sim(lab('&parts=2&done=HD-2180', true)).run('hdCurrentTicket().id'), 'HD-2256', 'Part B alone opens on Elena’s ticket');
+}
+
 // A Part A shift saved by today's page gains Part B and keeps its work and step.
 function testPartAHalfDoneThenPartB() {
   const local = store(); const session = store();
@@ -546,7 +557,7 @@ function testCompletionIsSentAgainForNewParts() {
   assert.deepEqual(reports(none), []);
 }
 
-[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
+[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testTheLabOpensItsFirstTicket, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
   testPartBSurvivesALoadWithoutTheSwitch, testAnotherLaunchKeepsPartB, testOtherPaths, testEveryNewTicketCanBeFinished, testAllTwelveWithNothingSaved, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
   try { test(); } catch (error) { console.error(`FAILED ${test.name}`); throw error; }
 });
