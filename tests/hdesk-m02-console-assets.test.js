@@ -262,6 +262,23 @@ function testAssetsScreen() {
   assert.equal(again.run('hdState.assetBook'), undefined);
 }
 
+// A change made before any ticket is opened, or while a record to read is
+// open, still lands on the asset ticket. A holder outside the list stays put.
+function testAssetsOwnership() {
+  const tab = assetSim();
+  tab.call('hdAssetTab', 'stock');
+  tab.call('hdStockMove', 'TEST dock', 1);
+  assert.deepEqual(tab.ticket('HD-9301').consoleState.critical.map((c) => c.id), ['refused:stock:TEST dock']);
+  tab.open('HD-9304');
+  tab.call('hdStockMove', 'TEST headset', -1);
+  assert.ok(tab.ticket('HD-9301').troubleshootingHistory.some((row) => row.action.startsWith('Stock: issued')));
+  assert.equal(tab.ticket('HD-9304').troubleshootingHistory.length, 1);
+
+  tab.run("hdActiveSet().assets[1].assignedTo = 'TEST Leaver'");
+  tab.call('hdAssetOpen', 'TL-0002');
+  assert.match(tab.assets(), /<option value="TEST Leaver" selected>/);
+}
+
 function testCiSearch() {
   const tab = assetSim();
   let page = tab.open('HD-9301');
@@ -314,6 +331,17 @@ function testRequestTools() {
   // A password never goes into a tool's text.
   tab.call('hdKeepDraft', 'HD-9302', 'tool:row.dock', 'password: Hunter2!x');
   assert.equal(tab.run("hdDraft(hdTicketById('HD-9302'), 'tool:row.dock')"), '');
+
+  tab.open('HD-9301');
+  // A password typed on screen is refused, not silently dropped: nothing is
+  // added and nothing is stored.
+  tab.open('HD-9302');
+  Object.assign(tab.inputs, { 'hd-tool-task.group': 'Desktop Support (Tier 2)', 'hd-tool-task.text': 'password: Hunter2!x' });
+  tab.call('hdTaskAdd', 'HD-9302');
+  assert.deepEqual(tab.progress('HD-9302').tasks, []);
+  assert.equal(tab.ticket('HD-9302').passwordWritten, true);
+  assert.doesNotMatch(tab.local.getItem(tab.run('hdStateKey()')), /Hunter2/);
+  delete tab.inputs['hd-tool-task.group']; delete tab.inputs['hd-tool-task.text'];
 
   tab.open('HD-9301');
   tab.call('hdPurchaseRaise', 'HD-9301');
@@ -401,6 +429,14 @@ function testTicketsThatJoin() {
   assert.equal(tab.ids().includes('HD-9306'), true);
   const again = assetSim(tab.local);
   assert.equal(again.ids().filter((id) => id === 'HD-9305' || id === 'HD-9306').length, 2);
+
+  // Joins on "opened", with the set's own version of the ticket.
+  const opened = sim();
+  opened.run(`HD_COACHED_SETS['${SET}'].joins['HD-9305'] = { ticket:'HD-9301', opened:true }; HD_COACHED_SETS['${SET}'].ticketOverrides = { 'HD-9305':{ description:'TEST own words' } }`);
+  assert.equal(opened.call('hdUseTicketSet', SET), true);
+  assert.equal(opened.ids().includes('HD-9305'), false);
+  opened.open('HD-9301');
+  assert.equal(opened.ticket('HD-9305').description, 'TEST own words');
 }
 
 function testProve() {
@@ -421,7 +457,7 @@ function testProve() {
   for (const key of ['screen:helpdesk/assets', 'assets:TL-0001', 'assets:stock']) assert.ok(opened.includes(key), key);
 }
 
-for (const test of [testOlderTicketsUnchanged, testAssetsScreen, testCiSearch, testRequestTools, testRefusalsAndVendorCase, testReportAndRecord, testTicketsThatJoin, testProve]) {
+for (const test of [testOlderTicketsUnchanged, testAssetsScreen, testAssetsOwnership, testCiSearch, testRequestTools, testRefusalsAndVendorCase, testReportAndRecord, testTicketsThatJoin, testProve]) {
   test();
   console.log(`ok ${test.name}`);
 }
