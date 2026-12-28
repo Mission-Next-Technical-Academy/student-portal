@@ -732,9 +732,117 @@ const ITS02_CHECKS = {
         ifWrong: ['Nothing points at the hardware.', null, 'A reset wipes everything before anyone knows the cause.', 'Wi-Fi isn’t the cause, and the user needs it.'] },
     ],
   },
-  // Seven questions in the style of the A+ Core 1 exam, on Lessons 4.1 to 4.5.
+  // Lessons 4.7 and 4.8, plus two VM and cloud questions (Lesson 4.6).
+  aplusSetup: {
+    title: 'A+ Check: Operating System Setup and Safety',
+    questions: [
+      { q: 'Sixty new PCs in a training room each start from their network card and pull an installer from a deployment server. Which boot method is in use?',
+        choices: ['USB', 'Network', 'Internal hard drive (partition)', 'Multiboot'], answer: 1,
+        why: 'Each PC fetches the installer over the wire.',
+        ifWrong: ['Nobody is plugging a drive into each PC.', null, 'That starts from the PC’s own drive.', 'That is two systems on one PC.'] },
+      { q: 'A company wants every new PC to get the same ready-made copy of Windows, with its apps and settings already in it. Which type of installation is that?',
+        choices: ['Image deployment', 'Repair installation', 'Multiboot', 'Upgrade'], answer: 0,
+        why: 'One prepared copy goes onto every PC.',
+        ifWrong: [null, 'That fixes one damaged PC.', 'That adds a second system to one PC.', 'That moves one PC to a newer version.'] },
+      { q: 'A laptop’s Windows is damaged and no install media is at hand. The technician reinstalls from tools kept in a hidden section of the laptop’s own drive. What is that section?',
+        choices: ['The EFI System partition', 'A mapped network drive', 'A snapshot', 'The recovery partition'], answer: 3,
+        why: 'It holds the tools to repair or reinstall.',
+        ifWrong: ['The firmware starts Windows from it. It holds no installer.', 'That is a folder on a server.', 'That belongs to a VM.', null] },
+      { q: 'A new PC uses UEFI firmware and a 3 TB drive that Windows must start from. Which partition style does the drive need?',
+        choices: ['MBR', 'NTFS', 'GPT', 'exFAT'], answer: 2,
+        why: 'It works with UEFI and with large drives.',
+        ifWrong: ['It cannot use more than 2 TB.', 'That is a file system, not a partition style.', null, 'That is a file system for flash drives.'] },
+      { q: 'Before an upgrade, a technician confirms that the warehouse’s label printer has a driver for the new Windows version. Which upgrade consideration is that?',
+        choices: ['Application and driver support', 'Backup files and user preferences', 'Hardware compatibility', 'Product life cycle'], answer: 0,
+        why: 'Each device’s driver must work on the new version.',
+        ifWrong: [null, 'That is about the user’s data.', 'That is about the PC meeting the requirements.', 'That is how long a version gets fixes.'] },
+      { q: 'Which tool keeps a technician and the PC at the same electrical charge while parts are handled?',
+        choices: ['An antistatic bag', 'A cable tie', 'An ESD strap', 'Safety goggles'], answer: 2,
+        why: 'Its cord joins the technician to the case.',
+        ifWrong: ['That protects a part while it is stored or carried.', 'That tidies cables.', null, 'Those protect eyes.'] },
+      { q: 'An electrician joins a new server rack’s metal frame to the building’s ground. What does that protect against?',
+        choices: ['A fault’s electricity reaching a person', 'Dust in the servers', 'Slow network speeds', 'Paper jams'], answer: 0,
+        why: 'Ground gives it a safe path.',
+        ifWrong: [null, 'Grounding does not filter air.', 'Grounding is not a network setting.', 'Racks hold no paper.'] },
+      { q: 'A technician will blow years of dust out of a desktop PC. What should be worn?',
+        choices: ['An ESD strap only', 'Nothing: dust is harmless', 'Rubber gloves only', 'Safety goggles and an air filter mask'], answer: 3,
+        why: 'They keep dust out of the eyes and lungs.',
+        ifWrong: ['That protects the parts, not the technician’s eyes and lungs.', 'Dust gets into eyes and lungs.', 'Gloves do not protect eyes or lungs.', null] },
+      { q: 'Network cables lie across a walkway to reach a temporary desk. Which safety practice fixes this?',
+        choices: ['Equipment grounding', 'Cable management', 'Lifting technique', 'An ESD mat'], answer: 1,
+        why: 'Cables are routed and tied away from where people walk.',
+        ifWrong: ['That is about electrical faults.', null, 'Nothing is being lifted.', 'That is for parts on a bench.'] },
+      { q: 'A company’s 15-year-old order system needs an operating system that is no longer sold. It runs inside a VM on a new server. Which purpose of a VM is this?',
+        choices: ['Sandbox', 'Test development', 'Containers', 'Legacy software/OS'], answer: 3,
+        why: 'The old system keeps running on new hardware.',
+        ifWrong: ['That is for risky files.', 'That is for trying software before users get it.', 'Those package one app and share the host’s system.', null] },
+      { q: 'Thousands of companies use one copy of a cloud mail service, and each sees only its own mailboxes. What is that called?',
+        choices: ['Elasticity', 'Multitenancy', 'Egress', 'Dedicated resources'], answer: 1,
+        why: 'Many customers share one service, each with its own data.',
+        ifWrong: ['That is capacity changing with demand.', null, 'That is data leaving the cloud.', 'That is hardware for one customer only.'] },
+      { q: 'A start-up picks the cheaper cloud servers, which run on hardware that other customers use too. What has it chosen?',
+        choices: ['Shared resources', 'Dedicated resources', 'File synchronization', 'Availability'], answer: 0,
+        why: 'Many customers use the same pool of hardware.',
+        ifWrong: [null, 'Those are set aside for one customer and cost more.', 'That keeps files the same across devices.', 'That is staying up when a part fails.'] },
+    ],
+  },
+  // Lessons 4.9 to 4.12.
+  aplusHardware: {
+    title: 'A+ Check: Hardware and Printers',
+    questions: [
+      { q: 'An older laptop has a small SSD card that runs at SATA speed and does not fit an M.2 slot. Which form factor is it?',
+        choices: ['M.2', '3.5-inch', 'mSATA', 'SODIMM'], answer: 2,
+        why: 'The older small SSD card, replaced by M.2.',
+        ifWrong: ['The card does not fit that slot.', 'That is a desktop hard drive size.', null, 'That is laptop memory, not storage.'] },
+      { q: 'A library’s public PCs must never start from a visitor’s USB drive. Which firmware setting does that?',
+        choices: ['USB permissions', 'Fan considerations', 'Temperature monitoring', 'Virtualization support'], answer: 0,
+        why: 'It can block starting from USB.',
+        ifWrong: [null, 'Those set fan speeds.', 'That watches heat.', 'That switches on the processor’s VM feature.'] },
+      { q: 'On a train with no Wi-Fi, a sales rep runs a USB cable from her phone to her laptop. The laptop gets online through the phone’s data plan. Which connection method is this?',
+        choices: ['Lightning', 'NFC', 'Bluetooth pairing', 'Tethering'], answer: 3,
+        why: 'The phone shares its cellular data with the laptop.',
+        ifWrong: ['That is a plug on older iPhones, not a way to share data.', 'That moves a tiny amount of data at a tap.', 'Nothing was paired. A cable joins the two.', null] },
+      { q: 'A hot, fast processor is cooled by a pump, a block on the chip and a radiator with fans. Which cooling method is this?',
+        choices: ['A passive heat sink', 'Liquid', 'Thermal pads only', 'Case fans only'], answer: 1,
+        why: 'A pump moves liquid from the chip to a radiator.',
+        ifWrong: ['That has fins and no moving parts.', null, 'Those fill gaps. They move no heat away by themselves.', 'Those move air through the case.'] },
+      { q: 'The parts in a graphics workstation add up to 520 watts. Which power supply is the best choice?',
+        choices: ['A 520 W supply', 'A 500 W supply with the highest efficiency label', 'A 750 W supply', 'A 450 W modular supply'], answer: 2,
+        why: 'It covers the parts with room to spare.',
+        ifWrong: ['That leaves no room to spare.', 'Efficiency does not add watts.', null, 'Detachable cables do not add watts.'] },
+      { q: 'What does a PC’s power supply do with the electricity from the wall?',
+        choices: ['Turns AC into DC at 3.3, 5 and 12 volts', 'Turns DC into AC at 110 volts', 'Stores it like a battery', 'Raises it to 240 volts'], answer: 0,
+        why: 'Those are the voltages the parts use.',
+        ifWrong: [null, 'Wall power is already AC.', 'A power supply holds no charge to run on.', 'Parts need far lower voltages.'] },
+      { q: 'An older laptop takes memory modules with 204 pins that run at 1.5 volts. Which generation is that?',
+        choices: ['DDR5', 'DDR4', 'mSATA', 'DDR3'], answer: 3,
+        why: 'Its laptop module has 204 pins and runs at 1.5 volts.',
+        ifWrong: ['Its laptop module has 262 pins.', 'Its laptop module has 260 pins.', 'That is a storage card, not memory.', null] },
+      { q: 'Two laptops both show 1920 × 1080. One has a 13-inch screen and the other a 17-inch screen. Which statement is true?',
+        choices: ['The 17-inch screen has the higher pixel density', 'The 13-inch screen has the higher pixel density', 'Both have the same pixel density', 'The 17-inch screen needs an inverter'], answer: 1,
+        why: 'The same pixels are packed into less space.',
+        ifWrong: ['The same pixels are spread over more space.', null, 'Density depends on screen size too.', 'Screen size does not decide that.'] },
+      { q: 'A phone left on a car’s dashboard in summer shows a temperature warning and turns itself off. What is the first move?',
+        choices: ['Put it in a freezer', 'Plug it in to charge', 'Factory reset it', 'Move it out of the heat and let it cool'], answer: 3,
+        why: 'Then see whether the warning returns.',
+        ifWrong: ['Fast cooling can damage it.', 'Charging adds heat.', 'Nothing points at its software.', null] },
+      { q: 'One printer is plugged into the receptionist’s PC by USB and shared with five coworkers. When her PC is off, nobody can print. What is this setup?',
+        choices: ['A printer share', 'A print server', 'Scan to SMB', 'Badging'], answer: 0,
+        why: 'It works only while the sharing PC is on.',
+        ifWrong: [null, 'A server would keep the queue up when her PC is off.', 'That saves scans to a shared folder.', 'That is signing in at a device with an ID badge.'] },
+      { q: 'A laser printer’s maintenance kit has just been fitted. What is done next?',
+        choices: ['Replace the ribbon', 'Clean the heating element with a cleaning pen', 'Calibrate the printer', 'Run a nozzle check'], answer: 2,
+        why: 'It is calibrated after a kit is fitted.',
+        ifWrong: ['Laser printers have no ribbon.', 'That is thermal printer care.', null, 'That is inkjet care.'] },
+      { q: 'A copier’s finisher punches its holes along the wrong edge of every page. What do you check first?',
+        choices: ['The toner level', 'The Print Spooler', 'The fuser', 'The paper size and orientation settings'], answer: 3,
+        why: 'The punch follows how the page is set up.',
+        ifWrong: ['Toner does not move the holes.', 'The queue does not decide where holes go.', 'That melts toner onto the page.', null] },
+    ],
+  },
+  // Twelve questions in the style of the A+ Core 1 exam, on Lessons 4.1 to 4.5.
   aplus: {
-    title: 'Knowledge Check: A+',
+    title: 'A+ Check: Core 1 Review',
     questions: [
       { q: 'A company wants to run many servers directly on bare-metal hardware with the best performance. Which should it use?',
         choices: ['Type 2 hypervisor', 'Type 1 hypervisor', 'Container runtime', 'Emulator'], answer: 1,
@@ -764,6 +872,26 @@ const ITS02_CHECKS = {
         choices: ['Failed GPU', 'Failed backlight', 'Dead pixels', 'Wrong resolution'], answer: 1,
         why: 'The picture is still being drawn but the light behind it has failed: the backlight (Lesson 4.3).',
         ifWrong: ['A failed graphics chip gives no picture or a scrambled one.', null, 'Dead pixels are single dots that stay dark or lit.', 'The wrong resolution makes the picture blurry or the wrong size, not dim.'] },
+      { q: 'Before Windows loads, a technician wants to see how hot a PC’s processor is and how fast its fans are turning. Where does she look?',
+        choices: ['Device Manager', 'Task Scheduler', 'The firmware settings', 'Printer properties'], answer: 2,
+        why: 'Temperature monitoring and the fan settings are there.',
+        ifWrong: ['That opens only after Windows has loaded.', 'That runs jobs on a timetable.', null, 'Those belong to a printer.'] },
+      { q: 'A database server needs two processors on one board. Which kind of board is that?',
+        choices: ['Mini-ITX', 'Single-core', 'eSATA', 'Multisocket'], answer: 3,
+        why: 'It has two or more processor sockets.',
+        ifWrong: ['That is a small board with one socket.', 'That describes a processor, not a board.', 'That is a drive connection.', null] },
+      { q: 'A power supply’s label reads “80 PLUS Gold”. What does that tell you?',
+        choices: ['It turns more wall power into usable power than a basic supply', 'Its connectors are gold-plated', 'It holds two supplies in one case', 'It works only on 240 volts'], answer: 0,
+        why: 'Less is lost as heat.',
+        ifWrong: [null, 'The label is about efficiency.', 'That is a redundant power supply.', 'The label says nothing about input voltage.'] },
+      { q: 'An illustrator wants to draw fine, pressure-sensitive lines straight onto her tablet’s screen. Which accessory does she need?',
+        choices: ['A port replicator', 'An active stylus', 'A webcam', 'Speakers'], answer: 1,
+        why: 'It has a battery and pairs with the tablet.',
+        ifWrong: ['That adds ports to a laptop.', null, 'That captures video.', 'Those play sound.'] },
+      { q: 'Which connection lets an NVMe drive run several times faster than a SATA drive?',
+        choices: ['eSATA', 'A serial interface', 'PCIe', 'SAS'], answer: 2,
+        why: 'NVMe drives use it.',
+        ifWrong: ['That is SATA for outside drives, at SATA speed.', 'That is an old, slow connection.', null, 'That is the server drive connection, not what NVMe uses.'] },
     ],
   },
 };
@@ -778,25 +906,32 @@ const ITS02_LAB24_KEY = 'lab-its-02-print-spooler';
 // submitted), its name, prompt, and the Resubmit label used when faculty
 // return it.
 const ITS02_EVIDENCE_LABS = {
-  [ITS02_LAB21_KEY]: { fields: ['evDesktop', 'evVmSettings'], label: 'Lab 4.9', pendingText: 'Finish Lab 4.9 in the simulator to complete this lab.', resubmitLabel: 'Resubmit Lab 4.9' },
-  [ITS02_LAB22_KEY]: { fields: ['evSnapshot', 'evPing1', 'evPing2'], label: 'Lab 4.10', pendingText: 'Finish Lab 4.10 in the simulator to complete this lab.', resubmitLabel: 'Resubmit Lab 4.10' },
+  [ITS02_LAB21_KEY]: { fields: ['evDesktop', 'evVmSettings'], label: 'Lab 4.18', pendingText: 'Finish Lab 4.18 in the simulator to complete this lab.', resubmitLabel: 'Resubmit Lab 4.18' },
+  [ITS02_LAB22_KEY]: { fields: ['evSnapshot', 'evPing1', 'evPing2'], label: 'Lab 4.19', pendingText: 'Finish Lab 4.19 in the simulator to complete this lab.', resubmitLabel: 'Resubmit Lab 4.19' },
 };
 const ITS02_EVIDENCE_FIELD_BY_INPUT = {
   'its02-ev-desktop': 'evDesktop', 'its02-ev-vmsettings': 'evVmSettings',
   'its02-ev-snapshot': 'evSnapshot', 'its02-ev-ping1': 'evPing1', 'its02-ev-ping2': 'evPing2',
 };
-// Students see the labs as Labs 4.9 to 4.12 (their step numbers on Module Home;
-// the keys and the section ids its02-lab-2-1 to 2-4 are older). Each coached lab runs its own coach in the simulator, and Lab 4.12 is the
+// Students see the labs as Labs 4.18 to 4.21 (their step numbers on Module Home;
+// the keys and the section ids its02-lab-2-1 to 2-4 are older). Each coached lab runs its own coach in the simulator, and Lab 4.21 is the
 // practice set ?practice=its-02. The VM labs are checked, not graded.
 const ITS02_COACH_LABS = {
-  'hd-m02-vm': { labKey: ITS02_LAB21_KEY, label: 'Lab 4.9', start: 'Start Lab 4.9 in the simulator', section: 'its02-lab-2-1' },
-  'hd-m02-server': { labKey: ITS02_LAB22_KEY, label: 'Lab 4.10', start: 'Start Lab 4.10 in the simulator', section: 'its02-lab-2-2' },
-  'hd-m02': { labKey: ITS02_LAB23_KEY, label: 'Lab 4.11', start: 'Start Lab 4.11 walkthrough', section: 'its02-lab-2-3' },
+  'hd-m02-vm': { labKey: ITS02_LAB21_KEY, label: 'Lab 4.18', start: 'Start Lab 4.18 in the simulator', section: 'its02-lab-2-1' },
+  'hd-m02-server': { labKey: ITS02_LAB22_KEY, label: 'Lab 4.19', start: 'Start Lab 4.19 in the simulator', section: 'its02-lab-2-2' },
+  'hd-m02': { labKey: ITS02_LAB23_KEY, label: 'Lab 4.20', start: 'Start Lab 4.20 walkthrough', section: 'its02-lab-2-3' },
 };
 const ITS02_COACH_INCOMPLETE = 'Your lab wasn’t saved: it isn’t finished yet. Your work is still in the simulator. Finish every step there, then press Finish again.';
 // The student's practice VMs, saved beside this page's own state (ui/helpdesk.js VM screen).
 const ITS02_VM_STATE_ID = 'its02-vm-state-v1';
-const ITS02_PRACTICE_TICKETS = ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'];
+// Tickets 4-A to 4-J. 4-C and 4-D got new causes (2026-12-27), so result.parts
+// names them -v2 (Module 12's gate reads it).
+const ITS02_OLD_PRACTICE_TICKETS = ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'];
+const ITS02_PRACTICE_TICKETS = [...ITS02_OLD_PRACTICE_TICKETS, 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
+const ITS02_PRACTICE_PARTS = ITS02_PRACTICE_TICKETS.map((id) => (id === 'HD-2171' || id === 'HD-2172' ? `${id}-v2` : id));
+// The simulator's Windows Setup, upgrade, Parts B to D and new tickets open
+// only for links with parts=2 (ui/helpdesk.js HD_PARTS).
+const its02PartsHref = (href) => href.replace('#', '&parts=2#');
 const ITS02_WALKTHROUGH_LAB_KEYS = [ITS02_LAB23_KEY];
 // Module 4's Prove It (?prove=its-02). It gates Module 4's completion.
 const ITS02_PROVE_KEY = 'lab-its-02-prove-it';
@@ -813,6 +948,8 @@ const ITS02_DEFAULT_STATE = {
   buildCheckCompleted: false, buildCheckCompletedAt: null,
   aplusCheckCompleted: false, aplusCheckCompletedAt: null,
   hardwareCheckCompleted: false, hardwareCheckCompletedAt: null,
+  aplusSetupCheckCompleted: false, aplusSetupCheckCompletedAt: null, aplusSetupCheckPicks: null,
+  aplusHardwareCheckCompleted: false, aplusHardwareCheckCompletedAt: null, aplusHardwareCheckPicks: null,
 };
 
 let its02State = null;
@@ -1222,13 +1359,13 @@ function its02SortRetry() {
   its02Learn.draw('sort-status');
 }
 
-/* ---------- Labs 4.9 to 4.11: a coach in the simulator ---------- */
+/* ---------- Labs 4.18 to 4.20: a coach in the simulator ---------- */
 
 // The coach's Start button, its notice and the lab's status line.
 function its02CoachLaunch(coachId) {
   const lab = ITS02_COACH_LABS[coachId];
   const button = itsWalkthroughButton(its02User, [lab.labKey]);
-  return `<a class="itsw-evidence-button" data-its02-console-launch="${esc(coachId)}" href="${esc(itsCoachLaunchHref(coachId, its02User))}" target="_blank" rel="opener">
+  return `<a class="itsw-evidence-button" data-its02-console-launch="${esc(coachId)}" href="${esc(its02PartsHref(itsCoachLaunchHref(coachId, its02User)))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: esc(lab.start) }[button.mode]}
     </a>
     ${itsWalkthroughNoticeHtml(its02User, coachId, [lab.labKey], lab.start, ITS02_COACH_INCOMPLETE)}`;
@@ -1248,8 +1385,8 @@ function its02OlderEvidence(labKey, tiles) {
 
 function its02Lab21() {
   return `<section class="its01-section its01-lab-section" id="its02-lab-2-1" aria-labelledby="its02-lab-2-1-title">
-    <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its02-lab-2-1-title">Lab 4.9 · Guided Lab: build a Windows client VM (checked, not graded)</h2></div></div>
-    <p class="its01-instruction">In the simulator, build a Windows 11 client VM on a simulated host: 4 GB of memory, 2 CPU cores, a 64 GB dynamically allocated disk, and NAT networking, then start it. The VM is simulated: nothing is installed on your computer, and it isn’t a real Windows installation. Your VMs are saved to your account.</p>
+    <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its02-lab-2-1-title">Lab 4.18 · Guided Lab: build a Windows client VM (checked, not graded)</h2></div></div>
+    <p class="its01-instruction">In the simulator, build a Windows 11 client VM on a simulated host: 4 GB of memory, 2 CPU cores, a 64 GB dynamically allocated disk, and NAT networking. Then work through Windows Setup and read the version and updates. The VM is simulated: nothing is installed on your computer, and it isn’t a real Windows installation. Your VMs are saved to your account.</p>
     ${its02CoachLaunch('hd-m02-vm')}
     ${itsLabSubmitted(its02User, ITS02_LAB21_KEY) ? '' : its02OlderEvidence(ITS02_LAB21_KEY, `<div class="its02-evidence-grid" id="its02-lab21-grid">
       ${itswEvidenceTile({ id: 'its02-ev-desktop', user: its02User, field: 'evDesktop', hint: 'A screenshot of the completed Windows desktop.', file: its02State.evDesktop })}
@@ -1262,8 +1399,8 @@ function its02Lab21() {
 
 function its02Lab22() {
   return `<section class="its01-section its01-lab-section" id="its02-lab-2-2" aria-labelledby="its02-lab-2-2-title">
-    <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its02-lab-2-2-title">Lab 4.10 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)</h2></div></div>
-    <p class="its01-instruction">In the simulator, snapshot the client VM you built in Lab 4.9, undo a change with it, build a Windows Server VM, put both on an Internal network, and ping both ways. Then help a user whose virtual desktop is stuck.</p>
+    <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its02-lab-2-2-title">Lab 4.19 · Guided Lab: snapshot, server and a virtual desktop (checked, not graded)</h2></div></div>
+    <p class="its01-instruction">In the simulator, snapshot the client VM you built in Lab 4.18, undo a change with it, install a feature update and run a repair installation. Then build a Windows Server VM, put both on an Internal network, ping both ways, and help a user whose virtual desktop is stuck.</p>
     ${its02CoachLaunch('hd-m02-server')}
     ${itsLabSubmitted(its02User, ITS02_LAB22_KEY) ? '' : its02OlderEvidence(ITS02_LAB22_KEY, `<div class="its02-evidence-grid its02-evidence-grid-3" id="its02-lab22-grid">
       ${itswEvidenceTile({ id: 'its02-ev-snapshot', user: its02User, field: 'evSnapshot', hint: 'A screenshot of the snapshot list showing "Clean Install."', file: its02State.evSnapshot })}
@@ -1340,22 +1477,22 @@ function its02ResubmitLab(labKey) {
   });
 }
 
-/* ---------- Lab 4.11 (coach hd-m02) and Lab 4.12 (practice tickets) ---------- */
+/* ---------- Lab 4.20 (coach hd-m02) and Lab 4.21 (practice tickets) ---------- */
 
 function its02Lab34() {
   return `<section class="its01-section its01-lab-section" id="its02-lab-2-3" aria-labelledby="its02-lab-2-3-title">
     <div class="its01-section-heading"><span>3</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its02-lab-2-3-title">${esc(itsLabTitle(ITS02_LAB23_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work one printer ticket end to end in the IT Service Desk simulator: check the queue, clear a stuck job in the right order, put the printer back online, and test it. Then add a label printer by its address, fix a webcam with a driver rollback, and set up two monitors on a dock. A coach spotlights each step for you. Practice: not graded. Feedback only, no score.</p>
+    <p class="its01-instruction">Work one printer ticket end to end in the IT Service Desk simulator: check the queue, clear a stuck job in the right order, put the printer back online, and test it. Then add a label printer by its address, fix a webcam with a driver rollback, and set up two monitors on a dock. Part B is a desk visit for a cracked monitor. Parts C and D are hands-on work at the Training Bench. A coach spotlights each step for you. Practice: not graded. Feedback only, no score.</p>
     ${its02CoachLaunch('hd-m02')}
-    ${itsLabStatusHtml(its02User, ITS02_LAB23_KEY, { label: 'Lab 4.11', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
+    ${itsLabStatusHtml(its02User, ITS02_LAB23_KEY, { label: 'Lab 4.20', prefix: 'its01', pendingText: 'Complete the guided walkthrough in the simulator to finish this lab.' })}
     ${itsRedoNoticeHtml(its02User, [{ key: ITS02_LAB23_KEY, action: 'Run the walkthrough again to resubmit this lab.' }])}
   </section>
   <section class="its01-section its01-lab-section" id="its02-lab-2-4" aria-labelledby="its02-lab-2-4-title">
     <div class="its01-section-heading"><span>4</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its02-lab-2-4-title">${esc(itsLabTitle(ITS02_LAB24_KEY))}</h2></div></div>
-    <p class="its01-instruction">Work four tickets on your own: dead monitors on a dock, a laptop battery that may be swelling, a badge printer with a guest waiting, and a virtual desktop stuck on a black screen. Set each ticket’s fields, search the knowledge base, and press Check my work on a ticket for feedback.</p>
-    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all four tickets; the simulator then tells this page, and your account records that you completed Lab 4.12.</p>
+    <p class="its01-instruction">Work ten tickets on your own: docks, a swollen battery, printers and copiers, a virtual desktop, a tablet pen and an upgrade question. Set each ticket’s fields, search the knowledge base, and press Check my work on a ticket for feedback.</p>
+    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all ten tickets; the simulator then tells this page, and your account records that you completed Lab 4.21.</p>
     <a class="itsw-evidence-button" data-its02-practice-launch href="${esc(its02PracticeHref(its02User))}" target="_blank" rel="opener"><i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets</a>
-    ${itsLabStatusHtml(its02User, ITS02_LAB24_KEY, { label: 'Lab 4.12', prefix: 'its01', pendingText: 'Finish all four tickets in the simulator to complete this lab.' })}
+    ${itsLabStatusHtml(its02User, ITS02_LAB24_KEY, { label: 'Lab 4.21', prefix: 'its01', pendingText: 'Finish all ten tickets in the simulator to complete this lab.' })}
   </section>`;
 }
 
@@ -1367,13 +1504,15 @@ function its02ProveChanged() {
 // the anonymous student id, never the email.
 function its02PracticeHref(user) {
   const student = typeof LabRuntime !== 'undefined' ? LabRuntime.anonymousStudentId(user) : '';
-  return `${SIM_ORIGIN}?practice=its-02&student=${encodeURIComponent(student)}#/helpdesk/tickets`;
+  // done=: a student who already has the completion keeps 4-C and 4-D as worked.
+  const done = itsLabSubmitted(user, ITS02_LAB24_KEY) ? `&done=${ITS02_OLD_PRACTICE_TICKETS.join(',')}` : '';
+  return its02PartsHref(`${SIM_ORIGIN}?practice=its-02&student=${encodeURIComponent(student)}${done}#/helpdesk/tickets`);
 }
 
 /* Module Home's rows, in order (the engine draws the header card, path,
- * progress card and step groups). Students see five lessons, 4.1 to 4.5: the
- * filed lesson its-02-lesson-03 holds Readings 2 and 2b, shown as 4.3 and 4.4.
- * Then three Knowledge Checks, then the labs numbered on from the last check:
+ * progress card and step groups). Students see twelve lessons, 4.1 to 4.12:
+ * the filed lesson its-02-lesson-03 holds six readings (2, 2b and 6 to 9).
+ * Then five checks, then the labs numbered on from the last check:
  * their number here is the number students see in each lab's title. No row
  * shows minutes (no "about"): the filed minutes stay in the lessons and
  * portal/data.js. */
@@ -1383,14 +1522,23 @@ const ITS02_STEPS = [
   { num: '4.3', section: 'learn', icon: 'ri-hard-drive-2-line', reading: 2, target: 'its02-reading-2', short: 'Docks and Peripherals', title: 'Docks, Monitors, Peripherals, and Battery Safety' },
   { num: '4.4', section: 'learn', icon: 'ri-computer-line', reading: '2b', target: 'its02-reading-2b', short: 'Inside the Computer', title: 'Inside the Computer: Parts a Tier 1 Technician Names and Checks' },
   { num: '4.5', section: 'learn', icon: 'ri-printer-line', reading: 3, target: 'its02-reading-3', short: 'Printers', title: 'Printers: Deploy, Queue, Offline, in the Right Order' },
-  { num: '4.6', section: 'learn', icon: 'ri-question-line', check: 'build', target: 'its02-check-build', short: 'Knowledge Check', title: 'Knowledge Check: Virtual Machines' },
-  { num: '4.7', section: 'learn', icon: 'ri-question-line', check: 'hardware', target: 'its02-check-hardware', short: 'Knowledge Check', title: 'Knowledge Check: Hardware' },
-  { num: '4.8', section: 'learn', icon: 'ri-question-line', check: 'aplus', target: 'its02-check-aplus', short: 'A+ Check', title: 'Knowledge Check: A+' },
-  { num: '4.9', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB21_KEY, target: 'its02-lab-2-1', short: 'Build the VM', title: 'Guided Lab: Build a Windows Client VM' },
-  { num: '4.10', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB22_KEY, target: 'its02-lab-2-2', short: 'Snapshot and Server', title: 'Guided Lab: Snapshot, Server, and a Virtual Desktop' },
-  { num: '4.11', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB23_KEY, target: 'its02-lab-2-3', short: 'Printers Lab', title: 'Guided Lab: Printers and Peripherals' },
-  { num: '4.12', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB24_KEY, target: 'its02-lab-2-4', short: 'Practice Tickets', title: 'Practice Tickets' },
-  { num: '4.13', section: 'prove', icon: 'ri-award-line', labKey: ITS02_PROVE_KEY, target: 'its02-prove-it', short: 'Assessment Lab', title: 'Assessment Lab' },
+  { num: '4.6', section: 'learn', icon: 'ri-cloud-line', reading: 4, target: 'its02-reading-4', short: 'VMs and Cloud', title: 'Virtual Machines and the Cloud in the Exam’s Words' },
+  { num: '4.7', section: 'learn', icon: 'ri-install-line', reading: 5, target: 'its02-reading-5', short: 'Install and Upgrade', title: 'Installing and Upgrading Windows' },
+  { num: '4.8', section: 'learn', icon: 'ri-shield-check-line', reading: 6, target: 'its02-reading-6', short: 'Safety', title: 'Safety Before You Touch a Part' },
+  { num: '4.9', section: 'learn', icon: 'ri-cpu-line', reading: 7, target: 'its02-reading-7', short: 'Boards and Cooling', title: 'Boards, Processors and Cooling' },
+  { num: '4.10', section: 'learn', icon: 'ri-flashlight-line', reading: 8, target: 'its02-reading-8', short: 'Power and Memory', title: 'Power, Memory and Storage' },
+  { num: '4.11', section: 'learn', icon: 'ri-smartphone-line', reading: 9, target: 'its02-reading-9', short: 'Screens and Mobile', title: 'Screens, Accessories and Mobile Symptoms' },
+  { num: '4.12', section: 'learn', icon: 'ri-printer-line', reading: 10, target: 'its02-reading-10', short: 'Printer Care', title: 'Printers: Setup, Care and Symptoms' },
+  { num: '4.13', section: 'learn', icon: 'ri-question-line', check: 'build', target: 'its02-check-build', short: 'Knowledge Check', title: 'Knowledge Check: Virtual Machines' },
+  { num: '4.14', section: 'learn', icon: 'ri-question-line', check: 'hardware', target: 'its02-check-hardware', short: 'Knowledge Check', title: 'Knowledge Check: Hardware' },
+  { num: '4.15', section: 'learn', icon: 'ri-question-line', check: 'aplus', target: 'its02-check-aplus', short: 'A+ Check', title: 'A+ Check: Core 1 Review' },
+  { num: '4.16', section: 'learn', icon: 'ri-question-line', check: 'aplusSetup', target: 'its02-check-aplus-setup', short: 'A+ Check', title: 'A+ Check: Operating System Setup and Safety' },
+  { num: '4.17', section: 'learn', icon: 'ri-question-line', check: 'aplusHardware', target: 'its02-check-aplus-hardware', short: 'A+ Check', title: 'A+ Check: Hardware and Printers' },
+  { num: '4.18', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB21_KEY, target: 'its02-lab-2-1', short: 'Build the VM', title: 'Guided Lab: Build a Windows Client VM' },
+  { num: '4.19', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB22_KEY, target: 'its02-lab-2-2', short: 'Snapshot and Server', title: 'Guided Lab: Snapshot, Server, and a Virtual Desktop' },
+  { num: '4.20', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB23_KEY, target: 'its02-lab-2-3', short: 'Printers Lab', title: 'Guided Lab: Printers and Peripherals' },
+  { num: '4.21', section: 'practice', icon: 'ri-tools-line', labKey: ITS02_LAB24_KEY, target: 'its02-lab-2-4', short: 'Practice Tickets', title: 'Practice Tickets' },
+  { num: '4.22', section: 'prove', icon: 'ri-award-line', labKey: ITS02_PROVE_KEY, target: 'its02-prove-it', short: 'Assessment Lab', title: 'Assessment Lab' },
 ];
 // The Prove It card's sentences before this page moved to the engine, word for word.
 const ITS02_PROVE_SUMMARY = 'Work a new ticket on your own in the IT Service Desk simulator: no coach, no hints, and no feedback before you submit. Set the ticket fields, check what you need on the user’s computer, fix what you can, decide what happens next, and write a work note and a reply to the user. Plan on about 20 minutes. Your instructor reviews your work.';
@@ -1402,6 +1550,8 @@ function viewItsModuleTwo(user, program) {
     after: () => `${its02Lab21()}
       ${its02Lab22()}
       ${its02Lab34()}
+
+      ${its02Learn.flashcards()}
 
       <section class="its01-section" id="its02-sources" aria-labelledby="its02-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its02-sources-title">Sources &amp; Further Reading</h2></div></div>${moduleSourcesBlock(ITS02_SOURCES)}</section>`,
   });
@@ -1462,19 +1612,31 @@ const ITS02_VM_TARGET = { image: 'win11', memoryGb: 4, cores: 2, diskGb: 64, dis
 function its02VmIn(work, name) { return work && work.vm && Array.isArray(work.vm.vms) ? work.vm.vms.find((vm) => vm.name.toLowerCase() === name.toLowerCase()) || null : null; }
 function its02TicketIn(work, id) { return work && Array.isArray(work.tickets) ? work.tickets.find((entry) => entry.id === id) || null : null; }
 const ITS02_LAB_DONE = {
+  // Windows Setup's screens aren't required again for a VM built before them:
+  // the edition, the version, the partition style and About are.
   'hd-m02-vm': (work) => {
     const vm = its02VmIn(work, 'NS-TEST-W11');
-    return Boolean(vm) && vm.installed && Object.keys(ITS02_VM_TARGET).every((key) => vm[key] === ITS02_VM_TARGET[key]);
+    return Boolean(vm) && vm.installed && Object.keys(ITS02_VM_TARGET).every((key) => vm[key] === ITS02_VM_TARGET[key])
+      && vm.edition === 'Enterprise' && Boolean(vm.version) && vm.partitionStyle === 'GPT' && its02Seen(vm, 'about', 'update');
   },
   'hd-m02-server': (work) => {
     const client = its02VmIn(work, 'NS-TEST-W11'); const server = its02VmIn(work, 'NS-TEST-SRV'); const ticket = its02TicketIn(work, 'HD-2173');
     return Boolean(client && server && ticket) && client.snapshots.length > 0 && client.restored > 0 && server.installed && server.image === 'winsrv'
-      && client.pings.some((p) => p.ok && p.to === '10.0.5.10') && server.pings.some((p) => p.ok && p.to === '10.0.5.20') && ticket.status === 'Resolved';
+      && client.pings.some((p) => p.ok && p.to === '10.0.5.10') && server.pings.some((p) => p.ok && p.to === '10.0.5.20') && ticket.status === 'Resolved'
+      && client.version === '24H2' && client.repairInstalled === true && its02Seen(client, 'diskmgmt');
   },
   // The coach checks the printer, camera and dock steps in order before
   // Finish; the saved work keeps no action list, so the page checks the end.
-  'hd-m02': (work) => { const ticket = its02TicketIn(work, 'HD-2134'); return Boolean(ticket) && ticket.status === 'Resolved'; },
+  // Part B is HD-2300; Parts C and D (the Training Bench) have no ticket.
+  'hd-m02': (work) => ['HD-2134', 'HD-2300'].every((id) => { const ticket = its02TicketIn(work, id); return Boolean(ticket) && ticket.status === 'Resolved'; })
+    && ['C', 'D'].every((letter) => itsCleanPartLetters(work.parts).includes(letter)),
 };
+function its02Seen(vm, ...keys) { return keys.every((key) => (vm.seen || []).includes(key)); }
+// result.parts for a coach's finished lab.
+function its02LabParts(coachId, work) {
+  if (coachId === 'hd-m02') return itsPartIds(['HD-2134', 'HD-2300'], work.parts, ['C', 'D']);
+  return coachId === 'hd-m02-vm' ? ['vm-setup'] : ['vm-upgrade'];
+}
 
 async function its02ReceiveCoachCompletion(event) {
   if (!event.data || event.data.type !== 'mnt-coach-complete' || !ITS02_COACH_LABS[event.data.id]) return;
@@ -1498,7 +1660,7 @@ async function its02ReceiveCoachCompletion(event) {
 
   // Submit first: the lab counts as complete only once the portal has its
   // attempt (saved now, or already waiting or approved).
-  const received = await itsSubmitWalkthroughLabs(user, 'its-02', [lab.labKey], work);
+  const received = await itsSubmitWalkthroughLabs(user, 'its-02', [lab.labKey], work, its02LabParts(coachId, work));
   its02User = user;
   if (received) {
     const saved = LabRuntime.load(ITS02_LAB_ID, user, ITS02_DEFAULT_STATE);
@@ -1518,7 +1680,7 @@ async function its02ReceiveCoachCompletion(event) {
   if (section) section.scrollIntoView({ block: 'start' });
 }
 
-// Lab 4.12's completion: the practice set says its four tickets are done
+// Lab 4.21's completion: the practice set says its ten tickets are done
 // (ui/helpdesk.js hdPracticeReport). Saved once, as a lab attempt with no
 // score and no answers, the way Module 3's Lab 3.9 is.
 const ITS02_PRACTICE_LOCK_MS = 15000;
@@ -1538,10 +1700,11 @@ async function its02ReceivePracticeCompletion(event) {
   const wrongStudent = itsCoachStudentMismatch(event, user);
   if (wrongStudent) { reply(false, wrongStudent); return; }
   const tickets = Array.isArray(data.tickets) ? data.tickets : [];
-  if (tickets.length !== ITS02_PRACTICE_TICKETS.length || !ITS02_PRACTICE_TICKETS.every((id) => tickets.includes(id))) { reply(false, 'incomplete'); return; }
+  // Already saved: confirm, whatever the set sends (done= leaves some out).
   if (itsLabSubmitted(user, ITS02_LAB24_KEY)) { reply(true); return; }
+  if (tickets.length !== ITS02_PRACTICE_TICKETS.length || !ITS02_PRACTICE_TICKETS.every((id) => tickets.includes(id))) { reply(false, 'incomplete'); return; }
   if (itsLabSubmitting(user, ITS02_LAB24_KEY)) { reply(false, 'busy'); return; }
-  // The database allows one waiting attempt on Lab 4.12's key (it keeps its
+  // The database allows one waiting attempt on Lab 4.21's key (it keeps its
   // course_module_labs row after the its02 Prove It migration moved the
   // gate); another tab in this browser may be saving right now (the lock).
   const lock = `mnt.practice-save.${user.userId}.${ITS02_LAB24_KEY}`;
@@ -1551,7 +1714,7 @@ async function its02ReceivePracticeCompletion(event) {
   let saved = false;
   try {
     saved = await itsSubmitLabAttempt(user, 'its-02', ITS02_LAB24_KEY, {
-      state: 'complete', result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ITS02_PRACTICE_TICKETS.slice() },
+      state: 'complete', result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ITS02_PRACTICE_TICKETS.slice(), parts: ITS02_PRACTICE_PARTS.slice() },
     });
   } finally {
     its02StorageRemove(lock);
@@ -1585,14 +1748,17 @@ const its02Learn = HdeskLearn.register({
   // 1b): this heading starts its reading 1b.
   headingReadings: { '1b': 'Before You Build: Network Modes, Snapshots and Servers' },
   comingUpOnLast: true,
+  flashcards: ITS02_CARDS,
   onPart: its02SortChanged,
   checks: {
     build: { data: ITS02_CHECKS.build, saved: ['buildCheckCompleted', 'buildCheckCompletedAt'], passTenths: ITS02_CHECK_PASS_TENTHS },
     hardware: { data: ITS02_CHECKS.hardware, saved: ['hardwareCheckCompleted', 'hardwareCheckCompletedAt'], passTenths: ITS02_CHECK_PASS_TENTHS },
     aplus: { data: ITS02_CHECKS.aplus, saved: ['aplusCheckCompleted', 'aplusCheckCompletedAt'], passTenths: ITS02_CHECK_PASS_TENTHS },
+    aplusSetup: { data: ITS02_CHECKS.aplusSetup, saved: ['aplusSetupCheckCompleted', 'aplusSetupCheckCompletedAt', 'aplusSetupCheckPicks'], passTenths: ITS02_CHECK_PASS_TENTHS },
+    aplusHardware: { data: ITS02_CHECKS.aplusHardware, saved: ['aplusHardwareCheckCompleted', 'aplusHardwareCheckCompletedAt', 'aplusHardwareCheckPicks'], passTenths: ITS02_CHECK_PASS_TENTHS },
   },
   // The engine locks the Prove It until every Practice It lab is done or submitted (2026-12-26).
-  prove: { labKey: ITS02_PROVE_KEY, prepLabKey: ITS02_LAB23_KEY, prepLabName: 'Lab 4.11', summary: ITS02_PROVE_SUMMARY, nextModule: 5, pendingText: 'Press Submit in the simulator when you finish the ticket.' },
+  prove: { labKey: ITS02_PROVE_KEY, prepLabKey: ITS02_LAB23_KEY, prepLabName: 'Lab 4.20', summary: ITS02_PROVE_SUMMARY, nextModule: 5, pendingText: 'Press Submit in the simulator when you finish the ticket.' },
   state: { id: ITS02_LAB_ID, load: its02Load, save: its02Save, get: () => its02State },
 });
 // A saved "done" from elsewhere (itsReadingSet) redraws Module Home.
