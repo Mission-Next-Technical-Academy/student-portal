@@ -874,7 +874,7 @@
         && hdbSeen('software-catalog') && hdbSeen('task-manager:startup') && hdbSeen('task-scheduler') && hdbSeen('pc-services')),
     hdbStep(...HDB_PS, 'Format Her USB Drive',
       `Find Elena’s USB drive by its size, 57 GB, and note its letter. Then format it as exFAT.${hdbCommand('diskpart', 'list volume', 'exit', 'format E: /FS:exFAT /Q')}`,
-      'Formatting erases a drive, so find it by size, not by guessing the letter. exFAT lets the trade-show booth’s Mac read and write it, and holds her 6 GB video.', '“Format complete.” Volume E shows exFAT.', 'USB Drive Formatted',
+      'Formatting erases a drive, so find it by size, not by guessing the letter. exFAT lets the trade-show booth’s Mac read and write it, and holds her 6 GB video. In the command, exit leaves DiskPart and /Q means a quick format.', '“Format complete.” Volume E shows exFAT.', 'USB Drive Formatted',
       () => hdbTyped(/^list\s+vol(ume)?$/i) && ((((hdbMachine().disks || [])[1] || {}).volumes || [])[0] || {}).fs === 'exFAT'),
     hdbStep('#/helpdesk/ticket', '#hd-note-input, .hd-comments, #hd-resolution-code, .hd-chat', 'Write It Up and Resolve It',
       'Ask Elena to check her new laptop. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the robocopy counts, the clock fix and the removed app. Post a <strong>customer note</strong> to Elena in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',

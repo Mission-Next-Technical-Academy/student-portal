@@ -2,15 +2,14 @@
  * Fictional org, tickets, and policy text; no real systems are involved.
  *
  * This file holds the Learn It content and Module 5's labs:
- *   - Lesson 5.1: Reading 1, your Windows toolbox (the tools table, account
- *     versus profile, the Mac equivalents), with a diagram.
- *   - The filed lesson its-03-lesson-02 holds Reading 2 (slow machines, blue
- *     screens and the repair ladder, with a diagram), shown as Lesson 5.2, and
- *     Reading 3 (storage, updates and BitLocker recovery, with a diagram),
- *     shown as Lesson 5.3.
- *   - The Knowledge Check (5.4): four questions in the style of the A+ Core 1
+ *   - Lessons 5.1 to 5.10 are Readings 1 to 10 (2026-12-27). The filed lesson
+ *     its-03-lesson-01 holds Readings 1, 6 and 7; its-03-lesson-02 holds
+ *     Readings 2 to 5 and 8 to 10.
+ *   - The Knowledge Check (5.11): four questions in the style of the A+ Core 1
  *     exam (objectives 5.1 and 5.2) and one on Lessons 5.1 and 5.3, with a
  *     "why" line for a right answer and an "if wrong" line for each wrong one.
+ *   - Two A+ Checks (5.12 and 5.13), 12 Core 2 questions each, and the
+ *     flashcard deck (it-support-module-03-cards.js).
  *
  * The shared engine (it-support-learn-engine.js) draws Module Home, the
  * lessons one page at a time (pages: it-support-module-03-player.js), the

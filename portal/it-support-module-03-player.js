@@ -1259,10 +1259,10 @@ const ITS03_PARTS = {
   },
   pickWay() {
     return its03Lines('way', 'Pick the Command', [
-      ['Which PC am I on?', ['`hostname`', '`whoami`', '`winver`'], '`hostname`'],
-      ['Who is signed in?', ['`net user`', '`whoami`', '`dir`'], '`whoami`'],
+      ['Which PC am I on?', ['`whoami`', '`hostname`', '`winver`'], '`hostname`'],
+      ['Who is signed in?', ['`net user`', '`dir`', '`whoami`'], '`whoami`'],
       ['Which Windows edition is this?', ['`winver`', '`hostname`', '`cd`'], '`winver`'],
-      ['What switches does robocopy have?', ['`robocopy /?`', '`dir robocopy`', '`net user robocopy`'], '`robocopy /?`'],
+      ['What switches does robocopy have?', ['`dir robocopy`', '`robocopy /?`', '`net user robocopy`'], '`robocopy /?`'],
     ]);
   },
   summaryWalk() {
@@ -1270,10 +1270,10 @@ const ITS03_PARTS = {
   },
   pickNet() {
     return its03Lines('net', 'Pick the Command', [
-      ['A website’s name won’t open, but its IP address does.', ['`nslookup`', '`netstat`', '`net use`'], '`nslookup`'],
+      ['A website’s name won’t open, but its IP address does.', ['`netstat`', '`net use`', '`nslookup`'], '`nslookup`'],
       ['Which hop on the way to the server is losing data?', ['`pathping`', '`ipconfig`', '`hostname`'], '`pathping`'],
-      ['Is anything on this PC using port 3389?', ['`netstat`', '`ping`', '`tracert`'], '`netstat`'],
-      ['The H: drive is missing.', ['`net use`', '`nslookup`', '`pathping`'], '`net use`'],
+      ['Is anything on this PC using port 3389?', ['`ping`', '`netstat`', '`tracert`'], '`netstat`'],
+      ['The H: drive is missing.', ['`nslookup`', '`pathping`', '`net use`'], '`net use`'],
     ]);
   },
   runOrStop() {
@@ -1300,18 +1300,18 @@ const ITS03_PARTS = {
   },
   macMatch() {
     return its03Lines('macmatch', 'Try it: which Mac tool does the same job?', [
-      ['BitLocker', ['FileVault', 'Keychain'], 'FileVault', 'Both encrypt the whole drive.'],
+      ['BitLocker', ['Keychain', 'FileVault'], 'FileVault', 'Both encrypt the whole drive.'],
       ['End task', ['Force Quit', 'Spotlight'], 'Force Quit', 'Both close a frozen app.'],
       ['Disk Management', ['Disk Utility', 'Mission Control'], 'Disk Utility', 'Both manage disks and partitions.'],
-      ['Command Prompt', ['Terminal', 'Finder'], 'Terminal', 'Both are command lines.'],
+      ['Command Prompt', ['Finder', 'Terminal'], 'Terminal', 'Both are command lines.'],
     ]);
   },
   pickLook() {
     return its03Lines('look', 'Pick the Command', [
-      ['Where am I?', ['`pwd`', '`ls`', '`man`'], '`pwd`'],
-      ['Show the lines in app.log that contain “failed”.', ['`grep`', '`cat`', '`find`'], '`grep`'],
+      ['Where am I?', ['`ls`', '`pwd`', '`man`'], '`pwd`'],
+      ['Show the lines in app.log that contain “failed”.', ['`cat`', '`find`', '`grep`'], '`grep`'],
       ['How do I use the df command?', ['`man df`', '`cat df`', '`nano df`'], '`man df`'],
-      ['Find every file ending in .log under /var.', ['`find`', '`grep`', '`pwd`'], '`find`'],
+      ['Find every file ending in .log under /var.', ['`grep`', '`find`', '`pwd`'], '`find`'],
     ]);
   },
   permWalk() {
@@ -1336,10 +1336,10 @@ const ITS03_PARTS = {
   },
   pickConfig() {
     return its03Lines('config', 'Pick the Command', [
-      ['Names don’t resolve. Which file lists the DNS servers?', ['`/etc/resolv.conf`', '`/etc/fstab`', '`/etc/shadow`'], '`/etc/resolv.conf`'],
+      ['Names don’t resolve. Which file lists the DNS servers?', ['`/etc/fstab`', '`/etc/shadow`', '`/etc/resolv.conf`'], '`/etc/resolv.conf`'],
       ['What is this PC’s IP address?', ['`ip a`', '`dig`', '`curl`'], '`ip a`'],
-      ['Does the intranet’s web address answer?', ['`curl`', '`chown`', '`du`'], '`curl`'],
-      ['What does DNS return for this name?', ['`dig`', '`traceroute`', '`ls`'], '`dig`'],
+      ['Does the intranet’s web address answer?', ['`chown`', '`curl`', '`du`'], '`curl`'],
+      ['What does DNS return for this name?', ['`traceroute`', '`ls`', '`dig`'], '`dig`'],
     ]);
   },
   account() {
