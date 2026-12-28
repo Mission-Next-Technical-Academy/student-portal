@@ -667,8 +667,11 @@ function testUpgradeAndRepairInTheClientVm() {
   tab.do('reinstall');
   finishWait(tab);
   assert.deepEqual([tab.vm('NS-TEST-W11').repairInstalled, tab.vm('NS-TEST-W11').version, tab.vm('NS-TEST-W11').shortcut], [true, '24H2', true]);
+  assert.match(tab.screen(), /data-hd-vm-repaired/, 'says to check the file');
   tab.do('files');
   assert.equal(tab.passed(4), true);
+  tab.do('desktop');
+  assert.doesNotMatch(tab.screen(), /data-hd-vm-repaired/);
 
   assert.equal(tab.passed(5), false);
   tab.do('diskmgmt');
