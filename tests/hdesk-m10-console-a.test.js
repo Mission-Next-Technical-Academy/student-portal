@@ -139,6 +139,8 @@ if (process.argv.includes('--print-pins')) {
 }
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
+// fields on each ticket, Assets, one new ticket sentence). No other pin moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -174,7 +176,7 @@ const PINNED = {
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { remote: 'a926ccd6f46af16e358deaa094d65ea48c3a43b53a96dae4168efc59ba6c33af', tickets: 'f26ad40b44e4f2ad3308dc418093d0875ee42f1ac21590824b40dc6061bff428', screens: '27d7ce5caca5f2d1d43ac6c714113b306ded45bc038331c669875b5a187341c8', commands: 'e086f3258532b7b168aa403ac22202176e342403c32d9066bb582e976ae6f603' },
-  'prove:its-10': { remote: 'b337f6fb1967ac9fa3d9f87739f3d036fa49573604502cb483c07de31c908010', tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '25d8f6a239e0aa5398a0598d1bb166846ba98bcf4db50e86c6124acd0cd9d609', commands: '0d71ef0f8b553579fc730d975b8399c04949522168c19f0c70ebff32aac2616e' },
+  'prove:its-10': { remote: 'b337f6fb1967ac9fa3d9f87739f3d036fa49573604502cb483c07de31c908010', tickets: '9a4d5c36610e09157636295291925acabb49b9f43ae8f2ceebb3dfd4d733804c', screens: '25d8f6a239e0aa5398a0598d1bb166846ba98bcf4db50e86c6124acd0cd9d609', commands: '41bdc0e11e57d5dacf6fd86faae598e25587d7ab93f9d8ea8a3bea8bd526e54d' },
   'prove:its-11': { remote: '5c2fb7dacc24b73bf97626b4f59fe9b24ff05bede055ec6a9213cf19aa80a441', tickets: '7d7d948d0ea5b22f5a2d7e0001faa75a40083b76f582b33f4f1e983eb098359a', screens: 'c63a3f02e18ad7c6ce0491e5ce924aef90a8424c3ad68c3e0262146d1330eeda', commands: '1a3a890ade316d39654ba388ff1b27e530b9f7cdadd354ed5819c87fc01ba157' },
   'prove:its-02': { remote: 'be597fc83c7bb648b1edebbfea303050ce422d05ebcb87e64283f34103f83d46', tickets: '670588c2970ce93c465f027bc1dc74aa667b9cd99774faad8de471a1997d44e7', screens: '29a57ad9051e2b3b76b14f812b9562a2ace21237f76792885fbb2112bded1ed0', commands: 'acd5b5fb4db0e3d72c9b8206154f843e4716a21ea0d1312c70dde04d11c367f8' },
   'prove:its-03': { remote: 'b826e6e2d8a284bc837209949238fea90d5247ae4f792e9937ff70530b4b82c8', tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '5229fe7f4209a20748730668e6534306ee456d5cf6a48bf9fc09700d05ecee6e', commands: '11b2c7a27351464a7a46e60bd516189309a450b1c6789552b23d8bfad067f950' },

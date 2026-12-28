@@ -17,7 +17,9 @@
 //
 // Structure only: every value here is arbitrary, and nothing says which
 // choice is right. Ticket ids are read from the shift, never named here.
+process.env.TZ = 'UTC';
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -42,8 +44,8 @@ function element(id) {
     addEventListener() {}, querySelector: () => element(''), querySelectorAll: () => [], setAttribute() {}, focus() {},
   };
 }
-function sim(student, local = store()) {
-  const u = new URL(`https://academy.test/sim/?prove=its-10&student=${student}#/helpdesk/tickets`);
+function sim(student, local = store(), { moduleKey = 'its-10', Date: clock = Date, Math: math = Math } = {}) {
+  const u = new URL(`https://academy.test/sim/?prove=${moduleKey}&student=${student}#/helpdesk/tickets`);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const toasts = [];
   const body = element('body');
@@ -53,7 +55,7 @@ function sim(student, local = store()) {
     addEventListener() {}, getElementById: () => null, createElement: () => element(''), querySelector: () => null, querySelectorAll: () => [],
   };
   const ctx = {
-    console, URL, URLSearchParams, JSON, Math, Date, location, document,
+    console, URL, URLSearchParams, JSON, Math: math, Date: clock, location, document,
     history: { state: null, replaceState() {} },
     localStorage: local, sessionStorage: store(),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
@@ -93,8 +95,9 @@ function fillEverything(tab) {
 
 function testShiftData() {
   assert.equal(shift.labKey, LAB);
-  assert.equal(shift.rubricVersion, 'hdesk-its-10-prove-v1');
+  assert.equal(shift.rubricVersion, 'hdesk-its-10-prove-v2');
   assert.equal(shift.queue, true);
+  assert.equal(shift.ticketFields, true);
   assert.equal(IDS.length, 6);
   assert.equal(new Set(shift.tickets.map((t) => t.number)).size, 6, 'six different INC numbers');
   shift.tickets.forEach((t) => {
@@ -215,8 +218,10 @@ function testSubmitWaitsAndPackage() {
   assert.equal(work.kind, 'hdesk-prove');
   assert.equal(work.shape, 'queue');
   assert.equal(work.labKey, LAB);
-  assert.equal(work.rubricVersion, 'hdesk-its-10-prove-v1');
+  assert.equal(work.rubricVersion, 'hdesk-its-10-prove-v2');
   same(Object.keys(work.tickets).sort(), IDS.slice().sort());
+  // Both new fields are optional: blank ones still submit, and are sent blank.
+  Object.values(work.tickets).forEach((t) => same([t.ci, t.finding], ['', '']));
   work.order.forEach((id, i) => assert.equal(work.tickets[id].position, i + 1, 'position matches the order'));
   Object.values(work.tickets).forEach((t) => {
     assert.equal(typeof t.impact, 'string');
@@ -260,6 +265,92 @@ function testModuleOneIsUnchanged() {
   assert.ok(vm.runInContext('Array.isArray(hdState.tickets[0].pathPool)', m1));
   assert.ok(vm.runInContext("hdProveMissing().includes('diagnosis')", m1));
   assert.equal(vm.runInContext('hdProvePackage().shape', m1), undefined);
+}
+
+/* ------------------------------------------------ the two version 2 fields */
+// Any record at all: the same one everywhere, so it says nothing.
+const ANY = shift.assets[0].tag;
+function testAssetFields() {
+  const tab = sim('stu-assets');
+  // Every ticket has both fields, and the form never shows an internal id.
+  tab.run('hdState.tickets.map((t) => t.id)').forEach((id) => {
+    tab.run(`hdState.selectedTicketId = '${id}'`);
+    const html = tab.view('helpdesk/ticket');
+    assert.match(html, /data-hd-field="ci"[\s\S]*Not set/);
+    assert.match(html, /id="hd-prove-finding"/);
+    IDS.forEach((other) => assert.ok(!html.includes(other), 'no internal id'));
+  });
+  const first = tab.run('hdState.tickets[0]');
+  const number = first.number;
+  tab.run(`hdState.selectedTicketId = '${first.id}'`);
+  // The search looks in devices, services and licenses.
+  const found = tab.run("hdAssetSearch('').map((row) => row.id)");
+  [...shift.assets.map((a) => a.tag || a.name), ...shift.licenses.map((l) => l.name)].forEach((id) => assert.ok(found.includes(id), id));
+  tab.run(`hdTicketById('${first.id}').ciQuery = '${ANY}'`);
+  assert.match(tab.view('helpdesk/ticket'), new RegExp(`data-hd-ci-result="${ANY}"`));
+  tab.ctx.hdProveQueueSet(number, 'ci', ANY);
+  assert.equal(tab.run(`hdTicketById('${first.id}').ci`), ANY);
+  assert.match(tab.view('helpdesk/ticket'), new RegExp(`data-hd-ci="${ANY}"`));
+  tab.ctx.hdProveQueueSet(number, 'ci', 'not a record');
+  assert.equal(tab.run(`hdTicketById('${first.id}').ci`), '', 'an unknown value is not kept');
+  tab.ctx.hdProveQueueSet(number, 'ci', ANY);
+  // The finding belongs to its ticket, never to the rewrite, and is one line
+  // of at most 300 characters. A password in it is refused.
+  tab.ctx.hdProveQueueText(number, 'finding', `Arbitrary finding. ${'x'.repeat(400)}`);
+  assert.equal(tab.run(`hdTicketById('${first.id}').finding.length`), 300);
+  same(tab.run('hdState.prove.rewrite'), { shortDescription: '', description: '' });
+  tab.ctx.hdProveQueueText(number, 'finding', 'Arbitrary finding.');
+  tab.ctx.hdProveQueueText(number, 'finding', 'password: Hunter22');
+  assert.equal(tab.run(`hdTicketById('${first.id}').finding`), 'Arbitrary finding.');
+  assert.equal(tab.run('hdState.prove.passwordWritten'), true);
+  // A reload keeps both.
+  const again = sim('stu-assets', tab.local);
+  assert.equal(again.run(`hdTicketById('${first.id}').ci + '|' + hdTicketById('${first.id}').finding`), `${ANY}|Arbitrary finding.`);
+}
+
+// A draft saved under version 1 keeps the student's choices and writing, and
+// shows the current ticket text.
+function testVersionOneDraftIsKept() {
+  const tab = sim('stu-old');
+  const id = shift.tickets.find((t) => t.conversation.length && !t.arrives).id;
+  triage(tab, id, 0);
+  tab.ctx.hdProveQueueText(NUMBER[id], 'reason', 'Arbitrary reason.');
+  const [key] = [...tab.local.map.keys()].filter((k) => tab.local.map.get(k).includes('"shape":"queue"'));
+  const saved = JSON.parse(tab.local.map.get(key));
+  saved.prove.rubricVersion = 'hdesk-its-10-prove-v1';
+  saved.tickets.find((t) => t.id === id).conversation = [{ from: 'Old', role: 'Old', text: 'Old text' }];
+  tab.local.setItem(key, JSON.stringify(saved));
+  const again = sim('stu-old', tab.local);
+  assert.equal(again.run('hdState.prove.rubricVersion'), 'hdesk-its-10-prove-v2');
+  assert.equal(again.run(`hdTicketById('${id}').reason`), 'Arbitrary reason.');
+  assert.equal(again.run(`hdTicketById('${id}').impact`), ARBITRARY[0][0]);
+  same(again.run(`hdTicketById('${id}').conversation`), shift.tickets.find((t) => t.id === id).conversation);
+}
+
+/* ------------------------------------------------- other modules' Prove forms */
+// Module 1's one-ticket form and the capstone, byte for byte as before Module
+// 2's two extra fields. Pinned from master on 2026-12-28. When a later change
+// to those forms is meant, re-pin: node tests/hdesk-m02-prove.test.js --print-pins
+const PINS = { 'its-01': 'bec02f51f6814414', 'its-12': '5391d60dd02b9899' };
+class FixedDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(Date.parse('2026-08-17T09:00:00Z')); }
+  static now() { return Date.parse('2026-08-17T09:00:00Z'); }
+}
+function formPin(moduleKey) {
+  let seed = 11;
+  const math = Object.create(Math);
+  math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const tab = sim('pin', store(), { moduleKey, Date: FixedDate, Math: math });
+  tab.run('hdState.selectedTicketId = hdState.tickets[0].id');
+  const text = [tab.view('helpdesk/tickets'), tab.view('helpdesk/ticket'), tab.run('JSON.stringify(hdProvePackage())')].join('\n');
+  return crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+}
+if (process.argv.includes('--print-pins')) {
+  console.log(JSON.stringify(Object.fromEntries(Object.keys(PINS).map((key) => [key, formPin(key)]))));
+  process.exit(0);
+}
+function testOtherFormsUnchanged() {
+  Object.entries(PINS).forEach(([key, pin]) => assert.equal(formPin(key), pin, `${key}'s Prove form and package are unchanged`));
 }
 
 /* ------------------------------------------------------------------ portal */
@@ -316,6 +407,20 @@ function testPortalCleaner(work) {
     (w) => { delete w.shape; },
   ];
   broken.forEach((change, i) => { const w = JSON.parse(JSON.stringify(work)); change(w); assert.equal(clean(w, 'its-10', LAB).reason, 'invalid', `broken package ${i} is refused`); });
+  // The two version 2 fields: kept at their limits, refused (never cut) over
+  // them, and blank when a ticket sends none.
+  const withFields = JSON.parse(JSON.stringify(work));
+  Object.assign(withFields.tickets[work.order[0]], { ci: 'c'.repeat(60), finding: 'f'.repeat(300) });
+  delete withFields.tickets[work.order[1]].ci;
+  const kept = clean(withFields, 'its-10', LAB).work.tickets;
+  same([kept[work.order[0]].ci.length, kept[work.order[0]].finding.length, kept[work.order[1]].ci], [60, 300, '']);
+  [['ci', 61], ['finding', 301]].forEach(([field, length]) => {
+    const w = JSON.parse(JSON.stringify(work));
+    w.tickets[w.order[2]][field] = 'x'.repeat(length);
+    assert.equal(clean(w, 'its-10', LAB).reason, 'too-large', `${field} over its limit`);
+    w.tickets[w.order[2]][field] = 7;
+    assert.equal(clean(w, 'its-10', LAB).reason, 'invalid', `${field} must be text`);
+  });
   assert.equal(clean({ ...work, moduleKey: 'its-01' }, 'its-10', LAB).reason, 'invalid');
   assert.equal(clean(work, 'its-01', 'lab-its-01-prove-it').reason, 'invalid', 'a queue package is refused on Module 1');
   return saved;
@@ -335,6 +440,12 @@ function testPrefillRoundTrip(saved) {
   });
   assert.equal(tab.run('hdState.prove.rewrite.description'), saved.rewrite.description);
   assert.equal(tab.run('hdProveQueueArrive()'), false, 'nothing arrives again');
+  // The two fields come back too.
+  const fields = plain(saved);
+  Object.assign(fields.tickets[IDS[0]], { ci: ANY, finding: 'Arbitrary finding.' });
+  const third = sim('stu-prefill-3');
+  assert.equal(third.run('hdProvePrefill')(plain(prun('itsProvePrefillWork')({ completed_at: row.completed_at, result: fields }))), true);
+  assert.equal(third.run(`hdTicketById('${IDS[0]}').ci + '|' + hdTicketById('${IDS[0]}').finding`), `${ANY}|Arbitrary finding.`);
   same(tab.run('hdProveMissing()').slice(), []);
   // A draft edited after the attempt keeps the draft.
   const newer = sim('stu-prefill-2');
@@ -351,6 +462,17 @@ function testReviewPanelAndGradingCard(saved) {
   assert.ok(html.includes(saved.rewrite.shortDescription) && html.includes(saved.rewrite.description), 'the rewrite in full');
   assert.match(html, /in their work order/);
   assert.doesNotMatch(html, /data-its-prove-order-mismatch/, 'a saved attempt has matching positions');
+  // Each Configuration item and finding, in full.
+  const written = plain(saved);
+  Object.assign(written.tickets[written.order[0]], { ci: ANY, finding: 'Arbitrary finding, in full.' });
+  const panel = prun('itsProveReviewPanel')({ ...row, result: written });
+  assert.match(panel, /Configuration item<\/th>/);
+  assert.match(panel, /Student’s findings[\s\S]*Arbitrary finding, in full\./);
+  assert.ok(panel.includes(`>${ANY}</td>`));
+  // A version 1 attempt, without the fields, shows as before.
+  const old = plain(saved);
+  Object.values(old.tickets).forEach((t) => { delete t.ci; delete t.finding; });
+  assert.doesNotMatch(prun('itsProveReviewPanel')({ ...row, result: old }), /Configuration item|Student’s findings/);
   const forged = plain(saved);
   forged.tickets[forged.order[0]].position = 4;
   assert.match(prun('itsProveReviewPanel')({ ...row, result: forged }), /data-its-prove-order-mismatch/, 'positions that disagree with the order are flagged');
@@ -374,7 +496,7 @@ function testReviewPanelAndGradingCard(saved) {
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
 }
 
-const tests = [testShiftData, testOpensWithoutTheLateTicket, testArrivalAfterThirdTriage, testArrivalAfterMinutes, testReloadKeepsTheWork, testMovesAndLinks, testModuleOneIsUnchanged];
+const tests = [testShiftData, testOpensWithoutTheLateTicket, testArrivalAfterThirdTriage, testArrivalAfterMinutes, testReloadKeepsTheWork, testMovesAndLinks, testModuleOneIsUnchanged, testAssetFields, testVersionOneDraftIsKept, testOtherFormsUnchanged];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

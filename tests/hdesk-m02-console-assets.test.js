@@ -473,7 +473,8 @@ function testPracticeSet() {
 
 function testProve() {
   const url = 'https://academy.test/sim/?prove=its-10&student=student-m02#/helpdesk/tickets';
-  const plain = sim({ url });
+  // A Prove shift with no assets (Module 1's; Module 2's has them since 2026-12-28).
+  const plain = sim({ url: url.replace('prove=its-10', 'prove=its-01') });
   assert.equal(plain.menu(), false);
   assert.match(plain.assets(), /Not available in this shift/);
   const tab = sim({ url, proveData: DATA });

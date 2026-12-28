@@ -147,6 +147,8 @@ if (process.argv.includes('--print-pins')) {
 }
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
+// fields on each ticket, Assets, one new ticket sentence). No other pin moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -181,7 +183,7 @@ const PINNED = {
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: 'f26ad40b44e4f2ad3308dc418093d0875ee42f1ac21590824b40dc6061bff428', screens: '8172b9a1925d6e59cafc3a10f7b86ab46cd4bb174aa52c4d95c6b10ef410abf0', commands: 'fc6226fbbb1a5bcf8b9400475b80a8f33099511902da85cd63ba24980125bb75' },
-  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '8999e9155bc261ac42e1dabd4d01dc1c267495e0945a1f93198134e202316c32', commands: '364cb867b052af29f050f2d8d582401fa33578e88b733010e025a00fd79d2657' },
+  'prove:its-10': { tickets: '9a4d5c36610e09157636295291925acabb49b9f43ae8f2ceebb3dfd4d733804c', screens: '8999e9155bc261ac42e1dabd4d01dc1c267495e0945a1f93198134e202316c32', commands: '364cb867b052af29f050f2d8d582401fa33578e88b733010e025a00fd79d2657' },
   'prove:its-11': { tickets: '7d7d948d0ea5b22f5a2d7e0001faa75a40083b76f582b33f4f1e983eb098359a', screens: '5ea757a11a421d4d35a4d1032ae534212652c5bfbd07fe08f9725ab77c0207f5', commands: 'dcf49cd5094920cddd398db32302856865f897d2a2fcfbe0baeb0ba9223d60af' },
   'prove:its-02': { tickets: '670588c2970ce93c465f027bc1dc74aa667b9cd99774faad8de471a1997d44e7', screens: 'e7da476c4992aa52d9ce0b08b8a7216bb1f58cfb03b611f4539d195ef0d7cc8e', commands: '450282b9d6a370e56ec71d168a964a55a3e7595e219b7994fab3eaeb34df76a1' },
   'prove:its-03': { tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '037540919879887a22bc74dd4b3f45425ca3382b5a2ce938dca53f3dcbde4a0c', commands: 'cf465736570bd6e21ab9f24858045fd431a923e8e30b37db67be8d0bc8df1ba1' },
