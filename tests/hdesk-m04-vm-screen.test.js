@@ -682,6 +682,11 @@ function testUpgradeAndRepairInTheClientVm() {
 
   tab.run("hdVmRestore('NS-TEST-W11', 1)");
   assert.equal(tab.vm('NS-TEST-W11').version, '23H2', 'the Before-24H2 snapshot');
+  // A full snapshot list still takes the one the upgrade needs.
+  ['a', 'b', 'c', 'd'].forEach((label) => tab.run(`hdVmSnapshot('NS-TEST-W11', '${label}')`));
+  tab.run("hdVmSnapshot('NS-TEST-W11', 'Before-24H2')");
+  const names = tab.vm('NS-TEST-W11').snapshots.map((s) => s.name);
+  assert.deepEqual([names.length, names[0], names[4]], [5, 'Before-24H2', 'Before-24H2']);
   assert.equal(plain(tab.run('hdState.practiceLog || []')).length, 0, 'no ticket action recorded');
 }
 

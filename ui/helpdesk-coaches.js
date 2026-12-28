@@ -450,7 +450,7 @@
     hd2VmStep('Reset and Repair',
       'Open <strong>Settings › System › Recovery</strong>. Click <strong>Reset this PC</strong>, read both pairs of choices, and click Cancel. Then click <strong>Reinstall now</strong> under “Fix problems using Windows Update”.',
       'Reset this PC can erase everything, and it is a Tier 2 decision. Reinstall now is a repair installation: the same version over itself, keeping apps, files and settings.',
-      'You saw Keep my files, Remove everything, Cloud download and Local reinstall. After the repair, <code>test-note.txt</code> is still there and About still reads 24H2.', 'Repaired, Files Kept',
+      'You saw Keep my files, Remove everything, Cloud download and Local reinstall. After the repair, <code>test-note.txt</code> is still there and About still reads 24H2.', 'Repaired, Documents Opened',
       () => { const vm = hd2W11(); return hd2Desktop(vm) && vm.repairInstalled === true && hd2Seen(vm, 'reset', 'files'); }),
     hd2VmStep('Disk Management',
       'Open <strong>Disk Management</strong> in the VM. Find the three partitions. Right-click <strong>Disk 0</strong>, choose Properties, then Volumes.',

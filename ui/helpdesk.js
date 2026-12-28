@@ -8344,7 +8344,7 @@ const HD_VM = (() => {
   return { key, coach, lab, student };
 })();
 function hdVmKey() { return `defender-lab.helpdesk.vm.v1.${HD_VM.key}.${HD_VM.student || 'anonymous'}`; }
-function hdVmFresh() { return { version:1, lab:HD_VM ? HD_VM.key : '', vms:[], form:null, selected:'', modesViewed:[], cpuSeen:false, taskTab:'processes', savedAt:'' }; }
+function hdVmFresh() { return { version:1, lab:HD_VM ? HD_VM.key : '', vms:[], form:null, selected:'', viewMode:'', modesViewed:[], cpuSeen:false, taskTab:'processes', savedAt:'' }; }
 // The sync status: phase 'asking' until the course page answers (or not);
 // unsynced: the savedAt the server hasn't confirmed; status for the line.
 let hdVmSync = { phase:'asking', status:'', unsynced:'', loadedUnsynced:'', sending:false, timer:0, serverSeen:false, asked:0 };
@@ -8371,11 +8371,12 @@ function hdVmCleanVm(vm) {
     snapshots, pings, restored:int(vm.restored, 0, 99, 0), shortcutDeleted:vm.shortcutDeleted === true,
     ...hdVmSetupFields(vm),
   };
-  // A client VM installed before Windows Setup was added gets what Setup
-  // would have recorded.
-  if (hdVmSetupOn(clean) && clean.installed && !clean.version) Object.assign(clean, { edition:'Enterprise', version:HD_VM_VERSIONS[0], partitionStyle:'GPT' });
+  hdVmBackfill(clean);
   return clean;
 }
+// A client VM installed before Windows Setup was added gets what Setup would
+// have recorded.
+function hdVmBackfill(vm) { if (hdVmSetupOn(vm) && vm.installed && !vm.version) Object.assign(vm, { edition:'Enterprise', version:HD_VM_VERSIONS[0], partitionStyle:'GPT' }); }
 // The Windows Setup and repair fields, each kept only when set.
 function hdVmSetupFields(vm) {
   const out = {};
@@ -8550,7 +8551,16 @@ function hdVmAdopt(server) {
   hdVmSync.base = server.savedAt || '';
   hdVmSync.status = 'saved';
 }
-function hdVmRefresh() { if (typeof render === 'function') render(); }
+function hdVmRefresh() {
+  if (typeof render !== 'function') return;
+  // A redraw (the save reply) keeps a name being typed on a first-run screen.
+  const box = () => typeof document !== 'undefined' && document.getElementById ? document.getElementById('hd-vm-device-name') || document.getElementById('hd-vm-account-name') : null;
+  const before = box();
+  const kept = before && { id:before.id, value:before.value, focus:document.activeElement === before };
+  render();
+  const after = kept && box();
+  if (after && after.id === kept.id) { after.value = kept.value; if (kept.focus && after.focus) after.focus(); }
+}
 function hdVmSaveLine() {
   const line = {
     closed:'Open this lab from the course page to save your VMs. Until then they are kept in this browser only.',
@@ -8689,6 +8699,7 @@ function hdVmFinishInstall(name, quiet) {
     // checked again.
     if (stage === 'updating' || stage === 'repairing') vm.seen = (vm.seen || []).filter(item => item !== 'about' && item !== 'files');
   }
+  hdVmBackfill(vm);
   delete hdVmPane[vm.name];
   if (quiet) { hdVmSave(); return; }
   hdVmChanged();
@@ -8714,7 +8725,12 @@ function hdVmSnapshot(name, snapshotName) {
   const vm = hdVmByName(name); if (!vm) return;
   const label = String(snapshotName || '').trim().slice(0, 40);
   if (!label) { toast('Type a name for the snapshot.'); return; }
-  if (vm.snapshots.length >= 5) { toast('This VM already has five snapshots. Real snapshots fill the host’s disk too.'); return; }
+  if (vm.snapshots.length >= 5) {
+    // The upgrade lab needs this one snapshot, so it replaces the oldest.
+    if (!(hdVmSetupOn(vm) && label.toLowerCase() === 'before-24h2')) { toast('This VM already has five snapshots. Real snapshots fill the host’s disk too.'); return; }
+    vm.snapshots.shift();
+    toast('The oldest snapshot was removed to make room.');
+  }
   vm.snapshots.push({ name:label, shortcut:vm.shortcut, at:new Date(hdNowMs()).toISOString(), ...(vm.version ? { version:vm.version } : {}) });
   hdVmChanged();
 }
@@ -8929,7 +8945,8 @@ function hdVmDo(name, action, value) {
     else if (action === 'delete-volume') stop('This step only looks. Close the menu.');
   }
   hdVmChanged();
-  if (typeof hdFocusSoon === 'function') hdFocusSoon('[data-hd-vm-focus]');
+  // Arrow keys stay on the partition list; a desktop has no heading to focus.
+  if (typeof hdFocusSoon === 'function') hdFocusSoon(action === 'select' ? 'input[name="hd-vm-partition"]:checked' : ['[data-hd-vm-focus]', '[data-hd-vm-apps] button']);
 }
 function hdVmSetupScreen(vm) {
   const name = vm.name; const setup = HD_VM.lab.setup; const pane = hdVmPane[name] || {};
@@ -8945,7 +8962,7 @@ function hdVmSetupScreen(vm) {
     const driver = pane.app === 'driver' ? `<div class="callout info" data-hd-vm-driver><p><strong>Load driver.</strong> Browse to the storage maker’s driver (.inf file), for example on a USB drive. Setup needs it only when it cannot see a disk.</p>${button('driver-cancel', 'Cancel')}</div>` : '';
     if (vm.setupStage === 'where') {
       const create = pane.app === 'new' ? `<div data-hd-vm-new-partition><label>Size (MB) <input class="input" value="${vm.diskGb * 1024}" readonly></label> ${button('apply', 'Apply', '', 'btn-primary')}</div>` : '';
-      return screen('Where do you want to install Windows?', `<ul class="hd-list"><li>Drive 0 Unallocated Space · ${hdEsc(vm.diskGb)} GB</li></ul>${hdVmRow(button('load-driver', 'Load driver'), button('new', 'New'))}${driver}${create}`);
+      return screen('Where do you want to install Windows?', `<ul class="hd-list"><li><label style="display:flex;gap:6px;align-items:center;min-height:24px"><input type="radio" name="hd-vm-unallocated" checked> Drive 0 Unallocated Space · ${hdEsc(vm.diskGb)} GB</label></li></ul>${hdVmRow(button('load-driver', 'Load driver'), button('new', 'New'))}${driver}${create}`);
     }
     const rows = [['System', '100 MB'], ['MSR', '16 MB'], ['Primary', `${(vm.diskGb - 0.1).toFixed(1)} GB`]].map(([label, size]) => `<li><label style="display:flex;gap:6px;align-items:center;min-height:24px"><input type="radio" name="hd-vm-partition" ${pane.part === label ? 'checked' : ''} onchange="hdVmDo('${hdJsArg(name)}','select','${label}')"> Drive 0 Partition: ${label} (${size})</label></li>`).join('');
     return screen('Where do you want to install Windows?', `<ul class="hd-list" data-hd-vm-partitions>${rows}</ul>${hdVmRow(button('load-driver', 'Load driver'), button('delete', 'Delete'), button('format', 'Format'), button('next', 'Next', '', 'btn-primary'))}${driver}`);
@@ -8980,7 +8997,7 @@ function hdVmAppScreen(vm) {
     const item = (label, note, control) => `<li><strong>${label}</strong> <span class="muted">${note}</span> ${control}</li>`;
     return app('Settings › System › Recovery', hdWinRecoveryCard('recovery', 'Recovery options', '', `<ul class="hd-list">${item('Fix problems using Windows Update', 'Reinstalls this version of Windows and keeps your apps, files and settings.', button('reinstall', 'Reinstall now'))}${item('Reset this PC', 'Choose to keep or remove your personal files, then reinstall Windows.', button('reset', 'Reset this PC'))}${item('Advanced startup', 'Restart from a device or disc, or change startup settings. Not used in this lab.', '<button type="button" class="btn btn-secondary btn-sm" disabled>Restart now</button>')}</ul>`));
   }
-  if (pane.app === 'reset') return app('Reset this PC: Choose an option', hdVmRow(button('reset-choice', 'Keep my files'), button('reset-choice', 'Remove everything'), button('reset-cancel', 'Cancel', '', 'btn-ghost')));
+  if (pane.app === 'reset') return app('Reset this PC: Choose an option', '<p class="muted">Nothing changes yet. Pick one to see the next screen.</p>' + hdVmRow(button('reset-choice', 'Keep my files'), button('reset-choice', 'Remove everything'), button('reset-cancel', 'Cancel', '', 'btn-ghost')));
   if (pane.app === 'reset-how') return app('Reset this PC: How would you like to reinstall Windows?', hdVmRow(button('reset-go', 'Cloud download'), button('reset-go', 'Local reinstall'), button('reset-cancel', 'Cancel', '', 'btn-ghost')));
   if (pane.app === 'disk-properties') {
     const volumes = pane.tab === 'volumes';
