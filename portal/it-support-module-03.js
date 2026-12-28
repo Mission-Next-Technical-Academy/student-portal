@@ -1136,7 +1136,7 @@ function viewItsModuleFivePage(user, program) {
   return its03Learn.view(user, program, {
     after: () => `${its03Lab1()}
       ${its03PracticeTickets()}
-
+      ${its03Learn.flashcards()}
       <section class="its01-section" id="its03-sources" aria-labelledby="its03-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its03-sources-title">Sources &amp; Further Reading</h2></div></div>${its03Sources()}</section>`,
   });
 }
@@ -1299,6 +1299,7 @@ const its03Learn = HdeskLearn.register({
   player: ITS03_PLAYER,
   parts: ITS03_PARTS,
   diagrams: { data: ITS03_DIAGRAMS, draw: ITS03_DIAGRAM_DRAW, words: its03DiagramWords },
+  flashcards: ITS03_CARDS,
   steps: ITS03_STEPS,
   objective: ITS03_OBJECTIVE,
   // Reading 3 ends the filed lesson its-03-lesson-02: its "Coming up" shows on 5.3's Done card only.

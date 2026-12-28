@@ -580,7 +580,8 @@ function testLaunchLinksNameTheStudent() {
     // coach=hd-m02& exactly: Module 4 also links hd-m02-vm and hd-m02-server.
     const href = (new RegExp(`href="([^"]*coach=${coach}&[^"]*)"`).exec(html) || [])[1];
     assert.ok(href, `Module ${n}: walkthrough link`);
-    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}#/helpdesk/tickets`), `Module ${n}: ${href}`);
+    // Module 5's lab has a second part: its link also carries parts=2 (2026-12-27).
+    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}${n === 3 ? '&amp;parts=2' : ''}#/helpdesk/tickets`), `Module ${n}: ${href}`);
     assert.ok(!href.includes('hdesk%40') && !href.includes('hdesk@'), `Module ${n}: no email in the link`);
   }
 }
