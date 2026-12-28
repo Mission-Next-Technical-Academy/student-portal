@@ -388,7 +388,7 @@ const ITS11_PLAYER = {
           options: [
             ['Reads it to see whose it is', 'The page is private, and reading it isn’t needed.'],
             ['Drops it in the recycling bin', 'That destroys someone’s document, and anyone could pick it out.'],
-            ['Checks the queue for who printed it and hands it over face down', 'The owner gets the page, and nobody reads it.'],
+            ['Turns it face down, asks who printed a page without saying what it is, and hands it over', 'The owner gets the page, and nobody else learns what it is.'],
           ],
         },
       ],

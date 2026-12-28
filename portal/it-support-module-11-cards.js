@@ -105,7 +105,7 @@ const ITS11_CARDS = (() => {
       ['A holiday, a day of rest, a prayer or fasting time', 'Offer another time, with no comment.'],
       ['Private things on a computer', 'Ask the customer to close or save what is open. Open only what the ticket needs.'],
       ['Private things on a desk', 'Don’t read them or move them. Ask the customer to clear the space you need.', 'desktop'],
-      ['A private page at a printer', 'Don’t read it. Check the queue for who printed it, and hand it over face down.'],
+      ['A private page at a printer', 'Don’t read it. Turn it face down, ask who printed a page without saying what it is, and hand it over.'],
       ['Files on a loaner or shared PC', 'Save work to a network or cloud folder, not to the loaner. Loaners are wiped when they come back.'],
     ]],
     ['s11', 'Ask, Restate, Verify', '3.5', [

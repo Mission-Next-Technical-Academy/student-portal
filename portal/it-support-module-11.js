@@ -277,7 +277,7 @@ const ITS11_LESSONS = [
         rows: [
           ['On a computer', 'An open document or email, browser tabs, file names, a password being typed', 'Ask the customer to close or save what is open before you start. Open only what the ticket needs. Look away while they type a password. Never copy, photograph or forward anything'],
           ['On a desk', 'Papers, mail, a notebook', 'Don’t read them or move them. Ask the customer to clear the space you need'],
-          ['At a printer', 'Pages in the tray, job names in the queue', 'Don’t read them. Check the queue for who printed a page, and hand it over face down. When you clear a queue, cancel jobs without opening them'],
+          ['At a printer', 'Pages in the tray, job names in the queue', 'Don’t read them. Turn them face down, ask who printed a page without saying what it is, and hand it over. The queue may not tell you: a finished job usually leaves it. When you clear a queue, cancel jobs without opening them'],
           ['On a loaner or shared PC', 'Files a customer saved on it', 'Tell the customer to save work to their network or cloud folder, not to the loaner. Loaners are wiped when they come back'],
         ],
       } },
