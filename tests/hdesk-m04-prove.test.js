@@ -236,6 +236,7 @@ function testAtThePrinter() {
     tab.run(`hdChatAsk(hdState.tickets[0].id, ${JSON.stringify(q.id)})`);
     assert.ok(tab.prove().events.some((e) => e.type === 'caller_question' && e.value === q.id), q.id);
   });
+  assert.equal(SHIFT.kbArticles.length, 1);
   SHIFT.kbArticles.forEach((article) => {
     tab.run(`hdKbOpen(hdState.tickets[0].id, ${JSON.stringify(article.id)})`);
     assert.ok(tab.prove().events.some((e) => e.type === 'evidence_opened' && e.source === `kb:${article.id}`), article.id);
@@ -267,10 +268,25 @@ function testAtThePrinter() {
   printFullSize(twice);
   ['off', 'cool', 'off', 'wipe'].forEach((id) => step(twice, id));
   assert.equal(twice.prove().atPrinter.wipedHot, false);
-  // A returned attempt doesn't keep a hot wipe or the earlier steps' log.
+  // Returned after a finished hot attempt: the printer steps start over, in the
+  // same browser and in a new one, and the last reply can arrive again.
+  step(hot, 'test');
+  assert.equal(arrived(hot).length, 3);
+  fill(hot);
+  const hotWork = plain(prun('itsProvePrefillWork')({ completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...clean(plain(hot.run('hdProvePackage()')), 'its-02', LAB).work } }));
   hot.run("hdProveFreshLog('2026-12-28T10:00:00Z')");
-  same([hot.prove().atPrinter.wiped, hot.prove().atPrinter.wipedHot], [false, false]);
-  assert.match(ticketView(hot), /Nothing asked yet\./);
+  const prefilled = sim('its-02', 'stu-printer-hot-new');
+  assert.equal(prefilled.run('hdProvePrefill')(hotWork), true);
+  prefilled.run('hdCheckArrivals()');
+  assert.equal(prefilled.ticket().status, 'In Progress');
+  [hot, prefilled].forEach((returned) => {
+    same(returned.prove().atPrinter, AT.state);
+    assert.ok(arrived(returned).includes(AT.after) && !arrived(returned).includes(AT.done));
+    assert.match(ticketView(returned), /Nothing asked yet\./);
+    STEPS.forEach((id) => step(returned, id));
+    assert.ok(arrived(returned).includes(AT.done), 'the last reply again');
+    assert.equal(returned.prove().atPrinter.wipedHot, false);
+  });
   // The worst case stays far inside the machine limit, and an instructor reads it.
   fill(tab);
   const work = plain(tab.run('hdProvePackage()'));

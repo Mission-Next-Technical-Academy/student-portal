@@ -6067,7 +6067,7 @@ const HD_PROVE_SHIFTS = {
     machineTools: true,
     printerSummary: true,
     // How the printer starts. address and labelSize are on the asset record.
-    atPrinter: { name: 'Theo', printer: 'NS-WH-LABEL02', address: '10.20.30.15', labelSize: '4 × 6 in', after: 'theo-stripe', state: { power: 'On', cooled: false, debris: true, wiped: false, wipedHot: false, cleanLabel: false } },
+    atPrinter: { name: 'Theo', printer: 'NS-WH-LABEL02', address: '10.20.30.15', labelSize: '4 × 6 in', after: 'theo-stripe', done: 'theo-scan', state: { power: 'On', cooled: false, debris: true, wiped: false, wipedHot: false, cleanLabel: false } },
     kbArticles: HD_ITS02_KB_ARTICLES.filter(article => article.id === 'KB-0138'),
     tickets: [{
       id: 'HD-2136', number: 'INC0010499', title: 'Label printer says Offline',
