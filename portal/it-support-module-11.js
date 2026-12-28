@@ -708,7 +708,7 @@ const ITS11_COACH_ID = 'hd-m11';
 const ITS11_LAB1_START = 'Start Lab 3.8 walkthrough';
 // Lab 3.8's tickets stay open with the next team, so this page doesn't use
 // the shared "resolve it" wording.
-const ITS11_LAB1_INCOMPLETE = 'Your walkthrough wasn’t saved: the call and the desk visit aren’t both finished yet. Your work is still in the simulator. Finish every step there, including each update at its follow-up time, then press Finish again.';
+const ITS11_LAB1_INCOMPLETE = 'Your walkthrough wasn’t saved: the call and the desk visit aren’t both finished yet. Your work is still in the simulator. Finish every step there, including each update at its follow-up time, then press Finish again. If the simulator has no desk visit, open the lab again from this page first.';
 
 const ITS11_DEFAULT_STATE = {
   checkCompleted: false, checkCompletedAt: null, checkPicks: null,
@@ -757,7 +757,7 @@ function its11Lab1() {
     <div class="its01-section-heading"><span>1</span><div><p class="its01-kicker">Practice It · coached</p><h2 id="its11-lab-3-1-title">${esc(itsLabTitle(ITS11_LAB1_KEY))}</h2></div></div>
     <p class="its01-instruction"><strong>Part A.</strong> Take a call from Wes Turner, whose laptop has been slow for days and who has a deadline today. In the IT Service Desk simulator you greet him, let him finish, ask your questions, set the priority from the facts, put him on a short hold, explain the next step in plain words, hand the ticket to the desktop team with a note they can act on, and keep the update time you promised.</p>
     <p class="its01-instruction"><strong>Part B.</strong> Dr. Siobhan Kerrigan, in the Executive Office, says several keys on her keyboard have stopped working. You get ready for a desk visit, greet her, respect what is private, find out what is wrong, test with a loaner, offer her the choice, hand the repair on and follow up.</p>
-    <p class="its01-instruction">A coach guides each step of both parts. A mood meter shows how the customer feels. The lab is complete when both parts are done. Practice: not graded. Feedback only, no score.</p>
+    <p class="its01-instruction">A coach guides each step of both parts. In Part A, a mood meter shows how the customer feels. The lab is complete when both parts are done. Practice: not graded. Feedback only, no score.</p>
     <a class="itsw-evidence-button" data-its11-console-launch href="${esc(its11PartsHref(itsCoachLaunchHref(ITS11_COACH_ID, user)))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS11_LAB1_START }[button.mode]}
     </a>
@@ -780,9 +780,9 @@ function its11PracticeTickets() {
   const user = its11Learn.user;
   return `<section class="its01-section its01-lab-section" id="its11-practice-tickets" aria-labelledby="its11-practice-tickets-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its11-practice-tickets-title">${esc(itsLabTitle(ITS11_PRACTICE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Five tickets to work on your own: Priya Nair’s email won’t send and her client is waiting, Karen Holt wants a new laptop for the CFO by tomorrow morning, Sofia Martin says nobody has called her back, Renata Teixeira’s badge does not open the east warehouse door, and Wendell Fairweather has left his laptop charger in a hotel. Use CALM, search the knowledge base, and only promise a time your team or the owning team has given you. Press Check my work on a ticket for feedback.</p>
+    <p class="its01-instruction">Five tickets to work on your own: Priya Nair’s email won’t send and her client is waiting, Karen Holt wants a new laptop for the CFO by tomorrow morning, Sofia Martin says nobody has called her back, Renata Teixeira’s badge does not open the east warehouse door, and Wendell Fairweather has left his laptop charger in a hotel. Use CALM, search the knowledge base, and only promise a time you control, or one the owning team gave you. Press Check my work on a ticket for feedback.</p>
     <p class="its01-instruction">If a ticket has a Message another team card, you’ll find it just above Work notes; use it when another team owns the next step and you need their answer or a time.</p>
-    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all five tickets: resolve the ones you can fix. For the others, make sure the right team has the ticket, tell the user when they’ll hear next, and set a Follow-up. A ticket counts only when nothing it needs is missing, such as a request, a message to the team that owns it, or a handoff note: Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 3.9.</p>
+    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all five tickets: resolve the ones you can fix. For the others, make sure the right team has the ticket, tell the user when they’ll hear next, and set a Follow-up. On the badge ticket, also go to the Follow-up time and post her an update. A ticket counts only when nothing it needs is missing, such as a request, a message to the team that owns it, or a handoff note: Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 3.9.</p>
     <a class="itsw-evidence-button" data-its11-practice-launch href="${esc(its11PracticeTicketsHref(user))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets
     </a>
