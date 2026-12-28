@@ -6740,7 +6740,7 @@ function hdWinOpened(computerName, screen, tab) {
   if (screen === 'time-language' && !part) hdClockChecked(computerName, machine);
 }
 // Module 5: a look at the clock after a sync set it is its own source, as
-// Event Viewer after a restart is (a Prove It reads it). Redrawing the screen
+// Event Viewer after a restart is. Redrawing the screen
 // after Sync Now isn't a look; opening it, Get-Date or w32tm /query is.
 function hdClockChecked(computerName, machine) {
   const clock = hdWinObject(machine, 'timeLanguage') && hdRemoteClock(machine);
@@ -7187,7 +7187,7 @@ function hdWinCommand(command, normalized, machine, computerName) {
   if (winget !== null) return winget;
   const defender = hdWinDefenderCommand(command, normalized, machine, computerName);
   if (defender !== null) return defender;
-  const typed = hdWinTypedCommand(command, normalized, machine);
+  const typed = hdWinTypedCommand(command, normalized, machine, computerName);
   if (typed !== null) return typed;
   // A PC with its own drives (Module 5) answers as Disk Management shows them.
   if (hdDisks(machine).length && normalized === 'get-volume') {
@@ -8180,7 +8180,7 @@ function hdWinWrongOptions(head) {
   return HD_PROVE ? 'Error: 87\n\nThe parameter is incorrect.' : `${head} didn't run: an option is missing or misspelled. Did you mean: ${HD_WIN_TYPED[head]}`;
 }
 function hdWinPathKey(value) { return String(value || '').trim().replace(/^["']|["']$/g, '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase(); }
-function hdWinTypedCommand(command, normalized, machine) {
+function hdWinTypedCommand(command, normalized, machine, computerName) {
   const repairs = hdWinRepairs(machine); const files = hdWinFiles(machine); const events = hdWinEvents(machine);
   if (!repairs && !files && !events) return null;
   const line = normalized.replace(/^(dism|sfc|chkdsk)(\.exe)?(?=\/)/, '$1 ');
@@ -8239,6 +8239,9 @@ function hdWinTypedCommand(command, normalized, machine) {
     if (!log) return `Get-WinEvent : There is not an event log on the localhost computer that matches "${named[1]}".`;
     const rows = hdWinLogEvents(machine, log).filter(event => !idFilter || String(event.id) === idFilter[1]).slice(0, max ? Math.max(1, Number(max[1])) : undefined);
     if (!rows.length) return 'Get-WinEvent : No events were found that match the specified selection criteria.';
+    // Module 5 Prove It (2026-12-28): a typed read of the boot log records what
+    // opening it in Event Viewer does.
+    if (HD_PROVE && log === 'diagnostics-performance' && machine.commandLine === true) hdWinLogOpened(computerName, machine, log);
     return ['TimeCreated                     Id LevelDisplayName Message', '-----------                     -- ---------------- -------',
       ...rows.map(event => `${String(event.time || '').padEnd(31)} ${String(event.id || '').padStart(4)} ${String(event.level || 'Information').padEnd(16)} ${event.message || ''}`)].join('\n');
   }
@@ -14918,8 +14921,8 @@ function hdProvePrefillWindows(summary, machine, fixture) {
   if (typeof fixture.bootSeconds === 'number') machine.bootSeconds = fixture.bootSeconds;
   if (!summary || typeof summary !== 'object' || Array.isArray(summary)) return;
   // Work from an earlier version of this ticket (no services in it) leaves the
-  // laptop as the current ticket starts it: its app names may have changed.
-  if (fixture.serviceControl === true && !summary.serviceState) return;
+  // laptop as the current ticket starts it (false): its app names may have changed.
+  if (fixture.serviceControl === true && !summary.serviceState) return false;
   hdProvePrefillAdmin(summary, machine, fixture);
   const startup = summary.startup && typeof summary.startup === 'object' && !Array.isArray(summary.startup) ? summary.startup : null;
   if (startup) hdWinList(machine, 'startupApps').forEach(app => { if (['Enabled', 'Disabled'].includes(startup[app.name])) app.status = startup[app.name]; });
@@ -15121,6 +15124,8 @@ function hdProvePrefill(work) {
 function hdProvePrefillActions(work, prove, ticket) {
   const name = HD_PROVE.shift.selectedComputer;
   const fixture = (HD_PROVE.shift.machines || {})[name];
+  // An earlier version's laptop isn't put back, so its close isn't either.
+  let oldLaptop = false;
   if (fixture && work.machine && typeof work.machine === 'object' && !Array.isArray(work.machine)) {
     // Only the fixture's own keys, each with the fixture's type.
     const machine = hdClone(fixture);
@@ -15130,7 +15135,7 @@ function hdProvePrefillActions(work, prove, ticket) {
       else if (typeof fixture[key] === typeof value && typeof value !== 'object') machine[key] = value;
     });
     if (HD_PROVE.shift.printerSummary === true) hdProvePrefillPrinters(work.machine, machine);
-    if (HD_PROVE.shift.windowsSummary === true) hdProvePrefillWindows(work.machine, machine, fixture);
+    if (HD_PROVE.shift.windowsSummary === true) oldLaptop = hdProvePrefillWindows(work.machine, machine, fixture) === false;
     if (HD_PROVE.shift.networkSummary === true) hdProvePrefillNetwork(work.machine, machine, name);
     if (HD_PROVE.shift.remoteSummary === true) hdProvePrefillRemote(work.machine, machine);
     hdState.machines = { ...(hdState.machines || {}), [name]:machine };
@@ -15139,7 +15144,7 @@ function hdProvePrefillActions(work, prove, ticket) {
     ticket.assignedTechnician = 'Riley Morgan';
     ticket.closureCode = HD_PROVE_RESOLUTION_CODES.includes(work.resolutionCode) ? work.resolutionCode : '';
     const closed = HD_PROVE_CLOSE[prove.decision];
-    ticket.status = closed && work.ticketState === closed && (closed !== 'Resolved' || ticket.closureCode) ? closed : 'In Progress';
+    ticket.status = !oldLaptop && closed && work.ticketState === closed && (closed !== 'Resolved' || ticket.closureCode) ? closed : 'In Progress';
   } else {
     ticket.assignedTechnician = 'Unassigned';
     ticket.status = 'New';

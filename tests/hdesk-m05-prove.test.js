@@ -464,6 +464,17 @@ function testClockCountsOnlyWhenLookedAtAfterASync() {
   });
 }
 
+function testTypedBootLogReadIsRecorded() {
+  const tab = sim('its-03', 'stu-typed-log');
+  const read = "Get-WinEvent -LogName 'Microsoft-Windows-Diagnostics-Performance/Operational' -MaxEvents 5";
+  tab.ps(MAIN, read);
+  assert.ok(sources(tab).includes(`event-log:${MAIN}:diagnostics-performance`));
+  assert.ok(!sources(tab).some((s) => s.endsWith(':after-restart')));
+  tab.run(`hdWinRestart(${j(MAIN)})`);
+  tab.ps(MAIN, read);
+  assert.ok(sources(tab).includes(`event-log:${MAIN}:diagnostics-performance:after-restart`));
+}
+
 function testReturnedAttemptPutsServicesTasksAndClockBack() {
   const tab = sim('its-03', 'stu-v2');
   fill(tab);
@@ -484,11 +495,14 @@ function testReturnedAttemptPutsServicesTasksAndClockBack() {
   same(plain(back.run('hdProvePackage()')).machine, saved.machine, 'a resubmission sends the same summary');
   const html = prun('itsProveReviewPanel')({ id: 'att-m05-2', lab_key: LAB, student_id: '9900000005-HDESK', completed_at: row.completed_at, pass_threshold: 70, result: saved });
   ['Services: ', 'Scheduled tasks: ', 'Clock: correct'].forEach((line) => assert.ok(html.includes(line), line));
-  // Work from version 1 has no services in it: its laptop isn't put back.
+  // Work from version 1 has no services in it: its laptop isn't put back, and
+  // neither is its closed ticket.
   const old = plain(prun('itsProvePrefillWork')(row));
   old.machine = { startup: { [WAITS_FOR]: 'Disabled' }, installed: ['A name version 1 used'], restarts: 1 };
+  Object.assign(old, { assignedTo: 'Riley Morgan', decision: 'Resolve', ticketState: 'Resolved', resolutionCode: tab.run('HD_PROVE_RESOLUTION_CODES[0]') });
   const fresh = sim('its-03', 'stu-v1-back');
   assert.equal(fresh.run('hdProvePrefill')(old), true);
+  assert.equal(fresh.ticket().status, 'In Progress', 'the student closes it again');
   same(fresh.machine(MAIN).installedApps.map((app) => app.name), FIXTURE.installedApps.map((app) => app.name));
   same(fresh.machine(MAIN).startupApps.map((app) => app.status), FIXTURE.startupApps.map((app) => app.status));
 }
@@ -517,7 +531,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testClockCountsOnlyWhenLookedAtAfterASync, testReturnedAttemptPutsServicesTasksAndClockBack, testHalfFinishedVersionOneShiftGetsTheCurrentLaptop, testCiRunsThisFile]) {
+  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testClockCountsOnlyWhenLookedAtAfterASync, testTypedBootLogReadIsRecorded, testReturnedAttemptPutsServicesTasksAndClockBack, testHalfFinishedVersionOneShiftGetsTheCurrentLaptop, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;
