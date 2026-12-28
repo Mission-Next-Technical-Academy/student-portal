@@ -207,9 +207,12 @@ function testClockCauseStaysOutOfTheChecks() {
   const all = checks();
   all.learn.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `Knowledge Check 10.4 question ${i + 1} never names the clock cause`));
   all.aplus.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `Knowledge Check 10.5 question ${i + 1} never names the clock cause`));
-  const user = hdUser();
+  // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
-  assert.doesNotMatch(words(onScreen(user, 'prove')), CLOCK_CAUSE, 'the Prove It screen names no cause');
+  const proveScreen = words(onScreen(user, 'prove'));
+  assert.match(proveScreen, /Start Prove It/);
+  assert.doesNotMatch(proveScreen, CLOCK_CAUSE, 'the Prove It screen names no cause');
   assert.doesNotMatch(run('ITS08_OBJECTIVE'), CLOCK_CAUSE);
   assert.doesNotMatch(run('ITS08_PROVE_SUMMARY'), CLOCK_CAUSE);
 }
@@ -313,7 +316,8 @@ function testLabCards() {
 /* ------------------------------------------------- 10.8 Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its08-prove-it');
@@ -323,8 +327,7 @@ function testProveScreen() {
   assert.ok(card.includes(esc(run('ITS08_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 11 opens, even before it’s graded.',
-    'Work Lab 10.6, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the screen shows ${text}`));
+    'Once you submit, Module 11 opens, even before it’s graded.'].forEach((text) => assert.ok(card.includes(esc(text)), `the screen shows ${text}`));
   // The Prove It is open: Start opens the simulator, no lock text.
   assert.equal(HD.modules['its-09'].number, 11);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-08', hdUser())), [PROVE]);
@@ -333,9 +336,8 @@ function testProveScreen() {
   assert.match(statusLine(card, PROVE), /Press Submit in the simulator when you finish the ticket\./);
   assert.equal(inserts().length, 0, 'drawing the screen starts nothing');
 
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 10\.6, the guided lab, first/);
+  // The old "Work Lab 10.6, the guided lab, first" line is gone (2026-12-26).
+  assert.doesNotMatch(card, /the guided lab, first/);
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
   const sent = section(onScreen(proved, 'prove'), 'its08-prove-it');

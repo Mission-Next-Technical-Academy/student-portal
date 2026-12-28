@@ -142,9 +142,13 @@ there instead of reimplementing them in individual modules.
   `submitted` state, but approval of that attempt must not unlock the next
   module.
 - Help Desk exception (2026-12-13, Pablo's decision): submitting a module's
-  Prove It opens the next module without waiting for review. A returned Prove
-  It (the grading screen does not approve a failing score) locks every other
-  Help Desk module until the student resubmits. An admin override clears it.
+  Prove It opens the next module without waiting for review. Updated
+  2026-12-26 (Megan, 2026-12-17; replaces the 2026-12-13 lock): a returned
+  Prove It (the grading screen does not approve a failing score) locks only
+  the modules after it, by display number, until the student resubmits. With
+  more than one returned, the lowest-numbered one decides. That module and the
+  ones before it follow the normal rules. An admin override on the returned
+  module clears it.
   Module completion, hours and the capstone gate still require instructor
   approval. SOC and the other programs keep the approval gate.
 - Cover the shared writer's below-pass, passing, and failed-write behavior in
