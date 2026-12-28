@@ -679,6 +679,15 @@ function testUpgradeAndRepairInTheClientVm() {
   tab.do('disk-menu'); tab.do('disk-general'); tab.do('disk-volumes');
   assert.match(tab.screen(), /Partition style: GUID Partition Table \(GPT\)/);
   assert.equal(tab.passed(5), true);
+  // The next step types in the console: picking the VM closes the open window.
+  tab.run("hdVmSelect('NS-TEST-W11')");
+  assert.match(tab.screen(), /data-hd-vm-apps/);
+  assert.doesNotMatch(tab.screen(), /data-hd-vm-screen="app-/);
+  // A redraw finds the focused control again.
+  const focused = (attributes) => plain(tab.run(`hdVmFocusKey({ id:'${attributes.id || ''}', getAttribute:(k) => (${JSON.stringify(attributes)})[k] || null, hasAttribute:(k) => k in (${JSON.stringify(attributes)}) })`));
+  assert.equal(focused({ name: 'hd-vm-partition' }), 'input[name="hd-vm-partition"]:checked');
+  assert.equal(focused({ 'data-hd-vm-do': 'edition:Home' }), '[data-hd-vm-do="edition:Home"]');
+  assert.equal(focused({ id: 'hd-vm-device-name' }), '#hd-vm-device-name');
 
   tab.run("hdVmRestore('NS-TEST-W11', 1)");
   assert.equal(tab.vm('NS-TEST-W11').version, '23H2', 'the Before-24H2 snapshot');
