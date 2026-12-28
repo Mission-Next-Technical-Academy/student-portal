@@ -15098,7 +15098,7 @@ function hdProveQueueTicketView(ticket) {
         ${replies}
         ${rewrite}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Reason</strong><span class="muted">Needed on your top two tickets and on any P1 or P2: why this priority and this place in the queue.</span></div><div class="card-body"><textarea id="hd-prove-reason" class="ipt hd-note-input" aria-label="Reason for ${number}" rows="4" maxlength="${HD_PROVE_QUEUE_LIMITS.reason}" ${off} oninput="hdProveQueueText('${number}','reason',this.value)">${hdEsc(ticket.reason)}</textarea></div></div>${hdProveQueueAssets() ? `
-        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Asset finding</strong><span class="muted">One line, where a record changes what happens next.</span></div><div class="card-body"><input id="hd-prove-finding" class="ipt" aria-label="Asset finding for ${number}" maxlength="${HD_PROVE_QUEUE_LIMITS.finding}" ${off} value="${hdEsc(ticket.finding || '')}" oninput="hdProveQueueText('${number}','finding',this.value)" style="width:100%"></div></div>` : ''}
+        <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Asset Finding</strong><span class="muted">One line, where a record changes what happens next.</span></div><div class="card-body"><input id="hd-prove-finding" class="ipt" aria-label="Asset finding for ${number}" maxlength="${HD_PROVE_QUEUE_LIMITS.finding}" ${off} value="${hdEsc(ticket.finding || '')}" oninput="hdProveQueueText('${number}','finding',this.value)" style="width:100%"></div></div>` : ''}
       </div>
       <aside class="hd-ticket-side">
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Ticket fields</strong></div><div class="card-body hd-control-stack">

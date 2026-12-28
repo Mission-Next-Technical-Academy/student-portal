@@ -1790,9 +1790,9 @@ function itsProveQueueReviewPanel(row, work) {
     <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s written work · rewrite of ${text(name(rewrite.ticketId))}</h3>
     ${writing('Rewritten short description', rewrite.shortDescription)}
     ${writing('Rewritten description', rewrite.description)}
-    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s reasons</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s Reasons</h3>
     ${reasons.length ? reasons.map((id) => writing(`Reason on ${text(name(id))} (place ${text(tickets[id].position)})`, tickets[id].reason)).join('') : '<p class="mt-1 text-sm text-gray-500">No reasons written.</p>'}${assets ? `
-    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s findings</h3>
+    <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s Findings</h3>
     ${findings.length ? findings.map((id) => writing(`Asset finding on ${text(name(id))}`, tickets[id].finding)).join('') : '<p class="mt-1 text-sm text-gray-500">No asset findings written.</p>'}` : ''}
     <h3 class="mt-4 text-sm font-semibold text-[var(--mn-mission-blue)]">Student’s queue, in their work order</h3>
     <div class="mt-1 overflow-x-auto"><table class="w-full text-left text-sm text-gray-900"><thead><tr class="text-xs font-semibold text-gray-600"><th class="py-1 pr-3">Place</th><th class="py-1 pr-3">Ticket</th><th class="py-1 pr-3">Class</th><th class="py-1 pr-3">Impact</th><th class="py-1 pr-3">Urgency</th><th class="py-1 pr-3">Priority</th><th class="py-1 pr-3">Parent</th>${assets ? '<th class="py-1 pr-3">Configuration item</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>

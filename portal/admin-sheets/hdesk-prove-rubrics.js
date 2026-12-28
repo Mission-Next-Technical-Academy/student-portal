@@ -49,7 +49,7 @@
       formative: [{ id: 'efficiency', label: 'Efficiency' }],
       criticalErrorRule: 'A critical error is an automatic zero: the attempt and every competency score 0, and it is returned, never approved.',
       partialCredit: 'Each competency can earn partial credit, justified in the feedback for that competency. Different valid work orders within the same priority bands earn the same credit.',
-      writingAck: 'I have read the student\'s rewritten ticket, every reason they wrote and every asset finding.',
+      writingAck: 'I have read the student’s rewritten ticket, every reason they wrote and every asset finding.',
       facultyFinal: true,
     },
     // Module 3: one ticket on Module 1's form with the student setting Class,
