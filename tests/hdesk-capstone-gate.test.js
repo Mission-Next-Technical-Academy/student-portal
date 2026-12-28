@@ -306,14 +306,35 @@ function seededLabs() {
   return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(lab-its-[a-z0-9-]+)',/g)].map((m) => ({ moduleKey: m[1], labKey: m[2] }));
 }
 
+// Module 5's A+ migration (2026-12-27): nine rows and three labels, Module 5
+// only. It deletes and renames nothing.
+function testModuleFiveMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m05_aplus_'));
+  assert.ok(own, 'the Module 5 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-03').map((row) => row.itemKey),
+    [...[4, 5, 6, 7, 8, 9, 10].map((n) => `its-03-reading-${n}`), 'aplusWindowsCheckCompleted', 'aplusOsCheckCompleted']);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-03'").length, 0, 'Module 5 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 3);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set label = '[^']+'\s+where module_key = 'its-03' and kind = '(lab|check)' and item_key = '[^']+'$/, s);
+  });
+  // The lab labels carry the numbers the page shows.
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 5.14 · Guided', 'Lab 5.15 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
 function testReadingsOnEveryPage() {
   const seeded = seededReadings();
   assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
-  assert.equal(Object.values(seeded).flat().length, 43);
+  assert.equal(Object.values(seeded).flat().length, 50);
   Object.entries(seeded).forEach(([moduleKey, numbers]) => {
     const source = pageFile(moduleKey);
     // Every reading heading on the page is an item, and every item has a heading.
     const headings = [...source.matchAll(/\bh:\s*['"`]Reading (\d+[a-z]?)(?![A-Za-z0-9])/g)].map((m) => m[1]);
+    // Module 5 files Readings 6 and 7 in its first lesson: compare by number.
+    if (moduleKey === 'its-03') headings.sort((a, b) => Number(a) - Number(b));
     assert.deepEqual([...new Set(headings)], numbers, `${moduleKey}: the page's reading headings match the gate`);
     // The page registers the shared control (a heading with no control gates nothing).
     assert.ok(/itsReadingsRegister\(\s*['"]its-\d\d['"]/.test(source) || /itsBlocksWithReadings|itsReadingControlHtml/.test(source), `${moduleKey}: has Mark as done`);
@@ -323,7 +344,7 @@ function testReadingsOnEveryPage() {
 
 function testChecksAreWhatPagesSave() {
   const checks = seededChecks();
-  assert.equal(checks.length, 21);
+  assert.equal(checks.length, 23);
   checks.forEach(({ moduleKey, stateId, flag }) => {
     const source = pageFile(moduleKey);
     assert.ok(source.includes(`'${stateId}'`) || source.includes(`"${stateId}"`), `${moduleKey}: the page's state id is ${stateId}`);
@@ -376,7 +397,7 @@ function testLockPages() {
 }
 
 const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
-  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration];
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration];
 (async () => {
   for (const test of tests) {
     await test();

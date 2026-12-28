@@ -2,27 +2,31 @@
 // on the shared Help Desk Learn It engine (it-support-learn-engine.js), as
 // Module 2:
 //
-//   - The catalogue: Lab 5.5 (25 min), Lab 5.6 (15 min, Practice It) and the
+//   - The catalogue: Lab 5.14 (25 min), Lab 5.15 (15 min, Practice It) and the
 //     Prove It (20 min) from the old 60-minute lab; 180 minutes in all,
 //     ITHD-101.4. Since the Prove It part (2026-11-24) the Prove It gates
-//     Module 5, and Labs 5.5 and 5.6 are Practice It.
-//   - Module Home: shown as Module 5 in week 3; three lessons (5.1 to 5.3)
-//     from two filed lesson keys; counts from the step list; no minutes; each
-//     reading's done mark on its own row. The lessons show the toolbox table,
-//     three diagrams and the added sentences; no "lab VM", "Module 3", "The
-//     Blank Desktop" or HD-2109.
+//     Module 5, and Labs 5.14 and 5.15 are Practice It.
+//   - Module Home: shown as Module 5 in week 3; 16 steps (2026-12-27), ten
+//     lessons from two filed lesson keys; counts from the step list; no
+//     minutes; each reading's done mark on its own row. Lessons 5.1 to 5.3
+//     show the toolbox table, three diagrams and the added sentences; no "lab
+//     VM", "Module 3", "The Blank Desktop" or HD-2109. No old lab number.
 //   - The diagrams fit their boxes at the engine's text sizes.
-//   - The Knowledge Check (5.4, its own screen): five questions, no feedback
+//   - The Knowledge Check (5.11, its own screen): five questions, no feedback
 //     until Submit; 3 of 5 fails and shows no right answer; 4 of 5 saves
 //     "complete" with the answers once confirmed; a lower retake, or a pass
 //     saved before the move to the engine, keeps the pass; a failed save keeps
 //     the results.
-//   - The Prove It instructions screen (5.7) opens the simulator shift
+//   - The two A+ Checks (5.12, 5.13): 12 questions, four choices, each with
+//     its own saved flag.
+//   - The flashcard deck: 34 sets, 264 cards, under Module Home.
+//   - The Prove It instructions screen (5.16) opens the simulator shift
 //     (?prove=its-03), in its not started, submitted and returned states.
-//   - Lab 5.5: the coach's Finish saves an attempt only when HD-2180 is
-//     resolved.
-//   - Lab 5.6: the practice set's message saves one completion record.
-//   - The instructor sheets: the new lab labels and the Lab 5.6 sheet.
+//   - Lab 5.14: the coach's Finish saves an attempt only when HD-2180 and
+//     HD-2256 are both resolved.
+//   - Lab 5.15: the practice set's message saves one completion record once
+//     all twelve tickets are done.
+//   - The instructor sheets: the new lab labels and the Lab 5.15 sheet.
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
@@ -56,7 +60,10 @@ const STATE_ID = 'its03-page-v1';
 const GUIDED = 'lab-its-03-blank-desktop';
 const PRACTICE = 'lab-its-03-practice-tickets';
 const PROVE = 'lab-its-03-prove-it';
-const TICKETS = ['HD-2181', 'HD-2182', 'HD-2183', 'HD-2186'];
+const OLD_TICKETS = ['HD-2181', 'HD-2182', 'HD-2183', 'HD-2186'];
+const NEW_TICKETS = ['HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265'];
+const TICKETS = [...OLD_TICKETS, ...NEW_TICKETS];
+const PARTS = ['HD-2180', 'HD-2256'];
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 function hdUser(attempts = {}, name = 'm05page') {
@@ -109,7 +116,7 @@ const section = (html, id) => {
 };
 const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
 const submitted = (at = '2026-11-24T15:00:00Z') => ({ completedAt: at, reviewedAt: null, redoRequested: false, supersededAt: null });
-// A screen as the student sees it: 5.4 ('check') or 5.7 ('prove').
+// A screen as the student sees it: 5.11 ('check'), 5.12, 5.13 or 5.16 ('prove').
 function onScreen(user, name) {
   page().view(user, HD);
   run(`M5.screen = '${name}'`);
@@ -148,8 +155,8 @@ function testCatalogue() {
   ], 'the filed lesson keys, titles and minutes');
   const labs = copy(run('LABS').filter((l) => l.module === 'its-03'));
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null]), [
-    [GUIDED, 'Lab 5.5 · Guided Lab: the slow-computer sequence and system repair', 25, 'practice'],
-    [PRACTICE, 'Lab 5.6 · Practice tickets (not graded)', 15, 'practice'],
+    [GUIDED, 'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair', 25, 'practice'],
+    [PRACTICE, 'Lab 5.15 · Practice tickets (not graded)', 15, 'practice'],
     [PROVE, 'Module 5 · Prove It: Independent Ticket', 20, null],
   ]);
   labs.forEach((l) => assert.deepEqual(l.parentAllocations.map((a) => [a.code, a.minutes]), [['ITHD-101.4', l.instructionalMinutes]], `${l.key} allocates to ITHD-101.4`));
@@ -175,6 +182,7 @@ function testPageContent() {
   assert.doesNotMatch(shown, /Module 0?3\b|lab VM|The Blank Desktop|HD-2109/i);
   // A+ objective numbers from the 220-1201 exam.
   assert.match(shown, /A\+ Core 1: 5\.1 Troubleshoot .* 5\.2 Drives/);
+  assert.match(shown, /A\+ Core 2: 1\.1 .* 1\.9 Linux · 3\.1 Troubleshoot Windows/);
 
   // Every page together is the reading text a student can see
   // (hdesk-m05-player.test.js checks the block coverage).
@@ -250,24 +258,25 @@ function testLabCards() {
   fresh(user);
   const html = page().view(user, HD);
   const guided = section(html, 'its03-lab-5-1');
-  assert.match(guided, /\?coach=hd-m03&amp;restart=1&amp;student=/, 'Lab 5.5 launches the hd-m03 coach');
-  assert.match(guided, /Start Lab 5\.5 walkthrough/);
+  assert.match(guided, /\?coach=hd-m03&amp;restart=1&amp;student=[^"#]*&amp;parts=2#\/helpdesk\/tickets"/, 'Lab 5.14 launches the hd-m03 coach with Part B');
+  assert.match(guided, /Start Lab 5\.14 walkthrough/);
   assert.match(guided, /Feedback only, no score/);
-  assert.match(guided, /Practice: not graded/, 'Lab 5.5 is Practice It');
+  assert.match(guided, /Practice: not graded/, 'Lab 5.14 is Practice It');
+  assert.match(guided, /Part B\.[\s\S]*Elena Brooks/);
   assert.match(guided, /work Lesson 5\.2’s order on his PC/, 'the card names the lesson, not the reading');
   assert.doesNotMatch(guided, /Your instructor reviews/);
   const practice = section(html, 'its03-practice-tickets');
-  assert.match(practice, /\?practice=its-03&amp;student=/, 'Lab 5.6 opens practice set its-03');
+  assert.match(practice, /\?practice=its-03&amp;student=[^"#]*&amp;parts=2#\/helpdesk\/tickets"/, 'Lab 5.15 opens practice set its-03 with all twelve');
   assert.match(practice, /Practice: not graded/);
-  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve each one, or escalate it with a note.');
+  assert.equal(statusLine(html, PRACTICE), 'Finish all twelve tickets: resolve each one, or escalate it with a note.');
   // One lab count only: from the step list, never itsLabCounterText's line.
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress/);
-  ['its03-checks', 'its03-practice-tickets', 'its03-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
-  // Lab 5.5 is Practice It: a saved attempt reads Complete at once, with no instructor review.
+  ['its03-checks', 'its03-aplus-windows', 'its03-aplus-os', 'its03-practice-tickets', 'its03-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
+  // Lab 5.14 is Practice It: a saved attempt reads Complete at once, with no instructor review.
   const saved = hdUser({ [GUIDED]: submitted() });
   fresh(saved);
   const savedHtml = page().view(saved, HD);
-  assert.match(statusLine(savedHtml, GUIDED), /^Lab 5\.5: Complete · .+$/);
+  assert.match(statusLine(savedHtml, GUIDED), /^Lab 5\.14: Complete · .+$/);
   assert.equal(homeRow(savedHtml, 'its03-lab-5-1').ticked, true);
   assert.doesNotMatch(savedHtml, /waiting for instructor review/);
 }
@@ -280,26 +289,41 @@ function testHome() {
   let html = page().view(user, HD);
   // The counts come from the step list, not typed numbers.
   const steps = copy(run('ITS03_STEPS'));
-  assert.equal(steps.filter((s) => s.reading !== undefined).length, 3, 'three lessons');
-  assert.deepEqual(steps.map((s) => s.num), ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7']);
+  assert.equal(steps.filter((s) => s.reading !== undefined).length, 10, 'ten lessons');
+  // Every step number with what it opens: a step left on an old number fails here.
+  assert.deepEqual(steps.map((s) => `${s.num} ${s.title}`), [
+    '5.1 Your Windows Toolbox', '5.2 Slow Machines, Blue Screens, and the Repair Ladder', '5.3 Storage, Updates, and BitLocker Recovery',
+    '5.4 Operating Systems, Editions and File Systems', '5.5 More Windows and Drive Symptoms', '5.6 Admin Consoles and Task Manager',
+    '5.7 Windows Settings and Control Panel', '5.8 The Windows Command Line', '5.9 macOS at the Help Desk', '5.10 Linux at the Help Desk',
+    '5.11 Knowledge Check', '5.12 A+ Check: Windows', '5.13 A+ Check: Operating Systems',
+    '5.14 Guided Lab', '5.15 Practice Tickets', '5.16 Assessment Lab',
+  ]);
   const count = (section) => steps.filter((s) => s.section === section).length;
-  assert.deepEqual([count('learn'), count('practice'), count('prove')], [4, 2, 1]);
+  assert.deepEqual([count('learn'), count('practice'), count('prove')], [13, 2, 1]);
   assert.match(html, new RegExp(`0/${count('learn')} Done[\\s\\S]*0/${count('practice')} Done[\\s\\S]*0/${count('prove')} Passed`), 'the header boxes count Learn It, Practice It and Prove It');
-  assert.match(html, /0 of 7 steps done/);
+  assert.match(html, /0 of 16 steps done/);
+  // Sixteen steps take two rows of eight; Module 4's thirteen stay on one.
+  const rows = (view) => [...view.matchAll(/<ol class="hdl-nodes" style="--hdl-cols:(\d+)">([\s\S]*?)<\/ol>/g)].map((m) => [Number(m[1]), (m[2].match(/<li /g) || []).length]);
+  assert.deepEqual(rows(html), [[8, 8], [8, 8]]);
+  const four = run(`MODULE_LABS['it-support/4']`).view(user, HD);
+  assert.deepEqual(rows(four), [[13, 13]]);
+  page().view(user, HD);
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its03-reading-1').look, 'next');
-  ['its03-reading-2', 'its03-reading-3', 'its03-checks'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
+  ['its03-reading-2', 'its03-reading-3', 'its03-reading-10', 'its03-checks', 'its03-aplus-windows', 'its03-aplus-os'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
   assert.match(homeRow(html, 'its03-reading-3').text, /5\.3 · Storage, Updates, and BitLocker Recovery/);
-  assert.match(homeRow(html, 'its03-lab-5-1').text, /5\.5 · Guided Lab/);
-  assert.match(homeRow(html, 'its03-prove-it').text, /5\.7 · Assessment Lab/);
+  assert.match(homeRow(html, 'its03-reading-6').text, /5\.6 · Admin Consoles and Task Manager/);
+  assert.match(homeRow(html, 'its03-checks').text, /5\.11 · Knowledge Check/);
+  assert.match(homeRow(html, 'its03-lab-5-1').text, /5\.14 · Guided Lab/);
+  assert.match(homeRow(html, 'its03-prove-it').text, /5\.16 · Assessment Lab/);
 
   // Each reading's done mark counts on its own: 5.3 done does not make 5.2 done.
   const state = run('itsReadingsState')(user, 'its-03');
   run('LabRuntime').saveCaseState('its-03-readings-v1', 'its-03', user, { ...state, readings: { 'its-03-reading-1': '2026-12-16T12:00:00Z', 'its-03-reading-3': '2026-12-16T12:30:00Z' } });
   html = page().view(user, HD);
   assert.deepEqual(['its03-reading-1', 'its03-reading-2', 'its03-reading-3'].map((target) => homeRow(html, target).look), ['done', 'next', 'done']);
-  assert.match(html, /2\/4 Done/);
+  assert.match(html, /2\/13 Done/);
 
   // Prove It: waiting is not passed; returned shows Returned; only an approval passes.
   const proveRow = (attempt) => {
@@ -314,7 +338,7 @@ function testHome() {
   assert.match(proveRow({ ...submitted(), reviewedAt: '2026-11-25T15:00:00Z' }).view, /1\/1 Passed/);
 }
 
-/* ------------------------------------------------- 5.4 and 5.7 screens */
+/* ------------------------------------------------ check and prove screens */
 
 function testProveScreen() {
   // The Prove It opens once both labs are submitted (2026-12-26).
@@ -322,7 +346,7 @@ function testProveScreen() {
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its03-prove-it');
-  assert.match(html, /<li><a href="#\/program\/it-support\/module\/5">Module 5<\/a><\/li>\s*<li><span aria-current="page">5\.7<\/span>/, 'breadcrumb … › Module 5 › 5.7');
+  assert.match(html, /<li><a href="#\/program\/it-support\/module\/5">Module 5<\/a><\/li>\s*<li><span aria-current="page">5\.16<\/span>/, 'breadcrumb … › Module 5 › 5.16');
   assert.match(card, /Prove It · Graded by Your Instructor/);
   assert.match(card, />Module 5 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS03_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
@@ -398,8 +422,8 @@ async function testKnowledgeCheck() {
 
   // Intro: the title, the AI box and Start, nothing else.
   let html = screen();
-  assert.match(html, /<span aria-current="page">5\.4<\/span>/);
-  assert.match(html, />5\.4 · Knowledge Check<\/h1>/);
+  assert.match(html, /<span aria-current="page">5\.11<\/span>/);
+  assert.match(html, />5\.11 · Knowledge Check<\/h1>/);
   assert.match(html, /Answer without the assistance of AI\. No AI tools for knowledge checks\./);
   assert.match(html, /data-hdl-quiz="start"[^>]*>Start</);
   assert.doesNotMatch(html, /A\+ check|not graded|first answer|Question 1 of 5/i);
@@ -440,8 +464,8 @@ async function testKnowledgeCheck() {
   assert.equal(homeRow(page().view(user, HD), 'its03-checks').ticked, false, 'not Done while it saves');
   await flushSaves();
   html = screen();
-  assert.match(html, /Saved\. 5\.4 counts as done on Module 5 Home/);
-  assert.match(html, /Next: 5\.5 · Guided Lab/);
+  assert.match(html, /Saved\. 5\.11 counts as done on Module 5 Home/);
+  assert.match(html, /Next: 5\.12 · A\+ Check: Windows/);
   const saved = LabRuntime.load(STATE_ID, user, {});
   assert.equal(saved.checkCompleted, true);
   assert.ok(saved.checkCompletedAt);
@@ -488,7 +512,7 @@ async function testCheckSaveThatFails() {
     await quiet(flushSaves);
     const html = onScreen(user, 'check');
     assert.equal(LabRuntime.load(STATE_ID, user, {}).checkCompleted, false, 'a refused save takes the tick off');
-    assert.match(html, /Your result didn’t save, so 5\.4 is not marked done yet/);
+    assert.match(html, /Your result didn’t save, so 5\.11 is not marked done yet/);
     assert.match(html, /data-hdl-quiz="retry"/);
     assert.match(html, />100%</, 'the results stay on screen');
     assert.equal(homeRow(page().view(user, HD), 'its03-checks').ticked, false);
@@ -498,20 +522,89 @@ async function testCheckSaveThatFails() {
   run('M5.checkAction')('retry');
   await flushSaves();
   assert.equal(LabRuntime.load(STATE_ID, user, {}).checkCompleted, true);
-  assert.match(onScreen(user, 'check'), /Saved\. 5\.4 counts as done/);
+  assert.match(onScreen(user, 'check'), /Saved\. 5\.11 counts as done/);
 }
 
-/* ---------------------------------------------------------- Lab 5.5 save */
+/* ------------------------------------------------ A+ Checks and the deck */
 
-const labWork = (status = 'Resolved', id = 'HD-2180') => ({ version: 1, tickets: [
-  { id, number: 'INC0010480', status, console: { matrix: { impact: '3', urgency: '2', priority: 'P4' } } },
-] });
+async function testAplusChecks() {
+  const checks = [['windows', 'ITS03_APLUS_WINDOWS', 'aplusWindowsCheck', 'its03-aplus-windows'], ['os', 'ITS03_APLUS_OS', 'aplusOsCheck', 'its03-aplus-os']];
+  ['ITS03_CHECK', 'ITS03_APLUS_WINDOWS', 'ITS03_APLUS_OS'].forEach((name) => copy(run(name)).questions.forEach((q, i) => {
+    assert.equal(q.choices.length, 4, `${name} question ${i + 1} has four choices`);
+    assert.equal(new Set(q.choices).size, 4, `${name} question ${i + 1}: four different choices`);
+    assert.equal(q.ifWrong.length, 4);
+    q.ifWrong.forEach((line, c) => assert.equal(Boolean(line), c !== q.answer, `${name} question ${i + 1} choice ${c}`));
+    assert.ok(q.why);
+  }));
+  for (const [id, data, flag, target] of checks) {
+    assert.equal(run(`${data}.questions.length`), 12);
+    const user = hdUser({}, `m05${id}`);
+    fresh(user);
+    assert.equal(homeRow(page().view(user, HD), target).ticked, false);
+    const right = copy(run(data)).questions.map((q) => q.answer);
+    const sit = (correct) => {
+      run(`M5.screen = '${id}'`);
+      sitCheck(right.map((answer, i) => (i < correct ? answer : (answer + 1) % 4)));
+      run('M5.screen = null');
+    };
+    // 8 of 12 is under 70%; 9 of 12 passes.
+    sit(8);
+    await flushSaves();
+    assert.notEqual(LabRuntime.load(STATE_ID, user, {})[`${flag}Completed`], true, `${id}: 8 of 12 saves nothing`);
+    run(`M5.screen = '${id}'`);
+    run('M5.checkAction')('retake');
+    sit(9);
+    await flushSaves();
+    const saved = LabRuntime.load(STATE_ID, user, {});
+    assert.equal(saved[`${flag}Completed`], true);
+    assert.ok(saved[`${flag}CompletedAt`]);
+    assert.equal(Object.keys(saved[`${flag}Picks`]).length, 12);
+    assert.notEqual(saved.checkCompleted, true, `${id}: the Knowledge Check keeps its own flag`);
+    assert.equal(homeRow(page().view(user, HD), target).ticked, true);
+    assert.equal(homeRow(page().view(user, HD), 'its03-checks').ticked, false);
+  }
+}
+
+function testFlashcards() {
+  const deck = copy(run('ITS03_CARDS'));
+  assert.equal(deck.sets.length, 34);
+  assert.equal(deck.cards.length, 264);
+  assert.equal(new Set(deck.cards.map((card) => card.id)).size, 264, 'card ids are unique');
+  const perLesson = {};
+  deck.cards.forEach((card) => {
+    assert.ok(card.front && card.back, card.id);
+    perLesson[card.lesson] = (perLesson[card.lesson] || 0) + 1;
+  });
+  assert.deepEqual(perLesson, { '5.1': 13, '5.2': 14, '5.3': 7, '5.4': 35, '5.5': 25, '5.6': 22, '5.7': 41, '5.8': 30, '5.9': 36, '5.10': 41 });
+  const user = hdUser();
+  fresh(user);
+  const html = page().view(user, HD);
+  assert.ok(html.indexOf('id="its03-flashcards"') > 0 && html.indexOf('id="its03-flashcards"') < html.indexOf('id="its03-sources"'), 'the deck sits just before Sources');
+}
+
+// The labs were 5.5 and 5.6 until 2026-12-27: those numbers are lessons now.
+function testNoOldLabNumbers() {
+  ['portal/it-support-module-03.js', 'portal/it-support-module-03-player.js', 'portal/it-support-module-03-cards.js', 'portal/data.js', 'portal/admin-sheets/hdesk.js', 'ui/helpdesk-data.js', 'ui/helpdesk-coaches.js'].forEach((file) => {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.doesNotMatch(source, /Labs? 5\.(?:[1-9]|1[0-3])\b/, `${file} has an old Module 5 lab number`);
+    // The Knowledge Check was step 5.4 and the Assessment Lab step 5.7.
+    assert.doesNotMatch(source, /Knowledge Check \(5\.4\)|5\.4 · Knowledge|Step 5\.4\b|5\.7 · Assessment|Assessment Lab \(5\.7\)/, `${file} has an old Module 5 step number`);
+  });
+}
+
+/* --------------------------------------------------------- Lab 5.14 save */
+
+const labWork = (status = 'Resolved', ids = PARTS) => ({ version: 1, tickets: ids.map((id) => (
+  { id, number: 'INC0010480', status, console: { matrix: { impact: '3', urgency: '2', priority: 'P4' } } }
+)) });
 const coachMessage = (source, work, student = studentOf(signedIn)) => ({ data: { type: 'mnt-coach-complete', id: 'hd-m03', nonce: 'c-1', student, work }, origin: SIM, source });
 
 async function testGuidedLabSave() {
   // Unfinished work: nothing saved, the simulator hears why, and the page
   // asks the student to finish and resolve the ticket.
-  for (const work of [labWork('In Progress'), labWork('New'), labWork('Resolved', 'HD-2109'), { version: 1, tickets: [] }]) {
+  // One part alone is unfinished too.
+  for (const work of [labWork('In Progress'), labWork('New'), labWork('Resolved', ['HD-2109']), labWork('Resolved', ['HD-2180']), labWork('Resolved', ['HD-2256']),
+    { version: 1, tickets: [labWork().tickets[0], { ...labWork().tickets[1], status: 'In Progress' }] }, { version: 1, tickets: [] }]) {
     const user = hdUser();
     fresh(user);
     page().view(user, HD);
@@ -532,19 +625,20 @@ async function testGuidedLabSave() {
   await page().onMessage({ ...coachMessage(catcher.source, labWork()), origin: 'https://elsewhere.test' });
   assert.equal(inserts().length, 0);
 
-  // HD-2180 resolved: one Lab 5.5 attempt with the work, then the page shows
-  // it complete (Practice It: no instructor review).
+  // Both parts resolved: one Lab 5.14 attempt with the work and the finished
+  // parts, then the page shows it complete (Practice It: no instructor review).
   user = hdUser();
   fresh(user);
   page().view(user, HD);
   catcher = replyCatcher();
   await page().onMessage(coachMessage(catcher.source, labWork()));
-  assert.equal(inserts().length, 1, 'only Lab 5.5');
+  assert.equal(inserts().length, 1, 'only Lab 5.14');
   const row = copy(inserts(GUIDED)[0].payload);
   assert.deepEqual([row.state, row.score, row.track_code], ['complete', null, 'HDESK']);
-  assert.equal(row.result.work.tickets[0].id, 'HD-2180');
+  assert.deepEqual(row.result.work.tickets.map((ticket) => ticket.id), PARTS);
+  assert.deepEqual(row.result.parts, PARTS);
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
-  assert.match(statusLine(page().view(user, HD), GUIDED), /^Lab 5\.5: Complete · /);
+  assert.match(statusLine(page().view(user, HD), GUIDED), /^Lab 5\.14: Complete · /);
   // Finishing again once it is saved sends nothing new.
   await page().onMessage(coachMessage(replyCatcher().source, labWork()));
   assert.equal(inserts().length, 1);
@@ -560,7 +654,7 @@ async function testGuidedLabSave() {
   assert.doesNotMatch(statusLine(page().view(user, HD), GUIDED), /submitted/);
 }
 
-/* ---------------------------------------------------------- Lab 5.6 save */
+/* --------------------------------------------------------- Lab 5.15 save */
 
 const practiceMessage = (source, { student = studentOf(signedIn), tickets = TICKETS, origin = SIM, nonce = 'p-1', id = 'its-03' } = {}) => ({
   data: { type: 'mnt-practice-complete', id, nonce, student, tickets }, origin, source,
@@ -571,7 +665,9 @@ async function testPracticeSave() {
   const simData = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
   const complete = /'its-03': \{ title:'Module 5 practice tickets',[^}]*?complete:\[([^\]]*)\]/.exec(simData);
   assert.ok(complete, 'the its-03 practice set');
-  assert.deepEqual(complete[1].match(/HD-\d+/g), TICKETS);
+  assert.deepEqual(complete[1].match(/HD-\d+/g), OLD_TICKETS);
+  // parts=2 adds the set's parts2 tickets (HD_ITS03_NEW_PRACTICE).
+  assert.deepEqual(/const HD_ITS03_NEW_PRACTICE = \[([^\]]*)\]/.exec(simData)[1].match(/HD-\d+/g), NEW_TICKETS);
 
   let user = hdUser();
   fresh(user);
@@ -581,10 +677,10 @@ async function testPracticeSave() {
   assert.equal(inserts().length, 1);
   const row = copy(inserts()[0].payload);
   assert.deepEqual([row.lab_key, row.state, row.score, row.track_code], [PRACTICE, 'complete', null, 'HDESK']);
-  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS }, 'completion and ticket ids only');
+  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS, parts: TICKETS }, 'completion and ticket ids only');
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-03', nonce: 'p-1', saved: true }, origin: SIM }]);
   let html = page().view(user, HD);
-  assert.equal(statusLine(html, PRACTICE), `Lab 5.6: Complete · ${DAY}`);
+  assert.equal(statusLine(html, PRACTICE), `Lab 5.15: Complete · ${DAY}`);
   assert.equal(homeRow(html, 'its03-practice-tickets').ticked, true);
   // Again: answered as saved, nothing inserted.
   await page().onMessage(practiceMessage(source, { nonce: 'p-2' }));
@@ -602,9 +698,10 @@ async function testPracticeSave() {
   // Refused: wrong tickets (the two related dock tickets don't count),
   // another student, signed out.
   for (const [name, fields, reason, setup] of [
-    ['three tickets', { tickets: TICKETS.slice(0, 3) }, 'incomplete'],
+    ['eleven tickets', { tickets: TICKETS.slice(0, 11) }, 'incomplete'],
+    ['the old four only', { tickets: OLD_TICKETS }, 'incomplete'],
     ['an extra ticket', { tickets: [...TICKETS, 'HD-2187'] }, 'incomplete'],
-    ['a related ticket instead', { tickets: ['HD-2181', 'HD-2182', 'HD-2183', 'HD-2188'] }, 'incomplete'],
+    ['a related ticket instead', { tickets: [...TICKETS.slice(0, 11), 'HD-2188'] }, 'incomplete'],
     ['another student', { student: 'student-someoneelse' }, 'other-student'],
     ['signed out', {}, 'signed-out', () => { signedIn = null; }],
   ]) {
@@ -641,18 +738,18 @@ async function testPracticeSave() {
 
 function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
-  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 5.6 has a sheet');
+  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 5.15 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-24T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm05p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-03', tickets: TICKETS } });
-  assert.match(html, /Module 5 · Lab 5\.6 · Practice tickets \(not graded\)/);
-  assert.match(html, /HD-2181, HD-2182, HD-2183, HD-2186/);
+  assert.match(html, /Module 5 · Lab 5\.15 · Practice tickets \(not graded\)/);
+  assert.ok(html.includes(TICKETS.join(', ')), 'the sheet lists all twelve tickets');
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 5.6 is never in the review queue');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 5.5, since the Prove It gates the module');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 5.15 is never in the review queue');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 5.14, since the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm05g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 5 · Lab 5\.5 · Guided Lab: the slow-computer sequence and system repair/);
+  assert.match(guided, /Module 5 · Lab 5\.14 · Guided Lab: the slow-computer sequence and system repair/);
 }
 
 function testCiRunsThisFile() {
@@ -662,7 +759,7 @@ function testCiRunsThisFile() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeCheck, testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testPracticeSave, testInstructorSheets, testCiRunsThisFile];
+  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeCheck, testOlderPassStillCounts, testCheckSaveThatFails, testAplusChecks, testFlashcards, testNoOldLabNumbers, testGuidedLabSave,testPracticeSave, testInstructorSheets, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m05-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -39,7 +39,7 @@
     // on their sheet (portal/admin-sheets/hdesk.js).
     'hd-m02': ['HD-2134'],
     'hd-m02-server': ['HD-2173'],
-    // Module 5 (key its-03) Lab 5.5. Older attempts keep HD-2109 on their
+    // Module 5 (key its-03) Lab 5.14. Older attempts keep HD-2109 on their
     // sheet (portal/admin-sheets/hdesk.js).
     // With parts=2 (HD_PARTS) Part B's HD-2256 is sent too, or alone when
     // Part A is already saved.
@@ -724,7 +724,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m03 ---- */
-  /* Module 5 (key its-03) Lab 5.5, the slow-computer sequence and system
+  /* Module 5 (key its-03) Lab 5.14, the slow-computer sequence and system
    * repair on HD-2180 (coached set its-03-guided). Feedback only, no points.
    * Every check reads saved state (the ticket, the computer, the command log),
    * never a tick box, so a step done early passes when it comes up. The coach
@@ -874,7 +874,7 @@
         && hdbSeen('software-catalog') && hdbSeen('task-manager:startup') && hdbSeen('task-scheduler') && hdbSeen('pc-services')),
     hdbStep(...HDB_PS, 'Format Her USB Drive',
       `Find Elena’s USB drive by its size, 57 GB, and note its letter. Then format it as exFAT.${hdbCommand('diskpart', 'list volume', 'exit', 'format E: /FS:exFAT /Q')}`,
-      'Formatting erases a drive, so find it by size, not by guessing the letter. exFAT lets the trade-show booth’s Mac read and write it, and holds her 6 GB video.', '“Format complete.” Volume E shows exFAT.', 'USB Drive Formatted',
+      'Formatting erases a drive, so find it by size, not by guessing the letter. exFAT lets the trade-show booth’s Mac read and write it, and holds her 6 GB video. In the command, exit leaves DiskPart and /Q means a quick format.', '“Format complete.” Volume E shows exFAT.', 'USB Drive Formatted',
       () => hdbTyped(/^list\s+vol(ume)?$/i) && ((((hdbMachine().disks || [])[1] || {}).volumes || [])[0] || {}).fs === 'exFAT'),
     hdbStep('#/helpdesk/ticket', '#hd-note-input, .hd-comments, #hd-resolution-code, .hd-chat', 'Write It Up and Resolve It',
       'Ask Elena to check her new laptop. Write a <strong>work note</strong> with the lines Reported:, Tried: and Result:. In it, include the robocopy counts, the clock fix and the removed app. Post a <strong>customer note</strong> to Elena in plain words. Set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
@@ -895,7 +895,9 @@
     completionToken: 'hd-m03', home: '#/helpdesk/tickets',
     resetState: () => {
       hd3Reset();
-      if (typeof hdState !== 'undefined' && hdState) hdState.selectedTicketId = null;
+      // The set's tickets load in a random order, so open the one step 1 names.
+      // Saved here: hd3Reset saved before this choice, and a reload reads the save.
+      if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD3_B_ONLY ? HDB_ID : HD3_ID; hdState.openedTicketId = hdState.selectedTicketId; hdSave(); }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/pc-task-manager', '#/helpdesk/settings-storage',
       '#/helpdesk/settings-update', '#/helpdesk/settings-apps', '#/helpdesk/software-catalog', '#/helpdesk/reliability', '#/helpdesk/settings-recovery', '#/helpdesk/event-viewer',
@@ -903,6 +905,7 @@
     steps: [
       {
         route: '#/helpdesk/ticket', target: 'select[data-hd-field="category"], [data-hd-machines]',
+        scroll: false, // keep the ticket title and the coach heading in view when the lab opens
         title: 'Triage the Ticket and See What Is Busy',
         instruction: 'Open Noah’s ticket. Set <strong>Category</strong> Software › Windows performance, <strong>Configuration item</strong> NS-WS-0277, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2. Assign it to yourself. Then open <strong>NS-WS-0277</strong> from the ticket, open <strong>Task Manager › Processes</strong> and sort by <strong>CPU</strong>, then by <strong>Disk</strong>. The same check in PowerShell (optional): <code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 Name, CPU, WorkingSet</code>',
         body: 'Why: this shows what is busy now. Lesson 5.2’s order starts here. Success looks like: the priority is P4, the ticket is yours, and you can name the top process and say that Disk, not CPU, is at 100%.',

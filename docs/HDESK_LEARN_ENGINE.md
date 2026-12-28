@@ -140,6 +140,10 @@ step shows a time (2026-12-20): every Module Home shows the same progress
 card. Every Prove It step's `short` and `title` are "Assessment Lab", and a
 program check's `short` is "Knowledge Check" (2026-12-20).
 
+The Module Home path is one row for up to 13 steps. With 14 or more it is two
+rows of equal columns, each with its own section headings (2026-12-27, Module
+5's 16 steps; checked by `tests/hdesk-m05-page.test.js`).
+
 ## State
 
 - `state.id`: the case-state ID in `LabRuntime`. Never rename it.
