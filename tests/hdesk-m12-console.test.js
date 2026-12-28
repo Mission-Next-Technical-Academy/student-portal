@@ -112,6 +112,8 @@ if (process.argv.includes('--print-pins')) {
 // arrive on Next day. No other line on its first-day screens changed.
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// practice:its-10 re-pinned again 2026-12-28: only its intro title changed, to
+// "Lab 2.10 · Practice It".
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

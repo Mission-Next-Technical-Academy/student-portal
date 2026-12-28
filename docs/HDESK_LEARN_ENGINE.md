@@ -35,7 +35,7 @@ const its10Learn = HdeskLearn.register({
   steps: ITS10_STEPS,           // Module Home rows, in order
   objective: '…',               // the header's one line
   checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
-  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.9', summary: '…', nextModule: 3 },  // 2026-12-28
   state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
   // Optional: sources, gates, lock, sections, idPrefix (below).
 });
@@ -329,5 +329,6 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 - `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
 - `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
+- `rowFinder(blocks, at, key, prompt, finds)` (2026-12-28, moved from Module 5): the tables `blocks[at]` with a button for each `[label, row's first cell]`. A click highlights that row. Count the clicks with `kit.seen(key)`.
 
 Part memory lives only in the page. It is not saved.
