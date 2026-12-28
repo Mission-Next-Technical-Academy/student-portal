@@ -257,6 +257,8 @@ function testDiskManagement() {
   const page = tab.screen(LT, 'disk-management');
   assert.match(page, /no drive letter/);
   assert.doesNotMatch(page, /data-hd-letter-set="0"/, 'the system volume keeps its letter');
+  // The disk card and rows the VM screen shares: a ticket's disk reads as before.
+  assert.match(page, /data-hd-disk-number="1"[\s\S]*Removable · 57 GB[\s\S]*Change Drive Letter and Paths[\s\S]*TESTUSB \(E:\)<\/td><td>FAT32<\/td><td>57 GB<\/td><td>Healthy<\/td>/);
   tab.form({ 'hd-letter-2-0': 'D' });
   tab.run(`hdDiskLetterSet(${j(LT)}, 2, 0)`);
   assert.equal(tab.machine(LT).disks[2].volumes[0].letter, 'D');
