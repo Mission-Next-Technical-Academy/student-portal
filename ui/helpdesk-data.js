@@ -803,6 +803,17 @@ const HD_M03_COMPUTERS = [
 const hdM03Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-28', audience:'Service Desk', practiceOnly:true, keywords, summary });
 const HD_M03_KB_DESK_VISIT = hdM03Article('KB-0130', 'Desk visits and loaner peripherals', 'Hardware', 'desk visit · loaner keyboard · loaner mouse · headset · office visit', '1. The Service Desk may carry a loaner keyboard, mouse or headset to a desk and plug it in. Nothing more: Tier 1 does not open a case, repair a device or change anything inside a PC (KB-0071). 2. Before you go, read the Visit Details on the ticket and match that floor’s dress standard. The Service Desk is business casual. A floor with visitors or board members may be formal. 3. Be there at the agreed time. If you will be late, post a customer note before that time with a new one. 4. Put your phone on silent before you arrive. 5. At the desk, ask the customer to close or put away what they want to before you start. Don’t read screens, papers or printouts. Look away when a password is typed. 6. Plug in the loaner and test it with the customer. If the loaner works and theirs doesn’t, the fault is their device. 7. Lay out the options: Desktop Support arranges a repair and gives the time; a standard replacement comes from Service Desk stock; a non-standard model is a request and needs approval. The customer chooses. 8. Post a customer note: what you did, what happens next and when. Set a Follow-up and check in when it comes. 9. What you saw at the desk stays there.');
 const HD_M03_VISIT_EXTRA = { users:HD_M03_USERS, computers:HD_M03_COMPUTERS, kbArticles:[HD_M03_KB_DESK_VISIT] };
+const HD_M03_PRACTICE_EXTRA = {
+  users:[
+    { id:'u-1132', employeeId:'E-71132', phone:'ext. 4652', name:'Renata Teixeira', username:'rteixeira', email:'renata.teixeira@northstar.example', department:'Operations', title:'Inventory Analyst', ou:'OU=Operations,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:18, groups:['GG-Operations-Users'], manager:'Caleb Wright', mfa:'Registered' },
+    { id:'u-1133', employeeId:'E-71133', phone:'ext. 4653', name:'Wendell Fairweather', username:'wfairweather', email:'wendell.fairweather@northstar.example', department:'Sales', title:'Regional Sales Representative', ou:'OU=Sales,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:47, groups:['GG-Sales-Users'], manager:'Tara Singh', mfa:'Registered' },
+  ],
+  computers:[hdIts03Computer('NS-LT-0470', 'Wendell Fairweather', '10.20.40.170', 'Sales')],
+  kbArticles:[
+    hdM03Article('KB-0131', 'A badge that does not open a door', 'Facilities', 'badge door · door · reader · building access · red light', '1. Doors, badge readers and building access belong to Facilities, not IT. The Service Desk still takes the contact. 2. Ask which door, what the reader shows, whether the badge opens other doors, and when it last worked. 3. Don’t reset the user’s password or change their account: a badge is not a sign-in. 4. Message Facilities with the user’s name, the door and any deadline, and ask when it will work. 5. Assign the ticket to Facilities. Tell the user who has it and the time Facilities gave. Set a Follow-up just after that time. 6. If the user can’t get to where they work and Facilities hasn’t answered in 15 minutes, call the Facilities desk (a warm handoff).'),
+    hdM03Article('KB-0132', 'A lost or forgotten laptop charger', 'Hardware', 'charger · power adapter · lost charger · loaner charger', '1. Confirm who is asking before you hand anything over (KB-0071). In person: the photo on their badge matches their directory photo, and they confirm their employee ID. By phone or email: the callback in KB-0024. 2. Loaner chargers are in Service Desk stock. Lend one for up to 5 business days and write the loan and its return date on the ticket. 3. A replacement is a request: open “Laptop charger replacement” from the ticket. The user’s manager approves the cost. It arrives about 3 business days after approval. Never promise a date before it is approved. 4. The request asks how many chargers were replaced in the last 12 months. Enter the number. Don’t add a comment about the person. 5. Tell the user both parts: the loaner and its return date, and the request and what it is waiting for.'),
+  ],
+};
 // Tickets added after the older shifts: left out of a shift's ticket shuffle
 // unless its set lists them, so older shifts keep their order and times.
 const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2288', 'HD-2289', 'HD-2290'];
@@ -822,7 +833,10 @@ const HD_PRACTICE_SETS = {
   // count as done by their rules (handed on, with the follow-up set).
   'its-11': { title:'Module 3 practice tickets', tickets:['HD-2165', 'HD-2166', 'HD-2167'], complete:['HD-2165', 'HD-2166', 'HD-2167'], queue:true, queueList:'all',
     done:{ 'HD-2166':[{ group:'Desktop Support (Tier 2)' }, { requestOpen:true }, { handoffNote:true }, { commentTime:true }, { followUp:true }],
-      'HD-2167':[{ status:'Escalated' }, { teamMessage:'lead' }, { commentTime:true }, { followUp:true }] } },
+      'HD-2167':[{ status:'Escalated' }, { teamMessage:'lead' }, { commentTime:true }, { followUp:true }] },
+    // With parts=2 (HD_PARTS): 3-D (a badge and a door) and 3-E (a charger).
+    parts2:{ tickets:['HD-2289', 'HD-2290'], complete:['HD-2289', 'HD-2290'], ...HD_M03_PRACTICE_EXTRA,
+      done:{ 'HD-2289':[{ group:'Facilities' }, { followUpUpdated:true }], 'HD-2290':[{ requestOpen:true }, { followUp:true }] } } },
   // Module 4 Lab 4.12: each ticket runs on its own clock (console.now). 4-B
   // (HD-2170) counts as done when it is with Desktop Support (Tier 2) and has
   // a complete work note; the other three when Resolved.
@@ -1878,6 +1892,108 @@ const HD_TICKET_TEMPLATES = [
       handoff:{}, warmHandoff:'Nothing here is urgent. A routine ticket goes by reassignment with the note.', followUp:{ jump:true },
       comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That’s a fix time, and Desktop Support controls it. Commit to when you’ll update her.', noTimeLine:'Tell her when you will be there.', until:'arrive' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['HID', 'USB controller', 'firmware', 'RMA', 'Tier 2', 'P3', 'SLA', 'KB-0130', 'escalate', 'escalating', 'escalated'] },
+    } }),
+  // Module 3 practice tickets 3-D and 3-E (with parts=2). Each on its own clock.
+  hdTicket({ id:'HD-2289', ownSet:true, number:'INC0010589', requester:'Renata Teixeira', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:00:00Z', shortDescription:'My badge does not open the east warehouse door',
+    description:'Hello. My badge does not open the east warehouse door since yesterday. I must count stock there today 14:00. I am sorry for my English.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    console: {
+      now:'2026-08-20T09:05:00Z', matrix:{}, classify:{ categories:HD_M03_MORE_CATEGORIES, cis:['No configuration item'], preset:{ contactType:'Chat' } },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3) with a stock count at 2:00 PM today (Urgency 1): P3.' },
+      kb:true,
+      conversation:{ name:'Renata Teixeira', style:'chat', stages:[
+        { id:'reply', messages:['Hello. My badge does not open the east warehouse door since yesterday. I must count stock there today 14:00. I am sorry for my English.'], prompt:'Pick your first reply.', choices:[
+          { id:'plain', text:'Hello Renata. No need to apologize: I understand you well. I will help you now.', pass:true, line:'Plain words, and she knows she was understood.' },
+          { id:'slang', text:'No worries! Lemme take a quick peek and I’ll circle back ASAP.', line:'Renata answers, “Sorry, I do not understand ‘circle back’.” Slang, a saying and an acronym in one line. Use plain words.' },
+          { id:'shout', text:'WHICH DOOR? PLEASE TYPE CLEARLY.', line:'Capital letters read as shouting. Louder is not clearer, and her message was clear.' },
+          { id:'not-it', text:'Door badges aren’t an IT problem. Please contact Facilities.', line:'That sends her away with the problem. The desk keeps the contact and finds the owner.' },
+        ] },
+      ] },
+      caller:{ name:'Renata Teixeira', style:'chat', questions:[
+        { id:'reader', text:'What happens when you hold your badge to the reader?', reply:'The light is red and it beeps two times.' },
+        { id:'others', text:'Does your badge open other doors?', reply:'Yes. The main door is OK.' },
+        { id:'last', text:'When did it last work?', reply:'Two days ago. Yesterday, no.' },
+      ] },
+      evidence:[{ id:'record', title:'Directory Record', rows:[
+        { label:'Name', value:'Renata Teixeira' }, { label:'Title', value:'Inventory Analyst, Operations' }, { label:'Preferred language', value:'Portuguese' },
+      ] }],
+      teamMessages:[
+        { id:'deadline', to:'Facilities', from:'Ben Ortiz', text:'Renata Teixeira’s badge does not open the east warehouse door. She has a stock count there at 2:00 PM today. When will it work?', reply:'We changed the east warehouse readers yesterday and her badge was missed. I’ll add it by 1:00 PM.' },
+        { id:'no-deadline', to:'Facilities', from:'Ben Ortiz', text:'A badge does not open the east warehouse door. Can someone look at it?', reply:'I can look at it this week. Is it urgent?' },
+      ],
+      actions:[
+        { id:'contact-them', text:'Tell her to contact Facilities herself', wrong:true, feedback:'The desk keeps the contact, even when another team owns the fix.' },
+        { id:'password', text:'Reset her password', wrong:true, feedback:'A badge is not a sign-in. Nothing points at her account.' },
+        { id:'ten-minutes', text:'Tell her it will work in ten minutes', wrong:true, feedback:'That time is Facilities’ to give. Ask them, then tell her.' },
+        { id:'new-incident', text:'Create a new incident for IT access', wrong:true, feedback:'One problem, one ticket. This one already has it.' },
+      ],
+      arrivals:[{ id:'opens', from:'Renata Teixeira', when:{ after:{ followUpUpdated:true } }, text:'It opens now. Thank you very much.' }],
+      handoff:{}, followUp:{ jump:true }, comments:true,
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['no worries', 'gonna', 'lemme', 'ASAP', 'EOD', 'FYI', 'circle back', 'touch base', 'heads-up', 'in the loop', 'ballpark'] },
+      feedback:[
+        { area:'Triage', checks:[{ priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (a stock count at 2:00 PM today). That makes the ticket P3.' }, { triage:{ category:'Facilities', subcategory:'Building access' }, missing:'Set Category to Facilities and Building access.' }], good:'A P3 for Building access: one person, with a deadline today.', fix:'Set Category Facilities › Building access, Impact 3 and Urgency 1. The ticket is P3.' },
+        { area:'Communication', checks:[{ stage:'reply', missing:'Reply to Renata first, in plain words, with no slang, sayings, acronyms or capitals.' }, { chat:['reader', 'others', 'last'], missing:'Ask Renata what the reader does, whether her badge opens other doors and when it last worked, one question per message.' }, { comment:true, missing:'Write a customer note in plain words, with no slang, sayings or acronyms.' }], good:'Plain words, one question at a time, and no slang.', fix:'Reply in plain words, ask one question per message, and keep slang, sayings and acronyms out of what she reads.' },
+        { area:'Diagnosis', checks:[{ kb:'KB-0131', missing:'Search the KB for "badge door" and open KB-0131.' }, { notePattern:'Facilities', missing:'Say in your work note that building access belongs to Facilities.' }], good:'You found that building access belongs to Facilities.', fix:'Search the KB for "badge door" and open KB-0131: doors and badges belong to Facilities.' },
+        { area:'Action', checks:[{ teamMessage:'deadline', missing:'Message Facilities with her name, the door and the 2:00 PM deadline.' }, { group:'Facilities', missing:'Assign the ticket to Facilities.' }, { commentPattern:'1:00\\s*p\\.?m\\.?[\\s\\S]*13:00|13:00[\\s\\S]*1:00\\s*p\\.?m', missing:'Tell her the time Facilities gave, written both ways: 1:00 PM and 13:00.' }, { followUpUpdated:true, missing:'Set a Follow-up for 1:15 PM, go to it, and post a note asking whether the door opens.' }, { not:{ any:[{ action:'contact-them' }, { action:'password' }, { action:'ten-minutes' }, { action:'new-incident' }] }, missing:'Leave out the wrong moves: they send her away, change her account, promise a time that isn’t yours or split the ticket.' }], good:'You asked the owner with the deadline, gave her their time and checked that the door opens.', fix:'Message Facilities with the deadline, assign the ticket to Facilities, tell her their time, then follow up at 1:15 PM.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a customer note for Renata in plain words.' }], good:'A complete work note and a plain-words customer note.', fix:'Write a Reported / Tried / Result note with a Next action, and a customer note in plain words.' },
+      ],
+    } }),
+  hdTicket({ id:'HD-2290', ownSet:true, number:'INC0010590', requester:'Wendell Fairweather', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T12:40:00Z', shortDescription:'I lost my charger. Again.',
+    description:'I left my laptop charger in a hotel. It’s the third one this year. I know, I know. I’m presenting to a customer at 3:00 and I’m at 18%.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    console: {
+      now:'2026-08-20T12:40:00Z', matrix:{}, classify:{ categories:HD_M03_MORE_CATEGORIES, cis:['NS-LT-0470', 'NS-LT-0215', 'NS-LT-0291'], preset:{ contactType:'Walk-in' } },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3) with a customer presentation at 3:00 today (Urgency 1): P3. How many chargers he has lost changes nothing.' },
+      kb:true,
+      verification:{ prompt:'Wendell Fairweather is at the Service Desk counter. How do you verify him before you hand over any equipment? (KB-0071)', options:[
+        { id:'name', text:'Accept it: he gives his name and department', feedback:'Not verification. Anyone can learn a name and a department.' },
+        { id:'callback', text:'Call him back on the number in the User Directory', feedback:'KB-0024’s callback is for phone and email. He is in front of you: check his badge and his employee ID.' },
+        { id:'badge', text:'Compare the photo on his badge with his directory photo, and confirm his employee ID', pass:true, feedback:'Verified in person. The badge photo matches the directory photo, and Wendell confirmed employee ID E-71133.', history:'Identity verified in person per KB-0071: badge photo matches the directory photo; employee ID E-71133 confirmed.' },
+      ] },
+      conversation:{ name:'Wendell Fairweather', style:'visit', stages:[
+        { id:'reply', messages:['I left my laptop charger in a hotel. It’s the third one this year. I know, I know. I’m presenting to a customer at 3:00 and I’m at 18%.'], prompt:'Pick your first reply.', choices:[
+          { id:'powered', text:'Thanks for coming straight over. Let’s get you powered for 3:00.', pass:true, line:'It takes the fact and leaves the judgment out.' },
+          { id:'joke', text:'Third one? You might want to tie it to your bag.', line:'A joke at his expense. He already said he knows.' },
+          { id:'lecture', text:'We can’t keep replacing these, you know.', line:'That lectures him. The request form records the count; you don’t need to.' },
+          { id:'relax', text:'It’s only a charger. Relax.', line:'He presents at 3:00 on 18%. It isn’t small to him.' },
+        ] },
+        { id:'need', after:{ verified:true }, prompt:'Ask an open-ended question.', choices:[
+          { id:'open', text:'What do you need between now and the end of the week?', pass:true, reply:'The 3:00 presentation here, then I’m on the road Thursday and Friday.', line:'An open question finds out what he needs, and by when.' },
+        ] },
+        { id:'restate', prompt:'Say it back, and ask if you have it right.', choices:[
+          { id:'verify', text:'So you need power for 3:00 today, and a charger to take with you on Thursday. Is that right?', pass:true, reply:'Yes. Thursday morning, early.', line:'You said it back, and he confirmed it.' },
+        ] },
+        { id:'options', prompt:'Lay out his options.', choices:[
+          { id:'both', text:'Two things. You can take a loaner charger now and bring it back within 5 business days. And I can open a request for a replacement: your manager approves it, and it takes about 3 business days after that, so it may not arrive before Thursday. Would you like both?', pass:true, reply:'Both. Can I take the loaner on the trip?', line:'Both ways forward, with what each depends on.' },
+          { id:'thursday', text:'I’ll have a new one here for you by Thursday.', line:'That needs an approval you don’t have and a delivery you don’t control.' },
+          { id:'no-record', text:'Take this one. Don’t worry about the paperwork.', line:'A loan with no record is a lost charger waiting to happen.' },
+        ] },
+        { id:'return', prompt:'Confirm the return date.', choices:[
+          { id:'date', text:'Yes, take it with you. Please bring it back by Thursday, August 27.', pass:true, line:'The loan has a return date.' },
+        ] },
+        { id:'teammate', after:{ all:[{ converted:true }, { followUp:true }] }, prompt:'A teammate says, “Was that the charger guy again? What’s that, five now?” Pick your reply.', choices:[
+          { id:'stays', text:'I keep what happens at the counter to myself.', pass:true, line:'What happens at the counter stays there.' },
+          { id:'count', text:'Third this year. It’s on the ticket.', line:'The count is on the request for the person who approves it, not for the team.' },
+          { id:'story', text:'Laugh and add your own story about him', line:'That mocks a customer.' },
+        ] },
+      ] },
+      evidence:[{ id:'stock', title:'Service Desk Stock', rows:[{ label:'Loaner chargers (65 W USB-C)', value:'3. Return within 5 business days.' }] }],
+      convert:{ keepIncident:true, number:'RITM0010169', items:[
+        { name:'Laptop charger replacement', approver:'His manager', fields:[
+          { id:'replaced', label:'Chargers replaced in the last 12 months', options:['0', '1', '2', '3', '4', '5'] },
+          { id:'approval', label:'Approval', options:['Requested', 'Not needed'] },
+        ] },
+      ] },
+      followUp:{}, comments:true,
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['RITM', 'SLA', 'P3', 'KB-0132'] },
+      feedback:[
+        { area:'Triage', checks:[{ priority:'P3', missing:'Set Impact 3 (one person) and Urgency 1 (a presentation at 3:00 today). That makes the ticket P3.' }, { triage:{ category:'Hardware', subcategory:'Laptop', ci:'NS-LT-0470' }, missing:'Set Category to Hardware and Laptop, and the configuration item to his laptop.' }], good:'A P3 on his laptop: one person, with a presentation today.', fix:'Set Category Hardware › Laptop, CI NS-LT-0470, Impact 3 and Urgency 1. The ticket is P3.' },
+        { area:'Communication', checks:[{ stage:'reply', missing:'Reply without judging him, and take the 3:00 presentation seriously.' }], good:'No joke and no lecture. You took his problem seriously.', fix:'Reply without judging: no joke, no lecture, and no "it is only a charger".' },
+        { area:'Clarify', checks:[{ stage:'need', missing:'Ask what he needs between now and the end of the week.' }, { stage:'restate', missing:'Say it back and ask if you have it right.' }], good:'You found out what he needs and by when, and checked it.', fix:'Ask an open-ended question, then say the answer back and ask if it is right.' },
+        { area:'Action', checks:[{ verified:true, missing:'Verify him before you hand anything over (KB-0071).' }, { stage:'options', missing:'Lay out both options: the loaner now and the request.' }, { notePattern:'loaner', missing:'Record the loaner and its return date in your work note.' }, { converted:true, missing:'Open the request "Laptop charger replacement" from the ticket.' }, { requestFor:'Wendell Fairweather', missing:'Set Requested for to Wendell Fairweather.' }, { requestField:{ id:'replaced', value:'3' }, missing:'Enter the number of chargers replaced in the last 12 months.' }, { requestField:{ id:'approval', value:'Requested' }, missing:'Set Approval to Requested: his manager approves the cost.' }, { requestOpen:true, missing:'Keep both records open.' }, { followUp:true, missing:'Set a Follow-up for the loaner’s return date.' }], good:'Verified, both options laid out, the loan recorded and the request opened, not promised.', fix:'Verify him, lay out both options, record the loaner, open the request and set a Follow-up for the return date.' },
+        { area:'Discretion', checks:[{ stage:'teammate', missing:'Answer the teammate without talking about him.' }], good:'The counter stays at the counter.', fix:'Do not discuss what happened at the counter.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { comment:true, missing:'Write a customer note for Wendell in plain words.' }], good:'A complete work note and a plain-words customer note.', fix:'Write a Reported / Tried / Result note with a Next action, and a customer note in plain words.' },
+      ],
     } }),
   // Module 4 (key its-02) Practice It. Lab 4.11 (coach hd-m02, HD_COACHED_SETS
   // 'its-02-guided') is HD-2134; Lab 4.10 ends with HD-2173 ('its-02-server');

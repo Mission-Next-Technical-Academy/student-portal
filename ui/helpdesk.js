@@ -2405,14 +2405,15 @@ function hdConsoleActionsCard(ticket) {
   const last = state.lastAction.startsWith('early:') ? actions.find(item => `early:${item.id}` === state.lastAction) : before ? actions.find(item => `before:${item.id}` === state.lastAction) : actions.find(item => item.id === state.lastAction);
   const early = state.lastAction.startsWith('early:');
   const earlyBad = early && last && last.earlyCritical !== false;
-  const feedback = !last ? '' : before ? `<div class="callout warn" role="status">${hdEsc(last.beforeText || 'Not yet.')}</div>` : `<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? hdCoachedFeedback(last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).'), earlyBad) : hdCoachedFeedback(last.feedback, last.critical))}</div>`;
+  const feedback = !last ? '' : before ? `<div class="callout warn" role="status">${hdEsc(last.beforeText || 'Not yet.')}</div>` : `<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early || last.wrong ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? hdCoachedFeedback(last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).'), earlyBad) : hdCoachedFeedback(last.feedback, last.critical))}</div>`;
   // A BitLocker key is read out from the computer's BitLocker Recovery tab in
   // Active Directory (bitlockerKey), never from this card.
   const shown = actions.filter(action => !(action && action.bitlockerKey));
   if (!shown.length && !feedback) return '';
   // The feedback sits directly under the action it answers. A tried action
   // that was wrong shows a red × and "You tried this", never a tick.
-  const wrongTried = action => taken(action.id) && action.critical && !HD_PROVE;
+  // wrong: true is a wrong move that isn't a critical error.
+  const wrongTried = action => taken(action.id) && (action.critical || action.wrong) && !HD_PROVE;
   const feedbackAfter = last && shown.includes(last) ? last.id : '';
   const rows = shown.map(action => `<button type="button" class="btn btn-secondary${wrongTried(action) ? ' hd-option-wrong' : ''}" ${HD_CONSOLE_CHOICE} ${taken(action.id) ? 'disabled' : ''} onclick="hdConsoleAction('${ticket.id}','${hdEsc(action.id)}')">${wrongTried(action) ? '<span class="hd-wrong-mark" aria-hidden="true">×</span> ' : taken(action.id) ? '✓ ' : ''}${hdEsc(action.text)}${wrongTried(action) ? ' <span class="hd-tried-note">(You tried this)</span>' : ''}</button>${feedbackAfter && action.id === feedbackAfter ? feedback : ''}`).join('');
   return `<div class="card hd-actions"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Take an action</strong><span class="muted">What do you do for the caller?</span></div><div class="card-body"><div style="display:grid;gap:8px">${rows}</div>${feedbackAfter ? '' : feedback}</div></div>`;
@@ -2864,7 +2865,12 @@ function hdConvertDraft(ticket) {
   return state.convert;
 }
 // Who a request can be for: the directory (a Prove shift adds its own users).
-function hdConvertUsers() { return HD_PROVE ? hdFileUsers() : HD_USERS; }
+// A requester who is only in this set's own people (set.users) is added.
+function hdConvertUsers(ticket) {
+  if (HD_PROVE) return hdFileUsers();
+  const own = ticket && !HD_USERS.some(user => user.name === ticket.requester) && hdShiftUsers().find(user => user.name === ticket.requester);
+  return own ? [...HD_USERS, own] : HD_USERS;
+}
 // A Prove It shows a list in a per-attempt order (seeded, so a reload keeps
 // it), so no choice has a fixed place. Practice keeps the data's order.
 function hdProveShuffled(list, salt) { return HD_PROVE ? hdSeededOrder(list.slice(), ((hdState && hdState.seed) || 1) ^ salt) : list; }
@@ -2873,7 +2879,7 @@ function hdConvertSet(id, field, value) {
   const ticket = hdTicketById(id); const config = ticket && hdConsole(ticket).convert; if (!config) return;
   const draft = hdConvertDraft(ticket);
   if (field === 'item') { draft.item = (config.items || []).some(item => item.name === value) ? value : ''; draft.fields = {}; }
-  else if (field === 'requestedFor') draft.requestedFor = hdConvertUsers().some(user => user.name === value) ? value : '';
+  else if (field === 'requestedFor') draft.requestedFor = hdConvertUsers(ticket).some(user => user.name === value) ? value : '';
   else {
     const item = (config.items || []).find(entry => entry.name === draft.item);
     const spec = item && (item.fields || []).find(entry => entry.id === field);
@@ -3582,7 +3588,7 @@ function hdConvertCard(ticket) {
   const item = (config.items || []).find(entry => entry.name === draft.item);
   const fields = item ? (item.fields || []).map(field => `<label>${hdEsc(field.label)}<select class="select" data-hd-convert="${hdEsc(field.id)}" onchange="hdConvertSet('${ticket.id}','${hdEsc(field.id)}',this.value)"><option value="">Choose…</option>${hdProveShuffled(field.options || [], 0x2545f491).map(value => `<option ${draft.fields[field.id] === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></label>`).join('') : '';
   const keep = config.keepIncident === true;
-  return `<div class="card hd-convert"${keep ? ' data-hd-keep-incident' : ''}><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${keep ? 'Open a request from this incident' : 'Convert to Request'}</strong><span class="muted">${keep ? 'The incident stays open for what is broken; the request is for what is new.' : 'For something new, not something broken.'}</span></div><div class="card-body" style="display:grid;gap:8px"><label>Catalog item<select class="select" data-hd-convert="item" onchange="hdConvertSet('${ticket.id}','item',this.value)"><option value="">Choose…</option>${hdProveShuffled(config.items || [], 0x7feb352d).map(entry => `<option ${draft.item === entry.name ? 'selected' : ''}>${hdEsc(entry.name)}</option>`).join('')}</select></label><label>Requested for<select class="select" data-hd-convert="requestedFor" onchange="hdConvertSet('${ticket.id}','requestedFor',this.value)"><option value="">Choose…</option>${hdConvertUsers().map(user => `<option ${draft.requestedFor === user.name ? 'selected' : ''}>${hdEsc(user.name)}</option>`).join('')}</select></label>${fields}<div><button type="button" class="btn btn-primary" onclick="hdConvertToRequest('${ticket.id}')">${keep ? 'Open request' : 'Convert to Request'}</button></div></div></div>`;
+  return `<div class="card hd-convert"${keep ? ' data-hd-keep-incident' : ''}><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${keep ? 'Open a request from this incident' : 'Convert to Request'}</strong><span class="muted">${keep ? 'The incident stays open for what is broken; the request is for what is new.' : 'For something new, not something broken.'}</span></div><div class="card-body" style="display:grid;gap:8px"><label>Catalog item<select class="select" data-hd-convert="item" onchange="hdConvertSet('${ticket.id}','item',this.value)"><option value="">Choose…</option>${hdProveShuffled(config.items || [], 0x7feb352d).map(entry => `<option ${draft.item === entry.name ? 'selected' : ''}>${hdEsc(entry.name)}</option>`).join('')}</select></label><label>Requested for<select class="select" data-hd-convert="requestedFor" onchange="hdConvertSet('${ticket.id}','requestedFor',this.value)"><option value="">Choose…</option>${hdConvertUsers(ticket).map(user =>`<option ${draft.requestedFor === user.name ? 'selected' : ''}>${hdEsc(user.name)}</option>`).join('')}</select></label>${fields}<div><button type="button" class="btn btn-primary" onclick="hdConvertToRequest('${ticket.id}')">${keep ? 'Open request' : 'Convert to Request'}</button></div></div></div>`;
 }
 function hdLinkCard(ticket) {
   if (!hdConsole(ticket).link) return '';

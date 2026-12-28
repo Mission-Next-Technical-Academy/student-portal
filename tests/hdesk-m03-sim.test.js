@@ -291,6 +291,72 @@ function testSavedLabGainsTheVisit() {
   assert.equal(old.clock(B), '2026-08-19T13:50:00.000Z');
 }
 
+// 3-D and 3-E, worked the model way: every "Check my work" line is met and the
+// set counts both as done.
+function testPracticeTickets() {
+  const tab = sim(`${SIM_URL}?practice=its-11&student=${STUDENT}&parts=2#/helpdesk/tickets`);
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id).sort()')), ['HD-2165', 'HD-2166', 'HD-2167', 'HD-2289', 'HD-2290']);
+  const search = (query) => tab.run(`hdKbSearchArticles(${JSON.stringify(query)}, hdKbArticles()).map((a) => a.id)`);
+  assert.equal(search('badge door')[0], 'KB-0131');
+  assert.equal(search('charger')[0], 'KB-0132');
+  const unmet = (id) => plain(tab.run(`hdConsole(hdTicketById('${id}')).feedback.flatMap((a) => a.checks.filter((r) => !hdConsoleRule(hdTicketById('${id}'), r)).map((r) => a.area + ': ' + r.missing))`));
+  const done = (id) => tab.run(`HD_PRACTICE_SET.set.done['${id}'].every((r) => hdConsoleRule(hdTicketById('${id}'), r))`);
+  const triage = (id, category, subcategory, ci) => {
+    tab.run(`hdSetClassification('${id}', 'category', '${category}'); hdSetClassification('${id}', 'subcategory', '${subcategory}')`);
+    if (ci) tab.run(`hdSetClassification('${id}', 'ci', '${ci}')`);
+    tab.run(`hdSetImpact('${id}', 'impact', '3'); hdSetImpact('${id}', 'urgency', '1')`);
+  };
+
+  const D = 'HD-2289';
+  assert.match(tab.open(D), /Preferred language|Directory Record/);
+  tab.choose(D, 'slang');
+  assert.match(tab.open(D), /Sorry, I do not understand/);
+  tab.choose(D, 'plain');
+  ['reader', 'others', 'last'].forEach((q) => tab.run(`hdChatAsk('${D}', '${q}')`));
+  tab.run(`hdKbOpen('${D}', 'KB-0131')`);
+  triage(D, 'Facilities', 'Building access');
+  tab.run(`hdTeamMessage('${D}', 'no-deadline')`);
+  assert.match(tab.open(D), /Is it urgent\?/);
+  tab.run(`hdTeamMessage('${D}', 'deadline')`);
+  assert.match(tab.open(D), /I’ll add it by 1:00 PM/);
+  tab.run(`hdMatrixAssignGroup('${D}', 'Facilities')`);
+  tab.note(D, 'Reported: badge red light at the east warehouse door since yesterday. Tried: KB-0131, asked Facilities. Result: assigned to Facilities. Next action: Facilities adds the badge by 1:00 PM.');
+  tab.comment(D, 'Hello Renata, our Facilities team says your badge will work by 1:00 PM (13:00) today. I will write to you at 1:15 PM (13:15). – Riley');
+  tab.followUp(D, '2026-08-20T13:15');
+  tab.run(`hdFollowUpGo('${D}')`);
+  tab.comment(D, 'Hello Renata, does the door open now? – Riley');
+  assert.match(tab.open(D), /It opens now\. Thank you very much\./);
+  assert.deepEqual(unmet(D), []);
+  assert.equal(done(D), true);
+  // A wrong action shows as tried, in amber, and Check my work names it.
+  tab.action(D, 'password');
+  assert.match(tab.open(D), /callout warn[\s\S]*A badge is not a sign-in/);
+  assert.equal(unmet(D).length, 1);
+
+  const E = 'HD-2290';
+  tab.open(E);
+  tab.choose(E, 'powered');
+  assert.match(tab.open(E), /data-hd-call="waiting"/, 'nothing is offered before he is verified');
+  tab.run(`hdVerify('${E}', 'badge')`);
+  tab.choose(E, 'open'); tab.choose(E, 'verify');
+  tab.run(`hdKbOpen('${E}', 'KB-0132')`);
+  triage(E, 'Hardware', 'Laptop', 'NS-LT-0470');
+  tab.choose(E, 'both'); tab.choose(E, 'date');
+  tab.note(E, 'Reported: charger left in a hotel. Tried: verified him, lent a loaner charger due August 27. Result: waiting for approval. Next action: his manager approves.');
+  assert.match(tab.open(E), /<option selected>Wendell Fairweather<\/option>/);
+  tab.run(`hdConvertSet('${E}', 'item', 'Laptop charger replacement'); hdConvertSet('${E}', 'replaced', '3'); hdConvertSet('${E}', 'approval', 'Requested')`);
+  tab.run(`hdConvertToRequest('${E}')`);
+  tab.comment(E, 'Hi Wendell, you have a loaner charger for 5 business days. – Riley');
+  tab.followUp(E, '2026-08-27T10:00');
+  tab.choose(E, 'stays');
+  assert.deepEqual(unmet(E), []);
+  assert.equal(done(E), true);
+
+  // Without parts=2 again, the saved set still opens.
+  const old = sim(`${SIM_URL}?practice=its-11&student=${STUDENT}#/helpdesk/tickets`, { local: tab.local });
+  assert.ok(old.open('HD-2165').length > 500);
+}
+
 // Each new control is off unless a ticket turns it on: one older ticket of
 // each kind (phone, chat, walk-in) shows none of them.
 function testOlderTicketsUnchanged() {
@@ -308,7 +374,7 @@ function testOlderTicketsUnchanged() {
 }
 
 let failed = 0;
-for (const test of [testWithoutPartsAsBefore, testDeskVisitWalkthrough, testSavedLabGainsTheVisit, testOlderTicketsUnchanged]) {
+for (const test of [testWithoutPartsAsBefore, testDeskVisitWalkthrough, testSavedLabGainsTheVisit, testPracticeTickets, testOlderTicketsUnchanged]) {
   try {
     test();
     console.log(`ok   ${test.name}`);
