@@ -6009,7 +6009,7 @@ const HD_PROVE_SHIFTS = {
       // Impact x Urgency) and the assignment group (ui/helpdesk.js).
       matrix: true,
       categoryOptions: ['Account / access', 'Application', 'Hardware', 'Network', 'Security'],
-      // Each question asked is recorded and shows the answer; none is marked.
+      // Each question asked is recorded and shows the answer.
       console: {
         caller: { name: 'Jordan Bell', style: 'phone', questions: [
           { id: 'c1', text: 'Say the problem back to Jordan and ask if you have it right.', reply: 'Yes. One thing: I need it working by 8:00, not 9:00. The reports take an hour to run before the close.' },

@@ -955,7 +955,7 @@ function itsProveElapsed(value) {
 }
 
 // A Follow-up date and time in one fixed format (UTC, as Date.toISOString
-// writes it), or '' when it isn't a date. The fixed format compares as text.
+// writes it), or '' when it isn't a date.
 function itsProveFollowUp(value) {
   const ms = typeof value === 'string' && value.length <= 40 ? Date.parse(value) : NaN;
   return Number.isNaN(ms) ? '' : new Date(ms).toISOString();
