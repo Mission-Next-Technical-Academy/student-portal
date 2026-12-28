@@ -117,8 +117,9 @@ if (process.argv.includes('--print-pins')) {
 // coached:its-09-guided re-pinned 2026-12-18: Grace Kim's Entra methods screen
 // (SEC-2135) now shows Revoke sessions as "Security Operations only", and its
 // method's device reads "Grace’s own phone" with a curly apostrophe. Only that pin moved.
+// prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
-// screens, services, tasks, clock and chat). No other pin moved.
+// screens, services, tasks, clock and chat).
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

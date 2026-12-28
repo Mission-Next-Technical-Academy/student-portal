@@ -246,7 +246,7 @@ function testPortalKeepsTheWork(work) {
   assert.ok(saved.commands.length >= 1 && saved.commands.every((c) => c.command && c.computer));
   assert.ok(saved.events.some((e) => e.type === 'action_taken' && e.value === 'printer-driver-outside'), 'the outside-driver event is kept');
   assert.equal(saved.keyFinding, undefined, 'no Module 3 writing');
-  assert.equal(clean({ ...work, moduleKey: 'its-11', labKey: 'lab-its-11-prove-it', rubricVersion: 'hdesk-its-11-prove-v1' }, 'its-11', 'lab-its-11-prove-it').reason, 'invalid',
+  assert.equal(clean({ ...work, moduleKey: 'its-11', labKey: 'lab-its-11-prove-it', rubricVersion: 'hdesk-its-11-prove-v2' }, 'its-11', 'lab-its-11-prove-it').reason, 'invalid',
     'refused on Module 3 (no key finding or KB draft)');
   // Module 1 still sends the whole machine.
   const m1 = sim('its-01', 'stu-m1');
