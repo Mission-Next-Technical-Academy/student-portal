@@ -16042,7 +16042,12 @@ function hdAtPrinterStartOver(machine) {
   Object.assign(record, spec.state);
   const queue = (hdPrintQueues(machine) || {})[spec.printer];
   if (queue) queue.cleanLabel = false;
-  hdState.tickets.forEach(ticket => { const state = ticket.consoleState; if (state && state.arrived) state.arrived = state.arrived.filter(entry => entry.id !== spec.done); });
+  hdState.tickets.forEach(ticket => {
+    // There is work left again, so a closed ticket reopens.
+    if (Object.values(HD_PROVE_CLOSE).includes(ticket.status)) ticket.status = 'In Progress';
+    const state = ticket.consoleState;
+    if (state && state.arrived) state.arrived = state.arrived.filter(entry => entry.id !== spec.done);
+  });
   return true;
 }
 // A returned attempt's printer summary back onto the selected computer: each

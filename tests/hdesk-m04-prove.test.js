@@ -274,12 +274,13 @@ function testAtThePrinter() {
   assert.equal(arrived(hot).length, 3);
   fill(hot);
   const hotWork = plain(prun('itsProvePrefillWork')({ completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...clean(plain(hot.run('hdProvePackage()')), 'its-02', LAB).work } }));
+  assert.notEqual(hot.ticket().status, 'In Progress', 'closed before it came back');
   hot.run("hdProveFreshLog('2026-12-28T10:00:00Z')");
   const prefilled = sim('its-02', 'stu-printer-hot-new');
   assert.equal(prefilled.run('hdProvePrefill')(hotWork), true);
   prefilled.run('hdCheckArrivals()');
-  assert.equal(prefilled.ticket().status, 'In Progress');
   [hot, prefilled].forEach((returned) => {
+    assert.equal(returned.ticket().status, 'In Progress');
     same(returned.prove().atPrinter, AT.state);
     assert.ok(arrived(returned).includes(AT.after) && !arrived(returned).includes(AT.done));
     assert.match(ticketView(returned), /Nothing asked yet\./);
