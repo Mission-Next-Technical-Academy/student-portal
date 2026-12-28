@@ -161,6 +161,8 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = {
   // shared.views re-pinned by the sim part (2026-11-26): SR-2107 and HD-2118
   // left the shared queue (ownSet), so its ticket list is two shorter. Every
@@ -190,7 +192,7 @@ const PINNED = {
   'prove:its-10': { views: '7d48c39d22a8558a023503c24b8b5cc3d1825447ba74bc5ad5b7cc997de6ff8c', commands: '85087cf54e5818c1ec7a75206112ac3dfd4a576661441050629e333f95cacab6', windows: '306262b0bb921d2d8523739e032545b38b28eb67c56ac629d509ee6ba1b97128' },
   'prove:its-11': { views: '7f70877fa5f8f02891f82d316b7382b489100b64fec28f0ac0b582c2db529036', commands: '054f952071c8e0adea25e88844dbe6e759425784dfb76b7ce11e2c52d782bb20', windows: '4140790c6c9cf2fd90a7bddb27be651655db88de667eef0b08e70d5f0f288340' },
   'prove:its-02': { views: 'e9daec928bd46b7a958219d539479627f0ad700317fbec7a359baae8af2464d2', commands: '5026e28c50050689618956c8d2aeb6ebb3894cf8ddec1350c6ecb46d861ca4cd', windows: '4ea252949b0cd850caeee4c36a88a58a639c61f82d3b241479e34701e3f8c826' },
-  'prove:its-03': { views: '845857929f57b0a4b2590e55960b498921a08732190360829386e0890ec55ac8', commands: '037fe9994af7773445643343fbe93ce255ca418130bfc61c991ea6972023be61', windows: '2ed7f53ba08c5941384a99b03d0f325abeb4f6ebbd44135b808c7626df8d6cf1' },
+  'prove:its-03': { views: '845857929f57b0a4b2590e55960b498921a08732190360829386e0890ec55ac8', commands: '7b6e4081dc6651ffd5a7ac461224ace687c031e477caf09ec4e44802fa8c34ea', windows: '32235df7e9a2e6a542e905d85fa8371a96351e2172b17a203eb4d80d6049c30d' },
   'prove:its-07': { views: '158af5290760d670a908457d2c8e62b9796c1769b2e4e926de298358943c249d', commands: 'a18270804c6a361b05e1222959eccdc7bc5841eaaca15802e666addcbe3d334b', windows: '53686760957859373f5a5b77cce82b458f972b9a1514a757234aa5df7b722d7f' },
   'prove:its-05': { views: 'cc82d492d8c80eb473b58132738719ea28cf4368b3c4f4e516a9b89d6c25ad4a', commands: '613b61ae9747563a833acdaf8913f4c1b4b1d63fd5388915e09c4bd0f558f7a0', windows: 'fad80fce54bc4aca8f6a4b7c40adc28e3d0794b2d8e611b2424659d596dfa31b' },
 };
