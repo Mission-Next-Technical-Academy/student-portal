@@ -1,6 +1,6 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-27 (the database half of the Prove It lock; checked against the migration and `supabase/tests/hdesk_prove_labs_gate.sql`). Earlier 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-27 (Module 1's page: the flashcard viewer and a page's `warm` question, see "Flashcards" and "Pages"; checked against the engine source, `tests/hdesk-flashcards.test.js` and `tests/hdesk-m01-lessons.test.js`). Earlier 2026-12-27 (the database half of the Prove It lock; checked against the migration and `supabase/tests/hdesk_prove_labs_gate.sql`). Earlier 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 How the 2026-12-17 changes were checked: read against the engine source, and
@@ -81,6 +81,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
 | `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, whose reading 1b is not a capstone gate item). Students see `Lesson <step> · <heading>`. |
 | `onPart` | `(key, value, ui) => void` (2026-12-17). Called after a `data-hdl-set` or `data-hdl-add` click records its pick, so a module can act on it (Module 4 saves its finished cloud card sort). |
+| `flashcards` | The module's flashcard deck (2026-12-27, see Flashcards). |
 
 A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
@@ -95,6 +96,12 @@ A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added
 
 A wrong pick shows its own feedback line. Feedback for a wrong pick never names
 the right answer.
+
+`warm` (2026-12-27) is one more question, in the same shape as `check`, drawn
+above the page's blocks under "Warm-Up: From an Earlier Lesson". Use it for a
+question from an earlier lesson. It works like a page check: Next waits for it,
+it is not graded, and the saved place keeps its picks. It counts in the Done
+card's "All N checks answered."
 
 Page checks shuffle (2026-12-16). Each time a page opens, its questions and
 each question's choices show in a new random order. The order stays while the
@@ -261,6 +268,50 @@ A module without `lock` still has the Prove It lock (see Prove It, 2026-12-26).
 The lock closes the engine's steps only. Links the module draws itself (in
 `after`, such as lab launch buttons) are not closed: the module must check
 `module.locked(step)` for those.
+
+## Flashcards
+
+Added 2026-12-27. One viewer for every module. A module gives it a deck; the
+engine draws it. Flashcards are optional study: no score, no completion, no
+instructional minutes, no step, and nothing sent to the server.
+
+To add a deck (Modules 2 to 12):
+
+1. Put the deck in its own file, `portal/it-support-module-NN-cards.js`, and
+   load it in `portal/index.html` before the module's page file.
+2. Register it: `flashcards: ITSNN_CARDS`.
+3. Place `${moduleLearn.flashcards()}` in the view's `after` HTML, just before
+   Sources & Further Reading. `it-support-module-01.js` shows both lines.
+
+Module Home then links to the section, and the module card shows
+"1 Flashcard Deck" (`homeFacts(…).decks`).
+
+```js
+const ITS01_CARDS = {
+  sets: [{ id: 's01', title: 'The Company and the Tiers', lesson: '1.1' }],
+  cards: [{ id: 's01-1', set: 's01', lesson: '1.1', front: 'Endpoint', back: '…', exam: '…' }],
+};
+```
+
+- `lesson` is the step number students see. The set picker groups sets under it
+  and titles the group from the step.
+- `exam` is optional: CompTIA's name when it differs from `front`. It shows as
+  "On the Exam:" on the term side only.
+- A card id is its set and number. Never change or reuse an id: the student's
+  marks are kept under it.
+- Keep a set to 10 cards or fewer. Mixed Review draws 10 from the whole deck.
+- When a lesson fact changes, change its card in the same pull request.
+
+What the student gets: a set picker with Mixed Review; Flip Card, Got It, Still
+Learning, Shuffle, Swap Sides and Back to Sets; a count at the end and a re-run
+of the Still Learning cards. Left and Right arrows move between cards while
+focus is inside the deck. Only the side on screen is in the page.
+
+Got It and Still Learning marks are kept in the browser, per student and module
+(`LabRuntime`, `<idPrefix>-flashcards`). Sign Out removes them.
+
+The deck is locked while the module's `lock` is closed. It is not locked by the
+Prove It lock.
 
 ## Shared parts
 

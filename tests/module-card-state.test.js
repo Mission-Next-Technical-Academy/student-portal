@@ -112,15 +112,15 @@ assert.equal(HD.truthfulModuleStates, true, 'Help Desk opts in');
 });
 assert.equal(run('STATE_STYLES').complete.label, 'Complete', 'default labels unchanged');
 
-// Module 1's Practice It labs: the practice tickets (students see Lab 1.6)
-// and the guided lab (students see Lab 1.5). The old validation lab, LMS &
+// Module 1's Practice It labs: the practice tickets (students see Lab 1.9)
+// and the guided lab (students see Lab 1.8). The old validation lab, LMS &
 // Environment Validation, is retired: kept in LABS for its past attempts.
 const LAB_1 = 'lab-its-01-practice-tickets';
 const LAB_2 = 'lab-its-01-ticket-triage';
 const RETIRED = 'lab-its-01-lms-validation';
 const PROVE = 'lab-its-01-prove-it';
-const TITLE_1 = 'Lab 1.6 · Practice tickets';
-const TITLE_2 = 'Lab 1.5 · Guided Lab: A Day in the Life of an L1 Technician';
+const TITLE_1 = 'Lab 1.9 · Practice tickets';
+const TITLE_2 = 'Lab 1.8 · Guided Lab: A Day in the Life of an L1 Technician';
 const PROVE_TITLE = 'Module 1 · Prove It: Independent Ticket';
 // course_module_labs rows with gates_completion as loaded by fetchUserDetails
 // (same rows as the migrations): every catalogued lab except Practice It ones.
@@ -285,7 +285,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
 // but never pass the module.
 {
   assert.deepEqual([...REGISTRY['its-01']], [PROVE]);
-  // In course order: the guided lab (Lab 1.5), then the practice tickets (Lab 1.6).
+  // In course order: the guided lab (Lab 1.8), then the practice tickets (Lab 1.9).
   assert.deepEqual([...run('modulePracticeLabKeys')(HD, 'its-01')], [LAB_2, LAB_1]);
   // Both Practice It labs in, no Prove It: Practice Submitted.
   assert.deepEqual([card(hdUser({ latestLabAttemptByKey: { [LAB_1]: finished(), [LAB_2]: finished() } })).state,
@@ -524,7 +524,14 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(run('helpDeskHomeFacts')(HD, key), `${key} card reads its Module Home`);
     assert.ok(!hdCard(key).includes('hands-on'), `${key} card says Hours, not Hours hands-on`);
   });
+  // Module 1: Start Here, five lessons and two checks, and the flashcard deck
+  // (2026-12-27). A module with no deck shows none.
+  const m1 = hdCard('its-01');
+  assert.match(m1, /8 Lessons &amp; Checks<\/span>/);
+  assert.match(m1, /3 Labs<\/span>/);
+  assert.match(m1, /1 Flashcard Deck<\/span>/);
   const m4 = hdCard('its-02');
+  assert.doesNotMatch(m4, /Flashcard/);
   assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
   assert.match(m4, /5 Labs<\/span>/);
   assert.match(m4, /11 Hours<\/span>/);

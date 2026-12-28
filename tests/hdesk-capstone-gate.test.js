@@ -260,7 +260,15 @@ function testAdminPanel() {
 }
 
 // ---- the seed against the pages
-const MIGRATION = fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', '20261130180000_hdesk_capstone_gate.sql'), 'utf8');
+const MIGRATIONS = path.join(ROOT, 'supabase', 'migrations');
+const SEED_NAME = '20261130180000_hdesk_capstone_gate.sql';
+const MIGRATION = fs.readFileSync(path.join(MIGRATIONS, SEED_NAME), 'utf8');
+// Later migrations that add gate rows (2026-12-27): every other file ending
+// _hdesk_capstone_gate.sql, in name order.
+const LATER = fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith('_hdesk_capstone_gate.sql') && name !== SEED_NAME).sort()
+  .map((name) => ({ name, sql: fs.readFileSync(path.join(MIGRATIONS, name), 'utf8').replace(/^\s*--.*$/gm, '') }));
+const laterRows = LATER.flatMap(({ sql }) => [...sql.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(reading|check|lab|prove)',\s*'([^']+)',\s*array\['([^']+)',[^\]]*\]/g)]
+  .map((m) => ({ moduleKey: m[1], kind: m[2], itemKey: m[3], stateId: m[4] })));
 const pageFile = (moduleKey) => fs.readFileSync(path.join(ROOT, 'portal', `it-support-module-${moduleKey.slice(4)}.js`), 'utf8');
 
 // Reading numbers per module from the seed's values list.
@@ -270,11 +278,28 @@ function seededReadings() {
   for (const match of block.matchAll(/\('(its-\d\d)',\s*\d+,\s*array\[([^\]]*)\]\)/g)) {
     found[match[1]] = match[2].split(',').map((n) => n.trim().replace(/'/g, ''));
   }
+  laterRows.filter((row) => row.kind === 'reading').forEach((row) => found[row.moduleKey].push(row.itemKey.replace(`${row.moduleKey}-reading-`, '')));
   return found;
 }
 function seededChecks() {
   const block = MIGRATION.slice(MIGRATION.indexOf('-- 20 checks'), MIGRATION.indexOf('-- 24 guided labs'));
-  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'([^']+)',\s*'([^']+)',/g)].map((m) => ({ moduleKey: m[1], stateId: m[2], flag: m[3] }));
+  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'([^']+)',\s*'([^']+)',/g)].map((m) => ({ moduleKey: m[1], stateId: m[2], flag: m[3] }))
+    .concat(laterRows.filter((row) => row.kind === 'check').map((row) => ({ moduleKey: row.moduleKey, stateId: row.stateId, flag: row.itemKey })));
+}
+
+// Module 1's A+ migration (2026-12-27) adds three rows and corrects four
+// values. It touches no other module, and deletes and renames nothing.
+function testModuleOneMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m01_aplus_'));
+  assert.ok(own, 'the Module 1 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-01').map((row) => row.itemKey), ['its-01-reading-4', 'its-01-reading-5', 'aplusCore2CheckCompleted']);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-01'").length, 0, 'Module 1 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 4);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set (label|action) = '[^']+'\s+where module_key = 'its-01' and kind = '(lab|check)' and item_key = '[^']+'$/, s);
+  });
 }
 function seededLabs() {
   const block = MIGRATION.slice(MIGRATION.indexOf('-- 24 guided labs'), MIGRATION.indexOf('-- 11 Prove Its'));
@@ -284,7 +309,7 @@ function seededLabs() {
 function testReadingsOnEveryPage() {
   const seeded = seededReadings();
   assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
-  assert.equal(Object.values(seeded).flat().length, 41);
+  assert.equal(Object.values(seeded).flat().length, 43);
   Object.entries(seeded).forEach(([moduleKey, numbers]) => {
     const source = pageFile(moduleKey);
     // Every reading heading on the page is an item, and every item has a heading.
@@ -298,7 +323,7 @@ function testReadingsOnEveryPage() {
 
 function testChecksAreWhatPagesSave() {
   const checks = seededChecks();
-  assert.equal(checks.length, 20);
+  assert.equal(checks.length, 21);
   checks.forEach(({ moduleKey, stateId, flag }) => {
     const source = pageFile(moduleKey);
     assert.ok(source.includes(`'${stateId}'`) || source.includes(`"${stateId}"`), `${moduleKey}: the page's state id is ${stateId}`);
@@ -351,7 +376,7 @@ function testLockPages() {
 }
 
 const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
-  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration];
 (async () => {
   for (const test of tests) {
     await test();
