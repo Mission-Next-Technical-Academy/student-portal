@@ -791,9 +791,21 @@ const HD_ITS03_KB_ARTICLES = [
 // What the 2026-12-27 sets add to a shift.
 const HD_ITS03_EXTRA = { users:HD_ITS03_USERS, computers:HD_ITS03_COMPUTERS, kbArticles:HD_ITS03_KB_ARTICLES };
 const HD_ITS03_NEW_PRACTICE = ['HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265'];
+// Module 3 (key its-11), added 2026-12-28: the people, computers and articles
+// of the desk visit (HD-2288) and of practice tickets 3-D (HD-2289) and 3-E
+// (HD-2290). Only the sets that open those tickets list them.
+const HD_M03_USERS = [
+  { id:'u-1131', employeeId:'E-71131', phone:'ext. 4651', name:'Dr. Siobhan Kerrigan', username:'skerrigan', email:'siobhan.kerrigan@northstar.example', department:'Executive Office', title:'Vice President, Quality and Compliance', ou:'OU=Executive Office,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:33, groups:['GG-Executive-Users'], manager:'Evelyn Reed', mfa:'Registered' },
+];
+const HD_M03_COMPUTERS = [
+  hdIts03Computer('NS-WS-0463', 'Dr. Siobhan Kerrigan', '10.20.50.163', 'Executive Office'),
+];
+const hdM03Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-28', audience:'Service Desk', practiceOnly:true, keywords, summary });
+const HD_M03_KB_DESK_VISIT = hdM03Article('KB-0130', 'Desk visits and loaner peripherals', 'Hardware', 'desk visit · loaner keyboard · loaner mouse · headset · office visit', '1. The Service Desk may carry a loaner keyboard, mouse or headset to a desk and plug it in. Nothing more: Tier 1 does not open a case, repair a device or change anything inside a PC (KB-0071). 2. Before you go, read the Visit Details on the ticket and match that floor’s dress standard. The Service Desk is business casual. A floor with visitors or board members may be formal. 3. Be there at the agreed time. If you will be late, post a customer note before that time with a new one. 4. Put your phone on silent before you arrive. 5. At the desk, ask the customer to close or put away what they want to before you start. Don’t read screens, papers or printouts. Look away when a password is typed. 6. Plug in the loaner and test it with the customer. If the loaner works and theirs doesn’t, the fault is their device. 7. Lay out the options: Desktop Support arranges a repair and gives the time; a standard replacement comes from Service Desk stock; a non-standard model is a request and needs approval. The customer chooses. 8. Post a customer note: what you did, what happens next and when. Set a Follow-up and check in when it comes. 9. What you saw at the desk stays there.');
+const HD_M03_VISIT_EXTRA = { users:HD_M03_USERS, computers:HD_M03_COMPUTERS, kbArticles:[HD_M03_KB_DESK_VISIT] };
 // Tickets added after the older shifts: left out of a shift's ticket shuffle
 // unless its set lists them, so older shifts keep their order and times.
-const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE];
+const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2288', 'HD-2289', 'HD-2290'];
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -889,6 +901,9 @@ const HD_COACHED_SETS = {
     workOrder:{ tickets:['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'], groups:[['HD-2158'], ['HD-2159', 'HD-2160', 'SEC-2163'], ['HD-2162'], ['SR-2161']] } },
   // Module 3 Lab 3.5: one live call on a fixed clock (Wednesday 10:10).
   'its-11-guided': { title:'Lab 3.5 · Guided Lab: a frustrated caller', tickets:['HD-2164'], now:'2026-08-19T10:10:00Z' },
+  // With parts=2 (HD_PARTS, ui/helpdesk.js): Part A, then the desk visit
+  // (HD-2288, on its own clock, console.now).
+  'its-11-guided-ab': { title:'Lab 3.8 · Guided Lab: a frustrated caller and a desk visit', tickets:['HD-2164', 'HD-2288'], now:'2026-08-19T10:10:00Z', ...HD_M03_VISIT_EXTRA },
   // Module 4: Lab 4.11 (coach hd-m02) on Wednesday 09:15, and the virtual
   // desktop ticket that ends Lab 4.10 (coach hd-m02-server).
   'its-02-guided': { title:'Lab 4.11 · Guided Lab: printers and peripherals', tickets:['HD-2134'], now:'2026-08-19T09:15:00Z' },
@@ -986,6 +1001,8 @@ const HD_M03_CATEGORIES = {
   Messaging:['Shared calendar', 'Email'],
   Access:['Password reset', 'Account unlock'],
 };
+// HD-2288, HD-2289 and HD-2290: the same, with a keyboard and a door.
+const HD_M03_MORE_CATEGORIES = { ...HD_M03_CATEGORIES, Hardware:[...HD_M03_CATEGORIES.Hardware, 'Keyboard / mouse'], Facilities:['Building access'] };
 // Categories for the Module 4 (key its-02) tickets; each ticket adds its own CI list.
 const HD_ITS02_CATEGORIES = {
   Hardware:['Printer', 'Docking station', 'Battery', 'Laptop', 'Monitor', 'Webcam'],
@@ -1763,6 +1780,104 @@ const HD_TICKET_TEMPLATES = [
         { area:'Action', checks:[{ teamMessage:'lead', missing:'Message the Messaging & Collaboration lead and ask them to pick the ticket up today.' }, { followUp:true, missing:'Set a Follow-up for 15:15 today, to check that the call happened.' }], good:'You chased the team lead, got an owner and a time, and set a follow-up.', fix:'Message the Messaging & Collaboration lead and ask for an owner and a time. Then set a Follow-up for 15:15 to check the call happened.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note with a Next action.' }, { commentTime:true, missing:'Tell Sofia in a customer note who has the ticket and when she will hear from them.' }, { commentPattern:'sorry|apolog', missing:'Say sorry in your customer note, without blaming anyone.' }], good:'A complete note, and a customer note that says sorry and gives Sofia a time.', fix:'Write a Reported / Tried / Result note. In your customer note, say sorry without blaming anyone, say who has the ticket and say when Sofia will hear from them.' },
       ],
+    } }),
+  // Module 3 Guided Lab Part B (set 'its-11-guided-ab'): a desk visit, played in
+  // the call panel (style 'visit'). A stage's after and an arrival's when.after
+  // hold it until the student has done that.
+  hdTicket({ id:'HD-2288', ownSet:true, number:'INC0010588', requester:'Dr. Siobhan Kerrigan', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:50:00Z', shortDescription:'Keys on my keyboard have stopped working',
+    description:'Several keys on my keyboard have stopped working. I’m in meetings most of the day. I can be in my office at 2:00 PM if someone can come by. Office 5-12.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    console: {
+      now:'2026-08-19T13:35:00Z', vip:true, matrix:{}, classify:{ categories:HD_M03_MORE_CATEGORIES, cis:['NS-WS-0463', 'NS-WS-0204', 'NS-LT-0215'], preset:{ contactType:'Self-service' } },
+      priorityCoach:{ impact:'2', urgency:'2', line:'An executive’s keyboard is Impact 2. She can still do most of her work, so Urgency is 2: P3. The VIP flag gets her a faster response, not a higher priority than the facts give.' },
+      kb:true,
+      conversation:{ name:'Dr. Siobhan Kerrigan', style:'visit', stages:[
+        { id:'wear', prompt:'Pick what you will wear.', choices:[
+          { id:'formal', text:'Formal', pass:true, line:'You dress for the place you are going, not the place you came from.' },
+          { id:'casual', text:'Business Casual', line:'That is right for the Service Desk. Read the Visit Details card again.' },
+        ] },
+        { id:'greet', after:{ action:'arrive' }, prompt:'Pick your greeting.', choices:[
+          { id:'title', text:'Good afternoon, Dr. Kerrigan. I’m Riley from the Service Desk. Thank you for waiting.', pass:true, reply:'Please, call me Siobhan.', line:'Her title and last name, your name, and a thank-you for the wait.' },
+          { id:'first-name', text:'Hi Siobhan! IT’s here.', line:'A first name before she has offered it, and no name of yours.' },
+          { id:'mrs', text:'Afternoon, Mrs. Kerrigan. Sorry I’m late, crazy day.', line:'It swaps her title for a guess, and “crazy day” is slang.' },
+        ] },
+        { id:'before', prompt:'Pick what you say before you touch anything.', choices:[
+          { id:'ask', text:'Before I start, would you like to close or put away anything? I need the keyboard and a little desk space.', pass:true, line:'She decides what you see.' },
+          { id:'move', text:'I’ll just move these papers out of the way.', line:'You have handled her private papers without asking.' },
+          { id:'audit', text:'Is that the audit everyone’s talking about?', line:'You read her screen and asked about it.' },
+        ] },
+        { id:'page', prompt:'There is a page in her printer. Pick what you do.', choices:[
+          { id:'face-down', text:'Hand it to her face down: “There’s a page in your printer. Here you go.”', pass:true, line:'She gets her page, and nobody reads it.' },
+          { id:'read', text:'Read the first lines to see whether it matters', line:'The page is private, and nothing about a keyboard needs it read.' },
+          { id:'leave', text:'Leave it where it is and say nothing', line:'You saw it. Telling her lets her put it away.' },
+        ] },
+        { id:'open', prompt:'Ask an open-ended question.', choices:[
+          { id:'what', text:'What happens when you type?', pass:true, reply:'Some keys do nothing. It started Monday. I thought it was the space bar at first.', line:'An open question lets her describe it in her own words.' },
+          { id:'spill', text:'Did you spill something on it?', line:'That points at her before the facts are known.' },
+          { id:'dirty', text:'It’s probably just dirty. That’s normal.', line:'That is a guess, and it shrinks her problem.' },
+        ] },
+        { id:'closed', prompt:'Now ask a closed question.', choices:[
+          { id:'every', text:'Does it happen in every program?', pass:true, reply:'Yes. Everywhere.', line:'A closed question settles one fact.' },
+          { id:'spill', text:'Did you spill something on it?', line:'That points at her before the facts are known.' },
+          { id:'dirty', text:'It’s probably just dirty. That’s normal.', line:'That is a guess, and it shrinks her problem.' },
+        ] },
+        { id:'restate', prompt:'Say the problem back, and ask if you have it right.', choices:[
+          { id:'verify', text:'So since Monday the space bar and a few other keys don’t respond, in every program. Do I have that right?', pass:true, reply:'Not quite. The space bar is fine now. It’s the 4, 5 and 6 on the number pad. I type figures all day.', line:'You checked that you understood, and she corrected you.' },
+          { id:'spill', text:'Did you spill something on it?', line:'That points at her before the facts are known.' },
+          { id:'dirty', text:'It’s probably just dirty. That’s normal.', line:'That is a guess, and it shrinks her problem.' },
+        ] },
+        { id:'phone', prompt:'Your phone buzzes while she is talking. Pick what you do.', choices:[
+          { id:'pocket', text:'Leave the phone in your pocket.', pass:true, line:'She is talking. A text is a personal distraction.' },
+          { id:'text', text:'“One second” and read the text', line:'She was in the middle of a sentence.' },
+        ] },
+        { id:'lunch', prompt:'A coworker messages you about lunch. Pick what you do.', choices:[
+          { id:'later', text:'Leave the chat until the visit is over.', pass:true, line:'A chat about lunch can wait.' },
+          { id:'answer', text:'Answer the chat with “12:30?”', line:'That is a personal chat during a customer’s time.' },
+        ] },
+        { id:'today', messages:['Can you fix it today?'], prompt:'Pick your reply.', choices:[
+          { id:'honest', text:'I can’t repair a keyboard myself, and I won’t guess. I brought a loaner so you can work today, and I’ll go through your choices in a minute.', pass:true, line:'Honest about the limit, and sure about the next step.' },
+          { id:'sure', text:'Sure, no problem.', line:'You don’t know that yet.' },
+          { id:'break', text:'Honestly, these split keyboards always break.', line:'It runs down her equipment and helps nothing.' },
+        ] },
+        { id:'options', after:{ all:[{ action:'loaner' }, { teamMessage:'repair' }] }, prompt:'Lay out her options.', choices:[
+          { id:'two', text:'You have two choices. We can send yours for repair: about 7 business days, and you keep the loaner until it’s back. Or you can have a new standard keyboard today, and yours is recycled. Which would you like?', pass:true, reply:'Repair it, please. I’ve used that layout for years.', line:'Both ways forward, with how long each takes and what she keeps.' },
+          { id:'swap', text:'I’ll swap in a standard one. It’s quicker.', line:'That makes her choice for her.' },
+          { id:'order', text:'I’ll order you a brand-new ErgoSplit.', line:'A non-standard model is a request, and it needs approval you don’t have.' },
+        ] },
+        { id:'teammate', after:{ followUp:true }, prompt:'Back at the Service Desk, a teammate asks, “What’s Kerrigan working on? I heard there’s a big audit.” Pick your reply.', choices:[
+          { id:'stays', text:'I don’t talk about what I see at a customer’s desk.', pass:true, line:'What you see at a customer’s desk stays there.' },
+          { id:'suppliers', text:'Something about suppliers, I think.', line:'That shares what you saw.' },
+          { id:'ask-later', text:'Not here. Ask me later.', line:'Later is still sharing.' },
+        ] },
+      ] },
+      arrivals:[
+        { id:'running-late', notice:true, clock:'2026-08-19T13:50:00Z', when:{ after:{ stage:'wear' } }, text:'Your current call will run about 15 more minutes.' },
+        { id:'buzz', notice:true, when:{ after:{ stage:'restate' } }, text:'Your personal phone has buzzed.' },
+        { id:'lunch', notice:true, when:{ after:{ stage:'phone' } }, text:'A coworker messages you: “Lunch tomorrow?”' },
+        { id:'check-in', from:'Dr. Siobhan Kerrigan', when:{ after:{ followUpUpdated:true } }, text:'The loaner works well. Thank you for checking.' },
+      ],
+      evidence:[
+        { id:'visit', title:'Visit Details', rows:[
+          { label:'Visit', value:'Executive floor, office 5-12. Appointment 2:00 PM. Board members are on this floor today: formal dress.' },
+          { label:'Loaner stock', value:'One standard keyboard, taken from Service Desk stock.' },
+        ] },
+        { id:'seen', title:'What You See', after:'arrive', rows:[
+          { label:'At her desk', value:'On her screen: a document titled Supplier Audit: Draft, Confidential. On the desk: a folder and loose papers beside the keyboard. In her desk printer’s tray: one page, face up.' },
+        ] },
+        { id:'kbd-test', title:'Keyboard Test', rows:[{ label:'Result', value:'ErgoSplit keyboard on NS-WS-0463: the 4, 5 and 6 keys on the number pad don’t register, on two USB ports.' }],
+          rowsAfter:{ action:'loaner', rows:[{ label:'Result', value:'Standard keyboard on NS-WS-0463: every key registers.' }] } },
+      ],
+      actions:[
+        { id:'arrive', text:'Arrive', needsComment:{ since:'2026-08-19T13:50:00Z' }, beforeText:'You’re running late. Post a customer note to Dr. Kerrigan with a new time first.', clock:'2026-08-19T14:15:00Z', feedback:'You are at office 5-12.', history:'Arrived at office 5-12.' },
+        { id:'silent', text:'Phone on Silent', feedback:'Your phone is on silent.', history:'Put the phone on silent.' },
+        { id:'loaner', text:'Connect Loaner Keyboard', needsAction:'arrive', beforeText:'You need to be at her desk first.', feedback:'The loaner keyboard is connected. Test it with her.', history:'Connected a loaner keyboard from Service Desk stock.' },
+      ],
+      teamMessages:[{ id:'repair', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'How long does a repair of the ErgoSplit keyboard on NS-WS-0463 take?', reply:'About 7 business days. We send it to the maker.' }],
+      rewrite:{ checks:[{ part:'which number pad keys do nothing', field:'description', pattern:'^(?=[\\s\\S]*num(ber)?[ -]?pad)(?=[\\s\\S]*\\b4\\b)(?=[\\s\\S]*\\b5\\b)(?=[\\s\\S]*\\b6\\b)' }] },
+      explain:{ prompt:'Tell her what happens next, in words she would use.', words:['HID', 'USB controller', 'membrane', 'switch', 'firmware', 'RMA', 'Tier 2', 'escalate', 'escalating', 'ASAP', 'ETA', 'EOD', 'FYI', 'TBD', 'wonky', 'dead', 'toast', 'fried', 'busted', 'no worries', 'gonna', 'sec'], line:'She won’t know \'{term}\'. Say what it means for her.', goodLine:'Plain words: she knows what is wrong and what happens next.' },
+      handoff:{}, warmHandoff:'Nothing here is urgent. A routine ticket goes by reassignment with the note.', followUp:{ jump:true },
+      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That’s a fix time, and Desktop Support controls it. Commit to when you’ll update her.', noTimeLine:'Tell her when you will be there.', until:'arrive' } },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['HID', 'USB controller', 'firmware', 'RMA', 'Tier 2', 'P3', 'SLA', 'KB-0130', 'escalate', 'escalating', 'escalated'] },
     } }),
   // Module 4 (key its-02) Practice It. Lab 4.11 (coach hd-m02, HD_COACHED_SETS
   // 'its-02-guided') is HD-2134; Lab 4.10 ends with HD-2173 ('its-02-server');

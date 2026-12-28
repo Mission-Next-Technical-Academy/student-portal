@@ -665,10 +665,12 @@ function hdPracticeSetUpgrade(saved) {
   // shift reports nothing to the course page, so no graded work is lost. A
   // coached set (ticketSet) shares the key but holds its own tickets: kept.
   if (!HD_PRACTICE_SET) {
-    // Module 5 parts=2: a Part A shift saved before this launch gains Part B's
-    // ticket and keeps its work.
-    if (saved.ticketSet === 'its-03-guided' && HD_PARTS.on && !HD_PARTS.done.includes('HD-2180')) {
-      saved.ticketSet = 'its-03-guided-ab';
+    // Modules 3 and 5 parts=2: a Part A shift saved before this launch gains
+    // Part B's ticket and keeps its work. Module 5 skips a saved Part A
+    // (done=HD-2180): it has its own Part B set.
+    const next = HD_PARTS.on && { 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
+    if (next && !HD_PARTS.done.includes(next[1])) {
+      saved.ticketSet = next[0];
       return hdAddSetTickets(saved, hdCoachedSets()[saved.ticketSet]);
     }
     if (saved.ticketSet) return saved;
@@ -1987,7 +1989,21 @@ function hdConsoleAction(id, actionId) {
     toast(action.beforeText || 'Not yet.');
     hdRerender(); return;
   }
+  // needsComment: { since }: refused, like needsAction, until a customer note
+  // posted at or after that shift time gives a time (comments.timeCheck).
+  if (action.needsComment && !hdTimedCommentSince(ticket, action.needsComment.since)) {
+    state.lastAction = `before:${action.id}`;
+    hdHistory(ticket, `Action: ${action.text}. Result: ${action.beforeText || 'not yet'}`);
+    hdPracticeEvent('action_refused', { ticket:ticket.id, action:action.id, reason:'needs-comment' });
+    toast(action.beforeText || 'Not yet.');
+    hdRerender(); return;
+  }
+  // clock: the action takes the ticket's own clock on to that shift time.
+  hdMoveTicketClock(ticket, action.clock);
   if (!state.actions.some(entry => entry.id === action.id)) state.actions.push({ id:action.id, time:hdConsoleTime(ticket) });
+  // A card already open when this action changes its rows counts as read after it.
+  const shown = (hdConsole(ticket).evidence || []).find(card => card.id === state.evidenceShown && card.rowsAfter && card.rowsAfter.action === action.id);
+  if (shown) hdEvidenceMark(ticket, `${shown.id}-after`);
   if (action.critical) hdConsoleCritical(ticket, action.id, action.text);
   state.lastAction = action.id;
   hdHistory(ticket, action.history || `Action: ${action.text}.`);
@@ -3207,7 +3223,22 @@ function hdArrivalMet(ticket, when) {
   if (when.machine && !hdMachineValueIs(when.machine)) return false;
   // clock: not before this shift time (Module 11's "Advance 30 minutes").
   if (when.clock && (Number.isNaN(Date.parse(when.clock)) || hdShiftNow(target).getTime() < Date.parse(when.clock))) return false;
+  if (!hdAfterMet(target, when.after)) return false;
   return true;
+}
+// after: what a gated call stage or arrival waits for, as one "Check my work"
+// rule ({ action }, { stage }, { teamMessage }, { followUp }, …) or { all:[…] }.
+function hdAfterMet(ticket, after) {
+  if (!after) return true;
+  return Array.isArray(after.all) ? after.all.every(rule => hdAfterMet(ticket, rule)) : !!hdConsoleRule(ticket, after);
+}
+// A ticket's own clock (console.now) only ever moves forward.
+function hdMoveTicketClock(ticket, iso) {
+  if (!iso || !hdTicketClock(ticket) || !(Date.parse(iso) > hdShiftNow(ticket).getTime())) return;
+  hdConsoleState(ticket).clockNow = new Date(iso).toISOString();
+}
+function hdTimedCommentSince(ticket, since) {
+  return hdOwnComments(ticket).some(comment => Date.parse(comment.at || '') >= Date.parse(since) && !!(hdCommentTimeResult(ticket, comment.text) || {}).hasTime);
 }
 function hdCheckArrivals(quiet) {
   if (!hdState || !Array.isArray(hdState.tickets)) return false;
@@ -3221,8 +3252,11 @@ function hdCheckArrivals(quiet) {
       // at: the message's own shift time (a reply that came in before the
       // shift opened); otherwise now on the shift clock.
       const at = arrival.at && !Number.isNaN(Date.parse(arrival.at)) ? new Date(arrival.at).toISOString() : '';
-      state.arrived.push({ id:arrival.id, from:arrival.from || ticket.requester, text:arrival.text, time:at ? hdShiftTimeText(at) : hdConsoleTime(ticket) });
-      hdHistory(ticket, `Reply from ${arrival.from || ticket.requester} (customer-visible).`);
+      // notice: something that happens to the technician, not a caller's reply.
+      // clock: the ticket's own clock moves to it.
+      hdMoveTicketClock(ticket, arrival.clock);
+      state.arrived.push({ id:arrival.id, from:arrival.from || ticket.requester, text:arrival.text, time:at ? hdShiftTimeText(at) : hdConsoleTime(ticket), ...(arrival.notice ? { notice:true } : {}) });
+      hdHistory(ticket, arrival.notice ? `Notice: ${arrival.text}` : `Reply from ${arrival.from || ticket.requester} (customer-visible).`);
       if (arrival.reopen && ticket.status === 'Resolved') {
         hdMatrixSetStatus(ticket, 'In Progress', '', at); ticket.closureCode = ''; ticket.resolution = '';
         hdHistory(ticket, 'Reopened by the caller\'s reply; state In Progress.');
@@ -3231,7 +3265,7 @@ function hdCheckArrivals(quiet) {
       if (arrival.approve) hdRequestApprove(ticket);
       hdPracticeEvent('message_arrived', { ticket:ticket.id, message:arrival.id });
       arrivedNow = true;
-      if (!quiet && typeof toast === 'function') toast(`New reply from ${arrival.from || ticket.requester} on ${hdTicketLabel(ticket)}.`);
+      if (!quiet && typeof toast === 'function') toast(arrival.notice ? `Notice: ${arrival.text}` : `New reply from ${arrival.from || ticket.requester} on ${hdTicketLabel(ticket)}.`);
     });
   });
   return arrivedNow;
@@ -3581,7 +3615,9 @@ function hdArrivalsCard(ticket) {
   if (!Array.isArray(hdConsole(ticket).arrivals)) return '';
   const arrived = hdConsoleState(ticket).arrived || [];
   if (!arrived.length) return '';
-  return `<div class="card hd-arrivals"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Replies from the caller</strong><span class="muted">Customer-visible</span></div><div class="card-body"><div class="hd-note-list">${arrived.map(entry => `<div data-hd-arrival="${hdEsc(entry.id)}"><strong>${hdEsc(entry.from)} · ${hdEsc(entry.time)}</strong><p>${hdEsc(entry.text)}</p></div>`).join('')}</div></div></div>`;
+  const card = (kind, title, sub, entries) => entries.length ? `<div class="card ${kind}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${title}</strong><span class="muted">${sub}</span></div><div class="card-body"><div class="hd-note-list">${entries.map(entry => `<div data-hd-arrival="${hdEsc(entry.id)}"><strong>${hdEsc(entry.notice ? 'Notice' : entry.from)} · ${hdEsc(entry.time)}</strong><p>${hdEsc(entry.text)}</p></div>`).join('')}</div></div></div>` : '';
+  return card('hd-notices', 'Notices', 'For you, not the customer', arrived.filter(entry => entry.notice))
+    + card('hd-arrivals', 'Replies from the caller', 'Customer-visible', arrived.filter(entry => !entry.notice));
 }
 function hdKnowledgeCard(ticket) {
   const config = hdKbConfig(ticket); if (!config.attach && !config.draft) return '';
@@ -3746,11 +3782,18 @@ function hdCall(ticket, now = hdNowMs(), start = true) {
   call.log = Array.isArray(call.log) ? call.log : [];
   call.tries = Array.isArray(call.tries) ? call.tries : [];
   call.interruptions = call.interruptions || 0;
-  if (typeof call.startedAt !== 'number' && start) call.startedAt = now;
+  // A gated stage (after) is hidden, and its messages' clock waits, until met.
+  const next = config.stages[call.stage];
+  if (next && next.after && !hdAfterMet(ticket, next.after)) delete call.startedAt;
+  else if (typeof call.startedAt !== 'number' && start) call.startedAt = now;
   call.done = call.stage >= config.stages.length;
   return call;
 }
-function hdCallStage(ticket) { const call = hdCall(ticket, hdNowMs(), false); return call && !call.done ? hdConsole(ticket).conversation.stages[call.stage] : null; }
+function hdCallStage(ticket) {
+  const call = hdCall(ticket, hdNowMs(), false);
+  const stage = call && !call.done ? hdConsole(ticket).conversation.stages[call.stage] : null;
+  return stage && hdAfterMet(ticket, stage.after) ? stage : null;
+}
 // How many of the stage's messages have arrived, from its start time.
 function hdCallArrived(ticket, now = hdNowMs()) {
   const call = hdCall(ticket, now, false); const stage = hdCallStage(ticket);
@@ -3908,16 +3951,23 @@ function hdExplainCheck(id) {
 function hdEvidenceWasOpened(state, cardId) { return Array.isArray(state && state.evidenceOpened) && state.evidenceOpened.some(entry => entry && entry.id === cardId); }
 function hdEvidenceOpen(id, cardId) {
   const ticket = hdTicketById(id); const cards = ticket && hdConsole(ticket).evidence;
-  const card = Array.isArray(cards) && cards.find(item => item.id === cardId); if (!card) return;
+  const card = Array.isArray(cards) && cards.find(item => item.id === cardId); if (!card || !hdEvidenceShown(ticket, card)) return;
   const state = hdConsoleState(ticket);
-  state.evidenceOpened = Array.isArray(state.evidenceOpened) ? state.evidenceOpened : [];
   if (state.evidenceShown === cardId) { state.evidenceShown = ''; hdRerender(); return; }
   state.evidenceShown = cardId;
-  state.evidenceOpened.push({ id:cardId, time:hdConsoleTime(ticket) });
-  if (state.evidenceOpened.length > 60) state.evidenceOpened.splice(0, state.evidenceOpened.length - 60);
+  hdEvidenceMark(ticket, cardId);
+  if (card.rowsAfter && state.actions.some(entry => entry.id === card.rowsAfter.action)) hdEvidenceMark(ticket, `${cardId}-after`);
   hdPracticeEvent('evidence_opened', { ticket:ticket.id, id:cardId });
   hdRerender();
 }
+function hdEvidenceMark(ticket, id) {
+  const state = hdConsoleState(ticket);
+  state.evidenceOpened = Array.isArray(state.evidenceOpened) ? state.evidenceOpened : [];
+  state.evidenceOpened.push({ id, time:hdConsoleTime(ticket) });
+  if (state.evidenceOpened.length > 60) state.evidenceOpened.splice(0, state.evidenceOpened.length - 60);
+}
+// after: '<action id>': the card appears once that action is taken.
+function hdEvidenceShown(ticket, card) { return !card.after || hdConsoleState(ticket).actions.some(entry => entry.id === card.after); }
 
 // The handoff note: the labels the latest note still needs once the ticket
 // is with another group, or null while it is with the Service Desk.
@@ -3938,6 +3988,9 @@ function hdWarmHandoff(id) {
   state.warmHandoffs.push({ group, at });
   hdHistory(ticket, `Called ${group} at ${hdShiftTimeText(at).split(' ')[1]} (warm handoff).`);
   hdPracticeEvent('warm_handoff', { ticket:ticket.id, group });
+  // warmHandoff as a line: why this ticket didn't need the call.
+  const line = hdConsole(ticket).warmHandoff;
+  if (typeof line === 'string') toast(line);
   hdRerender();
 }
 
@@ -3998,6 +4051,8 @@ function hdCommentTimeTip(ticket, text) {
   const result = hdCommentTimeResult(ticket, text); if (!result) return '';
   const check = hdConsole(ticket).comments.timeCheck;
   const state = hdConsoleState(ticket);
+  // until: '<action id>': only notes posted before that action need a time.
+  if (check.until && state.actions.some(entry => entry.id === check.until)) return '';
   state.commentChecks = Array.isArray(state.commentChecks) ? state.commentChecks : [];
   state.commentChecks.push(result);
   if (state.commentChecks.length > 40) state.commentChecks.splice(0, state.commentChecks.length - 40);
@@ -4051,6 +4106,8 @@ function hdCommsRule(ticket, rule) {
   // warmHandoff: true counts any call; a group name counts only a call to that group.
   if (rule.warmHandoff) return typeof rule.warmHandoff === 'string' ? (state.warmHandoffs || []).some(call => call && call.group === rule.warmHandoff) : (state.warmHandoffs || []).length > 0;
   if (rule.followUp) return !!state.followUp;
+  // stage: that call stage has been passed.
+  if (rule.stage) return ((state.call || {}).tries || []).some(entry => entry.stage === rule.stage && entry.pass);
   // Module 10: followUpAt: 'HH:MM'   the follow-up is at that time on the
   // ticket's own day (its console clock's start, which never moves; follow-ups
   // are saved on the shift clock, in UTC).
@@ -4101,8 +4158,10 @@ function hdCallCard(ticket, now = hdNowMs()) {
   const feedback = call.lastLine ? `<div class="callout ${call.lastTone === 'success' ? 'success' : 'warn'}" role="status">${hdEsc(call.lastLine)}</div>` : '';
   const choices = stage && (!total || arrived > 0) ? `${stage.prompt ? `<p><strong>${hdEsc(stage.prompt)}</strong></p>` : ''}<div style="display:grid;gap:8px">${hdSeededOrder((stage.choices || []).slice(), hdCallSeed(ticket, stage)).map(choice => `<button type="button" class="btn btn-secondary" ${HD_CONSOLE_CHOICE} onclick="hdCallChoose('${hdJsArg(ticket.id)}','${hdJsArg(choice.id)}')">${hdEsc(choice.text)}</button>`).join('')}${total ? `<button type="button" class="btn btn-ghost" onclick="hdCallListen('${hdJsArg(ticket.id)}')">Keep Listening</button>` : ''}</div>` : '';
   const ended = call.done ? '<p class="muted">The scripted part of the conversation is done. Carry on with the ticket.</p>' : '';
-  const kind = config.style === 'chat' ? 'Chat' : 'Phone call';
-  return `<div class="card hd-call" data-hd-call="${hdEsc(stage ? stage.id : 'done')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${kind}</strong><span class="muted">${hdEsc(name)} · ${config.style === 'chat' ? 'in the chat' : 'on the line'}</span></div><div class="card-body">${hdMoodHtml(ticket)}<div class="hd-note-list">${log || '<p class="muted">The conversation hasn’t started yet.</p>'}</div>${talking}${feedback}${choices}${ended}</div></div>`;
+  // style 'visit': the same panel face to face (a desk visit).
+  const visit = config.style === 'visit';
+  const kind = visit ? 'In-Person Visit' : config.style === 'chat' ? 'Chat' : 'Phone call';
+  return `<div class="card hd-call" data-hd-call="${hdEsc(stage ? stage.id : call.done ? 'done' : 'waiting')}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${kind}</strong><span class="muted">${hdEsc(name)}${visit ? '' : ` · ${config.style === 'chat' ? 'in the chat' : 'on the line'}`}</span></div><div class="card-body">${hdMoodHtml(ticket)}<div class="hd-note-list">${log || '<p class="muted">The conversation hasn’t started yet.</p>'}</div>${talking}${feedback}${choices}${ended}</div></div>`;
 }
 function hdIntakeCard(ticket) {
   const config = hdConsole(ticket).intake; if (!config) return '';
@@ -4168,8 +4227,11 @@ function hdEvidenceCards(ticket) {
   const cards = hdConsole(ticket).evidence; if (!Array.isArray(cards) || !cards.length) return '';
   const state = hdConsoleState(ticket);
   return cards.map(card => {
+    if (!hdEvidenceShown(ticket, card)) return '';
     const open = state.evidenceShown === card.id;
-    const shape = hdEvidenceShape(card);
+    // rowsAfter: { action, rows }: what the card reads once that action is taken.
+    const swapped = card.rowsAfter && state.actions.some(entry => entry.id === card.rowsAfter.action);
+    const shape = swapped ? { ...hdEvidenceShape(card), rows:card.rowsAfter.rows } : hdEvidenceShape(card);
     const rows = open ? `<dl class="hd-dl">${shape.rows.map(row => `<dt>${hdEsc(row.label)}</dt><dd>${hdEsc(row.value)}</dd>`).join('')}</dl>` : '';
     return `<div class="card hd-evidence-card" data-hd-evidence="${hdEsc(card.id)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(shape.title)}</strong><span class="muted">${shape.from ? `From ${hdEsc(shape.from)} · ` : ''}Read-only</span><button type="button" class="btn btn-ghost btn-sm" aria-expanded="${open}" onclick="hdEvidenceOpen('${ticket.id}','${hdEsc(card.id)}')">${open ? 'Close' : 'Open'}</button></div>${open ? `<div class="card-body">${rows}</div>` : ''}</div>`;
   }).join('');
