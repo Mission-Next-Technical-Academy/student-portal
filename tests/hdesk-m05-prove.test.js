@@ -493,6 +493,20 @@ function testReturnedAttemptPutsServicesTasksAndClockBack() {
   same(fresh.machine(MAIN).startupApps.map((app) => app.status), FIXTURE.startupApps.map((app) => app.status));
 }
 
+// A shift left open in the browser while version 2 deploys.
+function testHalfFinishedVersionOneShiftGetsTheCurrentLaptop() {
+  const local = store();
+  const before = sim('its-03', 'stu-old-draft', local);
+  fill(before);
+  before.run(`hdState.prove.rubricVersion = 'hdesk-its-03-prove-v1'; hdState.machines[${j(MAIN)}] = { installedApps: [{ name: 'A name version 1 used' }] }; hdSave()`);
+  const after = sim('its-03', 'stu-old-draft', local);
+  assert.equal(after.prove().rubricVersion, SHIFT.rubricVersion);
+  same(after.machine(MAIN).installedApps.map((app) => app.name), FIXTURE.installedApps.map((app) => app.name), 'the current laptop');
+  same(after.machine(MAIN).services, FIXTURE.services);
+  assert.equal(after.prove().resolutionNote, WRITING.resolutionNote, 'the writing stays');
+  same(after.prove().steps, [], 'steps are chosen again');
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m05-prove\.test\.js$/m);
 }
@@ -503,7 +517,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testClockCountsOnlyWhenLookedAtAfterASync, testReturnedAttemptPutsServicesTasksAndClockBack, testCiRunsThisFile]) {
+  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testClockCountsOnlyWhenLookedAtAfterASync, testReturnedAttemptPutsServicesTasksAndClockBack, testHalfFinishedVersionOneShiftGetsTheCurrentLaptop, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;
