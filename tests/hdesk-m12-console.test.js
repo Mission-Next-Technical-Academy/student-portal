@@ -110,6 +110,8 @@ if (process.argv.includes('--print-pins')) {
 // ticket moved; every other hash is unchanged.
 // practice:its-10 re-pinned 2026-12-28: its intro text now says 4 more tickets
 // arrive on Next day. No other line on its first-day screens changed.
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;
