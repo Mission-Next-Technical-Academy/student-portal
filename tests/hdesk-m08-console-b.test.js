@@ -145,7 +145,8 @@ const PINNED = {
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
   'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '6be7d006cb96f2b62dd6d32ae946c081cca04da51860710dd9ff58e3e2232441', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+  'prove:its-11': { tickets: 'e62903b1cfa0bcb91861f0a0d48d46e491df8da66d91c2e541f17831ca04420c', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
   'prove:its-02': { tickets: '74773e2327e30ed223c5af6933cbdd834e168c046ee7be4eb0cda14ee20ce3b2', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
   'prove:its-03': { tickets: '45ef365a4e95b07c97b6448e52487373a971057ad32b85ce112ec8c469bcbc5e', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
   'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },

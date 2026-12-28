@@ -146,7 +146,7 @@ function testFreshShiftShowsOneEmptyTicket() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-11-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-11-prove-v2');
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
   assert.equal(tab.run('hdShiftNow().toISOString()'), new Date(SHIFT.now).toISOString(), 'the shift clock');
   // The queue: the INC number, never the internal id as text, and no SLA badge.
@@ -276,7 +276,8 @@ function testPackageShape() {
   assert.equal(work.kind, 'hdesk-prove');
   assert.equal(work.moduleKey, 'its-11');
   assert.equal(work.labKey, LAB);
-  assert.equal(work.rubricVersion, 'hdesk-its-11-prove-v1');
+  assert.equal(work.rubricVersion, 'hdesk-its-11-prove-v2');
+  assert.equal(work.followUp, '', 'no Follow-up set');
   assert.equal(work.ticketId, ID);
   same(Object.keys(work.fields).sort(), ['category', 'group', 'impact', 'priority', 'ticketClass', 'urgency']);
   assert.equal(work.fields.ticketClass, CHOICES.a.ticketClass);
@@ -386,7 +387,7 @@ function testPortalCleaner() {
   same(Object.keys(m1Saved.work).sort(), M1_KEYS.slice().sort(), 'Module 1 keeps its keys, nothing added');
   same(Object.keys(m1Saved.work.fields).sort(), ['category', 'priority', 'type']);
   assert.equal(clean(m1, 'its-11', LAB).reason, 'invalid', 'a Module 1 package is refused on Module 3');
-  assert.equal(clean({ ...m1, moduleKey: 'its-11', labKey: LAB, rubricVersion: 'hdesk-its-11-prove-v1' }, 'its-11', LAB).reason, 'invalid',
+  assert.equal(clean({ ...m1, moduleKey: 'its-11', labKey: LAB, rubricVersion: 'hdesk-its-11-prove-v2' }, 'its-11', LAB).reason, 'invalid',
     'a Module 1 package relabelled for Module 3 is refused on its fields');
   assert.equal(clean(work, 'its-01', M1_LAB).reason, 'invalid', 'a Module 3 package is refused on Module 1');
   return saved;
@@ -635,8 +636,115 @@ function testListsAreShuffledPerAttempt() {
   }
 }
 
+/* -------------------------------- version 2: two questions and a Follow-up */
+function testTicketTextAndEarlierCallsAreUnchanged() {
+  assert.equal(SPEC.description, 'This is my THIRD call. Month-end close is tomorrow at 9 and I still can’t run my reports. Someone promised me yesterday it would be fixed by end of day. I need a real answer, not another \'we’re looking into it\'.');
+  same(SPEC.history.map((entry) => entry.text), [
+    'New laptop NS-LT-0190: Outlook and the Finance drive weren’t set up. Fixed both.',
+    'NorthLedger won’t open. Reinstalled NorthLedger from Software Center. Told the user it would be fixed by end of day.',
+  ]);
+}
+
+function testQuestionsShowTheAnswerAndAreRecorded() {
+  const tab = sim('its-11', 'stu-ask');
+  const [first, second] = SPEC.console.caller.questions;
+  const esc = tab.run('hdEsc');
+  let html = ticketView(tab);
+  assert.match(html, /Phone call<\/strong>[^<]*<span class="muted">Jordan Bell · on the line/);
+  [first, second].forEach((q) => assert.ok(html.includes(esc(q.text)) && !html.includes(esc(q.reply)), 'the question, not yet the answer'));
+  tab.ctx.hdChatAsk(tab.ticket().id, first.id);
+  tab.ctx.hdChatAsk(tab.ticket().id, first.id);
+  html = ticketView(tab);
+  assert.ok(html.includes(esc(first.reply)) && !html.includes(esc(second.reply)));
+  same(tab.prove().events.filter((e) => e.type === 'caller_question').map((e) => e.value), [first.id], 'recorded once');
+}
+
+const FOLLOW_UP = '2026-08-20T14:30';
+function setFollowUp(tab, value = FOLLOW_UP) {
+  tab.byId.set('hd-follow-up-input', { ...element('hd-follow-up-input'), value });
+  tab.ctx.hdFollowUpSet(tab.ticket().id);
+}
+
+function testFollowUpIsOptionalSavedAndRestored() {
+  const local = store();
+  const session = store();
+  const tab = sim('its-11', 'stu-follow', local, session);
+  assert.match(ticketView(tab), /id="hd-follow-up-input"[\s\S]*No follow-up set\./);
+  fill(tab);
+  same(tab.run('hdProveMissing()').slice(), [], 'never one of the required parts');
+  const now = tab.run('hdShiftNow().toISOString()');
+  setFollowUp(tab, '2026-08-17T09:00');
+  assert.equal(tab.run('hdProvePackage()').followUp, '', 'a time in the past is not set');
+  setFollowUp(tab);
+  assert.equal(tab.run('hdShiftNow().toISOString()'), now, 'the shift clock does not move');
+  assert.doesNotMatch(ticketView(tab), /Go to Follow-up Time/);
+  assert.equal(tab.run('hdProvePackage()').followUp, `${FOLLOW_UP}:00.000Z`);
+  assert.equal(sim('its-11', 'stu-follow', local, session).run('hdProvePackage()').followUp, `${FOLLOW_UP}:00.000Z`, 'kept over a reload');
+  setFollowUp(tab, '2026-08-21T08:00');
+  const work = plain(tab.run('hdProvePackage()'));
+  assert.equal(work.followUp, '2026-08-21T08:00:00.000Z', 'the last value');
+
+  // The course page keeps one fixed format and drops a value that isn't a date.
+  const saved = clean(work, 'its-11', LAB).work;
+  assert.equal(saved.followUp, work.followUp);
+  assert.equal(clean({ ...work, followUp: 'soon' }, 'its-11', LAB).work.followUp, '');
+  assert.equal(clean({ ...work, followUp: 'x'.repeat(41) }, 'its-11', LAB).work.followUp, '');
+  const without = plain(work);
+  delete without.followUp;
+  assert.ok(!('followUp' in clean(without, 'its-11', LAB).work), 'none sent, none kept');
+
+  // A returned attempt puts it back.
+  const row = { completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...saved } };
+  const back = sim('its-11', 'stu-follow-back');
+  assert.equal(back.run('hdProvePrefill')(plain(prun('itsProvePrefillWork')(row))), true);
+  assert.equal(back.run('hdProvePackage()').followUp, saved.followUp);
+
+  // The instructor reads the time and the questions asked.
+  const sheet = (result) => prun('itsProveReviewPanel')({ id: 'att-m03-follow', lab_key: LAB, student_id: '9900000003-HDESK', completed_at: row.completed_at, pass_threshold: 70, result });
+  assert.match(sheet(saved), />Follow-up<\/dt><dd class="text-sm text-gray-900">Fri, Aug 21, 8:00 AM<\/dd>/);
+  assert.match(sheet({ ...saved, followUp: '' }), />Follow-up<\/dt><dd class="text-sm text-gray-900">Not set<\/dd>/);
+  const older = plain(saved);
+  delete older.followUp;
+  assert.doesNotMatch(sheet(older), />Follow-up<\/dt>/, 'work from version 1 shows no row');
+  const label = 'Synthetic question, made up';
+  assert.ok(sheet({ ...saved, events: [{ type: 'caller_question', value: 'x', label }] }).includes(`Questions asked of the user</h4>`));
+  assert.ok(sheet({ ...saved, events: [{ type: 'caller_question', value: 'x', label }] }).includes(label));
+  assert.doesNotMatch(sheet({ ...saved, events: [] }), /Questions asked of the user/);
+}
+
+// A submitted (locked) attempt offers no way to set or change the Follow-up.
+function testFollowUpLocksWithTheForm() {
+  const tab = sim('its-11', 'stu-follow-locked');
+  setFollowUp(tab);
+  tab.run("hdProveServer.status = 'waiting'");
+  setFollowUp(tab, '2026-08-25T08:00');
+  assert.equal(tab.run('hdProvePackage()').followUp, `${FOLLOW_UP}:00.000Z`);
+  assert.doesNotMatch(ticketView(tab), /id="hd-follow-up-input"/);
+}
+
+// A shift left open in the browser while version 2 deploys keeps the writing.
+function testHalfFinishedVersionOneShiftKeepsTheWriting() {
+  const local = store();
+  const before = sim('its-11', 'stu-old-draft', local);
+  fill(before);
+  before.run("hdState.prove.rubricVersion = 'hdesk-its-11-prove-v1'; hdSave()");
+  const after = sim('its-11', 'stu-old-draft', local);
+  assert.equal(after.prove().rubricVersion, SHIFT.rubricVersion);
+  Object.entries(WRITING).forEach(([field, text]) => assert.equal(after.prove()[field], text, `${field} stays`));
+  same(after.prove().steps, [], 'steps are chosen again');
+}
+
+function testOnlyThisShiftHasAFollowUp() {
+  same(sim('its-11', 'stu-shifts').run('Object.keys(HD_PROVE_SHIFTS).filter(key => HD_PROVE_SHIFTS[key].followUp)').slice(), ['its-11']);
+  const m4 = sim('its-02', 'stu-m4-follow');
+  assert.doesNotMatch(ticketView(m4), /hd-follow-up-input|data-hd-follow-up/);
+  assert.ok(!('followUp' in m4.run('hdProvePackage()')));
+}
+
 const syncTests = [testFreshShiftShowsOneEmptyTicket, testPriorityFollowsTheMatrix, testOpeningCardsIsRecordedOnce, testWarmHandoff,
-  testMissingListsEveryEmptyPart, testPackageShape, testPasswordIsRefused, testListsAreShuffledPerAttempt];
+  testMissingListsEveryEmptyPart, testPackageShape, testPasswordIsRefused, testListsAreShuffledPerAttempt,
+  testTicketTextAndEarlierCallsAreUnchanged, testQuestionsShowTheAnswerAndAreRecorded, testFollowUpIsOptionalSavedAndRestored,
+  testFollowUpLocksWithTheForm, testHalfFinishedVersionOneShiftKeepsTheWriting, testOnlyThisShiftHasAFollowUp];
 (async () => {
   let failed = 0;
   let passed = 0;
