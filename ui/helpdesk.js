@@ -4131,7 +4131,7 @@ function hdCommsRule(ticket, rule) {
   if (rule.warmHandoff) return typeof rule.warmHandoff === 'string' ? (state.warmHandoffs || []).some(call => call && call.group === rule.warmHandoff) : (state.warmHandoffs || []).length > 0;
   if (rule.followUp) return !!state.followUp;
   // stage: that call stage has been passed.
-  if (rule.stage) return ((state.call || {}).tries || []).some(entry => entry.stage === rule.stage && entry.pass);
+  if (rule.stage) { const at = ((config => config.stages || [])(hdConsole(ticket).conversation || {})).findIndex(stage => stage.id === rule.stage); return at >= 0 && at < ((state.call || {}).stage || 0); }
   // Module 10: followUpAt: 'HH:MM'   the follow-up is at that time on the
   // ticket's own day (its console clock's start, which never moves; follow-ups
   // are saved on the shift clock, in UTC).

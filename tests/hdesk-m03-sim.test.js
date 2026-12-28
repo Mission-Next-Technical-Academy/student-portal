@@ -164,7 +164,7 @@ function testDeskVisitWalkthrough() {
   let html = tab.open(B);
   assert.equal(tab.clock(B), '2026-08-19T13:35:00.000Z');
   assert.match(html, /<strong>In-Person Visit<\/strong><span class="muted">Dr\. Siobhan Kerrigan<\/span>/);
-  assert.doesNotMatch(html, /data-hd-mood|on the line|What You See/);
+  assert.doesNotMatch(html, /data-hd-mood|on the line|What You See|Keyboard Test/);
   assert.match(html, /Self-service/);
   tab.run(`hdAssignTicket('${B}')`);
   tab.run(`hdSetClassification('${B}', 'category', 'Hardware'); hdSetClassification('${B}', 'subcategory', 'Keyboard / mouse'); hdSetClassification('${B}', 'ci', 'NS-WS-0463')`);
@@ -187,7 +187,7 @@ function testDeskVisitWalkthrough() {
   assert.match(tab.lastToast(), /Tell her when you will be there/);
   tab.action(B, 'arrive');
   assert.equal(tab.clock(B), '2026-08-19T13:50:00.000Z', 'still refused');
-  tab.comment(B, 'Hi Dr. Kerrigan, my call is running over. I will be at your office at 2:15. – Riley');
+  tab.comment(B, 'Hi Dr. Kerrigan, my call is running over. I will be at your office in about 15 minutes. – Riley');
   step(10, 'B2');
 
   // B3 and B4.
@@ -226,7 +226,7 @@ function testDeskVisitWalkthrough() {
   // B8: the options wait for the loaner and Desktop Support's answer.
   assert.equal(call(), 'waiting');
   tab.run(`hdEvidenceOpen('${B}', 'kbd-test')`);
-  assert.match(tab.open(B), /on two USB ports/);
+  assert.match(tab.open(B), /on two USB ports/, 'the test is offered at her desk');
   tab.action(B, 'loaner');
   assert.match(tab.open(B), /Standard keyboard on NS-WS-0463: every key registers/, 'the open card changes');
   assert.equal(call(), 'waiting');
@@ -342,12 +342,12 @@ function testPracticeTickets() {
   tab.run(`hdKbOpen('${E}', 'KB-0132')`);
   triage(E, 'Hardware', 'Laptop', 'NS-LT-0470');
   tab.choose(E, 'both'); tab.choose(E, 'date');
-  tab.note(E, 'Reported: charger left in a hotel. Tried: verified him, lent a loaner charger due August 27. Result: waiting for approval. Next action: his manager approves.');
+  tab.note(E, 'Reported: charger left in a hotel. Tried: verified him, lent a loaner charger due August 26. Result: waiting for approval. Next action: his manager approves.');
   assert.match(tab.open(E), /<option selected>Wendell Fairweather<\/option>/);
   tab.run(`hdConvertSet('${E}', 'item', 'Laptop charger replacement'); hdConvertSet('${E}', 'replaced', '3'); hdConvertSet('${E}', 'approval', 'Requested')`);
   tab.run(`hdConvertToRequest('${E}')`);
   tab.comment(E, 'Hi Wendell, you have a loaner charger for 5 business days. – Riley');
-  tab.followUp(E, '2026-08-27T10:00');
+  tab.followUp(E, '2026-08-26T10:00');
   tab.choose(E, 'stays');
   assert.deepEqual(unmet(E), []);
   assert.equal(done(E), true);
