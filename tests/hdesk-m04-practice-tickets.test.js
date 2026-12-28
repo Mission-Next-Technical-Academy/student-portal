@@ -29,15 +29,15 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null } = {}) {
-  const u = new URL('https://academy.test/sim/?practice=its-02&student=student-m04p0001#/helpdesk/tickets');
+function sim({ opener = null, parts = false, local = store(), set = 'its-02' } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=${set}&student=student-m04p0001${parts ? '&parts=2' : ''}#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
     console, URL, URLSearchParams, JSON, Math, Date,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
     document: { readyState: 'complete', activeElement: null, getElementById: (id) => byId.get(id) || null, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
-    localStorage: store(), sessionStorage: store(), opener,
+    localStorage: local, sessionStorage: store(), opener,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     addEventListener() {}, removeEventListener() {}, confirm: () => true,
     toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
@@ -357,11 +357,187 @@ function testNoScoreInTheView() {
   IDS.forEach((id) => assert.match(tab.open(id), /Check my work|data-hd-feedback/i, `${id} shows its feedback`));
 }
 
+/* ------------------------------------------- parts=2 (added 2026-12-28) */
+
+const NEW_IDS = ['HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
+const TEN = [...IDS, ...NEW_IDS];
+const PC = 'NS-WS-0319';
+const QUEUE = 'NS-MKT-COLOR01';
+// Each new cause and new ticket, worked the right way. The work note and the
+// customer note are the ticket's own model texts, so a jargon list that
+// flags its own model note fails here.
+const WORK = {
+  'HD-2171': { triage: ['Hardware', 'Printer', BADGE, '3', '1'], priority: 'P3', work: (tab, id) => {
+    tab.ask(id, 'connect', 'paper', 'both');
+    tab.screen(DESK, 'print-queue', { printer: BADGE });
+    tab.run(`hdQueueToggle('${DESK}', '${BADGE}', 'paused')`);
+    tab.ask(id, 'confirm');
+  } },
+  'HD-2172': { triage: ['Software', 'Virtual desktop (VDI)', 'VDI-POOL-CLAIMS', '2', '2'], priority: 'P3', status: 'assigned', work: (tab, id) => {
+    tab.kb(id, 'virtual desktop black screen', 'KB-0072');
+    tab.run('hdVdiOpen()');
+    tab.ask(id, 'others');
+    tab.run(`hdMatrixAssignGroup('${id}', 'Server & Identity')`);
+  } },
+  'HD-2301': { triage: ['Hardware', 'Printer', 'NS-FIN-PRN01', '2', '2'], priority: 'P3', work: (tab, id) => {
+    tab.ask(id, 'scope', 'changed', 'rub');
+    tab.kb(id, 'dots', 'KB-0137');
+    assert.match(tab.screen('NS-FIN-PRN01', 'printer-status'), /Black toner<\/td><td>96%/);
+    tab.run("hdSelectComputer('NS-LT-0421')");
+    assert.match(tab.ps('Test-NetConnection NS-FIN-PRN01 -Port 9100'), /TcpTestSucceeded : True$/);
+    tab.run("hdPrinterPageTest('NS-FIN-PRN01')");
+    tab.run("hdPrinterClean('NS-FIN-PRN01')");
+    tab.run("hdPrinterPageTest('NS-FIN-PRN01')");
+    tab.ask(id, 'confirm');
+    assert.equal(tab.run(`hdConsoleRule(hdTicketById('${id}'), { confirmed:'confirm' })`), false, 'one cleaning is not enough');
+    tab.run("hdPrinterClean('NS-FIN-PRN01')");
+    tab.run("hdPrinterPageTest('NS-FIN-PRN01')");
+    assert.match(tab.view('helpdesk/printer-status'), /The page is clean\./);
+    tab.ask(id, 'confirm');
+  } },
+  'HD-2302': { triage: ['Hardware', 'Printer', QUEUE, '2', '2'], priority: 'P3', work: (tab, id) => {
+    tab.ask(id, 'others', 'way-up', 'confirm');
+    tab.run("hdSelectComputer('NS-LT-0415')");
+    assert.match(tab.ps(`Get-Printer -Name ${QUEUE} | Format-List Name, PortName, DriverName`), /NS Color MFP PCL6/);
+    assert.match(tab.screen('NS-LT-0415', 'printer-properties', { printer: QUEUE, tab: 'preferences' }), /data-hd-pref="duplex"/);
+    tab.run(`hdPrinterSet('NS-LT-0415', '${QUEUE}', 'driver', 'NS Color MFP PS')`);
+    tab.run(`hdPrinterSet('NS-LT-0415', '${QUEUE}', 'duplex', 'Flip on short edge')`);
+    tab.ask(id, 'confirm');
+  } },
+  'HD-2303': { triage: ['Hardware', 'Printer', 'NS-CP-0003', '2', '3'], priority: 'P4', work: (tab, id) => {
+    tab.ask(id, 'glass', 'pc', 'sheets', 'panel');
+    tab.kb(id, 'copier', 'KB-0140');
+    ['card-strip', 'card-limit'].forEach((action) => tab.run(`hdConsoleAction('${id}', '${action}')`));
+    tab.ask(id, 'fed', 'staple');
+  } },
+  'HD-2304': { triage: ['Hardware', 'Peripheral', 'NS-TB-0001', '3', '2'], priority: 'P4', work: (tab, id) => {
+    tab.run(`hdVerify('${id}', 'callback')`);
+    tab.kb(id, 'pen', 'KB-0141');
+    ['card-touch', 'card-light', 'card-spare', 'card-sign'].forEach((action) => tab.run(`hdConsoleAction('${id}', '${action}')`));
+  } },
+  'HD-2305': { triage: ['Software', 'Windows', PC, '3', '2'], priority: 'P4', work: (tab, id) => {
+    tab.ask(id, 'files', 'apps');
+    tab.kb(id, 'upgrade', 'KB-0139');
+    const backup = tab.screen(PC, 'onedrive', { tab: 'backup' });
+    assert.match(backup, /data-hd-backup-folder="Desktop"[\s\S]*Not backed up/);
+    assert.match(tab.screen(PC, 'software-catalog'), /Version 7 is listed for 24H2/);
+    assert.match(tab.screen(PC, 'settings-storage'), /58 GB free/);
+    tab.ask(id, 'ok');
+    tab.run(`hdWinOneDriveBackup('${PC}', 0)`);
+    assert.doesNotMatch(tab.view('helpdesk/onedrive'), /Not backed up/);
+    tab.run(`hdTeamMessage('${id}', 'desktop-freightcalc')`);
+  } },
+  'HD-2306': { triage: ['Hardware', 'Printer', BADGE, '3', '2'], priority: 'P4', work: (tab, id) => {
+    tab.ask(id, 'feeds', 'changed', 'old-roll');
+    tab.kb(id, 'badge printer', 'KB-0138');
+    tab.run(`hdConsoleAction('${id}', 'card-scratch')`);
+    tab.ask(id, 'test');
+  } },
+};
+function workTwo(tab, id) {
+  const spec = WORK[id];
+  tab.open(id);
+  tab.triage(id, ...spec.triage);
+  assert.equal(tab.ticket(id).priority, spec.priority, `${id} priority`);
+  spec.work(tab, id);
+  const model = tab.ticket(id).expectedResolution;
+  // The note's own "Next action" line is needed only while the ticket stays open.
+  tab.note(id, model);
+  const fix = tab.run(`hdConsole(hdTicketById('${id}')).feedback.slice(-1)[0].fix`);
+  tab.comment(id, fix.slice(fix.indexOf('for example: "') + 14, -1));
+  if (spec.status !== 'assigned') tab.resolve(id, model.slice(0, 200));
+}
+
+function testPartsTwoOpensTenTickets() {
+  const tab = sim({ parts: true });
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [...TEN].sort());
+  assert.deepEqual(plain(tab.run('hdPracticeNeeded()')), TEN);
+  // 4-C and 4-D have their new causes.
+  const queue = tab.machine(DESK).printQueues[BADGE];
+  assert.deepEqual([queue.offline, queue.paused, queue.jobs.length], [false, true, 2]);
+  assert.equal(tab.run("hdState.vdi['VDI-POOL-CLAIMS'].sessions.filter((s) => s.state === 'Active').length"), 4);
+  assert.equal(tab.ticket('HD-2171').shortDescription, 'Badge printer won’t print, guest waiting');
+  // Without parts=2 the four open as before.
+  const old = sim();
+  assert.deepEqual(plain(old.run('hdState.tickets.map((t) => t.id)')).sort(), IDS);
+  assert.equal(old.machine(DESK).printQueues[BADGE].jobs.length, 6);
+  assert.equal(old.run('HD_PRACTICE_SET.set.ticketOverrides'), undefined);
+}
+
+function testEveryNewTicketPassesCheckMyWork() {
+  const sent = [];
+  const opener = { closed: false, postMessage: (data) => sent.push(plain(data)) };
+  const tab = sim({ parts: true, opener });
+  work4A(tab); work4B(tab);
+  Object.keys(WORK).forEach((id) => {
+    workTwo(tab, id);
+    tab.checkWork(id);
+    allOk(tab.feedback(id), id);
+    assert.deepEqual(tab.feedback(id).critical, [], `${id} no critical error`);
+  });
+  assert.equal(tab.closed(), true, 'all ten are done');
+  tab.run('hdPracticeReport()');
+  assert.deepEqual(sent.filter((m) => m.type === 'mnt-practice-complete').map((m) => m.tickets), [TEN]);
+}
+
+function testWrongMovesOnTheNewCauses() {
+  // 4-D: a log-off doesn't bring a session back; restarting the pool is critical.
+  const pool = sim({ parts: true }); const d = 'HD-2172';
+  pool.open(d);
+  pool.run("hdVdiLogOff('VDI-POOL-CLAIMS', 'claims-ana')");
+  assert.match(pool.lastToast(), /One log-off won’t fix the pool/);
+  assert.equal(pool.run("hdState.vdi['VDI-POOL-CLAIMS'].sessions[0].state"), 'Disconnected – hung');
+  assert.match(pool.view('helpdesk/virtual-desktops'), /since 1:42 PM/);
+  pool.run("hdVdiRestartPool('VDI-POOL-CLAIMS')");
+  assert.deepEqual(pool.feedback(d).critical, ['That drops the four people who are still working.']);
+  // 4-E: the factory reset is critical. 4-H: a step before verifying is refused.
+  pool.run("hdConsoleAction('HD-2301', 'card-reset')");
+  assert.deepEqual(pool.feedback('HD-2301').critical, ['Reset the printer to factory settings']);
+  pool.run("hdConsoleAction('HD-2304', 'card-reset')");
+  assert.match(pool.feedback('HD-2304').critical[0], /before verifying/);
+  assert.equal(pool.actions('HD-2304').length, 0);
+}
+
+function testAnOldSaveGetsTheNewCauses() {
+  const local = store();
+  const before = sim({ local });
+  work4A(before);
+  before.open('HD-2171'); before.run(`hdSelectComputer('${DESK}')`); before.run('hdSave()');
+  const after = sim({ local, parts: true });
+  assert.equal(after.run('hdState.tickets.length'), 10);
+  assert.equal(after.ticket('HD-2169').status, 'Resolved', 'worked tickets keep their work');
+  const queue = after.machine(DESK).printQueues[BADGE];
+  assert.deepEqual([queue.offline, queue.paused, queue.jobs.length], [false, true, 2]);
+  assert.equal(after.run("hdState.vdi['VDI-POOL-CLAIMS'].sessions.filter((s) => s.state === 'Active').length"), 4);
+  // Opening it again changes nothing.
+  after.open('HD-2171'); after.screen(DESK, 'print-queue', { printer: BADGE });
+  after.run(`hdQueueToggle('${DESK}', '${BADGE}', 'paused')`);
+  assert.equal(sim({ local, parts: true }).machine(DESK).printQueues[BADGE].printed.length, 2);
+}
+
+// The new printer and OneDrive controls stay off unless a ticket turns them on.
+function testOlderTicketsGetNoNewControls() {
+  const old = sim();
+  old.open('HD-2171'); old.run(`hdSelectComputer('${DESK}')`);
+  const prefs = old.screen(DESK, 'printer-properties', { printer: BADGE, tab: 'preferences' });
+  assert.match(prefs, /Paper Size/);
+  assert.doesNotMatch(prefs, /data-hd-pref=/);
+  old.run(`hdPrinterSet('${DESK}', '${BADGE}', 'duplex', 'Off')`);
+  assert.equal(old.machine(DESK).printQueues[BADGE].duplex, undefined);
+  const module6 = sim({ set: 'its-07' });
+  const pc = module6.run('Object.keys(hdState.machines).find((n) => hdState.machines[n].oneDrive)');
+  assert.ok(pc, 'a Module 6 computer with OneDrive');
+  const html = module6.screen(pc, 'onedrive', { tab: 'backup' });
+  assert.match(html, /data-hd-onedrive="status"/);
+  assert.doesNotMatch(html, /Back Up Folders/);
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m04-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, test4A, test4B, test4C, test4D, testCompletionAfterAllFour, testNoScoreInTheView, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, test4A, test4B, test4C, test4D, testCompletionAfterAllFour, testNoScoreInTheView,
+  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testAnOldSaveGetsTheNewCauses, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
