@@ -113,7 +113,7 @@ function testExistingTicketsTurnNothingOn() {
   const MODULE_3 = ['HD-2164', 'HD-2165', 'HD-2166', 'HD-2167'];
   // Module 4's (key its-02) tickets, the same way (tests/hdesk-m04-guided-labs.test.js
   // and tests/hdesk-m04-practice-tickets.test.js).
-  // HD-2301 to HD-2306 (tests/hdesk-m04-console-features.test.js) added 2026-12-28.
+  // HD-2301 to HD-2306 (tests/hdesk-m04-practice-tickets.test.js) added 2026-12-28.
   const MODULE_4 = ['HD-2134', 'HD-2173', 'HD-2169', 'HD-2170', 'HD-2171', 'HD-2172', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
   // Module 5's (key its-03) tickets, the same way (tests/hdesk-m05-guided-lab.test.js
   // and tests/hdesk-m05-practice-tickets.test.js). HD-2109 left the shared

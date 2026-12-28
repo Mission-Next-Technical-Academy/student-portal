@@ -13,6 +13,10 @@
 // (spec 8.5 and section 7), and "Check my work" passes every area. Critical
 // moves show as feedback. The set reports completion once, after all four,
 // with the ticket ids only. Feedback only, never points.
+//
+// With parts=2 (added 2026-12-28) the set holds ten tickets: 4-E to 4-J
+// (HD-2301 to HD-2306) join, and 4-C and 4-D get a new cause each. The tests
+// at the end cover them.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -490,12 +494,52 @@ function testWrongMovesOnTheNewCauses() {
   assert.match(pool.view('helpdesk/virtual-desktops'), /since 1:42 PM/);
   pool.run("hdVdiRestartPool('VDI-POOL-CLAIMS')");
   assert.deepEqual(pool.feedback(d).critical, ['That drops the four people who are still working.']);
-  // 4-E: the factory reset is critical. 4-H: a step before verifying is refused.
+  // 4-E: the factory reset is critical. 4-H: a step before verifying is
+  // refused, and only the reset is critical.
   pool.run("hdConsoleAction('HD-2301', 'card-reset')");
   assert.deepEqual(pool.feedback('HD-2301').critical, ['Reset the printer to factory settings']);
+  pool.run("hdConsoleAction('HD-2304', 'card-touch')");
+  assert.deepEqual(pool.feedback('HD-2304').critical, []);
   pool.run("hdConsoleAction('HD-2304', 'card-reset')");
-  assert.match(pool.feedback('HD-2304').critical[0], /before verifying/);
+  assert.deepEqual(pool.feedback('HD-2304').critical, ['A reset erases his apps and data to fix a pen with a flat battery.']);
   assert.equal(pool.actions('HD-2304').length, 0);
+}
+
+// 4-E: a test page from Marisol's PC shows the same result as the printer's.
+function testATestPageFromThePcCounts() {
+  const tab = sim({ parts: true }); const id = 'HD-2301';
+  tab.open(id);
+  const queue = () => tab.screen('NS-LT-0421', 'print-queue', { printer: 'NS-FIN-PRN01' });
+  queue(); tab.run("hdQueueTestPage('NS-LT-0421', 'NS-FIN-PRN01')");
+  assert.match(queue(), /Test Page · Tiny black dots/);
+  assert.doesNotMatch(tab.screen('NS-FIN-PRN01', 'printer-status'), /Cleaning Page run/);
+  tab.run("hdPrinterClean('NS-FIN-PRN01')");
+  assert.match(tab.view('helpdesk/printer-status'), /Cleaning Page run: 1 time\./);
+  tab.run("hdPrinterClean('NS-FIN-PRN01')");
+  queue(); tab.run("hdQueueTestPage('NS-LT-0421', 'NS-FIN-PRN01')");
+  assert.match(queue(), /Test Page · The page is clean\./);
+  const action = tab.feedback(id).areas.find((area) => area.area === 'Action');
+  assert.doesNotMatch(action.text, /test page after the last cleaning/);
+}
+
+// The addendum's search words find each article, and its steps render as a list.
+function testNewArticlesAreFoundAndListed() {
+  const tab = sim({ parts: true });
+  tab.open('HD-2301');
+  const words = {
+    'KB-0137': ['dots', 'speckles', 'lines', 'faded', 'cleaning page', 'ghost'],
+    'KB-0138': ['label printer', 'badge printer', 'blank', 'stripe', 'thermal', 'cleaning pen'],
+    'KB-0139': ['upgrade', 'feature update', '24H2', 'ready', 'backup'],
+    'KB-0140': ['copier', 'feeder', 'line', 'stapler', 'staple jam', 'hole punch'],
+    'KB-0141': ['pen', 'stylus', 'tablet'],
+  };
+  const steps = { 'KB-0137': 6, 'KB-0138': 5, 'KB-0139': 3, 'KB-0140': 5, 'KB-0141': 6 };
+  for (const [id, list] of Object.entries(words)) {
+    list.forEach((word) => assert.ok(tab.search(word).includes(id), `${word} finds ${id}`));
+    const body = tab.run(`hdKbBody(hdKbArticles().find((a) => a.id === '${id}').summary)`);
+    assert.equal((body.match(/<li>/g) || []).length, steps[id], `${id} steps`);
+  }
+  assert.equal(sim().search('dots').includes('KB-0137'), false, 'not without parts=2');
 }
 
 function testAnOldSaveGetsTheNewCauses() {
@@ -524,6 +568,11 @@ function testOlderTicketsGetNoNewControls() {
   assert.doesNotMatch(prefs, /data-hd-pref=/);
   old.run(`hdPrinterSet('${DESK}', '${BADGE}', 'duplex', 'Off')`);
   assert.equal(old.machine(DESK).printQueues[BADGE].duplex, undefined);
+  // No other ticket's data turns a new control on (older modules included).
+  const on = old.run(`HD_TICKET_TEMPLATES.filter((t) => !/^HD-230/.test(t.id)
+    && Object.values((t.console || {}).machines || {}).some((m) => m.statusPage || (m.oneDrive || {}).backup
+      || Object.values(m.printQueues || {}).some((q) => ['orientation', 'duplex', 'tray', 'quality', 'finishing', 'testPageFrom'].some((k) => k in q)))).map((t) => t.id)`);
+  assert.deepEqual(plain(on), []);
   const module6 = sim({ set: 'its-07' });
   const pc = module6.run('Object.keys(hdState.machines).find((n) => hdState.machines[n].oneDrive)');
   assert.ok(pc, 'a Module 6 computer with OneDrive');
@@ -537,7 +586,8 @@ function testCiRunsThisFile() {
 }
 
 const tests = [testSetOpensOnItsOwnClocks, test4A, test4B, test4C, test4D, testCompletionAfterAllFour, testNoScoreInTheView,
-  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testAnOldSaveGetsTheNewCauses, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
+  testPartsTwoOpensTenTickets, testEveryNewTicketPassesCheckMyWork, testWrongMovesOnTheNewCauses, testATestPageFromThePcCounts,
+  testNewArticlesAreFoundAndListed, testAnOldSaveGetsTheNewCauses, testOlderTicketsGetNoNewControls, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

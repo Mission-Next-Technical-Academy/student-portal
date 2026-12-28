@@ -4958,7 +4958,10 @@ function hdQueueTestPage(computerName, printer) {
     const next = 1 + queue.jobs.concat(queue.printed).reduce((max, job) => Math.max(max, Number(job.id) || 0), 0);
     if (machine.spooler === 'Stopped') return false;
     const computer = hdComputerByName(computerName);
-    queue.jobs.push({ id:next, document:'Test Page', pages:1, owner:computer ? computer.user : '', status:'Spooling' });
+    // Module 4 (4-E): a queue with testPageFrom names how the page came out, as
+    // the shared printer's status page prints it now.
+    const shared = queue.testPageFrom ? hdPrinterStatusPage(queue.testPageFrom) : null;
+    queue.jobs.push({ id:next, document:shared ? `Test Page · ${hdPrinterTestResult(shared)}` : 'Test Page', pages:1, owner:computer ? computer.user : '', status:'Spooling' });
     hdMachineAction(computerName, 'test-page', `printed a test page to ${printer}`, { printer });
   });
 }
@@ -5016,7 +5019,7 @@ function hdPrinterSet(computerName, printer, field, value) {
       const pref = HD_PRINT_PREFS[field];
       if (!queue[field] || !pref.options.includes(value) || queue[field] === value) return false;
       queue[field] = value;
-      hdMachineAction(computerName, `printer-${field}`, `set ${printer}'s ${pref.label} to ${value}`, { printer, to:value });
+      hdMachineAction(computerName, `printer-${field}`, `set ${printer}’s ${pref.label} to ${value}`, { printer, to:value });
     } else return false;
   });
 }
@@ -5060,6 +5063,11 @@ function hdPrinterStatusPage(name) {
   const machine = hdFeatureMachine(name);
   return machine ? hdWinObject(machine, 'statusPage') : null;
 }
+// What a test page shows after the cleanings run so far.
+function hdPrinterTestResult(page) {
+  const results = Array.isArray(page.testResults) ? page.testResults : [];
+  return results[Math.min(Number(page.cleanings) || 0, results.length - 1)] || 'The test page printed.';
+}
 function hdPrinterClean(name) {
   hdMachineChange(name, machine => {
     const page = hdWinObject(machine, 'statusPage'); if (!page) return false;
@@ -5070,8 +5078,7 @@ function hdPrinterClean(name) {
 function hdPrinterPageTest(name) {
   hdMachineChange(name, machine => {
     const page = hdWinObject(machine, 'statusPage'); if (!page) return false;
-    const results = Array.isArray(page.testResults) ? page.testResults : [];
-    const result = results[Math.min(Number(page.cleanings) || 0, results.length - 1)] || 'The test page printed.';
+    const result = hdPrinterTestResult(page);
     page.tests = [...(Array.isArray(page.tests) ? page.tests : []), result].slice(-6);
     hdMachineAction(name, 'printer-page-test', `printed a test page (${result})`, {});
   });
@@ -5084,7 +5091,7 @@ VIEWS['helpdesk/printer-status'] = () => {
   const locked = hdProveLocked() ? 'disabled' : '';
   const rows = hdWinList(page, 'supplies').map(item => `<tr><td>${hdEsc(item.name)}</td><td>${hdEsc(item.value)}</td></tr>`).join('');
   const tests = (Array.isArray(page.tests) ? page.tests : []).map(result => `<li data-hd-test-result>${hdEsc(result)}</li>`).join('');
-  return `${hdPageHeader('Printer status page', name, back)}<div class="hd-settings-view" data-hd-printer-status="${hdEsc(name)}">${hdSettingCard('<strong>Supplies</strong>', `<p>Status: ${hdEsc(page.status || 'Ready')}</p>${hdTable('data-hd-supplies', ['Item', 'Reading'], rows, 'No supplies listed.')}`)}${hdSettingCard('<strong>Maintenance</strong>', `<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-clean onclick="hdPrinterClean('${hdJsArg(name)}')">Run Cleaning Page</button><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-page-test onclick="hdPrinterPageTest('${hdJsArg(name)}')">Print Test Page</button></div>${tests ? `<p><strong>Test pages from this page</strong></p><ul class="hd-list">${tests}</ul>` : '<p class="muted">No test page printed yet.</p>'}`)}</div>`;
+  return `${hdPageHeader('Printer status page', name, back)}<div class="hd-settings-view" data-hd-printer-status="${hdEsc(name)}">${hdSettingCard('<strong>Supplies</strong>', `<p>Status: ${hdEsc(page.status || 'Ready')}</p>${hdTable('data-hd-supplies', ['Item', 'Reading'], rows, 'No supplies listed.')}`)}${hdSettingCard('<strong>Maintenance</strong>', `<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-clean onclick="hdPrinterClean('${hdJsArg(name)}')">Run Cleaning Page</button><button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-page-test onclick="hdPrinterPageTest('${hdJsArg(name)}')">Print Test Page</button></div>${page.cleanings ? `<p role="status" data-hd-cleanings>Cleaning Page run: ${hdEsc(page.cleanings)} ${Number(page.cleanings) === 1 ? 'time' : 'times'}.</p>` : ''}${tests ? `<p><strong>Test pages from this page</strong></p><ul class="hd-list">${tests}</ul>` : '<p class="muted">No test page printed yet.</p>'}`)}</div>`;
 };
 window.hdPrinterClean = hdPrinterClean; window.hdPrinterPageTest = hdPrinterPageTest;
 
@@ -6543,7 +6550,7 @@ function hdVdiLogOff(poolName, sessionId) {
   const config = (hdConsole(ticket).vdi.pools || []).find(item => item.name === poolName) || {};
   if (config.logOffLine && was !== 'Active') {
     hdConsoleState(ticket).actions.push({ id:'vdi-logoff', time:hdConsoleTime(ticket), pool:poolName, user:session.user, was });
-    hdHistory(ticket, `Virtual Desktops: logged off ${session.user}'s session in ${poolName}; it hung again when the user signed back in.`);
+    hdHistory(ticket, `Virtual Desktops: logged off ${session.user}’s session in ${poolName}; it hung again when the user signed back in.`);
     hdPracticeEvent('action_taken', { ticket:ticket.id, action:'vdi-logoff', pool:poolName, user:session.user });
     toast(config.logOffLine);
     hdRerender(); return;
