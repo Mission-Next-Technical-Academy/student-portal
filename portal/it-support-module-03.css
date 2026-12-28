@@ -12,3 +12,5 @@
    takes the engine's diagram label size (its01-dg-label). */
 .its01-dg-box.its03-dg-tier2 { fill: #fff7ed; stroke: var(--mn-signal-orange); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .its01-dg-label.its03-dg-tier2-label { fill: var(--its-navy-deep); font-weight: 700; }
+/* File and command names in a table's first column stay whole (2026-12-28). */
+.its03-shell .its10-table td:first-child .hdl-code { white-space: nowrap; }
