@@ -194,11 +194,11 @@ begin
 end $$;
 
 -- ------------------------------------------------------------ version 2
--- 20261228210000_hdesk_its02_prove_v2.sql (2026-12-28), run again from the
+-- 20261228230000_hdesk_its02_prove_v2.sql (2026-12-28), run again from the
 -- local migration history: it refuses while a version 1 attempt waits for
 -- review, and otherwise retires the version 1 key only.
 create temp table m as
-  select statements from supabase_migrations.schema_migrations where version = '20261228210000';
+  select statements from supabase_migrations.schema_migrations where version = '20261228230000';
 select pg_temp.check((select count(*) = 1 and bool_and(cardinality(statements) >= 2) from m), 'the version 2 migration is in the local history');
 
 insert into auth.users (id, instance_id, aud, role, email) values
