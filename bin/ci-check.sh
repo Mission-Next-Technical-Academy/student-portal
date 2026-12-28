@@ -64,6 +64,8 @@ node tests/test-account-reset.test.js
 node tests/e2e-private-dir.test.js
 # Module card states
 node tests/module-card-state.test.js
+# Version tags: the deploy writes them; source pages say ?v=auto
+node tests/stamp-asset-tags.test.js
 # Shared header and module top bar menu
 node tests/shared-header-menu.test.js
 # SOC Instructor Guide tab (no guide content shipped; SOC staff only)
@@ -98,6 +100,9 @@ node tests/hdesk-m03-console-features.test.js
 node tests/hdesk-m04-console-features.test.js
 node tests/hdesk-m05-console-a.test.js
 node tests/hdesk-m05-console-b.test.js
+node tests/hdesk-m05-settings-screens.test.js
+node tests/hdesk-m05-admin-tools.test.js
+node tests/hdesk-m05-sim.test.js
 node tests/hdesk-m06-console-a.test.js
 node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
@@ -163,6 +168,8 @@ node tests/hdesk-m02-practice-tickets.test.js
 node tests/hdesk-m02-page.test.js
 node tests/hdesk-m02-player.test.js
 node tests/hdesk-learn-engine.test.js
+node tests/hdesk-flashcards.test.js
+node tests/hdesk-tasks-left-prove-lock.test.js
 node tests/hdesk-m02-prove.test.js
 node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js

@@ -86,7 +86,8 @@ const proveUrl = (key) => `https://academy.test/sim/?prove=${key}&student=studen
 const PIN_COMMANDS = ['Get-ADComputer', 'Get-ADComputer -Filter *', 'Add-Computer -DomainName northstar.example', 'Add-Computer -DomainName northstar.example -OUPath "OU=Sales,OU=Workstations"'];
 // Module 10's sets (its-08, its-08-guided) are newer and have their own tests
 // (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12'];
+// its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
