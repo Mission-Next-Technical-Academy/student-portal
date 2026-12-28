@@ -106,8 +106,10 @@ function testNoLiveDataTurnsAScreenOn() {
   const tab = sim({ url: 'https://academy.test/sim/#/helpdesk/tickets' });
   // Nothing in the shipped data has a new key, but for the tickets the content
   // part added on 2026-12-27 (HD-2256, HD-2258 to HD-2265).
+  // Module 5's graded shift turns on Time & language (2026-12-28,
+  // tests/hdesk-m05-prove.test.js).
   const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
-    ...Object.values(HD_PROVE_SHIFTS).map((s) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
+    ...Object.entries(HD_PROVE_SHIFTS).filter(([key]) => key !== 'its-03').map(([, s]) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) {
     for (const key of NEW_KEYS) assert.equal(machine[key], undefined, key);
@@ -117,8 +119,8 @@ function testNoLiveDataTurnsAScreenOn() {
 }
 
 function testGradedShiftsUnchanged() {
-  // Modules 5 (its-03) and 10 (its-08).
-  for (const key of ['its-03', 'its-08']) {
+  // Module 10 (its-08).
+  for (const key of ['its-08']) {
     const tab = sim({ url: `https://academy.test/sim/?prove=${key}&student=stu-9#/helpdesk/tickets` });
     const names = tab.run('Object.keys(HD_PROVE.shift.machines || {})');
     assert.ok(names.length, `${key} has computers`);
