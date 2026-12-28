@@ -2624,7 +2624,7 @@ function hdMatrixStart(ticket) {
   if (config.request && !ticket.request) ticket.request = { fields:[], approval:'Approved', approvedAt:'', ...config.request, state:'Open', seeded:true };
   if (config.history) ticket.troubleshootingHistory = config.history.map(row => ({ time:row.time, action:row.action }));
   const matrix = config.matrix; if (!matrix) return;
-  const iso =value => (value ? new Date(value).toISOString() : '');
+  const iso = value => (value ? new Date(value).toISOString() : '');
   ticket.impact = matrix.impact ? String(matrix.impact) : '';
   ticket.urgency = matrix.urgency ? String(matrix.urgency) : '';
   ticket.priority = hdMatrixPriority(ticket.impact, ticket.urgency);
@@ -3706,7 +3706,7 @@ function hdAssetData() {
 function hdSyncAssetsNav() {
   const at = NAV.helpdesk.findIndex(item => item.route === '#/helpdesk/assets');
   const on = !!hdAssetData();
-  if (on === at >= 0) return;
+  if (on === (at >= 0)) return;
   if (on) NAV.helpdesk.splice(NAV.helpdesk.findIndex(item => item.route === '#/helpdesk/knowledge-base'), 0, { route:'#/helpdesk/assets', label:'Assets', icon:'🏷' });
   else NAV.helpdesk.splice(at, 1);
 }
