@@ -278,7 +278,7 @@ function addedText() {
 }
 
 function testNamesDontCollide() {
-  const names = ['Farid', 'Delphine', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
+  const names = ['Farid', 'Dahlia', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
   const added = addedText();
   names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
   const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
