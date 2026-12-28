@@ -263,6 +263,49 @@ function testTheLabOpensItsFirstTicket() {
   assert.equal(sim(lab('&parts=2&done=HD-2180', true)).run('hdCurrentTicket().id'), 'HD-2256', 'Part B alone opens on Elena’s ticket');
 }
 
+// The same after a reload with nothing clicked: the reload reads the saved
+// shift, so the open ticket has to be in the save (staging, 2026-12-27). A
+// first launch and the coach's restart, 12 times each for the random order.
+function testAReloadKeepsTheFirstTicket() {
+  const savedShift = (tab) => JSON.parse(tab.local.getItem(tab.run('hdStateKey()')));
+  for (let i = 0; i < 24; i += 1) {
+    const local = store(); const session = store();
+    const fresh = sim(lab('&parts=2', i % 2 === 1), { local, session });
+    assert.equal(savedShift(fresh).selectedTicketId, 'HD-2180', 'the open ticket is saved');
+    const reloaded = sim(lab('&parts=2'), { local, session });
+    assert.equal(reloaded.step(), 0, 'still on step 1');
+    assert.equal(reloaded.run('hdCurrentTicket().id'), 'HD-2180', 'a reload still shows Noah’s ticket');
+    // A later launch from the course page (a new tab) resumes the same way.
+    const relaunched = sim(lab('&parts=2'), { local, session: store() });
+    assert.equal(relaunched.step(), 0);
+    assert.equal(relaunched.run('hdCurrentTicket().id'), 'HD-2180', 'a new tab still shows Noah’s ticket');
+  }
+  // Mid-way: the reload keeps the step, the work and the ticket the student opened.
+  const local = store(); const session = store();
+  const first = partA.sim(lab('&parts=2', true), { local, session, opener: fakeOpener() });
+  partA.walkLab51(first);
+  const partB = sim(lab('&parts=2'), { local, session });
+  partB.advance(); partB.open('HD-2256');
+  const again = sim(lab('&parts=2'), { local, session });
+  assert.equal(again.step(), 16);
+  assert.equal(again.run('hdCurrentTicket().id'), 'HD-2256', 'Part B’s reload shows Elena’s ticket');
+  assert.equal(again.ticket('HD-2180').status, 'Resolved', 'Part A’s work is kept');
+  // Part B alone has one ticket.
+  const b = { local: store(), session: store() };
+  sim(lab('&parts=2&done=HD-2180', true), b);
+  assert.equal(sim(lab('&parts=2&done=HD-2180'), b).run('hdCurrentTicket().id'), 'HD-2256');
+}
+
+// The ticket page's hidden labels (.hd-sr-label) are placed against the work
+// area, not the whole page, so the page itself has nothing to scroll to when a
+// step scrolls to its control (staging, 2026-12-27). This reads the style rule
+// only: the fake DOM has no layout, so hosted staging proves the scrolling.
+function testTheWorkAreaHoldsItsHiddenLabels() {
+  const css = fs.readFileSync(path.join(UI, 'styles.css'), 'utf8');
+  assert.match(css, /\.hd-sr-label \{\s*position: absolute;/, 'the hidden labels are still positioned');
+  assert.match(css, /^\.wl-helpdesk \.content \{ position: relative; \}$/m, 'the Help Desk work area is their containing block');
+}
+
 // A Part A shift saved by today's page gains Part B and keeps its work and step.
 function testPartAHalfDoneThenPartB() {
   const local = store(); const session = store();
@@ -557,7 +600,7 @@ function testCompletionIsSentAgainForNewParts() {
   assert.deepEqual(reports(none), []);
 }
 
-[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testTheLabOpensItsFirstTicket, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
+[testWithoutTheSwitch, testWhatTheCoachSends, testPartBAlone, testBothPartsStartToFinish, testTheLabOpensItsFirstTicket, testAReloadKeepsTheFirstTicket, testTheWorkAreaHoldsItsHiddenLabels, testPartAHalfDoneThenPartB, testFinishedOldLabThenPartB,
   testPartBSurvivesALoadWithoutTheSwitch, testAnotherLaunchKeepsPartB, testOtherPaths, testEveryNewTicketCanBeFinished, testAllTwelveWithNothingSaved, testWrongChoices, testFeedbackAndArticles, testCompletionIsSentAgainForNewParts].forEach((test) => {
   try { test(); } catch (error) { console.error(`FAILED ${test.name}`); throw error; }
 });
