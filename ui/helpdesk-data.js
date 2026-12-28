@@ -1890,7 +1890,9 @@ const HD_TICKET_TEMPLATES = [
       rewrite:{ checks:[{ part:'which number pad keys do nothing', field:'description', pattern:'^(?=[\\s\\S]*num(ber)?[ -]?pad)(?=[\\s\\S]*\\b4\\b)(?=[\\s\\S]*\\b5\\b)(?=[\\s\\S]*\\b6\\b)' }] },
       explain:{ prompt:'Tell her what happens next, in words she would use.', words:['HID', 'USB controller', 'membrane', 'switch', 'firmware', 'RMA', 'Tier 2', 'escalate', 'escalating', 'ASAP', 'ETA', 'EOD', 'FYI', 'TBD', 'wonky', 'dead', 'toast', 'fried', 'busted', 'no worries', 'gonna', 'sec'], line:'She won’t know \'{term}\'. Say what it means for her.', goodLine:'Plain words: she knows what is wrong and what happens next.' },
       handoff:{}, warmHandoff:'Nothing here is urgent. A routine ticket goes by reassignment with the note.', followUp:{ jump:true },
-      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That’s a fix time, and Desktop Support controls it. Commit to when you’ll update her.', noTimeLine:'Tell her when you will be there.', until:'arrive' } },
+      // lateLine: the lab's stop for a note posted after 2:00. Not shown: the
+      // clock stays at 1:50 until Arrive, which needs the note first.
+      comments:{ timeCheck:{ time:HD_M03_TIME, promise:HD_M03_PROMISE, promiseLine:'That’s a fix time, and Desktop Support controls it. Commit to when you’ll update her.', noTimeLine:'Tell her when you will be there.', lateLine:'She has already been waiting. Send it before the time.', until:'arrive' } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['HID', 'USB controller', 'firmware', 'RMA', 'Tier 2', 'P3', 'SLA', 'KB-0130', 'escalate', 'escalating', 'escalated'] },
     } }),
   // Module 3 practice tickets 3-D and 3-E (with parts=2). Each on its own clock.

@@ -3746,7 +3746,25 @@ function hdMatrixProgress(ticket) {
  * requestOpen). Rules for
  * this work (hdCommsRule): call, intakeCaller, callback, held, explained,
  * evidence, handoffNote, warmHandoff, followUp, followUpUpdated,
- * commentTime, teamMessage, requestOpen. */
+ * commentTime, teamMessage, requestOpen, stage (that call stage passed).
+ *
+ * Added 2026-12-28 (the desk visit, Module 3):
+ *   conversation.style:'visit'     face to face: "In-Person Visit", no "on the
+ *                                  line" (leave mood out)
+ *   stages[].after                 one rule, or { all:[rule] }: the stage is
+ *                                  hidden until it holds (hdAfterMet)
+ *   arrivals[]: notice:true        a notice to the technician, not a reply;
+ *               clock: ISO         moves the ticket's clock on; when.after as
+ *                                  a stage's
+ *   actions[]: clock: ISO          moves the ticket's clock on
+ *              needsComment:{since}  refused (beforeText) until a customer note
+ *                                  posted since then gives a time
+ *              wrong:true          shown as tried, in amber, not critical
+ *   evidence[]: after:'<action>'   the card appears once that action is taken
+ *               rowsAfter:{ action, rows }  what it reads from then on; an open
+ *                                  after that is recorded as '<id>-after'
+ *   warmHandoff: '<line>'          as true, and the line is shown on the call
+ *   comments.timeCheck.until: '<action>'  no time check once it is taken */
 const HD_MOODS = ['Calm', 'Tense', 'Frustrated', 'Angry'];
 const HD_CALL_GAP_SECONDS = 4;
 const HD_HOLD_SECONDS = 120;
