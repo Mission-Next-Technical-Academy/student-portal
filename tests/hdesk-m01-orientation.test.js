@@ -15,6 +15,8 @@
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -132,13 +134,13 @@ function testCoverage() {
   });
   const parts = Object.keys(run('ITS01_PARTS')).concat(['aup', 'orientation']);
   player.start.forEach((p) => [...Object.values(p.swap || {}), ...Object.values(p.after || {}), ...(p.parts || [])].filter(Boolean).forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`)));
-  // Lessons 1.1 to 1.3 keep every block of their readings.
-  [1, 2, 3].forEach((n) => {
+  // Lessons 1.1 to 1.5 keep every block of their readings.
+  [1, 2, 3, 4, 5].forEach((n) => {
     const { blocks: reading } = run('M1.reading')(n);
     assert.equal(player[n].flatMap((p) => p.at).join(), reading.map((_, i) => i).join(), `lesson 1.${n}: every block once, in order`);
   });
   // Saved keys never change.
-  assert.deepEqual(plain(run('itsReadingNumbersIn')(lessons[1].blocks)), [1, 2, 3]);
+  assert.deepEqual(plain(run('itsReadingNumbersIn')(lessons[1].blocks)), [1, 2, 3, 4, 5]);
 }
 
 function testStartHereWords() {
@@ -154,8 +156,9 @@ function testStartHereWords() {
     'Career Readiness Core (M360-101)', 'Attendance and Identity', 'Academic Integrity', 'Grades and Progress', 'Records, Privacy, Withdrawal and Refunds'].forEach((word) => assert.ok(all.includes(JSON.stringify(word).slice(1, -1)), `Start Here has "${word}"`));
   assert.doesNotMatch(all, /gradebook|Two Logins|sandbox|virtual machine|\bVM\b|lab login|lab-environment|five-step/i);
   assert.doesNotMatch(all, /to be confirmed/i);
-  // The first sentence promises three lessons (Lessons 1.1 to 1.3).
-  assert.match(all, /three short lessons/);
+  // This describes every module, and lesson counts differ, so it names no number (Megan, 2026-12-27).
+  assert.match(all, /Learn It \(short lessons\)/);
+  assert.doesNotMatch(all, /(three|five|\d) short lessons/i);
 }
 
 /* ------------------------------------------------------------ the screens */
@@ -194,7 +197,7 @@ function testPagesDraw() {
   // Page 3's block 5 is its title; page 6's block 7 is its title.
   assert.match(pageHtml(u, 'start', 2), /Technology Setup/);
   assert.match(pageHtml(u, 'start', 5), /Acceptable Use Policy/);
-  [1, 2, 3].forEach((n) => player[n].forEach((p, i) => {
+  [1, 2, 3, 4, 5].forEach((n) => player[n].forEach((p, i) => {
     const html = pageHtml(u, n, i);
     assert.match(html, new RegExp(`Learn It · Lesson 1\\.${n}<`));
     assert.doesNotMatch(text(html), /undefined|\[object|Reading \d/);
@@ -378,7 +381,7 @@ function testOrientationData() {
     });
   });
   assert.equal(run('ITS01_CHECK_PASS_TENTHS'), 7);
-  // Knowledge Check 1.4 (until the lesson work replaces it): the 8 and the 4.
+  // The Knowledge Check (step 1.6): the 8 and the 4.
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.questions.length')), 12);
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.title')), 'Knowledge Check');
   // Lesson numbers in the Why lines follow the new numbering (1.1 to 1.3).
@@ -552,16 +555,16 @@ function testLock() {
   const startRow = homeRow(home, 'its01-start');
   assert.notEqual(startRow.look, 'locked');
   assert.match(startRow.text, /^Start Here · Program Orientation/);
-  ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
+  ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-reading-4', 'its01-reading-5', 'its01-checks', 'its01-aplus-check', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
   assert.match(text(home), /Finish Start Here first: acknowledge the Acceptable Use Policy \(AUP\) and pass the orientation check\./);
   // Nothing opened yet: the Learn It group reads Not Started, not In Progress,
   // and keeps its "next" color (2026-12-20).
-  assert.match(text(home), /Learn It 0 of 5 done Not Started/);
+  assert.match(text(home), /Learn It 0 of 8 done Not Started/);
   assert.match(home, /<div class="hdl-group is-next">/);
   // The lab sections below Home say so too, and offer no launch link.
   assert.doesNotMatch(home, /data-its01-console-launch|data-its01-practice-launch/);
-  assert.match(text(home), /Lab 1\.5 · Guided Lab/);
-  assert.match(text(home), /Lab 1\.6 · Practice tickets/);
+  assert.match(text(home), /Lab 1\.8 · Guided Lab/);
+  assert.match(text(home), /Lab 1\.9 · Practice tickets/);
   // A direct link and a saved place land on Home, not on a locked lesson.
   open(1, 0);
   home = draw(u);
@@ -572,11 +575,13 @@ function testLock() {
   // Start Here itself opens.
   assert.match(pageHtml(u, 'start', 0), /Page 1 of 9/);
 
-  // Finished: every step opens.
+  // Finished: every step opens, but the Prove It still waits for its labs (2026-12-26).
   const done = withState(startDone);
   fresh(done);
   home = draw(done);
-  ['its01-reading-1', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  ['its01-reading-1', 'its01-reading-4', 'its01-reading-5', 'its01-checks', 'its01-aplus-check', 'its01-lab-1-2', 'its01-practice-tickets'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  closed(home, 'its01-prove-it');
+  assert.match(homeRow(home, 'its01-prove-it').text, /Finish Lab 1\.8 and Lab 1\.9 to unlock your Prove It\./);
   assert.equal(homeRow(home, 'its01-start').look, 'done');
   assert.match(home, /data-its01-console-launch/);
   assert.match(pageHtml(done, 1, 0), /Learn It · Lesson 1\.1</);
@@ -620,20 +625,35 @@ async function testUnlocksWithoutAReload() {
   assert.equal(calls('lab_attempts').length, 0);
 }
 
+// The labs moved from 1.5 and 1.6 to 1.8 and 1.9 (2026-12-27). An old number
+// left in one place sends a student to the wrong step.
+function testNoOldLabNumbers() {
+  const root = path.join(__dirname, '..');
+  ['portal/it-support-module-01.js', 'portal/it-support-module-01-player.js', 'portal/it-support-module-01-cards.js', 'portal/it-support-module-11.js', 'portal/data.js', 'portal/app.js', 'portal/admin-sheets/hdesk.js', 'ui/helpdesk.js', 'ui/coach.js', 'ui/helpdesk-data.js'].forEach((file) => {
+    const stale = fs.readFileSync(path.join(root, file), 'utf8').split('\n')
+      // The review sheet's dated history of which ticket each lab used stays as written.
+      .filter((line) => !/^\s*\/\/.*HD-2101|^\s*\/\/ HD-2150 \(Lab 1\.5 from 2026-11-09\)/.test(line))
+      // Old lab numbers, and the old numbers of the check and lab steps.
+      .filter((line) => /Lab 1\.[1-7]\b|Knowledge Check 1\.[1-5]\b|1\.4 · Knowledge|1\.5 · Guided|1\.6 · Practice|1\.7 · Assessment/.test(line));
+    assert.deepEqual(stale, [], file);
+  });
+}
+
 function testStepNumbers() {
   const u = withState(startDone);
   fresh(u);
   const home = draw(u);
   const rows = [['its01-start', /^Start Here · Program Orientation/], ['its01-reading-1', /^1\.1 · The Help Desk Role and Support Tiers/], ['its01-reading-2', /^1\.2 · The Troubleshooting Method and Writing It Down/],
-    ['its01-reading-3', /^1\.3 · Verifying Callers and Using the Knowledge Base/], ['its01-checks', /^1\.4 · Knowledge Check/], ['its01-lab-1-2', /^1\.5 · Guided Lab/],
-    ['its01-practice-tickets', /^1\.6 · Practice Tickets/], ['its01-prove-it', /^1\.7 · Assessment Lab/]];
+    ['its01-reading-3', /^1\.3 · Verifying Callers and Using the Knowledge Base/], ['its01-reading-4', /^1\.4 · Policies, Licenses and Regulated Data/], ['its01-reading-5', /^1\.5 · AI at the Help Desk/],
+    ['its01-checks', /^1\.6 · Knowledge Check/], ['its01-aplus-check', /^1\.7 · A\+ Check/], ['its01-lab-1-2', /^1\.8 · Guided Lab/],
+    ['its01-practice-tickets', /^1\.9 · Practice Tickets/], ['its01-prove-it', /^1\.10 · Assessment Lab/]];
   rows.forEach(([target, pattern]) => assert.match(homeRow(home, target).text, pattern));
   // The order on Home.
   assert.deepEqual(rows.map(([target]) => home.indexOf(`data-hdl-go="${target}"`)).every((at, i, list) => at > 0 && (i === 0 || at > list[i - 1])), true);
   assert.match(text(home), /By the end of this module you can explain what a Tier 1 technician does/);
-  assert.match(text(home), /Learn It 1 of 5 done In Progress/, 'one step done: the group is In Progress');
+  assert.match(text(home), /Learn It 1 of 8 done In Progress/, 'one step done: the group is In Progress');
   assert.match(text(home), /Software, Applications, and Endpoint Management/, 'module titles get the serial comma');
-  assert.doesNotMatch(text(home), /Lab 1\.[1-4] ·/, 'no old lab numbers');
+  assert.doesNotMatch(text(home), /Lab 1\.[1-7] ·/, 'no old lab numbers');
 }
 
 // Start Here is done: the done card says so and points to Lesson 1.1.
@@ -651,7 +671,7 @@ async function testDoneCard() {
     testCoverage, testStartHereWords, testLongParagraphsSplit, testPagesDraw, testReadingsAndDiagrams, testPageGates,
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
     testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testFailedProgressReadShowsRetry, testSecondStudentSeesNoAnswers,
-    testLock, testUnlocksWithoutAReload, testStepNumbers, testDoneCard,
+    testLock, testUnlocksWithoutAReload, testNoOldLabNumbers, testStepNumbers, testDoneCard,
   ];
   let failed = 0;
   for (const test of tests) {

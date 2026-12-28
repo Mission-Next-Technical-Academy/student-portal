@@ -313,14 +313,17 @@ function testHome() {
   assert.match(proveRow(submitted()).view, /0\/1 Passed/);
   assert.match(proveRow({ ...submitted(), reviewedAt: '2026-12-18T15:00:00Z', redoRequested: true }).row.text, /Returned/);
   assert.match(proveRow({ ...submitted(), reviewedAt: '2026-12-18T15:00:00Z' }).view, /1\/1 Passed/);
-  // The Prove It is open from the start: no lock until the owner decides.
-  assert.equal(homeRow(page().view(hdUser(), HD), 'its02-prove-it').look === 'locked', false);
+  // The Prove It waits for all four labs (owner decision, 2026-12-26).
+  const lockedRow = homeRow(page().view(hdUser(), HD), 'its02-prove-it');
+  assert.equal(lockedRow.look, 'locked');
+  assert.match(lockedRow.text, /Finish Lab 4\.9, Lab 4\.10, Lab 4\.11, and Lab 4\.12 to unlock your Prove It\./);
 }
 
 /* ------------------------------------------------------ Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // The Prove It opens once all four labs are submitted (2026-12-26).
+  const user = hdUser({ [LAB41]: submitted(), [LAB42]: submitted(), [LAB43]: submitted(), [LAB44]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its02-prove-it');
@@ -330,8 +333,7 @@ function testProveScreen() {
   assert.ok(card.includes(esc(run('ITS02_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 5 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 4.11, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Once you submit, Module 5 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   assert.equal(HD.modules['its-03'].number, 5);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-02', hdUser())), [PROVE]);
   // Start opens the simulator exactly as before; Not Yet goes back to Module Home.
@@ -340,10 +342,9 @@ function testProveScreen() {
   assert.match(card, /Press Submit in the simulator when you finish the ticket\./);
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
-  // Lab 4.11 done: no "work it first" line.
-  const ready = hdUser({ [LAB43]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 4\.11, the guided lab, first/);
+  // The old guided-lab line is gone: the open screen offers Start.
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);

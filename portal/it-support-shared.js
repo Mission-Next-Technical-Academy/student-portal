@@ -510,13 +510,15 @@ function itsUploadedEvidenceHtml(user, labKey) {
 // A repeat Finish while a lab's save still runs (the simulator stops waiting
 // after 8 seconds) gets that save's own answer, never a second attempt.
 const itsWalkthroughSaves = new Map(); // `${userId}|${labKey}` -> the running save
-function itsSubmitWalkthroughLabs(user, moduleKey, labKeys, work = null) {
+// parts (2026-12-27): the ticket ids this finish completed, for labs that have
+// more than one part (Module 12's gate reads result.parts).
+function itsSubmitWalkthroughLabs(user, moduleKey, labKeys, work = null, parts = null) {
   const accepting = labKeys.map((labKey) => itsLabAcceptsAttempt(user, labKey));
   return Promise.all(labKeys.map((labKey) => {
     const key = `${user.userId}|${labKey}`;
     if (itsWalkthroughSaves.has(key)) return itsWalkthroughSaves.get(key);
     const save = itsSubmitLabAttempt(user, moduleKey, labKey, {
-      state: 'complete', result: { source: 'mnt-coach-complete', ...(work ? { work } : {}) },
+      state: 'complete', result: { source: 'mnt-coach-complete', ...(work ? { work } : {}), ...(parts ? { parts } : {}) },
     }).finally(() => itsWalkthroughSaves.delete(key));
     itsWalkthroughSaves.set(key, save);
     return save;
@@ -532,14 +534,20 @@ function itsConfirmCoachReceipt(event, saved, reason) {
   event.source.postMessage({ type: 'mnt-coach-received', id: event.data.id, nonce: event.data.nonce, saved: saved === true, ...(reason ? { reason } : {}) }, event.origin);
 }
 
+// Every anonymous id this student may be saved under: the current one and,
+// where LabRuntime knows it, the older one still in open links and storage.
+function itsOwnStudentIds(user) {
+  return typeof LabRuntime.studentIdsFor === 'function' ? LabRuntime.studentIdsFor(user) : [LabRuntime.anonymousStudentId(user)];
+}
+
 // Finished work belongs to the student whose launch link opened it (the
 // anonymous id it carried). Saving it for whoever is signed in now could
 // credit another student, so a missing or different id saves nothing.
-// Returns null when the ids match, else the reason to send back.
+// Returns null when the id is one of the student's own, else the reason to send back.
 function itsCoachStudentMismatch(event, user) {
   const student = event.data && typeof event.data.student === 'string' ? event.data.student : '';
   if (!student) return 'no-student';
-  return student === LabRuntime.anonymousStudentId(user) ? null : 'other-student';
+  return itsOwnStudentIds(user).includes(student) ? null : 'other-student';
 }
 
 // The walkthrough link names the student by the anonymous id (a hash, never
@@ -1506,9 +1514,12 @@ async function itsProveReceiveMessage(event, { moduleKey, labKey, onChange, onSa
       result: { source: ITS_PROVE_SUBMIT, ...work },
     });
     if (!saved) {
+      // The database's words when labs are left (app.js): the simulator shows them.
+      const refusal = labAttemptRefusals.get(`${user.userId}:${labKey}`);
+      labAttemptRefusals.delete(`${user.userId}:${labKey}`);
       // Refused or lost: the server's own answer says whether a row landed.
       const after = await itsProveRefreshAttempt(user, moduleKey, labKey);
-      answer({ status: after || status, reason: 'save-failed' });
+      answer({ status: after || status, reason: 'save-failed', ...(refusal ? { refusal } : {}) });
       if (after && after !== status && onChange) onChange();
       return;
     }
