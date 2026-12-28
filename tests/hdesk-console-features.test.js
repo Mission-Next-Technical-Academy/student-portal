@@ -109,8 +109,9 @@ function testExistingTicketsTurnNothingOn() {
   // tests/hdesk-m02-practice-tickets.test.js).
   const MODULE_2 = ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'];
   // Module 3's (key its-11) tickets, the same way (tests/hdesk-m03-guided-lab.test.js
-  // and tests/hdesk-m03-practice-tickets.test.js).
-  const MODULE_3 = ['HD-2164', 'HD-2165', 'HD-2166', 'HD-2167'];
+  // and tests/hdesk-m03-practice-tickets.test.js). HD-2288 to HD-2290
+  // (tests/hdesk-m03-sim.test.js) added 2026-12-28.
+  const MODULE_3 = ['HD-2164', 'HD-2165', 'HD-2166', 'HD-2167', 'HD-2288', 'HD-2289', 'HD-2290'];
   // Module 4's (key its-02) tickets, the same way (tests/hdesk-m04-guided-labs.test.js
   // and tests/hdesk-m04-practice-tickets.test.js).
   const MODULE_4 = ['HD-2134', 'HD-2173', 'HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'];
