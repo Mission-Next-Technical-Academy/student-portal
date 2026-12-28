@@ -277,6 +277,9 @@ function testDeskVisitWalkthrough() {
 
   const sent = plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m11').collectWork()"));
   assert.deepEqual(sent.tickets.map((t) => t.id).sort(), [A, B]);
+  // The course page saves the lab only when both show a kept follow-up
+  // (its11Lab1Complete, portal/it-support-module-11.js).
+  sent.tickets.forEach((t) => assert.ok(t.console.followUp.updated || t.console.followUp.kept, `${t.id}: the page counts its follow-up`));
 }
 
 // A lab saved before parts=2 gains the visit and keeps Part A's work; a later

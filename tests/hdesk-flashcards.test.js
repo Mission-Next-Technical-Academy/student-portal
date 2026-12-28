@@ -189,6 +189,25 @@ function testClickAndArrowKeys() {
   }
 }
 
-const tests = [testDeck, testLockedUntilStartHere, testPicker, testRunASet, testSwapExamAndShuffle, testMixedReview, testMarksPerStudentAndSignOut, testClickAndArrowKeys];
+// Module 3's deck (2026-12-28): 98 cards in 13 sets, on its five lessons.
+function testModuleThreeDeck() {
+  const three = JSON.parse(JSON.stringify(run('ITS11_CARDS')));
+  assert.equal(three.sets.length, 13);
+  assert.equal(three.cards.length, 98);
+  assert.equal(new Set(three.cards.map((c) => c.id)).size, 98, 'ids are unique');
+  assert.deepEqual(three.sets.map((s) => three.cards.filter((c) => c.set === s.id).length), [6, 5, 9, 6, 8, 8, 7, 9, 8, 10, 7, 7, 8]);
+  const lessons = JSON.parse(JSON.stringify(run('ITS11_STEPS'))).filter((s) => s.reading !== undefined).map((s) => s.num);
+  assert.deepEqual(lessons, ['3.1', '3.2', '3.3', '3.4', '3.5']);
+  three.cards.forEach((c) => {
+    assert.ok(c.front && c.back, c.id);
+    assert.match(c.id, new RegExp(`^${c.set}-\\d+$`));
+    assert.equal(c.lesson, three.sets.find((s) => s.id === c.set).lesson, `${c.id}: its set's lesson`);
+    assert.ok(lessons.includes(c.lesson), `${c.id}: a Module 3 lesson`);
+  });
+  assert.deepEqual(three.cards.filter((c) => c.exam).map((c) => c.id), ['s06-3', 's09-2', 's10-8', 's13-7']);
+  assert.equal(run("HdeskLearn.get('its-11').config.flashcards"), run('ITS11_CARDS'), 'registered');
+}
+
+const tests = [testDeck, testModuleThreeDeck, testLockedUntilStartHere, testPicker, testRunASet, testSwapExamAndShuffle, testMixedReview, testMarksPerStudentAndSignOut, testClickAndArrowKeys];
 tests.forEach((test) => test());
 console.log(`hdesk-flashcards: all ${tests.length} passed`);
