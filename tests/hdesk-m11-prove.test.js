@@ -385,6 +385,8 @@ async function testModuleElevenPageSubmit(work) {
   // The Prove It is its own screen on the shared Help Desk engine (11.10).
   prun("var M11 = HdeskLearn.get('its-09')");
   const html = page().view(user, HD);
+  // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+  prun('M11.config.steps').filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
   const proveScreen = () => { prun("M11.screen = 'prove'"); const shown = page().view(user, HD); prun('M11.screen = null'); return shown; };
   const proveHtml = proveScreen();
   const start = proveHtml.indexOf('id="its09-prove-it"');

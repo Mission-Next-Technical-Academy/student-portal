@@ -225,8 +225,8 @@ async function testEvidenceSubmitFailure() {
 /* ------------------------------------------------------------------ Module 1 */
 
 // The keys are older than the numbers students see: the old validation lab (LMS &
-// Environment Validation) is retired, the guided lab shows as Lab 1.5 and the
-// practice tickets as Lab 1.6 (their step on Module Home).
+// Environment Validation) is retired, the guided lab shows as Lab 1.8 and the
+// practice tickets as Lab 1.9 (their step on Module Home).
 const LAB11 = 'lab-its-01-lms-validation';
 const LAB12 = 'lab-its-01-ticket-triage';
 const PRACTICE = 'lab-its-01-practice-tickets';
@@ -240,10 +240,10 @@ async function testModuleOneClearedStorage() {
   const user = hdUser({ [LAB11]: waiting(), [LAB12]: approved() });
   fresh(user);
   const html = moduleLab(1).view(user, HD);
-  assert.equal(statusLine(html, LAB12), `Lab 1.5: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB12), `Lab 1.8: Complete · ${DAY}`);
   assert.match(section(html, 'its01-lab-1-2'), /Review the walkthrough/);
-  // Module Home counts Start Here (finished in this test) and the guided lab: 2 of 8 steps.
-  assert.match(html, /2 of 8 steps done/);
+  // Module Home counts Start Here (finished in this test) and the guided lab: 2 of 11 steps.
+  assert.match(html, /2 of 11 steps done/);
   assert.doesNotMatch(html, /Guided labs/);
   assert.equal(homeRow(html, 'its01-lab-1-2').ticked, true);
   assert.doesNotMatch(html, /its01-lab-1-1|data-its-lab-status="lab-its-01-lms-validation"|LMS &amp; Environment Validation/);
@@ -253,16 +253,16 @@ async function testModuleOneClearedStorage() {
   const both = hdUser({ [LAB12]: waiting(), [PRACTICE]: waiting() });
   fresh(both);
   const page = moduleLab(1).view(both, HD);
-  assert.equal(statusLine(page, LAB12), `Lab 1.5: Complete · ${DAY}`);
-  assert.equal(statusLine(page, PRACTICE), `Lab 1.6: Complete · ${DAY}`);
-  assert.match(page, /3 of 8 steps done/);
+  assert.equal(statusLine(page, LAB12), `Lab 1.8: Complete · ${DAY}`);
+  assert.equal(statusLine(page, PRACTICE), `Lab 1.9: Complete · ${DAY}`);
+  assert.match(page, /3 of 11 steps done/);
   assert.equal(homeRow(page, 'its01-practice-tickets').ticked, true);
   assert.doesNotMatch(page, /waiting for instructor review|In review/);
 
   // A Return from before Practice It stopped being reviewed still shows.
   const back = hdUser({ [LAB12]: returned() });
   fresh(back);
-  assert.equal(statusLine(moduleLab(1).view(back, HD), LAB12), 'Lab 1.5 returned for revision — see your instructor’s notes below.');
+  assert.equal(statusLine(moduleLab(1).view(back, HD), LAB12), 'Lab 1.8 returned for revision — see your instructor’s notes below.');
 }
 
 async function testModuleOneHasNoEvidenceLab() {
@@ -274,7 +274,7 @@ async function testModuleOneHasNoEvidenceLab() {
     // The one allowed mention: technology setup says there is no virtual machine to build.
     const words = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace('Every lab runs in the browser-based IT Service Desk simulator. There is nothing to install and no virtual machine to build.', '');
     assert.doesNotMatch(words, /sandbox|virtual machine|\bVM\b|lab login|lab-environment login|two logins/i, 'no other sandbox, VM or second login');
-    assert.match(html, /1 of 8 steps done/, 'only Start Here (finished here) is done: neither lab counts');
+    assert.match(html, /1 of 11 steps done/,'only Start Here (finished here) is done: neither lab counts');
   }
 }
 
@@ -580,7 +580,8 @@ function testLaunchLinksNameTheStudent() {
     // coach=hd-m02& exactly: Module 4 also links hd-m02-vm and hd-m02-server.
     const href = (new RegExp(`href="([^"]*coach=${coach}&[^"]*)"`).exec(html) || [])[1];
     assert.ok(href, `Module ${n}: walkthrough link`);
-    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}#/helpdesk/tickets`), `Module ${n}: ${href}`);
+    // Module 5's lab has a second part: its link also carries parts=2 (2026-12-27).
+    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}${n === 3 ? '&amp;parts=2' : ''}#/helpdesk/tickets`), `Module ${n}: ${href}`);
     assert.ok(!href.includes('hdesk%40') && !href.includes('hdesk@'), `Module ${n}: no email in the link`);
   }
 }
@@ -601,7 +602,7 @@ const returnLink = (coachId) => run(`location.search = ${JSON.stringify(coachId 
 
 async function testReturnLinkRecordsNothing() {
   const cases = [
-    [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.5 walkthrough'],
+    [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.8 walkthrough'],
     [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.11 walkthrough'],
     [9, 'hd-m09', 'its09-lab-11-1', LAB09, 'its09-lab-11-1', 'Start Lab 11.8 walkthrough'],
   ];

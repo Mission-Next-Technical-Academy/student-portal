@@ -33,6 +33,10 @@ insert into public.faculty_course_assignments (user_id, track_code) values
   ('d2000000-0000-0000-0000-000000000004', 'HDESK');
 insert into public.site_sessions (user_id, auth_session_id) values
   ('d2000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001');
+-- Module 6's practice labs, submitted: the Prove It is refused without them (20261227182503).
+insert into public.lab_attempts (user_id, track_code, lab_key, state, completed_at)
+  select 'd2000000-0000-0000-0000-000000000001', 'HDESK', lab_key, 'complete', now()
+  from unnest(array['lab-its-07-app-cert', 'lab-its-07-practice-tickets']) lab_key;
 
 create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -139,7 +143,7 @@ create temp table before_rec as select recommended_score, critical_error, critic
 select pg_temp.act_as('d2000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001');
 insert into ids select 2, pg_temp.submit((select events from second_events), '2026-11-25 12:00:00+00');
 select pg_temp.clear_claims();
-select pg_temp.check((select count(*) = 2 from public.lab_attempts where user_id = 'd2000000-0000-0000-0000-000000000001'),
+select pg_temp.check((select count(*) = 2 from public.lab_attempts where user_id = 'd2000000-0000-0000-0000-000000000001' and lab_key = 'lab-its-07-prove-it'),
   'the resubmission is a new row');
 select pg_temp.check((select status = 'scored' and not critical_error and recommended_score = 85
     from public.lab_attempt_recommendations where lab_attempt_id = (select id from ids where attempt = 2)),
