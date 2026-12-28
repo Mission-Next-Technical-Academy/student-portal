@@ -504,7 +504,8 @@ function testOlderShiftsUnchanged() {
   ['its-01', 'its-10', 'its-11', 'its-02', 'its-03', 'its-07', 'its-05', 'its-06', 'its-04'].forEach((moduleKey) => {
     const shift = sim(moduleKey, `probe-old-${moduleKey}`).run(`JSON.parse(JSON.stringify(HD_PROVE_SHIFTS[${j(moduleKey)}]))`);
     assert.notEqual(shift.remoteSummary, true, `${moduleKey}: no remote summary`);
-    Object.values(shift.machines || {}).forEach((machine) => assert.ok(!machine.remote && !machine.clock && !machine.signInMessage, `${moduleKey}: no remote state`));
+    // Module 5's ticket has its own slow clock (2026-12-28, tests/hdesk-m05-prove.test.js).
+    Object.values(shift.machines || {}).forEach((machine) => assert.ok(!machine.remote && (!machine.clock || moduleKey === 'its-03') && !machine.signInMessage, `${moduleKey}: no remote state`));
     const tab = sim(moduleKey, `probe-old-view-${moduleKey}`);
     assert.equal(tab.run('hdRemoteOn()'), false, `${moduleKey}: the placeholder Remote Support screen`);
   });
