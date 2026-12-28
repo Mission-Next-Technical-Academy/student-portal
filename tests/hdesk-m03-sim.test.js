@@ -241,6 +241,14 @@ function testDeskVisitWalkthrough() {
   tab.run(`hdExplainCheck('${B}')`);
   assert.match(tab.open(B), /She won’t know &#39;|She won’t know '/);
   step(16, 'a flagged word does not pass');
+  // Every listed word stops on its own.
+  for (const word of ['HID', 'USB controller', 'membrane', 'switch', 'firmware', 'RMA', 'Tier 2', 'escalate', 'escalating', 'ASAP', 'ETA', 'EOD', 'FYI', 'TBD', 'wonky', 'dead', 'toast', 'fried', 'busted', 'no worries', 'gonna', 'sec']) {
+    tab.input('hd-explain-input', `We will ${word} it.`);
+    tab.run(`hdExplainCheck('${B}')`);
+    const shown = tab.open(B).replace(/&#39;/g, '\'');
+    assert.ok(shown.includes(`She won’t know '${word}'`), `"${word}" is flagged`);
+  }
+  step(16, 'still not passed');
   tab.input('hd-explain-input', MODEL_EXPLAIN);
   tab.run(`hdExplainCheck('${B}')`);
   step(17, 'B9');
@@ -373,6 +381,13 @@ function testOlderTicketsUnchanged() {
   const chat = practice.open('HD-2167');
   assert.match(chat, /<strong>Chat<\/strong><span class="muted">Sofia Martin · in the chat<\/span>/);
   assert.doesNotMatch(chat, /In-Person Visit|hd-notices/);
+  // And one ticket each from Modules 1 and 5 (their keys are its-01 and its-03).
+  for (const [set, id] of [['its-01', 'HD-2151'], ['its-03', 'HD-2181']]) {
+    const older = sim(`${SIM_URL}?practice=${set}&student=${STUDENT}#/helpdesk/tickets`);
+    const html = older.open(id);
+    assert.ok(html.length > 500, `${id} renders`);
+    assert.doesNotMatch(html, /In-Person Visit|hd-notices|data-hd-call="waiting"/, id);
+  }
 }
 
 let failed = 0;
