@@ -44,7 +44,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 const GUIDED = 'lab-its-10-priority-queue';
 const PRACTICE = 'lab-its-10-practice-tickets';
 const PROVE = 'lab-its-10-prove-it';
-const TICKETS = ['HD-2155', 'HD-2156', 'HD-2157'];
+const TICKETS = ['HD-2155', 'HD-2156', 'HD-2157', 'HD-2277', 'HD-2278', 'HD-2279', 'HD-2280'];
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 function hdUser(attempts = {}) {
@@ -147,7 +147,7 @@ function testLabCardsAndRail() {
   assert.match(guided, /Start Lab 2\.5 walkthrough/);
   const practice = section(html, 'its10-practice-tickets');
   assert.match(practice, /\?practice=its-10&amp;student=/, 'Lab 2.6 opens practice set its-10');
-  assert.equal(statusLine(html, PRACTICE), 'Finish all three tickets: resolve or escalate each one.');
+  assert.equal(statusLine(html, PRACTICE), 'Finish all seven tickets.');
   // 2.4 and 2.7 open as screens of their own, not sections on Home.
   assert.doesNotMatch(html, /id="its10-prove-it"|id="its10-checks"|\?prove=/, 'Home has no Prove It or check section');
   assert.match(guided, /Practice: not graded/, 'Lab 2.5 says it is not graded');
@@ -629,15 +629,39 @@ async function testCheckReloadBeforeSave() {
 
 /* ---------------------------------------------------------- Lab 2.5 save */
 
-const finishedWork = (status = 'Resolved', kbDraft = 'Review') => ({ version: 1, tickets: [
+// Part B (2026-12-28): HD-2276 with every result, the request still open.
+const partBWork = () => ({ id: 'HD-2276', status: 'New', console: {
+  classification: { ci: 'NS-LT-0468' }, comments: 1, noteMissing: [],
+  assets: { opened: ['NS-LT-0468'], records: [{ id: 'NS-LT-0468', assignedTo: 'Jada Whitcomb', status: 'In use', location: 'Customer Service, floor 4' }], stock: [{ item: 'USB headset', from: 3, to: 2 }], licenses: [{ name: 'Customer Service phone app', assigned: ['Jada Whitcomb'], released: [] }] },
+  checklist: { opened: true, ticked: ['laptop'], notes: { accessories: 'Dock on order.' } },
+  purchase: { number: 'RITM0010168', catalog: 'Hardware purchase', item: 'docking station', quantity: 1, approver: 'Celia Morales', approval: 'Requested' },
+  tasks: [{ group: 'Desktop Support (Tier 2)', kb: 'KB-0125', fields: { server: 'phones.northstar.example', site: 'HQ-01', queue: 'Customer Service – General' } }],
+} });
+const finishedWork = (status = 'Resolved', kbDraft = 'Review', partB = partBWork()) => ({ version: 1, tickets: [
   { id: 'HD-2158', status: 'Escalated', console: { matrix: { impact: '1', urgency: '1', priority: 'P1' } } },
   { id: 'HD-2162', status, console: { matrix: { impact: '3', urgency: '2', priority: 'P4' }, kbDraft } },
+  ...(partB ? [partB] : []),
 ] });
+// Part B with one result undone at a time.
+const PART_B_UNDONE = [
+  (t) => { t.console.assets.records = []; },
+  (t) => { t.console.classification.ci = 'NS-LT-0467'; },
+  (t) => { t.console.assets.stock = []; },
+  (t) => { t.console.purchase = null; },
+  (t) => { t.console.assets.licenses = []; },
+  (t) => { t.console.tasks[0].fields.site = ''; },
+  (t) => { t.console.checklist.ticked = []; },
+  (t) => { t.console.checklist.notes = {}; },
+  (t) => { t.console.noteMissing = ['Next action']; },
+  (t) => { t.console.comments = 0; },
+  (t) => { t.status = 'Resolved'; },
+].map((undo) => { const ticket = partBWork(); undo(ticket); return ticket; });
 const coachMessage = (source, work, student = studentOf(signedIn)) => ({ data: { type: 'mnt-coach-complete', id: 'hd-m10', nonce: 'c-1', student, work }, origin: SIM, source });
 
 async function testGuidedLabSave() {
   // Unfinished work: nothing saved, the simulator hears why.
-  for (const work of [finishedWork('On Hold'), finishedWork('Resolved', ''), { version: 1, tickets: [] }]) {
+  for (const work of [finishedWork('On Hold'), finishedWork('Resolved', ''), { version: 1, tickets: [] },
+    finishedWork('Resolved', 'Review', null), ...PART_B_UNDONE.map((ticket) => finishedWork('Resolved', 'Review', ticket))]) {
     const user = hdUser();
     fresh(user);
     page().view(user, HD);
@@ -665,6 +689,12 @@ async function testGuidedLabSave() {
   assert.equal(inserts(GUIDED).length, 1);
   assert.equal(inserts().length, 1, 'only Lab 2.5');
   assert.equal(copy(inserts(GUIDED)[0].payload).result.work.tickets.find((t) => t.id === 'HD-2162').console.kbDraft, 'Review');
+  const saved = copy(inserts(GUIDED)[0].payload).result;
+  assert.deepEqual(saved.parts, ['HD-2162', 'HD-2276']);
+  const partB = saved.work.tickets.find((t) => t.id === 'HD-2276').console;
+  assert.deepEqual([partB.assets.stock, partB.checklist.ticked, partB.tasks[0].fields.site, partB.purchase.approver], [[{ item: 'USB headset', from: 3, to: 2 }], ['laptop'], 'HQ-01', 'Celia Morales']);
+  // Older work keeps its shape: no asset keys on a ticket that sent none.
+  assert.ok(!['assets', 'checklist', 'purchase', 'tasks'].some((key) => key in saved.work.tickets.find((t) => t.id === 'HD-2162').console));
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
   // Practice It since 2026-11-20: complete once saved, no review wait.
   assert.match(statusLine(page().view(user, HD), GUIDED), /^Lab 2\.5: Complete/);
@@ -685,7 +715,7 @@ async function testPracticeSave() {
   assert.equal(inserts().length, 1);
   const row = copy(inserts()[0].payload);
   assert.deepEqual([row.lab_key, row.state, row.score, row.track_code], [PRACTICE, 'complete', null, 'HDESK']);
-  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-10', tickets: TICKETS }, 'completion and ticket ids only');
+  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-10', tickets: TICKETS, parts: TICKETS }, 'completion and ticket ids only');
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-10', nonce: 'p-1', saved: true }, origin: SIM }]);
   let html = page().view(user, HD);
   assert.equal(statusLine(html, PRACTICE), `Lab 2.6: Complete · ${DAY}`);
@@ -729,7 +759,7 @@ async function testPracticeSave() {
   try { await page().onMessage(practiceMessage(failed.source)); } finally { console.error = logged; }
   assert.deepEqual(failed.replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'save-failed']]);
   html = page().view(user, HD);
-  assert.equal(statusLine(html, PRACTICE), 'Finish all three tickets: resolve or escalate each one.');
+  assert.equal(statusLine(html, PRACTICE), 'Finish all seven tickets.');
 }
 
 /* ------------------------------------------------------ instructor sheets */
@@ -739,7 +769,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 2.6 has a sheet');
   const html = sheet.render({ id: 'm02p-1', lab_key: PRACTICE, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-19T15:00:00Z', result: { source: 'mnt-practice-complete', practiceSet: 'its-10', tickets: TICKETS } });
   assert.match(html, /Module 2 · Lab 2\.6 · Practice Tickets/);
-  assert.match(html, /HD-2155, HD-2156, HD-2157/);
+  assert.match(html, /HD-2155, HD-2156, HD-2157, HD-2277, HD-2278, HD-2279, HD-2280/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.doesNotMatch(html, /Module 1 Prove It/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');

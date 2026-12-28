@@ -377,8 +377,15 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-queue-titles', 'lab-its-10-priority-queue', [savedTicket('HD-2158', { worked: true, priority: 'P1' })]),
     expect: {
       html: ['The Wi-Fi outage: knowledge · INC0010159', 'The security ticket · INC0010163', 'The understated P1: two audiences · INC0010158', 'The request logged as an incident · INC0010161'],
-      notHtml: ['· HD-2159', '· SEC-2163', '· HD-2158', '· SR-2161', '· HD-2160', '· HD-2162'],
+      notHtml: ['· HD-2159', '· SEC-2163', '· HD-2158', '· SR-2161', '· HD-2160', '· HD-2162', 'data-sheet-section="queue-hd-2276"'],
     },
+  },
+  // Lab 2.5 Part B (from 2026-12-28): the instructor reads what was recorded.
+  {
+    name: 'Lab 2.5 attempt with Part B shows the new starter request',
+    row: coachRow('hdesk-queue-part-b', 'lab-its-10-priority-queue', [savedTicket('HD-2158', { worked: true, priority: 'P1' }),
+      { ...savedTicket('HD-2276', { worked: true }), console: { checklist: { ticked: ['laptop'], notes: { accessories: 'Dock is on order.' } }, tasks: [{ group: 'Desktop Support (Tier 2)', kb: 'KB-0125', text: 'Set up the laptop', fields: { site: 'HQ-01' } }] } }]),
+    expect: { html: ['data-sheet-section="queue-hd-2276"', 'Dock is on order.', 'site: HQ-01'], notHtml: [] },
   },
   // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
