@@ -5750,7 +5750,8 @@ function hdAtPrinterStep(id) {
   const record = hdAtPrinter(); const step = HD_AT_PRINTER_STEPS.find(item => item.id === id);
   if (!record || !step || hdProveLocked()) return;
   const spec = HD_PROVE.shift.atPrinter; const computer = HD_PROVE.shift.selectedComputer;
-  if (id === 'off') { record.power = 'Off'; record.cooled = false; }
+  // Asking again while it's off doesn't restart the cooling.
+  if (id === 'off' && record.power !== 'Off') { record.power = 'Off'; record.cooled = false; }
   if (id === 'cool') record.cooled = record.power === 'Off';
   if (id === 'wipe') { record.wipedHot = record.wipedHot || record.power !== 'Off' || !record.cooled; record.wiped = true; record.debris = false; }
   if (id === 'test') { record.power = 'On'; record.cooled = false; }
@@ -16023,17 +16024,19 @@ function hdProvePrinterSummary(name) {
   })) };
 }
 // A returned attempt's printer record back, with the queue's two label marks,
-// so Theo's replies return. Work from an earlier version of the ticket has no
-// record: the printer starts as this version starts it (false).
+// so Theo's replies return.
 function hdProvePrefillAtPrinter(summary, machine) {
   const saved = summary && summary.labelPrinter; const record = hdState.prove.atPrinter;
-  if (!saved || typeof saved !== 'object' || !record) return false;
+  if (!saved || typeof saved !== 'object' || !record) return;
   if (['On', 'Off'].includes(saved.power)) record.power = saved.power;
   ['cooled', 'debris', 'wiped', 'wipedHot', 'cleanLabel'].forEach(key => { if (typeof saved[key] === 'boolean') record[key] = saved[key]; });
+  hdAtPrinterForgetHotWipe(record);
   const queue = (hdPrintQueues(machine) || {})[HD_PROVE.shift.atPrinter.printer];
   if (queue) { queue.stripedLabel = saved.stripedLabel === true; queue.cleanLabel = saved.cleanLabel === true; }
-  return true;
 }
+// A returned attempt that wiped a hot head does the wipe again, so it can be
+// done the other way.
+function hdAtPrinterForgetHotWipe(record) { if (record && record.wipedHot) record.wiped = record.wipedHot = false; }
 // A returned attempt's printer summary back onto the selected computer: each
 // queue's port, driver and paper size, only where this computer offers them.
 function hdProvePrefillPrinters(summary, machine) {
@@ -16323,8 +16326,12 @@ function hdProvePrefillActions(work, prove, ticket) {
       if (Array.isArray(fixture[key]) && Array.isArray(value)) machine[key] = value.filter(item => typeof item === 'string');
       else if (typeof fixture[key] === typeof value && typeof value !== 'object') machine[key] = value;
     });
-    if (HD_PROVE.shift.printerSummary === true) hdProvePrefillPrinters(work.machine, machine);
-    if (HD_PROVE.shift.atPrinter && !hdProvePrefillAtPrinter(work.machine, machine)) oldLaptop = true;
+    // Work from before the printer's own record isn't put back at all: its
+    // fixed queue would never bring the replies that come from printing.
+    const oldPrinter = !!HD_PROVE.shift.atPrinter && !work.machine.labelPrinter;
+    if (oldPrinter) oldLaptop = true;
+    else if (HD_PROVE.shift.printerSummary === true) hdProvePrefillPrinters(work.machine, machine);
+    if (HD_PROVE.shift.atPrinter && !oldPrinter) hdProvePrefillAtPrinter(work.machine, machine);
     if (HD_PROVE.shift.windowsSummary === true) oldLaptop = hdProvePrefillWindows(work.machine, machine, fixture) === false;
     if (HD_PROVE.shift.networkSummary === true) hdProvePrefillNetwork(work.machine, machine, name);
     if (HD_PROVE.shift.remoteSummary === true) hdProvePrefillRemote(work.machine, machine);
@@ -16362,10 +16369,13 @@ function hdProveFreshLog(returnedAt) {
   // The typed lines of the earlier attempt are cleared from the shell screen
   // too (the recorded events were already empty), in every module.
   hdState.powershell = [{ type:'system', text:'Northstar Enterprise Support Shell · training subset\nType Get-Help to list supported commands.' }];
+  hdAtPrinterForgetHotWipe(prove.atPrinter);
   hdState.tickets.forEach(ticket => {
     const state = ticket && ticket.consoleState;
     if (!state) return;
     state.chat = []; state.kbQuery = ''; state.kbOpen = ''; state.kbSearches = []; state.kbOpened = [];
+    // Module 4: the steps asked at the printer are actions too.
+    if (Array.isArray(state.actions)) state.actions = state.actions.filter(entry => !String(entry.id).startsWith('at-printer-'));
     // Module 8: a request and the team messages are actions, earned again.
     state.teamMessages = []; delete state.convert; delete ticket.request;
     // Module 10: a remote session is an action too. The active session, a

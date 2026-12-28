@@ -262,6 +262,15 @@ function testAtThePrinter() {
   step(hot, 'cool');
   step(hot, 'wipe');
   assert.equal(hot.prove().atPrinter.wipedHot, true);
+  // Asked to switch off again while off: still cool.
+  const twice = sim('its-02', 'stu-printer-twice');
+  printFullSize(twice);
+  ['off', 'cool', 'off', 'wipe'].forEach((id) => step(twice, id));
+  assert.equal(twice.prove().atPrinter.wipedHot, false);
+  // A returned attempt doesn't keep a hot wipe or the earlier steps' log.
+  hot.run("hdProveFreshLog('2026-12-28T10:00:00Z')");
+  same([hot.prove().atPrinter.wiped, hot.prove().atPrinter.wipedHot], [false, false]);
+  assert.match(ticketView(hot), /Nothing asked yet\./);
   // The worst case stays far inside the machine limit, and an instructor reads it.
   fill(tab);
   const work = plain(tab.run('hdProvePackage()'));
@@ -276,6 +285,7 @@ function testAtThePrinter() {
   assert.equal(old.run('hdProvePrefill')({ ...lastWork, ticketState: 'Resolved', closureCode: 'Solved', machine: { printQueues: work.machine.printQueues } }), true);
   assert.equal(old.ticket().status, 'In Progress');
   assert.equal(old.prove().atPrinter.debris, true, 'the printer starts as this version starts it');
+  assert.equal(old.machine(MAIN).printQueues[PRINTER].port, QUEUE.port, 'and so does the queue, so the replies can arrive');
   // No other shift has any of it.
   ['its-01', 'its-03', 'its-11'].forEach((key) => {
     const other = sim(key, `stu-none-${key}`);
