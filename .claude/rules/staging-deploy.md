@@ -12,7 +12,7 @@ paths:
 
 # Staging, deploy and versioning
 
-Updated 2026-12-17 (per-branch staging previews). Setup, secrets and failure recovery: `docs/operations/STAGING_AUTOMATION.md`.
+Updated 2026-12-22 (separate browser profile for some previews). Setup, secrets and failure recovery: `docs/operations/STAGING_AUTOMATION.md`.
 
 ## Staging
 
@@ -26,6 +26,10 @@ Updated 2026-12-17 (per-branch staging previews). Setup, secrets and failure rec
 - The preview is at `https://mission-next-technical-academy.github.io/student-portal-staging/preview/<branch with / changed to ->/`, on the staging database.
 - It is live when that folder's `deploy-sha.txt` shows the branch's full SHA. It never waits for the `staging-sync` queue.
 - An agent may start a preview run without asking. Never change or delete the `site` branch of student-portal-staging by hand.
+- Test a preview that changes student IDs or saved data (like #285) in a separate browser profile from the root staging site (added 2026-12-22).
+- Root staging and every preview share one origin, so they share `localStorage`.
+- `portal/lab-runtime.js` uses the same keys there for lab drafts and unsynced markers.
+- Such a preview can move a draft to a key the root site can't read.
 - Staging test branch accepts only `hdesk/` and `shared/` branches.
 - Before starting Staging test branch for a branch with migrations, read each new migration. Stop and ask Megan if one drops a table or column, deletes or truncates rows, or changes anything outside the branch's task.
 - The run applies only the branch's new migrations to staging and deploys its exact commit.
