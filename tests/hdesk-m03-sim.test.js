@@ -166,6 +166,7 @@ function testDeskVisitWalkthrough() {
   assert.match(html, /<strong>In-Person Visit<\/strong><span class="muted">Dr\. Siobhan Kerrigan<\/span>/);
   assert.doesNotMatch(html, /data-hd-mood|on the line|What You See|Keyboard Test/);
   assert.match(html, /Self-service/);
+  assert.match(html, /placeholder="Hi Dr\. Kerrigan, …"/);
   tab.run(`hdAssignTicket('${B}')`);
   tab.run(`hdSetClassification('${B}', 'category', 'Hardware'); hdSetClassification('${B}', 'subcategory', 'Keyboard / mouse'); hdSetClassification('${B}', 'ci', 'NS-WS-0463')`);
   tab.run(`hdSetImpact('${B}', 'impact', '2'); hdSetImpact('${B}', 'urgency', '2')`);
@@ -348,6 +349,7 @@ function testPracticeTickets() {
   tab.run(`hdConvertToRequest('${E}')`);
   tab.comment(E, 'Hi Wendell, you have a loaner charger for 5 business days. – Riley');
   tab.followUp(E, '2026-08-26T10:00');
+  assert.match(tab.open(E), /Follow-up: Wed 10:00 \(Aug 26\) · now Wed/, 'a week ahead shows the date');
   tab.choose(E, 'stays');
   assert.deepEqual(unmet(E), []);
   assert.equal(done(E), true);
