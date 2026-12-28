@@ -107,7 +107,8 @@ function testExistingTicketsTurnNothingOn() {
   // Module 2's (key its-10) tickets turn them on too, each in its own set,
   // never on the shared shift (tests/hdesk-m02-guided-lab.test.js and
   // tests/hdesk-m02-practice-tickets.test.js).
-  const MODULE_2 = ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'];
+  // HD-2276 to HD-2282 added 2026-12-28 (Part B and tickets 2-D to 2-G).
+  const MODULE_2 = ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157', 'HD-2276', 'HD-2277', 'HD-2278', 'HD-2279', 'HD-2280', 'HD-2282'];
   // Module 3's (key its-11) tickets, the same way (tests/hdesk-m03-guided-lab.test.js
   // and tests/hdesk-m03-practice-tickets.test.js). HD-2288 to HD-2290
   // (tests/hdesk-m03-sim.test.js) added 2026-12-28.
