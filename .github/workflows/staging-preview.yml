@@ -98,8 +98,8 @@ jobs:
             echo "::error::preflight did not report a full commit SHA. Not deploying."
             exit 1
           fi
-          if ! [[ "$PREVIEW" =~ ^(hdesk|shared)-[a-z0-9._-]+$ ]]; then
-            echo "::error::preflight did not report a valid preview folder. Not deploying."
+          if ! [[ "$PREVIEW" =~ ^(hdesk|shared)-[a-z0-9._-]+$ ]] || [[ "$PREVIEW" == *..* ]]; then
+            echo "::error::preflight did not report a valid preview folder. The preview name must look like hdesk-<words> or shared-<words> (lowercase letters, digits, . _ -). Not deploying."
             exit 1
           fi
 
