@@ -161,6 +161,13 @@ function testStartHereWords() {
   assert.doesNotMatch(all, /(three|five|\d) short lessons/i);
 }
 
+// Content recheck (2026-12-28): who HIPAA covers, caller checks, and AI that searches.
+function testRecheckWording() {
+  const all = JSON.stringify(lessons[1].blocks);
+  ['HIPAA, a United States law for health care providers', 'The desk needs nothing more', 'Some AI tools can also search the web']
+    .forEach((line) => assert.ok(all.includes(line), line));
+}
+
 /* ------------------------------------------------------------ the screens */
 
 // Long paragraphs show as short ones, every word kept (2026-12-17): the AI tools
@@ -672,6 +679,7 @@ async function testDoneCard() {
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
     testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testFailedProgressReadShowsRetry, testSecondStudentSeesNoAnswers,
     testLock, testUnlocksWithoutAReload, testNoOldLabNumbers, testStepNumbers, testDoneCard,
+    testRecheckWording,
   ];
   let failed = 0;
   for (const test of tests) {
