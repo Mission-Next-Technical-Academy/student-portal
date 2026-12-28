@@ -199,6 +199,17 @@ function testPageContent() {
   assert.deepEqual(pairs, [['Writing Notes the Next Technician Can Actually Use', 90], ['Escalation Triggers, User Updates & Expectation Setting', 120]]);
 }
 
+// Which question narrows the scope (CompTIA 4.7, 2026-12-28): Lesson 3.5 and
+// flashcard set s11 say a focused open question, not closed questions.
+function testNarrowingQuestionWording() {
+  const lesson = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-11.js'), 'utf8');
+  const cards = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-11-cards.js'), 'utf8');
+  assert.ok(lesson.includes('Narrow it down: a more focused open question first (“What happens when you print from another program?”), then closed questions for single facts.'));
+  assert.ok(lesson.includes('If a question asks which kind of question narrows the scope, the exam’s answer is an open-ended one.'));
+  assert.ok(cards.includes('Start open, narrow with focused questions, restate, verify.'));
+  assert.doesNotMatch(lesson + cards, /narrow with closed questions/i);
+}
+
 // No diagram line is wider than the box it sits in (0.56 em a character, the
 // estimate the drawing code wraps with) at the engine's sizes for that layout.
 function testDiagramsFit() {
@@ -708,7 +719,7 @@ function testCiRunsThisFile() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeCheck, testOlderPassStillCounts, testCheckSaveThatFails, testAPlusCheck, testGuidedLabSave, testPracticeSave, testInstructorSheets, testCiRunsThisFile];
+  const tests = [testCatalogue, testPageContent, testNarrowingQuestionWording, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeCheck, testOlderPassStillCounts, testCheckSaveThatFails, testAPlusCheck, testGuidedLabSave, testPracticeSave, testInstructorSheets, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m03-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
