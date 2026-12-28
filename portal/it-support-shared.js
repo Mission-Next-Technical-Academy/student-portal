@@ -954,10 +954,10 @@ function itsProveElapsed(value) {
   return Number.isFinite(elapsed) && elapsed >= 0 ? Math.min(Math.round(elapsed), 7 * 24 * 3600) : 0;
 }
 
-// A Follow-up date and time in one fixed format (UTC, as Date.toISOString
-// writes it), or '' when it isn't a date.
+// A Follow-up date and time exactly as Date.toISOString writes it (the only
+// form the page sends), or '' for anything else.
 function itsProveFollowUp(value) {
-  const ms = typeof value === 'string' && value.length <= 40 ? Date.parse(value) : NaN;
+  const ms = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) ? Date.parse(value) : NaN;
   return Number.isNaN(ms) ? '' : new Date(ms).toISOString();
 }
 

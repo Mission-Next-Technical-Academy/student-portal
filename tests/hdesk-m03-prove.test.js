@@ -689,6 +689,8 @@ function testFollowUpIsOptionalSavedAndRestored() {
   assert.equal(saved.followUp, work.followUp);
   assert.equal(clean({ ...work, followUp: 'soon' }, 'its-11', LAB).work.followUp, '');
   assert.equal(clean({ ...work, followUp: 'x'.repeat(41) }, 'its-11', LAB).work.followUp, '');
+  ['2026-08-21', '2026-08-21T08:00', '2026-08-21T08:00:00+05:00', '2026-13-45T08:00:00.000Z'].forEach((value) =>
+    assert.equal(clean({ ...work, followUp: value }, 'its-11', LAB).work.followUp, '', value));
   const without = plain(work);
   delete without.followUp;
   assert.ok(!('followUp' in clean(without, 'its-11', LAB).work), 'none sent, none kept');
