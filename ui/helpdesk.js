@@ -2344,7 +2344,10 @@ function hdKbBody(text) {
   const start = (mark) => mark.index + mark[1].length;
   const intro = value.slice(0, start(steps[0])).trim();
   const items = steps.map((mark, i) => value.slice(mark.index + mark[0].length, i + 1 < steps.length ? start(steps[i + 1]) : value.length).trim());
-  return `${intro ? `<p>${hdEsc(intro)}</p>` : ''}<ol class="hd-kb-steps" style="margin:0 0 8px;padding-left:20px;display:grid;gap:6px">${items.map(item => `<li>${hdEsc(item)}</li>`).join('')}</ol>`;
+  // A line break after the last step starts a closing paragraph.
+  const [last, ...after] = items[items.length - 1].split('\n');
+  items[items.length - 1] = last;
+  return `${intro ? `<p>${hdEsc(intro)}</p>` : ''}<ol class="hd-kb-steps" style="margin:0 0 8px;padding-left:20px;display:grid;gap:6px">${items.map(item => `<li>${hdEsc(item)}</li>`).join('')}</ol>${after.length ? `<p>${hdEsc(after.join(' '))}</p>` : ''}`;
 }
 function hdConsoleKbCard(ticket) {
   if (!hdConsole(ticket).kb) return '';
@@ -4232,6 +4235,8 @@ function hdToolRule(ticket, rule) {
   if (rule.vendorCase) return !!state.vendorCase && ['serial', 'code'].every(key => rule.vendorCase[key] === undefined || same(state.vendorCase[key], rule.vendorCase[key]));
   if (rule.reportSent) return !!(state.report && state.report.sent);
   if (rule.reportClean) return !!(state.report && state.report.sent && !state.report.sent.issues.length);
+  // reportPart: { id, pattern }   the sent report's part says this
+  if (rule.reportPart) return !!(state.report && state.report.sent) && test(rule.reportPart.pattern, state.report.sent.parts[rule.reportPart.id]);
   return undefined;
 }
 

@@ -176,6 +176,97 @@ function stepsSevenToTen(tab) {
   tab.advance();
 }
 
+/* ------------------------------- Part B: HD-2276, a new starter (2026-12-28) */
+
+const PART_B_NOTE = 'Reported: new starter Jada Whitcomb (Customer Service) starts Monday and needs a laptop, a headset, a docking station and the phone app at desk 4-17. Approved by Celia Morales.\nTried: followed KB-0124. Issued NS-LT-0468 from stock and assigned it to Jada in Assets (warranty ends June 2029; NS-LT-0467 was not issued because its warranty has ended). Issued one USB headset (stock 3 to 2). No docking station in stock, so raised a purchase request for one; Celia is the approver. Assigned a Customer Service phone app seat (38 of 40 in use). Added a task for Desktop Support to set up the laptop and install the phone app by KB-0125, with the server, site code and queue group filled in.\nResult: laptop and headset are ready. Checklist: "Laptop issued from stock and assigned" ticked; "Accessories and app licenses issued" left open, dock on order.\nNext action: Desktop Support sets up NS-LT-0468 by Friday. Service Desk issues the dock when it arrives and meets Jada on Monday for her first sign-in.';
+const PART_B_COMMENT = 'Hi Celia, Jada\'s equipment is in hand. Her laptop and headset are set aside for her, and her phone app seat is assigned. We have no docking stations in stock, so I have raised a purchase request for one. It needs your approval in the portal. Our desktop team will set up her laptop by Friday, and we will meet Jada on Monday morning for her first sign-in. – Riley, Northstar Service Desk';
+const assetSave = (tab, id, assignedTo, status, location) => {
+  tab.run(`hdAssetOpen('${id}')`);
+  tab.input('hd-asset-user', assignedTo); tab.input('hd-asset-status', status); tab.input('hd-asset-location', location);
+  tab.run(`hdAssetSave('${id}')`);
+};
+const tool = (tab, key, value) => tab.input(`hd-tool-${key}`, value);
+const PART_B = [
+  (tab) => tab.run("hdSelectTicket('HD-2276'); hdChecklistToggle('HD-2276')"),
+  () => {}, // B2 is read only
+  (tab) => tab.run("hdKbOpen('HD-2276', 'KB-0124')"),
+  (tab) => tab.run("hdAssetOpen('NS-LT-0467'); hdAssetOpen('NS-LT-0468')"),
+  (tab) => assetSave(tab, 'NS-LT-0468', 'Jada Whitcomb', 'In use', 'Customer Service, floor 4'),
+  (tab) => tab.run("hdCiPick('HD-2276', 'NS-LT-0468')"),
+  (tab) => tab.run("hdStockMove('USB headset', -1)"),
+  (tab) => {
+    Object.entries({ catalog: 'Hardware purchase', item: 'docking station', quantity: '1', reason: 'new starter Jada Whitcomb, none in stock', approver: 'Celia Morales' }).forEach(([k, v]) => tool(tab, `purchase.${k}`, v));
+    tab.run("hdPurchaseRaise('HD-2276')");
+  },
+  (tab) => { tab.input('hd-license-user-0', 'Jada Whitcomb'); tab.run("hdLicenseMove(0, 'assign')"); },
+  (tab) => {
+    Object.entries({ group: 'Desktop Support (Tier 2)', text: 'Set up NS-LT-0468.', kb: 'KB-0125', 'field.server': 'phones.northstar.example', 'field.site': 'HQ-01', 'field.queue': 'Customer Service - General' }).forEach(([k, v]) => tool(tab, `task.${k}`, v));
+    tab.run("hdTaskAdd('HD-2276')");
+  },
+  (tab) => { tab.run("hdChecklistTick('HD-2276', 'laptop')"); tool(tab, 'row.accessories', 'Dock on order.'); tab.run("hdChecklistNote('HD-2276', 'accessories')"); },
+  (tab) => { tab.note('HD-2276', PART_B_NOTE); tab.comment('HD-2276', PART_B_COMMENT); },
+];
+function partB(tab, assertSteps = true) {
+  PART_B.forEach((work, i) => {
+    work(tab);
+    tab.advance();
+    // B2 has nothing to do, so the Continue button that passes B1 takes it too.
+    if (assertSteps) assert.ok(tab.coachStep() >= 11 + i, `Part B step ${i + 1} passed`);
+  });
+}
+
+function testPartBJoinsAfterPartA() {
+  const tab = sim(launchUrl());
+  assert.equal(tab.ticket('HD-2276'), undefined, 'not in the queue yet');
+  firstSix(tab);
+  assert.equal(tab.ticket('HD-2276'), undefined);
+  stepsSevenToTen(tab);
+  assert.equal(tab.ticket('HD-2276').number, 'RITM0010166');
+  assert.equal(tab.ticket('HD-2276').status, 'New');
+  assert.equal(tab.run("hdSlaState(hdTicketById('HD-2276')).label"), 'No SLA');
+  assert.deepEqual(plain(tab.run('hdActiveSet().workOrder.tickets')).sort(), QUEUE.slice().sort(), 'not part of Part A\'s work order');
+  assert.equal(tab.coachStep(), 10, 'at Part B step 1');
+  // A guided shift saved before Part B existed picks the request up on load.
+  tab.run("hdState.tickets = hdState.tickets.filter((t) => t.id !== 'HD-2276'); hdSave()");
+  const again = sim(launchUrl(false), { local: tab.local, session: tab.session });
+  assert.ok(again.ticket('HD-2276'), 'joins a saved shift whose Part A is done');
+}
+
+function testPartBStopsAndChecks() {
+  const tab = sim(launchUrl());
+  firstSix(tab); stepsSevenToTen(tab);
+  const stopped = () => tab.run("hdConsoleState(hdTicketById('HD-2276')).refused.text");
+  tab.run("hdSelectTicket('HD-2276')");
+  assetSave(tab, 'NS-LT-0467', 'Jada Whitcomb', 'In use', 'Customer Service, floor 4');
+  assert.equal(stopped(), 'Its warranty has ended. KB-0124 asks for 12 months or more.');
+  [1, -1].forEach((step) => {
+    tab.run(`hdStockMove('Docking station', ${step})`);
+    assert.equal(stopped(), 'Stock shows 0. Nothing can be issued. Raise a purchase request.');
+  });
+  tab.run("hdChecklistTick('HD-2276', 'setup')");
+  assert.equal(stopped(), 'That row belongs to another team. Tick only what you did.');
+  tab.run("hdChecklistTick('HD-2276', 'accessories')");
+  assert.equal(stopped(), 'One item in this row is still waiting. Leave it open with a note.');
+  tab.run("hdMatrixAssignToMe(hdTicketById('HD-2276'))");
+  tab.state('HD-2276', 'Resolved');
+  assert.equal(stopped(), 'The dock and the laptop setup are still open. Leave the request open with a Next action.');
+  assert.notEqual(tab.ticket('HD-2276').status, 'Resolved');
+}
+
+function testPartBPassesAndChecksAgainAtTheEnd() {
+  const tab = sim(launchUrl());
+  firstSix(tab); stepsSevenToTen(tab);
+  partB(tab);
+  assert.equal(tab.coachStep(), 22, 'at Finish');
+  const fb = plain(tab.run("hdConsoleFeedback(hdTicketById('HD-2276'))"));
+  fb.areas.forEach((a) => assert.equal(a.ok, true, `${a.area}: ${a.text}`));
+  // The last work step rechecks every result: undoing any one holds it.
+  const last = () => tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[21].check()");
+  assert.equal(last(), true);
+  tab.input('hd-license-user-0', 'Jada Whitcomb'); tab.run("hdLicenseMove(0, 'release')");
+  assert.equal(last(), false);
+}
+
 /* ------------------------------------------------------------ the shift */
 
 function testTheLabOpensOnItsOwnSet() {
@@ -248,8 +339,8 @@ function testWalkthroughEndToEnd() {
   const opener = fakeOpener();
   const tab = sim(launchUrl(), { opener });
   const coach = tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m10')");
-  assert.equal(coach.steps.length, 11, 'ten steps, then Finish');
-  coach.steps.slice(0, 10).forEach((s, i) => {
+  assert.equal(coach.steps.length, 23, 'ten steps of Part A, twelve of Part B, then Finish');
+  coach.steps.slice(0, 22).forEach((s, i) => {
     assert.match(s.body, /^Why: [\s\S]*Success looks like:/, `step ${i + 1} says why and what success looks like`);
     assert.doesNotMatch(`${s.instruction} ${s.body}`, /\b(HD|SR|SEC)-21\d\d\b|Module 10|shift pilot|\d+\s*points?\b/i, `step ${i + 1} text`);
   });
@@ -272,7 +363,9 @@ function testWalkthroughEndToEnd() {
   wrong.run('hdWorkOrderSubmit()');
   assert.match(wrong.run('hdState.workOrderResult'), /^INC00101\d\d is out of place/);
   stepsSevenToTen(fresh);
-  assert.equal(fresh.coachStep(), 10, 'at Finish');
+  assert.equal(fresh.coachStep(), 10, 'at Part B');
+  partB(fresh);
+  assert.equal(fresh.coachStep(), 22, 'at Finish');
   // Priya's reply came after step 9 and took the ticket off hold.
   assert.match(fresh.open('HD-2162'), /data-hd-arrival="priya-reply"/);
   assert.equal(fresh.ticket('HD-2162').status, 'Resolved');
@@ -281,7 +374,7 @@ function testWalkthroughEndToEnd() {
   const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
   assert.ok(done, 'Finish sends the work');
   const work = done.data.work;
-  assert.deepEqual(work.tickets.map((t) => t.id).sort(), QUEUE.slice().sort());
+  assert.deepEqual(work.tickets.map((t) => t.id).sort(), [...QUEUE, 'HD-2276'].sort());
   assert.deepEqual(work.workOrder, ['HD-2158', 'SEC-2163', 'HD-2159', 'HD-2160', 'HD-2162', 'SR-2161']);
   assert.equal(work.workOrderResult, 'ok');
   const luis = work.tickets.find((t) => t.id === 'HD-2160');
@@ -344,7 +437,13 @@ const LAB21 = 'lab-its-10-priority-queue';
 function testPortalAndSheet(work) {
   const clean = prun('itsCleanCoachWork')(work);
   assert.ok(clean, 'the work is kept');
-  assert.equal(clean.tickets.length, 6);
+  assert.equal(clean.tickets.length, 7);
+  // Part B's work survives the cleaner, and the course page accepts it as done.
+  const starter = clean.tickets.find((t) => t.id === 'HD-2276');
+  assert.deepEqual([starter.console.checklist.ticked, starter.console.purchase.number, starter.console.tasks[0].kb], [['laptop'], 'RITM0010168', 'KB-0125']);
+  assert.equal(starter.notes.length, 1);
+  assert.ok(!clean.tickets.filter((t) => t !== starter).some((t) => ['assets', 'checklist', 'purchase', 'tasks'].some((key) => key in t.console)), 'no asset keys on Part A work');
+  assert.equal(prun('its10Lab1Complete')(clean), true);
   assert.deepEqual(clean.workOrder, work.workOrder);
   const luis = clean.tickets.find((t) => t.id === 'HD-2160');
   assert.deepEqual([luis.number, luis.console.parent, luis.console.matrix.priority], ['INC0010160', 'HD-2159', 'P2']);
@@ -616,6 +715,7 @@ const tests = [
   testStepsPassOutOfOrder, testOldWalkthroughStartsFresh, testNothingFromTheGradedQueue,
   testStepTwoSaysWhatIsMissing, testConvertedRequestKeepsItsTriageAndNote, testEveryTicketShowsItsContactType, testStepSixSaysWhatIsMissingAndNoteComesFirst,
   testSlaBadgeNamesTheTarget, testLab22HasAnIntro, testStepFourNeedsAllEightParts, testOlderFiveCheckRewriteDoesNotPass,
+  testPartBJoinsAfterPartA, testPartBStopsAndChecks, testPartBPassesAndChecksAgainAtTheEnd,
 ];
 let failed = 0;
 for (const test of tests) {

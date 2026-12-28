@@ -180,8 +180,11 @@ function testOlderTicketsUnchanged() {
     assert.equal(pinOf(id), PINS[id], `${id} renders as on master`);
     const tab = olderSim(id);
     tab.open(id);
-    assert.equal(tab.menu(), false, `${id}: no Assets menu entry`);
-    assert.match(tab.assets(), /Not available in this shift/);
+    // HD-2158's guided set has assets since 2026-12-28 (Part B, HD-2276), so the
+    // screen is there; the ticket itself still renders and saves as before.
+    const hasAssets = id === 'HD-2158';
+    assert.equal(tab.menu(), hasAssets, `${id}: Assets menu entry only where the set has assets`);
+    assert.equal(/Not available in this shift/.test(tab.assets()), !hasAssets);
     tab.run('hdSave()');
     assert.equal(tab.run('hdState.assetBook'), undefined, `${id}: nothing new saved`);
     const progress = tab.progress(id) || {};
