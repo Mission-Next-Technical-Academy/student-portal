@@ -585,7 +585,10 @@ function testFlashcards() {
 // The labs were 5.5 and 5.6 until 2026-12-27: those numbers are lessons now.
 function testNoOldLabNumbers() {
   ['portal/it-support-module-03.js', 'portal/it-support-module-03-player.js', 'portal/it-support-module-03-cards.js', 'portal/data.js', 'portal/admin-sheets/hdesk.js', 'ui/helpdesk-data.js', 'ui/helpdesk-coaches.js'].forEach((file) => {
-    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /Labs? 5\.(?:[1-9]|1[0-3])\b/, `${file} has an old Module 5 lab number`);
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.doesNotMatch(source, /Labs? 5\.(?:[1-9]|1[0-3])\b/, `${file} has an old Module 5 lab number`);
+    // The Knowledge Check was step 5.4 and the Assessment Lab step 5.7.
+    assert.doesNotMatch(source, /Knowledge Check \(5\.4\)|5\.4 · Knowledge|Step 5\.4\b|5\.7 · Assessment|Assessment Lab \(5\.7\)/, `${file} has an old Module 5 step number`);
   });
 }
 

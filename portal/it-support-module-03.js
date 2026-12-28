@@ -1301,7 +1301,7 @@ const its03Learn = HdeskLearn.register({
   flashcards: ITS03_CARDS,
   steps: ITS03_STEPS,
   objective: ITS03_OBJECTIVE,
-  // Reading 3 ends the filed lesson its-03-lesson-02: its "Coming up" shows on 5.3's Done card only.
+  // A filed lesson's "Coming up" shows on its last reading's Done card only: 5.7 and 5.10.
   comingUpOnLast: true,
   checks: {
     check: { data: ITS03_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: ITS03_CHECK_PASS_TENTHS },
