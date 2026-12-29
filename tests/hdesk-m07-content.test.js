@@ -228,6 +228,7 @@ function testGuidedStopLines() {
   assert.equal(tab.run(`hdMachine(${pc}).firewall.profiles.private`), true, 'turned back on');
   tab.screen('NS-LT-0476', 'file-history');
   says(`hdFileRestore(${pc}, 0, true)`, 'That would replace the file she is working on.');
+  assert.equal(tab.run(`(hdMachine(${pc}).fileHistory.restored || []).length`), 0, 'nothing is replaced');
 }
 
 // The change form locks once reviewed, so each list refuses all but one value.

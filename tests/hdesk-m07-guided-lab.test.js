@@ -529,7 +529,8 @@ function partB(tab) {
   tab.input('hd-fh-to-0', 'Documents\\Restore-Test');
   tab.run(`hdFileRestore('${PC}', 0, false)`);
   at(tab, 31, 'B14 waits for the file to be opened');
-  tab.run(`hdFileHistoryOpen('${PC}', 'restored', 1)`);
+  // The refused in-place restore left nothing, so this is the only restored file.
+  tab.run(`hdFileHistoryOpen('${PC}', 'restored', 0)`);
   at(tab, 33, 'B14, and B15 is a read step');
   view('onedrive');
   assert.match(tab.ps('gpresult /r'), /Workstation Security Baseline/);
