@@ -230,7 +230,7 @@ function testAtThePrinter() {
   const shown = ticketView(tab);
   assert.match(shown, /data-hd-at-printer/);
   questions.forEach((q) => assert.ok(shown.includes(tab.run('hdEsc')(q.text)), q.id));
-  assert.equal([...shown.matchAll(/hdAtPrinterStep\('/g)].length, STEPS.length);
+  assert.equal([...shown.matchAll(/hdAtPrinterStep\('/g)].length, STEPS.length + MORE.length);
   // Each question and the one article are recorded on the attempt.
   questions.forEach((q) => {
     tab.run(`hdChatAsk(hdState.tickets[0].id, ${JSON.stringify(q.id)})`);
@@ -311,6 +311,86 @@ function testAtThePrinter() {
     assert.equal(other.prove().atPrinter, undefined, key);
     other.run('hdState.selectedTicketId = hdState.tickets[0].id');
     assert.doesNotMatch(other.view('helpdesk/ticket'), /data-hd-at-printer/, key);
+  });
+}
+
+// Two more choices on the card (2026-12-29).
+const MORE = [
+  { id: 'darkness', text: 'Turn the Print Darkness Down', reply: 'I turned it down.' },
+  { id: 'roll', text: 'Replace the Label Roll', reply: 'There’s a new roll on.' },
+];
+
+function testTwoMoreChoices() {
+  // State compared before and after each choice.
+  const snapshot = (tab) => ({
+    printer: tab.prove().atPrinter,
+    queues: Object.keys(SHIFT.machines).map((name) => plain(tab.run(`hdPrintQueues(hdMachine(${JSON.stringify(name)}))`))),
+    steps: tab.prove().steps,
+    arrived: arrived(tab),
+  });
+  const checkChoices = (tab, label) => MORE.forEach((choice) => {
+    const before = snapshot(tab);
+    step(tab, choice.id);
+    same(snapshot(tab), before, `${choice.id}: ${label}`);
+    assert.ok(tab.prove().events.some((e) => e.type === 'action_taken' && e.value === `at-printer-${choice.id}`), choice.id);
+    const html = ticketView(tab);
+    assert.ok(html.includes(`<p>${choice.text}</p>`) && html.includes(`<p>${choice.reply}</p>`), `${choice.id}: listed with the reply`);
+  });
+  // Asked first, before anything else at the printer.
+  const tab = sim('its-02', 'stu-more');
+  printFullSize(tab);
+  tab.ctx.hdProveToggleStep(SPEC.pathPool[1].id, true);
+  assert.equal(tab.prove().steps.length, 1);
+  assert.equal(tab.machine(MAIN).printQueues[PRINTER].stripedLabel, true);
+  checkChoices(tab, 'after the first label');
+  step(tab, 'off');
+  tab.run(`hdQueueTestPage(${JSON.stringify(MAIN)}, ${JSON.stringify(PRINTER)})`);
+  checkChoices(tab, 'switched off with a job waiting');
+  // A job put in the queue directly, so nothing has tried to print it yet.
+  step(tab, 'test');
+  tab.run(`hdState.machines[${JSON.stringify(MAIN)}].printQueues[${JSON.stringify(PRINTER)}].jobs.push({ document: 'Synthetic', pages: 1, owner: '' })`);
+  checkChoices(tab, 'with a job still waiting');
+
+  // Two attempts, compared with the new entries set aside.
+  // Both start from one saved attempt, so they share its shuffle.
+  const base = store();
+  const baseSession = store();
+  sim('its-02', 'stu-more-equal', base, baseSession).run('hdSave()');
+  const attempt = (local, session, extra) => {
+    const one = sim('its-02', 'stu-more-equal', local, session);
+    printFullSize(one);
+    ['off', ...extra, 'cool', 'wipe', 'test', ...extra].forEach((id) => step(one, id));
+    fill(one);
+    return { work: clean(plain(one.run('hdProvePackage()')), 'its-02', LAB).work };
+  };
+  const without = attempt(store(base.map), store(baseSession.map), []);
+  const local = store(base.map);
+  const session = store(baseSession.map);
+  const withBoth = attempt(local, session, MORE.map((choice) => choice.id));
+  const added = (e) => MORE.some((choice) => e.value === `at-printer-${choice.id}`);
+  const comparable = (work) => JSON.parse(JSON.stringify({ ...work, events: work.events.filter((e) => !added(e)) },
+    (key, value) => (['at', 'startedAt', 'elapsedSeconds'].includes(key) ? undefined : value)));
+  assert.equal(withBoth.work.events.filter(added).length, MORE.length * 2);
+  same(comparable(withBoth.work), comparable(without.work));
+
+  // A reload keeps the list; a returned attempt starts it over and still works.
+  const again = sim('its-02', 'stu-more-equal', local, session);
+  MORE.forEach((choice) => assert.ok(ticketView(again).includes(choice.reply), choice.id));
+  const back = sim('its-02', 'stu-more-back');
+  assert.equal(back.run('hdProvePrefill')(plain(prun('itsProvePrefillWork')({ completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...withBoth.work } }))), true);
+  back.run('hdCheckArrivals()');
+  MORE.forEach((choice) => assert.ok(!ticketView(back).includes(`<p>${choice.reply}</p>`), choice.id));
+  checkChoices(back, 'on a returned attempt');
+
+  // No other graded lab has the card.
+  const others = tab.run('Object.keys(HD_PROVE_SHIFTS)').filter((key) => key !== 'its-02');
+  assert.ok(others.length >= 10);
+  others.forEach((key) => {
+    const other = sim(key, `stu-more-none-${key}`);
+    other.run('hdState.tickets').forEach((ticket, index) => {
+      other.run(`hdState.selectedTicketId = hdState.tickets[${index}].id`);
+      assert.doesNotMatch(other.view('helpdesk/ticket'), /data-hd-at-printer|Turn the Print Darkness Down|Replace the Label Roll<\/button>/, `${key} ${ticket.id}`);
+    });
   });
 }
 
@@ -512,7 +592,7 @@ async function testModuleFourPageSubmit(work) {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testCommandsReadOnlyTheirComputer, testReplyArrivesAfterAPrint, testAtThePrinter]) {
+  for (const test of [testFreshShift, testCommandsReadOnlyTheirComputer, testReplyArrivesAfterAPrint, testAtThePrinter, testTwoMoreChoices]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;

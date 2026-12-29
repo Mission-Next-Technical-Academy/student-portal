@@ -239,7 +239,9 @@ function testKbArticles() {
   // The eight fields: facts, user actions, times; indicators, evidence locations, containment; impact; the requested next action.
   for (const field of ['the facts in the user\'s words', 'what the user did (clicked, typed, approved, installed, plugged in)', 'the times', 'the indicators (sender, subject, link, IP address, alert, file or tool name)', 'where the evidence is kept (the mailbox, the PC, the envelope)', 'what you contained', 'the impact (whose account or device, what data or money is at risk)', 'what you\'re asking the SOC to do, and by when']) assert.ok(text.includes(field), `KB-0050 field: ${field}`);
   assert.match(text, /Read them the eight fields, which are also your work note/);
-  assert.match(text, /leave the computer on/);
+  // Step 3 replaced word for word (2026-12-29): an infected device comes off the network first.
+  assert.match(text, /Leave it on \(memory holds evidence\)/);
+  assert.match(text, /take it off the network now/);
   assert.match(text, /A company phone or laptop that's lost or stolen: lock it in Intune, then Security Operations decides what happens next \(KB-0099 where it is available\)/);
   assert.match(text, /Assign the ticket to Security Operations \(SOC\)/);
   assert.match(text, /Password resets, session revokes, MFA changes and wipes are the SOC's decisions/);
@@ -797,7 +799,8 @@ function testPublicRepoGuard() {
   emails.forEach((address) => assert.match(address, /@[a-z0-9.-]*(\.example|\.example\.(net|org|com)|\.test)$/i, `${address} is on a reserved example domain`));
   const addresses = body.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) || [];
   addresses.forEach((ip) => assert.match(ip, /^(10\.|198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|169\.254\.|127\.|255\.|0\.)/, `${ip} is a private or documentation address`));
-  assert.doesNotMatch(body, /password\s*[:=]\s*\S|apikey|secret|token|BEGIN [A-Z ]*KEY/i);
+  // KB-0050's sentence "a stolen password: no containment" is prose, not a secret (2026-12-29).
+  assert.doesNotMatch(body.replace(/stolen password: no containment until the SOC asks/g, ''), /password\s*[:=]\s*\S|apikey|secret|token|BEGIN [A-Z ]*KEY/i);
 }
 
 // ------------------------------- 6. Jargon, and the two buttons that do nothing

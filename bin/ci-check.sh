@@ -116,10 +116,12 @@ node tests/hdesk-m06-prove.test.js
 node tests/hdesk-m06-screens-a.test.js
 node tests/hdesk-m07-console-a.test.js
 node tests/hdesk-m07-console-b.test.js
+node tests/hdesk-m07-screens-a.test.js
 node tests/hdesk-m08-console-a.test.js
 node tests/hdesk-m09-console-a.test.js
 node tests/hdesk-m09-console-b.test.js
 node tests/hdesk-m09-guided-lab.test.js
+node tests/hdesk-m09-training-router.test.js
 node tests/hdesk-m09-practice-tickets.test.js
 node tests/hdesk-m08-console-b.test.js
 node tests/hdesk-m08-console-c.test.js
@@ -147,6 +149,7 @@ node tests/hdesk-m10-console-b.test.js
 node tests/hdesk-m10-guided-lab.test.js
 node tests/hdesk-m10-practice-tickets.test.js
 node tests/hdesk-m10-prove.test.js
+node tests/hdesk-m10-screens.test.js
 node tests/hdesk-m11-prove.test.js
 node tests/hdesk-m11-console-a.test.js
 node tests/hdesk-m11-console-b.test.js
