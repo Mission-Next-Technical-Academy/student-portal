@@ -2043,7 +2043,8 @@ function hdConsoleAction(id, actionId) {
   // id, or a list): taken before it, the action isn't done and the reply is
   // beforeText. Not a critical error, and it can be taken again later.
   const needed = action.needsAction ? [].concat(action.needsAction).filter(Boolean) : [];
-  if (needed.length && !needed.every(need => state.actions.some(entry => entry.id === need))) {
+  // needsRule: the same, for a result that depends on a "Check my work" rule.
+  if ((needed.length && !needed.every(need => state.actions.some(entry => entry.id === need))) || (action.needsRule && !hdConsoleRule(ticket, action.needsRule))) {
     // earlyCritical (a line): trying it too early is also a critical error.
     if (action.earlyCritical) hdConsoleCritical(ticket, `early:${action.id}`, action.earlyCritical);
     state.lastAction = `before:${action.id}`;

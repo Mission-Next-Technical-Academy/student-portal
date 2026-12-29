@@ -164,8 +164,11 @@ function testOldTicketsTurnNothingOn() {
   // its-08-guided) reuse the directory and Active Directory screens:
   // tests/hdesk-m10-guided-lab.test.js and tests/hdesk-m10-practice-tickets.test.js.
   // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
-  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-06', 'its-06-guided', 'its-06-extension', 'its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
-  const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2205', 'HD-2206'];
+  // its-05-guided-abcd and HD-2324 to HD-2331 added 2026-12-29 (Parts B and C
+  // and tickets 7-F to 7-K, parts=2 only: tests/hdesk-m07-content.test.js).
+  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-05-guided-abcd', 'its-06', 'its-06-guided', 'its-06-extension', 'its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
+  const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2194', 'HD-2195', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2205', 'HD-2206',
+    'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'];
   for (const key of Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_7_SETS.includes(k))) {
     const set = setSim(key); assertOff(set, key);
     for (const id of set.run('hdState.tickets.map((t) => t.id)')) { assert.doesNotMatch(set.open(id), NEW_MARKERS, `${key} ${id}`); assertOff(set, `${key} ${id}`); }

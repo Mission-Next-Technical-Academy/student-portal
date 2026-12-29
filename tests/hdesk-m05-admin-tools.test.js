@@ -136,7 +136,9 @@ function testNoLiveDataTurnsAToolOn() {
   // HD-2265) turn a tool on.
   // Module 5's graded shift turns its own on (2026-12-28,
   // tests/hdesk-m05-prove.test.js).
-  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
+  // Module 7's HD-2324 to HD-2331 (2026-12-29, tests/hdesk-m07-content.test.js)
+  // use the command line and local users too.
+  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id) && !/^HD-23(2[4-9]|3[01])$/.test(t.id)).map((t) => (t.console || {}).machines),
     ...Object.entries(HD_PROVE_SHIFTS).filter(([key]) => key !== 'its-03').map(([, s]) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) for (const key of NEW_KEYS) assert.equal(machine[key], undefined, key);
