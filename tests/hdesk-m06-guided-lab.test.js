@@ -769,6 +769,15 @@ function testNothingFromTheGradedTicket() {
   });
 }
 
+// Added 2026-12-29: the shift is Wednesday and Priscilla leaves the next
+// morning, so the trip can't start on Wednesday.
+function testLoanerTripDays() {
+  const ticket = sim(partsUrl()).run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${C}'))`);
+  assert.doesNotMatch(ticket, /Wednesday to Friday/);
+  assert.match(ticket, /at a customer’s site Thursday and Friday\./);
+  assert.match(ticket, /with RouteBoard, for Thursday and Friday\./);
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m06-guided-lab\.test\.js/);
 }
@@ -782,7 +791,7 @@ const portalDone = work
   ? testPortalKeepsTheWork(work).then(() => console.log('ok   testPortalKeepsTheWork'), (error) => { failed += 1; console.error(`FAIL testPortalKeepsTheWork\n${error.stack}`); })
   : Promise.resolve().then(() => { failed += 1; console.error('FAIL testPortalKeepsTheWork (the lab walk failed)'); });
 const tests = [testLabParts, testSavedPartAResumes, testStep1OpensLeahsTicket,testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
-  testScreenStepsStartOnTheDesktop, testEveryStepRouteAndText, testOldHd2119RunIsForgotten, testHd2119StaysInTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile];
+  testScreenStepsStartOnTheDesktop, testEveryStepRouteAndText, testOldHd2119RunIsForgotten, testHd2119StaysInTheSharedShift, testNothingFromTheGradedTicket, testLoanerTripDays, testCiRunsThisFile];
 portalDone.then(() => {
   tests.forEach((test) => runTest(test.name, test));
   if (failed) { console.error(`${failed} failed`); process.exit(1); }

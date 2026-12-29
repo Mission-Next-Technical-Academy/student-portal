@@ -141,6 +141,8 @@ if (process.argv.includes('--print-pins')) {
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat).
 // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
+// practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
+// 2026-12-29: only the Warm handoff button's style moved (it now wraps).
 const PINNED = require('./hdesk-m11-console-a.pins.json');
 
 // Every older shift looks and answers exactly as on master, with every new key absent.

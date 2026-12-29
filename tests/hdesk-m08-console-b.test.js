@@ -113,6 +113,9 @@ if (process.argv.includes('--print-pins')) {
 // screens, services, tasks, clock and chat). No other pin moved.
 // prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
 // fields on each ticket, Assets, one new ticket sentence). No other pin moved.
+// coached:its-11-guided tickets re-pinned 2026-12-29: the Warm handoff
+// button takes the choice style, so a long team name wraps. With the old style
+// put back, the old pins pass: only the style moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -141,7 +144,7 @@ const PINNED = {
   'practice:its-07': { tickets: 'd84d3edde5409313811224febbebb75a3bd8b9b61afb2e19d2dc547d674981cb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-05': { tickets: 'cef3efd8e97f90ff8cf378e096bf236ba58fcc57297bc7499ffe4dbb52120290', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   'coached:its-10-guided': { tickets: 'd73041d4c430615d58e1f1c6838ea9f07f463798cfb296a0c81de69c876e1637', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-11-guided': { tickets: '626e402ef6efc5f85baae3821adff621ed9e537fd0a522f1fe945b322ed4c230', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-11-guided': { tickets: '5a5f9fe3a377388e517ea5b5480d3f9c1910f725306cd4859c5362f7af6519bf', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
   'coached:its-02-server': { tickets: '7b6737e2c6bfcefdc900b693477dff084e3c57cc68f687d4a563d5c6257dc9bd', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
