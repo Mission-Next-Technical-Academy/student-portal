@@ -12581,7 +12581,8 @@ const hdFileServerFixed = () => `${hdPageHeader('File Server', 'Calculate effect
  * Module 7, added 2026-12-28 (key its-05). Each is off unless the data has the
  * key, and none changes a permission.
  *   share.folders?: [{ name, inheritance:'enabled'|'disabled',
- *       ntfs:[{ who, access, from? }], record? }]   Folders tab, then Security
+ *       ntfs:[{ who, access, from? }], record? }]   ntfs lists every entry on the
+ *     folder, inherited ones included. Folders tab, then Security
  *     and Advanced (inheritance, entries, effective access) and the folder's
  *     record card. Seen: file-share:<server>:<share>/<folder>:security (the
  *     Advanced view), effective-access:<server>:<share>/<folder>:<user id>,
