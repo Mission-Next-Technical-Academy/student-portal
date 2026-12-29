@@ -12,6 +12,9 @@
 .its01-exit:hover, .its01-exit:focus-visible { color: var(--its-navy-deep); text-decoration: underline; }
 .its01-main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 44px 0 80px; }
 
+/* Lesson 1.4: the regulated data row a button picked (2026-12-27). */
+.its01-shell .its10-table tr.is-lit td { color: #172d42; background: #ffe3d3; box-shadow: inset 0 -2px 0 var(--mn-signal-orange); }
+
 /* Stats always sit under the description: beside the rail the column is too
    narrow for both side by side at any width. */
 .its01-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 42px; padding: clamp(30px, 5vw, 54px); color: #fff; background: linear-gradient(150deg, var(--its-navy-deep) 0%, var(--its-navy) 50%, var(--its-navy-deep) 100%); border-radius: 24px; box-shadow: 0 18px 48px rgba(10, 22, 40, .18); }
@@ -90,7 +93,8 @@
 .its01-lesson-body li::marker, .its01-practice li::marker, .its01-tasks > ul li::marker { color: var(--mn-muted); }
 .its01-check-list > li::marker { color: var(--its-navy); font-weight: 700; }
 .its01-note { margin: 12px 0; padding: 12px 14px; background: #f8fafc; border-left: 3px solid var(--its-navy); border-radius: 0 10px 10px 0; }
-.its01-note strong { display: block; margin-bottom: 4px; color: var(--its-navy); font-size: 12.5px; }
+/* Only the title: a bold word inside the note stays in its sentence. */
+.its01-note > strong { display: block; margin-bottom: 4px; color: var(--its-navy); font-size: 12.5px; }
 .its01-note p { margin: 0; }
 .its01-lesson-body a { color: var(--its-navy); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
 .its01-lesson-body .its01-jump { padding: 0; color: var(--its-navy); background: none; border: 0; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

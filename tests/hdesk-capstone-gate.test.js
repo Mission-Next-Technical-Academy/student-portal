@@ -55,25 +55,80 @@ function testAccess() {
   assert.equal(access(hdUser({ loaded: true, items: [] }, { remoteVerifiedModuleProgress: { 'its-01': true } }), 'it-support', 'its-10'), true, 'and opens when it is');
 }
 
-// 2026-12-13: submitting opens the next module; a returned Prove It locks the rest.
+// 2026-12-13: submitting opens the next module. 2026-12-17 (Megan): a returned
+// Prove It locks only the modules after the lowest-numbered returned module.
+const keyOf = (number) => Object.values(HD.modules).find((module) => module.number === number).key;
+const sent = { completedAt: '2026-12-17T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null, score: 82 };
+const returned = { ...sent, reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, score: 64 };
+// Every required lab of each listed module (by display number) in one state.
+const attemptsFor = (numbers, attempt) => Object.fromEntries(numbers.flatMap((number) => run('moduleRequiredLabKeys')(HD, keyOf(number), hdUser()).map((lab) => [lab, attempt])));
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const openNumbers = (user) => Object.values(HD.modules).filter((module) => run('hasModuleAccess')(user, 'it-support', module.key)).map((module) => module.number).sort((a, b) => a - b);
+
 function testUnlockOnSubmit() {
   const access = run('hasModuleAccess');
   const [one, two] = ['its-01', 'its-10'];
-  const lab = (key) => run('moduleRequiredLabKeys')(HD, key, hdUser())[0];
-  const sent = { completedAt: '2026-12-13T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
-  const returned = { ...sent, reviewedAt: '2026-12-13T11:00:00Z', redoRequested: true };
   const user = (attempts, extra) => hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: attempts, ...extra });
-  assert.equal(access(user({ [lab(one)]: sent }), 'it-support', two), true, 'submitted opens the next module');
-  const failed = user({ [lab(one)]: sent, [lab(two)]: returned });
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(failed, 'it-support', key)), [two], 'only the returned module stays open');
-  assert.equal(access(user({ [lab(one)]: sent, [lab(two)]: sent }), 'it-support', one), true, 'resubmitting opens the rest');
-  const capstoneBack = { [lab('its-12')]: returned };
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user(capstoneBack), 'it-support', key)), ['its-12'], 'a returned capstone stays open alone');
+  assert.equal(access(user(attemptsFor([1], sent)), 'it-support', two), true, 'submitted opens the next module');
+  assert.deepEqual(openNumbers(user({ ...attemptsFor([1], sent), ...attemptsFor([2], returned) })), [1, 2], 'a returned Module 2 keeps Modules 1 and 2 open');
+  assert.equal(access(user(attemptsFor([1, 2], sent)), 'it-support', one), true, 'resubmitting opens the rest');
+  // A returned capstone (gate open) stays open, and so does everything before it.
+  const capstoneBack = { ...attemptsFor(range(1, 11), sent), ...attemptsFor([12], returned) };
+  assert.deepEqual(openNumbers(user(capstoneBack)), range(1, 12), 'a returned capstone locks nothing');
   const gateShut = { capstoneGate: { loaded: true, items: [item()] } };
-  assert.deepEqual(Object.keys(HD.modules).filter((key) => access(user({ ...capstoneBack, [lab(one)]: returned }, gateShut), 'it-support', key)), [one], 'with earlier work also returned, only that work opens');
-  assert.equal(access(user(capstoneBack, gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
-  assert.equal(access(user({ [lab(one)]: { ...sent, supersededAt: sent.completedAt } }), 'it-support', two), false, 'a reset attempt does not count');
-  assert.equal(access(user({ [lab(one)]: returned }, { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
+  assert.deepEqual(openNumbers(user({ ...attemptsFor([12], returned), ...attemptsFor([1], returned) }, gateShut)), [1], 'with Module 1 also returned, only Module 1 opens');
+  assert.equal(access(user(attemptsFor([12], returned), gateShut), 'it-support', one), true, 'a shut capstone never locks a student out of everything');
+  assert.equal(access(user(attemptsFor([1], { ...sent, supersededAt: sent.completedAt })), 'it-support', two), false, 'a reset attempt does not count');
+  assert.equal(access(user(attemptsFor([1], returned), { remoteVerifiedModuleProgress: { [one]: true }, openLabRedosByModuleKey: { [one]: {} } }), 'it-support', two), true, 'an admin override clears it');
+}
+
+function testReturnedLocksOnlyLaterModules() {
+  // The capstone's gate list has an item here, so it stays shut on its own gate.
+  const user = (attempts, extra) => hdUser({ loaded: true, items: [item()] }, { latestLabAttemptByKey: attempts, ...extra });
+  // Module 3's key is its-11: it must sort as Module 3, not by key.
+  assert.equal(keyOf(3), 'its-11');
+  // Modules 1 to 9 submitted, then Module 4 returned: Modules 1 to 4 open; 5 to 12 lock,
+  // even 5 and 6, which the student had already submitted.
+  const fourBack = { ...attemptsFor(range(1, 9), sent), ...attemptsFor([4], returned) };
+  assert.deepEqual(openNumbers(user(fourBack)), [1, 2, 3, 4], 'a returned Module 4 locks Modules 5 to 12');
+  // Two returned (Modules 3 and 6): everything from Module 4 on locks.
+  const twoBack = { ...attemptsFor(range(1, 9), sent), ...attemptsFor([3, 6], returned) };
+  assert.deepEqual(openNumbers(user(twoBack)), [1, 2, 3], 'Modules 3 and 6 returned lock from Module 4 on');
+  assert.deepEqual([...run('helpDeskFailedModules')(HD, user(twoBack))].map((module) => module.number), [3, 6], 'the list sorts by display number');
+  // Resubmitting Module 3 makes Module 6 the lowest: Modules 1 to 6 open, 7 on stay locked.
+  assert.deepEqual(openNumbers(user({ ...twoBack, ...attemptsFor([3], sent) })), [1, 2, 3, 4, 5, 6], 'resubmitting Module 3 opens up to Module 6');
+  // Resubmitting both reopens Modules 1 to 10 (Module 11 waits on Module 10's submit; 12 on its gate list).
+  assert.deepEqual(openNumbers(user({ ...twoBack, ...attemptsFor([3, 6], sent) })), range(1, 10), 'resubmitting both reopens them');
+  // An admin override on the returned module reopens the later ones.
+  const overridden = user(fourBack, { remoteVerifiedModuleProgress: { [keyOf(4)]: true } });
+  assert.deepEqual(openNumbers(overridden), range(1, 10), 'an override on Module 4 reopens them');
+  // An override on a LATER module does not: it stays locked behind Module 4.
+  assert.equal(run('hasModuleAccess')(user(fourBack, { remoteVerifiedModuleProgress: { [keyOf(6)]: true } }), 'it-support', keyOf(6)), false, 'an override on Module 6 alone keeps it locked');
+  // The capstone stays locked while any earlier Prove It is returned, even with an empty gate list.
+  const emptyGate = { capstoneGate: { loaded: true, items: [] } };
+  assert.equal(run('hasModuleAccess')(user({ ...attemptsFor(range(1, 11), sent), ...attemptsFor([4], returned) }, emptyGate), 'it-support', 'its-12'), false, 'the capstone stays locked');
+  assert.equal(run('hasModuleAccess')(user(attemptsFor(range(1, 11), sent), emptyGate), 'it-support', 'its-12'), true, 'and opens on its gate once nothing is returned');
+}
+
+function testReturnedLockMessages() {
+  const fourBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 9), sent), ...attemptsFor([4], returned) } });
+  ctx.localStorage.clear();
+  const card = (number) => text(run('moduleCard')(HD, keyOf(number), fourBack));
+  assert.match(card(6), /Resubmit your Module 4 Prove It to continue\. The modules after it stay locked until you do\./, 'a later card names Module 4');
+  assert.doesNotMatch(card(3), /Resubmit your Module/, 'an earlier card has no resubmit line');
+  assert.match(card(4), /then open the module to resubmit\. The modules after it stay locked until you do\./, 'the returned card says what it locks');
+  const capstoneBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 11), sent), ...attemptsFor([12], returned) } });
+  const capstoneCard = text(run('moduleCard')(HD, 'its-12', capstoneBack));
+  assert.match(capstoneCard, /then open the module to resubmit\./);
+  assert.doesNotMatch(capstoneCard, /modules after it/, 'nothing comes after the capstone');
+  const lockPage = text(run('viewNoAccess')(fourBack, HD, 'module_locked', keyOf(7)));
+  assert.match(lockPage, /Resubmit First/);
+  assert.match(lockPage, /Resubmit your Module 4 Prove It to continue\./);
+  const twoBack = hdUser({ loaded: true, items: [] }, { latestLabAttemptByKey: { ...attemptsFor(range(1, 9), sent), ...attemptsFor([3, 6], returned) } });
+  assert.match(text(run('viewNoAccess')(twoBack, HD, 'module_locked', keyOf(8))), /Resubmit your Module 3 Prove It/, 'only the lowest returned module is named');
+  // A module locked for the normal reason (no earlier submit) keeps the normal page.
+  const normal = text(run('viewNoAccess')(hdUser({ loaded: true, items: [] }), HD, 'module_locked', keyOf(3)));
+  assert.match(normal, /Submit the Previous Module First/);
 }
 
 function testSocUnchanged() {
@@ -85,6 +140,12 @@ function testSocUnchanged() {
     remoteModuleDetail: {}, openLabRedosByModuleKey: {}, latestLabAttemptByKey: {},
   };
   assert.equal(run('hasModuleAccess')(user, 'soc-analyst', 'soc-12'), true, 'the SOC capstone opens by the old rule, with no list');
+  // A returned SOC lab locks nothing new: SOC keeps the approval gate (2026-12-17).
+  const socLab = run('moduleRequiredLabKeys')(soc, 'soc-03', user)[0];
+  const socBack = { ...user, latestLabAttemptByKey: { [socLab]: { completedAt: '2026-12-17T10:00:00Z', reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, supersededAt: null, score: 64 } } };
+  assert.deepEqual(Object.keys(soc.modules).filter((key) => run('hasModuleAccess')(socBack, 'soc-analyst', key)), Object.keys(soc.modules), 'every verified SOC module stays open');
+  assert.equal(run('helpDeskFailedModules')(soc, socBack).length, 0);
+  assert.doesNotMatch(text(run('viewNoAccess')(socBack, soc, 'module_locked', 'soc-05')), /Resubmit/);
   assert.equal(run('isCapstoneGateModule')('soc-analyst', soc.modules['soc-12']), false);
   assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-12']), true);
   assert.equal(run('isCapstoneGateModule')('it-support', HD.modules['its-10']), false);
@@ -199,7 +260,15 @@ function testAdminPanel() {
 }
 
 // ---- the seed against the pages
-const MIGRATION = fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', '20261130180000_hdesk_capstone_gate.sql'), 'utf8');
+const MIGRATIONS = path.join(ROOT, 'supabase', 'migrations');
+const SEED_NAME = '20261130180000_hdesk_capstone_gate.sql';
+const MIGRATION = fs.readFileSync(path.join(MIGRATIONS, SEED_NAME), 'utf8');
+// Later migrations that add gate rows (2026-12-27): every other file ending
+// _hdesk_capstone_gate.sql, in name order.
+const LATER = fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith('_hdesk_capstone_gate.sql') && name !== SEED_NAME).sort()
+  .map((name) => ({ name, sql: fs.readFileSync(path.join(MIGRATIONS, name), 'utf8').replace(/^\s*--.*$/gm, '') }));
+const laterRows = LATER.flatMap(({ sql }) => [...sql.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(reading|check|lab|prove)',\s*'([^']+)',\s*array\['([^']+)',[^\]]*\]/g)]
+  .map((m) => ({ moduleKey: m[1], kind: m[2], itemKey: m[3], stateId: m[4] })));
 const pageFile = (moduleKey) => fs.readFileSync(path.join(ROOT, 'portal', `it-support-module-${moduleKey.slice(4)}.js`), 'utf8');
 
 // Reading numbers per module from the seed's values list.
@@ -209,25 +278,128 @@ function seededReadings() {
   for (const match of block.matchAll(/\('(its-\d\d)',\s*\d+,\s*array\[([^\]]*)\]\)/g)) {
     found[match[1]] = match[2].split(',').map((n) => n.trim().replace(/'/g, ''));
   }
+  laterRows.filter((row) => row.kind === 'reading').forEach((row) => found[row.moduleKey].push(row.itemKey.replace(`${row.moduleKey}-reading-`, '')));
   return found;
 }
 function seededChecks() {
   const block = MIGRATION.slice(MIGRATION.indexOf('-- 20 checks'), MIGRATION.indexOf('-- 24 guided labs'));
-  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'([^']+)',\s*'([^']+)',/g)].map((m) => ({ moduleKey: m[1], stateId: m[2], flag: m[3] }));
+  return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'([^']+)',\s*'([^']+)',/g)].map((m) => ({ moduleKey: m[1], stateId: m[2], flag: m[3] }))
+    .concat(laterRows.filter((row) => row.kind === 'check').map((row) => ({ moduleKey: row.moduleKey, stateId: row.stateId, flag: row.itemKey })));
+}
+
+// Module 1's A+ migration (2026-12-27) adds three rows and corrects four
+// values. It touches no other module, and deletes and renames nothing.
+function testModuleOneMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m01_aplus_'));
+  assert.ok(own, 'the Module 1 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-01').map((row) => row.itemKey), ['its-01-reading-4', 'its-01-reading-5', 'aplusCore2CheckCompleted']);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-01'").length, 0, 'Module 1 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 4);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set (label|action) = '[^']+'\s+where module_key = 'its-01' and kind = '(lab|check)' and item_key = '[^']+'$/, s);
+  });
 }
 function seededLabs() {
   const block = MIGRATION.slice(MIGRATION.indexOf('-- 24 guided labs'), MIGRATION.indexOf('-- 11 Prove Its'));
   return [...block.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(lab-its-[a-z0-9-]+)',/g)].map((m) => ({ moduleKey: m[1], labKey: m[2] }));
 }
 
+// Module 5's A+ migration (2026-12-27): nine rows and three labels, Module 5
+// only. It deletes and renames nothing.
+function testModuleFiveMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m05_aplus_'));
+  assert.ok(own, 'the Module 5 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-03').map((row) => row.itemKey),
+    [...[4, 5, 6, 7, 8, 9, 10].map((n) => `its-03-reading-${n}`), 'aplusWindowsCheckCompleted', 'aplusOsCheckCompleted']);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-03'").length, 0, 'Module 5 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 3);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set label = '[^']+'\s+where module_key = 'its-03' and kind = '(lab|check)' and item_key = '[^']+'$/, s);
+  });
+  // The lab labels carry the numbers the page shows.
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 5.14 · Guided', 'Lab 5.15 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
+// Module 2's A+ migration (2026-12-28): four rows and two lab numbers,
+// Module 2 only. It deletes and renames nothing.
+function testModuleTwoMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m02_aplus_'));
+  assert.ok(own, 'the Module 2 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-10').map((row) => [row.kind, row.itemKey, row.stateId]), [
+    ...[4, 5, 6].map((n) => ['reading', `its-10-reading-${n}`, 'its-10-readings-v1']), ['check', 'aplusCore2CheckCompleted', 'its10-page-v1'],
+  ]);
+  // The path is what the page saves, flag and all.
+  assert.ok(own.sql.includes("array['its10-page-v1', 'aplusCore2CheckCompleted']"));
+  assert.ok(pageFile('its-10').includes("'aplusCore2CheckCompleted'"));
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-10'").length, 0, 'Module 2 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 2);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set label = '[^']+'\s+where module_key = 'its-10' and kind = 'lab' and item_key = '[^']+'$/, s);
+  });
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 2.9 · Guided', 'Lab 2.10 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
+// Module 3's A+ migration (2026-12-28): three rows and two lab numbers,
+// Module 3 only. It deletes and renames nothing.
+function testModuleThreeMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m03_aplus_'));
+  assert.ok(own, 'the Module 3 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-11').map((row) => [row.kind, row.itemKey, row.stateId]), [
+    ['reading', 'its-11-reading-4', 'its-11-readings-v1'], ['reading', 'its-11-reading-5', 'its-11-readings-v1'], ['check', 'aplusCore2CheckCompleted', 'its11-page-v1'],
+  ]);
+  // The path is what the page saves, flag and all.
+  assert.ok(own.sql.includes("array['its11-page-v1', 'aplusCore2CheckCompleted']"));
+  assert.ok(pageFile('its-11').includes("'aplusCore2CheckCompleted'"));
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-11'").length, 0, 'Module 3 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 2);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set label = '[^']+'\s+where module_key = 'its-11' and kind = 'lab' and item_key = '[^']+'$/, s);
+  });
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 3.8 · Guided', 'Lab 3.9 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
+// Module 4's A+ migration (2026-12-28): nine rows and seven corrected values,
+// Module 4 only. It deletes and renames nothing.
+function testModuleFourMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m04_aplus_'));
+  assert.ok(own, 'the Module 4 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-02').map((row) => [row.kind, row.itemKey, row.stateId]), [
+    ...[4, 5, 6, 7, 8, 9, 10].map((n) => ['reading', `its-02-reading-${n}`, 'its-02-readings-v1']),
+    ['check', 'aplusSetupCheckCompleted', 'its02-lab-state-v1'], ['check', 'aplusHardwareCheckCompleted', 'its02-lab-state-v1'],
+  ]);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-02'").length, 0, 'Module 4 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 7);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set (label|action) = '[^']+'\s+where module_key = 'its-02' and kind = '(lab|check)' and item_key = '[^']+'$/, s);
+  });
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 4.20 · Guided', 'Lab 4.21 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
 function testReadingsOnEveryPage() {
   const seeded = seededReadings();
   assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
-  assert.equal(Object.values(seeded).flat().length, 41);
+  assert.equal(Object.values(seeded).flat().length, 62);
   Object.entries(seeded).forEach(([moduleKey, numbers]) => {
     const source = pageFile(moduleKey);
     // Every reading heading on the page is an item, and every item has a heading.
     const headings = [...source.matchAll(/\bh:\s*['"`]Reading (\d+[a-z]?)(?![A-Za-z0-9])/g)].map((m) => m[1]);
+    // Modules 2, 4 and 5 file a later reading in an earlier lesson: compare by
+    // number (Module 4 has a Reading 2b, which stays after 2).
+    if (['its-02', 'its-03', 'its-10'].includes(moduleKey)) headings.sort((a, b) => parseFloat(a) - parseFloat(b));
     assert.deepEqual([...new Set(headings)], numbers, `${moduleKey}: the page's reading headings match the gate`);
     // The page registers the shared control (a heading with no control gates nothing).
     assert.ok(/itsReadingsRegister\(\s*['"]its-\d\d['"]/.test(source) || /itsBlocksWithReadings|itsReadingControlHtml/.test(source), `${moduleKey}: has Mark as done`);
@@ -237,7 +409,7 @@ function testReadingsOnEveryPage() {
 
 function testChecksAreWhatPagesSave() {
   const checks = seededChecks();
-  assert.equal(checks.length, 20);
+  assert.equal(checks.length, 27);
   checks.forEach(({ moduleKey, stateId, flag }) => {
     const source = pageFile(moduleKey);
     assert.ok(source.includes(`'${stateId}'`) || source.includes(`"${stateId}"`), `${moduleKey}: the page's state id is ${stateId}`);
@@ -289,8 +461,8 @@ function testLockPages() {
   assert.match(text(run('viewNoAccess')(hdUser(), soc, 'module_locked', 'soc-12')), /Complete the Previous Module First/);
 }
 
-const tests = [testAccess, testUnlockOnSubmit, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
-  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets];
+const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration];
 (async () => {
   for (const test of tests) {
     await test();
