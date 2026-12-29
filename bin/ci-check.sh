@@ -64,6 +64,7 @@ node tests/test-account-reset.test.js
 node tests/e2e-private-dir.test.js
 # Module card states
 node tests/module-card-state.test.js
+node tests/module-nav-lock.test.js
 # Version tags: the deploy writes them; source pages say ?v=auto
 node tests/stamp-asset-tags.test.js
 # Shared header and module top bar menu
