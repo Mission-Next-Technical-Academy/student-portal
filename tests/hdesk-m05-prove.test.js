@@ -249,8 +249,8 @@ function testPackageCarriesASmallSummary() {
   assert.equal(work.machine.bootSeconds, FIXTURE.bootSecondsAfterFix);
   assert.ok(work.events.some((e) => e.type === 'action_taken' && e.value === 'app-uninstalled' && e.computer === MAIN));
   assert.ok(work.events.some((e) => e.type === 'action_taken' && e.value === 'startup-disabled' && e.computer === MAIN));
-  // Module 4's package is unchanged: the print-queue summary.
-  same(Object.keys(plain(sim('its-02', 'stu-m4').run('hdProvePackage()')).machine), ['printQueues'], 'Module 4: the queue summary');
+  // Module 4 sends its own summary: the label printer and the print queues.
+  same(Object.keys(plain(sim('its-02', 'stu-m4').run('hdProvePackage()')).machine), ['labelPrinter', 'printQueues'], 'Module 4: the printer and queue summary');
   return work;
 }
 

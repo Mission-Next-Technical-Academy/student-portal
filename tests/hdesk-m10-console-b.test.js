@@ -96,7 +96,8 @@ const PIN_SCREENS = ['print-queue', 'printer-properties', 'device-manager', 'cam
   'credential-manager', 'settings-about', 'vpn-client'];
 // Module 10's own sets and shift, added by later parts, turn these on.
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
-const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd'];
+// its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
+const MODULE_10_SETS = ['its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -165,7 +166,7 @@ const PINNED = {
   'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '93be263b932ea3aa520506adfd9b426408c420bcf67eee356065621ef5fae582' },
   // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
   'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '785315c63e6d4ff9550836eeafe9b0dec8ea268a97f5f5a30dfe5f034931d64f' },
-  'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '0499a47c1e7815a13fb6c7fb8d27d955ed90eeae7b93fab0d62e3a2341e4382b' },
+  'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '06a05d4250845a4e73ed825209604b074a84eddeb4ae06d176468e77a323b348' }, // re-pinned 2026-12-28: Module 4's graded ticket, version 2
   'prove:its-03': { screens: 'a727d267b9124dfc0e8e3533b8dbabb60aba88b660f71639f0c77da10e905e02', commands: '740f86aaaf7ec176a68268e43150abf22140f5ec1ad72e82b13ad4126918f644' },
   'prove:its-07': { screens: '8f40e1c543cf5062f585d60d322bc0ac3670ee98a9fa9bfea182a3e58baee5cb', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
   'prove:its-05': { screens: '1063ae4cf661bd21c4f932930f6495ebb979706b4d3c568a1f4807ba43eeefd0', commands: '2951067c5d62c7a870f9aaf44bbd803f89261d87d5280ba1ab905c09bebef13a' },
