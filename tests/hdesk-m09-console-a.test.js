@@ -108,7 +108,7 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
 // its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
 // its-05-guided-abcd (added 2026-12-29): tests/hdesk-m07-guided-lab.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-05-guided-abcd'];
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-05-guided-abcd', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
