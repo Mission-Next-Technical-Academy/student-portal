@@ -126,7 +126,8 @@ function testExistingTicketsTurnNothingOn() {
   assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2109').console"), undefined, 'HD-2109 has no console settings');
   // Module 6's (key its-07) tickets, the same way (tests/hdesk-m06-guided-lab.test.js
   // and tests/hdesk-m06-practice-tickets.test.js).
-  const MODULE_6 = ['HD-2176', 'HD-2177', 'HD-2178', 'HD-2179'];
+  // HD-2312 to HD-2319 (parts=2) added 2026-12-29.
+  const MODULE_6 = ['HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
   // Module 7's (key its-05) tickets, the same way (tests/hdesk-m07-guided-lab.test.js
   // and tests/hdesk-m07-practice-tickets.test.js). HD-2108 and HD-2117 left the
   // shared shift then (ownSet); their templates still have no console settings.
@@ -154,7 +155,7 @@ function testExistingTicketsTurnNothingOn() {
   // Module 11's (key its-09) tickets, the same way (tests/hdesk-m11-guided-lab.test.js
   // and tests/hdesk-m11-practice-tickets.test.js). SEC-2114 and SEC-2115 left the
   // shared shift then (ownSet); their templates still have no console settings.
-  const MODULE_11 = ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251', 'SEC-2114', 'SEC-2115'];
+  const MODULE_11 = ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'SEC-2114', 'SEC-2115', 'SEC-2336', 'SEC-2337', 'SEC-2338'];
   for (const id of ['SEC-2114', 'SEC-2115']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
   for (const id of ids.filter((item) => !MODULE_1.includes(item) && !MODULE_2.includes(item) && !MODULE_3.includes(item) && !MODULE_4.includes(item) && !MODULE_5.includes(item) && !MODULE_6.includes(item) && !MODULE_7.includes(item) && !MODULE_8.includes(item) && !MODULE_9.includes(item) && !MODULE_10.includes(item) && !MODULE_11.includes(item))) {
     assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)}).console`), undefined, `${id} has no console settings`);

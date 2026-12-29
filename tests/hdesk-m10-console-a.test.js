@@ -89,7 +89,9 @@ const PIN_COMMANDS = [
 ];
 // Module 10's own sets and shift, added by later parts, turn these on.
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
-const MODULE_10_SETS = ['its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd'];
+// its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
+// its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
+const MODULE_10_SETS = ['its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -152,7 +154,9 @@ const PINNED = {
   // (ownSet), and five new templates move the other tickets' seeded created
   // times. Every screen hash and every other shift is unchanged.
   shared: { remote: 'b5b93d70dbbf41593bad663bb7daf4560be1d7c6c6b2c47f20009b21a50d7b76', tickets: '454b2299421bd7723e6763afd3a315be2f73fc78436c6b50c9028d12675e2ab4', screens: '1b0fb5102ea36b8523ab67948ba3f303b7c174b95c9d91b42b9197b91b6321b4', commands: '16c1898412392dfab7a4e1a1ff2897a03d3d3a0cd391b79ed35a3b9510891a68' },
-  'practice:its-01': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: 'f6ab2b1a2ee3e654fd155b1a53d946e8e8adb488b34f2f7583d6e445b981de2f', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
+  // tickets re-pinned 2026-12-28: Module 11's ticket 11-E left the data, so this
+  // shift's ticket order and ages moved. The other hashes are unchanged.
+  'practice:its-01': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: '895436878b139b9ac4e35de7da1e602d6d8b1af109d21fd6f75a6e064691b528', screens: '5409d076eb209500527ac210fac34081238bd6c1e3ef03b2f5e2d7755c6d9886', commands: '19eefce6a9e5683e2ca242185ff6d7f26e12587782bdca9b8d15a02eb05e3c9f' },
   'practice:its-10': { remote: 'b337f6fb1967ac9fa3d9f87739f3d036fa49573604502cb483c07de31c908010', tickets: 'b4fe9768e5552dab2bc6bb4f4a474b20b55137c7da481888accc89fe4534f166', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: '041cc6550adfc8a261a0f886f4b38ca780877f577d8a7e36acc4e9a087d5c845' },
   'practice:its-11': { remote: '8841a0bfb6d2a4a498226299652208c81fcd43f26f460390fd5194628feeb139', tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: 'e15de16f803ef57312c60e71c597cf5044e6adcdd65438c6c4d7585b168a1296', commands: 'e1a6a7b46bbe684a558d7e93654a05f626546c89baf86aba729327d3ce699f5c' },
   'practice:its-02': { remote: '870914a594883a7d2327743e235af0e6ce9344b4ad204656d46db4d9f59d1a6c', tickets: '696e56d4937e87fc333d22ae438eac7850bbad5c5ad223a5d5d66eeefcf5302e', screens: '974164b8e84c83cbf5dde3e6528554354f8a92c29d44748d9a6c313dee6a7bc3', commands: '5bce44d96746108fdcbf8a69f45fe981fc8f6ad1123d2091ee1544c3cf4d319e' },
@@ -179,7 +183,7 @@ const PINNED = {
   'prove:its-10': { remote: 'b337f6fb1967ac9fa3d9f87739f3d036fa49573604502cb483c07de31c908010', tickets: 'd4b1d62f4de209017d297409cd53510663c2be1cb98faa4ea599db6bb4ff2a73', screens: '25d8f6a239e0aa5398a0598d1bb166846ba98bcf4db50e86c6124acd0cd9d609', commands: '41bdc0e11e57d5dacf6fd86faae598e25587d7ab93f9d8ea8a3bea8bd526e54d' },
   // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
   'prove:its-11': { remote: '5c2fb7dacc24b73bf97626b4f59fe9b24ff05bede055ec6a9213cf19aa80a441', tickets: '4a60aa7240c4637dfae5026f6fec55a3061fb2efbaddd4fb02de1ca74b526559', screens: 'c63a3f02e18ad7c6ce0491e5ce924aef90a8424c3ad68c3e0262146d1330eeda', commands: '6ff6d7a1801302f7fa9cc8e09cd0d60b83bb43ee428696e3cdcc8768b08ff2f3' },
-  'prove:its-02': { remote: 'be597fc83c7bb648b1edebbfea303050ce422d05ebcb87e64283f34103f83d46', tickets: '670588c2970ce93c465f027bc1dc74aa667b9cd99774faad8de471a1997d44e7', screens: '29a57ad9051e2b3b76b14f812b9562a2ace21237f76792885fbb2112bded1ed0', commands: 'acd5b5fb4db0e3d72c9b8206154f843e4716a21ea0d1312c70dde04d11c367f8' },
+  'prove:its-02': { remote: 'be597fc83c7bb648b1edebbfea303050ce422d05ebcb87e64283f34103f83d46', tickets: '348dd0d926e4649c41210aa94af886850d7cdb16527faccbe2c1f4cdebf33fab', screens: '29a57ad9051e2b3b76b14f812b9562a2ace21237f76792885fbb2112bded1ed0', commands: 'ad0737b5b9ff47928aa109fe5bcf6b9dcba961c58502bd89529ea94dc5980489' }, // re-pinned 2026-12-28: Module 4's graded ticket, version 2
   'prove:its-03': { remote: 'b826e6e2d8a284bc837209949238fea90d5247ae4f792e9937ff70530b4b82c8', tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '5229fe7f4209a20748730668e6534306ee456d5cf6a48bf9fc09700d05ecee6e', commands: '11b2c7a27351464a7a46e60bd516189309a450b1c6789552b23d8bfad067f950' },
   'prove:its-07': { remote: '7d94d79a7f0e7fd9d6e7f9334f64c8ce0004c0623851b9a6f8ba7573b681d257', tickets: '45dc6854df0af10e909906fb0169cde902c78ab343bf5bb0a1eded635d7addf4', screens: 'dc05b8091131612b1b6b088a902d436636364e1e8ae12ee0b8e050f336cb49da', commands: '6cb05b6bd4183a151eb2fe67090e86095197f120dd3fdc828f60e4213c3ff80c' },
   'prove:its-05': { remote: 'd787e2f47461dc8db50c3862403f2eadb66148ce8caf639918c86f211991ecea', tickets: '5de6f1737084fcb0b6d837247788cf2baa2fcd589a92106222d4f09ee9bb44dc', screens: 'c393527ce5f4be509dc20ca7824d4cada92b18ce9ea69ed3bbe743c554b26de5', commands: '9a01a325873bfd1f29f29915ba61c0a4f871e31e77b3a258d35b08199dbed5b4' },

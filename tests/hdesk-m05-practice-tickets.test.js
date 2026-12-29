@@ -420,11 +420,15 @@ function testEarlyQuestionsCanBeAskedAgain() {
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !['HD-2180', ...${JSON.stringify(IDS)}, 'HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
+    // Module 6's HD-2312 to HD-2319 (added 2026-12-29).
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
     'HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221',
     'HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225',
     'SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231',
-    'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251',
-    'HD-2256', 'HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
+    'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244',
+    // Module 11's second part, 11-F to 11-H (added 2026-12-28).
+    'SEC-2336', 'SEC-2337', 'SEC-2338',
+    'HD-2256','HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
     'HD-2276', 'HD-2277', 'HD-2279', 'HD-2289', 'HD-2290',
     // Module 4's HD-2300 and 4-E to 4-J (added 2026-12-28).
     'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
