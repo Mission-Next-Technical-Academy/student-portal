@@ -1,6 +1,6 @@
 // Help Desk Module 1 Practice It, Guided Lab 1: INC0010150 (HD-2150), Sam
 // Rivera's lockout, worked with the console features (ui/helpdesk.js), the
-// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.2 save
+// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.5 save
 // (portal/it-support-module-01.js) and its instructor sheet
 // (portal/admin-sheets/hdesk.js).
 //

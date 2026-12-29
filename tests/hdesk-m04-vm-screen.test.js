@@ -259,8 +259,23 @@ function testSnapshotServerAndPing() {
   const pings = tab.vm('TEST-CLI').pings.map((p) => [p.to, p.ok, p.mode]);
   assert.deepEqual(pings, [['10.99.5.10', false, 'NAT'], ['10.99.5.10', false, 'Internal'], ['10.99.5.10', true, 'Internal'], ['10.99.5.10', false, 'NAT'], ['10.99.5.10', true, 'Internal'], ['10.99.5.10', false, 'Internal']]);
   assert.deepEqual(tab.vm('TEST-SRV').pings.map((p) => p.ok), [true]);
+  // More than 20 pings: still 20, and each address's first reply stays.
+  for (let i = 0; i < 25; i += 1) tab.console('TEST-CLI', 'ping 10.99.5.77');
+  const kept = tab.vm('TEST-CLI').pings;
+  assert.equal(kept.length, 20);
+  assert.ok(kept.some((p) => p.ok && p.to === '10.99.5.10'), 'the first reply to the server is kept');
+  assert.ok(JSON.stringify(tab.run('hdVmCleanVm(hdVmByName("TEST-CLI"))').pings).includes('"ok":true'), 'and survives the save rules');
+  // Delete asks in the page's own dialog, not the browser's; Cancel keeps the VM.
+  tab.run('confirm = () => { throw new Error("no browser box"); }');
+  tab.run("hdVmSelect('TEST-SRV')");
+  tab.run("hdVmDelete('TEST-SRV')");
+  assert.match(tab.view('helpdesk/vm-manager'), /role="alertdialog"[^>]*data-hd-vm-delete-ask><p><strong id="hd-vm-delete-title">Delete TEST-SRV\?<\/strong>/);
+  tab.run('hdVmDeleteCancel()');
+  assert.ok(tab.vm('TEST-SRV'), 'Cancel keeps it');
+  assert.doesNotMatch(tab.view('helpdesk/vm-manager'), /data-hd-vm-delete-ask/);
   // Delete and the host gets its memory back.
   tab.run("hdVmDelete('TEST-SRV')");
+  tab.run("hdVmDelete('TEST-SRV', true)");
   assert.equal(tab.vm('TEST-SRV'), null);
   assert.equal(tab.run('hdVmRamLeft()'), 12);
 }
@@ -478,7 +493,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
     assert.equal(typeof coach.collectWork, 'function', `${id} collects work`);
     assert.equal(coach.resumeAcrossLaunches, true, `${id} resumes`);
   });
-  // Lab 4.1's coach: no tickets, and the VM summary when its lab runs.
+  // Lab 4.18's coach: no tickets, and the VM summary when its lab runs.
   const work = plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m02-vm').collectWork()"));
   assert.deepEqual(work.tickets, []);
   if (tab.run('HD_VM') && tab.run('HD_VM.lab.coaches.includes("hd-m02-vm")')) assert.ok(work.vm && Array.isArray(work.vm.vms));
@@ -486,7 +501,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
   assert.equal(plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m01').collectWork()")).vm, undefined);
 }
 
-// Lab 4.2: lower-case names still get the lab's Internal addresses, so the
+// Lab 4.19: lower-case names still get the lab's Internal addresses, so the
 // "Ping both ways" step can pass.
 function testLowerCaseNamesGetTheInternalAddresses() {
   const tab = sim();
@@ -505,6 +520,225 @@ function testLowerCaseNamesGetTheInternalAddresses() {
   assert.deepEqual(tab.vm('ns-test-srv').pings.map((p) => [p.to, p.ok]), [['10.0.5.20', true]]);
 }
 
+/* ------------------------------------- parts=2: Windows Setup and repair */
+
+// A tab running one of the real its-02 labs with its coach loaded.
+function labTab(coachId, { parts = true, ...options } = {}) {
+  const tab = sim({ coach: coachId, extra: parts ? 'parts=2' : '', ...options });
+  vm.runInContext(read('coach-data.js'), tab.ctx, { filename: 'coach-data.js' });
+  vm.runInContext(read('helpdesk-coaches.js'), tab.ctx, { filename: 'helpdesk-coaches.js' });
+  const coach = `MODULE_COACHES.find((c) => c.id === '${coachId}')`;
+  tab.steps = () => tab.run(`${coach}.steps.length`);
+  tab.title = (i) => tab.run(`${coach}.steps[${i}].title`);
+  tab.passed = (i) => tab.run(`${coach}.steps[${i}].check()`);
+  tab.do = (action, value = '') => tab.run(`hdVmDo('NS-TEST-W11', ${JSON.stringify(action)}, ${JSON.stringify(value)})`);
+  tab.screen = () => tab.view('helpdesk/vm-manager');
+  tab.stop = () => (/data-hd-vm-stop>([^<]*)</.exec(tab.screen()) || [])[1] || '';
+  return tab;
+}
+// The client VM through the New form, not started.
+function make(tab) {
+  tab.run('hdVmNew()');
+  [['name', 'NS-TEST-W11'], ['image', 'win11'], ['memoryGb', 4], ['cores', 2], ['diskGb', 64], ['diskType', 'dynamic'], ['network', 'NAT']].forEach(([field, value]) => tab.set(field, value));
+  tab.run('hdVmCreate()');
+}
+const finishWait = (tab) => { tab.advance(5000); tab.flush(); };
+// The course page's own "is this lab done" rule, on the work a coach sends.
+const pageCounts = (id, work) => prun(`ITS02_LAB_DONE['${id}'](itsCleanCoachWork(${JSON.stringify(work)}, '${id}'))`);
+
+function testWithoutPartsBothLabsAreAsBefore() {
+  const first = labTab('hd-m02-vm', { parts: false });
+  assert.equal(first.steps(), 8);
+  assert.equal(labTab('hd-m02-server', { parts: false }).steps(), 13);
+  assert.equal(first.run("hdVmImage('win11').label"), 'Windows 11 Enterprise (ISO)');
+  make(first);
+  first.run("hdVmStart('NS-TEST-W11')");
+  assert.match(first.screen(), /Installing Windows 11…/);
+  finishWait(first);
+  assert.equal(first.vm('NS-TEST-W11').installed, true, 'fast-forwards to a desktop');
+  assert.equal(first.passed(6), true);
+  assert.doesNotMatch(first.screen(), /data-hd-vm-apps|data-hd-vm-do/);
+  assert.equal(first.vm('NS-TEST-W11').version, undefined, 'no new fields');
+  first.do('about');
+  assert.doesNotMatch(first.screen(), /data-hd-about/);
+}
+
+function testWindowsSetupInTheClientVm() {
+  const local = store();
+  const tab = labTab('hd-m02-vm', { local });
+  assert.equal(tab.steps(), 14);
+  assert.equal(tab.run("hdVmImage('win11').label"), 'Windows 11 Enterprise 23H2 (ISO)');
+  make(tab);
+  assert.equal(tab.passed(6), false);
+  tab.run("hdVmStart('NS-TEST-W11')");
+  // Steps 7 (Start It) to 14: each passes only after its own action.
+  const only = (i) => { assert.equal(tab.passed(i - 1), true, tab.title(i - 1)); assert.equal(tab.passed(i), false, `${tab.title(i)} is not early`); };
+  only(7);
+  tab.do('iso');
+  assert.match(tab.stop(), /Network \(PXE\) first/);
+  tab.do('pxe');
+  assert.match(tab.screen(), /No boot server answered/);
+  tab.do('iso');
+  only(8);
+  tab.do('install-now');
+  tab.do('edition', 'Home');
+  assert.match(tab.stop(), /Home cannot join/);
+  assert.equal(tab.vm('NS-TEST-W11').edition, undefined, 'a wrong pick is not saved');
+  tab.do('edition', 'Enterprise'); tab.do('accept');
+  only(9);
+  tab.do('custom');
+  assert.match(tab.stop(), /Click Upgrade first/);
+  tab.do('upgrade');
+  assert.match(tab.screen(), /Upgrade is available only when/);
+  tab.do('custom');
+  only(10);
+  tab.do('new'); tab.do('apply');
+  assert.match(tab.screen(), /System \(100 MB\)[\s\S]*MSR \(16 MB\)[\s\S]*Primary \(63\.9 GB\)/);
+  for (const action of ['delete', 'format', 'next']) { tab.do(action); assert.match(tab.stop(), /Setup formats the partition for you/, action); }
+  tab.do('select', 'Primary'); tab.do('next');
+  assert.match(tab.stop(), /Load driver first/);
+  tab.do('load-driver');
+  assert.match(tab.screen(), /data-hd-vm-driver/);
+  tab.do('driver-cancel'); tab.do('select', 'Primary'); tab.do('next');
+  assert.match(tab.screen(), /Installing Windows…/);
+  only(11);
+  finishWait(tab);
+  assert.deepEqual([tab.vm('NS-TEST-W11').setupStage, tab.vm('NS-TEST-W11').installed, tab.vm('NS-TEST-W11').state], ['region', false, 'Running'], 'first-run screens next');
+
+  // A reload, then power off and on, keeps the first-run screen.
+  const again = labTab('hd-m02-vm', { local });
+  assert.equal(again.vm('NS-TEST-W11').setupStage, 'region');
+  again.run("hdVmPowerOff('NS-TEST-W11')"); again.run("hdVmStart('NS-TEST-W11')");
+  assert.equal(again.vm('NS-TEST-W11').setupStage, 'region');
+
+  tab.do('yes'); tab.do('yes');
+  tab.input('hd-vm-device-name', 'WRONG'); tab.do('name');
+  assert.match(tab.stop(), /NS-TEST-W11/);
+  tab.input('hd-vm-device-name', 'ns-test-w11'); tab.do('name');
+  tab.input('hd-vm-account-name', 'labuser'); tab.do('account');
+  only(12);
+  const made = tab.vm('NS-TEST-W11');
+  assert.deepEqual([made.installed, made.edition, made.version, made.partitionStyle, made.account, made.setupStage], [true, 'Enterprise', '23H2', 'GPT', 'labuser', undefined]);
+  assert.match(tab.screen(), /data-hd-vm-apps/);
+  tab.do('about');
+  assert.match(tab.screen(), /Windows 11 Enterprise[\s\S]*23H2/);
+  tab.do('update');
+  assert.match(tab.screen(), /version 24H2 is available/);
+  assert.equal(tab.passed(12), true);
+  tab.do('install-update');
+  assert.equal(tab.stop(), 'Leave it for now. Lab 4.19 takes a snapshot first.');
+  assert.equal(tab.vm('NS-TEST-W11').version, '23H2');
+  // The course page counts this finished VM as done.
+  assert.equal(pageCounts('hd-m02-vm', { version: 1, tickets: [], vm: plain(tab.run('hdVmSummary()')) }), true);
+}
+
+function testUpgradeAndRepairInTheClientVm() {
+  // A VM installed before this change arrives from the course page's copy.
+  const opener = fakeOpener();
+  const tab = labTab('hd-m02-server', { opener });
+  const old = { version: 1, lab: 'its-02', vms: [{ name: 'NS-TEST-W11', image: 'win11', memoryGb: 4, cores: 2, diskGb: 64, diskType: 'dynamic', network: 'NAT', state: 'Running', installed: true, shortcut: true, snapshots: [{ name: 'Before-change', shortcut: true, at: '' }], pings: [] }], savedAt: '2026-08-19T09:00:00.000Z' };
+  tab.deliver({ type: 'mnt-vm-state-reply', id: 'its-02', nonce: opener.sent[0].data.nonce, saved: true, state: old });
+  assert.equal(tab.steps(), 17);
+  tab.run("hdVmSelect('NS-TEST-W11')");
+  const filled = tab.vm('NS-TEST-W11');
+  assert.deepEqual([filled.edition, filled.version, filled.partitionStyle, filled.seen], ['Enterprise', '23H2', 'GPT', undefined]);
+  // Steps 3 to 6 are the four new ones.
+  assert.equal(tab.passed(2), false);
+  tab.do('update'); tab.do('install-update');
+  assert.equal(tab.stop(), 'Take the snapshot first. It is your way back.');
+  tab.run("hdVmSnapshot('NS-TEST-W11', 'Before-24H2')");
+  tab.do('storage');
+  assert.match(tab.screen(), /41 GB free of 63\.9 GB/);
+  assert.equal(tab.passed(2), false, 'not without the Compatibility card');
+  tab.do('compat');
+  assert.match(tab.screen(), /TPM 2\.0: present · Secure Boot: on · Apps: 3 of 3 supported/);
+  assert.equal(tab.passed(2), true);
+
+  tab.do('about'); tab.do('files'); tab.do('update'); tab.do('install-update');
+  finishWait(tab);
+  assert.equal(tab.vm('NS-TEST-W11').version, '24H2');
+  assert.equal(tab.passed(3), false, 'About and the files are read again');
+  tab.do('about'); tab.do('files');
+  assert.match(tab.screen(), /test-note\.txt/);
+  assert.equal(tab.passed(3), true);
+  assert.equal(tab.passed(4), false);
+
+  tab.do('recovery'); tab.do('reset'); tab.do('reset-cancel');
+  assert.ok(!tab.vm('NS-TEST-W11').seen.includes('reset'), 'both pairs of choices');
+  tab.do('reset'); tab.do('reset-choice'); tab.do('reset-go');
+  assert.match(tab.stop(), /Reset is a Tier 2 decision/);
+  tab.do('reset-cancel');
+  tab.do('reinstall');
+  finishWait(tab);
+  assert.deepEqual([tab.vm('NS-TEST-W11').repairInstalled, tab.vm('NS-TEST-W11').version, tab.vm('NS-TEST-W11').shortcut], [true, '24H2', true]);
+  assert.match(tab.screen(), /data-hd-vm-repaired/, 'says to check the file');
+  tab.do('files');
+  assert.equal(tab.passed(4), true);
+  tab.do('desktop');
+  assert.doesNotMatch(tab.screen(), /data-hd-vm-repaired/);
+
+  assert.equal(tab.passed(5), false);
+  tab.do('diskmgmt');
+  assert.match(tab.screen(), /EFI System Partition[\s\S]*100 MB[\s\S]*63\.2 GB[\s\S]*Recovery Partition[\s\S]*750 MB/);
+  assert.doesNotMatch(tab.screen(), /data-hd-letter-set|hdDiskChoose/, 'read-only');
+  tab.do('delete-volume');
+  assert.equal(tab.stop(), 'This step only looks. Close the menu.');
+  tab.do('disk-menu'); tab.do('disk-general'); tab.do('disk-volumes');
+  assert.match(tab.screen(), /Partition style: GUID Partition Table \(GPT\)/);
+  assert.equal(tab.passed(5), true);
+  // The next step types in the console: picking the VM closes the open window.
+  tab.run("hdVmSelect('NS-TEST-W11')");
+  assert.match(tab.screen(), /data-hd-vm-apps/);
+  assert.doesNotMatch(tab.screen(), /data-hd-vm-screen="app-/);
+  // A redraw finds the focused control again.
+  const focused = (attributes) => plain(tab.run(`hdVmFocusKey({ id:'${attributes.id || ''}', getAttribute:(k) => (${JSON.stringify(attributes)})[k] || null, hasAttribute:(k) => k in (${JSON.stringify(attributes)}) })`));
+  assert.equal(focused({ name: 'hd-vm-partition' }), 'input[name="hd-vm-partition"]:checked');
+  assert.equal(focused({ 'data-hd-vm-do': 'edition:Home' }), '[data-hd-vm-do="edition:Home"]');
+  assert.equal(focused({ id: 'hd-vm-device-name' }), '#hd-vm-device-name');
+
+  // The course page counts the upgraded and repaired client as done (the
+  // server, pings and ticket are filled in here; other tests walk them).
+  const sent = plain(tab.run('hdVmSummary()'));
+  const client = { ...sent.vms[0], restored: 1, pings: [{ to: '10.0.5.10', ok: true, mode: 'Internal' }] };
+  const server = { name: 'NS-TEST-SRV', image: 'winsrv', installed: true, pings: [{ to: '10.0.5.20', ok: true, mode: 'Internal' }] };
+  assert.equal(pageCounts('hd-m02-server', { version: 1, tickets: [{ id: 'HD-2173', status: 'Resolved' }], vm: { ...sent, vms: [client, server] } }), true);
+
+  tab.run("hdVmRestore('NS-TEST-W11', 1)");
+  assert.equal(tab.vm('NS-TEST-W11').version, '23H2', 'the Before-24H2 snapshot');
+  // A full snapshot list still takes the one the upgrade needs.
+  ['a', 'b', 'c', 'd'].forEach((label) => tab.run(`hdVmSnapshot('NS-TEST-W11', '${label}')`));
+  tab.run("hdVmSnapshot('NS-TEST-W11', 'Before-24H2')");
+  const names = tab.vm('NS-TEST-W11').snapshots.map((s) => s.name);
+  assert.deepEqual([names.length, names[0], names[4]], [5, 'Before-24H2', 'Before-24H2']);
+  assert.equal(plain(tab.run('hdState.practiceLog || []')).length, 0, 'no ticket action recorded');
+}
+
+function testBothCleanersKeepEveryNewFieldUnderTheLimit() {
+  const tab = labTab('hd-m02-server');
+  const long = 'x'.repeat(40);
+  const full = (n) => ({
+    name: `NS-TEST-VM-000${n}`, image: 'win11', memoryGb: 64, cores: 16, diskGb: 2048, diskType: 'dynamic', network: 'Host-only', state: 'Installing', installed: true,
+    installStartedAt: 1234567890123, shortcut: false, restored: 99, shortcutDeleted: true,
+    edition: 'Enterprise', version: '24H2', partitionStyle: 'GPT', setupStage: 'installing', account: 'a'.repeat(20), repairInstalled: true, pxeTried: true, upgradeTried: true, loadDriverSeen: true,
+    seen: ['about', 'update', 'storage', 'compat', 'files', 'reset', 'diskmgmt'],
+    snapshots: [1, 2, 3, 4, 5].map(() => ({ name: long, shortcut: false, at: long, version: '23H2' })),
+    pings: Array.from({ length: 20 }, (_, i) => ({ to: i ? long : '10.0.5.10', ok: !i, mode: 'Host-only' })),
+  });
+  tab.ctx.__full = { version: 1, lab: 'its-02', vms: [1, 2, 3, 4].map(full), savedAt: long };
+  tab.run('hdVm = hdVmClean(__full)');
+  const sent = plain(tab.run('hdVmSummary()'));
+  assert.ok(JSON.stringify(sent).length <= 8192, 'the summary fits the course page');
+  sent.vms.forEach((item) => assert.ok(!item.pings.length || item.pings[0].ok, 'the first reply is the last to go'));
+  const kept = plain(prun('itsCleanVmState')(sent));
+  assert.deepEqual(kept.vms, sent.vms, 'the portal keeps every field the simulator sends');
+  const fresh = full(1);
+  ['edition', 'version', 'partitionStyle', 'setupStage', 'account', 'repairInstalled', 'pxeTried', 'upgradeTried', 'loadDriverSeen', 'seen'].forEach((key) => assert.deepEqual(kept.vms[0][key], fresh[key], key));
+  assert.equal(kept.vms[0].snapshots[0].version, '23H2');
+  // Unknown values are dropped, and a VM without the fields gains none.
+  const odd = plain(prun('itsCleanVmState')({ version: 1, vms: [{ name: 'A', edition: 'Ultimate', version: '99', setupStage: 'x', account: '<b>', seen: ['nope'], pxeTried: 'yes' }] })).vms[0];
+  ['edition', 'version', 'setupStage', 'account', 'seen', 'pxeTried'].forEach((key) => assert.equal(odd[key], undefined, key));
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /tests\/hdesk-m04-vm-screen\.test\.js/);
 }
@@ -520,6 +754,10 @@ function testCiRunsThisFile() {
   testPortalCleanerRefusesBadState();
   await testPortalSavesAndHandsBack();
   testTheCoachHookupCoversTheVmCoaches();
+  testWithoutPartsBothLabsAreAsBefore();
+  testWindowsSetupInTheClientVm();
+  testUpgradeAndRepairInTheClientVm();
+  testBothCleanersKeepEveryNewFieldUnderTheLimit();
   testCiRunsThisFile();
   console.log('hdesk-m04-vm-screen tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

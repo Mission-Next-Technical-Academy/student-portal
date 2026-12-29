@@ -270,6 +270,73 @@ function testPlaceVersion() {
   M.picks = {};
 }
 
+// A student can have two anonymous ids: the current one and an older (legacy)
+// one still in storage, history entries and open simulator tabs. Both are the
+// student's own; without LabRuntime.studentIdsFor there is only the one id.
+function testOwnStudentIds() {
+  const u = user('two-ids');
+  const real = LabRuntime.anonymousStudentId;
+  const realFor = LabRuntime.studentIdsFor;
+  const LEGACY = real(u);
+  const NEW = 'student-0123456789abcdef';
+  const OTHER = real(user('someone-else'));
+  const store = ctx.localStorage;
+  // The vm's store has no length/key, which forgetOthers walks.
+  run(`Object.defineProperty(localStorage, 'length', { configurable: true, get() { return Object.keys(this._s).length; } });
+    localStorage.key = function (i) { return Object.keys(this._s)[i]; };`);
+  const keyOf = (id) => LabRuntime.storageKey('its99-player-1', u).replace(LEGACY, id);
+  const mismatch = (student) => run('itsCoachStudentMismatch')({ data: { student } }, u);
+  const reload = (historyState) => {
+    ctx.history.state = historyState;
+    M.player = null;
+    M.screen = null;
+    M.loadedFor = null;
+    view(u);
+  };
+  const lessonOpens = (who) => { reload({ its99: { who, reading: 1, page: 0, n: 1 } }); return Boolean(M.player); };
+  const screenOpens = (who) => { reload({ its99screen: 'one', who }); return M.screen === 'one'; };
+  const seed = () => [LEGACY, NEW, OTHER].forEach((id) => {
+    store.setItem(keyOf(id), JSON.stringify({ labId: 'its99-player-1', anonymousStudentId: id, page: 0, picks: {} }));
+    store.setItem(`${keyOf(id)}.unsynced`, 'pending');
+  });
+  const left = (id) => [keyOf(id), `${keyOf(id)}.unsynced`].map((key) => store.getItem(key) !== null);
+  try {
+    // Two ids: the portal now names the student by the new one.
+    fresh(u, { startDone: true });
+    LabRuntime.anonymousStudentId = () => NEW;
+    LabRuntime.studentIdsFor = () => [NEW, LEGACY];
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], 'the legacy place and its marker stay');
+    assert.deepEqual(left(NEW), [true, true], 'so do the current ones');
+    assert.deepEqual(left(OTHER), [false, false], "another student's are removed");
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(lessonOpens), [true, true, false, false], 'a lesson history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, undefined].map(screenOpens), [true, true, false, false], 'a screen history entry');
+    assert.deepEqual([NEW, LEGACY, OTHER, '', undefined].map(mismatch), [null, null, 'other-student', 'no-student', 'no-student']);
+
+    // No studentIdsFor: only the one id counts.
+    LabRuntime.anonymousStudentId = real;
+    delete LabRuntime.studentIdsFor;
+    fresh(u, { startDone: true });
+    seed();
+    reload(null);
+    assert.deepEqual(left(LEGACY), [true, true], "the student's own place and marker stay");
+    assert.deepEqual(left(NEW), [false, false], 'an id LabRuntime does not name is another student');
+    assert.deepEqual(left(OTHER), [false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(lessonOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER].map(screenOpens), [true, false, false]);
+    assert.deepEqual([LEGACY, NEW, OTHER, '', undefined].map(mismatch), [null, 'other-student', 'other-student', 'no-student', 'no-student']);
+  } finally {
+    LabRuntime.anonymousStudentId = real;
+    if (realFor) LabRuntime.studentIdsFor = realFor; else delete LabRuntime.studentIdsFor;
+    delete store.length;
+    delete store.key;
+    ctx.history.state = null;
+    M.player = null;
+    M.screen = null;
+  }
+}
+
 // A check that saves no answers (two): a pass being sent again after a
 // reload shows its status on the intro, not a Start that does nothing, and
 // Try Again resends that pass.
@@ -381,6 +448,33 @@ function testParts() {
   M.ui = {};
 }
 
+// page.parts: a practice page that shows no block of the reading draws its parts.
+// A page with blocks draws them first, then its parts.
+function testPageParts() {
+  const u = user('pageparts');
+  fresh(u, { startDone: true });
+  const pages = M.config.player['2b'];
+  const parts = M.config.parts;
+  parts.hello = (blocks) => `<p>Part sees ${blocks.length} blocks.</p>`;
+  parts.bye = () => '<p>Last part.</p>';
+  pages.push({ title: 'Practice Page', at: [], parts: ['hello', 'bye'] }, { title: 'Mixed Page', at: [1], parts: ['bye'] });
+  try {
+    M.player = { reading: '2b', page: 1 };
+    let html = view(u);
+    assert.match(html, /<h2[^>]*data-hdl-page-title>Practice Page<\/h2>/);
+    assert.match(html, /<p>Part sees 2 blocks\.<\/p><p>Last part\.<\/p>/, 'the parts draw in order, given the reading’s blocks');
+    assert.doesNotMatch(html, /Beta block/, 'no block of the reading on a page with at: []');
+    M.player = { reading: '2b', page: 2 };
+    html = view(u);
+    assert.match(html, /Beta block two\.<\/p>[\s\S]*<p>Last part\.<\/p>/, 'blocks first, then the parts');
+  } finally {
+    pages.length = 1;
+    delete parts.hello;
+    delete parts.bye;
+    M.player = null;
+  }
+}
+
 // `...` in the data shows as inline code in text, tables and page checks;
 // it runs on escaped text, so no markup gets in.
 function testInlineCode() {
@@ -416,6 +510,37 @@ function testCheckChoiceCode() {
     question.why = beforeWhy;
     M.screen = null;
   }
+}
+
+// The Prove It screen's "what opens next" line: a plain next module opens on
+// submit; the capstone opens only when Modules 1 to 11 are complete and
+// approved (2026-12-17).
+function testNextModuleLine() {
+  const hd = run("PROGRAMS.find((p) => p.slug === 'it-support')");
+  const screen = (key, extra = {}) => {
+    const mod = run(`HdeskLearn.get('${key}')`);
+    // Every Practice It lab submitted, so the Prove It screen opens (2026-12-26 lock); extra attempts go on top.
+    const labs = mod.config.steps.filter((step) => step.section === 'practice').map((step) => [step.labKey, { completedAt: '2026-12-20T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }]);
+    const u = user(`next-${key}`, { ...extra, latestLabAttemptByKey: { ...Object.fromEntries(labs), ...extra.latestLabAttemptByKey } });
+    mod.view(u, hd);
+    mod.screen = 'prove';
+    try { return mod.view(u, hd); } finally { mod.screen = null; }
+  };
+  const ten = screen('its-08');
+  assert.match(ten, /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.doesNotMatch(ten, /the capstone/);
+  const eleven = screen('its-09');
+  assert.match(eleven, /Module 12, the capstone, opens once every task in Modules 1 to 11 is complete and your instructor has approved your Prove Its\./);
+  assert.doesNotMatch(eleven, /Once you submit, Module 12 opens/);
+  // 2026-12-17: an EARLIER returned Prove It (Module 4, key its-02) changes the
+  // line; a returned LATER one (Module 11, key its-09) does not.
+  const returned = { completedAt: '2026-12-17T10:00:00Z', reviewedAt: '2026-12-17T11:00:00Z', redoRequested: true, supersededAt: null, score: 64 };
+  const back = (key) => ({ latestLabAttemptByKey: Object.fromEntries(run('moduleRequiredLabKeys')(hd, key, user('keys')).map((lab) => [lab, returned])) });
+  const tenBehind = screen('its-08', back('its-02'));
+  assert.match(tenBehind, /Once you resubmit your Module 4 Prove It and submit this one, Module 11 opens\./);
+  assert.doesNotMatch(tenBehind, /even before it’s graded/);
+  assert.match(screen('its-08', back('its-09')), /Once you submit, Module 11 opens, even before it’s graded\./);
+  assert.match(screen('its-02', back('its-02')), /Once you submit, Module 5 opens, even before it’s graded\./, 'its own return keeps the plain line');
 }
 
 // itsStillSignedIn: a late save keeps the page only for the student still signed in.
@@ -575,7 +700,8 @@ function testHomeRefreshKeepsFocus() {
   };
   const els = { '[data-hdl-boxes]': box([]), '[data-hdl-path]': box(['p1', 'p2']), '[data-hdl-progress]': box([]), '[data-hdl-groups]': box(['g1', 'g2', 'g3']) };
   const realDocument = ctx.document;
-  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], activeElement: els['[data-hdl-groups]'].controls[1] };
+  // getElementById: the tasks-left box in Your Modules (not drawn in this fake).
+  const fake = { querySelector: (sel) => els[Object.keys(els).find((key) => sel.endsWith(key))], getElementById: () => null, activeElement: els['[data-hdl-groups]'].controls[1] };
   ctx.document = fake;
   try {
     M.refreshHome();
@@ -591,7 +717,7 @@ function testHomeRefreshKeepsFocus() {
 
 // Start Here's options (2026-12-17): a source lesson with its own eyebrow,
 // heading, breadcrumb and no check count; links and in-page jumps in text; a
-// page with no blocks that names a part (page.body); a step with its own
+// page with no blocks that names a part (page.parts); a step with its own
 // circle icon; and a check drawn inside a lesson page (checkBegin, checkSet).
 run(`
 var fixture2State = { done: false };
@@ -602,7 +728,7 @@ var fixture2 = HdeskLearn.register({
   lessons: [{ title: 'Hello Lesson', learn: [], blocks: [{ p: 'Open [the docs](https://example.test/docs), [jump down](jump:its98-here), [mail us](mailto:help@example.test) and [bad](javascript:alert(1)).' }, { p: 'Second block.' }] }],
   player: { start: [
     { title: 'Welcome', at: [0, 1] },
-    { title: 'Last Page', at: [], body: 'extra' },
+    { title: 'Last Page', at: [], parts: ['extra'] },
   ] },
   sources: { start: { lesson: 0, isDone: (state) => state.done === true, doneTitle: 'Done Here', doneText: 'Finished.', eyebrow: 'Module 8 · Start Here', heading: 'Start Here · Hello', crumb: 'Start Here', noCount: true } },
   parts: { extra: () => '<p>EXTRA PART TEXT</p>' },
@@ -687,7 +813,144 @@ function testModuleTwoUnchanged() {
   assert.equal(m2.config.gates, undefined, 'or gates');
 }
 
+// Module 4's opt-in keys (2026-12-17), on a second invented module: a heading
+// that names a reading (`headingReadings`), a page titled by an h5 or an h
+// block, a hook on part clicks (`onPart`), inline text in an explorer, and a box
+// with no title. (A reading's own What You'll Learn: testReadingHeadingExtras.)
+function testModuleFourKeys() {
+  run(`
+  var partCalls = [];
+  var fixtureB = HdeskLearn.register({
+    moduleKey: 'its-98', moduleNumber: 8, program: 'it-support', keepPrefix: 'its98-player-',
+    headingReadings: { '1b': 'Before You Start' },
+    onPart: (key, value) => partCalls.push([key, value]),
+    lessons: [{ title: 'Fixture B', learn: ['First idea', 'Second idea'], blocks: [
+      { h: 'Reading 1 · Alpha' }, { p: 'Alpha text.' },
+      { h: 'Before You Start' }, { p: 'Beta text.' }, { h5: 'Titled by block' }, { h: 'Titled by heading' },
+    ] }],
+    player: { 1: [{ title: 'Alpha Page', at: [0] }], '1b': [{ h: 1, at: [0] }, { h: 2, at: [0] }] },
+    steps: [
+      { num: '8.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its98-reading-1', short: 'Alpha', title: 'Alpha' },
+      { num: '8.2', section: 'learn', icon: 'ri-flag-line', reading: '1b', target: 'its98-reading-1b', short: 'Beta', title: 'Beta' },
+    ],
+    state: { id: 'its98-page-v1', load: (user) => LabRuntime.loadCaseState('its98-page-v1', 'its-98', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const B = run('fixtureB');
+  const u = user('heading');
+  // The mapped heading starts reading '1b'; the heading with a "Reading N" number starts reading 1.
+  assert.deepEqual(plain(B.reading(1).blocks.map((b) => b.p)), ['Alpha text.'], 'reading 1 ends at the mapped heading');
+  assert.deepEqual(plain(B.reading('1b').blocks.map((b) => b.p || b.h5 || b.h)), ['Beta text.', 'Titled by block', 'Titled by heading']);
+  assert.match(B.kit.blocks([{ h: 'Before You Start' }]), /<h4 id="its98-reading-1b">Lesson 8\.2 · Before You Start<\/h4>/, 'the heading shows the step number, never Reading');
+  assert.match(B.kit.blocks([{ h: 'Not a reading' }]), /<h4>Not a reading<\/h4>/, 'another heading stays as written');
+  B.user = u;
+  B.player = { reading: '1b', page: 0 };
+  let html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by block<\/h2>/, 'a page may be titled by an h5 block');
+  B.player = { reading: '1b', page: 1 };
+  html = B.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+  assert.match(html, /<h2[^>]*data-hdl-page-title>Titled by heading<\/h2>/, 'or by an h block');
+  // onPart hears a part click once, with its key and value.
+  const button = { dataset: { hdlSet: 'sort0', value: 'IaaS', k: 'sort0:IaaS' }, closest: () => null };
+  B.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-set') ? button : null) } });
+  assert.deepEqual(plain(run('partCalls')), [['sort0', 'IaaS']]);
+  B.player = null;
+  B.ui = {};
+  // An explorer shows **bold** and `code` in its labels and details; a box with no title draws no title line.
+  const k = B.kit;
+  B.ui = { rows: ['0'], 'rows-current': '0' };
+  const explorer = k.explorer('rows', { caption: 'Rows', head: ['Name', 'Detail'], rows: [['**Bold** `cmd`', 'a `b` **c**']] }, 'Click a row.', 'rows');
+  assert.match(explorer, /<strong><strong>Bold<\/strong> <code class="hdl-code">cmd<\/code><\/strong>/);
+  assert.match(explorer, /<b>Detail:<\/b> a <code class="hdl-code">b<\/code> <strong>c<\/strong>/);
+  B.ui = {};
+  assert.deepEqual(plain(run('HdeskLearn.svg.boxLines')({ text: 'Only words' }, 300, { pad: 12, title: 19, text: 18, lh: 24, charW: 0.56 })), [{ text: 'Only words', cls: 'its01-dg-text' }]);
+}
+
+// Flip cards and the pending announcement (2026-12-17). Each flip card has its
+// own live region, so opening one card never repeats another. A redraw of the
+// same page before the refill (a save landing) keeps the announcement on the
+// region now on the page; a newer pick replaces it; leaving the page cancels it.
+async function testFlipCardAnnouncements() {
+  run(`
+  var fixtureF = HdeskLearn.register({
+    moduleKey: 'its-97', moduleNumber: 7, program: 'it-support', keepPrefix: 'its97-player-',
+    lessons: [{ title: 'Flips', learn: [], blocks: [{ h: 'Reading 1 · Flips' }, { p: 'Text.' }] }],
+    player: { 1: [{ title: 'Cards', at: [0], parts: ['flips'] }, { title: 'Next', at: [] }] },
+    parts: { flips: (list, k) => k.cards('flip', [{ name: 'A', front: '', back: '<p>Back A</p>' }, { name: 'B', front: '', back: '<p>Back B</p>' }], 'Open') },
+    steps: [{ num: '7.1', section: 'learn', icon: 'ri-flag-line', reading: 1, target: 'its97-reading-1', short: 'Flips', title: 'Flips' }],
+    state: { id: 'its97-page-v1', load: (user) => LabRuntime.loadCaseState('its97-page-v1', 'its-97', user, {}), save: () => {}, get: () => ({}) },
+  });
+  `);
+  const F = run('fixtureF');
+  F.user = user('flips');
+  F.ui = {};
+  F.player = { reading: 1, page: 0 };
+  // A page whose live regions are rebuilt on every redraw, each keeping its own writes.
+  const main = {
+    set innerHTML(html) {
+      this.html = html;
+      this.live = [...html.matchAll(/data-live="([^"]+)"[^>]*>([\s\S]*?)<\/div>/g)].map(([, key, inner]) => {
+        const region = { key, inner, writes: [], get innerHTML() { return this.inner; }, set innerHTML(v) { this.inner = v; this.writes.push(v); } };
+        return region;
+      });
+    },
+    get innerHTML() { return this.html; },
+    querySelector: () => null,
+    querySelectorAll(selector) { const key = /data-live="([^"]+)"/.exec(selector)[1]; return this.live.filter((r) => r.key === key); },
+    contains: () => false,
+  };
+  const live = (key) => main.live.find((r) => r.key === key);
+  const realDocument = ctx.document;
+  ctx.document = { querySelector: (sel) => (sel.endsWith('[data-hdl-main]') ? main : null), activeElement: null };
+  const click = (i) => {
+    const button = { className: 'hdl-flip', dataset: { hdlAdd: 'flip', value: String(i), k: `flip:${i}` }, closest: () => null };
+    F.playerClick({ target: { closest: (selector) => (selector.includes('data-hdl-add') ? button : null) } });
+  };
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+  try {
+    main.innerHTML = F.playerHtml({ slug: 'it-support', weekGroups: [], modules: {} });
+    assert.deepEqual(main.live.map((r) => r.key), ['flip:0', 'flip:1'], 'each card has its own live region');
+    click(0);
+    await wait();
+    click(1);
+    assert.deepEqual(live('flip:0').writes, [], 'opening card B leaves card A alone');
+    assert.deepEqual(live('flip:1').writes, [''], 'card B is cleared for its announcement');
+    // A save lands and redraws the same page before the refill.
+    const before = live('flip:1');
+    F.draw();
+    await wait();
+    assert.deepEqual(before.writes, [''], 'nothing is written to the region that left the page');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>'], 'the region on the page is cleared and refilled');
+    assert.deepEqual(live('flip:0').writes, []);
+    // A newer pick replaces the pending one.
+    click(0);
+    click(1);
+    await wait();
+    assert.deepEqual(live('flip:0').writes, [], 'the replaced announcement is not refilled');
+    assert.deepEqual(live('flip:1').writes, ['', '<p>Back B</p>']);
+    // Another page, or Module Home, cancels it.
+    click(1);
+    let cleared = live('flip:1');
+    F.player = { reading: 1, page: 1 };
+    F.draw();
+    F.player = { reading: 1, page: 0 };
+    F.draw();
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'going to another page cancels the refill');
+    assert.deepEqual(live('flip:1').writes, [], 'and coming back announces nothing');
+    click(1);
+    cleared = live('flip:1');
+    F.player = null;
+    await wait();
+    assert.deepEqual(cleared.writes, [''], 'leaving for Module Home cancels the refill');
+  } finally {
+    ctx.document = realDocument;
+    F.player = null;
+  }
+}
+
 (async () => {
+  testModuleFourKeys();
   testLessonsAndStringIds();
   testShuffles();
   await testStringIdSaves();
@@ -699,10 +962,12 @@ function testModuleTwoUnchanged() {
   await testLastPageSavesWhenGateOpens();
   await testTickOpensLastGate();
   testPlaceVersion();
+  testOwnStudentIds();
   testResendWithoutPicks();
   await testLock();
   testNoMinutes();
   testParts();
+  testPageParts();
   testInlineCode();
   testLastReading();
   await testReadingHeadingExtras();
@@ -710,6 +975,8 @@ function testModuleTwoUnchanged() {
   testCheckInsideAPage();
   testCheckChoiceCode();
   await testStillSignedIn();
+  await testFlipCardAnnouncements();
+  testNextModuleLine();
   testHomeRefreshKeepsFocus();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');

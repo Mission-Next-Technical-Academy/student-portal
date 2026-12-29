@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 6 (key its-07) Practice It, Lab 6.1 (ui/helpdesk-coaches.js
+// Help Desk Module 6 (key its-07) Practice It, Lab 6.5 (ui/helpdesk-coaches.js
 // "hd-m07"): the endpoint check on HD-2176 (INC0010486), coached set
 // its-07-guided, on NS-WS-0233.
 //
@@ -16,7 +16,7 @@
 //   - A wrong answer to Leah's admin-password request is feedback, and the
 //     step stays open.
 //   - The finish message carries work the portal saves; the instructor sheet
-//     maps Lab 6.1 to HD-2176, with no failed rows for a perfect lab.
+//     maps Lab 6.5 to HD-2176, with no failed rows for a perfect lab.
 //   - A saved run of the old hd-m07 (HD-2119) starts fresh; HD-2119 to
 //     HD-2123 stay in the shared shift with their correlation card.
 //   - Nothing from the graded Prove It ticket is in a committed Help Desk file
@@ -522,7 +522,7 @@ async function testPortalKeepsTheWork(work) {
   assert.deepEqual(flagged, [], 'a perfect lab shows no ✗ or ◐');
   const ids = sheet.sections.map((s) => s.id);
   ['scenario-hd-2176', 'lab-work-hd-2176', 'work-notes-hd-2176', 'resolution-hd-2176'].forEach((id) => assert.ok(ids.includes(id), id));
-  // Lab 6.1 asks for no customer comment, so the sheet has no comment row.
+  // Lab 6.5 asks for no customer comment, so the sheet has no comment row.
   ['troubleshooting-hd-2176', 'diagnosis-hd-2176', 'customer-comment-hd-2176', 'scenario-hd-2119'].forEach((id) => assert.ok(!ids.includes(id), `no ${id}`));
   // A lab that skipped KB-0058 is marked, as feedback.
   const thin = plain(attempt.result);

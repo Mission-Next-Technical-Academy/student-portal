@@ -1,0 +1,20 @@
+const assert = require('assert');
+const fs = require('fs');
+
+const source = fs.readFileSync('portal/soc-analyst-module-09.js', 'utf8');
+assert.match(source, /const MODULE_NINE_PRACTICE_ID = 'm09-learn-practice-v1'/);
+const bank = source.match(/const MODULE_NINE_PRACTICE = \[([\s\S]*?)\n\];/);
+assert(bank, 'M09 practice bank is present');
+assert.strictEqual((bank[1].match(/\{ id: '/g) || []).length, 10, 'M09 has ten practice questions');
+assert.strictEqual((bank[1].match(/options: \[/g) || []).length, 10, 'each practice question has options');
+assert.strictEqual((bank[1].match(/options: \[[^\]]*\]/g) || []).every((options) => (options.match(/'/g) || []).length >= 8), true, 'each question has four text options');
+assert.match(source, /data-m09-practice-check/);
+assert.match(source, /data-m09-practice-reset/);
+assert.match(source, /LabRuntime\.saveCaseState\(MODULE_NINE_PRACTICE_ID/);
+assert.match(source, /async function moduleNinePracticeReset/);
+assert.match(source, /await LabRuntime\.flushAllCaseStateWrites\(\)/);
+assert.match(source, /The reset could not be saved; your earlier work was restored/);
+assert.match(source, /moduleNinePracticeState = LabRuntime\.loadCaseState\(MODULE_NINE_PRACTICE_ID/);
+assert.match(source, /wireModuleNinePractice\(\)/);
+assert.match(source, /moduleNinePracticePanel\(\)/);
+console.log('SOC M09 Learn It formative practice: passed');

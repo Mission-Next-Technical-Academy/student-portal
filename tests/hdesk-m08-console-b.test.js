@@ -109,7 +109,14 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
+// fields on each ticket, Assets, one new ticket sentence). No other pin moved.
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
   // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned by the sim part (2026-11-26), tickets only: SR-2107 and HD-2118
@@ -123,8 +130,8 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '5a13813b6164d449ddd262c0be95747ce40c86fa6d68462a72931f15effeae3e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '8d867e3b27af13ff4e5d308758d74741c390be8919ff9efddb60f18bdb69d375', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  shared: { tickets: '8fdccae1a9a2fed193e633788149a1c43e13af34106e01012636de0c66470930', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'practice:its-01': { tickets: '2bacca9c5454b35ee164856ef2ecd4926d49228cecd7b189d51b6d8d5feaa4ea', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-10': { tickets: 'cfb717c183811a9377dd2c90e825bdc5f255da4f9532c98d88a9319eeae8f11d', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
@@ -141,10 +148,11 @@ const PINNED = {
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '6be7d006cb96f2b62dd6d32ae946c081cca04da51860710dd9ff58e3e2232441', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  'prove:its-10': { tickets: 'd4b1d62f4de209017d297409cd53510663c2be1cb98faa4ea599db6bb4ff2a73', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+  'prove:its-11': { tickets: 'b4da8151aa032379363ba572290baa7248bafe7bcc399d7eda5312ffd2ced1c6', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
   'prove:its-02': { tickets: '74773e2327e30ed223c5af6933cbdd834e168c046ee7be4eb0cda14ee20ce3b2', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '45ef365a4e95b07c97b6448e52487373a971057ad32b85ce112ec8c469bcbc5e', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
   'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
   'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };

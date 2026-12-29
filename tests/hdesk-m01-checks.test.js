@@ -1,10 +1,11 @@
-// Help Desk Module 1: Knowledge Check 1.4, on the shared Learn It engine
-// (portal/it-support-module-01.js). Updated 2026-12-17.
+// Help Desk Module 1: Knowledge Check 1.6 and the A+ Check 1.7, on the shared
+// Learn It engine (portal/it-support-module-01.js). Updated 2026-12-27.
 //
-// Until the lesson work replaces it, 1.4 asks the old Learn It (8) and A+ (4)
-// questions together, in that order. It is complete at 70% (9 of 12). A pass
-// saves both old checks' fields, so a student who passed both old checks
-// before this change still has 1.4 done. Nothing here records a score, a lab
+// 1.6 asks the old Learn It (8) and A+ (4) questions together, in that order.
+// It is complete at 70% (9 of 12). A pass saves both old checks' fields, so a
+// student who passed both old checks before this change still has 1.6 done.
+// 1.7 is new: 12 questions of four choices, 70% to pass, its own saved flag, so
+// nobody has it done until they take it. Nothing here records a score, a lab
 // attempt or a lab key. The orientation check is tested in
 // tests/hdesk-m01-orientation.test.js.
 //
@@ -64,7 +65,7 @@ const onScreen = (user) => {
 };
 const homeRow = (html) => {
   const match = /<a class="hdl-row is-(\w+)" href="[^"]*" data-hdl-go="its01-checks">/.exec(html);
-  assert.ok(match, 'the 1.4 row on Module Home');
+  assert.ok(match, 'the 1.6 row on Module Home');
   return match[1];
 };
 const questions = plain(run('ITS01_KNOWLEDGE_CHECK.questions'));
@@ -92,7 +93,9 @@ function testData() {
     assert.ok(q.why, `question ${i + 1}: a Why`);
     assert.doesNotMatch(q.why, /Lesson 1\.4/, 'the lessons are 1.1 to 1.3 now');
   });
-  assert.equal(questions[2].q, 'A user reads you the error on their screen: 0x80070005. Which is the best KB search?');
+  assert.equal(questions[2].q, 'The caller is a senior executive who says they are in a hurry and asks for a password reset. What do you do?');
+  assert.equal(questions[3].q, 'You recognize the caller’s voice and have helped them twice this week. They ask you to unlock their account. What do you do?');
+  questions.forEach((q, i) => assert.doesNotMatch(q.q, /KB-0024|0x80070005|Tier 2 only/, `question ${i + 1}: new stem`));
   assert.deepEqual(plain(run('ITS01_CHECKS.learn.questions.length')), 8);
   assert.deepEqual(plain(run('ITS01_CHECKS.aplus.questions.length')), 4);
   assert.doesNotMatch(plain(run('ITS01_CHECKS.aplus.intro')), /CompTIA/);
@@ -103,7 +106,7 @@ async function testKnowledgeCheckFlow() {
   fresh(user);
   // Intro: the title and Start.
   let html = onScreen(user);
-  assert.match(html, />1\.4 · Knowledge Check<\/h1>/);
+  assert.match(html, />1\.6 · Knowledge Check<\/h1>/);
   assert.match(html, /data-hdl-quiz="start"/);
   assert.equal(homeRow(page().view(user, HD)), 'todo', 'not done yet');
 }
@@ -138,7 +141,7 @@ async function testSeventyPercentSavesBothChecks() {
   assert.notEqual(homeRow(page().view(user, HD)), 'done', 'not Done while it saves');
   await flush();
   html = onScreen(user);
-  assert.match(html, /Saved\. 1\.4 counts as done on Module 1 Home/);
+  assert.match(html, /Saved\. 1\.6 counts as done on Module 1 Home/);
   const saved = savedState();
   ['learn', 'aplus'].forEach((key) => {
     assert.equal(saved[`${key}CheckCompleted`], true, key);
@@ -159,7 +162,7 @@ async function testSeventyPercentSavesBothChecks() {
   assert.equal(homeRow(page().view(again, HD)), 'done');
 }
 
-// A student who passed both old checks before this change still has 1.4 done;
+// A student who passed both old checks before this change still has 1.6 done;
 // one old check alone does not finish it.
 function testOlderPassesStillCount() {
   const both = student('older-both', { learnCheckCompleted: true, learnCheckCompletedAt: '2026-11-20T10:00:00Z', aplusCheckCompleted: true, aplusCheckCompletedAt: '2026-11-20T10:05:00Z' });
@@ -183,7 +186,7 @@ async function testFailedSave() {
     await flush();
     const html = onScreen(user);
     assert.notEqual(LabRuntime.load(STATE_ID, user, {}).learnCheckCompleted, true, 'a refused save takes the tick off');
-    assert.match(html, /Your result didn’t save, so 1\.4 is not marked done yet/);
+    assert.match(html, /Your result didn’t save, so 1\.6 is not marked done yet/);
     assert.match(html, /data-hdl-quiz="retry"/);
     assert.notEqual(homeRow(page().view(user, HD)), 'done');
   } finally {
@@ -194,11 +197,84 @@ async function testFailedSave() {
   await flush();
   assert.equal(LabRuntime.load(STATE_ID, user, {}).learnCheckCompleted, true);
   assert.equal(LabRuntime.load(STATE_ID, user, {}).aplusCheckCompleted, true);
-  assert.match(onScreen(user), /Saved\. 1\.4 counts as done/);
+  assert.match(onScreen(user), /Saved\. 1\.6 counts as done/);
+}
+
+/* ------------------------------------------------------- 1.7, the A+ Check */
+
+const aplus = plain(run('ITS01_APLUS_CHECK.questions'));
+const aplusPicks = (n) => aplus.map((q, i) => (i < n ? q.answer : (q.answer + 1) % 4));
+const aplusScreen = (user) => {
+  run("M1.screen = 'aplus'");
+  const html = page().view(user, HD);
+  run('M1.screen = null');
+  return html;
+};
+const aplusRow = (html) => /<a class="hdl-row is-(\w+)" href="[^"]*" data-hdl-go="its01-aplus-check">/.exec(html)[1];
+function sitAplus(choices) {
+  const act = (action) => run('M1.checkAction')(action, 'aplus');
+  act('start');
+  choices.forEach((choice, i) => { run('M1.checkChoose')(choice, 'aplus'); act(i < choices.length - 1 ? 'next' : 'submit'); });
+}
+
+function testAplusData() {
+  assert.equal(aplus.length, 12);
+  assert.equal(plain(run('ITS01_APLUS_CHECK.title')), 'A+ Check');
+  aplus.forEach((q, i) => {
+    assert.equal(q.choices.length, 4, `question ${i + 1}: four choices`);
+    assert.ok(q.why && q.choices[q.answer], `question ${i + 1}: a right answer and its reason`);
+    q.ifWrong.forEach((line, c) => (c === q.answer ? assert.equal(line, null) : assert.ok(line.length > 10, `question ${i + 1}${'ABCD'[c]}`)));
+  });
+  // No question repeats one from the Knowledge Check.
+  aplus.forEach((q) => assert.ok(!questions.some((other) => other.q === q.q), q.q));
+}
+
+async function testAplusPassAndFail() {
+  // Passing the Knowledge Check before this step existed does not finish it.
+  const older = student('aplus-older', { learnCheckCompleted: true, aplusCheckCompleted: true });
+  fresh(older);
+  assert.equal(homeRow(page().view(older, HD)), 'done');
+  assert.notEqual(aplusRow(page().view(older, HD)), 'done');
+
+  const user = student('aplus');
+  fresh(user);
+  assert.match(aplusScreen(user), />1\.7 · A\+ Check<\/h1>/);
+  sitAplus(aplusPicks(8));
+  let html = aplusScreen(user);
+  assert.match(html, /8 of 12 correct/);
+  assert.match(html, /You need 70%\./);
+  assert.match(html, /Review Lessons/);
+  assert.notEqual(LabRuntime.load(STATE_ID, user, {}).aplusCore2CheckCompleted, true, 'a fail saves nothing');
+
+  run("M1.checkAction('retake', 'aplus')");
+  sitAplus(aplusPicks(9));
+  await flush();
+  html = aplusScreen(user);
+  assert.match(html, /Saved\. 1\.7 counts as done on Module 1 Home/);
+  const saved = savedState();
+  assert.equal(saved.aplusCore2CheckCompleted, true);
+  assert.ok(!Number.isNaN(Date.parse(saved.aplusCore2CheckCompletedAt)));
+  assert.notEqual(saved.learnCheckCompleted, true, '1.7 never finishes 1.6');
+  assert.notEqual(saved.aplusCheckCompleted, true);
+  assert.equal(calls('lab_attempts').length, 0, 'no lab attempt');
+  assert.equal(aplusRow(page().view(user, HD)), 'done');
+}
+
+// A new attempt shows the questions in a new order.
+function testAplusShuffles() {
+  const user = student('aplus-shuffle');
+  fresh(user);
+  run('HdeskLearn.random = () => 0');
+  try {
+    run('M1.checkAction')('start', 'aplus');
+    assert.ok(!text(aplusScreen(user)).includes(aplus[0].q), 'the first question moved');
+  } finally {
+    run('HdeskLearn.random = () => 0.999999');
+  }
 }
 
 (async () => {
-  const tests = [testData, testKnowledgeCheckFlow, testBelowSeventySavesNothing, testSeventyPercentSavesBothChecks, testOlderPassesStillCount, testFailedSave];
+  const tests = [testData, testKnowledgeCheckFlow, testBelowSeventySavesNothing, testSeventyPercentSavesBothChecks, testOlderPassesStillCount, testFailedSave, testAplusData, testAplusPassAndFail, testAplusShuffles];
   let failed = 0;
   for (const test of tests) {
     try {

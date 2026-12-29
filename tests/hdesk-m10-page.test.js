@@ -144,7 +144,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 10.6 · Guided Lab: two remote sessions', 12, 'practice', [['ITHD-101.8', 12]]],
     [PRACTICE, 'Lab 10.7 · Practice tickets (not graded)', 8, 'practice', [['ITHD-101.8', 8]]],
-    [PROVE, 'Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
+    [PROVE, 'Module 10 · Prove It: Independent Ticket', 10, null, [['ITHD-101.8', 10]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 30, 'ITHD-101.8 keeps the old lab’s 30 minutes');
@@ -176,8 +176,9 @@ function testPageContent() {
   assert.doesNotMatch(html, /Lab 10\.[12]\b/, 'the old lab numbers are gone');
   assert.doesNotMatch(html, /BitLocker|Remote Desktop Services|Windows Server 20\d\d/i);
   // The objective, word for word.
-  assert.ok(shown.includes('A+ Core 1: 2.1 (RDP 3389, SSH 22) · 4.1 (remote and virtual desktops) · 5.1 (motherboard, power and heat symptoms) · 5.3 (display and projector symptoms). Competencies: 5 Remote support · 3 Ticketing · 7 Communication · 9 Triage and escalation.'));
-  assert.ok(shown.includes('run a remote session that is safe, consented and narrated'));
+  assert.ok(shown.includes('A+ Core 1: 2.1 (RDP 3389, SSH 22) · 4.1 (remote and virtual desktops) · 5.1 (motherboard, power and heat symptoms) · 5.3 (display and projector symptoms).'));
+  assert.doesNotMatch(shown, /Competencies:/, 'no internal mapping notes on the hero (2026-12-20)');
+  assert.ok(shown.includes('By the end of this module you can run a remote session that is safe, consented, and narrated'));
   // The whole file, comments included.
   const source = fs.readFileSync(PAGE_FILE, 'utf8');
   assert.doesNotMatch(source, new RegExp(`${LATER_TICKET}|lab VM|virtual machine`, 'i'));
@@ -206,9 +207,12 @@ function testClockCauseStaysOutOfTheChecks() {
   const all = checks();
   all.learn.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `Knowledge Check 10.4 question ${i + 1} never names the clock cause`));
   all.aplus.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `Knowledge Check 10.5 question ${i + 1} never names the clock cause`));
-  const user = hdUser();
+  // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
-  assert.doesNotMatch(words(onScreen(user, 'prove')), CLOCK_CAUSE, 'the Prove It screen names no cause');
+  const proveScreen = words(onScreen(user, 'prove'));
+  assert.match(proveScreen, /Start Prove It/);
+  assert.doesNotMatch(proveScreen, CLOCK_CAUSE, 'the Prove It screen names no cause');
   assert.doesNotMatch(run('ITS08_OBJECTIVE'), CLOCK_CAUSE);
   assert.doesNotMatch(run('ITS08_PROVE_SUMMARY'), CLOCK_CAUSE);
 }
@@ -260,7 +264,7 @@ function testHome() {
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.equal(homeRow(html, 'its08-reading-1').look, 'next');
   ['its08-reading-2', 'its08-reading-3', 'its08-check-learn', 'its08-check-aplus'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
-  assert.match(homeRow(html, 'its08-reading-3').text, /10\.3 · Power, Heat and Displays at Tier 1/);
+  assert.match(homeRow(html, 'its08-reading-3').text, /10\.3 · Power, Heat, and Displays at Tier 1/);
   assert.match(homeRow(html, 'its08-lab-10-1').text, /10\.6 · Guided Lab/);
   assert.match(homeRow(html, 'its08-lab-10-2').text, /10\.7 · Practice Tickets/);
   assert.match(homeRow(html, 'its08-prove-it').text, /10\.8 · Assessment Lab/);
@@ -312,18 +316,18 @@ function testLabCards() {
 /* ------------------------------------------------- 10.8 Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its08-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/10">Module 10<\/a><\/li>\s*<li><span aria-current="page">10\.8<\/span>/, 'breadcrumb … › Module 10 › 10.8');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 10 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS08_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 11 opens, even before it’s graded.',
-    'Work Lab 10.6, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the screen shows ${text}`));
+    'Once you submit, Module 11 opens, even before it’s graded.'].forEach((text) => assert.ok(card.includes(esc(text)), `the screen shows ${text}`));
   // The Prove It is open: Start opens the simulator, no lock text.
   assert.equal(HD.modules['its-09'].number, 11);
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-08', hdUser())), [PROVE]);
@@ -332,9 +336,8 @@ function testProveScreen() {
   assert.match(statusLine(card, PROVE), /Press Submit in the simulator when you finish the ticket\./);
   assert.equal(inserts().length, 0, 'drawing the screen starts nothing');
 
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 10\.6, the guided lab, first/);
+  // The old "Work Lab 10.6, the guided lab, first" line is gone (2026-12-26).
+  assert.doesNotMatch(card, /the guided lab, first/);
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
   const sent = section(onScreen(proved, 'prove'), 'its08-prove-it');

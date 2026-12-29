@@ -65,6 +65,10 @@ const plain = (text) => words(esc(text).replace(/`|\*\*/g, '')).trim();
 // Letters and digits only: a part may split a line into a label and its text.
 const letters = (text) => plain(text).replace(/[^A-Za-z0-9]/g, '');
 const linesOf = (block) => [].concat(block.p || [], (block.ul || block.ol || []).flatMap((item) => [].concat(item)));
+// What a part must show after the clicks: the block's lines, and every cell of
+// a table (its row labels and detail cells), so a table swapped for an
+// explorer is checked too (2026-12-17).
+const partLinesOf = (block) => [...linesOf(block), ...(block.table ? block.table.rows.flat() : [])];
 
 /* ---------------------------------------------------------------- coverage */
 
@@ -290,7 +294,7 @@ function testPartsShowTheirText() {
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((key) => {
         if (!(page.swap || {})[key]) return;
         const text = exploreAll(u, reading, i);
-        linesOf(blocks[key]).forEach((line) => {
+        partLinesOf(blocks[key]).forEach((line) => {
           const wanted = letters(line);
           if (wanted && !letters(text).includes(wanted)) failures.push(`reading ${reading} page ${i + 1} block ${key}: ${plain(line).slice(0, 50)}`);
         });

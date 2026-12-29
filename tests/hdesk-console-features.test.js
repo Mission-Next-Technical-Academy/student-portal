@@ -107,17 +107,22 @@ function testExistingTicketsTurnNothingOn() {
   // Module 2's (key its-10) tickets turn them on too, each in its own set,
   // never on the shared shift (tests/hdesk-m02-guided-lab.test.js and
   // tests/hdesk-m02-practice-tickets.test.js).
-  const MODULE_2 = ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157'];
+  // HD-2276 to HD-2282 added 2026-12-28 (Part B and tickets 2-D to 2-G).
+  const MODULE_2 = ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2155', 'HD-2156', 'HD-2184', 'HD-2185', 'HD-2157', 'HD-2276', 'HD-2277', 'HD-2278', 'HD-2279', 'HD-2280', 'HD-2282'];
   // Module 3's (key its-11) tickets, the same way (tests/hdesk-m03-guided-lab.test.js
-  // and tests/hdesk-m03-practice-tickets.test.js).
-  const MODULE_3 = ['HD-2164', 'HD-2165', 'HD-2166', 'HD-2167'];
+  // and tests/hdesk-m03-practice-tickets.test.js). HD-2288 to HD-2290
+  // (tests/hdesk-m03-sim.test.js) added 2026-12-28.
+  const MODULE_3 = ['HD-2164', 'HD-2165', 'HD-2166', 'HD-2167', 'HD-2288', 'HD-2289', 'HD-2290'];
   // Module 4's (key its-02) tickets, the same way (tests/hdesk-m04-guided-labs.test.js
   // and tests/hdesk-m04-practice-tickets.test.js).
-  const MODULE_4 = ['HD-2134', 'HD-2173', 'HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'];
+  // HD-2300 (Guided Lab Part B) and HD-2301 to HD-2306
+  // (tests/hdesk-m04-practice-tickets.test.js) added 2026-12-28.
+  const MODULE_4 = ['HD-2134', 'HD-2173', 'HD-2169', 'HD-2170', 'HD-2171', 'HD-2172', 'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
   // Module 5's (key its-03) tickets, the same way (tests/hdesk-m05-guided-lab.test.js
   // and tests/hdesk-m05-practice-tickets.test.js). HD-2109 left the shared
-  // shift then (ownSet); its template still has no console settings.
-  const MODULE_5 = ['HD-2180', 'HD-2181', 'HD-2182', 'HD-2183', 'HD-2186', 'HD-2187', 'HD-2188', 'HD-2109'];
+  // shift then (ownSet); its template still has no console settings. HD-2256 and
+  // HD-2258 to HD-2265 (tests/hdesk-m05-sim.test.js) added 2026-12-27.
+  const MODULE_5 = ['HD-2180', 'HD-2181', 'HD-2182', 'HD-2183', 'HD-2186', 'HD-2187', 'HD-2188', 'HD-2109', 'HD-2256', 'HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265'];
   assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2109').console"), undefined, 'HD-2109 has no console settings');
   // Module 6's (key its-07) tickets, the same way (tests/hdesk-m06-guided-lab.test.js
   // and tests/hdesk-m06-practice-tickets.test.js).
@@ -434,6 +439,61 @@ function testOldDraftsAreMaskedOnLoad() {
   assert.equal(tab.run("hdConsoleProgress('HD-9150').verification.passed"), false);
 }
 
+// An old shared-shift save still holding tickets that moved to their own set
+// (ownSet: HD-2110, HD-2111) or left the data: they go on load; the rest keep their work.
+function testRetiredTicketsLeaveTheSharedShift() {
+  const first = sim();
+  const saved = JSON.parse(first.saved());
+  const template = (id) => JSON.parse(JSON.stringify(first.run(`HD_TICKET_TEMPLATES.find((t) => t.id === ${JSON.stringify(id)})`)));
+  saved.tickets.push(template('HD-2110'), template('HD-2111'), { ...template('HD-2111'), id: 'HD-0001' });
+  saved.selectedTicketId = 'HD-2110';
+  saved.tickets.find((t) => t.id === 'HD-2101').notes.push({ time: '08:00', author: 'Riley Morgan', text: 'TEST kept note.' });
+  const tab = sim({ local: store([['defender-lab.helpdesk.state.v1', JSON.stringify(saved)]]) });
+  const ids = tab.run('hdState.tickets.map((t) => t.id)');
+  ['HD-2110', 'HD-2111', 'HD-0001'].forEach((id) => assert.ok(!ids.includes(id), id));
+  assert.equal(ids.length, saved.tickets.length - 3);
+  assert.ok(ids.includes(tab.run('hdState.selectedTicketId')), 'a ticket still in the shift is selected');
+  assert.equal(tab.ticket('HD-2101').notes.at(-1).text, 'TEST kept note.');
+}
+
+// Flags first with a typed ******** still masks the real word, and a line
+// masked once stays the same when masked again (a save scrubbed on load).
+function testFlagsFirstWithTypedStars() {
+  const tab = sim({ withTest: false });
+  const redact = (line) => tab.run(`hdRedactCommand(${JSON.stringify(line)})`);
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force ******** Winter2026!', 'ConvertTo-SecureString -AsPlainText ******** -Force Winter2026!', "ConvertTo-SecureString -AsPlainText -Force ******** | Set-ADAccountPassword mchen -NewPassword (ConvertTo-SecureString -AsPlainText -Force Winter2026!)", 'New-LocalUser tester -Password (ConvertTo-SecureString -AsPlainText -Force Winter2026!)']) {
+    assert.ok(!redact(line).includes('Winter2026'), line);
+  }
+  for (const line of ['ConvertTo-SecureString -AsPlainText -Force Winter2026!', "ConvertTo-SecureString -String 'Winter2026!' -AsPlainText -Force", 'ConvertTo-SecureString Winter2026! -AsPlainText -Force']) {
+    const once = redact(line);
+    assert.ok(!once.includes('Winter2026') && once.includes('********'), line);
+    assert.equal(redact(once), once, `stable: ${line}`);
+    assert.ok(!/\*{16}/.test(once), `masked once: ${line}`);
+  }
+}
+
+// A submitted Prove It: the knowledge base search is shut and records nothing.
+function testKbSearchShutAfterSubmit() {
+  const prove = sim({ url: 'https://academy.test/sim/?prove=its-01&student=student-prove002#/helpdesk/tickets' });
+  prove.run("hdProveServer.status = 'waiting'");
+  assert.match(prove.open('HD-2125'), /id="hd-kb-input"[^>]*disabled><button class="btn btn-primary btn-sm" type="submit" disabled>Search/);
+  prove.input('hd-kb-input', 'locked out');
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 0);
+  assert.ok(!prove.run('hdState.prove.events').some((e) => e.type === 'kb_search'), 'no search event');
+  // Results already on screen can't be opened or attached either.
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = 'locked out'");
+  assert.match(prove.open('HD-2125'), /onclick="hdKbOpen\([^"]*" disabled>Open/);
+  const id = prove.run("hdKbSearchArticles('locked out', hdKbArticles())[0].id");
+  prove.run(`hdKbOpen('HD-2125', '${id}')`);
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbOpen"), '');
+  prove.run("hdConsoleState(hdTicketById('HD-2125')).kbQuery = ''");
+  // Before submit the same search works.
+  prove.run("hdProveServer.status = ''");
+  prove.run("hdKbSearch(null, 'HD-2125')");
+  assert.equal(prove.run("hdConsoleState(hdTicketById('HD-2125')).kbSearches.length"), 1);
+}
+
 function testEmployeeIdsInTheDirectory() {
   const tab = sim({ withTest: false });
   const users = tab.run('HD_USERS');
@@ -462,6 +522,7 @@ const tests = [
   testExistingTicketsTurnNothingOn, testKnowledgeBaseSearch, testVerificationGatesUnlock, testCallerChat,
   testCustomerCommentsStaySeparate, testResolutionCodeAndReadOnlyPriority, testNoteChecking,
   testPasswordRefusalsInEveryTextField, testOldDraftsAreMaskedOnLoad, testEmployeeIdsInTheDirectory,
+  testRetiredTicketsLeaveTheSharedShift, testFlagsFirstWithTypedStars, testKbSearchShutAfterSubmit,
 ];
 let failed = 0;
 for (const test of tests) {

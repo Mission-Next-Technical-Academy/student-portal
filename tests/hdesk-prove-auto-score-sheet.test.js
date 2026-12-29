@@ -77,6 +77,15 @@ function testSystemRubricBox() {
   // Rescored: says so, with the date.
   const rescored = card({ ...REC, scored_on: 'rescore', rescored_at: '2026-11-11T09:00:00Z' });
   assert.match(text(rescored), /Scored by the system on rescore, Nov 11, 2026/);
+  // A deduction row (negative points): not applying is the good outcome, so
+  // "missing" shows ✓ and "met" shows ✗. The points shown don't change.
+  const deductions = copy(REC);
+  deductions.competencies[1].criteria.push(crit('g', -5, 0, 'missing', 'Staff deduction G.'), crit('h', -5, -5, 'met', 'Staff deduction H.'));
+  const marks = text(card(deductions));
+  assert.match(marks, /✓ Staff deduction G\. \(0 \/ -5\)/);
+  assert.match(marks, /✗ Staff deduction H\. \(-5 \/ -5\)/);
+  assert.match(marks, /◐ Staff reason B\. \(6 \/ 11\)/, 'positive rows keep their marks');
+  assert.match(marks, /✓ Staff reason A\. \(22 \/ 22\)/);
 }
 
 function testPrefillAndWritingParts() {

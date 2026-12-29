@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 8 (key its-06) Practice It, Lab 8.1 (ui/helpdesk-coaches.js
+// Help Desk Module 8 (key its-06) Practice It, Lab 8.7 (ui/helpdesk-coaches.js
 // "hd-m06"): an identity morning, coached set its-06-guided.
 //
 //   - Part A on HD-2196 (INC0010507): Noah Williams's lockout that comes back.
@@ -596,7 +596,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 8.1 to the three records; an older attempt
+// The instructor sheet maps Lab 8.7 to the three records; an older attempt
 // keeps SR-2107 and HD-2118 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
@@ -661,10 +661,10 @@ function testLookupsCountOnTheirTicket() {
   ext.run("hdOpenUser('u-1005'); hdAcctTier2('u-1005')");
   at(ext, 2, 'extension step 2 done after the Tier 2 view, without opening HD-2101 again');
 
-  // Lab 8.1 starts with HD-2196 open, and Part B's lookups count for the
+  // Lab 8.7 starts with HD-2196 open, and Part B's lookups count for the
   // record whose "Check my work" asks for them.
   const lab = startLab();
-  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.1 starts with HD-2196 open');
+  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.7 starts with HD-2196 open');
   const steps = lab.coach('hd-m06').steps;
   const health = steps.findIndex((step) => step.title === 'Check Microsoft’s Service Health First');
   assert.ok(health > 0);

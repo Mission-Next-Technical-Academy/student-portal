@@ -246,7 +246,7 @@ function testPortalKeepsTheWork(work) {
   assert.ok(saved.commands.length >= 1 && saved.commands.every((c) => c.command && c.computer));
   assert.ok(saved.events.some((e) => e.type === 'action_taken' && e.value === 'printer-driver-outside'), 'the outside-driver event is kept');
   assert.equal(saved.keyFinding, undefined, 'no Module 3 writing');
-  assert.equal(clean({ ...work, moduleKey: 'its-11', labKey: 'lab-its-11-prove-it', rubricVersion: 'hdesk-its-11-prove-v1' }, 'its-11', 'lab-its-11-prove-it').reason, 'invalid',
+  assert.equal(clean({ ...work, moduleKey: 'its-11', labKey: 'lab-its-11-prove-it', rubricVersion: 'hdesk-its-11-prove-v2' }, 'its-11', 'lab-its-11-prove-it').reason, 'invalid',
     'refused on Module 3 (no key finding or KB draft)');
   // Module 1 still sends the whole machine.
   const m1 = sim('its-01', 'stu-m1');
@@ -353,10 +353,20 @@ async function testModuleFourPageSubmit(work) {
   freshDb();
   const user = hdUser('m04prove');
   signedIn = user;
-  const html = page().view(user, HD);
+  // The Prove It is a screen of the shared Help Desk engine (step 4.13), not a card on Home.
+  const proveScreen = () => {
+    // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+    prun("HdeskLearn.get('its-02').config.steps").filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
+    page().view(user, HD);
+    prun("HdeskLearn.get('its-02').screen = 'prove'");
+    const view = page().view(user, HD);
+    prun("HdeskLearn.get('its-02').screen = null");
+    return view;
+  };
+  const html = proveScreen();
   const start = html.indexOf('id="its02-prove-it"');
   const card = html.slice(start, html.indexOf('</section>', start));
-  const link = /data-its02-prove-launch href="([^"]+)"/.exec(card);
+  const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-02&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
@@ -381,9 +391,9 @@ async function testModuleFourPageSubmit(work) {
   assert.equal(source, 'mnt-prove-submit');
   same(stored, clean(work, 'its-02', LAB).work, 'the cleaned work');
   // Submitted: the card opens nothing more.
-  const after = page().view(user, HD);
+  const after = proveScreen();
   const done = after.slice(after.indexOf('id="its02-prove-it"'));
-  assert.doesNotMatch(done.slice(0, done.indexOf('</section>')), /data-its02-prove-launch/);
+  assert.doesNotMatch(done.slice(0, done.indexOf('</section>')), /data-hdl-prove-launch/);
 }
 
 (async () => {
