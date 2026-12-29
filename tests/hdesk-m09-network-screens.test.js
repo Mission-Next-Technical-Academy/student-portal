@@ -78,7 +78,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
  * printer or OneDrive screens: on every computer with machine state, those
  * screens and the typed network lines.
  * Recompute: node tests/hdesk-m09-network-screens.test.js --print-pins=<ref> */
-const PIN_SHIFTS = ['coached:its-04-guided', 'practice:its-07', 'coached:its-07-guided', 'practice:its-05', 'practice:its-02', 'coached:its-02-guided', 'practice:its-06', 'prove:its-04', 'prove:its-07', 'prove:its-05'];
+const PIN_SHIFTS = ['coached:its-04-guided', 'practice:its-07', 'coached:its-07-guided', 'coached:its-07-guided-abc', 'practice:its-05','practice:its-02', 'coached:its-02-guided', 'practice:its-06', 'prove:its-04', 'prove:its-07', 'prove:its-05'];
 const PIN_ROUTES = ['helpdesk/windows', 'helpdesk/settings-network', 'helpdesk/settings-update', 'helpdesk/onedrive', 'helpdesk/settings-proxy', 'helpdesk/browser-page', 'helpdesk/settings-printers'];
 const PIN_COMMANDS = ['Get-Help', 'ping 127.0.0.1', 'netstat -n', 'pathping 10.20.0.10', 'netsta', 'nslookup intranet', 'ipconfig /all', 'ipconfig /release', 'ipconfig /all', 'ipconfig /renew', 'ipconfig /all'];
 function shift(name) {
@@ -128,6 +128,7 @@ const PINNED = {
   'coached:its-04-guided': 'a193bd337dad5369df44625da7f18f2612d8bbe0e168671487c57f19a3517e9e',
   'practice:its-07': 'efaafbf9bd2ad9b0a32afd7b78cee153d462ee665fe065d0e60f5e6cb3041ee1',
   'coached:its-07-guided': 'b939441f6686dfe1b8fbb61b3765ad85ffecd3c531fdb22e51ab1055410f2bf5',
+  'coached:its-07-guided-abc': 'f100689dfc285cd99cfa39a81cc869b4331d1a2005e3a1805ecead066eb8a7e0',
   'practice:its-05': '37560f494b2bbb30626ac6052400f881a4899061491b62f5de0eb3d236e91364',
   'practice:its-02': '5263e08ebd4972ab8e19d4391dfcd6ab18a1beeb17339298dbcdb55ab06b94bb',
   'coached:its-02-guided': 'baef5389ee8d78c624040b96fb882d1cfac696a34f94dc677d2968b945358da9',
