@@ -337,7 +337,7 @@ function testPlainMessage() {
   }
 }
 
-// Module 6's own shifts (HD-2130 and the live tickets) get no new button.
+// Module 6's own shifts (the graded lab and the live tickets) get no new button.
 function testModuleSixLive() {
   for (const query of ['prove=its-07', 'practice=its-07']) {
     const tab = sim({ url: `https://academy.test/sim/?${query}&student=stu-1#/helpdesk/tickets`, withTest: false });
