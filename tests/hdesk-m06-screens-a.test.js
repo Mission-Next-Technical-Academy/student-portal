@@ -142,6 +142,7 @@ function testBrowserSettings() {
   assert.match(settings('you'), /data-hd-browser-left/);
   tab.run("hdBrowserRemoveData('TEST-LT-71')");
   assert.doesNotMatch(settings('you'), /data-hd-browser-left/);
+  assert.match(settings('clear-data'), /data-hd-data="history">None<[\s\S]*data-hd-data="cookies">31 sites</, 'the account’s history goes with its data');
   assert.deepEqual(ids(tab), ['browser-sync-set', 'browser-signed-out', 'browser-account-data-removed']);
   assert.equal(actions(tab)[0].to, 'off');
   // With the box ticked, one press does both.
@@ -153,10 +154,10 @@ function testBrowserSettings() {
   settings('clear-data');
   const boxes = { 'hd-clear-history': true, 'hd-clear-cookies': false, 'hd-clear-cache': true };
   tab.form({ 'hd-clear-range': 'Last hour', ...boxes }, "hdBrowserClear('TEST-LT-71')");
-  assert.match(settings('clear-data'), /data-hd-data="history">14 days</);
+  assert.match(settings('clear-data'), /data-hd-data="cache">120 MB</);
   tab.form({ 'hd-clear-range': 'All time', ...boxes }, "hdBrowserClear('TEST-LT-71')");
   let page = settings('clear-data');
-  assert.match(page, /data-hd-data="history">None</);
+  assert.match(page, /data-hd-data="cache">None</);
   assert.match(page, /data-hd-data="cookies">31 sites</);
   const cleared = actions(tab).filter((a) => a.id === 'browsing-data-cleared');
   assert.deepEqual(cleared.map((a) => [a.range, a.history, a.cookies, a.cache]), [['Last hour', true, false, true], ['All time', true, false, true]]);
