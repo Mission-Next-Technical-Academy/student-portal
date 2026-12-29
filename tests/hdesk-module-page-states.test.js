@@ -3,8 +3,8 @@
 // (user.latestLabAttemptByKey). Browser storage holds only work not yet
 // sent, so clearing site data never changes a lab's status, counter or step.
 //
-//   - Status lines: Practice It labs read "Lab 4.9: Complete · <day>" once
-//     saved, "Lab 4.9 returned for revision ..." when returned, else the prompt.
+//   - Status lines: Practice It labs read "Lab 4.18: Complete · <day>" once
+//     saved, "Lab 4.18 returned for revision ..." when returned, else the prompt.
 //   - Module Home: a step is ticked only once the database has its attempt.
 //   - Evidence labs submit only with an explicit "Submit Lab X.Y" button once
 //     every file is added; adding files never shows complete or passed.
@@ -91,7 +91,7 @@ function homeRow(html, target) {
   return { ticked: match[1] === 'done', text: match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
 }
 // Module 4's Home header boxes: Learn It, Practice It and Prove It counts.
-const homeCounts = (html) => (/(\d+)\/8 Done[\s\S]*?(\d+)\/4 Done[\s\S]*?(\d+)\/1 Passed/.exec(html) || []).slice(1).join(' ');
+const homeCounts = (html) => (/(\d+)\/17 Done[\s\S]*?(\d+)\/4 Done[\s\S]*?(\d+)\/1 Passed/.exec(html) || []).slice(1).join(' ');
 
 const counter = (html, id) => (new RegExp(`id="${id}">([^<]*)<`).exec(html) || [null, null])[1];
 const submitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-submit="${labKey}"[^>]*>[\\s\\S]*?</button>`).exec(html) || [null])[0];
@@ -117,10 +117,10 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
   fresh(user);
   const html = moduleLab(2).view(user, HD);
 
-  assert.equal(statusLine(html, LAB21), `Lab 4.9: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB22), `Lab 4.10: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB23), `Lab 4.11: Complete · ${DAY}`);
-  assert.equal(statusLine(html, LAB24), `Lab 4.12: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB21), `Lab 4.18: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB22), `Lab 4.19: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB23), `Lab 4.20: Complete · ${DAY}`);
+  assert.equal(statusLine(html, LAB24), `Lab 4.21: Complete · ${DAY}`);
   assert.equal(homeCounts(html), '0 4 0');
   assert.doesNotMatch(html, /waiting for instructor review/);
   assert.doesNotMatch(html, /Labs complete/, 'the counter never says complete');
@@ -132,10 +132,10 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
   assert.match(section(html, 'its02-lab-2-3'), /Review the walkthrough/);
 
   assert.equal(homeRow(html, 'its02-lab-2-1').ticked, true);
-  assert.match(homeRow(html, 'its02-lab-2-1').text, /4\.9 · Guided Lab/);
+  assert.match(homeRow(html, 'its02-lab-2-1').text, /4\.18 · Guided Lab/);
   assert.equal(homeRow(html, 'its02-lab-2-2').ticked, true, 'the approved lab is ticked');
   assert.equal(homeRow(html, 'its02-lab-2-3').ticked, true);
-  assert.match(homeRow(html, 'its02-lab-2-3').text, /4\.11 · Guided Lab/);
+  assert.match(homeRow(html, 'its02-lab-2-3').text, /4\.20 · Guided Lab/);
 }
 
 async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
@@ -148,14 +148,14 @@ async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
     consoleStarted: true, consoleCompleted: true,
   });
   const html = moduleLab(2).view(user, HD);
-  assert.doesNotMatch(html, /Lab 4\.9 complete|Lab 4\.10 complete|Labs 4\.11 &(amp;)? 4\.12 complete/);
+  assert.doesNotMatch(html, /Lab 4\.18 complete|Lab 4\.19 complete|Labs 4\.20 &(amp;)? 4\.21 complete/);
   // Picked files live only in the page that picked them: after a reload each
   // tile asks for its file again, and nothing is ready to submit.
-  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.9 in the simulator to complete this lab.');
+  assert.equal(statusLine(html, LAB21), 'Finish Lab 4.18 in the simulator to complete this lab.');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button until the files are chosen again');
   assert.match(section(html, 'its02-lab-2-1'), /Choose this file again — “d\.png”/);
   assert.equal(homeCounts(html), '0 0 0');
-  assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.11 walkthrough/);
+  assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.20 walkthrough/);
   for (const id of ['its02-lab-2-1', 'its02-lab-2-2', 'its02-lab-2-3']) assert.equal(homeRow(html, id).ticked, false, `${id} not ticked`);
 }
 
@@ -163,7 +163,7 @@ async function testModuleTwoReturnedLab() {
   const user = hdUser({ [LAB21]: returned(), [LAB22]: approved() });
   fresh(user);
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.9 returned for revision — see your instructor’s notes below.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.18 returned for revision — see your instructor’s notes below.');
   assert.match(section(html, 'its02-lab-2-1'), /data-itsw-evidence-input/, 'a returned lab shows its upload boxes again');
   assert.match(section(html, 'its02-lab-2-1'), /data-its-resubmit/, 'PR #61 Resubmit button stays');
   assert.equal(homeCounts(html), '0 1 0');
@@ -185,23 +185,23 @@ async function testEvidenceUploadNeverCompletes() {
   await settle();
   assert.equal(inserts().length, 0, 'adding every file does not submit by itself');
   html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Ready to submit Lab 4.9');
+  assert.equal(statusLine(html, LAB21), 'Ready to submit Lab 4.18');
   assert.doesNotMatch(statusLine(html, LAB21), /complete|passed/i);
-  assert.ok(submitButton(html, LAB21), 'Submit Lab 4.9 button once every file is added');
-  assert.match(submitButton(html, LAB21), /Submit Lab 4\.9/);
+  assert.ok(submitButton(html, LAB21), 'Submit Lab 4.18 button once every file is added');
+  assert.match(submitButton(html, LAB21), /Submit Lab 4\.18/);
   assert.equal(homeRow(html, 'its02-lab-2-1').ticked, false);
 
   // Pressing Submit: "Submitting…" while the save is in flight, one row only.
   const first = run('its02SubmitLab')(LAB21);
   const second = run('its02SubmitLab')(LAB21);
   html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Submitting Lab 4.9…');
+  assert.equal(statusLine(html, LAB21), 'Submitting Lab 4.18…');
   await Promise.all([first, second]);
   assert.equal(inserts(LAB21).length, 1, 'exactly one attempt');
   assert.equal(inserts().length, 1, 'no other lab is submitted');
 
   html = moduleLab(2).view(user, HD);
-  assert.match(statusLine(html, LAB21), /^Lab 4\.9: Complete · .+$/);
+  assert.match(statusLine(html, LAB21), /^Lab 4\.18: Complete · .+$/);
   assert.equal(homeCounts(html), '0 1 0');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button once submitted');
   assert.equal(homeRow(html, 'its02-lab-2-1').ticked, true);
@@ -217,7 +217,7 @@ async function testEvidenceSubmitFailure() {
   run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
   await run('its02SubmitLab')(LAB21);
   const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.9 wasn’t submitted. Check your connection, then press Submit Lab 4.9.');
+  assert.equal(statusLine(html, LAB21), 'Lab 4.18 wasn’t submitted. Check your connection, then press Submit Lab 4.18.');
   assert.ok(submitButton(html, LAB21), 'the Submit button stays so the student can retry');
   assert.equal(homeCounts(html), '0 0 0');
 }
@@ -369,8 +369,8 @@ function replyCatcher() {
 // tests/hdesk-m01-guided-lab.test.js covers that rule).
 const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Resolved', console: {
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
-// Module 4's Lab 4.11 counts only finished work: HD-2134 resolved.
-const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }] };
+// Module 4's Lab 4.20 counts only finished work: HD-2134 and HD-2300 resolved, Parts C and D done.
+const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }, { id: 'HD-2300', status: 'Resolved' }], parts: ['C', 'D'] };
 // Module 11's Lab 11.8 counts only finished work: SEC-2135 and SEC-2226 handed
 // off with a note each, HD-2232 resolved (tests/hdesk-m11-page.test.js).
 const note = { author: 'Student', time: '10:00', text: 'Handed to Security Operations.' };
@@ -387,7 +387,7 @@ async function testModuleFourLabRecords() {
   let reply = replyCatcher();
   await moduleLab(2).onMessage(finishMessage('hd-m02', reply.source));
   await settle();
-  assert.deepEqual([...inserts().map((c) => c.payload.lab_key)], [LAB23], 'Lab 4.11 only');
+  assert.deepEqual([...inserts().map((c) => c.payload.lab_key)], [LAB23], 'Lab 4.20 only');
   assert.equal(reply.replies[0].data.saved, true);
   // Unfinished VM work: no record.
   reply = replyCatcher();
@@ -395,23 +395,28 @@ async function testModuleFourLabRecords() {
   await settle();
   assert.deepEqual([reply.replies[0].data.saved, reply.replies[0].data.reason], [false, 'incomplete']);
   assert.equal(inserts(LAB21).length, 0);
-  // Lab 4.12: the four practice tickets, once.
+  // Lab 4.21: the ten practice tickets, once.
+  const TEN = ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
   const practice = (tickets, nonce) => { const r = replyCatcher(); return moduleLab(2).onMessage({ data: { type: 'mnt-practice-complete', id: 'its-02', nonce, student: studentOf(user), tickets }, origin: SIM, source: r.source }).then(() => r); };
   reply = await practice(['HD-2169', 'HD-2170'], 'p-1');
   assert.deepEqual([reply.replies[0].data.saved, reply.replies[0].data.reason], [false, 'incomplete']);
   assert.equal(inserts(LAB24).length, 0);
-  reply = await practice(['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'], 'p-2');
+  // An old practice tab sends only the first four.
+  reply = await practice(TEN.slice(0, 4), 'p-old');
+  assert.deepEqual([reply.replies[0].data.saved, reply.replies[0].data.reason], [false, 'incomplete']);
+  reply = await practice(TEN, 'p-2');
   await settle();
   assert.equal(reply.replies[0].data.saved, true);
   assert.equal(inserts(LAB24).length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(inserts(LAB24)[0].payload.result)), { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] }, 'no answers, no score');
+  assert.deepEqual(JSON.parse(JSON.stringify(inserts(LAB24)[0].payload.result)), { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: TEN,
+    parts: ['HD-2169', 'HD-2170', 'HD-2171-v2', 'HD-2172-v2', ...TEN.slice(4)] }, 'no answers, no score');
   // A failed save: not saved, nothing marked.
   const other = hdUser();
   fresh(other);
   ctx.supabaseResponder = failInserts;
   moduleLab(2).view(other, HD);
   const failed = replyCatcher();
-  await moduleLab(2).onMessage({ data: { type: 'mnt-practice-complete', id: 'its-02', nonce: 'p-3', student: studentOf(other), tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] }, origin: SIM, source: failed.source });
+  await moduleLab(2).onMessage({ data: { type: 'mnt-practice-complete', id: 'its-02', nonce: 'p-3', student: studentOf(other), tickets: TEN }, origin: SIM, source: failed.source });
   await settle();
   assert.deepEqual([failed.replies[0].data.saved, failed.replies[0].data.reason], [false, 'save-failed']);
   assert.equal(completion(other, 'its-02', LAB24, 'its02-lab-state-v1').labMarked, false);
@@ -580,8 +585,10 @@ function testLaunchLinksNameTheStudent() {
     // coach=hd-m02& exactly: Module 4 also links hd-m02-vm and hd-m02-server.
     const href = (new RegExp(`href="([^"]*coach=${coach}&[^"]*)"`).exec(html) || [])[1];
     assert.ok(href, `Module ${n}: walkthrough link`);
-    // Module 5's lab has a second part: its link also carries parts=2 (2026-12-27).
-    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}${n === 3 ? '&amp;parts=2' : ''}#/helpdesk/tickets`), `Module ${n}: ${href}`);
+    // Module 5's lab (key its-03) has a second part, and so do Module 3's (key
+    // its-11) and Module 4's (key its-02): their links also carry parts=2
+    // (2026-12-27, 2026-12-28).
+    assert.ok(href.includes(`coach=${coach}&amp;restart=1&amp;student=${student}${[2, 3, 11].includes(n) ? '&amp;parts=2' : ''}#/helpdesk/tickets`), `Module ${n}: ${href}`);
     assert.ok(!href.includes('hdesk%40') && !href.includes('hdesk@'), `Module ${n}: no email in the link`);
   }
 }
@@ -603,7 +610,7 @@ const returnLink = (coachId) => run(`location.search = ${JSON.stringify(coachId 
 async function testReturnLinkRecordsNothing() {
   const cases = [
     [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.8 walkthrough'],
-    [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.11 walkthrough'],
+    [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.20 walkthrough'],
     [9, 'hd-m09', 'its09-lab-11-1', LAB09, 'its09-lab-11-1', 'Start Lab 11.8 walkthrough'],
   ];
   for (const [n, coachId, sectionId, lab, railId, start] of cases) {

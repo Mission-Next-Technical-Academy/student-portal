@@ -278,7 +278,7 @@ function addedText() {
 }
 
 function testNamesDontCollide() {
-  const names = ['Farid', 'Delphine', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
+  const names = ['Farid', 'Dahlia', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
   const added = addedText();
   names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
   const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
@@ -311,6 +311,25 @@ function testProveItSafety() {
   [[1, 0], [2, 0], [2, 1]].forEach(([n, i]) => assert.ok(!player[n][i].swap && !player[n][i].after, `5.${n} page ${i + 1} has no interactive part`));
 }
 
+// Content recheck (2026-12-28): a failing drive, Command Prompt and a switched-off TPM.
+function testRecheckWording() {
+  const u = user('recheck');
+  fresh(u);
+  const source = ['', '-player', '-cards'].map((part) => fs.readFileSync(path.join(ROOT, `portal/it-support-module-03${part}.js`), 'utf8')).join('\n');
+  [/Run `chkdsk`, then restore/, /These commands work in both/, /`\/\?` is always there/, /Every command shows its help/, /hardware check stays/]
+    .forEach((old) => assert.doesNotMatch(source, old));
+  assert.match(source, /Don’t run a `chkdsk` repair \(`\/f` or `\/r`\) on a drive that may be failing/);
+  assert.match(source, /No `chkdsk` repair on a failing drive\./);
+  assert.match(pageWords(u, 8, 0), /Open Command Prompt \(Lesson 5\.1\) for this lesson\./);
+  pick(2, 1);
+  assert.match(pageWords(u, 8, 0), /In Command Prompt, \/\? after a command shows its help\./);
+  assert.match(pageWords(u, 4, 1), /The exam may spell the names out/);
+  assert.match(pageWords(u, 4, 2), /Click a feature[\s\S]*Encryption on Home\./);
+  const upgrade = pageWords(u, 4, 3);
+  assert.match(upgrade, /Every OS version has a life cycle[\s\S]*Missing, or only switched off\?[\s\S]*It also needs a supported/);
+  assert.equal(upgrade.split('Have the UEFI settings checked').length - 1, 2, 'both No boxes');
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m05-player\.test\.js$/m);
 }
@@ -323,6 +342,7 @@ function testCiRunsThisFile() {
   testParts();
   testNamesDontCollide();
   testProveItSafety();
+  testRecheckWording();
   testCiRunsThisFile();
   console.log('hdesk-m05-player tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -31,7 +31,7 @@ const ITS03_PLAYER = {
       },
       more: [
         {
-          q: 'Delphine says her PC has been crashing “since some day last week”. Which tool shows a day-by-day timeline of crashes and installs?',
+          q: 'Dahlia says her PC has been crashing “since some day last week”. Which tool shows a day-by-day timeline of crashes and installs?',
           answer: 1,
           options: [
             ['Device Manager (`devmgmt.msc`)', 'It lists hardware and drivers, not a timeline of days.'],
@@ -265,7 +265,7 @@ const ITS03_PLAYER = {
       ],
     },
     {
-      title: 'File Systems', at: [6, 7, 8, 9, 10], parts: ['driveMatrix'],
+      title: 'File Systems', at: [6, 7, 8, 9, 10, 11], parts: ['driveMatrix'],
       check: {
         q: 'Lena copies a 6 GB video to a USB drive, and Windows says the file is too large. The drive has 50 GB free. What is the most likely cause?',
         answer: 0,
@@ -297,7 +297,7 @@ const ITS03_PLAYER = {
       ],
     },
     {
-      title: 'Windows Editions', at: [11, 12, 13, 14, 15], swap: { 12: 'editions' },
+      title: 'Windows Editions', at: [12, 13, 14, 15, 16], swap: { 13: 'editions' },
       check: {
         q: 'Marcus bought a laptop at a store, and joining it to Northstar’s domain fails. Which edition is most likely installed?',
         answer: 0,
@@ -329,7 +329,7 @@ const ITS03_PLAYER = {
       ],
     },
     {
-      title: 'Life Cycle and Upgrades', at: [16, 17, 18, 19, 20, 21, 22, 23, 24], parts: ['upgradePath'],
+      title: 'Life Cycle and Upgrades', at: [17, 18, 19, 20, 21, 22, 23, 24, 25, 26], parts: ['upgradePath'],
       check: {
         q: 'A user wants Windows 11 and must keep her installed apps and files. Her PC meets the requirements. Which path fits?',
         answer: 0,
@@ -692,7 +692,7 @@ const ITS03_PLAYER = {
           options: [
             ['`help me`', 'That is not something a command understands.'],
             ['`dir`', 'That lists a folder’s contents.'],
-            ['`/?`', 'Every command shows its help that way.'],
+            ['`/?`', 'In Command Prompt, `/?` after a command shows its help.'],
           ],
         },
         {
@@ -1084,17 +1084,8 @@ const ITS03_SIGNS = [['Blue screen', [13]], ['No boot device found', [14]], ['A 
 
 /* Lessons 5.4 to 5.10 (2026-12-27). */
 
-// Lines the student answers one at a time, each with its own buttons; a pick
-// says Right or Not quite, and why when there is a reason. Sorters and "Pick
-// the Command". lines: [text, [choice, ...], the right choice, why].
-function its03Lines(key, heading, lines) {
-  const k = its03Kit();
-  return `<div class="hdl-part"><p class="hdl-part-label">${k.text(heading)}</p>${lines.map(([line, choices, answer, why], i) => {
-    const picked = k.ui(`${key}${i}`);
-    return `<div class="hdl-sortline"><p>${k.text(line)}</p><div class="hdl-switch" role="group">${choices.map((choice) => k.button('set', `${key}${i}`, choice, picked === choice, 'hdl-switch-option', k.text(choice))).join('')}</div>
-      <p class="hdl-verdict" data-live="${key}${i}" aria-live="polite">${picked === undefined ? '' : `<strong>${picked === answer ? 'Right.' : 'Not quite.'}</strong>${why ? ` ${k.text(why)}` : ''}`}</p></div>`;
-  }).join('')}</div>`;
-}
+// Sorters and "Pick the Command". lines: [text, [choice, ...], the right choice, why].
+const its03Lines = (key, heading, lines) => its03Kit().pickLines(key, heading, lines);
 // One sorter: every line has the same two choices. lines: [text, right choice, why].
 const its03Sort = (key, heading, choices, lines) => its03Lines(key, heading, lines.map(([line, answer, why]) => [line, choices, answer, why]));
 
@@ -1117,23 +1108,6 @@ function its03Explore(blocks, at, key, hint, noun, extra) {
     const data = extra ? { caption: t.caption, head: t.head.concat(extra[0]), rows: t.rows.map((row) => row.concat(extra[1][row[0]] || '')) } : t;
     return k.explorer(`${key}${i}`, data, hint, noun);
   }).join('');
-}
-
-// The tables in `at`, with a button per line that highlights its row.
-// finds: [button label, the row's first cell].
-function its03Finder(blocks, at, key, prompt, finds) {
-  const k = its03Kit();
-  const current = k.ui(`${key}-current`);
-  const lit = current === undefined ? null : finds[Number(current)];
-  const found = k.seen(key);
-  const cells = (row, tag) => row.map((cell) => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${k.text(cell)}</${tag}>`).join('');
-  return `${at.map((i) => {
-    const t = blocks[i].table;
-    return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${esc(t.caption)}"><table class="its10-table"><caption>${esc(t.caption)}</caption><thead><tr>${cells(t.head, 'th')}</tr></thead><tbody>${t.rows.map((row) => `<tr${lit && row[0] === lit[1] ? ' class="is-lit"' : ''}>${cells(row, 'td')}</tr>`).join('')}</tbody></table></div>`;
-  }).join('')}
-    <div class="hdl-part"><p class="hdl-part-label">${esc(prompt)} Each button highlights the matching table row.</p>
-    <div class="hdl-finds">${finds.map(([name], i) => k.button('add', key, i, current === String(i), `hdl-find${found.includes(String(i)) ? ' is-seen' : ''}`, `${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(name)}`)).join('')}</div>
-    <p class="hdl-count" data-live="${key}" aria-live="polite">${lit ? `${esc(lit[0])}: ${k.text(lit[1])}` : ''}</p></div>`;
 }
 
 const ITS03_FINDS = {
@@ -1189,10 +1163,10 @@ const ITS03_PARTS = {
       <p class="hdl-count" data-live="matrix" aria-live="polite">${open.length} of 8 boxes opened</p></div>`;
   },
   editions(blocks) {
-    return its03Explore(blocks, [12], 'editions', 'Click a feature to see each edition’s answer.', 'features', ['A ticket it explains', ITS03_TICKETS_FOR.editions]);
+    return its03Explore(blocks, [13], 'editions', 'Click a feature to see each edition’s answer.', 'features', ['A ticket it explains', ITS03_TICKETS_FOR.editions]);
   },
   upgradePath() {
-    const stays = 'It stays on Windows 10. Report it: Windows 10 is past end of support.';
+    const stays = 'Have the UEFI settings checked: it may only be switched off. If the PC really doesn’t have it, it stays on Windows 10. Report it: Windows 10 is past end of support.';
     return its03Kit().verifyFlow('Can this PC move to Windows 11?', [
       { title: 'Question 1', text: 'Does it have TPM 2.0?' },
       { title: 'If No', text: stays, tone: 'stop' },
@@ -1215,7 +1189,7 @@ const ITS03_PARTS = {
     ]);
   },
   tabs(blocks) {
-    return its03Finder(blocks, [1], 'tabs', 'Which tab answers this?', ITS03_FINDS.tabs);
+    return its03Kit().rowFinder(blocks, [1], 'tabs', 'Which tab answers this?', ITS03_FINDS.tabs);
   },
   snapins(blocks) {
     return its03Explore(blocks, [6, 7], 'snapins', 'Click a snap-in to see its command.', 'snap-ins', ['A ticket', ITS03_TICKETS_FOR.snapins]);
@@ -1255,7 +1229,7 @@ const ITS03_PARTS = {
       <p class="hdl-count">${found.length} of ${picks.length} situations picked</p></div>`;
   },
   settings(blocks) {
-    return its03Finder(blocks, [18, 19, 20, 21], 'settings', 'Where do you click?', ITS03_FINDS.settings);
+    return its03Kit().rowFinder(blocks, [18, 19, 20, 21], 'settings', 'Where do you click?', ITS03_FINDS.settings);
   },
   pickWay() {
     return its03Lines('way', 'Pick the Command', [
@@ -1289,7 +1263,7 @@ const ITS03_PARTS = {
     return its03Explore(blocks, [1], 'types', 'Click a file type to see what it is and what you do.', 'file types');
   },
   panes(blocks) {
-    return its03Finder(blocks, [6], 'panes', 'Where do you click?', ITS03_FINDS.panes);
+    return its03Kit().rowFinder(blocks, [6], 'panes', 'Where do you click?', ITS03_FINDS.panes);
   },
   // Six cards; each back is that feature's "What it is" cell (blocks 12 to 14).
   macCards(blocks) {
