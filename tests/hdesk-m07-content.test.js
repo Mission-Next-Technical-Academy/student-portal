@@ -266,11 +266,17 @@ function testNeedsRuleIsOffElsewhere() {
   assert.deepEqual(plain(tab.run('HD_TICKET_TEMPLATES.filter((t) => t.console && (t.console.actions || []).some((a) => a.needsRule)).map((t) => t.id)')), ['HD-2328']);
 }
 
+// No student text still counts or names the removed disk space ticket.
+function testNoTextSendsStudentsToTheRemovedTicket() {
+  const text = ['data.js', 'it-support-module-05.js'].map((name) => fs.readFileSync(path.join(ROOT, 'portal', name), 'utf8')).join('\n');
+  assert.doesNotMatch(text, /disk space tickets|Module 7’s five|server volume filling fast, a file server/);
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m07-content\.test\.js/);
 }
 
-const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testChangeFormRefusesEveryWrongPick, testNeighbouringFileDoesNotCount, testArticleStepsAreALIst, testNeedsRuleIsOffElsewhere, testCiRunsThisFile];
+const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testChangeFormRefusesEveryWrongPick, testNeighbouringFileDoesNotCount, testArticleStepsAreALIst, testNeedsRuleIsOffElsewhere, testNoTextSendsStudentsToTheRemovedTicket, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
