@@ -133,6 +133,8 @@ if (pinArg) {
 }
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (the
+// rubric version in the saved state). No other pin moved.
 const PINNED = {
   // shared.commands re-pinned 2026-11-27 by Module 10's sim part: HD-2110 and
   // HD-2111 left the shared shift (ownSet), so the saved ticket list after each
@@ -160,7 +162,7 @@ const PINNED = {
   'coached:its-06-extension': { screens: 'cf782e9b0e711fcefc0f93cca0388aaa1dab405f7b6c045276a1dfcf1f45e7a5', commands: '2e22a7a9580102848411fe46969a4289bd8860f083bb0c2d3f345494cb00734e' },
   'coached:its-04-guided': { screens: 'cccd3fc422f0d04b40a939a2ffa58886ae7778be6bfa891196a3050738eb0154', commands: 'daf9d63962e4b3f3c9da814bb8c0e18e891474b684b357a83c56fbe44bc9ac86' },
   'prove:its-01': { screens: '0ae266dfc30018cb9d62ecd5e85aaf86b858a13d935e5de0c154bc15d02aa1e9', commands: 'f512e41c0cf02f5439afb5b5fcf0efc764f5f8355a4fc9d20f888a1231394b41' },
-  'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '3514ddd201bb30a5566e71915cae7969c561145813cfc13f1fd7207e8d3f4af2' },
+  'prove:its-10': { screens: '6479aba24c768662c66debc05360dfaecb1345f854eb3dfe5f609c557adf1124', commands: '93be263b932ea3aa520506adfd9b426408c420bcf67eee356065621ef5fae582' },
   // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
   'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '785315c63e6d4ff9550836eeafe9b0dec8ea268a97f5f5a30dfe5f034931d64f' },
   'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '06a05d4250845a4e73ed825209604b074a84eddeb4ae06d176468e77a323b348' }, // re-pinned 2026-12-28: Module 4's graded ticket, version 2

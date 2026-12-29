@@ -111,6 +111,8 @@ if (process.argv.includes('--print-pins')) {
 }
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
+// fields on each ticket, Assets, one new ticket sentence). No other pin moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -146,7 +148,7 @@ const PINNED = {
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  'prove:its-10': { tickets: 'd4b1d62f4de209017d297409cd53510663c2be1cb98faa4ea599db6bb4ff2a73', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
   // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
   'prove:its-11': { tickets: 'b4da8151aa032379363ba572290baa7248bafe7bcc399d7eda5312ffd2ced1c6', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
   // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
