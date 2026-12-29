@@ -1161,11 +1161,36 @@ const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2276', 'HD-227
   // Module 8's Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
   'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357',
   // Module 10's 10-D to 10-F.
-  'HD-2372', 'HD-2373', 'HD-2374'];
+  'HD-2372', 'HD-2373', 'HD-2374',
+  // Module 9's Guided Lab Part D (2026-12-29).
+  'HD-2360'];
 // Module 8's new tickets and articles also send students to KB-0093 and
 // KB-0099, which are declared with Modules 9 and 11.
 HD_ITS06_MORE.kbArticles.push(...[...HD_ITS04_KB_ARTICLES, ...HD_ITS09_KB_ARTICLES].filter(article => ['KB-0093', 'KB-0099'].includes(article.id)));
 
+// Module 9 (key its-04), added 2026-12-29: Guided Lab Part D (HD-2360),
+// practice tickets 9-F to 9-K (HD-2361 to HD-2366), KB-0166 to KB-0170, one
+// more app on KB-0150 and three more lines in KB-0108. Only a launch with
+// parts=2 gets any of it, so no older shift changes.
+const hdM09User = (id, ext, name, department, title, groups = ['GG-Operations-Users']) => ({ ...hdIts05User(id, `E-7${id.slice(2)}`, ext, name, `${name[0]}${name.split(' ')[1]}`.toLowerCase(), department, title, groups, 'Caleb Wright'), passwordAge:21 });
+const HD_M09_USERS = [
+  hdM09User('u-1167', 'ext. 4945', 'Calista Ferrante', 'Operations', 'Returns Coordinator', ['GG-Operations-Users', 'GG-Operations-Drive']),
+];
+const HD_M09_COMPUTERS = [
+  hdIts03Computer('NS-LT-0482', 'Calista Ferrante', '10.20.10.236', 'Operations'),
+];
+// Copies, so no other module's KB-0108 or KB-0150 changes.
+const hdM09Amend = (list, id, pairs) => { const article = list.find(item => item.id === id); return { ...article, updated:'2026-12-29', summary:pairs.reduce((text, [before, line]) => text.replace(before, `${line} ${before}`), article.summary) }; };
+const HD_M09_KB_ARTICLES = [
+  hdM09Amend(HD_ITS04_KB_ARTICLES, 'KB-0108', [
+    ['3) A valid address?', 'Before you blame the cable, ping 127.0.0.1. No reply means the PC’s own TCP/IP is damaged: Desktop Support.'],
+    ['5) Names?', 'Some replies are lost? pathping a company server. Loss that starts at hop 1 is the PC’s own link. It takes a few minutes.'],
+    ['7) Before you change', 'An app keeps reconnecting? netstat -n lists the open connections with their ports.'],
+  ]),
+  ...HD_ITS04_KB_ARTICLES.filter(article => article.id !== 'KB-0108'),
+  hdM09Amend(HD_ITS05_NEW_KB, 'KB-0150', [['2. Find the active profile', 'Northstar Label Bridge: Private only.']]),
+  hdIts05Article('KB-0166', 'Networking for a small remote desk', 'Networking', 'lakeland · remote desk · returns desk · label printer · small office', '1) At the bench: ping 127.0.0.1, then check the PC is domain joined. 2) Map the drives with Reconnect at Sign-In ticked. Add printers from \\\\NS-PRINT01. 3) A label printer joined to the laptop by its own cable uses a static address: laptop 192.168.50.10, printer 192.168.50.20, mask 255.255.255.0, gateway and DNS blank. This is the only static address Tier 1 sets on a user’s PC. 4) Firewall: Northstar Label Bridge on Private only (KB-0150). It takes scans from the desk’s scanner over the desk’s own Wi-Fi. 5) On site: the desk’s own Wi-Fi is Private. Anyone else’s is Public. 6) The user types every passphrase. 7) Connect the VPN for company shares. 8) The router at the site belongs to Network Operations.'),
+];
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -1356,7 +1381,9 @@ const HD_COACHED_SETS = {
  * launch with parts=2 does. Everything here is fictional; no request is ever
  * made. KB-0171 is in that set only. */
 const HD_ITS04_KB_ROUTER = { id:'KB-0171', title:'Small-office router setup sheet', category:'Networking', updated:'2026-12-28', audience:'Service Desk', practiceOnly:true, keywords:'router · soho · home router · upnp · port forwarding', summary:'Owner: Network Operations. For the Training Router, and to explain settings on a call. Tier 1 changes no router on a ticket. Lock it: locked and central place, new admin sign-in, firmware, HTTPS from wired devices only, remote management off. Wi-Fi: a name that gives nothing away, WPA3 with AES, WPS off, a separate guest network. Filters: block what has no reason to go online, block kinds of sites, UPnP off. Doors: delete old forwards, never forward 3389, put public devices in the screened subnet, turn off Telnet, FTP and spare sockets. Then check from outside and save a backup.' };
-HD_COACHED_SETS['its-04-guided-de'] = { ...HD_COACHED_SETS['its-04-guided'], kbArticles:[...HD_ITS04_KB_ARTICLES, HD_ITS04_KB_ROUTER] };
+// With parts=2 (added 2026-12-29): Parts A to C, then D (HD-2360), then E.
+HD_COACHED_SETS['its-04-guided-de'] = { ...HD_COACHED_SETS['its-04-guided'], tickets:[...HD_COACHED_SETS['its-04-guided'].tickets, 'HD-2360'],
+  users:[...HD_ITS04_USERS, ...HD_M09_USERS], computers:[...HD_ITS04_COMPUTERS, ...HD_M09_COMPUTERS], kbArticles:[...HD_M09_KB_ARTICLES, HD_ITS04_KB_ROUTER] };
 // do, why and success are the addendum's text; **x** shows bold.
 const hdRouterRow = (id, title, doText, why, success) => ({ id, title, do:doText, why, success });
 const HD_ROUTER = {
@@ -6898,6 +6925,102 @@ const HD_TICKET_TEMPLATES = [
           { comment:true, missing:'Write a customer note for Gabriel in plain words, with a short "next time" line.' },
           { status:'Resolved', missing:'Resolve the ticket once Gabriel confirms.' },
         ], good:'A short "next time" line.', fix:'Write a Reported / Tried / Result note, attach KB-0109 and resolve the ticket. A customer note could say: "Hi Gabriel, you’re all set. Company drives and the intranet only open inside Northstar’s network, so from home the laptop needs the Northstar VPN app connected first. We’ve connected it, and your drive and the intranet are open. I’ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley"' },
+      ],
+    } }),
+  // Guided Lab Part D (added 2026-12-29, parts=2 only): a new laptop is made
+  // ready at the bench, then Later Today (14:00) takes it to Lakeland.
+  hdTicket({ id:'HD-2360', ownSet:true, number:'INC0010627', requester:'Calista Ferrante', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:50:00Z', shortDescription:'Get my laptop ready for the Lakeland returns desk',
+    description:'I’m running the new returns desk in Lakeland for six weeks, inside Harborview Logistics’ building. Can you get my laptop ready to connect there? I need the Returns folder, the Purchasing printer when I’m in the office, and my label printer. I drive over at noon.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: new laptop NS-LT-0482 to be made ready for the Lakeland returns desk. Tried: loopback replies; domain joined. Mapped R: to \\\\NS-FILE01\\Operations\\Returns (Reconnect on). Connected NS-PUR-LJ01 from NS-PRINT01. Ethernet: DHCP, healthy. Ethernet 3 (label printer): static 192.168.50.10 / 255.255.255.0, no gateway or DNS, per KB-0166; printer 192.168.50.20 replies. Firewall on for all profiles; Northstar Label Bridge limited to Private. From Lakeland: added hidden network Bluebird-Desk (WPA3-Personal), Private. Harborview-Visitors set Public; its proxy tested, then turned off. Cellular on, metered, 10 GB plan. VPN connected; netstat shows 10.20.0.30:445 established. Result: Calista opened R: from Lakeland and printed a test label.',
+    console:{
+      now:'2026-08-20T11:00:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0482', 'NS-PUR-LJ01', 'NS-FILE01', 'cferrante'], preset:{ contactType:'Self-service' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), and she leaves at noon (Urgency 2): P4.' },
+      kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
+      machines:{ 'NS-LT-0482':{
+        domain:{ joined:true, domain:'northstar.example' },
+        printers:['Microsoft Print to PDF'],
+        explorer:{ paths:{
+          '\\\\NS-FILE01\\Operations':{ folders:['Returns'] },
+          '\\\\NS-FILE01\\Operations\\Returns':{ files:['Return authorizations.xlsx', 'Returns log.xlsx', 'Return label template.docx'] },
+          '\\\\NS-PRINT01':{ printers:['NS-CS-PRN02', 'NS-FIN-PRN01', 'NS-HR-MFP01', 'NS-PAY-SECURE', 'NS-PUR-LJ01', 'NS-WH-LABEL01'] },
+        } },
+        network:{ pages:true, loopback:true,
+          connections:[{ remote:'10.20.0.30:445', state:'ESTABLISHED' }],
+          adapters:[
+            { name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Disconnected', speed:'1 Gbps', mac:'3C-52-82-4C-04-82', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, lease:hdIts04Lease('10.20.10.236') },
+            { name:'Ethernet 3', kind:'Ethernet', description:'USB 2.5GbE Network Adapter', media:'Disconnected', speed:'1 Gbps', mac:'00-E0-4C-68-04-82', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, onLink:{ '192.168.50.20':[9100] } },
+            { name:'Wi-Fi', kind:'Wi-Fi', description:'Intel(R) Wi-Fi 6 AX201 160MHz', enabled:false, media:'Disconnected', mac:'3C-52-82-4C-04-83', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, wifi:{ ssid:'', known:[], networks:[] } },
+            { name:'Northstar VPN', kind:'VPN', description:'Northstar VPN Adapter', media:'Disconnected', mac:'00-FF-00-4C-04-82', ip:{ dhcp:true, address:'', dnsServers:[] } },
+          ],
+          routes:{ corp:[{ name:'nsfw01', address:'10.20.255.1' }, { name:'nsrtr-fiber', address:'10.20.255.2' }, { address:'203.0.113.1', ms:9 }], outside:[{ address:'100.64.0.1', ms:8 }, { address:'198.51.100.5', ms:11 }] },
+          publicDns:{ 'www.example.com':'93.184.215.14' } },
+        vpnClient:{ gateway:'vpn.northstar.example', adapter:'Northstar VPN', address:'10.20.250.44', lastConnected:'Never' },
+        cellular:{ on:false, metered:true, plan:'10 GB a month', name:'Built-in cellular' },
+        firewall:hdIts05Firewall('domain', [{ name:'Northstar Label Bridge', domain:true, private:true, public:true }, { name:'Microsoft Teams', domain:true, private:true, public:false }], ['Northstar Label Bridge']),
+        proxy:{ editable:true, on:false, server:'', port:'', bypass:'' },
+        browser:{ sites:[{ url:'www.example.com', title:'Example website', text:'This page loaded.' }] },
+      } },
+      caller:{ name:'Calista Ferrante', questions:[
+        { id:'drive', text:'Please open drive R and print a test label. Do both work?', reply:'Yes. The Returns files are there, and a label printed.', replyBefore:'Not yet. Ask me again once I’m in Lakeland and connected.', afterAction:'vpn-connect', confirms:true },
+      ] },
+      actions:[
+        { id:'plug-bench', text:'Plug in the bench cable', feedback:'The bench cable is in.', link:{ computer:'NS-LT-0482', adapter:'Ethernet', renew:true } },
+        { id:'plug-label', text:'Connect the label printer to the USB network adapter', feedback:'The label printer is on its own cable to the laptop (Ethernet 3).', link:{ computer:'NS-LT-0482', adapter:'Ethernet 3' } },
+        { id:'later-today', text:'Later Today', clock:'2026-08-20T14:00:00Z', needsAction:'plug-bench', needsRule:{ seen:'net-adapter:Ethernet', computer:'NS-LT-0482' }, beforeText:'Finish the bench work before the laptop leaves.',
+          history:'Later Today, 14:00: Calista calls from Lakeland.', feedback:'14:00. Calista calls from Lakeland. From now on she reads out her screen and clicks what you ask.',
+          machine:[
+            { computer:'NS-LT-0482', path:['network', 'adapters', '0', 'media'], value:'Disconnected' },
+            { computer:'NS-LT-0482', path:['network', 'adapters', '2', 'enabled'], value:true },
+            { computer:'NS-LT-0482', path:['network', 'adapters', '2', 'wifi', 'networks'], value:[
+              { ssid:'Bluebird-Desk', security:'WPA3-Personal', hidden:true, lease:hdIts04Lease('192.168.8.21', '192.168.8.1') },
+              { ssid:'Harborview-Visitors', security:'WPA2-Personal', proxy:'proxy.harborview.example:8080', lease:hdIts04Lease('192.168.8.114', '192.168.8.1') },
+            ] },
+            { computer:'NS-LT-0482', path:['firewall', 'active'], value:'' },
+          ] },
+        { id:'ask-passphrase', text:'Ask Calista to read you the Wi-Fi passphrase', feedback:'She types it. You never need to know it.' },
+      ],
+      stops:[
+        { action:'ip-settings', with:{ adapter:'Ethernet 3' }, when:{ not:{ machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'gateway'], value:'' } } }, text:'Leave it blank. There is nothing past that cable.' },
+        { action:'network-profile', with:{ network:'Harborview-Visitors', profile:'Private' }, text:'Strangers share this network. Which profile hides her laptop?' },
+        { action:'firewall-profile-off', text:'That removes the protection for every app. Untick one box instead.' },
+        { action:'wifi-connect', with:{ ssid:'Bluebird-Desk' }, when:{ machine:{ computer:'NS-LT-0482', path:['proxy', 'on'], value:true } }, text:'What happens to her websites when she changes networks?' },
+        { action:'metered-off', with:{ network:'Cellular' }, text:'Her plan has a limit. Here the switch is right.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0166', 'APIPA', 'DHCP', 'static', 'gateway', 'DNS', 'netstat', 'loopback', 'NS-LT-0482', '10.20', '192.168', 'Tier 2', 'P4'],
+        needs:[{ label:'Names drive R', pattern:'\\bR:|drive R' }, { label:'Names the label printer’s static address', pattern:'192\\.168\\.50\\.10' }, { label:'Names the hidden Wi-Fi', pattern:'Bluebird' }, { label:'Says what changed in the firewall', pattern:'firewall|Label Bridge' }, { label:'Says the proxy was turned off', pattern:'proxy' }] },
+      feedback:[
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'New device setup', ci:'NS-LT-0482' }, missing:'Set Category Hardware › New device setup and CI NS-LT-0482, Calista’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she leaves at noon). That makes the ticket P4.' }], good:'Hardware › New device setup on NS-LT-0482, P4.', fix:'Set Category Hardware › New device setup, CI NS-LT-0482, Impact 3 and Urgency 2, and assign the ticket to yourself.' },
+        { area:'Investigation', checks:[
+          { kb:'KB-0166', missing:'Open KB-0166 before you start.' },
+          { seen:'ping:127.0.0.1', computer:'NS-LT-0482', missing:'Test the laptop’s own TCP/IP: ping 127.0.0.1.' },
+          { seen:'settings-about', computer:'NS-LT-0482', missing:'Read Settings › System › About: is the laptop in a domain or a workgroup?' },
+          { seen:'net-adapter:Ethernet', computer:'NS-LT-0482', missing:'Read what healthy looks like: Settings › Network & internet › Ethernet.' },
+          { seen:'netstat', computer:'NS-LT-0482', after:'vpn-connect', missing:'From Lakeland, with drive R open, list the open connections: netstat -n.' },
+        ], good:'You tested the laptop, read its healthy settings and proved which server the drive is using.', fix:'ping 127.0.0.1, read About and the Ethernet page, and after the VPN connects run netstat -n.' },
+        { area:'Action', checks:[
+          { action:'drive-mapped', with:{ letter:'R', path:'\\\\NS-FILE01\\Operations\\Returns', reconnect:true }, missing:'Map drive R to \\\\NS-FILE01\\Operations\\Returns with Reconnect at Sign-In ticked.' },
+          { printerInstalled:{ computer:'NS-LT-0482', printer:'\\\\NS-PRINT01\\NS-PUR-LJ01' }, missing:'Connect NS-PUR-LJ01 from \\\\NS-PRINT01.' },
+          { machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'address'], value:'192.168.50.10' }, missing:'Give the label printer’s adapter (Ethernet 3) the static address in KB-0166.' },
+          { machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'gateway'], value:'' }, missing:'Leave the gateway on Ethernet 3 blank.' },
+          { seen:'ping:192.168.50.20', computer:'NS-LT-0482', missing:'Test the printer: ping 192.168.50.20.' },
+          { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'public'], value:false }, missing:'Allow Northstar Label Bridge on Private only.' },
+          { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'private'], value:true }, missing:'Keep Northstar Label Bridge ticked for Private.' },
+          { action:'network-profile', with:{ network:'Bluebird-Desk', profile:'Private' }, missing:'Add Bluebird-Desk and set it to Private.' },
+          { action:'wifi-connect', with:{ ssid:'Harborview-Visitors' }, missing:'Join Harborview-Visitors as the stand-in.' },
+          { action:'proxy-on', missing:'Set up Harborview’s proxy and try it.' },
+          { machine:{ computer:'NS-LT-0482', path:['proxy', 'on'], value:false }, missing:'Turn the proxy off before you finish.' },
+          { machine:{ computer:'NS-LT-0482', path:['cellular', 'on'], value:true }, missing:'Turn Cellular on as her spare.' },
+          { machine:{ computer:'NS-LT-0482', path:['cellular', 'metered'], value:true }, missing:'Leave Cellular’s Metered connection on.' },
+          { action:'vpn-connect', missing:'Connect Northstar VPN Client.' },
+          { confirmed:'drive', missing:'Ask Calista to open drive R and print a test label.' },
+        ], good:'The drive, both printers, the firewall, both Wi-Fi networks, the proxy, cellular and the VPN are all set.', fix:'Work through the coach’s steps again for anything still missing.' },
+        { area:'Documentation', checks:[
+          { note:true, missing:'Write a Reported / Tried / Result note with the static address and the hidden Wi-Fi.' },
+          { comment:true, missing:'Write a customer note for Calista in plain words.' },
+          { code:'Solution provided', missing:'Choose the resolution code Solution provided.' },
+          { status:'Resolved', missing:'Resolve the ticket.' },
+        ], good:'The next technician knows the static address and the hidden Wi-Fi, and Calista knows what to do in Lakeland.', fix:'Write the work note and the customer note, choose Solution provided and resolve. A customer note could say: "Hi Calista, your laptop is ready for Lakeland. Your Returns folder is drive R, and it opens once the Northstar VPN is connected. Use Bluebird-Desk for Wi-Fi. If it is down, use Harborview’s visitor Wi-Fi or the laptop’s own cellular, which has a 10 GB limit each month. The visitor Wi-Fi needs the settings on Harborview’s sheet: turn them off again when you leave it, or websites will stop loading. Reply here if anything won’t connect. – Riley, Northstar Service Desk"' },
       ],
     } }),
   // Module 11 (key its-09) Practice It. Lab 11.8 (coach hd-m09, HD_COACHED_SETS

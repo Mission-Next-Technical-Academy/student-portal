@@ -689,7 +689,8 @@ function testSheetMapping() {
   assert.match(source, /'lab-its-04-connectivity': \['HD-2212', 'HD-2213', 'SR-2222'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-04-connectivity': \['HD-2104', 'HD-2105'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m04': \['HD-2212', 'HD-2213', 'SR-2222'\]/);
+  // With parts=2 the coach also sends Part D's HD-2360 (2026-12-29).
+  assert.match(coaches, /'hd-m04': typeof HD_PARTS === 'undefined' \|\| !HD_PARTS\.on \? \['HD-2212', 'HD-2213', 'SR-2222'\]/);
 }
 
 function testCiRunsThisFile() {
