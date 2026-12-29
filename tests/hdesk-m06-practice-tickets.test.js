@@ -341,7 +341,8 @@ const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-219
   // Module 11 (key its-09): the guided lab, the practice tickets and their children.
   'SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238',
   'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231', 'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244',
-  'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'];
+  // Its second part (added 2026-12-28).
+  'SEC-2336', 'SEC-2337', 'SEC-2338'];
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   // Module 5's HD-2256 and HD-2258 to HD-2265 use them too (added 2026-12-27).
