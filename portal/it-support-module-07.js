@@ -998,7 +998,7 @@ const ITS07_APLUS_SOFTWARE = {
     { q: 'A browser’s About page says, “Update downloaded. Relaunch to finish.” The user has not closed the browser in three weeks. Is the browser patched?',
       choices: ['No, not until it is relaunched', 'Yes, updates apply while the browser runs', 'Yes, if the pop-up blocker is on', 'No, the browser must be reinstalled'], answer: 0,
       why: 'The update is applied when the browser restarts.',
-      ifWrong: [null, 'The message says a relaunch is still needed.', 'That has nothing to do with updates.', 'A relaunch is enough.'] },
+      ifWrong: [null, 'Downloading an update does not install it.', 'That has nothing to do with updates.', 'A reinstall is far more than this needs.'] },
     { q: 'On a shared PC, a user wants no history, cookies or form entries kept after she closes the window. Which browser feature does that?',
       choices: ['Secure DNS', 'The pop-up blocker', 'Private-browsing mode', 'Browser data synchronization'], answer: 2,
       why: 'Nothing from that window is kept when it closes.',
