@@ -270,6 +270,12 @@ function testWalkPartC() {
   risk(tab, 'C10', 'winrm');
   assert.deepEqual(done(tab), through(10));
 
+  // Found on staging 2026-12-29: the typed line shows keyboard focus, and a
+  // line ending in a closing quote still gets its period.
+  assert.match(tab.run("hdConnTerminal('t', [], '>')"), /onfocus="this\.style\.outline='2px solid/);
+  assert.equal(tab.run("hdConnSentence('the folder I am in”')"), 'the folder I am in”.');
+  assert.equal(tab.run("hdConnSentence('“Your session has ended.”')"), '“Your session has ended.”');
+
   // C11: all five right, then Finish.
   html = page(tab);
   assert.doesNotMatch(html, /data-hd-pc-finish[ >]/);
