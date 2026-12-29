@@ -254,6 +254,8 @@ function testAtThePrinter() {
   assert.equal(arrived(tab).length, 3, 'the last reply');
   same(tab.prove().atPrinter, { power: 'On', cooled: false, debris: false, wiped: true, wipedHot: false, cleanLabel: true });
   STEPS.forEach((id) => assert.ok(tab.prove().events.some((e) => e.type === 'action_taken' && e.value === `at-printer-${id}`), id));
+  // The card lists what was asked, with the replies.
+  ['It’s off.', 'I’ve waited a few minutes.', 'I’ve wiped it with the pen.', 'It’s on, and I sent a test label.'].forEach((reply) => assert.ok(ticketView(tab).includes(reply), reply));
   same(sim('its-02', 'stu-printer', local, session).prove().atPrinter, tab.prove().atPrinter, 'a reload keeps it');
   // Wiped with the power on is recorded, and stays recorded.
   const hot = sim('its-02', 'stu-printer-hot');
