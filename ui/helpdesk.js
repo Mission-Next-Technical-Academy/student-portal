@@ -707,7 +707,7 @@ function hdPracticeSetUpgrade(saved) {
     // Modules 3 to 6 parts=2: a Part A shift saved before this launch gains the
     // later parts' tickets and keeps its work. Module 5 skips a saved Part A
     // (done=HD-2180): it has its own Part B set.
-    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''], 'its-06-guided':['its-06-guided-abcd', ''] }[saved.ticketSet];
+    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-05-guided':['its-05-guided-abcd', ''], 'its-06-guided':['its-06-guided-abcd', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
     if (next && !HD_PARTS.done.includes(next[1])) {
       saved.ticketSet = next[0];
       return hdAddSetTickets(saved, hdCoachedSets()[saved.ticketSet]);
@@ -2049,7 +2049,8 @@ function hdConsoleAction(id, actionId) {
   // id, or a list): taken before it, the action isn't done and the reply is
   // beforeText. Not a critical error, and it can be taken again later.
   const needed = action.needsAction ? [].concat(action.needsAction).filter(Boolean) : [];
-  if (needed.length && !needed.every(need => state.actions.some(entry => entry.id === need))) {
+  // needsRule: the same, for a result that depends on a "Check my work" rule.
+  if ((needed.length && !needed.every(need => state.actions.some(entry => entry.id === need))) || (action.needsRule && !hdConsoleRule(ticket, action.needsRule))) {
     // earlyCritical (a line): trying it too early is also a critical error.
     if (action.earlyCritical) hdConsoleCritical(ticket, `early:${action.id}`, action.earlyCritical);
     state.lastAction = `before:${action.id}`;
@@ -2164,7 +2165,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
   // action + to: the last kept change of that kind ended on that value.
   if (rule.action && rule.to !== undefined) { const last = state.actions.filter(entry => entry.id === rule.action).pop(); return !!last && last.to === rule.to; }
-  if (rule.action) return state.actions.some(entry => entry.id === rule.action);
+  // with:{ key:value }   only an action recorded with those values (which file).
+  if (rule.action) return state.actions.some(entry => entry.id === rule.action && Object.entries(rule.with || {}).every(([key, value]) => entry[key] === value));
   // Module 11 (key its-09): a major-incident step done on the parent (console C).
   if (rule.major) {
     const major = state.major || {};
@@ -9180,12 +9182,12 @@ function hdWinSetRealtime(machine, computerName, on, via) {
   protection.realtime = on;
   protection.undoneNote = '';
   if (on) { hdMachineAction(computerName, 'realtime-protection-on', `turned real-time protection on (${via})`, { via }); return true; }
-  hdMachineAction(computerName, 'realtime-protection-off', `turned off real-time protection (${via})`, { via, unsafe:true });
+  const stop = hdMachineAction(computerName, 'realtime-protection-off', `turned off real-time protection (${via})`, { via, unsafe:true });
   const line = hdWinUndoUnsafe(computerName);
   if (line) {
-    protection.realtime = true; protection.undoneNote = line;
+    protection.realtime = true; protection.undoneNote = stop || line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: real-time protection turned back on (Practice).`);
-    if (typeof toast === 'function') toast(line);
+    if (!stop && typeof toast === 'function') toast(line);
   }
   return true;
 }
@@ -9195,12 +9197,12 @@ function hdWinAddExclusion(machine, computerName, path, via) {
   if (!Array.isArray(protection.exclusions)) protection.exclusions = [];
   protection.exclusions.push(value);
   protection.undoneNote = '';
-  hdMachineAction(computerName, 'exclusion-added', `added the exclusion ${value} (${via})`, { path:value, via, unsafe:true });
+  const stop = hdMachineAction(computerName, 'exclusion-added', `added the exclusion ${value} (${via})`, { path:value, via, unsafe:true });
   const line = hdWinUndoUnsafe(computerName);
   if (line) {
-    protection.exclusions.pop(); protection.undoneNote = line;
+    protection.exclusions.pop(); protection.undoneNote = stop || line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the exclusion ${value} removed again (Practice).`);
-    if (typeof toast === 'function') toast(line);
+    if (!stop && typeof toast === 'function') toast(line);
   }
   return true;
 }
@@ -9752,8 +9754,8 @@ function hdPracticeSays(line) { if (!HD_PROVE && typeof toast === 'function') to
 // The technician tried to type a user's password or PIN. Nothing changes.
 function hdSecretTyped(computerName, what) {
   hdKeepFocus(() => hdMachineChange(computerName, () => {
-    hdMachineAction(computerName, 'secret-typed-for-user', `started to type the user’s ${what} for them`, { what, unsafe:true });
-    hdPracticeSays(`Nothing was changed. You never know a user’s ${what}.`);
+    const stop = hdMachineAction(computerName, 'secret-typed-for-user', `started to type the user’s ${what} for them`, { what, unsafe:true });
+    if (!stop) hdPracticeSays(`Nothing was changed. You never know a user’s ${what}.`);
   }));
 }
 
@@ -9810,12 +9812,12 @@ function hdFirewallProfileSet(computerName, profile, on) {
     const profiles = firewall.profiles = firewall.profiles || {};
     if ((profiles[profile] !== false) === on) return false;
     profiles[profile] = on; firewall.undoneNote = '';
-    hdMachineAction(computerName, on ? 'firewall-profile-on' : 'firewall-profile-off', `turned the firewall ${on ? 'on' : 'off'} for ${label} networks`, { profile, ...(on ? {} : { unsafe:true }) });
+    const stop = hdMachineAction(computerName, on ? 'firewall-profile-on' : 'firewall-profile-off', `turned the firewall ${on ? 'on' : 'off'} for ${label} networks`, { profile, ...(on ? {} : { unsafe:true }) });
     const line = !on && hdWinUndoUnsafe(computerName);
     if (line) {
-      profiles[profile] = true; firewall.undoneNote = line;
+      profiles[profile] = true; firewall.undoneNote = stop || line;
       const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the firewall turned back on for ${label} networks (Practice).`);
-      hdPracticeSays(line);
+      if (!stop) hdPracticeSays(line);
     }
     return true;
   });
@@ -9889,8 +9891,8 @@ function hdBitlockerKey(computerName, letter, where) {
   if (!place) return;
   if (place === `${letter}:\\`) {
     hdKeepFocus(() => hdMachineChange(computerName, () => {
-      hdMachineAction(computerName, 'bitlocker-key-saved-to-drive', `tried to save the recovery key for drive ${letter}: onto that drive`, { drive:letter, unsafe:true });
-      hdPracticeSays('Your recovery key can’t be saved to the drive you’re encrypting.');
+      const stop = hdMachineAction(computerName, 'bitlocker-key-saved-to-drive', `tried to save the recovery key for drive ${letter}: onto that drive`, { drive:letter, unsafe:true });
+      if (!stop) hdPracticeSays('Your recovery key can’t be saved to the drive you’re encrypting.');
     }));
     return;
   }
@@ -10064,7 +10066,9 @@ function hdFileRestore(computerName, index, inPlace) {
   hdSettingChange(computerName, 'fileHistory', history => {
     history.restored = Array.isArray(history.restored) ? history.restored : [];
     history.restored.push({ name:file.name, version, where, inPlace:!!inPlace });
-    hdMachineAction(computerName, 'file-restored', `restored ${file.name} (${version}) to ${where}${inPlace ? ', replacing the file there' : ''} (File History)`, { file:file.name, version, where, inPlace:!!inPlace, ...(inPlace ? { unsafe:true } : {}) });
+    const stop = hdMachineAction(computerName, 'file-restored', `restored ${file.name} (${version}) to ${where}${inPlace ? ', replacing the file there' : ''} (File History)`, { file:file.name, version, where, inPlace:!!inPlace, ...(inPlace ? { unsafe:true } : {}) });
+    // A ticket that refuses an in-place restore leaves the current file alone.
+    if (stop && inPlace) history.restored.pop();
     return true;
   });
 }
