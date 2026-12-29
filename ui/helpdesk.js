@@ -10063,7 +10063,8 @@ function hdRouterOutside(s) {
   if (s.telnet) add(23, 'Telnet');
   if (s.ftp) add(21, 'FTP');
   // A rule still pointing where the kiosk used to be reaches nothing.
-  s.forwards.filter(rule => !(s.dmz === 'kiosk' && rule.to === hdRouterIp('kiosk'))).forEach(rule => add(rule.port, 'forwarded'));
+  const gone = s.dmz === 'kiosk' ? hdRouterIp('kiosk') : HD_ROUTER.kioskDmz;
+  s.forwards.filter(rule => rule.to !== gone).forEach(rule => add(rule.port, 'forwarded'));
   return doors;
 }
 // What the devices can do with these settings.
@@ -10156,7 +10157,8 @@ function hdRouterChange(change) {
 function hdRouterStart() { hdRouterDraw(router => { router.started = true; }); hdFocusSoon('[data-hd-router-step]'); }
 function hdRouterPage(page) { hdRouterDraw(router => { router.page = page; }); }
 function hdRouterOpen(id) { hdRouterDraw(router => { router.step = id; router.message = ''; }); hdFocusSoon('[data-hd-router-step]'); }
-function hdRouterSet(key, value) { hdRouterChange(settings => { settings[key] = value; }); }
+// Hiding or showing the name drops the test laptop's hand-made join (E9).
+function hdRouterSet(key, value) { hdRouterChange((settings, router) => { settings[key] = value; if (key === 'broadcast') router.joined = ''; }); }
 function hdRouterList(key, value, on) { hdRouterChange(settings => { settings[key] = [...settings[key].filter(item => item !== value), ...(on ? [value] : [])]; }); }
 function hdRouterSocket(at, on) { hdRouterChange(settings => { settings.sockets = settings.sockets.map((was, i) => (i === at ? on : was)); }); }
 function hdRouterName(key) { const value = (hdFormValue(`hd-router-${key}`) || '').trim().slice(0, 32); if (value) hdRouterSet(key, value); }
@@ -10177,7 +10179,7 @@ function hdRouterOutsideCheck() { hdRouterDraw(router => { router.outside = true
 function hdRouterFindUpdate() { hdRouterDraw(router => { router.searched = true; }); }
 function hdRouterBackup() { hdRouterDraw(router => { router.backup = true; }); }
 function hdRouterFactoryReset() {
-  if (!hdRouterOn() || !confirm('Put the practice router back to its factory settings and start the steps again?')) return;
+  if (!hdRouterOn() || !confirm('Put the practice router back to its factory settings and start the steps again? Your lab guide stays on its current step.')) return;
   // A finished Part E (hdState.labParts) stays finished.
   hdState.trainRouter = { started:true };
   hdSave(); render(); hdFocusSoon('[data-hd-router-step]');
@@ -10192,7 +10194,7 @@ function hdRouterField(key, label, value, button, submit) {
   return `<form style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px" onsubmit="event.preventDefault(); ${submit || `hdRouterName('${key}')`}"><label style="display:grid;gap:4px">${hdEsc(label)}<input id="hd-router-${key}" class="form-input" style="min-height:44px" maxlength="32" autocomplete="off" value="${hdEsc(value)}"></label><button type="submit" class="btn btn-secondary" style="min-height:44px">${hdEsc(button)}</button></form>`;
 }
 function hdRouterFacts(rows) { return `<dl class="hd-dl" style="grid-template-columns:minmax(120px,200px) minmax(0,1fr)">${rows.map(([label, value]) => `<dt>${hdEsc(label)}</dt><dd>${hdEsc(value)}</dd>`).join('')}</dl>`; }
-function hdRouterPasswordRow(made, key) { return `<p>Password: <strong>${made ? '•••••••••••• (strong)' : key === 'password' ? 'Factory default' : 'None'}</strong></p>${hdRouterButton('Make a Strong Password', `hdRouterSet('${key}', true)`, `data-hd-router-strong="${key}"`)}`; }
+function hdRouterPasswordRow(made, key) { return `<p>${key === 'password' ? 'Password' : 'Passphrase'}: <strong>${made ? '•••••••••••• (strong)' : key === 'password' ? 'Factory default' : 'None'}</strong></p>${hdRouterButton('Make a Strong Password', `hdRouterSet('${key}', true)`, `data-hd-router-strong="${key}"`)}`; }
 // The router's own menu: page id, menu name, and what the page holds.
 const HD_ROUTER_PAGES = [
   ['status', 'Status', (s, router) => {
@@ -10244,8 +10246,8 @@ VIEWS['helpdesk/training-router'] = () => {
   const router = hdRouterState(); const s = router.settings;
   if (!router.started) return `${hdPageHeader('Training Router', HD_ROUTER.name)}<div class="hd-settings-view"><div class="callout info">${hdEsc(HD_ROUTER.first)}</div><button type="button" class="btn btn-primary" style="min-height:44px" data-hd-router-start onclick="hdRouterStart()">Start the Practice Router</button></div>`;
   const step = hdRouterStep(); const all = router.done.length === HD_ROUTER.steps.length;
-  const message = `<div role="status" id="hd-router-msg">${router.message ? `<div class="callout ${router.warn ? 'warn' : 'success'}">${hdEsc(router.message)}</div>` : ''}</div>`;
-  const stepCard = step ? `<div class="card" data-hd-router-step="${step.id}" tabindex="-1"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${step.id} · ${hdEsc(step.title)}</strong><span class="muted">Step ${HD_ROUTER.steps.indexOf(step) + 1} of ${HD_ROUTER.steps.length}</span></div><div class="card-body"><p>${hdRouterText(step.do)}</p>${message}<button type="button" class="btn btn-primary" style="min-height:44px" data-hd-router-check onclick="hdRouterCheck()">Check My Work</button></div></div>` : message;
+  const message = `<div role="status" id="hd-router-msg">${router.message ? `<div class="callout ${router.warn ? 'warn' : 'success'}">${hdRouterText(router.message)}</div>` : ''}</div>`;
+  const stepCard = step ? `<div class="card" data-hd-router-step="${step.id}" tabindex="-1"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${step.id} · ${hdEsc(step.title)}</strong><span class="muted">Step ${HD_ROUTER.steps.indexOf(step) + 1} of ${HD_ROUTER.steps.length}</span></div><div class="card-body"><p>${hdRouterText(step.do)}</p>${message}<button type="button" class="btn btn-primary" style="min-height:44px" data-hd-router-check aria-describedby="hd-router-msg" onclick="hdRouterCheck()">Check My Work</button></div></div>` : message;
   const next = HD_ROUTER.steps.find(item => !router.done.includes(item.id));
   const list = HD_ROUTER.steps.map(item => {
     const done = router.done.includes(item.id); const label = `${done ? '✓' : '○'} ${item.id} · ${item.title}`;

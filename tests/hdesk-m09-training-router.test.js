@@ -261,6 +261,10 @@ function testOutsideCheck() {
   assert.equal(thirteen.outside(), 'Three doors open: 23 (Telnet), 21 (FTP), 443 (forwarded).');
   thirteen.set('dmz', 'kiosk');
   assert.equal(thirteen.outside(), 'Two doors open: 23 (Telnet), 21 (FTP).', 'the old address answers nothing');
+  const moved = startRouter();
+  passUpTo(moved);
+  moved.set('dmz', '');
+  assert.equal(moved.outside(), 'No doors open.', 'the screened subnet address answers nothing once the kiosk leaves');
   const all = startRouter();
   passUpTo(all);
   assert.equal(all.outside(), 'One door open: 443 (forwarded).');

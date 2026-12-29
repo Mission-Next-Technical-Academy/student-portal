@@ -2305,6 +2305,7 @@
     finish.body = 'The three records and the practice router count once your course page confirms it saved them. There is no score.';
     coach.steps = [...coach.steps, ...HD_ROUTER.steps.map((step) => ({
       route: '#/helpdesk/training-router', target: '[data-hd-router-start], [data-hd-router-step]',
+      scroll: false, // the router's controls sit below the step card
       title: `Part E: ${step.title}`,
       instruction: `${step.id === 'E1' ? 'Press <strong>Start the Practice Router</strong>. ' : ''}${hdRouterText(step.do)}`,
       body: `Why: ${hdRouterText(step.why)}. Success looks like: ${hdRouterText(step.success)}. Then press <strong>Check My Work</strong>.`,
