@@ -893,7 +893,19 @@ function migrateLegacyModuleEngagement(user) {
     if (legacy === current) return;
     const raw = localStorage.getItem(legacy);
     if (raw === null) return;
-    if (localStorage.getItem(current) === null) localStorage.setItem(current, raw);
+    // An older tab may have recorded more activity since the first migration.
+    const older = JSON.parse(raw);
+    const newer = JSON.parse(localStorage.getItem(current) ?? '{}');
+    for (const record of [older, newer]) {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) return;
+    }
+    for (const field of ['openedModules', 'completedLabs']) {
+      const before = older[field] ?? [];
+      const after = newer[field] ?? [];
+      if (!Array.isArray(before) || !Array.isArray(after)) return;
+      newer[field] = [...new Set([...after, ...before])];
+    }
+    saveModuleEngagement(user, newer);
     localStorage.removeItem(legacy);
   } catch (_) { /* storage unavailable */ }
 }

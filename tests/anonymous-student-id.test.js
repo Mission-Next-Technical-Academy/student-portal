@@ -121,6 +121,31 @@ assert.deepEqual(JSON.parse(JSON.stringify(eng.openedModules)), ['p:m1']);
 assert.equal(ls.getItem(engKey(OLD)), null);
 assert.ok(ls.getItem(engKey(NEW)));
 
+// A tab still using the older id can record activity after migration.
+ls.setItem(engKey(OLD), JSON.stringify({ openedModules: ['p:m1', 'p:m2'], completedLabs: ['p:m2:l'] }));
+const write = ls.setItem;
+ls.setItem = () => { throw new Error('storage full'); };
+try {
+  assert.deepEqual([...run('loadModuleEngagement')(USER).openedModules], ['p:m1']);
+  assert.ok(ls.getItem(engKey(OLD)), 'failed migration keeps the source for retry');
+} finally {
+  ls.setItem = write;
+}
+const combined = run('loadModuleEngagement')(USER);
+assert.deepEqual([...combined.openedModules], ['p:m1', 'p:m2']);
+assert.deepEqual([...combined.completedLabs], ['p:m1:l', 'p:m2:l']);
+assert.equal(ls.getItem(engKey(OLD)), null);
+const combinedRaw = ls.getItem(engKey(NEW));
+ls.setItem(engKey(OLD), '{');
+run('loadModuleEngagement')(USER);
+assert.equal(ls.getItem(engKey(OLD)), '{', 'keep unreadable legacy activity');
+assert.equal(ls.getItem(engKey(NEW)), combinedRaw);
+ls.setItem(engKey(OLD), combinedRaw);
+ls.setItem(engKey(NEW), '{');
+run('loadModuleEngagement')(USER);
+assert.equal(ls.getItem(engKey(OLD)), combinedRaw, 'keep activity when the destination is unreadable');
+assert.equal(ls.getItem(engKey(NEW)), '{');
+
 // M360 key is untouched by D2 (still the legacy id)
 assert.equal(run('m360ProgressKey')(USER), `mnt.m360-101.progress.v1.${OLD}`);
 
