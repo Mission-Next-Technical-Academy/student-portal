@@ -253,6 +253,10 @@ function testChangeForm() {
   const step = (what) => tab.run(`hdChangeStep('HD-9981', '${what}')`);
   assert.equal(request().approval, 'Not submitted');
   assert.match(card(), /data-hd-change-form="CHG-9901"/);
+  tab.run('hdCalendarOpen()');
+  assert.equal(tab.ctx.location.hash, '#/helpdesk/change-log');
+  assert.match(tab.view('helpdesk/change-log'), /data-hd-change-calendar/);
+  card();
   set('type', 'Normal');
   assert.deepEqual([request().change.values.type, request().change.wrong], [undefined, ['type:Normal']]);
   assert.match(card(), /Stop\. TEST stop\./);
