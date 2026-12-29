@@ -55,14 +55,18 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => {
+    open(reading, i);
+    if (page.warm) run('M3.pickWarm')(page.warm.answer);
+    questionsOf(page).forEach((check, q) => pick(check.answer, q));
+  });
 }
-const checksIn = (n) => player[n].reduce((sum, page) => sum + questionsOf(page).length, 0);
+const checksIn = (n) => player[n].reduce((sum, page) => sum + questionsOf(page).length + (page.warm ? 1 : 0), 0);
 
 function testCoverage() {
-  // The saved reading keys stay its-11-reading-1..3.
-  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 2, 3]);
-  [1, 2, 3].forEach((reading) => {
+  // The saved reading keys stay its-11-reading-1..3; 4 and 5 were added 2026-12-28.
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 2, 3, 4, 5]);
+  [1, 2, 3, 4, 5].forEach((reading) => {
     const blocks = blocksOf(reading);
     assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
     const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
@@ -81,8 +85,10 @@ function testCoverage() {
     });
   });
   // Pages and questions per page.
-  assert.equal([1, 2, 3].map((n) => player[n].length).join(), '3,4,9');
-  assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '112,2112,111111222');
+  assert.equal([1, 2, 3, 4, 5].map((n) => player[n].length).join(), '3,4,9,3,3');
+  assert.equal([1, 2, 3, 4, 5].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '112,2112,111111222,333,333');
+  // Lessons 3.4 and 3.5 open with a warm-up from the lesson before.
+  assert.deepEqual([4, 5].map((n) => player[n].map((page) => Boolean(page.warm)).join()), ['true,false,false', 'true,false,false']);
   // The page titles students see.
   const titles = (n) => copy(player[n].map((page) => page.title || blocksOf(n)[page.h].h5));
   assert.deepEqual(titles(1), ['Calm People, Plain Words (The CALM Method)', 'Try the CALM Moves', 'Translate Jargon']);
@@ -93,7 +99,7 @@ function testCoverage() {
 function testEveryPageDraws() {
   const u = user('draw');
   fresh(u);
-  [1, 2, 3].forEach((reading) => player[reading].forEach((page, i) => {
+  [1, 2, 3, 4, 5].forEach((reading) => player[reading].forEach((page, i) => {
     open(reading, i);
     const html = view(u);
     assert.match(html, new RegExp(`Page ${i + 1} of ${player[reading].length}`));
@@ -101,10 +107,11 @@ function testEveryPageDraws() {
     assert.match(html, /Check Your Understanding/);
     const text = html.replace(/<[^>]+>/g, ' ');
     assert.doesNotMatch(text, /undefined|\[object|\*\*|`|Reading \d/, `reading ${reading} page ${i + 1}`);
-    // What You'll Learn: lesson-01's list on 3.1 page 1, lesson-02's on 3.2 page 1, never on 3.3.
+    // What You'll Learn: lesson-01's list on 3.1 page 1, lesson-02's on 3.2 page 1,
+    // never on 3.3, and each of 3.4's and 3.5's own on its first page.
     const learn = html.includes('What You’ll Learn');
     assert.equal(learn, i === 0 && reading !== 3, `reading ${reading} page ${i + 1}: What You’ll Learn`);
-    if (learn) lessons[reading - 1].learn.forEach((line) => assert.ok(html.includes(esc(line)), line));
+    if (learn) (run('M3.reading')(reading).head.learn || lessons[reading - 1].learn).forEach((line) => assert.ok(html.includes(esc(line)), line));
   }));
 }
 
@@ -147,15 +154,31 @@ async function testGatingAndSave() {
   assert.doesNotMatch(html, /Coming up in your lab/);
   assert.doesNotMatch(html, new RegExp(esc(lessons[1].comingUp)));
   assert.match(html, /Next: 3\.3 · Escalating Well and Keeping Users Informed/);
-  // 3.3 ends it: lesson-02's Coming up, then the Knowledge Check.
   answerAll(3);
   await flush();
   html = view(u);
   assert.match(html, /3\.3 · Done/);
-  assert.ok(html.includes(esc(lessons[1].comingUp)), '3.3’s Done card shows lesson-02’s Coming up');
-  assert.match(html, /Next: 3\.4 · Knowledge Check/);
+  assert.doesNotMatch(html, /Coming up in your lab/);
+  assert.match(html, /Next: 3\.4 · Professional Habits/);
+  // 3.4 needs its warm-up too.
+  open(4, 0);
+  questionsOf(player[4][0]).forEach((check, q) => pick(check.answer, q));
+  assert.match(view(u), /Warm-Up: From an Earlier Lesson/);
+  assert.match(view(u), /data-k="forward" disabled/, 'the warm-up is not answered yet');
+  run('M3.pickWarm')(player[4][0].warm.answer);
+  assert.match(view(u), /data-hdl-page="1" data-k="forward">Next Page/);
+  answerAll(4);
+  await flush();
+  assert.match(view(u), /Next: 3\.5 · Clarify, Stay Fair and Follow Through/);
+  // 3.5 ends the filed lesson: lesson-02's Coming up, then the Knowledge Check.
+  answerAll(5);
+  await flush();
+  html = view(u);
+  assert.match(html, /3\.5 · Done/);
+  assert.ok(html.includes(esc(lessons[1].comingUp)), '3.5’s Done card shows lesson-02’s Coming up');
+  assert.match(html, /Next: 3\.6 · Knowledge Check/);
   // Each reading has its own saved date.
-  [1, 2, 3].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-11-reading-${n}`));
+  [1, 2, 3, 4, 5].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-11-reading-${n}`));
 }
 
 async function testFailedSave() {
@@ -188,7 +211,7 @@ function testEveryTextShowsOnce() {
   const u = user('once');
   fresh(u);
   run("M3.ui = { 'jargon-current': '0', jargon: ['0', '1', '2', '3'], 'labels-current': '0', labels: ['0'], 'kb-current': '0', kb: ['0'], 'classes-current': '0', classes: ['0'], 'groups-current': '0', groups: ['0'] }");
-  [1, 2, 3].forEach((reading) => {
+  [1, 2, 3, 4, 5].forEach((reading) => {
     const blocks = blocksOf(reading);
     player[reading].forEach((page, i) => {
       // The diagrams repeat some lines in their own words, so they are left out of the count.
@@ -322,14 +345,14 @@ function testParts() {
 /* ------------------------------------------- names and Prove It safety */
 
 // Everything this module's player and check add: the questions, options,
-// feedback and the parts' own text, and the Knowledge Check's questions.
+// feedback and the parts' own text, both checks' questions and the flashcards.
 function addedText() {
-  return `${read('portal/it-support-module-11-player.js')}\n${JSON.stringify(copy(run('ITS11_CHECK')))}`;
+  return `${read('portal/it-support-module-11-player.js')}\n${read('portal/it-support-module-11-cards.js')}\n${JSON.stringify(copy(run('[ITS11_CHECK, ITS11_APLUS_CHECK]')))}`;
 }
 
 function testNamesDontCollide() {
   const names = ['Odile', 'Imogen'];
-  const tickets = ['INC0030301', 'INC0030302'];
+  const tickets = ['INC0030301', 'INC0030302', 'INC0030305'];
   const added = addedText();
   [...names, ...tickets].forEach((word) => assert.match(added, new RegExp(`\\b${word}\\b`), `${word} is used`));
   const sim = read('ui/helpdesk-data.js');

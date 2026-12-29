@@ -34,8 +34,9 @@ const LabRuntime = run('LabRuntime');
 const player = run('ITS02_PLAYER');
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const READINGS = [1, '1b', 2, '2b', 3];
-const NUM = { 1: '4.1', '1b': '4.2', 2: '4.3', '2b': '4.4', 3: '4.5' };
+const READINGS = [1, '1b', 2, '2b', 3, 4, 5, 6, 7, 8, 9, 10];
+const NEW_READINGS = READINGS.slice(5);
+const NUM = { 1: '4.1', '1b': '4.2', 2: '4.3', '2b': '4.4', 3: '4.5', 4: '4.6', 5: '4.7', 6: '4.8', 7: '4.9', 8: '4.10', 9: '4.11', 10: '4.12' };
 
 const user = (name) => ({
   userId: `user-${name}`, email: `${name}@test.invalid`, trackCode: 'HDESK',
@@ -51,8 +52,11 @@ const view = (u) => run(`MODULE_LABS['it-support/4']`).view(u, HD);
 const open = (reading, page = 0) => run(`M4.player = { reading: ${JSON.stringify(reading)}, page: ${page} }`);
 const pick = (choice, question = 0) => run('M4.pick')(question, choice);
 const questionsOf = (page) => [page.check, ...(page.more || [])];
+const withWarm = (page) => [...(page.warm ? [page.warm] : []), ...questionsOf(page)];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-02', n);
 const lessons = run('ITS02_LESSONS');
+// A reading's heading block ("Reading N · …"); 4.2's heading has no number.
+const headingOf = (n) => lessons.flatMap((lesson) => lesson.blocks).find((b) => b.h && b.h.startsWith(n === '1b' ? 'Before You Build' : `Reading ${n} ·`));
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
   ctx.supabaseResponder = responder;
@@ -60,13 +64,17 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => {
+    open(reading, i);
+    if (page.warm) run('M4.pickWarm')(page.warm.answer);
+    questionsOf(page).forEach((check, q) => pick(check.answer, q));
+  });
 }
 
 function testCoverage() {
-  // The saved reading keys: 1, 2, 2b and 3 from their headings, 1b from the mapped heading.
-  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 2, '2b', 3]);
-  assert.deepEqual(Object.keys(player).sort(), ['1', '1b', '2', '2b', '3']);
+  // The saved reading keys, in the order the filed lessons hold them: each from its heading, 1b from the mapped heading.
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 4, 5, 2, '2b', 6, 7, 8, 9, 3, 10]);
+  assert.deepEqual(Object.keys(player).sort(), READINGS.map(String).sort());
   READINGS.forEach((reading) => {
     const { blocks } = run('M4.reading')(reading);
     // Block 16 of Lesson 4.2 (the build check) is Knowledge Check step 4.6, not a page.
@@ -78,7 +86,7 @@ function testCoverage() {
       assert.ok(page.title || blocks[page.h].h5 || blocks[page.h].h, 'a page title');
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
       [...Object.values(page.swap || {}), ...Object.values(page.after || {})].forEach((name) => assert.equal(typeof run(`ITS02_PARTS.${name}`), 'function', `part ${name}`));
-      questionsOf(page).forEach((check) => {
+      withWarm(page).forEach((check) => {
         assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
         assert.ok(check.options[check.answer], 'the answer is an option');
         assert.equal(new Set(check.options.map(([name]) => name)).size, check.options.length, 'no repeated option');
@@ -91,11 +99,14 @@ function testCoverage() {
   });
   // The block in Lesson 4.2 the page leaves out is the build check.
   assert.deepEqual(copy(run('M4.reading')('1b').blocks[14]), { check: 'build' });
-  // Pages and questions per page, as the plan lists them.
-  assert.equal(READINGS.map((n) => player[n].length).join(), '5,4,4,7,5');
-  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '22222,2222,2222,2221222,12221');
-  // About 47 questions in all.
-  assert.equal(READINGS.flatMap((n) => player[n].flatMap(questionsOf)).length, 47);
+  // Pages and questions per page, as the plan and the addendum list them.
+  assert.equal(READINGS.map((n) => player[n].length).join(), '5,4,4,7,5,2,4,2,4,2,2,3');
+  assert.equal(READINGS.slice(0, 5).map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '22222,2222,2222,2221222,12221');
+  // 47 questions in the first five lessons; 52 page checks and 7 warm-ups in the new seven.
+  assert.equal(READINGS.slice(0, 5).flatMap((n) => player[n].flatMap(questionsOf)).length, 47);
+  assert.equal(NEW_READINGS.flatMap((n) => player[n].flatMap(questionsOf)).length, 52);
+  // Each new lesson opens with one warm-up; the first five have none.
+  READINGS.forEach((n) => player[n].forEach((page, i) => assert.equal(Boolean(page.warm), i === 0 && NEW_READINGS.includes(n), `reading ${n} page ${i + 1}: warm-up`)));
   // The page titles students see.
   const titles = (n) => copy(player[n].map((page) => page.title || (({ ...run('M4.reading')(n).blocks[page.h] }).h5 || run('M4.reading')(n).blocks[page.h].h)));
   assert.deepEqual(titles(1), ['What a Virtual Machine Is', 'Why Companies Use VMs', 'What a VM Needs', 'The Cloud', 'Who Shares the Cloud, and Who Fixes It']);
@@ -103,6 +114,15 @@ function testCoverage() {
   assert.deepEqual(titles(2), ['Docks and Monitors', 'Monitors: No Signal and Display Symptoms', 'Webcams, Headsets and Bluetooth', 'Battery Safety']);
   assert.deepEqual(titles('2b'), ['The Board and the Brain', 'Memory', 'Storage', 'Power', 'Displays', 'Laptop and Phone Parts', 'When a Laptop or Phone Misbehaves']);
   assert.deepEqual(titles(3), ['How a Printer Is Set Up', 'Drivers, Multifunction Devices and Settings', 'The Fix Order', 'Keeping Printers Working', 'Print Quality']);
+  assert.deepEqual(NEW_READINGS.flatMap(titles), [
+    'What Virtual Machines Are For', 'Seven Cloud Characteristics',
+    'Boot Methods: Where Setup Starts From', 'Types of Installations', 'Partitions and Formatting', 'Before an Upgrade, and Feature Updates',
+    'Static and Power', 'Your Body, the Desk and the Law',
+    'The Board: Sizes and Connectors', 'Sockets and Processors', 'Firmware Settings and Encryption', 'Expansion Cards and Cooling',
+    'Choosing a Power Supply', 'Memory and Storage: The Missing Pieces',
+    'Connections, Accessories and Two Display Words', 'The Rest of the Mobile Symptom List',
+    'Deploying a Printer or Multifunction Device', 'Caring for Each Kind of Printer', 'Reading a Bad Page',
+  ]);
 }
 
 function testEveryPageDraws() {
@@ -131,6 +151,8 @@ function testEveryPageDraws() {
   assert.ok(learnOn('2b').includes(esc(own('2b')[0])));
   assert.ok(!learnOn('2b').includes(esc(own(2)[0])));
   lessons[3].learn.forEach((line) => assert.ok(learnOn(3).includes(esc(line))));
+  // Each new lesson shows the lines on its own heading block.
+  NEW_READINGS.forEach((n) => headingOf(n).learn.forEach((line) => assert.ok(learnOn(n).includes(esc(line)), `4.${n + 2}: ${line}`)));
   // Commands in a check show as code.
   open('1b', 2);
   assert.match(view(u), /<code class="hdl-code">Get-Process<\/code>/);
@@ -163,39 +185,46 @@ async function testGatingAndSave() {
   assert.match(dateOf(u, 1), /^\d{4}-/);
   html = view(u);
   assert.match(html, /4\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 10 checks answered/);
-  assert.ok(html.includes(esc(lessons[0].comingUp)), '4.1’s Done card shows lesson-01’s Coming up');
+  assert.ok(html.includes(esc(headingOf(1).comingUp)), '4.1’s Done card shows its Coming up');
   assert.match(html, /Next: 4\.2 · /);
 
-  // 4.2 saves its own reading key, its-02-reading-1b, and shows lesson-02's Coming up.
+  // 4.2 saves its own reading key, its-02-reading-1b, and shows its own Coming up.
   answerAll('1b');
   await flush();
   html = view(u);
   assert.match(dateOf(u, '1b'), /^\d{4}-/, 'its-02-reading-1b');
   assert.match(html, /4\.2 · Done/);
-  assert.ok(html.includes(esc(lessons[1].comingUp)));
+  assert.ok(html.includes(esc(headingOf('1b').comingUp)));
   assert.match(html, /Next: 4\.3 · /);
 
-  // 4.3 ends inside the filed lesson its-02-lesson-03: no Coming up yet.
+  // 4.3 has no Coming up of its own.
   answerAll(2);
   await flush();
   html = view(u);
   assert.match(html, /4\.3 · Done/);
-  assert.doesNotMatch(html, /In Lab 4\.11, fix camera/);
+  assert.doesNotMatch(html, /In Lab 4\.20, fix camera/);
   assert.match(html, /Next: 4\.4 · /);
-  // 4.4 ends it: lesson-03's Coming up.
   answerAll('2b');
   await flush();
   html = view(u);
   assert.match(html, /4\.4 · Done/);
-  assert.ok(html.includes(esc(lessons[2].comingUp)));
+  assert.ok(html.includes(esc(headingOf('2b').comingUp)));
   assert.match(html, /Next: 4\.5 · /);
-  // 4.5: lesson-04's Coming up, then the Knowledge Checks.
-  answerAll(3);
+  // 4.5 to 4.11 lead straight on, with no Coming up: the checks come after 4.12.
+  for (const [n, next] of [[3, 6], [4, 7], [5, 8], [6, 9], [7, 10], [8, 11], [9, 12]]) {
+    answerAll(n);
+    await flush();
+    html = view(u);
+    assert.ok(html.includes(`${NUM[n]} · Done`), `${NUM[n]} done`);
+    assert.ok(!html.includes(esc(lessons[3].comingUp)), `${NUM[n]}: not the last lesson`);
+    assert.ok(html.includes(`Next: 4.${next} · `), `${NUM[n]} leads to 4.${next}`);
+  }
+  answerAll(10);
   await flush();
   html = view(u);
-  assert.match(html, /4\.5 · Done/);
-  assert.ok(html.includes(esc(lessons[3].comingUp)));
-  assert.match(html, /Next: 4\.6 · Knowledge Check: Virtual Machines/);
+  assert.match(html, /4\.12 · Done/);
+  assert.ok(html.includes(esc(lessons[3].comingUp)), '4.12’s Done card shows lesson-04’s Coming up');
+  assert.match(html, /Next: 4\.13 · Knowledge Check: Virtual Machines/);
   // Each reading has its own saved date: 4.3 and 4.4 share a filed lesson but not a done mark.
   READINGS.forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-02-reading-${n}`));
 }
@@ -477,11 +506,18 @@ function testNamesDontCollide() {
 // driver or port change from an update, WSD against Standard TCP/IP, a
 // manufacturer's driver download, paper size or deleting queued jobs.
 function testProveItSafety() {
-  const checks = READINGS.flatMap((n) => player[n].flatMap(questionsOf));
-  const said = JSON.stringify(checks);
+  const checks = READINGS.flatMap((n) => player[n].flatMap(withWarm));
+  // Approved word for word for Lessons 4.7 and 4.12 (2026-12-28): these three lines only.
+  const approved = [
+    'Before guiding a user to clean a label printer’s heating element, what do you have them do first?',
+    'Ready to upgrade tonight?',
+    'Ready. Say so in the ticket, with what you checked.',
+  ];
+  const without = (text) => approved.reduce((rest, line) => rest.split(line).join(''), text);
+  const said = without(JSON.stringify(checks));
   const banned = /label printer|warehouse|shipping|WSD|manufacturer|paper size|Letter vs A4|driver download|delet(e|ing) (the |all )?(queued )?jobs?|after an update/i;
   const source = addedText();
-  const partsCode = source.slice(source.indexOf('/* ---------------------------------------------------- Interactive parts */'));
+  const partsCode = without(source.slice(source.indexOf('/* ---------------------------------------------------- Interactive parts */')));
   [said, partsCode].forEach((where) => {
     assert.doesNotMatch(where, banned);
     // "Ready" as a printer status (capital R), not the word "ready".

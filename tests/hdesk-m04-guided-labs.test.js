@@ -381,6 +381,16 @@ function testLab43() {
   assert.equal(tab.run('hdState.ticketSet'), 'its-02-guided');
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')), [PRIYA]);
   assert.equal(tab.run('hdShiftNow().toISOString()'), '2026-08-19T09:15:00.000Z');
+  walkPartA(tab);
+  tab.finish();
+  const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
+  assert.ok(done, 'Finish sends the work');
+  assert.equal(done.data.id, 'hd-m02');
+  return done.data.work;
+}
+
+// Part A, step by step, up to the step after its eleventh (Finish, or B1).
+function walkPartA(tab) {
   // B1: triage, then the spooler and the queue from PowerShell on NS-LT-0094.
   assert.match(tab.open(PRIYA), /data-hd-machines/);
   tab.triage(PRIYA, 'Hardware', 'Printer', MFP, '3', '2');
@@ -468,6 +478,7 @@ function testLab43() {
   html = tab.view('helpdesk/dock');
   assert.match(html, /data-hd-monitor="left" data-hd-monitor-state="picture"/);
   assert.match(html, /data-hd-monitor="right" data-hd-monitor-state="picture"/);
+  assert.match(html, /<li>1 · Built-in display<\/li>/, 'an older dock reads as before');
   assert.match(html, /data-hd-display="left">2 · Monitor 1[\s\S]*data-hd-display="right">3 · Monitor 2/);
   at(tab, 10, 'C3 done');
   // C4: note, comment, Solution provided, Resolved.
@@ -487,11 +498,6 @@ function testLab43() {
   // The order of the printer work, as the ticket recorded it.
   const order = tab.actions(PRIYA).filter((id) => ['job-cancel', 'spooler-stop', 'job-clear-stuck', 'spooler-start', 'printer-offline-off', 'test-page'].includes(id));
   assert.deepEqual(order, ['job-cancel', 'spooler-stop', 'job-clear-stuck', 'spooler-start', 'printer-offline-off', 'test-page']);
-  tab.finish();
-  const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
-  assert.ok(done, 'Finish sends the work');
-  assert.equal(done.data.id, 'hd-m02');
-  return done.data.work;
 }
 
 // The restart of the print server's spooler is a critical error, as feedback.
@@ -500,6 +506,174 @@ function testLab43ServerSpoolerIsCritical() {
   tab.open(PRIYA);
   tab.run(`hdConsoleAction('${PRIYA}', 'server-spooler')`);
   assert.match(tab.open(PRIYA), /Not safe: Only Priya is affected/);
+}
+
+/* ------------------------------------------- Lab 4.11 with parts=2 */
+
+const DELPHINE = 'HD-2300';
+const PC = 'NS-WS-0466';
+const DEL_NOTE = 'Reported: one of two monitors (NS-MN-0212) cracked in the weekend desk move.\nTried: assigned loaner monitor NS-MN-0307 and carried it to desk 2F-09. Heater unplugged; the strips are reported to Facilities. Used the grounded cord, set Extend, ran Detect, tied the cables, boxed NS-MN-0212.\nResult: both screens work; Delphine confirmed.\nNext action: Desktop Support replaces NS-MN-0212.';
+const DEL_COMMENT = 'Hi Delphine, your second screen is back. I set up a loaner monitor, and our desktop team will replace the cracked one. – Riley';
+const partsUrl = (restart = true) => launchUrl('hd-m02', restart).replace('#', '&parts=2#');
+const bench = (tab) => tab.view('helpdesk/training-bench');
+// Uses every right control of a bench step, in the order listed.
+const doStep = (tab, step) => step.controls.filter((c) => !c.stop).forEach((c) => tab.run(`hdBenchDo('${step.id}', '${c.id}')`));
+
+function testLab43Parts() {
+  const opener = fakeOpener();
+  const tab = sim(partsUrl(), { opener });
+  const coach = tab.coach('hd-m02');
+  assert.equal(coach.steps.length, 52, '11 + 12 + 18 + 10 steps, then Finish');
+  assert.equal(coach.steps[51].finish.label, 'Finish');
+  assert.equal(tab.run('hdState.ticketSet'), 'its-02-guided-abcd');
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [PRIYA, DELPHINE]);
+  walkPartA(tab);
+
+  // Part B: the loaner monitor.
+  tab.open(DELPHINE);
+  tab.triage(DELPHINE, 'Hardware', 'Monitor', 'NS-MN-0212', '3', '2');
+  assert.equal(tab.ticket(DELPHINE).priority, 'P4');
+  at(tab, 11, 'B1 waits for the assignment');
+  tab.run(`hdAssignTicket('${DELPHINE}')`);
+  at(tab, 12, 'B1 done');
+  tab.kb(DELPHINE, 'desk visit', 'KB-0130');
+  assert.match(tab.open(DELPHINE), /loaner keyboard, mouse, headset or monitor/);
+  tab.run(`hdKbOpen('${DELPHINE}', 'KB-0136')`);
+  at(tab, 13, 'B2 done');
+  assert.match(tab.view('helpdesk/assets'), /NS-MN-0307/);
+  tab.input('hd-asset-user', 'Delphine Marchetti'); tab.input('hd-asset-status', 'In use'); tab.input('hd-asset-location', 'Desk 2F-09');
+  tab.run("hdAssetSave('NS-MN-0307')");
+  at(tab, 13, 'B3 waits for Desktop Support');
+  tab.run(`hdTeamMessage('${DELPHINE}', 'replace')`);
+  at(tab, 14, 'B3 done');
+  const choose = (id) => tab.run(`hdCallChoose('${DELPHINE}', '${id}')`);
+  choose('one-hand');
+  assert.match(tab.open(DELPHINE), /Two hands, and close to your body\./);
+  at(tab, 14, 'a wrong way to carry does not pass');
+  choose('both'); at(tab, 15, 'B4 done');
+  choose('carry-it');
+  assert.match(tab.open(DELPHINE), /48 lb is over Northstar’s 40 lb one-person limit/);
+  choose('facilities'); at(tab, 16, 'B5 done');
+  choose('report'); at(tab, 17, 'B6 done');
+  assert.match(tab.open(DELPHINE), /Ben Ortiz/);
+  choose('grounded'); at(tab, 18, 'B7 done');
+  let html = tab.screen(PC, 'dock');
+  assert.match(html, /data-hd-cable-connect[^>]*>Connect the Video Cable/);
+  assert.match(html, /<li>1 · Delphine’s monitor<\/li>/);
+  assert.doesNotMatch(html, /Built-in display|Connect the laptop/);
+  tab.run(`hdDockDo('${PC}', 'dock')`);
+  tab.run(`hdDockDo('${PC}', 'project', 'Extend')`);
+  at(tab, 18, 'B8 waits for Detect');
+  tab.run(`hdDockDo('${PC}', 'detect')`);
+  at(tab, 19, 'B8 done');
+  choose('tie'); at(tab, 20, 'B9 done');
+  tab.run(`hdConsoleAction('${DELPHINE}', 'box-monitor')`); at(tab, 21, 'B10 done');
+  choose('open'); at(tab, 22, 'B11 done');
+  tab.open(DELPHINE);
+  tab.note(DELPHINE, DEL_NOTE);
+  tab.comment(DELPHINE, DEL_COMMENT);
+  tab.resolve(DELPHINE, 'Loaner monitor set up and confirmed.');
+  at(tab, 23, 'B12 done');
+  assert.ok(tab.run("NAV.helpdesk.some((n) => n.route === '#/helpdesk/training-bench')"), 'the bench is in the menu once Part B is resolved');
+  plain(tab.run(`hdConsoleFeedback(hdTicketById('${DELPHINE}'))`)).areas.forEach((area) => assert.ok(area.ok, `${DELPHINE} ${area.area}: ${area.text}`));
+
+  // Parts C and D: the bench. A wrong pick is named, kept and not passed.
+  const [c, d] = plain(tab.run('HD_BENCH.parts'));
+  assert.deepEqual([c.steps.length, d.steps.length], [18, 10]);
+  html = bench(tab);
+  assert.match(html, /data-hd-bench="C"/);
+  assert.match(html, /This is a training bench in Desktop Support’s workroom/);
+  tab.run("hdBenchDo('C1', 'open-early')");
+  assert.match(bench(tab), /Stop\. Power off and strap on first\./);
+  tab.run("hdBenchDo('C1', 'hold')");
+  assert.match(bench(tab), /Unplug the cord first\./);
+  tab.run("hdBenchDo('C2', 'mat')");
+  assert.deepEqual(plain(tab.run('hdState.bench.done')), [], 'only the current step takes a click');
+  c.steps.slice(0, 5).forEach((step, i) => { doStep(tab, step); at(tab, 24 + i, `${step.id} done`); });
+  // A reload part way through keeps the bench and the coach step.
+  const again = sim(partsUrl(false), { local: tab.local, session: tab.session, opener });
+  assert.equal(again.coachStep(), 28);
+  assert.match(bench(again), /data-hd-bench-step="C6"/);
+  c.steps.slice(5).forEach((step, i) => { doStep(again, step); at(again, 29 + i, `${step.id} done`); });
+  assert.deepEqual(plain(again.run('hdState.labParts')), ['C']);
+  assert.match(bench(again), /data-hd-bench-finished="C"[\s\S]*data-hd-bench-next/);
+  again.run('hdBenchNextTable()');
+  assert.match(bench(again), /data-hd-bench-step="D1"/);
+  d.steps.forEach((step, i) => { doStep(again, step); at(again, 42 + i, `${step.id} done`); });
+  assert.deepEqual(plain(again.run('hdState.labParts')), ['C', 'D']);
+  assert.match(bench(again), /data-hd-bench-finished="D"/);
+  again.finish();
+  const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
+  assert.deepEqual(done.data.work.parts, ['C', 'D']);
+  const kept = plain(prun('itsCleanCoachWork')(done.data.work, 'hd-m02'));
+  assert.deepEqual(kept.parts, ['C', 'D']);
+  assert.deepEqual(kept.tickets.map((t) => t.id).sort(), [PRIYA, DELPHINE]);
+}
+
+// Every stop the addendum lists is on a bench button, and every `after` names
+// a control of its own step.
+function testBenchData() {
+  const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
+  const steps = plain(tab.run('HD_BENCH.parts')).flatMap((part) => part.steps);
+  const lines = steps.flatMap((step) => step.controls).map((c) => c.stop || c.notYet).filter(Boolean);
+  ['Power off and strap on first.', 'Inside the bag. The outside can hold a charge.', 'The notch is in a different place.', 'That is the laptop size.', 'This board takes DDR4 only.',
+    'Too few watts, and no plug for the graphics card.', 'This workroom’s wall power is 120 V. Set to 230 V here, the PC just won’t start. The other mistake is worse: 115 V on 230 V power can destroy the supply.', 'Never. Its parts hold a dangerous charge. It is replaced whole.',
+    'A pea-sized dot. More than that insulates.', 'Eyes and lungs first.', 'The charger is out. The battery is still live.', 'The plug may fit. The voltage does not match.', 'That is the desktop size.',
+    'It still holds someone’s files.', 'Match the color to its triangle.', 'Ten keys will be dead. Seat it straight, then latch it.', 'Battery last.',
+    'Too much power. Use the wall outlet.', 'Staples jam the feeder. Use the flatbed.', 'Hot enough to burn. Let it cool first.', 'The message will come back. Reset the count.',
+    'Toner is fine enough to pass through it. Use a damp cloth, or a vacuum made for toner. Wash your hands in cold water: warm water sets toner.', 'Use the maker’s cartridge.'].forEach((line) => assert.ok(lines.includes(line), `no button gives: ${line}`));
+  steps.forEach((step) => {
+    const ids = step.controls.map((c) => c.id);
+    assert.equal(new Set(ids).size, ids.length, `${step.id}: control ids repeat`);
+    step.controls.forEach((c) => (c.after || []).forEach((id) => assert.ok(ids.includes(id), `${step.id} ${c.id}: no control ${id}`)));
+  });
+}
+
+// The safety and accuracy wording (2026-12-28): the 230 V line, the wrist strap
+// around power-on, and the impact printer's paper thickness lever.
+function testSafetyWording() {
+  const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
+  const steps = plain(tab.run('HD_BENCH.parts')).flatMap((part) => part.steps);
+  const step = (id) => steps.find((s) => s.id === id);
+  const control = (id, name) => step(id).controls.find((c) => c.id === name);
+  assert.equal(control('C6', 'psu-230').stop, 'This workroom’s wall power is 120 V. Set to 230 V here, the PC just won’t start. The other mistake is worse: 115 V on 230 V power can destroy the supply.');
+  assert.match(step('C10').do, /^Take off the strap\. Plug in and switch on\. Open the firmware settings\. /);
+  assert.match(step('C12').do, /Put the strap back on and clip it to bare metal\./);
+  assert.match(step('C18').do, /Take off the strap and start the laptop\./);
+  assert.deepEqual(control('D10', 'gap').after, ['paper']);
+  assert.equal(control('D10', 'gap').notYet, 'Load the paper first.');
+  assert.deepEqual(control('D10', 'form').after, ['ribbon', 'paper', 'gap']);
+}
+
+// Without parts=2 nothing is new, and a saved Part A shift gains Part B.
+function testPartsOffAndUpgrade() {
+  const off = sim(launchUrl('hd-m02'));
+  assert.equal(off.coach('hd-m02').steps.length, 12);
+  assert.equal(off.run('hdState.ticketSet'), 'its-02-guided');
+  assert.match(bench(off), /The bench opens from Part C/);
+  assert.equal(off.run('HD_BENCH.parts[0].steps.some((s) => hdBenchStepDone(s.id))'), false);
+  assert.equal(off.run("NAV.helpdesk.some((n) => n.route === '#/helpdesk/training-bench')"), false);
+  off.open(PRIYA);
+  off.triage(PRIYA, 'Hardware', 'Printer', MFP, '3', '2');
+  off.run(`hdSelectComputer('${LAPTOP}')`);
+  off.ps('Get-Service Spooler'); off.ps(`Get-PrintJob -PrinterName ${MFP}`);
+  at(off, 1, 'B1 done');
+  const on = sim(partsUrl(false), { local: off.local });
+  assert.equal(on.run('hdState.ticketSet'), 'its-02-guided-abcd');
+  assert.equal(on.ticket(PRIYA).priority, 'P4', 'Part A’s work is kept');
+  assert.ok(on.ticket(DELPHINE));
+  assert.equal(on.coachStep(), 1);
+}
+
+// work.parts and itsPartIds (portal/it-support-shared.js), shared with later modules.
+function testTicketlessPartsList() {
+  const work = (parts) => plain(prun('itsCleanCoachWork')({ version: 1, tickets: [{ id: PRIYA }], parts }, 'hd-m02'));
+  assert.deepEqual(work(['C', 'd', 'C', 'Z', 'CD', 7, null, { a: 1 }]).parts, ['C', 'D']);
+  assert.equal(work(['Z']).parts, undefined);
+  assert.equal(work('CD').parts, undefined);
+  assert.equal(work(undefined).parts, undefined);
+  assert.deepEqual(plain(prun('itsPartIds')([PRIYA, DELPHINE], ['D'], ['C', 'D'])), [PRIYA, DELPHINE, 'part-D']);
+  assert.deepEqual(plain(prun('itsPartIds')([PRIYA], ['H', 'C'], ['C', 'D'])), [PRIYA, 'part-C']);
 }
 
 /* ------------------------------------------------------------ the portal */
@@ -641,7 +815,8 @@ const serverWork = lab41 ? runTest('testLab42', () => testLab42(lab41.local)) : 
 const printerWork = runTest('testLab43', testLab43);
 if (lab41 && serverWork && printerWork) runTest('testPortalKeepsTheWork', () => testPortalKeepsTheWork(lab41.work, serverWork, printerWork));
 else { failed += 1; console.error('FAIL testPortalKeepsTheWork (a lab walk failed)'); }
-const tests = [testWrongSettingIsNamed, testLab43ServerSpoolerIsCritical, testOldTwoTicketRunIsForgotten, testEveryStepRouteAndText, testCoachedSetsStayOutOfTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile];
+const tests = [testWrongSettingIsNamed, testLab43ServerSpoolerIsCritical, testOldTwoTicketRunIsForgotten, testEveryStepRouteAndText, testCoachedSetsStayOutOfTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile,
+  testLab43Parts, testBenchData, testSafetyWording, testPartsOffAndUpgrade, testTicketlessPartsList];
 tests.forEach((test) => runTest(test.name, test));
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log(`hdesk-m04-guided-labs: all ${tests.length + 4} passed`);

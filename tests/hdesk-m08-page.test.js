@@ -545,7 +545,8 @@ async function testCheckSaveThatFails() {
 }
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its06-prove-it');
@@ -556,8 +557,7 @@ function testProveScreen() {
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/);
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 9 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 8.7, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+    'Once you submit, Module 9 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
   assert.equal(Object.values(HD.modules).filter((m) => m.number === 9).length, 1, 'Module 9 exists');
   assert.deepEqual(copy(run('moduleRequiredLabKeys')(HD, 'its-06', hdUser())), [PROVE]);
   // The Prove It is open (no lock on the step): Start opens the simulator; Not Yet goes back to Module Home.
@@ -566,9 +566,9 @@ function testProveScreen() {
   assert.match(statusLine(card, PROVE), /Press Submit in the simulator when you finish the ticket\./);
   assert.equal(inserts().length, 0, 'drawing the screen starts nothing');
 
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 8\.7, the guided lab, first/);
+  // The old "Work Lab 8.7, the guided lab, first" line is gone (2026-12-26).
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
   const sent = section(onScreen(proved, 'prove'), 'its06-prove-it');
@@ -646,7 +646,8 @@ async function testGuidedLabSave() {
 // records the page checks for.
 function testCoachSendsWhatThePageNeeds() {
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m06': \['HD-2196', 'HD-2197', 'SR-2207'\]/);
+  // The three the page checks for today stay first; parts=2 adds two more (2026-12-29).
+  assert.match(coaches, /'hd-m06': [^\n]*\['HD-2196', 'HD-2197', 'SR-2207'\] :/);
 }
 
 /* ---------------------------------------------------------- Lab 8.8 save */

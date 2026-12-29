@@ -64,6 +64,8 @@ node tests/test-account-reset.test.js
 node tests/e2e-private-dir.test.js
 # Module card states
 node tests/module-card-state.test.js
+# Version tags: the deploy writes them; source pages say ?v=auto
+node tests/stamp-asset-tags.test.js
 # Shared header and module top bar menu
 node tests/shared-header-menu.test.js
 # SOC Instructor Guide tab (no guide content shipped; SOC staff only)
@@ -94,29 +96,42 @@ node tests/hdesk-m01-practice.test.js
 # Help Desk console features: off by default, each one on per ticket
 node tests/hdesk-console-features.test.js
 node tests/hdesk-m02-console-features.test.js
+# Module 2: the Assets screen and request tools
+node tests/hdesk-m02-console-assets.test.js
 node tests/hdesk-m03-console-features.test.js
 node tests/hdesk-m04-console-features.test.js
 node tests/hdesk-m05-console-a.test.js
 node tests/hdesk-m05-console-b.test.js
+node tests/hdesk-m05-settings-screens.test.js
+node tests/hdesk-m05-admin-tools.test.js
+node tests/hdesk-m05-sim.test.js
 node tests/hdesk-m06-console-a.test.js
 node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
 node tests/hdesk-m06-practice-tickets.test.js
+node tests/hdesk-m06-screens-b.test.js
 node tests/hdesk-m06-page.test.js
 node tests/hdesk-m06-player.test.js
 node tests/hdesk-m06-prove.test.js
+node tests/hdesk-m06-screens-a.test.js
 node tests/hdesk-m07-console-a.test.js
 node tests/hdesk-m07-console-b.test.js
+node tests/hdesk-m07-screens-a.test.js
+node tests/hdesk-m07-screens-b.test.js
 node tests/hdesk-m08-console-a.test.js
 node tests/hdesk-m09-console-a.test.js
 node tests/hdesk-m09-console-b.test.js
+node tests/hdesk-m09-network-screens.test.js
 node tests/hdesk-m09-guided-lab.test.js
+node tests/hdesk-m09-training-router.test.js
 node tests/hdesk-m09-practice-tickets.test.js
 node tests/hdesk-m08-console-b.test.js
+node tests/hdesk-m08-console-c.test.js
 node tests/hdesk-m08-guided-lab.test.js
 node tests/hdesk-m08-practice-tickets.test.js
 node tests/hdesk-m08-page.test.js
 node tests/hdesk-m08-player.test.js
+node tests/hdesk-m08-console-d.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m09-player.test.js
 node tests/hdesk-m10-page.test.js
@@ -136,6 +151,7 @@ node tests/hdesk-m10-console-b.test.js
 node tests/hdesk-m10-guided-lab.test.js
 node tests/hdesk-m10-practice-tickets.test.js
 node tests/hdesk-m10-prove.test.js
+node tests/hdesk-m10-screens.test.js
 node tests/hdesk-m11-prove.test.js
 node tests/hdesk-m11-console-a.test.js
 node tests/hdesk-m11-console-b.test.js
@@ -155,6 +171,7 @@ node tests/hdesk-m04-page.test.js
 node tests/hdesk-m04-player.test.js
 node tests/hdesk-m04-prove.test.js
 node tests/hdesk-m03-guided-lab.test.js
+node tests/hdesk-m03-sim.test.js
 node tests/hdesk-m03-practice-tickets.test.js
 node tests/hdesk-m03-page.test.js
 node tests/hdesk-m03-player.test.js
@@ -163,6 +180,8 @@ node tests/hdesk-m02-practice-tickets.test.js
 node tests/hdesk-m02-page.test.js
 node tests/hdesk-m02-player.test.js
 node tests/hdesk-learn-engine.test.js
+node tests/hdesk-flashcards.test.js
+node tests/hdesk-tasks-left-prove-lock.test.js
 node tests/hdesk-m02-prove.test.js
 node tests/hdesk-m03-prove.test.js
 node tests/hdesk-m01-guided-lab.test.js
