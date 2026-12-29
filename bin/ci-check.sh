@@ -109,6 +109,7 @@ node tests/hdesk-m06-console-a.test.js
 node tests/hdesk-m06-console-b.test.js
 node tests/hdesk-m06-guided-lab.test.js
 node tests/hdesk-m06-practice-tickets.test.js
+node tests/hdesk-m06-screens-b.test.js
 node tests/hdesk-m06-page.test.js
 node tests/hdesk-m06-player.test.js
 node tests/hdesk-m06-prove.test.js
