@@ -1789,7 +1789,9 @@
     hd7Step('#/helpdesk/ticket', '[data-hd-change-step], [data-hd-dhcp-scopes], [data-hd-dns-zone], a[href="#/helpdesk/dns"]', 'Prove It Was Done',
       'Choose <strong>Next Day</strong>. Read the implementation record. Then open <strong>DHCP › Warehouse</strong> and <strong>DNS</strong>, and find the new entries.',
       '“Completed” is a claim. The two screens are the proof.', 'a reservation for NS-WH-LABEL03, and an A record with the same address.', 'Both Screens Checked',
-      () => ['Implemented', 'Closed'].includes(hd7Change().state) && hd5Seen('dns-record:ns-wh-label03:A')),
+      () => ['Implemented', 'Closed'].includes(hd7Change().state) && hd5Seen('dns-record:ns-wh-label03:A')
+        // Read with HD-2325 open: Part A's own look at the scope doesn't count.
+        && hd2Rule(HD7_C, { serverSeen: 'dhcp-scope:Warehouse' })),
     hd7Step('#/helpdesk/ticket', '[data-hd-change-step], [data-hd-change-form], #hd-note-input, .hd-comments', 'Have the User Test It, Then Close',
       'Call Ben. Ask him to print a test label from the shipping system. Record his answer, write the <strong>work note</strong> and the <strong>customer note</strong>, and close the change.',
       'End-user acceptance: it has to work for the people who use it.', '“It printed first time.” State: Closed.', 'Tested, Noted and Closed',
@@ -1992,6 +1994,12 @@
     finish.instruction = 'All four parts done. Press <strong>Finish</strong> to send your work to your course page.';
     finish.body = 'Your four tickets and three finished parts count once your course page confirms it saved them. There is no score.';
     coach.steps = [...coach.steps, ...HD7_B_STEPS, ...HD7_C_STEPS, ...HD7_D_STEPS, finish];
+    // Parts B to D change things, so Part A's read-only wording names Part A.
+    const inPartA = (text) => text.replace('You change nothing.', 'In Part A you change nothing.')
+      .replace('Everything in this lab is read-only. The only record you create is', 'Everything in Part A is read-only. The only record you create there is')
+      .replace('This is the only record you create in the lab.', 'This is the only record you create in Part A.');
+    coach.steps.forEach((step) => { step.body = inPartA(step.body || ''); });
+    coach.summary = inPartA(coach.summary);
     coach.summary += ' Then make an auditor’s laptop ready to travel, take a change request from start to close, and set up a new user in a training domain.';
   }
   }

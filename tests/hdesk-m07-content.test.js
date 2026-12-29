@@ -230,6 +230,35 @@ function testGuidedStopLines() {
   says(`hdFileRestore(${pc}, 0, true)`, 'That would replace the file she is working on.');
 }
 
+// The change form locks once reviewed, so each list refuses all but one value.
+function testChangeFormRefusesEveryWrongPick() {
+  const tab = sim();
+  const open = plain(tab.run("hdTicketById('HD-2325') || HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2325')"))
+    .console.changeForm.fields.filter((field) => field.options)
+    .map((field) => [field.id, field.options.filter((option) => !(field.stops || {})[option]).length]);
+  open.forEach(([id, count]) => assert.equal(count, 1, `${id} accepts one value only`));
+  assert.ok(open.length >= 8);
+}
+
+// Opening a neighbouring file is not the check that Maya can open the price list.
+function testNeighbouringFileDoesNotCount() {
+  const tab = sim(); tab.open('HD-2327');
+  tab.screen('NS-WS-0470', 'file-properties');
+  tab.run("hdPcFileOpen('NS-WS-0470', 1)");
+  const action = tab.feedback('HD-2327').areas.find((a) => a.area === 'Action');
+  assert.equal(tab.run("hdConsoleRule(hdTicketById('HD-2327'), { action:'file-opened' })"), true);
+  assert.equal(tab.run("hdConsoleRule(hdTicketById('HD-2327'), { action:'file-opened', with:{ file:'Price-List-Q3.xlsx' } })"), false);
+  assert.equal(action.ok, false);
+}
+
+// Every article's numbered steps draw as a list.
+function testArticleStepsAreALIst() {
+  const tab = sim();
+  for (const id of ['KB-0148', 'KB-0150', 'KB-0151', 'KB-0152', 'KB-0153']) {
+    assert.match(tab.run(`hdKbBody(HD_ITS05_NEW_KB.find((a) => a.id === '${id}').summary)`), /<ol/, id);
+  }
+}
+
 // needsRule is off unless a ticket turns it on.
 function testNeedsRuleIsOffElsewhere() {
   const tab = sim();
@@ -240,7 +269,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m07-content\.test\.js/);
 }
 
-const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testNeedsRuleIsOffElsewhere, testCiRunsThisFile];
+const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testChangeFormRefusesEveryWrongPick, testNeighbouringFileDoesNotCount, testArticleStepsAreALIst, testNeedsRuleIsOffElsewhere, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

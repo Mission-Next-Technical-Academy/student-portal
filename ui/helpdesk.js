@@ -2165,7 +2165,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
   // action + to: the last kept change of that kind ended on that value.
   if (rule.action && rule.to !== undefined) { const last = state.actions.filter(entry => entry.id === rule.action).pop(); return !!last && last.to === rule.to; }
-  if (rule.action) return state.actions.some(entry => entry.id === rule.action);
+  // with:{ key:value }   only an action recorded with those values (which file).
+  if (rule.action) return state.actions.some(entry => entry.id === rule.action && Object.entries(rule.with || {}).every(([key, value]) => entry[key] === value));
   // Module 11 (key its-09): a major-incident step done on the parent (console C).
   if (rule.major) {
     const major = state.major || {};

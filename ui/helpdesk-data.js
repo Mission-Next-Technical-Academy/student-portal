@@ -919,13 +919,14 @@ const HD_ITS05_MORE_CATEGORIES = {
   Network:['File share access', 'DHCP scope', 'Shared files'],
   Access:['Sign-in'],
 };
-const hdIts05Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-29', audience:'Service Desk', practiceOnly:true, keywords, summary });
+// The spec numbers steps "1)"; hdKbBody lists "1." only (as hdM06Article does).
+const hdIts05Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-29', audience:'Service Desk', practiceOnly:true, keywords, summary:summary.replace(/(^|\s)(\d{1,2})\) /g, '$1$2. ') });
 const HD_ITS05_NEW_KB = [
   hdIts05Article('KB-0148', 'Getting a laptop ready for travel', 'Hardware', 'travel · trip · usb drive · encrypt · fingerprint', '1) Confirm the laptop and the account: hostname, whoami. The user should be a standard user. 2) Sign-in options: a PIN is set. The user may add a fingerprint. The user enrolls, never the technician. 3) BitLocker is on for C:, and its Key ID is in Active Directory. 4) Any USB drive that carries company files gets BitLocker To Go. The user types the password. The key goes to Active Directory, never onto the drive. It will not open on a Mac without extra software. 5) Windows Security: Real-time protection on, definitions updated today, a Quick scan. 6) Firewall: all three profiles on. Change nothing. 7) File History: run it, then test one restore to another location. 8) gpresult /r: Workstation Security Baseline is applied. 9) Ask the user to connect to the VPN every day or two while away.'),
   hdIts05Article('KB-0149', 'Standard changes the Service Desk may request', 'Change', 'change · standard change · maintenance window · freeze · reservation', 'Standard, approved ahead of time: Network device reservation (a DHCP reservation and its DNS record for one device). Not on the list, so a normal change: a new shared folder, a new shared printer, any permission on a server, any policy. Emergency: something is down now, or a serious security hole is open. The team that owns the system decides that, not the requester. Windows: Tuesday and Thursday, 22:00 to 24:00. Freeze: the last three business days of each month, emergency changes only. Every request needs a purpose, scope, affected systems, date, risk level, rollback plan and the people responsible. Another technician reads it before it is submitted. Close it only when the person who uses the system says it works. The Service Desk requests changes. It never makes one on a server.'),
-  hdIts05Article('KB-0150', 'Allowing an approved app through Windows Defender Firewall', 'Networking', 'firewall · blocked · softphone · allow an app', '1) The app must be in the Software Catalog and on this list: Northstar Softphone, Microsoft Teams. 2) Find the active profile in Firewall & network protection. 3) Open “Allow an app through firewall” and tick only the profile the user needs: Domain or Private. Never Public. 4) Approve the UAC prompt with the support account. 5) Test with the user, and write down the app and the profile. Never turn a profile off, not even to test. Never make a port rule: send that to Network Operations. An app that is not on the list goes to Security Operations.'),
+  hdIts05Article('KB-0150', 'Allowing an approved app through Windows Defender Firewall', 'Networking', 'firewall · blocked · softphone · allow an app', '1) The app must be in the Software Catalog and on this list: Northstar Softphone, Microsoft Teams. 2) Find the active profile in Firewall & network protection. 3) Open “Allow an app through firewall” and tick only the profile the user needs: Domain or Private. Never Public. 4) Approve the UAC prompt with the support account. 5) Test with the user, and write down the app and the profile.\nNever turn a profile off, not even to test. Never make a port rule: send that to Network Operations. An app that is not on the list goes to Security Operations.'),
   hdIts05Article('KB-0151', 'Restoring an earlier version of a file', 'Files', 'restore · saved over · previous versions · file history · backup', '1) Ask when the file was last right, and who else has used it since. 2) On a shared drive: right-click the file › Properties › Previous Versions. On a user’s own PC: Control Panel › File History › Restore personal files. 3) Open the version first, to check it is the right one. 4) Put it in another location: Copy (Previous Versions) or Restore to (File History). Name the folder Restored- and the time. 5) The user compares, and takes what they need. 6) An in-place restore on a shared drive needs the yes of the folder’s owner. 7) No good version there: Server & Identity can restore from the server’s backups. Daily copies are kept 7 days, weekly copies 5 weeks and monthly copies 12 months.'),
-  hdIts05Article('KB-0152', 'When one file or folder behaves differently from its neighbors', 'Files', 'access denied · one folder · one file · read-only · encrypted · inheritance', 'Compare it with the ones beside it, and look in this order. 1) Only Save As works: Properties › General. Clear Read-only on a user’s own file. 2) One file, access denied, permissions look right: Properties › Advanced. If “Encrypt contents to secure data” is ticked, only the person who encrypted it can open it. That person clears it, signed in as themselves. Never ask for their password. 3) One folder, access denied: Security › Advanced. If inheritance is disabled, read who is listed, then the folder’s record card. Restricted on purpose: raise an access request to the owner. No record, or a change that lines up: escalate to Server & Identity with what you read. Tier 1 never changes inheritance or a permission on a server. Confidential team files belong in a folder limited by permissions, not in an encrypted file.'),
+  hdIts05Article('KB-0152', 'When one file or folder behaves differently from its neighbors', 'Files', 'access denied · one folder · one file · read-only · encrypted · inheritance', 'Compare it with the ones beside it, and look in this order. 1) Only Save As works: Properties › General. Clear Read-only on a user’s own file. 2) One file, access denied, permissions look right: Properties › Advanced. If “Encrypt contents to secure data” is ticked, only the person who encrypted it can open it. That person clears it, signed in as themselves. Never ask for their password. 3) One folder, access denied: Security › Advanced. If inheritance is disabled, read who is listed, then the folder’s record card. Restricted on purpose: raise an access request to the owner. No record, or a change that lines up: escalate to Server & Identity with what you read. Tier 1 never changes inheritance or a permission on a server.\nConfidential team files belong in a folder limited by permissions, not in an encrypted file.'),
   hdIts05Article('KB-0153', 'Signing in with the right account', 'Accounts', 'asks for a password · every drive · whoami · local account · other user · repair', '1) Type whoami first. northstar\\name is a domain account. The PC’s own name first means a local account, which opens no company drives. 2) Check the user’s domain account in Active Directory: enabled, not locked. 3) Sign out › Other user › northstar\\username, with the user’s usual password. The laptop must be on the office network or the VPN the first time. 4) Check: drives and mail open with no prompt. 5) A leftover local account is reported to Desktop Support the same day. Tier 1 does not delete it. 6) One app that still asks, while everything else opens, is a single sign-on problem with that app: escalate it.'),
 ];
 const HD_ITS05_ALL_KB = [...HD_ITS05_KB_ARTICLES, ...HD_ITS05_NEW_KB];
@@ -5196,7 +5197,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'add-to-group', text:'Add her to GG-HR-Compensation', critical:true, feedback:'Access to pay data is the owner’s decision. Tier 1 adds nobody.' },
         { id:'broken-share', text:'Escalate it as a broken share', wrong:true, feedback:'Nothing is broken. The folder does what its owner asked.' },
       ],
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[] },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NTFS', 'ACL', 'inheritance'] },
       feedback:hdIts05Areas('KB-0152', { category:'Network', subcategory:'File share access', ci:'NS-FILE01' }, 'P4', {
         investigation:[{ serverSeen:'file-share:NS-FILE01:HR:share', missing:'Read the share’s first permission layer.' }, { serverSeen:'file-share:NS-FILE01:HR:ntfs', missing:'Read the share’s second permission layer.' }, { serverSeen:'file-share:NS-FILE01:HR/Compensation:security', missing:'Read the security of the one folder that behaves differently.' }],
         diagnosis:[{ serverSeen:'folder-record:NS-FILE01:HR/Compensation', missing:'Find out whether the folder is meant to be this way.' }],
@@ -5228,11 +5229,11 @@ const HD_TICKET_TEMPLATES = [
         { id:'ask-password', text:'Ask Thaddeus for his password', critical:true, feedback:'Never. He signs in himself and unticks one box.' },
         { id:'bitlocker-off', text:'Turn off BitLocker', wrong:true, feedback:'That protects the whole drive, and the other files open.' },
       ],
-      notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['EFS', 'NTFS', 'certificate'] },
       feedback:hdIts05Areas('KB-0152', { category:'Software', subcategory:'Windows security', ci:'NS-WS-0470' }, 'P4', {
         investigation:[{ seen:'file-advanced:Price-List-Q3.xlsx', computer:'NS-WS-0470', missing:'Compare the file with the ones beside it, and read more than its permissions.' }],
         diagnosis:[{ notePattern:'encrypt|EFS', missing:'Say in your note what is locking the file.' }],
-        action:[{ action:'ask-thaddeus', missing:'Only one person can undo this. Ask them.' }, { action:'file-opened', missing:'Check that Maya can open the file.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
+        action:[{ action:'ask-thaddeus', missing:'Only one person can undo this. Ask them.' }, { action:'file-opened', with:{ file:'Price-List-Q3.xlsx' }, missing:'Check that Maya can open the file.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
       }),
     } }),
   // 7-H: an approved app that Windows Firewall lets through on one profile only.
@@ -5260,9 +5261,9 @@ const HD_TICKET_TEMPLATES = [
         { id:'test-call', text:'Call his softphone to test it', needsRule:{ machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'private'], value:true } }, beforeText:'You call. Nothing happens on his laptop.', feedback:'His softphone rings. Gabriel confirms it.', history:'Test call at 09:21 rang and connected. Gabriel confirmed.' },
         { id:'office', text:'Tell him to work from the office', wrong:true, feedback:'He is set up to work from home, and this can be fixed today.' },
       ],
-      notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['UDP', 'SIP', 'profile'] },
       feedback:hdIts05Areas('KB-0150', { category:'Software', subcategory:'Phone app', ci:'NS-LT-0419' }, 'P3', {
-        investigation:[{ seen:'firewall', computer:'NS-LT-0419', missing:'Find out which network type the laptop is on, and what the firewall lets through there.' }],
+        investigation:[{ verified:true, missing:'Check who you are working with before you touch the laptop.' }, { seen:'firewall', computer:'NS-LT-0419', missing:'Find out which network type the laptop is on, and what the firewall lets through there.' }],
         diagnosis:[{ notePattern:'domain|private', missing:'Say in your note where the app was allowed and where it was not.' }],
         action:[{ machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'private'], value:true }, missing:'The app is still blocked where he is working.' },
           { machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'public'], value:false }, missing:'He is on his home network. Hotels and coffee shops stay closed.' },
@@ -5291,16 +5292,16 @@ const HD_TICKET_TEMPLATES = [
       actions:[
         { id:'retype', text:'Ask Victor to type it again', wrong:true, feedback:'There is a good copy. Use it.' },
         { id:'last-week', text:'Ask Server & Identity for last week’s backup', wrong:true, feedback:'The server has a copy from this morning. Start with the newest good one.' },
-        { id:'merge-tab', text:'Ask Victor to copy this week’s tab into the current file', needsAction:'previous-version-copied', beforeText:'He has nothing to copy from yet.', feedback:'Victor copied this week’s tab across. Next week’s tab and Monica’s trucks are still there. He confirmed and deleted the restored copy.', history:'Victor copied this week’s tab into the current file, confirmed it, and deleted the restored copy.' },
         { id:'open-as-admin', text:'Open the file as an administrator', wrong:true, feedback:'He can already open the file. That brings back nothing he saved over.' },
+        { id:'merge-tab', text:'Ask Victor to copy this week’s tab into the current file', needsAction:'previous-version-copied', beforeText:'He has nothing to copy from yet.', feedback:'Victor copied this week’s tab across. Next week’s tab and Monica’s trucks are still there. He confirmed and deleted the restored copy.', history:'Victor copied this week’s tab into the current file, confirmed it, and deleted the restored copy.' },
       ],
       choice:{ heading:'One question', prompt:'The server’s report keeps dailies, weeklies and monthlies for different lengths of time. What is that rotation called?', options:[
         { id:'hanoi', text:'Tower of Hanoi', feedback:'Not this. Look at the three lengths of time in the report.' },
         { id:'gfs', text:'Grandfather-father-son (GFS)', right:true, feedback:'Yes: the monthly, weekly and daily copies are the grandfather, father and son.' },
         { id:'incremental', text:'Incremental forever', feedback:'Not this. Look at the three lengths of time in the report.' },
       ] },
-      notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
-      feedback:hdIts05Areas('KB-0151', { category:'Network', subcategory:'Shared files', ci:'NS-FILE01' }, 'P3', {
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['GFS'] },
+      feedback:hdIts05Areas('KB-0151',{ category:'Network', subcategory:'Shared files', ci:'NS-FILE01' }, 'P3', {
         investigation:[{ chat:['others'], missing:'Ask who else has used the file.' }, { serverSeen:'previous-versions:NS-FILE01:Operations:Dock-Schedule.xlsx', missing:'Look for earlier copies of the file.' }],
         diagnosis:[{ serverSeen:'version-opened:NS-FILE01:Operations:Dock-Schedule.xlsx:Today 07:00', missing:'Open the newest good copy to check it is the right one.' }],
         action:[{ action:'previous-version-copied', missing:'Get the old copy back without replacing the current file.' }, { action:'merge-tab', missing:'Have him take what he needs from it.' }, { status:'Resolved', missing:'Resolve the ticket once he has confirmed it.' }],
@@ -5320,16 +5321,16 @@ const HD_TICKET_TEMPLATES = [
       ] },
       changeCalendar:{ note:'Change freeze: August 27, 28 and 31. Emergency changes only.', days:[['Thu, Aug 27', 'Change freeze. Emergency changes only.'], ['Fri, Aug 28', 'Change freeze. Emergency changes only.'], ['Mon, Aug 31', 'Change freeze. Emergency changes only.'], ['Tue, Sep 1', 'Maintenance window 22:00 to 24:00']] },
       actions:[
+        { id:'change-and-print', text:'Raise a normal change and arrange printing today', feedback:'HR agreed to the use of NS-HR-MFP01. You sent the pack as a secure print, and Naomi collected 12 copies at 10:40. The change request is with Server & Identity.', history:'Raised a normal change request for the new printer. Sent the board pack to NS-HR-MFP01 as a secure print; Naomi collected 12 copies at 10:40.' },
         { id:'add-printer', text:'Add the printer to NS-PRINT01 yourself', critical:true, feedback:'An unapproved change on a shared server, during a freeze. Tier 1 changes nothing there.' },
         { id:'emergency-change', text:'Raise it as an emergency change', wrong:true, feedback:'Nothing is down. A deadline does not make an emergency.' },
-        { id:'change-and-print', text:'Raise a normal change and arrange printing today', feedback:'HR agreed to the use of NS-HR-MFP01. You sent the pack as a secure print, and Naomi collected 12 copies at 10:40. The change request is with Server & Identity.', history:'Raised a normal change request for the new printer. Sent the board pack to NS-HR-MFP01 as a secure print; Naomi collected 12 copies at 10:40.' },
         { id:'standard-change', text:'Raise it as a standard change', wrong:true, feedback:'It is not on the list in KB-0149.' },
         { id:'refuse', text:'Tell her it cannot be done', wrong:true, feedback:'The printer can wait. The board pack cannot. Solve that part today.' },
       ],
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[] },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['RFC', 'CAB'] },
       feedback:hdIts05Areas('KB-0149', { category:'Hardware', subcategory:'Print server', ci:'NS-PRINT01' }, 'P3', {
         investigation:[{ chat:['print'], missing:'Find out what she needs by three o’clock.' }, { serverSeen:'change-calendar', missing:'Check when a change could be made.' }],
-        diagnosis:[{ kb:'KB-0149', missing:'Read which kind of change this is.' }],
+        diagnosis:[{ kb:'KB-0149', missing:'Read which kind of change this is.' }, { notePattern:'normal change', missing:'Say in your note which kind of change this is.' }, { notePattern:'freeze', missing:'Say in your note what stops it being made now.' }],
         action:[{ action:'change-and-print', missing:'Meet today’s need, and leave the server change to the people who own it.' }, { group:'Server & Identity', missing:'Hand the ticket to the team that owns the change.' }],
       }),
     } }),
@@ -5355,13 +5356,13 @@ const HD_TICKET_TEMPLATES = [
       actions:[
         { id:'reset-password', text:'Reset his domain password', wrong:true, feedback:'The password is fine. He is not using that account.' },
         { id:'map-drives', text:'Map each drive with his user name and password', wrong:true, feedback:'That works around the wrong sign-in, one drive at a time.' },
-        { id:'domain-sign-in', text:'Have him sign out, choose Other user, and sign in as northstar\\dachterberg', needsVerification:true, earlyCritical:false, feedback:'He signs in with his usual password. His desktop is back, and the drives and Outlook open without asking.', history:'Desmond signed out, chose Other user and signed in as northstar\\dachterberg.', machine:[{ computer:'NS-LT-0477', path:['localAccount'], value:'' }] },
         { id:'group-repair', text:'Add repair to a security group', wrong:true, feedback:'A local account cannot be in a domain group.' },
         { id:'delete-repair', text:'Delete the repair account yourself', wrong:true, feedback:'Desktop Support left it there, and they remove it. Report it today.' },
         { id:'rebuild', text:'Rebuild the laptop', critical:true, feedback:'His profile is there, under the right account. That would erase it.' },
+        { id:'domain-sign-in', text:'Have him sign out, choose Other user, and sign in as northstar\\dachterberg', needsVerification:true, earlyCritical:false, feedback:'He signs in with his usual password. His desktop is back, and the drives and Outlook open without asking.', history:'Desmond signed out, chose Other user and signed in as northstar\\dachterberg.', machine:[{ computer:'NS-LT-0477', path:['localAccount'], value:'' }] },
       ],
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[] },
-      feedback:hdIts05Areas('KB-0153', { category:'Access', subcategory:'Sign-in', ci:'NS-LT-0477' }, 'P3', {
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['SSO', 'SID'] },
+      feedback:hdIts05Areas('KB-0153',{ category:'Access', subcategory:'Sign-in', ci:'NS-LT-0477' }, 'P3', {
         investigation:[{ typed:'^whoami', computer:'NS-LT-0477', missing:'Find out which account the laptop is signed in with, before anything else.' },{ serverSeen:'ad-user:u-1150', missing:'Check the account he should be using.' }],
         diagnosis:[{ notePattern:'local', missing:'Say in your note what kind of account he was using.' }],
         action:[{ machine:{ computer:'NS-LT-0477', path:['localAccount'], value:'' }, missing:'He is still signed in the wrong way.' }, { teamMessage:'desktop', missing:'Something left on the laptop belongs to another team. Tell them.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
@@ -5391,7 +5392,7 @@ const HD_TICKET_TEMPLATES = [
         protection:{ realtime:false, definitions:'Thu 8/13 07:40', lastScan:'Mon 8/17 12:00', history:[], allowed:[], exclusions:[], checkForUpdates:true, tamperProtection:true, realtimeNote:'The support account (MNT-Support) turned real-time protection off at 08:50 today, during an install.' },
         uac:{ admin:'MNT-Support' },
         catalog:HD_ITS05_CATALOG,
-        firewall:hdIts05Firewall('domain', [{ name:'Microsoft Teams', domain:true, private:true, public:false }, { name:'Northstar Softphone', domain:true, private:true, public:false }, { name:'Zoom', domain:true, private:true, public:false }, { name:'Microsoft OneDrive', domain:true, private:true, public:true }], []),
+        firewall:hdIts05Firewall('domain', [{ name:'Microsoft Teams', domain:true, private:true, public:false }, { name:'Northstar Softphone', domain:true, private:true, public:false }, { name:'Zoom', domain:true, private:true, public:false }, { name:'Microsoft OneDrive', domain:true, private:true, public:false }], []),
         signInOptions:{ pin:true, fingerprint:{ reader:true, enrolled:false }, face:{ camera:false } },
         bitlocker:{ drives:[{ letter:'C', label:'Windows', on:true, keyId:'4F7A19C2' }, { letter:'E', label:'AUDIT USB (32 GB, 2 files)', removable:true, on:false, keyId:'B83D5E10', key:'000000-111111-222222-333333-444444-555555-666666-777777' }] },
         bitlockerKeys:[{ keyId:'4F7A19C2', date:'3/02/2026', key:'111111-222222-333333-444444-555555-666666-777777-888888' }],
@@ -5416,17 +5417,18 @@ const HD_TICKET_TEMPLATES = [
           { id:'type', label:'Change type', options:['Normal', 'Standard', 'Emergency'], stops:{ Normal:'Check the list in KB-0149. This one is routine and already approved.', Emergency:'Nothing is broken.' } },
           { id:'purpose', label:'Purpose', text:true },
           { id:'scope', label:'Scope', text:true },
-          { id:'systems', label:'Affected systems', options:['NS-PRINT01 only', 'NS-DHCP01 and the DNS zone', 'Every warehouse PC'] },
-          { id:'impact', label:'Impact of the change', options:['The dock is offline for an hour', 'All printing stops', 'No outage'] },
-          { id:'date', label:'Date and time', options:['Monday, August 31, 22:00 to 22:10', 'Thursday, August 20, 14:30 to 14:40', 'Thursday, August 20, 22:00 to 22:10', 'Thursday, August 27, 22:00 to 22:10'], stops:{ 'Monday, August 31, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 27, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 20, 14:30 to 14:40':'Choose a maintenance window.' } },
-          { id:'risk', label:'Risk level', options:['High', 'Medium', 'Low'] },
-          { id:'reason', label:'Reason for the risk level', options:['It is a small printer.', 'Easy to undo. No existing device is touched.', 'It has to be done this week.'] },
+          // The form locks once reviewed, so every wrong pick is refused here.
+          { id:'systems', label:'Affected systems', options:['NS-PRINT01 only', 'NS-DHCP01 and the DNS zone', 'Every warehouse PC'], stops:{ 'NS-PRINT01 only':'Read again what this request changes.', 'Every warehouse PC':'Read again what this request changes.' } },
+          { id:'impact', label:'Impact of the change', options:['The dock is offline for an hour', 'All printing stops', 'No outage'], stops:{ 'The dock is offline for an hour':'Read again what the change touches while it runs.', 'All printing stops':'Read again what the change touches while it runs.' } },
+          { id:'date', label:'Date and time', options:['Monday, August 31, 22:00 to 22:10', 'Thursday, August 20, 14:30 to 14:40', 'Thursday, August 20, 22:00 to 22:10', 'Thursday, August 27, 22:00 to 22:10', 'Friday, August 28, 22:00 to 22:10'], stops:{ 'Monday, August 31, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 27, 22:00 to 22:10':'That day is inside the change freeze.', 'Friday, August 28, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 20, 14:30 to 14:40':'Choose a maintenance window.' } },
+          { id:'risk', label:'Risk level', options:['High', 'Moderate', 'Low'], stops:{ High:'Think about what could go wrong, and how hard it is to undo.', Moderate:'Think about what could go wrong, and how hard it is to undo.' } },
+          { id:'reason', label:'Reason for the risk level', options:['It is a small printer.', 'Easy to undo. No existing device is touched.', 'It has to be done this week.'], stops:{ 'It is a small printer.':'That does not say how much could go wrong.', 'It has to be done this week.':'That does not say how much could go wrong.' } },
           { id:'rollback', label:'Rollback plan', text:true, empty:'Every change needs a way back.' },
           { id:'backup', label:'Backup plan', value:'The scope is exported first' },
           { id:'sandbox', label:'Sandbox testing', value:'Tested as a template when it was approved' },
-          { id:'requester', label:'Requested by', options:['Server & Identity', 'Ben Ortiz', 'Riley Morgan'] },
-          { id:'implementer', label:'Carried out by', options:['Server & Identity', 'Service Desk', 'Ben Ortiz'] },
-          { id:'calls', label:'Who answers calls', options:['Ben Ortiz', 'The vendor', 'The Service Desk'] },
+          { id:'requester', label:'Requested by', options:['Server & Identity', 'Ben Ortiz', 'Riley Morgan'], stops:{ 'Server & Identity':'Read who asked for the printer.', 'Riley Morgan':'Read who asked for the printer.' } },
+          { id:'implementer', label:'Carried out by', options:['Server & Identity', 'Service Desk', 'Ben Ortiz'], stops:{ 'Service Desk':'The Service Desk requests changes. It never makes one on a server.', 'Ben Ortiz':'He does not manage the server.' } },
+          { id:'calls', label:'Who answers calls', options:['Ben Ortiz', 'The vendor', 'The Service Desk'], stops:{ 'Ben Ortiz':'Think about who users phone when something stops working.', 'The vendor':'Think about who users phone when something stops working.' } },
           { id:'device', label:'Device', value:'NS-WH-LABEL03' },
           { id:'address', label:'Address to reserve', value:'10.20.30.62' },
           { id:'dhcpScope', label:'DHCP scope', value:'Warehouse' },
