@@ -299,6 +299,10 @@ function partsLab(opener) {
   assert.equal(tab.coach('hd-m07').steps.length, 47);
   return tab;
 }
+// The tickets load in a random order; step 1 names Leah's, so it opens hers.
+function testStep1OpensLeahsTicket() {
+  for (let i = 0; i < 20; i += 1) assert.equal(sim(partsUrl()).run('hdCurrentTicket().id'), LEAH, `launch ${i}`);
+}
 // Part A is the walk testLab61 makes; here only its effect matters.
 function partA(tab) {
   triage(tab);
@@ -777,7 +781,7 @@ const work = runTest('testLab61', testLab61);
 const portalDone = work
   ? testPortalKeepsTheWork(work).then(() => console.log('ok   testPortalKeepsTheWork'), (error) => { failed += 1; console.error(`FAIL testPortalKeepsTheWork\n${error.stack}`); })
   : Promise.resolve().then(() => { failed += 1; console.error('FAIL testPortalKeepsTheWork (the lab walk failed)'); });
-const tests = [testLabParts, testSavedPartAResumes, testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
+const tests = [testLabParts, testSavedPartAResumes, testStep1OpensLeahsTicket,testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
   testScreenStepsStartOnTheDesktop, testEveryStepRouteAndText, testOldHd2119RunIsForgotten, testHd2119StaysInTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile];
 portalDone.then(() => {
   tests.forEach((test) => runTest(test.name, test));
