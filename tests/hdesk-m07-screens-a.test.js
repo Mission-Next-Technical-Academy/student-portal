@@ -393,9 +393,29 @@ function testFileHistory() {
   assert.deepEqual(ids(tab, 'HD-9971'), ['file-history-run', 'file-restored', 'file-opened', 'file-restored']);
 }
 
+// A view-only remote session gets no prompt and no approval, and an answer only
+// counts for the computer that asked.
+function testPromptGuards() {
+  const tab = onTicket('HD-9971');
+  tab.screen('TEST-LT-71', 'bitlocker');
+  const real = tab.run('hdRemoteViewOnly');
+  tab.run('hdRemoteViewOnly = () => true');
+  tab.run("hdBitlockerManage('TEST-LT-71')");
+  tab.run("hdFirewallAppSet('TEST-LT-71', 0, 'private', true)");
+  assert.deepEqual(json(tab, '[hdState.machineView.uac || null, hdState.machineView.elevated || null]'), [null, null]);
+  assert.equal(machine(tab, 'TEST-LT-71').firewall.apps[0].private, false);
+  assert.match(tab.toasts[0], /View only/);
+  tab.ctx.hdRemoteViewOnly = real;
+  tab.run("hdBitlockerManage('TEST-LT-71')");
+  tab.run("hdUacAnswer('TEST-LT-72', true)");
+  assert.match(tab.view('helpdesk/bitlocker'), /data-hd-uac="bitlocker"/, 'another computer cannot answer it');
+  assert.deepEqual(ids(tab, 'HD-9971'), []);
+}
+
 function testLocalAccount() {
   const tab = onTicket('HD-9974');
   tab.on('TEST-LT-74');
+  assert.equal(tab.run("hdCmdHome(hdComputerByName('TEST-LT-74'), hdMachine('TEST-LT-74'))"), 'C:\\Users\\repair');
   assert.equal(tab.ps('whoami'), 'test-lt-74\\repair');
   assert.doesNotMatch(tab.ps('whoami /groups'), /NORTHSTAR/);
   assert.match(tab.view('helpdesk/windows'), /Signed-in user<\/span><strong>repair/);
@@ -425,6 +445,7 @@ testSignIn();
 testBitlocker();
 testFiles();
 testFileHistory();
+testPromptGuards();
 testLocalAccount();
 testProveShift();
 console.log('hdesk-m07-screens-a: ok');
