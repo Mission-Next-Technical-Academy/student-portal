@@ -1,16 +1,19 @@
 // The simulator's terminology layer (ui/neutral-terminology.js) shows SOC
 // pages in vendor-neutral words ("Windows" becomes "Endpoint OS"). The IT Help
 // Desk course teaches named Windows tools, so inside the Help Desk workload it
-// keeps those words in the page (#content), the left nav (#sidenav) and the
-// coach panel (#coach-panel), where coached-lab step text appears.
+// keeps those words in the page (#content), the left nav (#sidenav), the
+// coach panel (#coach-panel), where coached-lab step text appears, and the
+// pop-up (#toast).
 //
 // This test proves:
 //   - Help Desk coach panel keeps Windows, PowerShell and Microsoft, on the
 //     first page walk, for nodes added later, for changed text and for
 //     attributes such as title.
-//   - SOC reads exactly as before: the coach panel and the page are still
-//     neutralized when the Help Desk workload is not open.
-//   - Inside the Help Desk workload, anything outside those three containers
+//   - A Help Desk pop-up keeps group and product names, when it is added and
+//     when its text changes later.
+//   - SOC reads exactly as before: the coach panel, the pop-up and the page are
+//     still neutralized when the Help Desk workload is not open.
+//   - Inside the Help Desk workload, anything outside those four containers
 //     is still neutralized.
 //
 // Loads the real script into a Node vm with a small fake DOM.
@@ -25,6 +28,8 @@ const HD_TEXT = 'Software › Windows performance: open PowerShell, then Microso
 const HD_TITLE = 'Run PowerShell as administrator';
 const NEUTRAL_TEXT = 'Software › Endpoint OS performance: open command shell, then platform vendor Store.';
 const NEUTRAL_TITLE = 'Run command shell as administrator';
+const POPUP_TEXT = 'Added to GG-M365-E3-License. Windows picks it up at the next sign-in.';
+const NEUTRAL_POPUP_TEXT = 'Added to GG-Workspace Suite-E3-License. Endpoint OS picks it up at the next sign-in.';
 
 function sim(bodyClass) {
   class FakeNode {
@@ -140,16 +145,33 @@ function sim(bodyClass) {
   panel.appendChild(panelAdded);
   const changed = panelLoaded.childNodes[0];
   changed.nodeValue = HD_TEXT;
-  // Something else added outside the three containers.
-  const outsideAdded = body.appendChild(el('div', 'toast', HD_TEXT, HD_TITLE));
+  // Something else added outside the listed containers: class "toast", no id,
+  // so it is not the pop-up.
+  const outsideAdded = body.appendChild(el('div', '', HD_TEXT, HD_TITLE));
+  outsideAdded.classList.add('toast');
+  // The pop-up (toastRegion in ui/app.js): #toast, added to the page body.
+  const popup = body.appendChild(el('div', 'toast', POPUP_TEXT));
   observerCallback([
     { type: 'childList', addedNodes: [panelAdded] },
     { type: 'characterData', target: changed, addedNodes: [] },
     { type: 'childList', addedNodes: [outsideAdded] },
+    { type: 'childList', addedNodes: [popup] },
   ]);
-
   const text = (node) => node.childNodes[0].nodeValue;
-  return { content, sidenav, topbar, panelLoaded, panelAdded, outsideAdded, text };
+  const popupAddedText = text(popup);
+
+  // A later message the way toast() does it: textContent swaps in a new text node.
+  popup.childNodes.pop().parentNode = null;
+  const message = popup.appendChild(new FakeText(POPUP_TEXT));
+  observerCallback([{ type: 'childList', addedNodes: [message] }]);
+  const popupReplacedText = text(popup);
+  // And an edit of that same text node.
+  message.nodeValue = POPUP_TEXT;
+  observerCallback([{ type: 'characterData', target: message, addedNodes: [] }]);
+  const popupEditedText = text(popup);
+
+  const popupTexts = [popupAddedText, popupReplacedText, popupEditedText];
+  return { content, sidenav, topbar, panelLoaded, panelAdded, outsideAdded, popupTexts, text };
 }
 
 let failures = 0;
@@ -176,7 +198,10 @@ check('Help Desk page and left nav still keep their words', () => {
   assert.equal(hd.text(hd.content), HD_TEXT);
   assert.equal(hd.text(hd.sidenav), HD_TEXT);
 });
-check('Help Desk: text outside the page, nav and coach panel is still neutral', () => {
+check('Help Desk pop-up keeps group and product names, when added and when changed', () => {
+  assert.deepEqual(hd.popupTexts, [POPUP_TEXT, POPUP_TEXT, POPUP_TEXT]);
+});
+check('Help Desk: text outside the page, nav, coach panel and pop-up is still neutral', () => {
   assert.equal(hd.text(hd.topbar), NEUTRAL_TEXT);
   assert.equal(hd.topbar.getAttribute('title'), NEUTRAL_TITLE);
   assert.equal(hd.text(hd.outsideAdded), NEUTRAL_TEXT);
@@ -189,6 +214,9 @@ check('SOC coach panel reads exactly as before (neutral words)', () => {
   assert.equal(soc.panelLoaded.getAttribute('title'), NEUTRAL_TITLE);
   assert.equal(soc.text(soc.panelAdded), NEUTRAL_TEXT);
   assert.equal(soc.panelAdded.getAttribute('title'), NEUTRAL_TITLE);
+});
+check('SOC pop-up reads exactly as before (neutral words), when added and when changed', () => {
+  assert.deepEqual(soc.popupTexts, [NEUTRAL_POPUP_TEXT, NEUTRAL_POPUP_TEXT, NEUTRAL_POPUP_TEXT]);
 });
 check('SOC page, left nav and the rest read exactly as before (neutral words)', () => {
   assert.equal(soc.text(soc.content), NEUTRAL_TEXT);
