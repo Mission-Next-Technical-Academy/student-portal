@@ -187,7 +187,7 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
     [GUIDED, 'Lab 9.8 · Guided Lab: the connectivity checklist', 75, 'practice', [['ITHD-101.7', 75]]],
     [PRACTICE, 'Lab 9.9 · Practice tickets (not graded)', 70, 'practice', [['ITHD-101.7', 70]]],
-    [PROVE, 'Prove It: Independent Ticket', 35, null, [['ITHD-101.7', 35]]],
+    [PROVE, 'Module 9 · Prove It: Independent Ticket', 35, null, [['ITHD-101.7', 35]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
   assert.equal(parent, 180, 'ITHD-101.7 keeps the old lab’s 180 minutes');
@@ -223,8 +223,8 @@ function testPageContent() {
   assert.doesNotMatch(source, /Windows Server 20\d\d|comptia\.org|itsRegisterCoachModule|its06/i);
   // The objective, word for word, with its marks drawn.
   assert.ok(shown.includes('A+ Core 1: 2.1 TCP and UDP ports and protocols · 2.2 wireless networking technologies · 2.4 network configuration concepts (VPN) · 2.5 networking hardware · 2.6 SOHO network configuration and IP addressing · 2.7 internet connection types and network types · 2.8 networking tools · 3.2 cable types and connectors · 5.5 troubleshoot network issues.'));
-  assert.ok(shown.includes('Competencies: 2 Practical networking · 3 Ticketing discipline · 7 Communication under pressure; practiced: 9 Triage and escalation judgment.'));
-  assert.ok(shown.includes('trace a user’s connection from the desk to the internet and check the physical link first'));
+  assert.doesNotMatch(shown, /Competencies:/, 'no internal mapping notes on the hero (2026-12-20)');
+  assert.ok(shown.includes('trace a user’s connection from the desk to the internet, check the physical link first'));
   assert.doesNotMatch(shown, /`|(?<!\*)\*\*(?!\*)/, 'no stray marks on Home');
 
   // Five lessons (9.1 to 9.5), each page headed "Learn It · Lesson 9.N"; students never see "Reading N".
@@ -396,7 +396,10 @@ function testLessonTwoTopicStaysInLessonTwo() {
   assert.doesNotMatch(run('ITS04_OBJECTIVE'), CAUSE);
   assert.doesNotMatch(JSON.stringify(copy(run('ITS04_CARD_SORT'))), CAUSE);
   ['its04-lab-9-1', 'its04-lab-9-2'].forEach((id) => assert.doesNotMatch(words(section(html, id)), CAUSE, `${id} never names the Lesson 9.2 topic`));
-  assert.doesNotMatch(words(onScreen(user, 'prove')), CAUSE, 'the Prove It screen never names it');
+  // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
+  const proveScreen = words(onScreen(hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() }), 'prove'));
+  assert.match(proveScreen, /Start Prove It/);
+  assert.doesNotMatch(proveScreen, CAUSE, 'the Prove It screen never names it');
   const labCards = words(html.slice(html.indexOf('id="its04-lab-9-1"'), html.indexOf('id="its04-sources"')));
   assert.doesNotMatch(labCards, /microwave|2\.4 GHz|fiber|cellular|guest|VPN|personal phone/i, 'the lab cards name no practice cause');
   const all = checks();
@@ -584,22 +587,22 @@ function testHome() {
 /* ------------------------------------------------ 9.10 Prove It screen */
 
 function testProveScreen() {
-  const user = hdUser();
+  // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
+  const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its04-prove-it');
   assert.match(html, /<li><a href="#\/program\/it-support\/module\/9">Module 9<\/a><\/li>\s*<li><span aria-current="page">9\.10<\/span>/, 'breadcrumb … › Module 9 › 9.10');
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, />Prove It: Independent Ticket<\/h1>/);
+  assert.match(card, />Module 9 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS04_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
   assert.match(card, /Type the checklist’s commands in PowerShell/);
   assert.match(card, /35 minutes/);
   assert.match(card, /<ul class="hdl-prove-facts"><li>No coach<\/li><\/ul>/, 'no ticket count (the rubric sets none)');
   ['Before You Start', 'Work alone. Don’t put any course content into an AI tool.',
     'There are no hints and no right/wrong feedback while you work.', 'Your instructor reviews your work and sets your grade.',
-    'Once you submit, Module 10 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.',
-    'Work Lab 9.8, the guided lab, first: it prepares you for this.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
-  // The Prove It step stays open, as before: nothing here locks it behind the labs.
+    'Once you submit, Module 10 opens, even before it’s graded.', 'If your result is under 70%, your instructor will ask you to review and redo it.'].forEach((text) => assert.ok(card.includes(esc(text)), `the card shows ${text}`));
+  // With both labs submitted, the opened screen carries no lock line.
   assert.doesNotMatch(card, /locked|Finish .* first to open/i);
   // Module 10 is the next module by number, and only the Prove It gates Module 9.
   assert.equal(Object.values(HD.modules).filter((m) => m.number === 10).length, 1);
@@ -611,10 +614,9 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // Lab 9.8 done: no "work it first" line.
-  const ready = hdUser({ [GUIDED]: submitted() });
-  fresh(ready);
-  assert.doesNotMatch(onScreen(ready, 'prove'), /Work Lab 9\.8, the guided lab, first/);
+  // The old "Work Lab 9.8, the guided lab, first" line is gone (2026-12-26).
+  assert.match(card, /Start Prove It/);
+  assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
   const proved = hdUser({ [PROVE]: submitted() });
   fresh(proved);
@@ -673,6 +675,8 @@ async function testCardSort() {
   // The right box shows the card's line and settles it.
   pick('usbc', DESK);
   assert.ok(sortBlock(draw()).includes(esc(dev.why)), 'the right box shows the card’s line');
+  // Every engine card sort uses the same words (2026-12-17): "Right." and "Not quite.".
+  assert.match(sortBlock(draw()), /<strong>Right\.<\/strong><\/p><p class="its01-check-why">/);
   // Eleven of twelve: still not complete.
   sort.cards.filter((c) => c.id !== 'usbc' && c.id !== 'analyzer').forEach((c) => pick(c.id, c.answer));
   assert.notEqual(LabRuntime.load(STATE_ID, user, {}).cardSortCompleted, true, 'eleven of twelve is not done');
@@ -689,7 +693,7 @@ async function testCardSort() {
   assert.equal(inserts().length, 0, 'the card sort saves no lab attempt');
   // Start again: every card goes back to no box.
   run('its04ResetSort')();
-  assert.doesNotMatch(sortBlock(draw()), /Right box:/);
+  assert.doesNotMatch(sortBlock(draw()), /is-right/);
   // The status line is a stable focus target (Try again goes away once pressed).
   assert.match(sortBlock(draw()), /data-k="sort-status"/);
   // A late save clears "saving" only for the newest save; a failed retry puts
@@ -1072,7 +1076,7 @@ function testInstructorSheets() {
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 9.9 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-26T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm09p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-04', tickets: TICKETS } });
-  assert.match(html, /Module 09 · Lab 9\.9 · Practice tickets \(not graded\)/);
+  assert.match(html, /Module 9 · Lab 9\.9 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2214, HD-2215, HD-2219, HD-2220, HD-2221/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
@@ -1080,7 +1084,7 @@ function testInstructorSheets() {
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 9.8, now the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm09g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 09 · Lab 9\.8 · Guided Lab: the connectivity checklist/);
+  assert.match(guided, /Module 9 · Lab 9\.8 · Guided Lab: the connectivity checklist/);
 }
 
 function testCiRunsThisFile() {

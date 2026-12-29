@@ -1,10 +1,12 @@
 # Help Desk Learn It engine: the data contract
 
-Updated 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
+Updated 2026-12-27 ("Load order": the deploy writes the `?v=` tags; checked against `bin/stamp-asset-tags.py`, `.github/workflows/pages.yml` and `tests/stamp-asset-tags.test.js`). Earlier 2026-12-27 (Module 1's page: the flashcard viewer and a page's `warm` question, see "Flashcards" and "Pages"; checked against the engine source, `tests/hdesk-flashcards.test.js` and `tests/hdesk-m01-lessons.test.js`). Earlier 2026-12-27 (the database half of the Prove It lock; checked against the migration and `supabase/tests/hdesk_prove_labs_gate.sql`). Earlier 2026-12-27 (the Prove It lock and the tasks-left box in Your Modules; checked against the engine source and `tests/hdesk-tasks-left-prove-lock.test.js`). Earlier 2026-12-17 (Module 4, merged after Module 8: `onPart` and a page title from an `h` block; `headingReadings` for Lesson 4.2, which has no "Reading N" heading because the capstone gate has no reading 1b; its readings' own What You'll Learn lines now sit on their heading blocks, so the old `learnOf` was removed). Earlier 2026-12-17 (Module 11, merged after Module 10: a `ul` or `ol` item may be a list of lines, one line each; its heading-block, caption and explorer changes use Module 9 and 10's mechanisms. Review fixes: Knowledge Check choices, answer lines and why lines show inline code and bold; one rule for a below-pass approval on Module Home and the Prove It screen. Module 10, merged after Module 9: "What You'll Learn" items, explorer names and cells, and Knowledge Check questions show inline code and bold; the explorer count drops its noun when `noun` is empty; a diagram's `caption` is optional. Module 9: a reading's own learn and comingUp on its heading block, multi-paragraph notes, markup in explorer and hub text). Earlier, 2026-12-16 (reading IDs, `placeVersions`, a check's resend without answers; Module 5: inline code, `comingUpOnLast`, `prove.pendingText`, shuffled checks). Code: `portal/it-support-learn-engine.js` and
 `portal/it-support-learn-engine.css`. Tests: `tests/hdesk-learn-engine.test.js`
 (an invented fixture module) and the Module 2 tests (`tests/hdesk-m02-*.test.js`).
 How the 2026-12-17 changes were checked: read against the engine source, and
-`bash bin/ci-check.sh` passed with the tests named above.
+`bash bin/ci-check.sh` passed with the tests named above. How the 2026-12-26
+changes were checked: read against the engine source, and `bash bin/ci-check.sh`
+passed with `tests/hdesk-tasks-left-prove-lock.test.js` added.
 
 The engine draws a Help Desk module's Learn It: Module Home, the lesson player,
 the Knowledge Check screens, the Prove It instructions screen and the shared
@@ -17,7 +19,8 @@ This repo is public. Never put answer keys or Prove It content in this doc.
 
 In `portal/index.html`: `lab-runtime.js`, then `it-support-shared.js`, then
 `it-support-learn-engine.js`, then the module's files. The engine CSS link goes
-before the module CSS. Bump `?v=` on every changed file.
+before the module CSS. Write every new tag as `?v=auto` and never edit it
+again: the deploy writes the real tag (`bin/stamp-asset-tags.py`, 2026-12-27).
 
 ## Register a module
 
@@ -32,7 +35,7 @@ const its10Learn = HdeskLearn.register({
   steps: ITS10_STEPS,           // Module Home rows, in order
   objective: '…',               // the header's one line
   checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
-  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.9', summary: '…', nextModule: 3 },  // 2026-12-28
   state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
   // Optional: sources, gates, lock, sections, idPrefix (below).
 });
@@ -77,19 +80,29 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `lock` | A module lock (see Lock). |
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
+| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, whose reading 1b is not a capstone gate item). Students see `Lesson <step> · <heading>`. |
+| `onPart` | `(key, value, ui) => void` (2026-12-17). Called after a `data-hdl-set` or `data-hdl-add` click records its pick, so a module can act on it (Module 4 saves its finished cloud card sort). |
+| `flashcards` | The module's flashcard deck (2026-12-27, see Flashcards). |
 
-A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
+A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
 ## Pages
 
 A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)
 
+- `title` or `h`: the page title. `h` is the index of an `h5` (or `h`) block in the reading, used as the title instead of showing in the page (2026-12-17: an `h` block works too). Leave that block's index out of `at`, or the heading shows twice (Module 4's Lesson 4.2 page 1: `h: 0, at: [1, 2, 3]`; 2026-12-17).
 - `at`: the indexes of the reading's blocks on this page.
 - `check`: one question `{ q, options: [[text, feedback], …], answer }`. `more` adds more questions. A page may have no questions.
 - `swap: { <index>: 'partName' }` draws a part in place of that block. `after: { <index>: 'partName' }` draws a part after it.
 
 A wrong pick shows its own feedback line. Feedback for a wrong pick never names
 the right answer.
+
+`warm` (2026-12-27) is one more question, in the same shape as `check`, drawn
+above the page's blocks under "Warm-Up: From an Earlier Lesson". Use it for a
+question from an earlier lesson. It works like a page check: Next waits for it,
+it is not graded, and the saved place keeps its picks. It counts in the Done
+card's "All N checks answered."
 
 Page checks shuffle (2026-12-16). Each time a page opens, its questions and
 each question's choices show in a new random order. The order stays while the
@@ -111,7 +124,7 @@ questions, options and feedback lines show inline code too.
 
 ## Steps
 
-A step is `{ num, section, icon, target, short, title, about? }` plus one of:
+A step is `{ num, section, icon, target, short, title }` plus one of:
 
 - `reading: id`: a lesson in the player.
 - `start: id`: a lesson from `sources`. It opens like a reading.
@@ -122,8 +135,14 @@ A step is `{ num, section, icon, target, short, title, about? }` plus one of:
   the Prove It screen use this one rule, the module cards' rule
   (`helpDeskProveStates` in `portal/app.js`), 2026-12-17.
 
-Students see `num` as the lesson number, also in the reading headings. With
-no `about`, the row shows no time.
+Students see `num` as the lesson number, also in the reading headings. No
+step shows a time (2026-12-20): every Module Home shows the same progress
+card. Every Prove It step's `short` and `title` are "Assessment Lab", and a
+program check's `short` is "Knowledge Check" (2026-12-20).
+
+The Module Home path is one row for up to 13 steps. With 14 or more it is two
+rows of equal columns, each with its own section headings (2026-12-27, Module
+5's 16 steps; checked by `tests/hdesk-m05-page.test.js`).
 
 ## State
 
@@ -139,7 +158,7 @@ Again sends the same pass again.
 
 ## Checks
 
-`checks: { <id>: { data, saved, passTenths, isDone? } }`. One to three checks.
+`checks: { <id>: { data, saved, passTenths, isDone? } }`. One or more checks (Module 4 has five, 2026-12-28).
 
 - `data`: `{ title, questions: [{ q, choices, answer, why, ifWrong }] }`. `ifWrong` has `null` on the right answer.
 - `saved`: the fields the check writes, `[doneField, atField, picksField?]`. A list of these sets writes each set. The check is done when every set's done field is true, or when `isDone(state)` says so.
@@ -163,9 +182,59 @@ to keep the written order.
 ## Prove It
 
 `prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
-The screen shows the summary and the steps to start. With `prepLabKey`, it
-tells the student to work that lab first until it is complete. `pendingText`
+The screen shows the summary and the steps to start. `pendingText`
 is the status line before a submit (default: "…when you finish the queue.").
+`nextModule` drives the "what opens next" line (updated 2026-12-26): while an
+earlier module's Prove It is returned, it says the student must resubmit that
+one first.
+
+The Prove It lock (2026-12-26). The Prove It step opens only when every step
+with `section: 'practice'` is done or submitted. The engine reads the module's
+own steps, so a module that gains a lab needs no change here. Until then the
+step is closed like a `lock` step: on Module Home, by link, by a saved place, by
+a history entry and by Back. Its row and path node read "Locked" with "Finish
+Lab N.x and Lab N.y to unlock your Prove It." (only the labs still open; three
+or more take the serial comma). The path node shows a lock in its circle and
+carries the line in its tooltip and screen-reader label. Up Next says so too,
+whichever step is next (2026-12-27). Asking for the
+closed Prove It shows that line on Module Home once, with a link to the first
+open lab. These never lock: a Prove It already submitted, returned or passed;
+staff (admins and instructors); a module with an admin override
+(`remoteVerifiedModuleProgress[moduleKey]`). A `lock` (Module 1's Start Here)
+speaks first.
+
+The database half (2026-12-27, `20261227182503_hdesk_prove_labs_gate.sql`). The
+page cannot close the simulator's own `?prove=` link, so a trigger on
+`lab_attempts` refuses the Prove It (Modules 1 to 11) while a practice lab has no
+submitted attempt. It reads the labs from `hdesk_capstone_gate_items`, not from
+the module's steps: **a module that gains or loses a practice lab also needs its
+row in that table changed**, or the database and the page will disagree. The
+refusal carries the hint `prove_labs_left`; the simulator and the course page
+show its message, which names the labs without numbers. `prepLabKey` and
+`prepLabName` are no longer read: the old "Work Lab N.x, the guided lab,
+first" line is gone (2026-12-26).
+
+## Your Modules: the tasks-left box (2026-12-26)
+
+Every module not passed shows a box under its status on hover (where the
+device can hover), keyboard focus or a phone tap: "N Tasks to Complete:" ("1
+Task" for one), then one chip per part with steps: "Learn It · N left", or a
+green "Learn It · Done". A task left is a step not started or returned; a step
+submitted and waiting for review is not. A locked row takes keyboard focus
+(`tabindex="0"`); each row points at its box with `aria-describedby`. Escape
+closes the box first, then the menu. On a phone the first tap on an open
+module shows its box and a second tap follows the link. On a device that can
+hover, the box floats over the rows below; when the open list has no room
+below the row, it opens above the row instead (`is-up`, 2026-12-27).
+
+- `module.tasksLeft(user)`: `[{ title, steps, left }]` per part. When the module
+  isn't loaded for that student, it reads `HdeskLearn.savedCopy` and
+  `HdeskLearn.savedReadings` (read only: no load, no save, no "opened" mark).
+  A `sources` lesson's `isDone(saved, user)` then gets that copy, so it must
+  read the state it is given (Module 1's Start Here does).
+- Module 12 is not on the engine: `its12TasksLeft(user)` in
+  `portal/it-support-module-12.js` counts its own page rows, one lesson at a time.
+- Tests: `tests/hdesk-tasks-left-prove-lock.test.js`.
 
 ## Sources
 
@@ -198,9 +267,56 @@ link, by a saved place, by a history entry and by Back. Home shows the message
 and a button to the start step. The lock reads saved state only. Admins and
 instructors are never locked.
 
+A module without `lock` still has the Prove It lock (see Prove It, 2026-12-26).
+`module.locked(step)` covers both.
+
 The lock closes the engine's steps only. Links the module draws itself (in
 `after`, such as lab launch buttons) are not closed: the module must check
 `module.locked(step)` for those.
+
+## Flashcards
+
+Added 2026-12-27. One viewer for every module. A module gives it a deck; the
+engine draws it. Flashcards are optional study: no score, no completion, no
+instructional minutes, no step, and nothing sent to the server.
+
+To add a deck (Modules 2 to 12):
+
+1. Put the deck in its own file, `portal/it-support-module-NN-cards.js`, and
+   load it in `portal/index.html` before the module's page file.
+2. Register it: `flashcards: ITSNN_CARDS`.
+3. Place `${moduleLearn.flashcards()}` in the view's `after` HTML, just before
+   Sources & Further Reading. `it-support-module-01.js` shows both lines.
+
+Module Home then links to the section, and the module card shows
+"1 Flashcard Deck" (`homeFacts(…).decks`).
+
+```js
+const ITS01_CARDS = {
+  sets: [{ id: 's01', title: 'The Company and the Tiers', lesson: '1.1' }],
+  cards: [{ id: 's01-1', set: 's01', lesson: '1.1', front: 'Endpoint', back: '…', exam: '…' }],
+};
+```
+
+- `lesson` is the step number students see. The set picker groups sets under it
+  and titles the group from the step.
+- `exam` is optional: CompTIA's name when it differs from `front`. It shows as
+  "On the Exam:" on the term side only.
+- A card id is its set and number. Never change or reuse an id: the student's
+  marks are kept under it.
+- Keep a set to 10 cards or fewer. Mixed Review draws 10 from the whole deck.
+- When a lesson fact changes, change its card in the same pull request.
+
+What the student gets: a set picker with Mixed Review; Flip Card, Got It, Still
+Learning, Shuffle, Swap Sides and Back to Sets; a count at the end and a re-run
+of the Still Learning cards. Left and Right arrows move between cards while
+focus is inside the deck. Only the side on screen is in the page.
+
+Got It and Still Learning marks are kept in the browser, per student and module
+(`LabRuntime`, `<idPrefix>-flashcards`). Sign Out removes them.
+
+The deck is locked while the module's `lock` is closed. It is not locked by the
+Prove It lock.
 
 ## Shared parts
 
@@ -213,5 +329,7 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 - `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
 - `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
+- `rowFinder(blocks, at, key, prompt, finds)` (2026-12-28, moved from Module 5): the tables `blocks[at]` with a button for each `[label, row's first cell]`. A click highlights that row. Count the clicks with `kit.seen(key)`.
+- `pickLines(key, heading, lines)` (2026-12-28, moved from Module 5): lines answered one at a time, each with its own buttons, `[line, [choice, ...], right choice, why]`. A pick says Right or Not quite. The choices show in the order given, so don't list the right one first every time.
 
 Part memory lives only in the page. It is not saved.

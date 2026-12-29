@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 7 (key its-05) Practice It, Lab 7.1 (ui/helpdesk-coaches.js
+// Help Desk Module 7 (key its-05) Practice It, Lab 7.8 (ui/helpdesk-coaches.js
 // "hd-m05"): the morning server check on HD-2189 (INC0010500), coached set
 // its-05-guided, and the incident the student raises from it, HD-2190
 // (INC0010501).
@@ -16,7 +16,7 @@
 //     the spec: one warning tile, Priya Shah's effective access is Read,
 //     GG-HR-Contributors has four members.
 //   - HD-2190 saves with the attempt (its writing, Impact, Urgency, priority
-//     and group), and the instructor sheet maps Lab 7.1 to HD-2189 and HD-2190.
+//     and group), and the instructor sheet maps Lab 7.8 to HD-2189 and HD-2190.
 //   - HD-2108 and HD-2117 are in no student queue; a saved run of the old
 //     hd-m05 starts fresh.
 //
@@ -139,7 +139,7 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
 const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), step, label); };
 
 // The spec's model notes (section 8.2), in shorter sentences.
-const NOTE_2189 = 'Reported: Scheduled morning server check, Wednesday 08:00.\nTried: Server Manager on all five servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. CHG-7801 completed with no related symptom. HR share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations; all policies applied. DNS records read. Warehouse scope 78%; Guest Wi-Fi scope 95%. Spooler Running; NS-FILE01 answers on port 445.\nResult: All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope is raised as HD-2190 for Server & Identity.\nNext action: none on this ticket. HD-2190 carries the scope.';
+const NOTE_2189 = 'Reported: Scheduled morning server check, Wednesday 08:00.\nTried: Server Manager on the servers. NS-DC01: AD DS and DNS Running. NS-APP01: Purchasing Service Running as NORTHSTAR\\svc-purchasing. NS-FILE01 System log clear overnight. CHG-7801 completed with no related symptom. HR share and NTFS permissions read; effective access for P. Shah is Read, as designed. NS-LT-0215 in OU=Sales,OU=Workstations; all policies applied. DNS records read. Warehouse scope 78%; Guest Wi-Fi scope 95%. Spooler Running; NS-FILE01 answers on port 445.\nResult: All roles and services healthy. Nothing changed on any server. The Guest Wi-Fi scope is raised as HD-2190 for Server & Identity.\nNext action: none on this ticket. HD-2190 carries the scope.';
 const NOTE_2190 = 'Reported: Found during the scheduled morning check: the Guest Wi-Fi DHCP scope is 95% used.\nTried: Read the scope on NS-DHCP01: 209 leased, 12 free of 221. No guest tickets about Wi-Fi so far today.\nResult: No change made. Scope sizing is Server & Identity\'s.\nNext action: Server & Identity to review the scope size or the lease time before the next visitor day.';
 
 function startLab(opener, local) {
@@ -162,7 +162,7 @@ function triage(tab) {
 function screenSteps(tab) {
   // Step 2 is a read step: Next moves past it (continueLabel).
   assert.ok(tab.coach('hd-m05').steps[1].continueLabel);
-  // 2: Server Manager, five servers with state, one warning tile.
+  // 2: Server Manager, the servers with state, one warning tile.
   const manager = tab.view('helpdesk/server-manager');
   assert.match(manager, /data-hd-server-warnings="1"/);
   for (const name of ['NS-DC01', 'NS-DHCP01', 'NS-FILE01', 'NS-PRINT01', 'NS-APP01']) assert.match(manager, new RegExp(`data-hd-server-row="${name}"[\\s\\S]*?hdServerOpen`), name);
@@ -438,7 +438,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 2, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 7.1 to HD-2189 and HD-2190; an older attempt
+// The instructor sheet maps Lab 7.8 to HD-2189 and HD-2190; an older attempt
 // keeps HD-2108 and HD-2117 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');

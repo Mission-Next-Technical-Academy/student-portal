@@ -15,6 +15,8 @@
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -54,7 +56,7 @@ function fresh(user, responder = () => ({ data: null, error: null })) {
   ctx.supabaseResponder = responder;
   ctx.localStorage.clear();
   // loadedFor = null: this tab loads the student again, as after a sign-in.
-  run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null');
+  run("itsReadingsSaving.clear(); itsReadingsFailed.clear(); M1.reset(); M1.ui = {}; M1.screen = null; M1.player = null; M1.loadedFor = null; its01Progress.userId = null; its01Progress.status = 'idle'");
   page().view(user, HD);
 }
 const calls = (table, op) => ctx.supabaseCalls.filter((c) => c.table === table && (!op || c.op === op));
@@ -132,13 +134,13 @@ function testCoverage() {
   });
   const parts = Object.keys(run('ITS01_PARTS')).concat(['aup', 'orientation']);
   player.start.forEach((p) => [...Object.values(p.swap || {}), ...Object.values(p.after || {}), ...(p.parts || [])].filter(Boolean).forEach((name) => assert.ok(parts.includes(name), `part ${name} exists`)));
-  // Lessons 1.1 to 1.3 keep every block of their readings.
-  [1, 2, 3].forEach((n) => {
+  // Lessons 1.1 to 1.5 keep every block of their readings.
+  [1, 2, 3, 4, 5].forEach((n) => {
     const { blocks: reading } = run('M1.reading')(n);
     assert.equal(player[n].flatMap((p) => p.at).join(), reading.map((_, i) => i).join(), `lesson 1.${n}: every block once, in order`);
   });
   // Saved keys never change.
-  assert.deepEqual(plain(run('itsReadingNumbersIn')(lessons[1].blocks)), [1, 2, 3]);
+  assert.deepEqual(plain(run('itsReadingNumbersIn')(lessons[1].blocks)), [1, 2, 3, 4, 5]);
 }
 
 function testStartHereWords() {
@@ -154,11 +156,38 @@ function testStartHereWords() {
     'Career Readiness Core (M360-101)', 'Attendance and Identity', 'Academic Integrity', 'Grades and Progress', 'Records, Privacy, Withdrawal and Refunds'].forEach((word) => assert.ok(all.includes(JSON.stringify(word).slice(1, -1)), `Start Here has "${word}"`));
   assert.doesNotMatch(all, /gradebook|Two Logins|sandbox|virtual machine|\bVM\b|lab login|lab-environment|five-step/i);
   assert.doesNotMatch(all, /to be confirmed/i);
-  // The first sentence promises three lessons (Lessons 1.1 to 1.3).
-  assert.match(all, /three short lessons/);
+  // This describes every module, and lesson counts differ, so it names no number (Megan, 2026-12-27).
+  assert.match(all, /Learn It \(short lessons\)/);
+  assert.doesNotMatch(all, /(three|five|\d) short lessons/i);
+}
+
+// Content recheck (2026-12-28): who HIPAA covers, caller checks, and AI that searches.
+function testRecheckWording() {
+  const all = JSON.stringify(lessons[1].blocks);
+  ['HIPAA, a United States law for health care providers', 'The desk needs nothing more', 'Some AI tools can also search the web']
+    .forEach((line) => assert.ok(all.includes(line), line));
 }
 
 /* ------------------------------------------------------------ the screens */
+
+// Long paragraphs show as short ones, every word kept (2026-12-17): the AI tools
+// rule on page 7 in four, and the grades text after its explorer on page 8 in two.
+function testLongParagraphsSplit() {
+  const u = withState(startDone);
+  fresh(u);
+  const flat = (t) => t.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const paras = (html) => [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => text(m[1]).replace(/\s+/g, ' ').replace(/ ([:.,;?!])/g, '$1').trim());
+  const ai = lessons[0].blocks.find((b) => /^\*\*AI tools/.test(b.p || '')).p;
+  const page7 = paras(pageHtml(u, 'start', 6));
+  const start = page7.findIndex((p) => p.startsWith('AI tools.'));
+  assert.ok(start >= 0, 'page 7 shows the AI tools rule');
+  assert.equal(page7.slice(start, start + 4).join(' '), flat(ai), 'in four paragraphs, every word');
+  assert.ok(page7[start + 3].startsWith('Not sure?'));
+  const page8 = paras(pageHtml(u, 'start', 7));
+  const keep = page8.findIndex((p) => p.startsWith('Keep a cumulative grade'));
+  assert.ok(keep >= 0 && page8[keep + 1].startsWith('Each Prove It allows 3 attempts'), 'standing, then Prove It attempts');
+  run('M1.player = null');
+}
 
 function testPagesDraw() {
   const u = withState(startDone);
@@ -175,7 +204,7 @@ function testPagesDraw() {
   // Page 3's block 5 is its title; page 6's block 7 is its title.
   assert.match(pageHtml(u, 'start', 2), /Technology Setup/);
   assert.match(pageHtml(u, 'start', 5), /Acceptable Use Policy/);
-  [1, 2, 3].forEach((n) => player[n].forEach((p, i) => {
+  [1, 2, 3, 4, 5].forEach((n) => player[n].forEach((p, i) => {
     const html = pageHtml(u, n, i);
     assert.match(html, new RegExp(`Learn It · Lesson 1\\.${n}<`));
     assert.doesNotMatch(text(html), /undefined|\[object|Reading \d/);
@@ -359,7 +388,7 @@ function testOrientationData() {
     });
   });
   assert.equal(run('ITS01_CHECK_PASS_TENTHS'), 7);
-  // Knowledge Check 1.4 (until the lesson work replaces it): the 8 and the 4.
+  // The Knowledge Check (step 1.6): the 8 and the 4.
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.questions.length')), 12);
   assert.equal(plain(run('ITS01_KNOWLEDGE_CHECK.title')), 'Knowledge Check');
   // Lesson numbers in the Why lines follow the new numbering (1.1 to 1.3).
@@ -371,6 +400,9 @@ async function testOrientationCheckFlow() {
   fresh(u);
   // Locked until the policy is acknowledged.
   let html = pageHtml(u, 'start', 8);
+  assert.match(text(html), /Checking your saved progress/, 'the account is asked before the lock shows');
+  await flush();
+  html = draw(u);
   assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
   assert.doesNotMatch(html, /data-its01-oc="pick"/, 'no answer to pick while locked');
   assert.match(text(html), /Answer without the assistance of AI\. No AI tools for this check\./);
@@ -462,6 +494,52 @@ async function testOrientationCheckFailedSave() {
   assert.equal(run('its01StartDone()'), true);
 }
 
+// A progress read that fails must not show the AUP lock to a student who
+// already acknowledged (2026-12-18): it says so and offers Try Again, and the
+// check opens only once the account itself says "acknowledged".
+async function testFailedProgressReadShowsRetry() {
+  const u = hdUser();
+  const serverState = { aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION, aupAcknowledgedAt: '2026-12-01T10:00:00Z' };
+  const progressReads = () => calls('module_progress', 'select').length;
+  fresh(u, (call) => (call.table === 'module_progress' ? { data: null, error: { message: 'timeout' } } : { data: null, error: null }));
+  await quiet(async () => { pageHtml(u, 'start', 8); await flush(); });
+  let html = draw(u);
+  assert.match(text(html), /We couldn’t load your progress\. Try again\./);
+  assert.doesNotMatch(text(html), /Acknowledge the AUP/, 'not the lock message');
+  assert.match(html, /data-its01-oc="reload"/, 'a Try Again button');
+  assert.doesNotMatch(html, /data-its01-oc="pick"/, 'never unlocked on a failed read');
+  assert.equal(run('its01StartDone()'), false);
+  const reads = progressReads();
+  draw(u);
+  await flush();
+  assert.equal(progressReads(), reads, 'a redraw does not read again');
+
+  // Try Again while still failing: asks again and still shows the retry.
+  await quiet(async () => { oc('reload', { k: 'oc-reload' }); await flush(); });
+  assert.ok(progressReads() > reads, 'Try Again reads again');
+  assert.match(text(draw(u)), /We couldn’t load your progress/);
+
+  // Try Again when the account answers: it says acknowledged, so the check opens.
+  ctx.supabaseResponder = (call) => (call.table === 'module_progress' && call.op === 'select'
+    ? { data: [{ case_state: { [STATE_ID]: serverState } }], error: null } : { data: null, error: null });
+  oc('reload', { k: 'oc-reload' });
+  await flush();
+  // Before any full view: the page state itself now holds the account's copy.
+  assert.equal(run('its01AupConfirmed()'), true, 'the account’s acknowledgement is taken in without a reload');
+  html = draw(u);
+  assert.equal((html.match(/data-its01-oc="pick"/g) || []).length, 24, 'the check is open');
+  assert.doesNotMatch(text(html), /couldn’t load your progress|Acknowledge the AUP/);
+
+  // An answered read with nothing acknowledged keeps the lock.
+  const other = hdUser({ userId: '9f3a4b5c-3333-4444-8555-b66677778888', email: 'hdesk-m01c@test.invalid' });
+  fresh(other, (call) => (call.table === 'module_progress' ? { data: [], error: null } : { data: null, error: null }));
+  pageHtml(other, 'start', 8);
+  await flush();
+  html = draw(other);
+  assert.match(text(html), /Acknowledge the AUP to unlock this check \(page 6\)\./);
+  assert.doesNotMatch(html, /data-its01-oc="reload"|data-its01-oc="pick"/);
+}
+
 async function testSecondStudentSeesNoAnswers() {
   const first = withState({ aupReadVersion: VERSION, aupAcknowledged: true, aupVersion: VERSION });
   fresh(first);
@@ -484,12 +562,16 @@ function testLock() {
   const startRow = homeRow(home, 'its01-start');
   assert.notEqual(startRow.look, 'locked');
   assert.match(startRow.text, /^Start Here · Program Orientation/);
-  ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
-  assert.match(text(home), /Finish Start Here first: acknowledge the AUP and pass the orientation check\./);
+  ['its01-reading-1', 'its01-reading-2', 'its01-reading-3', 'its01-reading-4', 'its01-reading-5', 'its01-checks', 'its01-aplus-check', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => closed(home, target));
+  assert.match(text(home), /Finish Start Here first: acknowledge the Acceptable Use Policy \(AUP\) and pass the orientation check\./);
+  // Nothing opened yet: the Learn It group reads Not Started, not In Progress,
+  // and keeps its "next" color (2026-12-20).
+  assert.match(text(home), /Learn It 0 of 8 done Not Started/);
+  assert.match(home, /<div class="hdl-group is-next">/);
   // The lab sections below Home say so too, and offer no launch link.
   assert.doesNotMatch(home, /data-its01-console-launch|data-its01-practice-launch/);
-  assert.match(text(home), /Lab 1\.5 · Guided Lab/);
-  assert.match(text(home), /Lab 1\.6 · Practice tickets/);
+  assert.match(text(home), /Lab 1\.8 · Guided Lab/);
+  assert.match(text(home), /Lab 1\.9 · Practice tickets/);
   // A direct link and a saved place land on Home, not on a locked lesson.
   open(1, 0);
   home = draw(u);
@@ -500,11 +582,13 @@ function testLock() {
   // Start Here itself opens.
   assert.match(pageHtml(u, 'start', 0), /Page 1 of 9/);
 
-  // Finished: every step opens.
+  // Finished: every step opens, but the Prove It still waits for its labs (2026-12-26).
   const done = withState(startDone);
   fresh(done);
   home = draw(done);
-  ['its01-reading-1', 'its01-checks', 'its01-lab-1-2', 'its01-practice-tickets', 'its01-prove-it'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  ['its01-reading-1', 'its01-reading-4', 'its01-reading-5', 'its01-checks', 'its01-aplus-check', 'its01-lab-1-2', 'its01-practice-tickets'].forEach((target) => assert.notEqual(homeRow(home, target).look, 'locked', target));
+  closed(home, 'its01-prove-it');
+  assert.match(homeRow(home, 'its01-prove-it').text, /Finish Lab 1\.8 and Lab 1\.9 to unlock your Prove It\./);
   assert.equal(homeRow(home, 'its01-start').look, 'done');
   assert.match(home, /data-its01-console-launch/);
   assert.match(pageHtml(done, 1, 0), /Learn It · Lesson 1\.1</);
@@ -548,18 +632,35 @@ async function testUnlocksWithoutAReload() {
   assert.equal(calls('lab_attempts').length, 0);
 }
 
+// The labs moved from 1.5 and 1.6 to 1.8 and 1.9 (2026-12-27). An old number
+// left in one place sends a student to the wrong step.
+function testNoOldLabNumbers() {
+  const root = path.join(__dirname, '..');
+  ['portal/it-support-module-01.js', 'portal/it-support-module-01-player.js', 'portal/it-support-module-01-cards.js', 'portal/it-support-module-11.js', 'portal/data.js', 'portal/app.js', 'portal/admin-sheets/hdesk.js', 'ui/helpdesk.js', 'ui/coach.js', 'ui/helpdesk-data.js'].forEach((file) => {
+    const stale = fs.readFileSync(path.join(root, file), 'utf8').split('\n')
+      // The review sheet's dated history of which ticket each lab used stays as written.
+      .filter((line) => !/^\s*\/\/.*HD-2101|^\s*\/\/ HD-2150 \(Lab 1\.5 from 2026-11-09\)/.test(line))
+      // Old lab numbers, and the old numbers of the check and lab steps.
+      .filter((line) => /Lab 1\.[1-7]\b|Knowledge Check 1\.[1-5]\b|1\.4 · Knowledge|1\.5 · Guided|1\.6 · Practice|1\.7 · Assessment/.test(line));
+    assert.deepEqual(stale, [], file);
+  });
+}
+
 function testStepNumbers() {
   const u = withState(startDone);
   fresh(u);
   const home = draw(u);
   const rows = [['its01-start', /^Start Here · Program Orientation/], ['its01-reading-1', /^1\.1 · The Help Desk Role and Support Tiers/], ['its01-reading-2', /^1\.2 · The Troubleshooting Method and Writing It Down/],
-    ['its01-reading-3', /^1\.3 · Verifying Callers and Using the Knowledge Base/], ['its01-checks', /^1\.4 · Knowledge Check/], ['its01-lab-1-2', /^1\.5 · Guided Lab/],
-    ['its01-practice-tickets', /^1\.6 · Practice Tickets/], ['its01-prove-it', /^1\.7 · Assessment Lab/]];
+    ['its01-reading-3', /^1\.3 · Verifying Callers and Using the Knowledge Base/], ['its01-reading-4', /^1\.4 · Policies, Licenses and Regulated Data/], ['its01-reading-5', /^1\.5 · AI at the Help Desk/],
+    ['its01-checks', /^1\.6 · Knowledge Check/], ['its01-aplus-check', /^1\.7 · A\+ Check/], ['its01-lab-1-2', /^1\.8 · Guided Lab/],
+    ['its01-practice-tickets', /^1\.9 · Practice Tickets/], ['its01-prove-it', /^1\.10 · Assessment Lab/]];
   rows.forEach(([target, pattern]) => assert.match(homeRow(home, target).text, pattern));
   // The order on Home.
   assert.deepEqual(rows.map(([target]) => home.indexOf(`data-hdl-go="${target}"`)).every((at, i, list) => at > 0 && (i === 0 || at > list[i - 1])), true);
-  assert.match(text(home), /Start with orientation, then learn what a Tier 1 technician does/);
-  assert.doesNotMatch(text(home), /Lab 1\.[1-4] ·/, 'no old lab numbers');
+  assert.match(text(home), /By the end of this module you can explain what a Tier 1 technician does/);
+  assert.match(text(home), /Learn It 1 of 8 done In Progress/, 'one step done: the group is In Progress');
+  assert.match(text(home), /Software, Applications, and Endpoint Management/, 'module titles get the serial comma');
+  assert.doesNotMatch(text(home), /Lab 1\.[1-7] ·/, 'no old lab numbers');
 }
 
 // Start Here is done: the done card says so and points to Lesson 1.1.
@@ -574,10 +675,11 @@ async function testDoneCard() {
 
 (async () => {
   const tests = [
-    testCoverage, testStartHereWords, testPagesDraw, testReadingsAndDiagrams, testPageGates,
+    testCoverage, testStartHereWords, testLongParagraphsSplit, testPagesDraw, testReadingsAndDiagrams, testPageGates,
     testPolicyAcknowledgement, testFailedAcknowledgementPutsEarlierValuesBack, testEarlierAcknowledgementAsksAgain,
-    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testSecondStudentSeesNoAnswers,
-    testLock, testUnlocksWithoutAReload, testStepNumbers, testDoneCard,
+    testOrientationData, testOrientationCheckFlow, testOrientationCheckFailedSave, testFailedProgressReadShowsRetry, testSecondStudentSeesNoAnswers,
+    testLock, testUnlocksWithoutAReload, testNoOldLabNumbers, testStepNumbers, testDoneCard,
+    testRecheckWording,
   ];
   let failed = 0;
   for (const test of tests) {

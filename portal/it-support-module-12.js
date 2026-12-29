@@ -798,6 +798,40 @@ function its12NavSections(user) {
     { id: 'assessment', title: 'Assessment Lab', type: 'review', neverLocked: true, ...itsLabRail(user, [ITS12_LAB_KEY]), scrollId: 'its12-capstone' },
   ];
 }
+// The tasks left, for the tasks-left box in the engine's Your Modules list
+// (2026-12-26): this page's own rows, with the Lessons row counted one lesson
+// at a time. Learn It rows are the learn phase; the rest are Prove It (no
+// Practice It part). When this page isn't loaded for this student, the same
+// three rows come from read-only copies instead (its12NavSections loads saved
+// state, which can save): keep the two lists alike when a row is added.
+function its12TasksLeft(user) {
+  const live = Boolean(its12State) && Boolean(its12User) && Boolean(user) && its12User.userId === user.userId;
+  let rows;
+  if (live) {
+    rows = its12NavSections(user);
+  } else {
+    const saved = HdeskLearn.savedCopy(user, 'its-12', ITS12_STATE_ID);
+    rows = [
+      { id: 'lessons', phase: 'learn' },
+      { id: 'readiness-check', phase: 'learn', isComplete: saved.readinessCheckCompleted === true },
+      { id: 'assessment', ...itsLabRail(user, [ITS12_LAB_KEY]) },
+    ];
+  }
+  const readings = live ? null : HdeskLearn.savedReadings(user, 'its-12');
+  const lessonDone = (n) => (live ? itsReadingDate(user, 'its-12', n) : typeof readings[itsReadingKey('its-12', n)] === 'string');
+  const count = (row) => (row.id === 'lessons'
+    ? { steps: ITS12_READING_NUMBERS.length, left: ITS12_READING_NUMBERS.filter((n) => !lessonDone(n)).length }
+    : { steps: 1, left: row.isComplete || row.reviewState === 'review' ? 0 : 1 });
+  return [['Learn It', rows.filter((row) => row.phase === 'learn')], ['Prove It', rows.filter((row) => row.phase !== 'learn')]].map(([title, own]) => own.map(count)
+    .reduce((sum, part) => ({ title, steps: sum.steps + part.steps, left: sum.left + part.left }), { title, steps: 0, left: 0 }));
+}
+
+// What this page shows, for Module 12's card on the program page (2026-12-20),
+// in HdeskLearn.homeFacts' shape: the lessons plus the readiness check, and
+// the capstone lab.
+function its12HomeFacts(module) {
+  return { title: module.title, description: its12Text(ITS12_OBJECTIVE), lessons: ITS12_READING_NUMBERS.length + 1, labs: ITS12_LAB_KEYS.length };
+}
 function its12Rail(user) {
   return moduleProgressShell(its12NavSections(user), { moduleKey: 'its12', stageKey: 'its-12' });
 }
@@ -806,7 +840,7 @@ function viewItsModuleTwelve(user, program) {
   its12Load(user);
   const module = program.modules['its-12'];
   return `<div class="its12-shell">
-    ${moduleTopbar(user, program)}
+    ${moduleTopbar(user, program, { variant: 'hdesk-v2', moduleNumber: 12 })}
     ${its12Rail(user)}
     <main class="its01-main">
       <section class="its01-hero" aria-labelledby="its12-title"><div><p class="its01-kicker">Module ${esc(String(module.number))} · ${formatInstructionalMinutes(module.durationMinutes)} · Week ${esc(String(module.week))}</p><h1 id="its12-title">${esc(module.title)}</h1><p class="its01-lede">${its12Text(ITS12_OBJECTIVE)}</p><p class="its12-hero-status" id="its12-status">Your progress: ${itsLabCounterText(user, ITS12_LAB_KEYS)}</p></div><dl class="its01-progress" aria-label="What this module has"><div><dt>Lessons</dt><dd>2</dd></div><div><dt>Prove It</dt><dd>1</dd></div></dl></section>

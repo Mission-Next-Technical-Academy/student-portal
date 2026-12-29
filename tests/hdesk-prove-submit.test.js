@@ -28,12 +28,6 @@ const SOURCES = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js', 'coach.js',
 /* ------------------------------------------------------------------ portal */
 const portal = loadPortal();
 const prun = (code) => vm.runInContext(code, portal);
-// Module 11 (key its-09) has its own page now (it-support-module-09.js). No
-// module uses the shared walkthrough page any more, but it is still shared
-// code, so the generic-box check below builds one stand-in page from it.
-prun(`itsRegisterCoachModule({ moduleNumber: 11, moduleKey: 'its-09', coachId: 'hd-m09', labKeys: ['lab-its-09-security-incidents'],
-  lessons: [{ id: 'its-09-lesson-01', number: '11.1', icon: 'ri-spam-2-line', title: 'Stand-in lesson', minutes: 60, learn: ['A learning point'], topics: [{ heading: 'A topic', body: 'Its text.' }], practice: ['A practice line'], comingUp: 'What comes next.' }],
-  lede: 'A stand-in lede for the shared walkthrough page.', labDescription: 'A stand-in coach-guided walkthrough.' })`);
 portal.render = () => {};
 let signedIn = null;
 portal.currentUser = async () => signedIn;
@@ -64,7 +58,7 @@ function freshDb() {
       return { data: db.attempts.filter((row) => row.lab_key === call.filters.lab_key).slice().reverse().slice(0, call.columns === 'id, superseded_at' ? Infinity : 1), error: null };
     }
     const insert = () => {
-      if (db.failInsert) return { data: null, error: { message: db.failInsert } };
+      if (db.failInsert) return { data: null, error: typeof db.failInsert === 'string' ? { message: db.failInsert } : db.failInsert };
       const latest = db.attempts.filter((row) => row.lab_key === call.payload.lab_key).pop();
       if (latest && (!latest.reviewed_at || !latest.redo_requested)) return { data: null, error: { code: 'P0001', message: 'refused' } };
       db.attempts.push({ id: `row-${db.attempts.length + 1}`, reviewed_at: null, redo_requested: false, superseded_at: null, ...call.payload });
@@ -97,11 +91,12 @@ function bridge() {
   return link;
 }
 
-function sim({ student, opener = null, local = store(), onAppend = null }) {
-  const u = new URL(`${SIM_ORIGIN}/?prove=its-01&student=${student}#/helpdesk/ticket`);
+function sim({ student, opener = null, local = store(), onAppend = null, hash = '#/helpdesk/ticket' }) {
+  const u = new URL(`${SIM_ORIGIN}/?prove=its-01&student=${student}${hash}`);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const byId = new Map();
   const listeners = new Set();
+  const hashListeners = [];
   const timers = new Map();
   let nextTimer = 1;
   const body = element('body');
@@ -114,7 +109,7 @@ function sim({ student, opener = null, local = store(), onAppend = null }) {
     setTimeout: (fn) => { timers.set(nextTimer, fn); nextTimer += 1; return nextTimer - 1; }, clearTimeout: (id) => timers.delete(id),
     setInterval: () => 0, clearInterval() {},
     opener, closed: false, close() {}, focus() {}, confirm: () => true,
-    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); },
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); if (type === 'hashchange') hashListeners.push(fn); },
     removeEventListener: (type, fn) => { if (type === 'message') listeners.delete(fn); },
     toast() {}, render: () => {},
     escHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
@@ -127,6 +122,7 @@ function sim({ student, opener = null, local = store(), onAppend = null }) {
     ctx, local, opener, byId, timers,
     run: (code) => vm.runInContext(code, ctx),
     deliver: (event) => [...listeners].forEach((fn) => fn(event)),
+    hashchange: () => hashListeners.forEach((fn) => fn()),
     view: () => tab.run("VIEWS['helpdesk/ticket']()"),
     submitState: () => JSON.parse(JSON.stringify(tab.run('hdProveSubmitState()'))),
     status: () => tab.run('hdProveServer.status'),
@@ -245,9 +241,18 @@ async function testConfirmedSaveOnlyAfterTheServerHasTheRow() {
   db.holdInsert = new Promise((resolve) => { release = resolve; });
   tab.run('hdProveSubmit()');
   await flush();
-  assert.equal(tab.run('hdProveLocked()'), false, 'nothing locks while the insert is unanswered');
+  // While the work is on its way, every control is held, so nothing changes
+  // after it was packed; but nothing says it was submitted.
+  assert.equal(tab.run('hdProveLocked()'), true, 'held while the insert is unanswered');
   assert.equal(tab.submitState().enabled, false, 'no second press while sending');
   assert.equal(tab.submitState().note, 'Sending your work…');
+  tab.run("hdProveText('userReply', 'Changed while sending.'); hdProveChoose('decision', 'Resolve')");
+  assert.equal(tab.run('hdState.prove.userReply'), 'Hello Evan.', 'no edit while sending');
+  assert.equal(tab.run('hdState.prove.decision'), 'Escalate');
+  const sending = tab.view();
+  assert.doesNotMatch(sending, /Submitted for faculty review/, 'no success before the server has the row');
+  assert.match(sending, /id="hd-prove-submit"[^>]*disabled[\s\S]*Sending your work…/, 'the Submit bar shows it is sending');
+  assert.equal(tab.run('hdProveBanner()'), '');
   assert.equal(db.attempts.length, 0);
   release();
   await flush();
@@ -438,6 +443,25 @@ async function testFailuresKeepWorkAndShowNoSuccess() {
   await flush();
   assert.equal(db.attempts.length, 1);
   assert.equal(tab.run('hdProveLocked()'), true);
+
+  // The database refuses because labs are left (2026-12-27): its words are shown
+  // instead of the connection advice, and the draft is kept.
+  resetWorld();
+  tab = await openTab();
+  fill(tab);
+  const words = 'Finish these labs to unlock your Prove It: Practice tickets.';
+  db.failInsert = { code: 'P0001', hint: 'prove_labs_left', message: words };
+  tab.run('hdProveSubmit()');
+  await flush();
+  assertHonestFailure(tab, /^Finish these labs to unlock your Prove It: Practice tickets\. Your work is still here\.$/);
+  assert.equal(db.attempts.length, 0);
+  assert.equal(vm.runInContext(`labSaveFailedText({ refusal: ${JSON.stringify(words)} })`, portal), words, 'the course page banner says the same');
+  assert.match(vm.runInContext("labSaveFailedText({ labKey: 'lab-siem-triage', code: '23514' })", portal), /check your connection/, 'every other failure, SOC included, keeps the old banner');
+  // The next failure is its own: the refusal does not linger.
+  db.failInsert = 'network';
+  tab.run('hdProveSubmit()');
+  await flush();
+  assertHonestFailure(tab, /wasn.t saved.*Check your connection/);
 
   // The server can't be read.
   resetWorld();
@@ -781,13 +805,14 @@ const homeRow = (html) => {
 const WAITING = { completedAt: '2026-10-01T15:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null };
 
 async function testModuleOnePage() {
-  let user = resetWorld(startedStudent());
+  // Labs 1.5 and 1.6 submitted: the Prove It opens (2026-12-26 lock).
+  let user = resetWorld(startedStudent({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': WAITING, 'lab-its-01-practice-tickets': WAITING } }));
   let html = moduleOneHtml(user);
   const card = proveSection(moduleOneHtml(user, 'prove'));
   assert.match(card, /Prove It · Graded by Your Instructor/);
-  assert.match(card, /Work Lab 1\.5, the guided lab, first: it prepares you for this\./);
+  assert.doesNotMatch(card, /the guided lab, first/, 'the old "Work Lab 1.5 first" line is gone');
   const link = /data-hdl-prove-launch href="([^"]+)"/.exec(card);
-  assert.ok(link, 'a launch link with no Practice It submitted: no lock');
+  assert.ok(link, 'a launch link once both Practice It labs are submitted');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-01&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
 
@@ -795,15 +820,15 @@ async function testModuleOnePage() {
   assert.doesNotMatch(html, /standard-its-01-assessment-module/);
   assert.doesNotMatch(html, /data-standard-assessment="true"/);
   assert.doesNotMatch(html, /data-module-assessment-form|Assessment Lab submission/i);
-  assert.equal(homeRow(html), 'todo', 'open (not locked behind Practice It)');
+  assert.equal(homeRow(html), 'todo', 'open once Labs 1.5 and 1.6 are submitted');
   // Practice It done alone doesn't make the Prove It done.
   user = resetWorld(startedStudent({ latestLabAttemptByKey: { 'lab-its-01-ticket-triage': { ...WAITING, reviewedAt: 'x' } } }));
   assert.notEqual(homeRow(moduleOneHtml(user)), 'done');
 
-  // Another Help Desk module keeps its generic box until its own Prove It.
-  // Module 11 (key its-09) still uses the shared walkthrough page.
-  const ten = moduleLab(9).view(hdUser(), HD);
-  assert.match(ten, /standard-its-09-assessment-module/);
+  // Every Help Desk module has its own Prove It now, so none shows the
+  // generic box: Module 11 (key its-09) as the example.
+  const eleven = moduleLab(9).view(hdUser(), HD);
+  assert.doesNotMatch(eleven, /standard-its-09-assessment-module|data-standard-assessment="true"/);
 
   // Waiting: nothing to open, and the status is the server's.
   user = resetWorld(startedStudent({ latestLabAttemptByKey: { [LAB]: WAITING } }));
@@ -940,6 +965,14 @@ async function testASlowClockNeverLosesNewWriting() {
   again.run("delete hdState.prove.freshFor; hdProveSubmitClick()");
   await flush();
   assert.equal(again.run('hdState.prove.userReply'), 'Newer reply.', 'the Submit click keeps it too');
+  assert.equal(db.attempts.length, 1, 'the click that learned of the return sent nothing');
+  // The resubmission carries the new writing; the server's attempt keeps its own.
+  again.run("hdProveEvent('kb_search', { value:'checked again' })");
+  again.run('hdProveSubmitClick()');
+  await flush();
+  assert.equal(db.attempts.length, 2, 'a new row, not an overwrite');
+  assert.equal(db.attempts[0].result.userReply, 'Hello Evan.', 'the earlier attempt is not overwritten');
+  assert.equal(db.attempts[1].result.userReply, 'Newer reply.', 'the sent package carries the new reply');
 }
 
 // A returned attempt can't be sent again with nothing done: its log was
@@ -1191,18 +1224,140 @@ async function testSubmittedProveItDoesNotOpen() {
   assert.equal(first.byId.size, 0, 'no pop-up while working');
   first.run('hdProveSubmit()');
   await flush();
-  // Straight after submitting, reload with no course page to ask.
+  // Straight after submitting, reload with no course page to ask: only the
+  // server's answer shows the pop-up, so the lab is held (not editable, never
+  // "submitted") and says to reopen it from the course page.
   let shown = null;
-  await openTab(null, { local, noOpener: true, onAppend: (el) => { shown = el; } });
-  assert.match(shown.innerHTML, /Submitted for Grading/);
+  const closed = await openTab(null, { local, noOpener: true, onAppend: (el) => { shown = el; } });
+  assert.equal(shown, null, 'no pop-up from this browser\'s mark alone');
+  assert.equal(closed.run('hdProveLocked()'), true, 'held: a still-waiting attempt stays uneditable');
+  closed.run("hdProveText('userReply', 'Typed while held.')");
+  assert.equal(closed.run('hdState.prove.userReply'), 'Hello Evan.');
+  assert.doesNotMatch(closed.view(), /Submitted for faculty review/, 'held is not submitted');
+  assert.match(closed.submitState().note, /Your course page is closed.*Reopen the Prove It from your course page/);
   shown = null;
   const again = await openTab(null, { local, onAppend: (el) => { shown = el; } });
   assert.match(shown.innerHTML, />Your Module 1 Prove It Has Been Submitted for Grading<\/h2>[\s\S]*>Return to Module<\/a>/);
   assert.equal(again.status(), 'waiting');
+  assert.equal(again.run('hdState.prove.waiting'), true, 'the mark is saved');
+  // Returned since, and the check fails: the stale mark shows no pop-up and
+  // the lab stays held; Submit asks again, and the returned attempt opens.
+  Object.assign(db.attempts[0], { reviewed_at: new Date().toISOString(), redo_requested: true });
+  db.failRead = true;
+  shown = null;
+  const failed = await openTab(null, { local, onAppend: (el) => { shown = el; } });
+  db.failRead = false;
+  assert.equal(shown, null, 'no "submitted" pop-up on a returned attempt');
+  assert.equal(failed.status(), 'unknown');
+  assert.equal(failed.run('hdProveLocked()'), true, 'held until the server answers');
+  assert.doesNotMatch(failed.view(), /Submitted for faculty review/);
+  const state = failed.submitState();
+  assert.equal(state.enabled, true, 'Submit stays on, to ask again');
+  assert.match(state.note, /couldn.t reach the server/);
+  failed.run('hdProveSubmitClick()');
+  await flush();
+  assert.equal(failed.status(), 'returned');
+  assert.equal(failed.run('hdProveLocked()'), false, 'the returned attempt opens');
+  assert.equal(db.attempts.length, 1, 'the click that learned of the return sent nothing');
+}
+
+// A reload of a submitted attempt is held while its status check runs (the
+// saved mark), with no "submitted" text, and opens again when it was returned.
+async function testReloadIsHeldWhileTheCheckRuns() {
+  const user = resetWorld();
+  const local = store();
+  const first = await openTab(null, { local });
+  fill(first);
+  first.run('hdProveSubmit()');
+  await flush();
+  assert.equal(first.run('hdState.prove.waiting'), true);
+  Object.assign(db.attempts[0], { reviewed_at: new Date().toISOString(), redo_requested: true });
+  const tab = sim({ student: studentOf(user), opener: bridge(), local });
+  assert.equal(tab.status(), 'checking');
+  assert.equal(tab.run('hdProveLocked()'), true, 'held while the check runs');
+  tab.run("hdProveText('userReply', 'Typed during the check.')");
+  assert.equal(tab.run('hdState.prove.userReply'), 'Hello Evan.', 'no edit while held');
+  assert.doesNotMatch(tab.view(), /Submitted for faculty review/, 'held is not submitted');
+  assert.equal(tab.submitState().note, 'Checking your attempt…');
+  await flush();
+  assert.equal(tab.status(), 'returned');
+  assert.equal(tab.run('hdProveLocked()'), false, 'a returned attempt opens');
+  assert.equal(tab.run('hdState.prove.waiting'), false, 'and the mark is cleared');
+  // A browser with no mark is never held by the check.
+  const fresh = sim({ student: studentOf(user), opener: bridge(), local: store() });
+  assert.equal(fresh.status(), 'checking');
+  assert.equal(fresh.run('hdProveLocked()'), false);
+  await flush();
+}
+
+// The attempt-number check can go unanswered: no confirm and nothing sent,
+// Submit comes back on, and the note says the check didn't answer.
+async function testUnansweredAttemptCheckLetsSubmitTryAgain() {
+  resetWorld();
+  const tab = await openTab();
+  fill(tab);
+  const asked = [];
+  tab.ctx.confirm = (text) => { asked.push(text); return true; };
+  const send = tab.opener.postMessage;
+  tab.opener.postMessage = () => {};
+  tab.run('hdProveSubmitClick()');
+  assert.equal(tab.submitState().note, 'Checking your attempt…');
+  tab.fireTimers();
+  assert.deepEqual(asked, [], 'no confirm without the server\'s attempt number');
+  assert.equal(db.attempts.length, 0, 'nothing sent');
+  const state = tab.submitState();
+  assert.equal(state.enabled, true, 'Submit is on again');
+  assert.match(state.note, /didn.t reply to the attempt check, so nothing was sent.*Press Submit to try again/);
+  assert.doesNotMatch(state.note, FEEDBACK_WORDS);
+  tab.opener.postMessage = send;
+  tab.run('hdProveSubmitClick()');
+  await flush();
+  assert.deepEqual(asked, ['Submit attempt 1? You can’t edit after this.'], 'the next press asks with the server\'s number');
+  assert.equal(db.attempts.length, 1);
+}
+
+// The screen a reload lands on is not an opening, while the status check runs
+// or when its answer redraws it, with or without a course page: a returned
+// attempt's Resubmit stays off. A move to a screen after that is recorded.
+async function testReloadOnAScreenIsNotNewWork() {
+  const { user } = await submittedAndReturned();
+  const local = store();
+  await openTab(null, { local });
+  const kb = "VIEWS['helpdesk/knowledge-base']()";
+  const hash = '#/helpdesk/knowledge-base';
+  const tab = sim({ student: studentOf(user), opener: bridge(), local, hash });
+  assert.equal(tab.status(), 'checking');
+  tab.run(kb);
+  await flush();
+  assert.equal(tab.status(), 'returned');
+  tab.run(kb);
+  assert.deepEqual([...tab.run('hdState.prove.opened')], [], 'the reload screen is not recorded');
+  assert.deepEqual([...tab.run('hdProveMissing()')], ['Work the ticket again: your earlier actions were cleared']);
+  // No course page: the check fails at once, before the first draw.
+  const alone = sim({ student: studentOf(user), opener: null, local, hash });
+  assert.equal(alone.status(), 'unknown');
+  alone.run(kb);
+  assert.deepEqual([...alone.run('hdState.prove.opened')], [], 'not recorded with no course page either');
+  // Another screen is recorded, and the reload screen after a move.
+  tab.run("VIEWS['helpdesk/directory']()");
+  assert.deepEqual([...tab.run('hdState.prove.opened')], ['screen:helpdesk/directory'], 'another screen is');
+  tab.run(kb);
+  assert.deepEqual([...tab.run('hdState.prove.opened')], ['screen:helpdesk/directory'], 'the reload screen still is not, before a move');
+  tab.hashchange();
+  tab.run(kb);
+  assert.deepEqual([...tab.run('hdState.prove.opened')], ['screen:helpdesk/directory', 'screen:helpdesk/knowledge-base'], 'and so is going back to it');
+  assert.equal(tab.submitState().enabled, true);
+  // A first attempt that launches on a screen records it as usual.
+  resetWorld();
+  const first = sim({ student: studentOf(signedIn), opener: bridge(), local: store(), hash });
+  first.run(kb);
+  await flush();
+  assert.deepEqual([...first.run('hdState.prove.opened')], ['screen:helpdesk/knowledge-base']);
 }
 
 const tests = [
   testSubmittedProveItDoesNotOpen,
+  testReloadIsHeldWhileTheCheckRuns, testUnansweredAttemptCheckLetsSubmitTryAgain, testReloadOnAScreenIsNotNewWork,
   testClickThatLearnsOfAReturnSendsNothing,
   testReturnMessageOnlyAfterASave,
   testConfirmUsesTheServerAttemptAndCancelSendsNothing,
