@@ -226,6 +226,8 @@ function testOneDrive() {
   assert.match(tab.view('onedrive'), /data-hd-web-folder="TEST Archive"/);
   tab.run(`hdWinScreenTab('${PC}', 'onedrive', 'accounts')`);
   assert.match(tab.view('onedrive'), /TEST Work[\s\S]*TEST Personal/);
+  // Each row's button has its own name, so focus returns to the pressed row.
+  assert.match(tab.view('onedrive'), /onedrive-account-unlink-0[\s\S]*onedrive-account-unlink-1/);
   tab.run(`hdOneDriveUnlinkAccount('${PC}', 'work')`);
   assert.equal(tab.toasts.pop(), 'This account stays on this PC.');
   tab.run(`hdOneDriveUnlinkAccount('${PC}', 'personal')`);
