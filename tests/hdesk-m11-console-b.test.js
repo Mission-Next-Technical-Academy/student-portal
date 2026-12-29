@@ -117,6 +117,15 @@ if (process.argv.includes('--print-pins')) {
 // coached:its-09-guided re-pinned 2026-12-18: Grace Kim's Entra methods screen
 // (SEC-2135) now shows Revoke sessions as "Security Operations only", and its
 // method's device reads "Grace’s own phone" with a curly apostrophe. Only that pin moved.
+// prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat).
+// prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
+// practice:its-06 and coached:its-09-guided re-pinned 2026-12-28: the Intune
+// device page gained a fourth rule (Install unknown apps). With that one "Pass"
+// line removed, every earlier pin matched; no other pin moved.
+// practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
+// 2026-12-29: only the Warm handoff button's style moved (it now wraps).
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

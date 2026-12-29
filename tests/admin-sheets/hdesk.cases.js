@@ -285,12 +285,18 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m04-lab43', lab23, [savedTicket('HD-2134', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2134"'], notHtml: ['data-sheet-section="scenario-hd-2106"'] },
   },
-  // Module 5 from 2026-11-24: Lab 5.5 grades HD-2180; older attempts keep
-  // HD-2109 ('Help Desk guided lab renders saved ticket work', above).
+  // Module 5 from 2026-11-24: Lab 5.14 grades HD-2180; older attempts keep
+  // HD-2109 ('Help Desk guided lab renders saved ticket work', above). An
+  // attempt saved before Part B shows no HD-2256 block.
   {
-    name: 'Lab 5.5 new attempt grades HD-2180',
+    name: 'Lab 5.14 attempt saved before Part B grades HD-2180 only',
     row: coachRow('hdesk-m05-lab51', 'lab-its-03-blank-desktop', [savedTicket('HD-2180', { worked: true, priority: 'P4' })]),
-    expect: { html: ['data-sheet-section="scenario-hd-2180"'], notHtml: ['data-sheet-section="scenario-hd-2109"'] },
+    expect: { html: ['data-sheet-section="scenario-hd-2180"'], notHtml: ['data-sheet-section="scenario-hd-2109"', 'data-sheet-section="scenario-hd-2256"'] },
+  },
+  {
+    name: 'Lab 5.14 attempt with Part B shows both tickets',
+    row: coachRow('hdesk-m05-lab51', 'lab-its-03-blank-desktop', [savedTicket('HD-2180', { worked: true, priority: 'P4' }), savedTicket('HD-2256', { worked: true, priority: 'P4' })]),
+    expect: { html: ['data-sheet-section="scenario-hd-2180"', 'data-sheet-section="lab-work-hd-2256"', 'data-sheet-section="customer-comment-hd-2256"'], notHtml: ['data-sheet-section="troubleshooting-hd-2256"'] },
   },
   // Module 6 from 2026-11-24: Lab 6.5 grades HD-2176; older attempts keep
   // HD-2119 ('Module 6 (its-07) older attempt grades only HD-2119', above).
@@ -371,8 +377,15 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-queue-titles', 'lab-its-10-priority-queue', [savedTicket('HD-2158', { worked: true, priority: 'P1' })]),
     expect: {
       html: ['The Wi-Fi outage: knowledge · INC0010159', 'The security ticket · INC0010163', 'The understated P1: two audiences · INC0010158', 'The request logged as an incident · INC0010161'],
-      notHtml: ['· HD-2159', '· SEC-2163', '· HD-2158', '· SR-2161', '· HD-2160', '· HD-2162'],
+      notHtml: ['· HD-2159', '· SEC-2163', '· HD-2158', '· SR-2161', '· HD-2160', '· HD-2162', 'data-sheet-section="queue-hd-2276"'],
     },
+  },
+  // Lab 2.5 Part B (from 2026-12-28): the instructor reads what was recorded.
+  {
+    name: 'Lab 2.5 attempt with Part B shows the new starter request',
+    row: coachRow('hdesk-queue-part-b', 'lab-its-10-priority-queue', [savedTicket('HD-2158', { worked: true, priority: 'P1' }),
+      { ...savedTicket('HD-2276', { worked: true }), console: { checklist: { ticked: ['laptop'], notes: { accessories: 'Dock is on order.' } }, tasks: [{ group: 'Desktop Support (Tier 2)', kb: 'KB-0125', text: 'Set up the laptop', fields: { site: 'HQ-01' } }] } }]),
+    expect: { html: ['data-sheet-section="queue-hd-2276"', 'Dock is on order.', 'site: HQ-01'], notHtml: [] },
   },
   // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
