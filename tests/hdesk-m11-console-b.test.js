@@ -120,6 +120,7 @@ if (process.argv.includes('--print-pins')) {
 // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
 // prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
 // screens, services, tasks, clock and chat).
+// prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
 // practice:its-06 and coached:its-09-guided re-pinned 2026-12-28: the Intune
 // device page gained a fourth rule (Install unknown apps). With that one "Pass"
 // line removed, every earlier pin matched; no other pin moved.
