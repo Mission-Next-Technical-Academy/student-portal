@@ -420,6 +420,8 @@ function testEarlyQuestionsCanBeAskedAgain() {
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !['HD-2180', ...${JSON.stringify(IDS)}, 'HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
+    // Module 6's HD-2312 to HD-2319 (added 2026-12-29).
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
     'HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221',
     'HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225',
     'SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231',
