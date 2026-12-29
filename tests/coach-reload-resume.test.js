@@ -244,36 +244,78 @@ function testHdM01OldStepOrderResumesOnAValidStep() {
   assert.equal(tab.reload().coachState().step, 2);
 }
 
-// Anonymous-id migration: the portal may pass the student's pre-migration id
-// as studentAlt=; a resume saved under it still resumes and is re-saved under
-// the current id. Without studentAlt nothing changes.
+// Anonymous-id migration: a record saved under the older 8-digit id resumes
+// only after the signed-in course page confirms both ids are one student's.
+const NEW_A = 'student-aaaa1111bbbb2222';
 const LEGACY_A = 'student-0a1b2c3d';
-const altUrl = (coach, student, alt) => `${SIM_URL}?coach=${coach}&restart=1&student=${student}${alt ? `&studentAlt=${alt}` : ''}#/helpdesk/tickets`;
-function testRelaunchResumesRecordSavedUnderLegacyId() {
+const migrationSetup = () => {
   const local = store();
   const tab = workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
-  const step = tab.coachState().step;
-  assert.ok(step > 0);
-  assert.equal(tab.resume().student, LEGACY_A);
-  const relaunched = sim(altUrl('hd-m08', STUDENT_A, LEGACY_A), { local });
-  assert.equal(relaunched.coachState().step, step, 'resumes under the new id');
-  assert.equal(relaunched.resume().student, STUDENT_A, 'record re-saved under the current id');
-  assert.equal(relaunched.location.search, '?coach=hd-m08', 'studentAlt leaves the address bar too');
+  tab.run(`hdTicketById('HD-2110').notes.push({ author: 'me', time: 'now', text: 'older id work' }); hdSave();`);
+  const opener = fakeOpener();
+  const relaunched = sim(launchUrl('hd-m08', NEW_A), { local, opener });
+  // helpdesk.js sends its own name request too; the last two are the coach's.
+  const answer = (student, origin, source) => {
+    const ask = opener.names.slice(-2).find((m) => m.data.student === student);
+    relaunched.reply({ type: 'mnt-hd-name-reply', nonce: ask.data.nonce, firstName: 'A', lastName: 'B' }, origin, source);
+  };
+  const untouched = (why) => {
+    assert.equal(relaunched.coachState(), null, why);
+    assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 2, student: LEGACY_A }, why);
+    assert.equal(ticket(relaunched, 'HD-2110').notes.at(-1).text, 'older id work', why);
+  };
+  return { relaunched, opener, answer, untouched };
+};
+function testOlderIdResumesOnceConfirmed() {
+  const { relaunched, opener, answer, untouched } = migrationSetup();
+  untouched('nothing changes before the answer');
+  assert.match(relaunched.panelHtml(), /Checking your saved work/);
+  assert.match(relaunched.location.search, /restart=1&student=/, 'a reload would ask again');
+  assert.ok(opener.names.every((m) => m.origin === PORTAL));
+  answer(LEGACY_A);
+  untouched('one answer is not enough');
+  answer(NEW_A);
+  assert.equal(relaunched.coachState().step, 2);
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 2, student: NEW_A }, 're-saved under the current id');
+  assert.equal(ticket(relaunched, 'HD-2110').notes.at(-1).text, 'older id work');
+  assert.equal(relaunched.location.search, '?coach=hd-m08');
+  relaunched.runTimers();
+  assert.equal(relaunched.coachState().step, 2, 'the wait was cancelled');
 }
-function testLegacyIdDoesNotResumeAnotherStudentsRecord() {
-  const local = store();
-  workHdM08ToPath(sim(launchUrl('hd-m08', STUDENT_B), { local }));
-  const other = sim(altUrl('hd-m08', STUDENT_A, LEGACY_A), { local });
-  assert.equal(other.coachState().step, 0, 'B\'s record is not A\'s, new or legacy');
-  assert.equal(other.resume().student, STUDENT_A);
+function testOlderIdOfAnotherStudentStartsFresh() {
+  const { relaunched, answer } = migrationSetup();
+  answer(NEW_A);          // the page knows the launching student, not the record's
+  relaunched.runTimers();
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 0, student: NEW_A });
+  assert.equal(JSON.stringify(ticket(relaunched, 'HD-2110').notes).includes('older id work'), false);
 }
-function testLegacyRecordNeedsStudentAlt() {
+function testOlderIdUnconfirmedKeepsTheRecord() {
+  const { relaunched, answer, untouched, opener } = migrationSetup();
+  answer(LEGACY_A, 'https://evil.test');
+  answer(NEW_A, 'https://evil.test');
+  answer(LEGACY_A, PORTAL, {});
+  untouched('answers from elsewhere are ignored');
+  relaunched.runTimers();
+  untouched('no answer erases nothing');
+  assert.match(relaunched.panelHtml(), /didn’t confirm/);
+  const before = opener.names.length;
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-retry' } }) } });
+  assert.equal(opener.names.length, before + 2, 'Try Again asks again');
+  answer(LEGACY_A); answer(NEW_A);
+  assert.equal(relaunched.coachState().step, 2);
+}
+function testOlderIdStartOverIsTheStudentsChoice() {
+  const { relaunched } = migrationSetup();
+  relaunched.runTimers();
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-start-over' } }) } });
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 0, student: NEW_A });
+}
+function testStudentAltInALinkProvesNothing() {
   const local = store();
   workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
-  assert.equal(sim(launchUrl('hd-m08', STUDENT_A), { local }).coachState().step, 0, 'no studentAlt: single-id behavior');
-  const local2 = store();
-  workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local: local2 }));
-  assert.equal(sim(altUrl('hd-m08', STUDENT_A, STUDENT_A), { local: local2 }).coachState().step, 0, 'studentAlt equal to student adds nothing');
+  const tab = sim(`${SIM_URL}?coach=hd-m08&restart=1&student=${NEW_A}&studentAlt=${LEGACY_A}#/helpdesk/tickets`, { local });
+  assert.equal(tab.coachState(), null, 'no course page to confirm it');
+  assert.equal(tab.resume().student, LEGACY_A);
 }
 
 // Module 4's two VM labs gained steps (2026-12-28). A step saved before then
@@ -659,9 +701,11 @@ const tests = [
   testReloadKeepsWork,
   testRelaunchSameStudentResumes,
   testRelaunchDifferentStudentStartsFresh,
-  testRelaunchResumesRecordSavedUnderLegacyId,
-  testLegacyIdDoesNotResumeAnotherStudentsRecord,
-  testLegacyRecordNeedsStudentAlt,
+  testOlderIdResumesOnceConfirmed,
+  testOlderIdOfAnotherStudentStartsFresh,
+  testOlderIdUnconfirmedKeepsTheRecord,
+  testOlderIdStartOverIsTheStudentsChoice,
+  testStudentAltInALinkProvesNothing,
   testOtherCoachInBetweenStartsFresh,
   testResetShiftForgetsProgress,
   testFinishConfirmedEndsLab,
