@@ -87,13 +87,32 @@ assert.deepEqual(plain(merge({ readings: R(1) }, { readings: {} }, { readings: R
     assert.equal(await persist(u, 'its-01', 'lab-a', { readings: R(1, 4) }), true);
     assert.equal(rpcCalls().length, 1, 'known revision saves in one call');
     assert.equal(rpcCalls()[0].args.p_expected_rev, 6);
-    assert.deepEqual(plain(rpcCalls()[0].args.p_state), { readings: R(1, 4) });
+    assert.deepEqual(plain(rpcCalls()[0].args.p_state), { readings: R(1, 3, 4) },
+      'the next save from the stale tab still keeps the other session’s reading 3');
 
-    // Another session bumps the revision between saves: reload, merge, retry.
+    // Another session removes 3 and adds 9 between saves: reload, merge, retry.
     server['lab-a'] = { readings: R(1, 4, 9) }; rev = 8;
     ctx.supabaseCalls.length = 0;
     assert.equal(await persist(u, 'its-01', 'lab-a', { readings: R(1, 4, 5) }), true);
     assert.deepEqual(plain(server['lab-a']), { readings: R(1, 4, 5, 9) }, 'concurrent different readings both preserved');
+  }
+
+  // Saving a sibling lab obtains the whole module revision. The next write
+  // must still preserve both a remote addition and a remote undo in lab-b.
+  {
+    const u = user();
+    seed(u, 'its-01', { 'lab-b': { readings: R(1, 2) } });
+    const server = { 'lab-b': { readings: R(1, 3) } };
+    let rev = 7;
+    setup((name, args) => {
+      if (args.p_expected_rev !== rev) return { data: { conflict: true, rev, case_state: plain(server) }, error: null };
+      server[args.p_lab_id] = args.p_state;
+      return { data: { ok: true, rev: ++rev }, error: null };
+    });
+    assert.equal(await persist(u, 'its-01', 'lab-a', { done: true }), true);
+    assert.equal(await persist(u, 'its-01', 'lab-b', { readings: R(1, 2, 4) }), true);
+    assert.deepEqual(plain(server['lab-b']), { readings: R(1, 3, 4) });
+    assert.deepEqual(plain(server['lab-a']), { done: true });
   }
 
   // Never settles: gives up after four attempts and reports false.

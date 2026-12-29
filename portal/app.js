@@ -4883,9 +4883,10 @@ async function persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey) {
   const entry = caseStateBases.get(queueKey) || { rev: null, labs: {} };
   caseStateBases.set(queueKey, entry);
   const mine = caseStateClone(state);
-  let toSend = mine;
-  let serverCopy = null;
+  // The revision covers every lab. Keep its server snapshot separate from
+  // this tab’s last input, which can still lack another tab’s edits.
   for (let attempt = 0; attempt < CASE_SAVE_ATTEMPTS; attempt += 1) {
+    const toSend = entry.server ? mergeCaseLabState(entry.labs[labId], mine, entry.server[labId]) : mine;
     let response;
     try {
       response = await mntSupabase.rpc('save_module_case_lab', {
@@ -4907,16 +4908,15 @@ async function persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey) {
     if (data.ok === true) {
       entry.rev = data.rev;
       entry.labs[labId] = mine;
+      entry.server = { ...entry.server, [labId]: toSend };
       const live = user.remoteCaseState && user.remoteCaseState[moduleKey];
       const liveLabs = live && typeof live === 'object' && !live.labId ? live : {};
-      const others = serverCopy && caseStateIsPlain(serverCopy) ? serverCopy : {};
-      user.remoteCaseState = { ...(user.remoteCaseState || {}), [moduleKey]: { ...others, [labId]: toSend, ...liveLabs } };
+      user.remoteCaseState = { ...(user.remoteCaseState || {}), [moduleKey]: { ...entry.server, ...liveLabs } };
       return true;
     }
     if (data.conflict !== true) { console.error('module case_state rpc refused', moduleKey, labId, data.error); return false; }
-    serverCopy = caseStateIsPlain(data.case_state) ? data.case_state : {};
+    entry.server = caseStateIsPlain(data.case_state) ? data.case_state : {};
     entry.rev = data.rev;
-    toSend = mergeCaseLabState(entry.labs[labId], mine, serverCopy[labId]);
   }
   console.error('module case_state kept conflicting; save abandoned', moduleKey, labId);
   return false;
