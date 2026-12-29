@@ -13628,8 +13628,9 @@ function hdPhone(name, cloud) {
   const own = hdCloudState().phones[name] || {};
   const merge = key => ({ ...(hdServerObject(spec[key]) || {}), ...(hdServerObject(own[key]) || {}) });
   const phone = { name, ...spec, ...own, status:merge('status'), bluetooth:{ on:false, nearby:[], ...merge('bluetooth'), paired:Array.isArray(own.paired) ? own.paired : [] }, notifications:{ authenticator:true, ...merge('notifications') }, outlook:{ account:false, ...merge('outlook'), sync:{ mail:true, calendar:false, contacts:false, ...((hdServerObject(spec.outlook) || {}).sync || {}), ...((hdServerObject(own.outlook) || {}).sync || {}) } }, onedrive:{ wifiOnly:false, ...merge('onedrive') }, authenticator:{ work:false, ...merge('authenticator') }, companyPortal:{ enrolled:false, ...merge('companyPortal') } };
-  // Merged only when the fixture has the block: a block turns its page on.
-  ['quickSettings', 'screenLock', 'protection', 'backup'].forEach(key => { if (hdServerObject(spec[key])) phone[key] = merge(key); });
+  // A block turns its page on, so it counts only when this ticket's fixture has
+  // it, never from changes another ticket saved for the same phone.
+  ['quickSettings', 'screenLock', 'protection', 'backup'].forEach(key => { if (hdServerObject(spec[key])) phone[key] = merge(key); else delete phone[key]; });
   if (Array.isArray(phone.bluetooth.saved)) phone.bluetooth.paired = [...new Set([...phone.bluetooth.saved, ...phone.bluetooth.paired])];
   // Airplane mode hides every connection; the saved switches come back when it goes off.
   if (phone.quickSettings && phone.quickSettings.airplane) {
@@ -14138,8 +14139,15 @@ function hdPhoneStorage(phone) {
   const spec = hdServerObject(phone.storage); if (!spec) return null;
   const cleaned = hdServerObject(phone.cleaned) || {};
   const apps = Array.isArray(spec.apps) ? spec.apps : [];
-  const used = Number(spec.usedGb) - apps.filter(app => cleaned[app.name]).reduce((sum, app) => sum + Number(app.gb), 0);
-  return { total:Number(spec.totalGb), used, free:Number(spec.totalGb) - used, apps:apps.map(app => cleaned[app.name] ? { ...app, gb:0, ...(app.clips ? { clips:{ total:0, uploaded:0 } } : {}) } : app) };
+  const tenth = value => Math.round(value * 10) / 10;
+  // Cleaning removes only what was uploaded; any other clips keep their share.
+  const after = app => {
+    const left = app.clips ? Number(app.clips.total) - Number(app.clips.uploaded) : 0;
+    return { ...app, gb:left ? tenth(Number(app.gb) * left / Number(app.clips.total)) : 0, ...(app.clips ? { clips:{ total:left, uploaded:0 } } : {}) };
+  };
+  const now = apps.map(app => cleaned[app.name] ? after(app) : app);
+  const used = tenth(Number(spec.usedGb) - apps.reduce((sum, app, i) => sum + Number(app.gb) - Number(now[i].gb), 0));
+  return { total:Number(spec.totalGb), used, free:tenth(Number(spec.totalGb) - used), apps:now };
 }
 function hdPhoneNoSpace(phone, needsGb) { const storage = hdPhoneStorage(phone); return !!storage && Number(needsGb) > storage.free; }
 function hdPhoneOpen(name, app, detail) {
@@ -14201,7 +14209,7 @@ function hdPhoneApp(phone, cloud, app) {
   if (app === 'update') {
     const update = hdServerObject(phone.update);
     const available = update && update.version && hdVersionLess(phone.os, update.version);
-    const needs = available ? `${update.needsPower ? '<p class="muted" data-hd-update-needs>This update needs Wi-Fi and power.</p>' : ''}${hdPhoneNoSpace(phone, update.needsSpaceGb) ? '<p data-hd-update-space><strong>Not enough space</strong></p>' : ''}${phone.charging === false ? `<p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-phone-plug onclick="hdPhonePlugIn(${n})">Plug In the Charger</button></p>` : ''}` : '';
+    const needs = available ? `${update.needsPower ? '<p class="muted" data-hd-update-needs>This update needs Wi-Fi and power.</p>' : ''}${hdPhoneNoSpace(phone, update.needsSpaceGb) ? '<p data-hd-update-space><strong>Not enough space</strong></p>' : ''}${phone.charging !== true && (phone.charging === false || update.needsPower) ? `<p><button type="button" class="btn btn-secondary btn-sm" ${off} data-hd-phone-plug onclick="hdPhonePlugIn(${n})">Plug In the Charger</button></p>` : ''}` : '';
     const current = update && (update.needsPower || update.needsSpaceGb) ? 'Your phone is up to date.' : 'Your software is up to date.';
     return `<div data-hd-phone-app="update"><p>Current version: <strong data-hd-phone-os>${hdEsc(phone.os || '')}</strong></p>${available ? `<p>Update ${hdEsc(update.version)} is available.</p>${needs}<button type="button" class="btn btn-primary btn-sm" ${off} data-hd-phone-install onclick="hdPhoneUpdate(${n})">Download and Install</button>` : `<p class="muted" data-hd-phone-current>${current}</p>`}</div>`;
   }
@@ -14339,7 +14347,9 @@ function hdPhoneBtPairFrom(name, device) { const input = document.getElementById
 function hdPhoneBtTest(name) {
   const found = hdPhoneGet(name); if (!found) return;
   const ok = found.phone.bluetooth.on && found.phone.bluetooth.paired.length > 0;
-  const text = ok ? `Test call: audio through ${found.phone.bluetooth.paired[0]}` : 'Test call: audio through the phone speaker';
+  // With a headset saved from before, the one paired last takes the call.
+  const bt = found.phone.bluetooth;
+  const text = ok ? `Test call: audio through ${bt.paired[bt.saved ? bt.paired.length - 1 : 0]}` : 'Test call: audio through the phone speaker';
   if (hdPhoneAct(name, ok ? 'phone-bt-tested' : 'phone-bt-test-failed', text.toLowerCase(), { bluetooth:{ tested:text } })) hdCloudFinish();
 }
 function hdPhoneNotify(name) {
@@ -14450,8 +14460,8 @@ function hdPhoneAuthApprove(name) {
 
 /* Module 8 (key its-06): the phone's other pages and quick settings (the keys
  * are listed above HD_PHONE_APPS). The user types every PIN. */
-function hdPhoneButton(label, handler, attr, primary) {
-  return `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'} btn-sm" ${hdProveLocked() ? 'disabled' : ''} data-hd-phone-${attr} onclick="${handler}">${hdEsc(label)}</button>`;
+function hdPhoneButton(label, handler, attr, primary, spoken) {
+  return `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'} btn-sm" ${hdProveLocked() ? 'disabled' : ''}${spoken ? ` aria-label="${hdEsc(spoken)}"` : ''} data-hd-phone-${attr} onclick="${handler}">${hdEsc(label)}</button>`;
 }
 function hdPhoneSwitch(label, on, handler, attr) {
   return `<p>${hdEsc(label)} <button type="button" class="btn btn-sm ${on ? 'btn-primary' : 'btn-secondary'}" role="switch" aria-checked="${!!on}" aria-label="${hdEsc(label)}" ${hdProveLocked() ? 'disabled' : ''} data-hd-phone-${attr} onclick="${handler}">${on ? 'On' : 'Off'}</button></p>`;
@@ -14459,7 +14469,7 @@ function hdPhoneSwitch(label, on, handler, attr) {
 function hdPhoneArgs(...values) { return values.map(value => `'${hdJsArg(value)}'`).join(','); }
 function hdPhoneResult(text, attr) { return text ? `<p role="status" data-hd-phone-${attr}>${hdEsc(text)}</p>` : ''; }
 function hdPhoneDo(name, id, label, patch, extra) { if (hdPhoneAct(name, id, label, patch, extra)) hdCloudFinish(); }
-function hdPhoneOnline(phone) { return !phone.status.airplane && !!(phone.status.wifi || phone.status.cellular); }
+function hdPhoneOnline(phone) { return !phone.status.airplane && !!((phone.status.wifi && hdPhoneJoined(phone)) || phone.status.cellular); }
 function hdPhoneNeedsNetwork(phone) {
   if (hdPhoneOnline(phone)) return false;
   if (typeof toast === 'function') toast('Connect to a network first.');
@@ -14516,7 +14526,7 @@ function hdPhoneAppsPage(phone) {
   const app = apps.find(item => item.name === hdCloudView().phoneDetail);
   if (app) return hdPhoneAppDetail(phone, app);
   const waiting = apps.filter(item => item.update && !item.updated);
-  const updates = `<p data-hd-updates-waiting>${waiting.length} update${waiting.length === 1 ? '' : 's'} waiting</p>${waiting.map(item => `<p data-hd-update-row="${hdEsc(item.name)}">${hdEsc(item.name)} ${hdEsc(item.update.version)} ${hdPhoneNoSpace(phone, item.update.needsFreeGb) ? '<strong>Waiting: not enough space</strong>' : hdPhoneButton('Update', `hdPhoneAppUpdate(${hdPhoneArgs(phone.name, item.name)})`, 'app-update')}</p>`).join('')}`;
+  const updates = `<p data-hd-updates-waiting>${waiting.length} update${waiting.length === 1 ? '' : 's'} waiting</p>${waiting.map(item => `<p data-hd-update-row="${hdEsc(item.name)}">${hdEsc(item.name)} ${hdEsc(item.update.version)} ${hdPhoneNoSpace(phone, item.update.needsFreeGb) ? '<strong>Waiting: not enough space</strong>' : hdPhoneButton('Update', `hdPhoneAppUpdate(${hdPhoneArgs(phone.name, item.name)})`, 'app-update', false, `Update ${item.name}`)}</p>`).join('')}`;
   const auto = hdOwn(phone, 'autoUpdate') ? hdPhoneSwitch('Update automatically: Wi-Fi only', phone.autoUpdate, `hdPhoneAutoUpdate(${n})`, 'auto-update') : '';
   const rows = apps.map(item => `<li>${hdPhoneButton(item.name, `hdPhoneOpen(${n},'apps','${hdJsArg(item.name)}')`, `app-row="${hdEsc(item.name)}"`)}</li>`).join('');
   const lines = [['developerOptions', 'Developer options', 'On', 'Off'], ['unknownApps', 'Install unknown apps', 'Allowed', 'Blocked']].filter(([key]) => hdOwn(phone, key)).map(([key, label, yes, no]) => `<p data-hd-app-setting="${key}">${label}: <strong>${phone[key] ? yes : no}</strong></p>`).join('');
@@ -14563,7 +14573,7 @@ function hdPhonePortalApps(phone) {
   const apps = Array.isArray(phone.companyPortalApps) ? phone.companyPortalApps : [];
   if (!apps.length) return '';
   const installed = hdPhoneInstalled(phone);
-  return `<p><strong>Apps</strong></p>${apps.map(app => `<p data-hd-portal-app="${hdEsc(app.name)}">${hdEsc(app.name)} ${installed.some(item => item.name === app.name) ? hdBadge('Installed', 'ok') : hdPhoneButton('Install', `hdPhoneAppInstall(${hdPhoneArgs(phone.name, app.name)})`, 'portal-install')}</p>`).join('')}`;
+  return `<p><strong>Apps</strong></p>${apps.map(app => `<p data-hd-portal-app="${hdEsc(app.name)}">${hdEsc(app.name)} ${installed.some(item => item.name === app.name) ? hdBadge('Installed', 'ok') : hdPhoneButton('Install', `hdPhoneAppInstall(${hdPhoneArgs(phone.name, app.name)})`, 'portal-install', false, `Install ${app.name}`)}</p>`).join('')}`;
 }
 function hdPhoneAppInstall(name, app) {
   const found = hdPhoneGet(name); if (!found || hdProveLocked() || hdPhoneNeedsNetwork(found.phone)) return;
@@ -14583,7 +14593,7 @@ function hdPhoneBatteryPage(phone) {
   if (item) {
     const args = hdPhoneArgs(phone.name, item.name);
     const auto = hdOwn(item, 'autoRemove') ? hdPhoneSwitch('Remove clips after upload', hdOwn(phone.autoRemove || {}, item.name) ? phone.autoRemove[item.name] : item.autoRemove, `hdPhoneAutoRemove(${args})`, 'auto-remove') : '';
-    return `<div data-hd-phone-app="battery" data-hd-storage-app="${hdEsc(item.name)}">${hdPhoneButton('← Battery & Storage', `hdPhoneOpen(${n},'battery')`, 'back')}<p><strong>${hdEsc(item.name)}</strong> ${hdEsc(item.gb)} GB</p>${item.clips ? `<p data-hd-clips>${hdEsc(item.clips.total)} clips, ${hdEsc(item.clips.uploaded)} uploaded</p>` : ''}${item.clean && item.gb > 0 ? `<p>${hdPhoneButton(item.clean.label || 'Clear Files', `hdPhoneStorageClean(${args})`, 'clean')}</p>` : ''}${auto}</div>`;
+    return `<div data-hd-phone-app="battery" data-hd-storage-app="${hdEsc(item.name)}">${hdPhoneButton('← Battery & Storage', `hdPhoneOpen(${n},'battery')`, 'back')}<p><strong>${hdEsc(item.name)}</strong> ${hdEsc(item.gb)} GB</p>${item.clips ? `<p data-hd-clips>${hdEsc(item.clips.total)} clips, ${hdEsc(item.clips.uploaded)} uploaded</p>` : ''}${item.clean && item.gb > 0 && !(phone.cleaned || {})[item.name] ? `<p>${hdPhoneButton(item.clean.label || 'Clear Files', `hdPhoneStorageClean(${args})`, 'clean')}</p>` : ''}${auto}</div>`;
   }
   const level = battery.level ? `<p>Battery: ${hdEsc(battery.level)}%</p>` : '';
   const health = battery.health ? `<p data-hd-battery-health>Battery health: ${hdEsc(battery.health)}%</p>` : '';
@@ -14594,7 +14604,7 @@ function hdPhoneBatteryPage(phone) {
 function hdPhoneStorageClean(name, app) {
   const found = hdPhoneGet(name); if (!found || hdProveLocked()) return;
   const storage = hdPhoneStorage(found.phone); const item = storage && storage.apps.find(entry => entry.name === app);
-  if (!item || !item.clean || !(item.gb > 0)) return;
+  if (!item || !item.clean || !(item.gb > 0) || (found.phone.cleaned || {})[app]) return;
   if (hdPhoneBlocked(found.phone, item.clean, `phone-storage-cleaned:${app}`)) return;
   hdPhoneDo(name, `phone-storage-cleaned:${app}`, `${item.clean.label || 'cleared files'} in ${app}`, { cleaned:{ [app]:true } }, { app });
 }
@@ -14642,7 +14652,9 @@ function hdPhoneBackupPatch(phone, change) {
 }
 function hdPhoneBackupPage(phone) {
   const backup = phone.backup; const n = hdPhoneArgs(phone.name);
-  return `<div data-hd-phone-app="backup">${hdPhoneSwitch('Backup', backup.on, `hdPhoneBackup(${n},'on')`, 'backup')}${hdPhoneSwitch('Wi-Fi only', backup.wifiOnly, `hdPhoneBackup(${n},'wifiOnly')`, 'backup-wifi-only')}<p data-hd-last-backup>Last backup: ${hdEsc(backup.last || 'Never')}</p></div>`;
+  // A first backup also runs if the network comes back after the switches were set.
+  const last = backup.last || hdPhoneBackupPatch(phone, {}).backup.last || 'Never';
+  return `<div data-hd-phone-app="backup">${hdPhoneSwitch('Backup', backup.on, `hdPhoneBackup(${n},'on')`, 'backup')}${hdPhoneSwitch('Wi-Fi only', backup.wifiOnly, `hdPhoneBackup(${n},'wifiOnly')`, 'backup-wifi-only')}<p data-hd-last-backup>Last backup: ${hdEsc(last)}</p></div>`;
 }
 function hdPhoneBackup(name, key) {
   const found = hdPhoneGet(name); if (!found || !found.phone.backup || !['on', 'wifiOnly'].includes(key)) return;
@@ -14694,7 +14706,7 @@ function hdPhoneRestart(name) {
   hdPhoneDo(name, 'phone-restarted', 'restarted the phone', { appState });
 }
 function hdPhonePlugIn(name) {
-  const found = hdPhoneGet(name); if (!found || found.phone.charging !== false) return;
+  const found = hdPhoneGet(name); if (!found || found.phone.charging === true || (found.phone.charging !== false && !(found.phone.update || {}).needsPower)) return;
   hdPhoneDo(name, 'phone-plugged-in', 'the user plugged in the charger', { charging:true });
 }
 window.hdPhoneLockType=hdPhoneLockType; window.hdPhonePin=hdPhonePin; window.hdPhoneBiometric=hdPhoneBiometric; window.hdPhoneAppUpdate=hdPhoneAppUpdate; window.hdPhoneAutoUpdate=hdPhoneAutoUpdate; window.hdPhoneAppStop=hdPhoneAppStop; window.hdPhoneAppLocation=hdPhoneAppLocation; window.hdPhoneAppTry=hdPhoneAppTry; window.hdPhoneAppInstall=hdPhoneAppInstall;

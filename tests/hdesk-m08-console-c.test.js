@@ -302,6 +302,26 @@ function testReload() {
   assert.match(test(again, 'home'), /Case: taken off/);
 }
 
+function testEdges() {
+  // Another ticket's saved changes never turn a page on.
+  const leak = fresh();
+  leak.run(`hdCloudState().phones['${PLAIN}'] = { quickSettings: { airplane: true }, screenLock: { type: 'PIN' }, backup: { on: true }, protection: { scanned: true } }; hdPhoneOpen('${PLAIN}', 'home')`);
+  assert.deepEqual(pages(leak.phone()), OLD_PAGES);
+  assert.doesNotMatch(leak.phone(), /Airplane|data-hd-phone-quick/);
+  // Clips not yet uploaded stay on the phone.
+  const part = fresh({ before: `const s = HD_PRACTICE_SETS['test-c'].cloud.phones['${PH}'].storage; s.apps[0].clips.uploaded = 309; delete s.apps[0].clean.after;` });
+  part.run(`hdPhoneStorageClean('${PH}', 'TEST Cam')`);
+  assert.match(test(part, 'battery', 'TEST Cam'), /<\/strong> 17\.8 GB[\s\S]*103 clips, 0 uploaded/);
+  assert.doesNotMatch(part.phone(), /data-hd-phone-clean/);
+  assert.match(test(part, 'battery'), /Storage: 73\.8 of 128 GB used/);
+  // A first backup runs once Wi-Fi is back.
+  const later = fresh();
+  later.run(`hdCloudState().phones['${PH}'] = { status: { wifi: false } }; hdPhoneBackup('${PH}', 'wifiOnly'); hdPhoneBackup('${PH}', 'on')`);
+  assert.match(test(later, 'backup'), /Last backup: Never/);
+  later.run(`hdPhoneWifi('${PH}')`);
+  assert.match(later.phone(), /Last backup: just now/);
+}
+
 // A graded shift that had these blocks would get neutral words, and nothing
 // changes after it is sent.
 function testProveWording() {
@@ -318,7 +338,7 @@ function testProveWording() {
 }
 
 const tests = [testOffWithoutTheBlock, testOlderTicketsUnchanged, testScreenLock, testApps, testAirplaneCaseAndRotation, testDataProtectionBackup,
-  testIntuneTabs, testEnrolledDuringTheShift, testReload, testProveWording];
+  testIntuneTabs, testEnrolledDuringTheShift, testReload, testEdges, testProveWording];
 let failed = 0;
 for (const item of tests) {
   try { item(); console.log(`ok - ${item.name}`); } catch (error) { failed += 1; console.error(`not ok - ${item.name}\n${error.stack}`); }
