@@ -15937,10 +15937,12 @@ function hdAppRefuse(computerName, what, index) {
     : what === 'shared-copy' ? ((hdWinList(machine, 'sharedFiles')[index] || {}).copy || {}).text : '';
   if (!item) return;
   hdMachineChange(computerName, () => {
-    hdMachineAction(computerName, `${what}-refused`, `tried: ${what.replace(/-/g, ' ')} (not done)`);
-    if (typeof toast === 'function') toast(String(item));
+    hdMachineAction(computerName, `${what}-refused`, `tried: ${HD_APP_REFUSED[what]} (not done)`);
+    // A graded shift never explains a refusal, as for account and cloud changes.
+    if (typeof toast === 'function') toast(HD_PROVE ? HD_CLOUD_PROVE_REFUSED : String(item));
   });
 }
+const HD_APP_REFUSED = { 'outlook-password':'type the user’s password in Outlook', 'onedrive-password':'type the user’s password in OneDrive', 'onedrive-folder-delete':'delete a folder', 'shared-copy':'send a copy of the file' };
 const hdAppButton = (hook, label, onclick, locked, cls = 'btn-secondary') => `<button type="button" class="btn ${cls} btn-sm" ${locked} data-hd-app-do="${hook}" onclick="${onclick}">${hdEsc(label)}</button>`;
 
 function hdOutlookAdd(name) {
@@ -15999,7 +16001,7 @@ VIEWS['helpdesk/teams-app'] = () => {
   if (!app) return hdMachineMissing('Teams');
   const { computer } = found; const n = `'${hdJsArg(computer.name)}'`;
   const locked = hdProveLocked() ? 'disabled' : '';
-  const selects = HD_TEAMS_DEVICES.map(([kind, list, label]) => `<label>${label} <select class="select" data-hd-teams-device="${kind}" ${locked} onchange="hdTeamsDevice(${n},'${kind}',this.value)">${((app.devices || {})[list] || []).map(device => `<option ${app[kind] === device ? 'selected' : ''}>${hdEsc(device)}</option>`).join('')}</select></label>`).join('');
+  const selects = HD_TEAMS_DEVICES.map(([kind, list, label]) => `<label>${label} <select class="select" data-hd-teams-device="${kind}" ${locked} onchange="hdTeamsDevice(${n},'${kind}',this.value)">${app[kind] ? '' : '<option value="" selected disabled>Choose…</option>'}${((app.devices || {})[list] || []).map(device => `<option ${app[kind] === device ? 'selected' : ''}>${hdEsc(device)}</option>`).join('')}</select></label>`).join('');
   const tested = app.tested ? `<p role="status" data-hd-teams-tested>Test call complete. The recorded message played on ${hdEsc(app.tested.speaker || 'no speaker')}, recorded with ${hdEsc(app.tested.microphone || 'no microphone')}. Camera: ${hdEsc(app.tested.camera || 'none')}.</p>` : '';
   const chat = app.chat;
   const chatCard = chat ? `<div class="card" data-hd-teams-chat><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Chat · ${hdEsc(chat.with || '')}</strong></div><div class="card-body">${chat.sent === true ? `<p data-hd-teams-sent><strong>${hdEsc(computer.user || 'User')}:</strong> ${hdEsc(chat.text || '')}</p>${chat.reply ? `<p data-hd-teams-reply><strong>${hdEsc(chat.with || '')}:</strong> ${hdEsc(chat.reply)}</p>` : ''}` : `<p class="muted">No messages yet.</p>${hdAppButton('teams-send', `User Sends: “${chat.text || ''}”`, `hdTeamsSend(${n})`, locked)}`}</div></div>` : '';
@@ -16075,7 +16077,11 @@ function hdSharedMove(name, id) {
 }
 function hdSharedLink(name, id, audience, permission, people) {
   const machine = hdFeatureMachine(name); const file = machine && hdSharedFile(machine, id);
-  if (!file || !file.share || !HD_SHARED_AUDIENCES.some(([key]) => key === audience) || !HD_SHARED_PERMISSIONS.some(([key]) => key === permission)) return;
+  if (!file || !file.share) return;
+  if (!HD_SHARED_AUDIENCES.some(([key]) => key === audience) || !HD_SHARED_PERMISSIONS.some(([key]) => key === permission)) {
+    if (typeof toast === 'function') toast('Choose who the link works for and what they can do.');
+    return;
+  }
   const chosen = audience === 'specific' ? (file.share.contacts || []).filter(contact => (people || []).includes(contact)) : [];
   if (audience === 'specific' && !chosen.length) { if (typeof toast === 'function') toast('Choose at least one person.'); return; }
   hdSharedChange(name, id, own => {
@@ -16092,8 +16098,10 @@ function hdSharedLinkFrom(name, id) {
 function hdSharedTest(name, id) {
   hdSharedChange(name, id, file => {
     if (!file.share || !file.link) return false;
-    // A personal account's file opens for nobody at work, unless anyone may.
-    const ok = !file.personal || file.link.audience === 'anyone';
+    // A personal account's file opens for nobody at work, unless anyone may;
+    // a link for specific people opens only for the people it names.
+    const { audience, people } = file.link;
+    const ok = audience === 'anyone' || (!file.personal && (audience !== 'specific' || people.includes(file.share.tester)));
     file.test = { ok };
     return ['shared-link-tested', `asked ${file.share.tester} to open the link to ${file.name}: ${ok ? 'it opened' : 'it did not open'}`, { ok }];
   });
@@ -16126,8 +16134,9 @@ VIEWS['helpdesk/shared-files'] = () => {
   if (file.share) {
     const link = file.link;
     const audience = link && HD_SHARED_AUDIENCES.find(([key]) => key === link.audience);
-    const current = audience ? `<p data-hd-shared-link>Link: ${hdEsc(audience[1])}${link.people.length ? ` (${hdEsc(link.people.join(', '))})` : ''} · ${link.permission === 'edit' ? 'Can edit' : 'Can view'}</p>${hdAppButton('shared-test', `Ask ${file.share.tester} to Open the Link`, `hdSharedTest(${n},${id})`, locked)}${file.test ? `<p role="status" data-hd-shared-test="${file.test.ok ? 'ok' : 'blocked'}">${file.test.ok ? `${hdEsc(file.share.tester)} opens the file and types a test.` : `${hdEsc(file.share.tester)} sees: “This link isn’t available to you.”`}</p>` : ''}` : '<p class="muted" data-hd-shared-link>No new link yet.</p>';
-    const options = list => list.map(([key, label]) => `<option value="${key}">${label}</option>`).join('');
+    const current = audience ? `<p data-hd-shared-link>Link: ${hdEsc(audience[1])}${link.people.length ? ` (${hdEsc(link.people.join(', '))})` : ''} · ${link.permission === 'edit' ? 'Can edit' : 'Can view'}</p>${hdAppButton('shared-test', `Ask ${file.share.tester} to Open the Link`, `hdSharedTest(${n},${id})`, locked)}${file.test ? `<p role="status" data-hd-shared-test="${file.test.ok ? 'ok' : 'blocked'}">${file.test.ok ? `${hdEsc(file.share.tester)} ${link.permission === 'edit' ? 'opens the file and types a test.' : 'opens the file but can’t type in it.'}` : `${hdEsc(file.share.tester)} sees: “This link isn’t available to you.”`}</p>` : ''}` : '<p class="muted" data-hd-shared-link>No new link yet.</p>';
+    // Nothing preselected: an "Anyone" link must be a choice, not a default.
+    const options = list => `<option value="">Choose…</option>${list.map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}`;
     sharing = `<div class="card" data-hd-shared-share><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Share</strong></div><div class="card-body hd-control-stack">${current}<label>Link Works For <select id="hd-shared-audience" class="select" ${locked}>${options(HD_SHARED_AUDIENCES)}</select></label><label>People With the Link <select id="hd-shared-permission" class="select" ${locked}>${options(HD_SHARED_PERMISSIONS)}</select></label><fieldset><legend>Specific People</legend>${(file.share.contacts || []).map(contact => `<label style="display:block"><input type="checkbox" data-hd-shared-person value="${hdEsc(contact)}" ${locked}> ${hdEsc(contact)}</label>`).join('')}</fieldset><div>${hdAppButton('shared-link', 'User Creates the Link', `hdSharedLinkFrom(${n},${id})`, locked)}</div></div></div>`;
   }
   return `${hdPageHeader(file.name, `${file.app || 'File'} · ${computer.name}`, `<button class="btn btn-secondary" onclick="hdSharedOpen(${n},'')">← Shared Files</button>${hdMachineBack(computer)}`)}<div class="card" data-hd-shared-file="${hdEsc(file.id)}" tabindex="-1"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(file.name)}</strong>${hdBadge(canEdit ? 'Can edit' : 'View only', canEdit ? 'ok' : 'warn')}</div><div class="card-body hd-control-stack"><dl class="hd-dl"><dt>Saved to</dt><dd data-hd-shared-saved>${hdEsc(file.savedIn || '')}${file.moved ? ' · ✅ Synced' : ''}</dd><dt>Owner</dt><dd>${hdEsc(file.owner || '')}</dd><dt>In this file</dt><dd data-hd-shared-people>${hdEsc(people.join(', '))}</dd></dl>${table}${lines}<div style="display:flex;flex-wrap:wrap;gap:8px">${buttons}</div></div></div>${sharing}`;
@@ -16157,7 +16166,8 @@ function hdOneDriveFolder(name, index, on) {
   });
 }
 function hdOneDriveAccountsHtml(n, drive, locked) {
-  const items = hdWinList(drive, 'accounts').filter(account => account.unlinked !== true).map(account => `<li data-hd-od-account="${hdEsc(account.id)}"><strong>${hdEsc(account.name)}</strong> ${hdEsc(account.address || '')}<div>${account.path ? `<code>${hdEsc(account.path)}</code> · ` : ''}Up to date</div>${hdAppButton('onedrive-account-unlink', `Unlink ${account.name}`, `hdOneDriveUnlinkAccount(${n},'${hdJsArg(account.id)}')`, locked)}</li>`).join('');
+  const status = hdWinOneDriveWaiting(drive) ? '' : 'Up to date'; // not while sign-in waits
+  const items = hdWinList(drive, 'accounts').filter(account => account.unlinked !== true).map(account => `<li data-hd-od-account="${hdEsc(account.id)}"><strong>${hdEsc(account.name)}</strong> ${hdEsc(account.address || '')}<div>${[account.path ? `<code>${hdEsc(account.path)}</code>` : '', status].filter(Boolean).join(' · ')}</div>${hdAppButton('onedrive-account-unlink', `Unlink ${account.name}`, `hdOneDriveUnlinkAccount(${n},'${hdJsArg(account.id)}')`, locked)}</li>`).join('');
   return `<p><strong>Settings › Account</strong></p><ul class="hd-list" style="list-style:none;padding:0">${items || '<li class="muted">No account is signed in.</li>'}</ul>`;
 }
 // Unlinks one account, only where the fixture allows it. Files stay online.
@@ -16169,7 +16179,7 @@ function hdOneDriveUnlinkAccount(name, id) {
     const early = account.after && ticket && !hdConsoleState(ticket).actions.some(entry => entry && entry.id === account.after);
     if (account.unlink !== true || early) {
       hdMachineAction(name, 'onedrive-account-unlink-refused', `tried: unlink ${account.name} (not done)`, { account:String(id) });
-      if (typeof toast === 'function') toast(String((early && account.afterText) || 'This account stays on this PC.'));
+      if (typeof toast === 'function') toast(HD_PROVE ? HD_CLOUD_PROVE_REFUSED : String((early && account.afterText) || 'This account stays on this PC.'));
       return true;
     }
     account.unlinked = true;

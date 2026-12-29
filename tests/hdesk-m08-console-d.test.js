@@ -182,6 +182,9 @@ function testSharedFiles() {
   assert.match(tab.view('shared-files'), /data-hd-shared-line="1" checked/);
   screen = openFile(tab, 'roster');
   assert.match(screen, /OneDrive - Personal[\s\S]*No new link yet\./);
+  assert.match(screen, /id="hd-shared-audience"[^>]*><option value="">Choose…/, 'no audience is preselected');
+  tab.run(`hdSharedLink('${PC}', 'roster', '', '')`);
+  assert.equal(tab.toasts.pop(), 'Choose who the link works for and what they can do.');
   tab.run(`hdSharedLink('${PC}', 'roster', 'specific', 'edit', [])`);
   assert.equal(tab.toasts.pop(), 'Choose at least one person.');
   tab.run(`hdSharedLink('${PC}', 'roster', 'specific', 'edit', ['TEST One', 'Somebody Else']); hdSharedTest('${PC}', 'roster')`);
@@ -194,7 +197,12 @@ function testSharedFiles() {
   assert.match(screen, /OneDrive - Northstar · ✅ Synced[\s\S]*No new link yet\./, 'the old link goes with the old place');
   tab.run(`hdSharedLink('${PC}', 'roster', 'specific', 'edit', ['TEST One', 'TEST Two']); hdSharedTest('${PC}', 'roster')`);
   assert.match(tab.view('shared-files'), /TEST One opens the file and types a test\./);
-  assert.deepEqual(tab.actions(), ['shared-row-added', 'shared-link-edit-asked', 'shared-copy-refused', 'shared-file-reloaded', 'shared-file-edited', 'shared-line-ticked', 'shared-link-created', 'shared-link-tested', 'shared-link-anyone', 'shared-file-moved', 'shared-link-created', 'shared-link-tested']);
+  // A work file: a link that leaves the tester out doesn't open; view can't type.
+  tab.run(`hdSharedLink('${PC}', 'roster', 'specific', 'edit', ['TEST Two']); hdSharedTest('${PC}', 'roster')`);
+  assert.match(tab.view('shared-files'), /data-hd-shared-test="blocked"/);
+  tab.run(`hdSharedLink('${PC}', 'roster', 'org', 'view'); hdSharedTest('${PC}', 'roster')`);
+  assert.match(tab.view('shared-files'), /TEST One opens the file but can’t type in it\./);
+  assert.deepEqual(tab.actions(), ['shared-row-added', 'shared-link-edit-asked', 'shared-copy-refused', 'shared-file-reloaded', 'shared-file-edited', 'shared-line-ticked', 'shared-link-created', 'shared-link-tested', 'shared-link-anyone', 'shared-file-moved', 'shared-link-created', 'shared-link-tested', 'shared-link-created', 'shared-link-tested', 'shared-link-created', 'shared-link-tested']);
   assert.ok(tab.seen().includes(`shared-files:roster:${PC}`));
   assert.ok(tab.machineSeen().includes('shared-files:roster'));
 }
