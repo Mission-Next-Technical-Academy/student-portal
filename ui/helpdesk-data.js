@@ -1064,9 +1064,9 @@ const HD_TRAINING = {
   card:'Pat Sample starts at Reception today. PC: TRAIN-PC01. Domain: training.example. Files: TRAIN-FILE01. Give Pat an R: drive for Reception, an H: drive of their own, and a Documents folder that is kept on the server.',
   steps:['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11'],
   success:{
-    D1:'TRAIN-PC01 joined the domain.', D2:'TRAIN-PC01 is listed in OU=Reception PCs.', D3:'Reception Lock Screen is under Applied Group Policy Objects.',
-    D4:'TG-Reception-Files is listed.', D5:'The logon script field shows the script’s name.', D6:'The home folder path is \\\\TRAIN-FILE01\\Home\\psample.',
-    D7:'Documents is redirected.', D8:'R: and H: are there, and Documents is kept on the server.', D9:'Two accounts, one in Administrators. Guest is disabled. Power Users is empty.',
+    D1:'Welcome to the training.example domain.', D2:'TRAIN-PC01 is listed in OU=Reception PCs.', D3:'“Reception Lock Screen” is under Applied Group Policy Objects.',
+    D4:'TG-Reception-Files is listed.', D5:'The field shows the script’s name.', D6:'The path changes to \\\\TRAIN-FILE01\\Home\\psample.',
+    D7:'Documents: redirected. The policy is linked to OU=Reception Users, where Pat’s account is.', D8:'R: and H: are there. Location shows \\\\TRAIN-FILE01\\Redirected$\\psample\\Documents. whoami shows training\\psample.', D9:'Two accounts, one in Administrators. Guest is disabled. Power Users is empty.',
     D10:'The rule is listed, Enabled: Yes, Profile: Domain.', D11:'Enabled: No.',
   },
   // The finish screen: what was done, and what the exam calls it.

@@ -785,7 +785,7 @@ function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketS
 // to no ticket, so they leave the save with the set.
 function hdDropStaleTicketSet() {
   if (HD_PROVE || HD_PRACTICE_SET || !hdState || !hdState.ticketSet || hdActiveSet()) return;
-  ['ticketSet', 'clockNow', 'clockAdvances', 'daysMoved', 'workOrder', 'queueView', 'assetBook', 'bench', 'trainingDomain', 'labParts'].forEach(key => { delete hdState[key]; });
+  ['ticketSet', 'clockNow', 'clockAdvances', 'daysMoved', 'workOrder', 'queueView', 'assetBook', 'bench', 'trainingDomain', 'fileCopies', 'labParts'].forEach(key => { delete hdState[key]; });
 }
 
 // The fixture lists a page shows: Practice sees the shared fixtures only; a
@@ -1033,7 +1033,7 @@ function hdSelectTicket(id) {
   // Module 7: what the student opened in the directory screens belongs to
   // the ticket they were on, so another ticket starts with none open.
   // Module 8: and the open Lockout details, Tier 2 view and account dialog.
-  if (hdState.openedTicketId !== id) ['adUserOpened', 'adGroup', 'gpResultsFor', 'dhcpScope', 'lockoutOpen', 'lockoutTier2', 'acctDialog', 'cloudView'].forEach(key => { delete hdState[key]; });
+  if (hdState.openedTicketId !== id) ['adUserOpened', 'adGroup', 'gpResultsFor', 'dhcpScope', 'lockoutOpen', 'lockoutTier2', 'acctDialog', 'cloudView', 'calendarOpen', 'changeLogTab'].forEach(key => { delete hdState[key]; });
   if (hdState.openedTicketId !== id && hdAcctOtp) hdAcctOtp.shown = true;
   // A state or hold choice not yet applied stays when the student comes back to
   // the ticket that is already open (for example from a screen's own back button).
@@ -3717,6 +3717,11 @@ function hdChangeSet(id, fieldId, value) {
   const { ticket, change, fields } = parts;
   const field = fields.find(item => item.id === fieldId); if (!field || field.value !== undefined) return;
   if (field.text) {
+    // A password is never saved, as in every other free-text ticket field.
+    if (hdPasswordInText(value)) {
+      toast(hdRefusePasswordText(ticket, 'change request')); change.values[fieldId] = '';
+      hdRerender(); hdFocusSoon(`[data-hd-change-field="${fieldId}"]`); return;
+    }
     // Saved as typed, with no redraw, so Tab moves on. Checked at Send.
     change.values[fieldId] = String(value).slice(0, 300); hdSave(); return;
   }
@@ -3767,6 +3772,9 @@ function hdChangeStep(id, what) {
     change.state = 'Implemented';
     const now = (form.nextDay || {}).now;
     if (now && Date.parse(now) > hdShiftNow().getTime()) hdState.clockNow = new Date(Date.parse(now)).toISOString();
+    // A ticket on its own clock moves too.
+    const own = hdTicketClock(ticket);
+    if (own && now && Date.parse(now) > own.getTime()) hdConsoleState(ticket).clockNow = new Date(Date.parse(now)).toISOString();
     hdChangeRecord(ticket, 'change-implemented', `${form.number} carried out. ${(form.nextDay || {}).record || ''}`.trim());
     hdChangeSay(change, '', false);
   } else if (what === 'accept' && change.state === 'Implemented' && !change.accepted) {
@@ -10633,11 +10641,16 @@ VIEWS['helpdesk/training-bench'] = () => {
  * For the coach: hdTrainingStepDone('D3'). All of D1 to D11 and Finish add
  * 'D' to hdState.labParts. */
 function hdTrainingOn() { return !HD_PROVE && typeof HD_TRAINING !== 'undefined' && !!hdState && hdState.ticketSet === HD_TRAINING.set; }
-// The menu entry shows once Part C can be finished, so a student can get back.
+// Part D opens once Part C is finished, and stays open once visited.
+function hdTrainingOpen() {
+  if (!hdTrainingOn()) return false;
+  if (hdState.trainingDomain) return true;
+  const ticket = hdTicketById(HD_TRAINING.after);
+  return !!ticket && (ticket.status === 'Resolved' || !!ticket.request && ticket.request.state === 'Closed Complete');
+}
 function hdSyncTrainingNav() {
   const at = NAV.helpdesk.findIndex(item => item.route === '#/helpdesk/training-domain');
-  const ticket = hdTrainingOn() && !hdState.trainingDomain ? hdTicketById(HD_TRAINING.after) : null;
-  const on = hdTrainingOn() && (!!hdState.trainingDomain || !!ticket && (ticket.status === 'Resolved' || !!ticket.request && ticket.request.state === 'Closed Complete'));
+  const on = hdTrainingOpen();
   if (on === (at >= 0)) return;
   if (on) NAV.helpdesk.push({ route:'#/helpdesk/training-domain', label:'Training Domain', icon:'🏫' });
   else NAV.helpdesk.splice(at, 1);
@@ -10672,19 +10685,18 @@ function hdTrainingCommand(text) {
     if (pat) td.seen.whoami = true;
     return [pat ? 'training\\psample' : `${joined ? 'training' : 'train-pc01'}\\trainadmin`];
   }
+  if (!['whoami', 'gpupdate /force', 'gpresult /r'].includes(command)) return ['That command is not one this training PC runs.'];
   if (command === 'gpupdate /force') {
     if (td.done.includes('D2')) td.refreshed = true;
     return ['Updating policy...', 'Computer Policy update has completed successfully.', 'User Policy update has completed successfully.'];
   }
-  if (command === 'gpresult /r') {
-    if (!joined) return ['This computer is in a workgroup. No domain policy applies.'];
-    const applied = [...(td.refreshed ? ['Reception Lock Screen'] : []), 'Default Domain Policy'];
-    if (!td.done.includes('D2')) hdTrainingSay('Which OU is it in?', true);
-    else if (td.refreshed) hdTrainingPass('D3');
-    else hdTrainingSay('This list is from before the move.', true);
-    return ['COMPUTER SETTINGS', `CN=TRAIN-PC01,${td.done.includes('D2') ? 'OU=Reception PCs' : 'CN=Computers'},DC=training,DC=example`, 'Applied Group Policy Objects', ...applied.map(name => `    ${name}`)];
-  }
-  return [`'${String(text).trim().slice(0, 60)}' is not one of the commands this training PC runs.`];
+  // gpresult /r, the one command left.
+  if (!joined) return ['This computer is in a workgroup. No domain policy applies.'];
+  const applied = [...(td.refreshed ? ['Reception Lock Screen'] : []), 'Default Domain Policy'];
+  if (!td.done.includes('D2')) hdTrainingSay('Which OU is it in?', true);
+  else if (td.refreshed) hdTrainingPass('D3');
+  else hdTrainingSay('This list is from before the move.', true);
+  return ['COMPUTER SETTINGS', `CN=TRAIN-PC01,${td.done.includes('D2') ? 'OU=Reception PCs' : 'CN=Computers'},DC=training,DC=example`, 'Applied Group Policy Objects', ...applied.map(name => `    ${name}`)];
 }
 function hdTrainingEight() {
   const td = hdTrainingState();
@@ -10695,19 +10707,22 @@ function hdTrainingNine() {
   const user = name => td.localUsers.find(item => item.name.toLowerCase() === name);
   const kiosk = user('kiosk'); const bench = user('bench-admin');
   if (kiosk && !kiosk.admin && bench && bench.admin && td.seen.guest && td.seen.powerUsers) hdTrainingPass('D9');
+  else if (!td.done.includes('D9') && td.localUsers.length >= 2 && td.seen.guest && td.seen.powerUsers) hdTrainingSay('Check the two account names and the group each one is in.', true);
 }
+// Typed and chosen, not yet applied: any redraw keeps them.
+const HD_TRAINING_FIELDS = ['td-member', 'td-domain', 'td-script', 'td-connect', 'td-drive', 'td-home', 'td-setting', 'td-location', 'td-root', 'td-rule-type', 'td-protocol', 'td-ports', 'td-action', 'td-rule-name'];
 function hdTrainingDo(action, arg) {
-  if (!hdTrainingOn()) return;
+  if (!hdTrainingOpen()) return;
   const td = hdTrainingState();
   const value = id => String(hdFormValue(id) || '').trim();
-  const keep = (...ids) => ids.forEach(id => { if (hdFormValue(id) !== null) td.values[id] = value(id); });
+  HD_TRAINING_FIELDS.forEach(id => { if (hdFormValue(id) !== null) td.values[id] = value(id); });
   const training = td.signedIn === 'training';
   let focus = `[data-hd-td-do="${action}"]`;
   td.message = ''; td.warn = false;
   if (action === 'tab') {
     td.tab = arg; focus = `[data-hd-td-tab="${arg}"]`;
-  } else if (action === 'join' && training && !td.done.includes('D1')) {
-    keep('td-member', 'td-domain');
+  } else if (action === 'change' && training && !td.done.includes('D1')) { td.changing = true; focus = '#td-member'; }
+  else if (action === 'join' && training && !td.done.includes('D1')) {
     if (td.values['td-member'] !== 'Domain' || !hdTrainingSame(td.values['td-domain'], HD_TRAINING.domain)) hdTrainingSay('Check what the set-up card says about the domain.', true);
     else td.join = 'approve';
     focus = '[data-hd-td-do="approve"], [data-hd-td-do="join"]';
@@ -10724,7 +10739,9 @@ function hdTrainingDo(action, arg) {
     const text = value('td-command');
     if (!text) return;
     const output = hdTrainingCommand(text);
-    td.commands = [...td.commands, { text:text.slice(0, 60), output }].slice(-4);
+    // Only the commands it runs are kept: a mistyped line could hold a password.
+    const known = /^\s*(whoami|gpupdate\s+\/force|gpresult\s+\/r)\s*$/i.test(text);
+    td.commands = [...td.commands, { text:known ? text : '', output }].slice(-4);
     hdTrainingEight(); focus = '#td-command';
   } else if (action === 'add-group' && !td.done.includes('D4')) {
     const group = value('td-group'); focus = '#td-group';
@@ -10733,7 +10750,6 @@ function hdTrainingDo(action, arg) {
     else if (group === 'TG-Reception-Files') { td.groups = [...td.groups, group]; hdTrainingPass('D4'); focus = '[data-hd-td-message]'; }
     else hdTrainingSay('Choose a group first.', true);
   } else if (action === 'profile') {
-    keep('td-script', 'td-connect', 'td-drive', 'td-home');
     const before = td.done.length; const lines = [];
     const script = hdTrainingSame(td.values['td-script'], 'reception-drives.bat');
     if (script) hdTrainingPass('D5');
@@ -10747,11 +10763,10 @@ function hdTrainingDo(action, arg) {
       if (named) lines.push('It works for Pat. The variable works for everyone.');
     } else if (typed) lines.push('Check the home folder’s choice, drive letter and path.');
     // Each line the two fields earned; a clean pass keeps the step message.
-    if (lines.length) hdTrainingSay([...td.done.slice(before).map(id => `${id} done.`), ...lines].join(' '), !named);
+    if (lines.length) hdTrainingSay([...td.done.slice(before).map(id => `${id} done.`), ...lines].join(' '), lines.some(line => line.startsWith('Check')));
     else if (td.done.length - before === 2) td.message = `D5 done. D6 done.`;
   } else if (action === 'gpo-edit') { td.editing = !td.editing; }
   else if (action === 'redirect' && !td.done.includes('D7')) {
-    keep('td-setting', 'td-location', 'td-root');
     if (td.values['td-location'] === 'Redirect to the following location') hdTrainingStop('D7:one-location', 'Everyone would share one Documents folder.');
     else if (td.values['td-setting'] === 'Basic' && td.values['td-location'] === HD_TRAINING.perUser && hdTrainingSame(td.values['td-root'], '\\\\TRAIN-FILE01\\Redirected$')) { hdTrainingPass('D7'); focus = '[data-hd-td-message]'; }
     else hdTrainingSay('Check the setting, the target folder location and the root path.', true);
@@ -10768,11 +10783,10 @@ function hdTrainingDo(action, arg) {
   } else if ((action === 'admin' || action === 'delete-user') && training) {
     const user = td.localUsers[Number(arg)]; if (!user) return;
     if (action === 'admin') user.admin = !user.admin; else td.localUsers = td.localUsers.filter(item => item !== user);
-    focus = `[data-hd-td-do="admin"]`; hdTrainingNine();
+    focus = action === 'admin' ? `[data-hd-td-user="${user.name}"] [data-hd-td-do="admin"]` : '#td-new-user'; hdTrainingNine();
   } else if ((action === 'guest' || action === 'power-users') && training) {
     td.seen[action === 'guest' ? 'guest' : 'powerUsers'] = true; hdTrainingNine();
   } else if (action === 'rule' && training && !td.rule) {
-    keep('td-rule-type', 'td-protocol', 'td-ports', 'td-action', 'td-rule-name');
     const profiles = ['Domain', 'Private', 'Public'].filter(name => hdFormTicked(`td-profile-${name}`));
     td.values.profiles = profiles.join(',');
     const checks = [['rule type', td.values['td-rule-type'] === 'Port'], ['protocol', td.values['td-protocol'] === 'TCP'], ['port number', td.values['td-ports'] === '8080'], ['action', td.values['td-action'] === 'Allow the connection'], ['profiles', profiles.join() === 'Domain'], ['name', hdTrainingSame(td.values['td-rule-name'], 'Training TCP 8080')]];
@@ -10805,6 +10819,7 @@ function hdTrainingSettings(td) {
   if (!joined) {
     body += td.join === 'approve' ? `<p>Changing the domain needs an administrator’s approval.</p>${hdTrainingButton('approve', 'Approve with the Training Account', undefined, 'btn-primary')}`
       : td.join === 'restart' ? `<p>You must restart this computer to apply these changes.</p>${hdTrainingButton('restart', 'Restart Now', undefined, 'btn-primary')}`
+      : !td.changing ? `<p><strong>Domain or Workgroup</strong></p>${hdTrainingButton('change', 'Change', undefined, 'btn-primary')}`
       : `<p><strong>Domain or Workgroup › Change</strong></p>${hdTrainingForm('join', hdTrainingSelect('td-member', 'Member of', ['Domain', 'Workgroup'], td.values['td-member']) + hdTrainingInput('td-domain', 'Name', td.values['td-domain']), 'OK')}`;
   }
   return hdSettingCard('Settings › System › About', body);
@@ -10828,7 +10843,7 @@ function hdTrainingLocal(td) {
   return hdSettingCard('Local Users and Groups', `${hdTable('data-hd-td-users', ['User', 'Member Of', ''], builtIn + rows, '')}${hdTrainingForm('new-user', hdTrainingInput('td-new-user', 'User name', ''), 'New User')}<p><strong>Read</strong></p><div style="display:flex;flex-wrap:wrap;gap:8px">${hdTrainingButton('guest', 'Guest › Properties')}${hdTrainingButton('power-users', 'Power Users › Properties')}</div>${guest}${power}`);
 }
 function hdTrainingFirewall(td) {
-  const title = 'Windows Security › Firewall › Advanced Settings › Inbound Rules';
+  const title = 'Windows Security › Firewall &amp; network protection › Advanced settings › Inbound Rules';
   if (td.signedIn === 'pat') return hdSettingCard(title, hdTrainingAsPat);
   if (td.rule) return hdSettingCard(title, `${hdTable('data-hd-td-rules', ['Name', 'Enabled', 'Profile', 'Protocol', 'Local Port', 'Action'], `<tr><td>Training TCP 8080</td><td data-hd-td-enabled>${td.rule.enabled ? 'Yes' : 'No'}</td><td>Domain</td><td>TCP</td><td>8080</td><td>Allow</td></tr>`, '')}${td.rule.enabled ? hdTrainingButton('disable', 'Disable Rule') : ''}`);
   const ticked = String(td.values.profiles || '').split(',');
@@ -10857,7 +10872,7 @@ const HD_TRAINING_TABS = {
   'Domain':[['ad', 'Active Directory', hdTrainingDirectory], ['gpo', 'Group Policy', hdTrainingPolicies]],
 };
 VIEWS['helpdesk/training-domain'] = () => {
-  if (!hdTrainingOn()) return `${hdPageHeader('Training Domain', 'Part of the Module 7 Guided Lab')}<div class="card"><div class="card-body"><p class="muted">The training domain opens from Part D of the Module 7 Guided Lab.</p></div></div>`;
+  if (!hdTrainingOpen()) return `${hdPageHeader('Training Domain', 'Part of the Module 7 Guided Lab')}<div class="card"><div class="card-body"><p class="muted">The training domain opens from Part D of the Module 7 Guided Lab.</p></div></div>`;
   const td = hdTrainingState();
   const banner = `<div data-hd-td-banner style="background:#4b2e83;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:12px"><p style="margin:0;font-weight:700">TRAINING DOMAIN · ${HD_TRAINING.domain}</p><p style="margin:6px 0 0">${hdEsc(HD_TRAINING.intro)}</p></div>`;
   const done = td.done.length ? hdBenchListCard('Done So Far', hdList(HD_TRAINING.steps.filter(id => td.done.includes(id)).map(id => `${id} · ${HD_TRAINING.success[id]}`))) : '';
@@ -12674,7 +12689,7 @@ function hdServerTools(name, state) {
   const tools = [];
   if (hdServerList(state, 'services').length) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="services" onclick="hdServerOpen(${n},'#/helpdesk/server-services')">Services</button>`);
   if (hdServerEvents(state)) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="logs" onclick="hdServerOpen(${n},'#/helpdesk/server-events')">Event Logs</button>`);
-  if (hdServerList(state, 'shares').length || hdServerList(state, 'folderSizes').length) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="files" onclick="hdServerOpen(${n},'#/helpdesk/file-server')">File Shares</button>`);
+  if (hdServerList(state, 'shares').length || hdServerList(state, 'folderSizes').length || (Array.isArray(state.backupReport) && state.backupReport.length)) tools.push(`<button type="button" class="btn btn-secondary btn-sm" data-hd-server-tool="files" onclick="hdServerOpen(${n},'#/helpdesk/file-server')">File Shares</button>`);
   return tools.join('');
 }
 // Select a server, then open a route (or Server Manager's detail).
@@ -12891,7 +12906,7 @@ function hdAccessList(list) {
 }
 function hdEffectiveAccessCard(server, share, userId, field) {
   const options = hdFileUsers().filter(user => user && user.id).map(user => `<option value="${hdEsc(user.id)}"${user.id === userId ? ' selected' : ''}>${hdEsc(user.name)} (${hdEsc(user.username || '')})</option>`).join('');
-  const picker = `<label>User <select class="ipt" data-hd-effective-user onchange="hdFileSet({${field || 'user'}:this.value})"><option value="">Choose a user</option>${options}</select></label>`;
+  const picker = `<label>User <select class="ipt" data-hd-effective-user onchange="hdFileSet({${field || 'user'}:this.value})${field ? ";hdFocusSoon('[data-hd-effective-user]')" : ''}"><option value="">Choose a user</option>${options}</select></label>`;
   const user = userId ? hdFileUser(userId) : null;
   if (!user) return `<div class="card-body">${picker}</div>`;
   hdServerSeen(`effective-access:${server}:${share.name}:${user.id}`, `Effective access · ${share.path || share.name} · ${user.name}`);
@@ -12918,7 +12933,9 @@ function hdFileServerView() {
   const extra = [['folders', 'Folders'], ['files', 'Files']].filter(([id]) => openShare && hdServerList(openShare, id).length);
   const tab = view.tab === 'sizes' && hasSizes ? 'sizes' : view.tab === 'backups' && hasBackups ? 'backups' : ['share', 'ntfs', 'effective', ...extra.map(([id]) => id)].includes(view.tab) ? view.tab : 'share';
   const picker = servers.length > 1 ? `<div class="filterbar">${servers.map(name => `<button type="button" class="btn ${name === server ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${name === server}" onclick="hdFileSet({server:'${hdJsArg(name)}'})">${hdEsc(name)}</button>`).join('')}</div>` : '';
-  const toolButton = (id, label) => `<button type="button" class="btn ${tab === id ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-file-tab="${id}" onclick="hdFileSet({tab:'${id}'})">${label}</button>`;
+  // Module 7's own buttons keep keyboard focus; the older ones are unchanged.
+  const keepTab = id => (['folders', 'files', 'backups'].includes(id) ? `;hdFocusSoon('[data-hd-file-tab=${id}]')` : '');
+  const toolButton = (id, label) => `<button type="button" class="btn ${tab === id ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-file-tab="${id}" onclick="hdFileSet({tab:'${id}'})${keepTab(id)}">${label}</button>`;
   const sizesButton = `${hasSizes ? toolButton('sizes', 'Folder Sizes') : ''}${hasBackups ? toolButton('backups', 'Backup Report') : ''}`;
   const list = shares.map(share => `<tr data-hd-share="${hdEsc(share.name)}"${share.name === view.share ? ' aria-current="true"' : ''}><td><strong>${hdEsc(share.name)}</strong></td><td><code>${hdEsc(share.path || '')}</code></td><td>${share.status ? hdBadge(share.status, share.status === 'Healthy' ? 'ok' : 'warn') : ''}</td><td><button type="button" class="btn btn-ghost btn-sm" onclick="hdFileSet({share:'${hdJsArg(share.name)}',tab:'share'})">Open</button></td></tr>`).join('');
   const shareCard = shares.length ? `<div class="card" data-hd-shares="${hdEsc(server)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Shares · ${hdEsc(server)}</strong>${sizesButton}</div><div class="table-wrap"><table><thead><tr><th>Share</th><th>UNC Path</th><th>Status</th><th></th></tr></thead><tbody>${list}</tbody></table></div></div>` : `<div class="card"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>${hdEsc(server)}</strong>${sizesButton}</div></div>`;
@@ -12927,7 +12944,7 @@ function hdFileServerView() {
   if (tab === 'sizes') detail = hdFolderSizesCard(server, state);
   else if (tab === 'backups') detail = hdBackupReportCard(server, state);
   else if (share) {
-    const tabs = [['share', 'Share permissions'], ['ntfs', 'Security (NTFS)'], ['effective', 'Effective access'], ...extra].map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" data-hd-file-tab="${id}" onclick="hdFileSet({tab:'${id}'})">${label}</button>`).join('');
+    const tabs = [['share', 'Share permissions'], ['ntfs', 'Security (NTFS)'], ['effective', 'Effective access'], ...extra].map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" data-hd-file-tab="${id}" onclick="hdFileSet({tab:'${id}'})${keepTab(id)}">${label}</button>`).join('');
     let body;
     if (tab === 'effective') body = hdEffectiveAccessCard(server, share, view.user || '');
     else if (tab === 'folders') body = hdShareFoldersBody(server, share);
@@ -12946,23 +12963,23 @@ function hdShareFoldersBody(server, share) {
   const view = hdFileView();
   const folders = hdServerList(share, 'folders');
   const open = folders.find(folder => folder.name === view.folder) || null;
-  const rows = folders.map(folder => `<tr data-hd-subfolder="${hdEsc(folder.name)}"${open === folder ? ' aria-current="true"' : ''}><td><strong>${hdEsc(folder.name)}</strong></td><td><button type="button" class="btn btn-ghost btn-sm" aria-label="Properties of ${hdEsc(folder.name)}" onclick="hdFileSet({folder:'${hdJsArg(folder.name)}'})">Properties</button></td></tr>`).join('');
+  const rows = folders.map(folder => `<tr data-hd-subfolder="${hdEsc(folder.name)}"${open === folder ? ' aria-current="true"' : ''}><td><strong>${hdEsc(folder.name)}</strong></td><td><button type="button" class="btn btn-ghost btn-sm" aria-label="Properties of ${hdEsc(folder.name)}" onclick="hdFileSet({folder:'${hdJsArg(folder.name)}'});hdFocusSoon('[data-hd-folder-advanced-open]')">Properties</button></td></tr>`).join('');
   const list = `<div class="card-body">${hdTable('data-hd-subfolders', ['Folder', ''], rows, 'No folders.')}</div>`;
   if (!open) return list;
   const key = `${share.name}/${open.name}`; const path = `${share.path || share.name}\\${open.name}`;
-  const record = open.record ? `<button type="button" class="btn btn-secondary btn-sm" data-hd-folder-record onclick="hdFileSet({record:true})">Folder Record</button>` : '';
+  const record = open.record ? `<button type="button" class="btn btn-secondary btn-sm" data-hd-folder-record onclick="hdFileSet({record:true});hdFocusSoon('[data-hd-folder-record]')">Folder Record</button>` : '';
   let body;
   if (view.advanced) {
     hdServerSeen(`file-share:${server}:${key}:security`, `Security › Advanced · ${path}`);
     const disabled = open.inheritance === 'disabled';
     const entries = (Array.isArray(open.ntfs) ? open.ntfs : []).filter(entry => entry && entry.who).map(entry => `<tr><td>${hdEsc(entry.who)}</td><td>${hdEsc(entry.access || '')}</td><td>${hdEsc(disabled ? 'None' : entry.from || share.path || share.name)}</td></tr>`).join('');
     body = `<div data-hd-folder-advanced><p><strong>Advanced Security Settings</strong></p><dl class="hd-dl"><dt>Inheritance</dt><dd data-hd-inheritance>${disabled ? 'Disabled' : 'Enabled'}</dd></dl>${hdTable('data-hd-folder-entries', ['Principal', 'Access', 'Inherited From'], entries, 'No entries.')}<p><strong>Effective Access</strong></p>${hdEffectiveAccessCard(server, { name:key, path, share:share.share, ntfs:open.ntfs }, view.folderUser || '', 'folderUser')}</div>`;
-  } else body = `<div data-hd-folder-security>${hdAccessList(open.ntfs)}<p style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" data-hd-folder-advanced-open onclick="hdFileSet({advanced:true})">Advanced</button>${record}</p></div>`;
+  } else body = `<div data-hd-folder-security>${hdAccessList(open.ntfs)}<p style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-secondary btn-sm" data-hd-folder-advanced-open onclick="hdFileSet({advanced:true});hdFocusSoon('[data-hd-folder-back]')">Advanced</button>${record}</p></div>`;
   if (view.record && open.record) {
     hdServerSeen(`folder-record:${server}:${key}`, `Folder record · ${path}`);
     body += `<div class="callout" data-hd-folder-record-card><p><strong>Folder Record</strong></p><p>${hdEsc(open.record)}</p></div>`;
   }
-  return `${list}<div class="card-body" data-hd-folder-properties="${hdEsc(open.name)}"><p><strong>${hdEsc(path)} Properties</strong></p><p class="muted">${view.advanced ? '<button type="button" class="btn btn-ghost btn-sm" onclick="hdFileSet({advanced:false})">← Security</button>' : 'Security'}</p>${body}</div>`;
+  return `${list}<div class="card-body" data-hd-folder-properties="${hdEsc(open.name)}"><p><strong>${hdEsc(path)} Properties</strong></p><p class="muted">${view.advanced ? `<button type="button" class="btn btn-ghost btn-sm" data-hd-folder-back onclick="hdFileSet({advanced:false});hdFocusSoon('[data-hd-folder-advanced-open]')">← Security</button>` : 'Security'}</p>${body}</div>`;
 }
 
 // What the student did on a server screen, on the selected ticket (the same
@@ -12978,14 +12995,10 @@ function hdServerAction(id, label, extra) {
   hdPracticeEvent('action_taken', { ticket:ticket ? ticket.id : '', action:id, label, ...(extra || {}) });
   hdProveEvent('action_taken', { label, value:id });
 }
-function hdShareFile(shareName, path) {
-  const view = hdFileView(); const state = hdServerState(view.server || hdState.selectedServer);
-  const share = hdServerList(state, 'shares').find(item => item.name === shareName);
-  return share ? { server:view.server || hdState.selectedServer, share, file:hdServerList(share, 'files').find(item => item.path === path) || null } : null;
-}
-// The copies the student has made, kept on the ticket (the server state is
-// rebuilt from data on every draw).
-function hdFileCopies() { const ticket = hdServerPracticeTicket(); const state = ticket && hdConsoleState(ticket); return state && Array.isArray(state.fileCopies) ? state.fileCopies : []; }
+// The copies the student has made, kept on the ticket, or on the shift when no
+// ticket is open (the server state is rebuilt from data on every draw).
+function hdFileCopyStore() { const ticket = hdServerPracticeTicket(); return ticket ? hdConsoleState(ticket) : hdState; }
+function hdFileCopies() { const list = hdFileCopyStore().fileCopies; return Array.isArray(list) ? list : []; }
 function hdRestoredName(path, when) {
   const time = /(\d{1,2}):(\d{2})/.exec(String(when));
   const folder = String(path).split('\\').slice(0, -1).join('\\');
@@ -13002,16 +13015,21 @@ function hdVersionDo(server, shareName, path, index, what) {
     hdServerSeen(`version-opened:${server}:${shareName}:${name}:${when}`, `Previous version · ${name} · ${when}`);
     hdFileSet({ version:when });
   } else if (what === 'copy') {
-    const where = hdRestoredName(file.path, when);
-    const ticket = hdServerPracticeTicket();
-    if (ticket) { const state = hdConsoleState(ticket); state.fileCopies = [...hdFileCopies().filter(copy => copy.where !== where || copy.file !== name), { file:name, path:file.path, version:when, where }]; }
+    // Two versions saved at the same time of day get two folders.
+    const copies = hdFileCopies().filter(copy => copy.file === name);
+    const same = copies.find(copy => copy.version === when);
+    const base = hdRestoredName(file.path, when);
+    let where = same ? same.where : base;
+    for (let n = 2; !same && copies.some(copy => copy.where === where); n += 1) where = `${base} (${n})`;
+    hdFileCopyStore().fileCopies = [...hdFileCopies().filter(copy => copy.where !== where || copy.file !== name), { file:name, path:file.path, version:when, where }];
     hdServerAction('previous-version-copied', `Copied the ${when} version of ${name} to ${where}`, { file:name, version:when, where });
-    hdState.fileView = { ...hdFileView(), message:`Copied to ${where}. The current file is unchanged.` };
+    hdState.fileView = { ...hdFileView(), warn:false, message:`Copied to ${where}. The current file is unchanged.` };
     hdSave(); render();
   } else {
-    if (!file.restoreUnsafe && typeof confirm === 'function' && !confirm(`Restore ${name} to the ${when} version? This replaces the current file for everyone.`)) return;
+    // A graded shift always asks, so a missing prompt points nothing out.
+    if ((HD_PROVE || !file.restoreUnsafe) && typeof confirm === 'function' && !confirm(`Restore ${name} to the ${when} version? This replaces the current file for everyone.`)) return;
     hdServerAction('previous-version-restored', file.restoreUnsafe ? `Tried to restore ${name} in place (${when})` : `Restored ${name} in place (${when})`, { file:name, version:when, ...(file.restoreUnsafe ? { unsafe:true } : {}) });
-    hdState.fileView = { ...hdFileView(), message:file.restoreUnsafe ? (HD_PROVE ? '' : String(file.restoreUnsafe)) : `${name} was restored to the ${when} version.` };
+    hdState.fileView = { ...hdFileView(), warn:!!file.restoreUnsafe && !HD_PROVE, message:file.restoreUnsafe ? (HD_PROVE ? '' : String(file.restoreUnsafe)) : `${name} was restored to the ${when} version.` };
     hdSave(); render();
   }
   hdFocusSoon(`[data-hd-version="${index}"] [data-hd-version-${what}]`);
@@ -13021,7 +13039,7 @@ function hdShareFilesBody(server, share) {
   const files = hdServerList(share, 'files').filter(file => file.path);
   const open = files.find(file => file.path === view.file) || null;
   const s = `'${hdJsArg(server)}'`; const sn = `'${hdJsArg(share.name)}'`;
-  const rows = files.map(file => `<tr data-hd-share-file="${hdEsc(String(file.path).split('\\').pop())}"${open === file ? ' aria-current="true"' : ''}><td><code>${hdEsc(file.path)}</code></td><td>${hdEsc(file.modified || '')}</td><td><button type="button" class="btn btn-ghost btn-sm" aria-label="Properties of ${hdEsc(file.path)}" onclick="hdFileSet({file:'${hdJsArg(file.path)}'})">Properties</button></td></tr>`).join('');
+  const rows = files.map(file => `<tr data-hd-share-file="${hdEsc(String(file.path).split('\\').pop())}"${open === file ? ' aria-current="true"' : ''}><td><code>${hdEsc(file.path)}</code></td><td>${hdEsc(file.modified || '')}</td><td><button type="button" class="btn btn-ghost btn-sm" aria-label="Properties of ${hdEsc(file.path)}" onclick="hdFileSet({file:'${hdJsArg(file.path)}'});hdFocusSoon('[data-hd-properties-tab=general]')">Properties</button></td></tr>`).join('');
   const list = `<div class="card-body">${hdTable('data-hd-share-files', ['File', 'Modified', ''], rows, 'No files.')}</div>`;
   if (!open) return list;
   const name = String(open.path).split('\\').pop(); const tab = view.fileTab === 'versions' ? 'versions' : 'general';
@@ -13041,7 +13059,7 @@ function hdShareFilesBody(server, share) {
     const saves = hdServerList(open, 'saves').map(save => `<li>${hdEsc(save.who || '')} <span class="muted">${hdEsc(save.when || '')}</span></li>`).join('');
     body = `<dl class="hd-dl"><dt>Location</dt><dd><code>${hdEsc(open.path)}</code></dd>${open.modified ? `<dt>Modified</dt><dd>${hdEsc(open.modified)}</dd>` : ''}</dl>${saves ? `<p><strong>Save History</strong></p><ul class="hd-list" data-hd-file-saves>${saves}</ul>` : ''}`;
   }
-  const message = view.message ? `<div class="callout info" role="status" data-hd-file-message>${hdEsc(view.message)}</div>` : '';
+  const message = view.message ? `<div class="callout ${view.warn ? 'warn' : 'info'}" role="status" data-hd-file-message>${view.warn ? 'Stop. ' : ''}${hdEsc(view.message)}</div>` : '';
   return `${list}<div class="card-body" data-hd-file-properties="${hdEsc(name)}"><p><strong>${hdEsc(name)} Properties</strong></p>${tabs}${message}${body}</div>`;
 }
 window.hdVersionDo = hdVersionDo;
@@ -13093,7 +13111,7 @@ function hdChangeLogView() {
   const tabs = plan ? `<div style="display:flex;gap:6px" role="tablist">${[['', 'Details'], ['plan', 'Plan']].map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" data-hd-change-tab="${id || 'details'}" onclick="hdChangeTab('${id}')">${label}</button>`).join('')}</div>` : '';
   const body = !open ? '' : tab ? `<dl class="hd-dl" data-hd-change-plan>${plan.map(([label, value]) => `<dt>${hdEsc(label)}</dt><dd>${hdEsc(value)}</dd>`).join('')}</dl>` : `<dl class="hd-dl"><dt>When</dt><dd>${hdEsc(open.when || '')}</dd><dt>Raised by</dt><dd>${hdEsc(open.who || '')}</dd><dt>State</dt><dd>${hdEsc(open.state || '')}</dd>${open.ci ? `<dt>Configuration item</dt><dd>${hdEsc(open.ci)}</dd>` : ''}</dl>${open.details ? `<p>${hdEsc(open.details)}</p>` : ''}`;
   const detail = open ? `<div class="card" data-hd-change-detail="${hdEsc(open.number)}"><div class="card-header"${tabs ? ` ${HD_CONSOLE_HEADER}` : ''}><strong>${hdEsc(open.number)} · ${hdEsc(open.what || '')}</strong>${tabs}</div><div class="card-body">${body}</div></div>` : '';
-  return `${hdPageHeader('Change log', HD_PROVE ? 'Recent changes to servers and services.' : 'Recent changes to servers and services. A change that lines up with a symptom is evidence.', hdServerBack())}<div class="card" data-hd-change-log><div class="table-wrap"><table><thead><tr><th>Number</th><th>When</th><th>What</th><th>Who</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${detail}${hdCalendarCard(calendar)}`;
+  return `${hdPageHeader('Change log', HD_PROVE ? 'Recent changes to servers and services.' : 'Recent changes to servers and services. A change that lines up with a symptom is evidence.', hdServerBack())}<div class="card" data-hd-change-log><div class="table-wrap"><table><thead><tr><th>Number</th><th>When</th><th>What</th><th>Who</th><th>State</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No changes.</td></tr>'}</tbody></table></div></div>${detail}${hdCalendarCard(calendar)}`;
 }
 VIEWS['helpdesk/change-log'] = () => hdChangeLogView();
 // The ticket's servers and change log (console.servers, console.changes).

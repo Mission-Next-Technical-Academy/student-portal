@@ -215,7 +215,7 @@ function testServerScreens() {
   tab.run('hdCalendarToggle()');
   assert.match(tab.view('helpdesk/change-log'), /TEST freeze note/);
 
-  // Exact names: a graded key reads them.
+  // Exact evidence names.
   for (const key of [
     'file-share:NS-FILE01:TESTSHARE/TestSub:security', `effective-access:NS-FILE01:TESTSHARE/TestSub:${user}`,
     'folder-record:NS-FILE01:TESTSHARE/TestSub', 'file-saves:NS-FILE01:TESTSHARE:Plan.xlsx',
@@ -257,6 +257,8 @@ function testChangeForm() {
   assert.deepEqual([request().change.values.type, request().change.wrong], [undefined, ['type:Normal']]);
   assert.match(card(), /Stop\. TEST stop\./);
   set('type', 'Standard');
+  set('purpose', 'password: Spring2026!');
+  assert.equal(request().change.values.purpose, '', 'a password is never saved');
   set('purpose', 'TEST purpose');
   set('rollback', 'none');
   step('review');
@@ -313,8 +315,13 @@ function testTrainingDomain() {
   const td = () => tab.json('hdState.trainingDomain');
   const done = () => td().done.join();
   const cmd = (text) => act('command', { 'td-command': text });
+  assert.match(page(), /opens from Part D/, 'locked until Part C is done');
+  tab.run("hdTicketById('HD-9981').status = 'Resolved'; hdSave()");
+  assert.equal(route(tab), true);
   assert.match(page(), /This is a training domain\. Nobody works here/);
 
+  cmd('net user kiosk Passw0rd! /add');
+  assert.doesNotMatch(tab.run('JSON.stringify(hdState.trainingDomain)'), /Passw0rd/, 'a mistyped line is not kept');
   cmd('gpresult /r');
   assert.equal(done(), '');
   act('join', { 'td-member': 'Domain', 'td-domain': 'training.example' });
