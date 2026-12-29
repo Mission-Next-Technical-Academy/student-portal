@@ -142,7 +142,8 @@ const PINNED = {
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-03': { tickets: '3a6b101e971aa489f37f69436eed4349ee7b66d88e69caefd6ec65db6231a48f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
   'practice:its-07': { tickets: 'd84d3edde5409313811224febbebb75a3bd8b9b61afb2e19d2dc547d674981cb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-05': { tickets: 'cef3efd8e97f90ff8cf378e096bf236ba58fcc57297bc7499ffe4dbb52120290', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  // its-05 tickets re-pinned 2026-12-29: ticket 7-C left the link list.
+  'practice:its-05': { tickets: 'a1e1e4dd78b19eb49063f224dccda3bef5fadcb479904cb96d76a1e89819da6d',screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   'coached:its-10-guided': { tickets: 'd73041d4c430615d58e1f1c6838ea9f07f463798cfb296a0c81de69c876e1637', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-11-guided': { tickets: '5a5f9fe3a377388e517ea5b5480d3f9c1910f725306cd4859c5362f7af6519bf', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
