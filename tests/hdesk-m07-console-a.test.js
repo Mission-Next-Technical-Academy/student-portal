@@ -130,8 +130,8 @@ const NOT_THERE = { 'helpdesk/server-services': /Not available on this server in
 // master's output before this change, on the shared shift and Module 1's
 // Prove shift (its serverOverrides has only status and service).
 const PINNED = {
-  shared: { 'server-manager': 'c7ed277d80c8e851deb4971e2c81cb70146a6201798290747f59b139ff33e450', 'file-server': '03c0b3eff8d87ca535f711f92a636d505497a0d047435b23d1d560163ca14aef', environment: '54bb5277bc285ce18e5425ac82d1a8518f54402f4d7f26678cd68a2544bf64c8' },
-  prove: { 'server-manager': 'cce2ab52ad7dd1e02220b858ffc184b1d02617050e1c4cfd99477eca3f66908e', 'file-server': '03c0b3eff8d87ca535f711f92a636d505497a0d047435b23d1d560163ca14aef', environment: '653cf3d33c4217f6fadb603b2034497fd28e8c6c7bd7468480dfc088e1e25914' },
+  shared: { 'server-manager': 'e7d2cd8ebb2bd7f108cf6f3f087f6f6dca6c37d7ac91b899984a1e056bcfe9f8', 'file-server': '6646e5dce87c3d033c761dac395de789257a2147195b658a0eefa11ab2111325', environment: '2a38246a45ae620515c16903b03a4996e3aa78454e2a79539dd9a3641e2309d8' },
+  prove: { 'server-manager': 'd6bafbfa666c90b569db7a8628384bb0f94bdbe8cbc7ef702222f31e60b19395', 'file-server': '6646e5dce87c3d033c761dac395de789257a2147195b658a0eefa11ab2111325', environment: 'e8dea220fac4c3a2cb45008aed9feb054956b5cf234ea5369e2dd086ee53b762' },
 };
 function assertFixed(tab, label) {
   assert.equal(tab.view('helpdesk/server-manager'), tab.run('hdServerManagerFixed()'), `${label} server-manager`);
@@ -168,7 +168,8 @@ function testOldTicketsTurnNothingOn() {
   // and tests/hdesk-m09-practice-tickets.test.js. Module 10's sets (its-08,
   // its-08-guided) reuse the servers: tests/hdesk-m10-guided-lab.test.js and
   // tests/hdesk-m10-practice-tickets.test.js.
-  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-06', 'its-06-guided', 'its-06-extension', 'its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
+  // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
+  const MODULE_7_SETS = ['its-05', 'its-05-guided', 'its-06', 'its-06-guided', 'its-06-extension', 'its-06-guided-abcd', 'its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided'];
   for (const key of Object.keys(tab.run('HD_PRACTICE_SETS')).filter((k) => !k.startsWith('test-') && !MODULE_7_SETS.includes(k))) {
     const set = sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets` });
     assertFixed(set, key);
@@ -223,7 +224,7 @@ function testServerStatePerTicket() {
   only.open('HD-9703');
   assert.equal(only.view('helpdesk/server-manager'), only.run('hdServerManagerFixed()'));
   assert.doesNotMatch(only.open('HD-9703'), /data-hd-servers-card/);
-  assert.match(only.open('HD-9701'), /data-hd-servers-card[\s\S]*Open NS-PRINT01[\s\S]*Change log/);
+  assert.match(only.open('HD-9701'), /data-hd-servers-card[\s\S]*Open NS-PRINT01[\s\S]*Change Log/);
   assert.match(only.view('helpdesk/server-manager'), /data-hd-server-row="NS-PRINT01"/);
 }
 

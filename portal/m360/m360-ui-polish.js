@@ -15,7 +15,7 @@
       .status-badge.submitted,.m360-submitted-status{background:#e7f0fb!important;border-color:#8fb3d8!important;color:#123754!important;box-shadow:0 0 0 2px rgba(31,78,121,.06)}
       #m360WeekNavigation{justify-content:center;align-items:center;gap:12px;padding:8px 0 2px}
       #m360WeekNavigation .btn{display:inline-flex;align-items:center;justify-content:center;min-width:138px;text-align:center;line-height:1.2}
-      .m360-model-note{margin:14px 0 0;padding:14px 16px;border-left:4px solid #f97316;background:#fff7ed;color:#123754;border-radius:12px;line-height:1.45}
+      .m360-model-note{margin:14px 0 0;padding:14px 16px;border-left:4px solid #F26A2E;background:#fff7ed;color:#123754;border-radius:12px;line-height:1.45}
       .m360-model-note strong{display:block;margin-bottom:4px;color:#123754}
       .m360-inline-example{display:block;margin-top:6px;color:#66717c;font-size:.93rem;line-height:1.35}
       @media(max-width:640px){#m360WeekNavigation{display:grid;grid-template-columns:1fr}#m360WeekNavigation .btn{width:100%}}

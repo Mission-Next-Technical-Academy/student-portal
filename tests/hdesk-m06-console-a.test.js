@@ -274,7 +274,7 @@ function testDefaultApps() {
   // The list only records on Set default (no onchange), from the row's select.
   assert.doesNotMatch(pdf, /onchange/);
   const selectId = /<select id="([^"]+)"/.exec(pdf)[1];
-  assert.match(pdf, new RegExp(`data-hd-default-set="\\.pdf" onclick="hdWinSetDefaultFrom\\('TEST-WS-61','\\.pdf','${selectId}'\\)">Set default`));
+  assert.match(pdf, new RegExp(`data-hd-default-set="\\.pdf" onclick="hdWinSetDefaultFrom\\('TEST-WS-61','\\.pdf','${selectId}'\\)">Set Default`));
   tab.input(selectId, 'Test Reader');
   tab.run(`hdWinSetDefaultFrom('TEST-WS-61','.pdf','${selectId}')`);
   assert.equal(tab.machine('TEST-WS-61').defaultApps['.pdf'], 'Test Reader');
@@ -435,7 +435,7 @@ function testConvertCatalogItems() {
   assert.equal(ticket.request.approval, 'Requested'); assert.equal(ticket.request.approver, 'A manager');
   other.run("hdRequestClose('HD-9603')");
   assert.equal(other.run("hdTicketById('HD-9603').request.state"), 'Open');
-  assert.ok(other.toasts.some((t) => /can't be closed before it is approved/.test(t)));
+  assert.ok(other.toasts.some((t) => /can’t be closed before it is approved/.test(t)));
   other.run("hdRequestApprove(hdTicketById('HD-9603'))");
   assert.equal(other.run("hdTicketById('HD-9603').request.approval"), 'Approved');
 }

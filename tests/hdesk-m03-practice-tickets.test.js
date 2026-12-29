@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 3 (key its-11) Practice It, Lab 3.2 · Practice tickets
+// Help Desk Module 3 (key its-11) Practice It, Lab 3.6 · Practice tickets
 // (not graded): the practice set 'its-11' (ui/helpdesk-data.js), opened with
 // ?practice=its-11. Three tickets, each on its own clock (console.now):
 //
@@ -173,7 +173,7 @@ function test3B() {
   assert.deepEqual(fix.feedback(id).critical, []);
   assert.deepEqual(tab.feedback(id).critical, [], 'the model work has none');
   // Everyday words CALM teaches are not jargon.
-  assert.doesNotMatch(says('Hi Karen, I understand the urgency and the impact. I will update you by 4:00.'), /won't know/);
+  assert.doesNotMatch(says('Hi Karen, I understand the urgency and the impact. I will update you by 4:00.'), /won['’]t know/);
 }
 
 function work3C(tab) {

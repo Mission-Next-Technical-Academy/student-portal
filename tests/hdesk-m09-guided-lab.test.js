@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 09 (key its-04) Practice It, Lab 9.1 (ui/helpdesk-coaches.js
+// Help Desk Module 09 (key its-04) Practice It, Lab 9.8 (ui/helpdesk-coaches.js
 // "hd-m04"): the connectivity checklist, coached set its-04-guided.
 //
 //   - Part A on HD-2212 (INC0010523): Jonah Pryce's wall jack 2F-14 is not
@@ -145,9 +145,9 @@ const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), 
 
 // The spec's model notes and comments (section 8.2), with their labels.
 const NOTE_A = 'Reported: New starter, first day; desk PC NS-WS-0319 shows no internet; the colleague beside him is fine.\nTried: One user only (H. Cole working; no other floor 2 tickets). Ethernet "Network cable unplugged", no link light. Closet: jack 2F-14 → panel port 2-14 not patched (Network Operations\' toner and cable test: cable passes). Moved the cable to jack 2F-15: link up at 1 Gbps. Still APIPA (169.254.33.10); ipconfig /release and /renew: 10.20.10.141, gateway 10.20.10.1, DNS 10.20.0.10/11, DHCP. Gateway and files reply; tracert out through nsfw01 and the fiber router; files:445 and dc01:53 answer.\nResult: Jonah working from jack 2F-15.\nNext action: Network Operations to patch jack 2F-14 (port 2-14 to NS-SW-2F); Service Desk to tell Jonah when he can move back.';
-const COMMENT_A = 'Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn\'t been connected in our network room yet, so we\'ve moved you to the socket at the desk beside you, and everything\'s working. Our network team will connect yours, and we\'ll let you know when you can plug back in. – Riley';
+const COMMENT_A = 'Hi Jonah, welcome! Your computer and its cable are fine. The network socket at your desk hasn’t been connected in our network room yet, so we’ve moved you to the socket at the desk beside you, and everything’s working. Our network team will connect yours, and we’ll let you know when you can plug back in. – Riley';
 const NOTE_B = 'Reported: Intranet "This site can\'t be reached" since about 08:10 visit; colleague can open it.\nTried: Dock Ethernet and Wi-Fi both DHCP, company DNS, healthy; Wi-Fi 5 GHz WPA3-Enterprise. ping intranet → 10.20.0.45, timed out; nslookup intranet → 10.20.0.50. CHG-7802 (08:30 today) moved the intranet to 10.20.0.50; the PC had cached the old address. ipconfig /flushdns: ping intranet → 10.20.0.50 replies; intranet:443 answers.\nResult: Farah confirmed the intranet opens.';
-const COMMENT_B = 'Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you\'d opened it just before the move. We\'ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley';
+const COMMENT_B = 'Hi Farah, the intranet is working for you again. It moved to a new server at 8:30 this morning, and your computer was still trying the old one because you’d opened it just before the move. We’ve cleared that, so it goes to the new server now. Anyone else who sees this can simply wait an hour or call us. – Riley';
 const NOTE_C = 'Reported: approved new starter laptop setup for K. Watanabe (Logistics), starts tomorrow.\nTried: NS-LT-0416 wired on the build bench, DHCP, company DNS; nslookup northstar.example returned both domain controllers; joined northstar.example with the provisioning account per KB-0097 into OU=Logistics,OU=Workstations; restarted; gpupdate /force completed.\nResult: NS-LT-0416 in OU=Logistics,OU=Workstations; ready for Kenji tomorrow.';
 
 function startLab(opener, local, session) {
@@ -215,8 +215,8 @@ function partA(tab, lines = LINES_A) {
   // Step 8 also reads Edit IP settings on the healthy PC (spec decision 10),
   // so the Prove It is not the first time a student sees that screen.
   const a8 = tab.coach('hd-m04').steps[7];
-  assert.match(a8.instruction, /Hardware properties<\/strong>, then open <strong>Edit IP settings<\/strong>, read <strong>Automatic \(DHCP\)<\/strong>, and <strong>Cancel<\/strong>\./);
-  assert.match(a8.body, /; then open Edit IP settings, read <strong>Automatic \(DHCP\)<\/strong>, and Cancel\.$/);
+  assert.match(a8.instruction, /Hardware Properties<\/strong>, then open <strong>Edit IP Settings<\/strong>, read <strong>Automatic \(DHCP\)<\/strong>, and <strong>Cancel<\/strong>\./);
+  assert.match(a8.body, /; then open Edit IP Settings, read <strong>Automatic \(DHCP\)<\/strong>, and Cancel\.$/);
   const actionsBefore = tab.run(`hdConsoleState(hdTicketById('${A}')).actions.length`);
   tab.run(`hdNetPanel('${PC_A}', 'edit', 'Ethernet')`);
   at(tab, 8, 'Part A step 8 done once Edit IP settings has opened');
@@ -290,7 +290,7 @@ function partB(tab, lines = LINES_B) {
   assert.match(tab.ps(lines.port), /TcpTestSucceeded : True/);
   at(tab, 17, 'Part B step 7 waits for Farah');
   tab.run(`hdChatAsk('${B}', 'reload')`);
-  assert.match(tab.open(B), /It&#39;s back|It's back/);
+  assert.match(tab.open(B), /It&#39;s back|It’s back/);
   at(tab, 18, 'Part B step 7 done');
   tab.open(B);
   tab.note(B, NOTE_B);
@@ -362,7 +362,7 @@ function testLabOpensOnItsSet() {
   assert.equal(tab.ticket(R).request.number, 'RITM0010164');
   assert.equal(tab.ticket(R).request.item, 'New starter laptop setup');
   assert.equal(tab.ticket(R).request.approval, 'Approved');
-  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 9.1 starts with HD-2212 open');
+  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 9.8 starts with HD-2212 open');
 }
 
 function testLab91() {
@@ -483,7 +483,7 @@ function testFlushBeforeStalePingGetsANote() {
   tab.open(B);
   tab.on(PC_B);
   const steps = plain(tab.coach('hd-m04').steps.map((s) => s.title));
-  const index = steps.indexOf('Clear the old answer, then prove it works');
+  const index = steps.indexOf('Clear the Old Answer, Then Prove It Works');
   const step = tab.coach('hd-m04').steps[index];
   assert.doesNotMatch(step.instruction, /ping first/, 'no note before a flush');
   tab.ps('ipconfig /flushdns');
@@ -571,8 +571,8 @@ function testWrongOuThenResetStartsFresh() {
   const local = store(); const session = store();
   const tab = startLab(null, local, session);
   const steps = tab.coach('hd-m04').steps;
-  assert.match(steps[21].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset shift<\/strong>/);
-  assert.match(tab.view('helpdesk/dashboard'), /onclick="hdResetShift\(\)">Reset shift</);
+  assert.match(steps[21].instruction, /<strong>Dashboard<\/strong>, press <strong>Reset Shift<\/strong>/);
+  assert.match(tab.view('helpdesk/dashboard'), /onclick="hdResetShift\(\)">Reset Shift</);
   tab.open(R);
   tab.on(PC_C);
   tab.ps('Add-Computer -DomainName northstar.example -OUPath "CN=Computers"');
@@ -682,7 +682,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 9.1 to the three records; an older attempt
+// The instructor sheet maps Lab 9.8 to the three records; an older attempt
 // keeps HD-2104 and HD-2105 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');

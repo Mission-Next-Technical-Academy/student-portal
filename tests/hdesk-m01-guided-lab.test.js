@@ -1,6 +1,6 @@
 // Help Desk Module 1 Practice It, Guided Lab 1: INC0010150 (HD-2150), Sam
 // Rivera's lockout, worked with the console features (ui/helpdesk.js), the
-// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.2 save
+// hd-m01 coach (ui/helpdesk-coaches.js), the Lab 1.5 save
 // (portal/it-support-module-01.js) and its instructor sheet
 // (portal/admin-sheets/hdesk.js).
 //
@@ -260,13 +260,13 @@ function testWalkthroughEndToEnd() {
   assert.equal(tab.run("hdUserById('u-1013').locked"), false);
   tab.ask('signin'); tab.advance();
   assert.equal(step(tab), 7);
-  assert.match(tab.open(), /I&#39;m in, thank you!|I'm in, thank you!/);
+  assert.match(tab.open(), /I&#39;m in, thank you!|I’m in, thank you!/);
   tab.comment('Hi Sam, you are unlocked now.');
   assert.match(tab.toasts.at(-1), /It doesn't say what to do if it happens again yet\./);
   tab.advance();
   assert.equal(step(tab), 7, 'a comment without the repeat line waits');
   tab.comment(MODEL_COMMENT);
-  assert.equal(tab.toasts.at(-1), 'Customer comment added.');
+  assert.equal(tab.toasts.at(-1), 'Customer note added.');
   tab.advance();
   assert.equal(step(tab), 8);
   tab.note(MODEL_NOTE);
@@ -295,7 +295,7 @@ function testWalkthroughEndToEnd() {
 function testUnlockDisabledUntilAPassingChoice() {
   const tab = sim(launchUrl());
   tab.run("hdSelectTicket('HD-2150')");
-  const disabled = /<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:\.55;cursor:not-allowed">Unlock account<\/button><p id="hd-unlock-why" class="muted">Verify the caller first \(KB-0024\)\.<\/p>/;
+  const disabled = /<button type="button" class="btn btn-secondary" disabled aria-describedby="hd-unlock-why" style="opacity:\.55;cursor:not-allowed">Unlock Account<\/button><p id="hd-unlock-why" class="muted">Verify the caller first \(KB-0024\)\.<\/p>/;
   assert.match(tab.open(), disabled, 'disabled before any choice');
   // Even called directly, or from Active Directory, the unlock is refused.
   tab.run("hdConsoleUnlock('HD-2150')");
@@ -323,7 +323,7 @@ function testUnlockDisabledUntilAPassingChoice() {
   tab.verify('callback');
   html = tab.open();
   assert.doesNotMatch(html, /hd-unlock-why/);
-  assert.match(html, /onclick="hdConsoleUnlock\('HD-2150'\)">Unlock account/);
+  assert.match(html, /onclick="hdConsoleUnlock\('HD-2150'\)">Unlock Account/);
   tab.run("hdConsoleUnlock('HD-2150')");
   assert.equal(tab.run("hdUserById('u-1013').locked"), false);
   progress = tab.progress();
@@ -349,7 +349,7 @@ function testPasswordRefusedInChatCommentAndNote() {
   assert.doesNotMatch(tab.open(), /onclick="hdChatAsk\('HD-2150','password'\)"/, 'asked once, gone');
 
   assert.equal(tab.comment('Hi Sam, your new password: Test2026x'), false);
-  assert.match(tab.toasts.at(-1), /Remove it from the customer comment/);
+  assert.match(tab.toasts.at(-1), /Remove it from the customer note/);
   assert.equal(tab.note('Reported: locked out. Tried: pw: Test2026y. Result: unlocked.'), false);
   assert.match(tab.toasts.at(-1), /Remove it from the work note/);
   assert.equal(tab.run('hdComments(hdTicketById(\'HD-2150\')).length'), 0);
@@ -427,6 +427,8 @@ const hdUser = () => ({
   enrollments: [{ programSlug: 'it-support', status: 'active', accessMode: 'full' }],
   remoteModuleProgress: {}, remoteVerifiedModuleProgress: {}, remoteModuleDetail: {},
   latestLabAttemptByKey: {}, openLabRedoFeedbackByLabKey: {}, openLabRedosByModuleKey: {},
+  // Start Here is done, so Module 1's labs are open.
+  remoteCaseState: { 'its-01': { 'its01-lms-validation-v1': { aupReadVersion: prun('ITS01_AUP_VERSION'), aupAcknowledged: true, aupVersion: prun('ITS01_AUP_VERSION'), orientationCheckCompleted: true } } },
 });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const inserts = () => portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert' && c.payload.lab_key === LAB12);

@@ -78,7 +78,7 @@ function testCardLaunchesTheShift() {
   const user = hdUser();
   const html = open(user);
   assert.doesNotMatch(html, /data-its12-prove-launch/, 'locked until the readings and the check are done');
-  assert.match(html, /Opens when you’ve marked both readings done and passed the Capstone Readiness Check/);
+  assert.match(html, /Opens when you’ve marked both lessons done and passed the Capstone Readiness Check/);
   run('its12State.readinessCheckCompleted = true');
   run(`itsReadingsComplete = () => true`);
   const card = run('its12Capstone()');

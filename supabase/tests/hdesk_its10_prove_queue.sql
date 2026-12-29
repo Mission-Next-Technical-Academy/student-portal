@@ -3,7 +3,7 @@
 -- tickets (XA-0001 to XA-0006): nothing here is the real lab's answer key.
 -- Rolls everything back.
 --
---   - the migration: Lab 2.1 no longer gates Module 2, the Prove It gates it
+--   - the migration: Lab 2.5 no longer gates Module 2, the Prove It gates it
 --     and takes an official grade, and the backup table has no API access;
 --   - the engine on a queue package: a class and a link (path_equals), a
 --     priority one band off for partial points (partial with a check), "P1
@@ -26,13 +26,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-10-priority-queue'),
-  'Lab 2.1 stays mapped but no longer gates Module 2');
+  'Lab 2.5 stays mapped but no longer gates Module 2');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-10' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-10-prove-it'),
   'the Prove It gates Module 2 and takes an official grade');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-10-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check(not public.prove_attempt_scorable('HDESK', 'lab-its-10-priority-queue', '{"kind":"hdesk-prove"}'::jsonb),
-  'Lab 2.1 is never scored');
+  'Lab 2.5 is never scored');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its10_gate_backup'::regclass),
   'the backup table has RLS on');
 select pg_temp.check(not has_table_privilege('anon', 'public.module_progress_its10_gate_backup', 'select')
@@ -187,6 +187,47 @@ begin
     if sqlerrm like 'FAIL%' then raise; end if;
   end;
   perform pg_temp.check(true, 'a student feedback line that names a value is refused');
+end $$;
+
+-- ------------------------------------------------------------ version 2
+-- 20261228223349_hdesk_its10_prove_v2.sql (2026-12-28), run again from the
+-- local migration history: it refuses while a version 1 attempt waits for
+-- review, and otherwise retires the version 1 key only.
+create temp table m as
+  select statements from supabase_migrations.schema_migrations where version = '20261228223349';
+select pg_temp.check((select count(*) = 1 and bool_and(cardinality(statements) >= 2) from m), 'the version 2 migration is in the local history');
+
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('ca000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'm02-v2@test.local');
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9901000001-HDESK', 'ca000000-0000-0000-0000-000000000001', 'HDESK', true, false, false);
+update public.assessment_answer_keys set is_active = false where track_code = 'HDESK' and lab_key = 'lab-its-10-prove-it';
+insert into public.assessment_answer_keys (track_code, lab_key, rubric_version, revision, key, note)
+  values ('HDESK', 'lab-its-10-prove-it', 'hdesk-its-10-prove-v1', 990, (select key from k), 'made-up, rolled back');
+insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+  values ('ca000000-0000-0000-0000-000000000001', 'HDESK', 'lab-its-10-prove-it', 'submitted', null,
+    '{"kind":"hdesk-prove"}'::jsonb, 'hdesk-its-10-prove-v1', 'instructor-review-v1', now(), now());
+
+do $$
+declare
+  v_stmt text;
+  v_refused boolean := false;
+begin
+  begin
+    foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  exception when raise_exception then
+    v_refused := sqlerrm like '%waiting for review%';
+  end;
+  perform pg_temp.check(v_refused, 'refused while a version 1 attempt waits for review');
+  perform pg_temp.check((select is_active from public.assessment_answer_keys where lab_key = 'lab-its-10-prove-it' and revision = 990),
+    'a refused run leaves the version 1 key active');
+  -- Reviewed (approved or returned) is no longer waiting.
+  update public.lab_attempts set reviewed_at = now() where user_id = 'ca000000-0000-0000-0000-000000000001';
+  foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  perform pg_temp.check(not (select is_active from public.assessment_answer_keys where lab_key = 'lab-its-10-prove-it' and revision = 990),
+    'with nothing waiting, the version 1 key is retired');
+  perform pg_temp.check(exists (select 1 from public.lab_attempts where user_id = 'ca000000-0000-0000-0000-000000000001' and rubric_version = 'hdesk-its-10-prove-v1'),
+    'the version 1 attempt stays');
 end $$;
 
 rollback;

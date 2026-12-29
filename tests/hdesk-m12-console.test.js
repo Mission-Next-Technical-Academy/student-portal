@@ -105,6 +105,22 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(pins, null, 1));
   process.exit(0);
 }
+// views re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+// priority is now its Impact x Urgency result, P4 (5 business days). Only that
+// ticket moved; every other hash is unchanged.
+// prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+// practice:its-10 re-pinned 2026-12-28: its intro text now says 4 more tickets
+// arrive on Next day. No other line on its first-day screens changed.
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat).
+// prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
+// practice:its-10 re-pinned again 2026-12-28: only its intro title changed, to
+// "Lab 2.10 · Practice It".
+// practice:its-01, practice:its-09 and coached:its-06-extension re-pinned
+// 2026-12-28: ticket 11-E left the data. its-09 lost those tickets; the other two
+// moved only in ticket order and age, because a shift shuffles the whole list.
+// practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
+// 2026-12-29: only the Warm handoff button's style moved (it now wraps).
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;
@@ -253,7 +269,7 @@ function testTimedArrivalsAreLinkedNotRanked() {
   // The advance has a limit, and a reload keeps the clock.
   t.run('hdCapstoneAdvance(); hdCapstoneAdvance(); hdCapstoneAdvance()');
   assert.equal(t.run('hdState.prove.advancedMinutes'), 90);
-  assert.ok(t.toasts.some((x) => /can't move on any further/.test(x)));
+  assert.ok(t.toasts.some((x) => /can’t move on any further/.test(x)));
   assert.equal(sim({ url: proveUrl('test-cap'), local: t.ctx.localStorage }).run('hdState.prove.advancedMinutes'), 90);
 }
 
@@ -573,7 +589,7 @@ function testOffByDefault() {
   assert.equal(p.run('hdMajorAdvanceSet()'), null);
   assert.equal(p.run("hdProveWork() === hdState.prove"), true);
   const page = p.open('HD-9811');
-  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Additional comments/);
+  assert.doesNotMatch(page, /data-hd-major|data-hd-capstone|Customer notes/);
   assert.equal(p.run("hdProveSpec().id"), 'HD-9811');
   p.run("hdPracticeEvent('major_proposed', {})");
   assert.equal(json(p, 'hdState.prove.events').length, 0, 'practice events still do nothing in Prove');

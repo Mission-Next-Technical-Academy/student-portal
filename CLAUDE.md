@@ -78,7 +78,7 @@ matching file from the index at the bottom before editing those paths.
 - Keep `lab_attempt_feedback` append-only.
 - Never update `portfolio_artifacts`; updates break `content_sha256`.
 - Write module overrides only through `admin_set_module_override()`.
-- Keep the pass-mark constraint and the verified module-unlock gate intact.
+- Keep the pass-mark constraint and the verified module-unlock gate intact. Help Desk exception (2026-12-13): submitting opens the next module; see the lab standard.
 - Show "submitted" or "complete" only after the durable write succeeds.
 - On a failed write, keep the learner's draft and roll back optimistic state.
 - Before changing Learn/Practice/Prove It, scoring, review or completion code, read `docs/LAB_ASSESSMENT_STANDARD.md`.

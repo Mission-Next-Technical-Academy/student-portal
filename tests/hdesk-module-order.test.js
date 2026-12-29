@@ -103,13 +103,14 @@ ORDER.forEach(([key, n]) => {
   }
 }
 
-// Admin sheet labels name each lab's module by its display number.
+// Admin sheet labels name each lab's module by its display number, with no leading zero (2026-12-20).
 {
   const sheet = read('portal/admin-sheets/hdesk.js');
-  const labels = [...sheet.matchAll(/'(lab-its-(\d\d)-[a-z0-9-]+)': 'Module (\d\d) · /g)];
+  assert.doesNotMatch(sheet, /'Module 0\d · /, 'no admin sheet label says Module 0N');
+  const labels = [...sheet.matchAll(/'(lab-its-(\d\d)-[a-z0-9-]+)': 'Module (\d+) · /g)];
   assert.ok(labels.length >= 12, 'the admin sheet labels every Help Desk lab');
   labels.forEach(([, labKey, keyNum, shown]) => {
-    assert.equal(Number(shown), numberOf[`its-${keyNum}`], `${labKey} is labelled Module ${pad(numberOf[`its-${keyNum}`])}`);
+    assert.equal(Number(shown), numberOf[`its-${keyNum}`], `${labKey} is labelled Module ${numberOf[`its-${keyNum}`]}`);
   });
 }
 

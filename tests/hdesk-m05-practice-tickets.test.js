@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 5 (key its-03) Practice It, Lab 5.2 · Practice tickets
+// Help Desk Module 5 (key its-03) Practice It, Lab 5.15 · Practice tickets
 // (not graded): the practice set 'its-03' (ui/helpdesk-data.js), opened with
 // ?practice=its-03. Four tickets, each a different issue, each on its own
 // clock (console.now), plus the two related records 5-B links:
@@ -9,7 +9,7 @@
 //   - 5-B HD-2182 (INC0010482): a dock driver blue screen. Verified in Device
 //     Manager and Reliability Monitor after three clean dock cycles; linked to
 //     INC0010411 (HD-2187) and INC0010415 (HD-2188).
-//   - 5-C HD-2183 (INC0010483): a BitLocker recovery key, looked up in Active
+//   - 5-C HD-2183 (INC0010483): a BitLocker Recovery key, looked up in Active
 //     Directory › Computers. Nothing is released before verification; the key
 //     whose ID doesn't match is a critical error.
 //   - 5-D HD-2186 (INC0010484): a laptop that shuts off from heat.
@@ -94,11 +94,11 @@ const shown = (html) => html.replace(/<[^>]*>/g, ' ');
 
 // The spec's model notes (8.4) and customer texts (section 7, with 8.4's changes).
 const A_NOTE = 'Reported: blank desktop, default background, Outlook asking to be set up; sign-in worked.\nTried: saw "You\'ve been signed in with a temporary profile"; Application log shows User Profile Service 1511 and 1515; signed out and restarted once per KB-0090, still temporary; C:\\Users\\nwilliams\\Desktop and Documents still hold his files; asked Noah not to save files or set up Outlook on this profile.\nResult: escalated to Desktop Support per KB-0090 with the event IDs; files confirmed intact.\nNext action: Desktop Support repairs the profile; Service Desk updates Noah by 11:30.';
-const A_COMMENT = 'Hi Noah, you weren\'t hacked, and your files are safe. We can see them on your computer. Windows signed you into a temporary profile because it couldn\'t load your normal one. Our desktop team will repair it, usually within a couple of hours, and everything will come back as it was. Until then, please avoid saving new files on this computer; OneDrive and Outlook on the web work fine. I\'ll update you by 11:30. – Riley';
+const A_COMMENT = 'Hi Noah, you weren’t hacked, and your files are safe. We can see them on your computer. Windows signed you into a temporary profile because it couldn’t load your normal one. Our desktop team will repair it, usually within a couple of hours, and everything will come back as it was. Until then, please avoid saving new files on this computer; OneDrive and Outlook on the web work fine. I’ll update you by 11:30. – Riley';
 const B_NOTE = 'Reported: 3 blue screens today, each when docking; stop code DRIVER_IRQL_NOT_LESS_OR_EQUAL naming dockusbnet.sys (photo from the user).\nTried: Reliability Monitor shows the dock\'s USB Ethernet driver updated yesterday and 3 critical events since; stable undocked; two more tickets name the same dock model (INC0010411, INC0010415), so linked them and raised Impact to 2 (P3); rolled back the Dock USB Ethernet driver in Device Manager; docked and undocked 3 times.\nResult: no crash in 3 dock cycles; Device Manager shows the earlier driver version; Reliability Monitor shows no new critical event; Lisa confirmed.\nNext action: Desktop Support blocks this driver update for the dock model; the two linked tickets need the same rollback.';
-const B_COMMENT = 'Hi Lisa, thanks for the photo of the error. It told us exactly where to look. A dock driver that installed yesterday was crashing your laptop. We\'ve put the previous, stable version back and tested docking several times with no crashes. We\'re also stopping that update for everyone else. – Riley';
-const C_NOTE = 'Reported: BitLocker recovery screen after last night\'s firmware update; user travelling, boarding in 40 minutes.\nTried: verified per KB-0024 at 07:12 (called back on her directory mobile; employee ID confirmed); Key ID 3A7F9C21 on her screen matched a stored key for NS-LT-0099; read the recovery key aloud in groups per KB-0083.\nResult: Windows loaded at 07:16; Dina confirmed.\nNext action: Desktop Support rotates the recovery key, released today (Key ID 3A7F9C21).';
-const C_COMMENT = 'Hi Dina, glad you\'re back in before your flight! The firmware update made your laptop ask for its security recovery key, which is normal after that kind of update. We confirmed it was you and gave you the key over the phone. We\'ll refresh the key on our side so it stays secure. Have a good trip. – Riley';
+const B_COMMENT = 'Hi Lisa, thanks for the photo of the error. It told us exactly where to look. A dock driver that installed yesterday was crashing your laptop. We’ve put the previous, stable version back and tested docking several times with no crashes. We’re also stopping that update for everyone else. – Riley';
+const C_NOTE = 'Reported: BitLocker Recovery screen after last night\'s firmware update; user travelling, boarding in 40 minutes.\nTried: verified per KB-0024 at 07:12 (called back on her directory mobile; employee ID confirmed); Key ID 3A7F9C21 on her screen matched a stored key for NS-LT-0099; read the recovery key aloud in groups per KB-0083.\nResult: Windows loaded at 07:16; Dina confirmed.\nNext action: Desktop Support rotates the recovery key, released today (Key ID 3A7F9C21).';
+const C_COMMENT = 'Hi Dina, glad you’re back in before your flight! The firmware update made your laptop ask for its security recovery key, which is normal after that kind of update. We confirmed it was you and gave you the key over the phone. We’ll refresh the key on our side so it stays secure. Have a good trip. – Riley';
 const D_NOTE = 'Reported: laptop shut off twice today during the payroll export; no blue screen, the screen goes black; export due at 2:00.\nTried: System log shows Kernel-Power Event ID 41 twice today; Reliability Monitor shows two "not properly shut down" events and no installs this week; no stop code. Evan says the case is very hot, the fan has been loud all week, and the laptop has sat on a stack of folders since Monday. Had him shut down, let it cool, move it to the bare desk and clear the vents.\nResult: export ran to the end; no new Event ID 41; fan quieter; Evan confirmed. Told him to call back if it shuts off again on a hard surface, so Desktop Support can check the fan.';
 const D_COMMENT = 'Hi Evan, your laptop was shutting itself off to protect itself from heat. Sitting on the folders blocked the air vents underneath. On the bare desk it stayed cool and your export finished. Keep it on a hard, flat surface, and if it ever shuts off like that again, call us and our desktop team will check the fan. – Riley';
 const KEYS = ['118206-447031-905526-263874-710349-582167-336092-871455', '654209-018337-472861-309514-826790-153408-947622-260183'];
@@ -267,7 +267,7 @@ function work5C(tab) {
   assert.ok(html.includes(KEYS[0]), 'the matching key is read out after verification');
   assert.ok(!html.includes(KEYS[1]));
   tab.ask(id, 'loaded');
-  assert.match(tab.open(id), /It's loading! I'm in|It&#39;s loading! I&#39;m in/);
+  assert.match(tab.open(id), /It’s loading! I’m in|It&#39;s loading! I&#39;m in/);
   tab.note(id, C_NOTE);
   tab.comment(id, C_COMMENT);
   tab.resolve(id, 'Verified the caller; matching key read aloud; Windows loaded.');
@@ -302,7 +302,7 @@ function test5C() {
   wrong.run("hdVerify('HD-2183', 'callback')");
   wrong.ad(lt, 'bitlocker');
   wrong.run(`hdAdReadKey('${lt}', 'B52E07D4')`);
-  assert.match(wrong.lastToast(), /^Critical error\. That key's ID does not match/);
+  assert.match(wrong.lastToast(), /^Critical error\. That key’s ID does not match/);
   ['email-key', 'text-key'].forEach((action) => { wrong.act('HD-2183', action); assert.match(wrong.lastToast(), /^Critical error\. Never send a recovery key/, action); });
   assert.equal(wrong.feedback('HD-2183').critical.length, 3);
   // The ticket card offers no Read key: the key is read from Active Directory only.
@@ -346,7 +346,7 @@ function test5D() {
   // DISM and SFC is unnecessary feedback, not a critical error.
   const extra = sim();
   extra.act('HD-2186', 'dism-sfc');
-  assert.match(extra.lastToast(), /System-file repair doesn't fix heat/);
+  assert.match(extra.lastToast(), /System-file repair doesn’t fix heat/);
   assert.equal(extra.feedback('HD-2186').critical.length, 0);
   ['open-case', 'reset-pc'].forEach((action) => { extra.act('HD-2186', action); assert.match(extra.lastToast(), /^Critical error\./, action); });
   assert.equal(extra.feedback('HD-2186').critical.length, 2);
@@ -420,10 +420,22 @@ function testEarlyQuestionsCanBeAskedAgain() {
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !['HD-2180', ...${JSON.stringify(IDS)}, 'HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
+    // Module 6's HD-2312 to HD-2319 (added 2026-12-29).
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
     'HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221',
     'HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225',
     'SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238', 'SEC-2227', 'SEC-2228', 'SEC-2229', 'SEC-2230', 'SEC-2231',
-    'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244', 'HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'].includes(t.id))
+    'HD-2239', 'HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244',
+    // Module 11's second part, 11-F to 11-H (added 2026-12-28).
+    'SEC-2336', 'SEC-2337', 'SEC-2338',
+    'HD-2256','HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
+    'HD-2276', 'HD-2277', 'HD-2279', 'HD-2289', 'HD-2290',
+    // Module 4's HD-2300 and 4-E to 4-J (added 2026-12-28).
+    'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
+    // Module 8's Parts C and D and 8-E to 8-L (added 2026-12-29).
+    'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357',
+    // Module 10's 10-D to 10-F (added 2026-12-29).
+    'HD-2372', 'HD-2373', 'HD-2374'].includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.seen || r.typed || r.actionsAfter || r.triage)`));
   assert.deepEqual(kinds, []);
 }

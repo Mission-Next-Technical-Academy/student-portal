@@ -357,6 +357,8 @@ test('teacher notes are per section: editable, sent, and on the student sheet', 
   // Decided: notes go back beside their section; unmatched ones are overall.
   const sent = [{ item_label: 'severity ', comment: 'High, because <b>exec</b>.' }, { item_label: 'Overall', comment: 'Good effort.' }, { item_label: 'Status', comment: '  ' }];
   eq(Sheet.notesBySection(Sheet.evaluate(row).sections, sent).overall.map((f) => f.item_label), ['Overall']);
+  // Old Help Desk heading still lands on its renamed section.
+  eq(Sheet.notesBySection([{ id: 'c', title: 'Customer note · HD-1' }], [{ item_label: 'Customer comment · HD-1', comment: 'x' }]).overall.length, 0);
   const decided = Sheet.render(row, { readOnly: true, sentFeedback: sent });
   assert.match(decided, /data-sheet-section="sev"[\s\S]*Teacher note sent[\s\S]*High, because &lt;b&gt;exec&lt;\/b&gt;\.[\s\S]*data-sheet-section="notes"/);
   assert.match(decided, /data-sheet-sent-feedback[\s\S]*<strong>Overall:<\/strong> Good effort\./);

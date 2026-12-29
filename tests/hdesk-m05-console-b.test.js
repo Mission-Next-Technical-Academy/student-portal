@@ -405,7 +405,7 @@ function testActiveDirectoryComputer() {
   assert.match(html, /data-hd-ad-general/);
   tab.run("hdAdComputerTab('TEST-WS-11', 'bitlocker')");
   html = tab.ad();
-  assert.match(html, /data-hd-bitlocker-key="C0FFEE01"><td><code>C0FFEE01<\/code><\/td><td>1\/5\/2026<\/td><td><button[^>]*>Read key</);
+  assert.match(html, /data-hd-bitlocker-key="C0FFEE01"><td><code>C0FFEE01<\/code><\/td><td>1\/5\/2026<\/td><td><button[^>]*>Read Key</);
   assert.ok(!html.includes(FAKE_KEY_A), 'the key is not shown until it is read');
   assert.deepEqual(tab.machine('TEST-WS-11').seen.filter((k) => k.startsWith('ad-')), ['ad-computer', 'ad-bitlocker']);
   assert.deepEqual(tab.actions('HD-9511'), [], 'looking only: nothing read out');

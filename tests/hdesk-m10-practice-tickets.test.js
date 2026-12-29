@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 10 (key its-08) Practice It, Lab 10.2 (HD_PRACTICE_SETS
+// Help Desk Module 10 (key its-08) Practice It, Lab 10.7 (HD_PRACTICE_SETS
 // 'its-08', opened from the course page with ?practice=its-08): tickets 10-A
 // to 10-C, feedback only, never points.
 //
@@ -35,7 +35,7 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim(url = SET_URL) {
+function sim(url = SET_URL, local = store()) {
   const u = new URL(url);
   const fields = {};
   const toasts = [];
@@ -44,7 +44,7 @@ function sim(url = SET_URL) {
     console, URL, URLSearchParams, JSON, Math, Date,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
     document: { readyState: 'complete', activeElement: null, getElementById: (id) => (Object.prototype.hasOwnProperty.call(fields, id) ? { value: fields[id] } : null), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
-    localStorage: store(), sessionStorage: store(), opener,
+    localStorage: local, sessionStorage: store(), opener,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     addEventListener() {}, removeEventListener() {}, confirm: () => true,
     toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
@@ -90,11 +90,11 @@ function quickAssist(tab, id, who) {
 }
 
 const NOTE_10A = 'Reported: Outlook search returns nothing; needs the auditor\'s emails for the 14:00 board meeting.\nTried: verified by callback 11:42; Quick Assist with her consent 11:44 to 12:01, opened only Outlook and search settings. Indexing Status stuck at 34,112 items; Searching Windows: "The search service is not running". Workaround: Outlook on the web search; Dana found the auditor\'s emails. Windows Search service was Stopped (Automatic, Delayed Start); started it; indexing counting down.\nResult: desktop Outlook search catching up; Dana has what she needs for 14:00; session ended 12:01.\nNext action: 16:00 check desktop Outlook search with Dana; resolve if it finds mail, otherwise to Desktop Support with this note.';
-const COMMENT_10A = 'Hi Dana, you\'ve got the auditor\'s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We\'ve restarted the search on your laptop; it will catch up over the next few hours, and I\'ll check with you at 4:00. – Riley';
+const COMMENT_10A = 'Hi Dana, you’ve got the auditor’s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We’ve restarted the search on your laptop; it will catch up over the next few hours, and I’ll check with you at 4:00. – Riley';
 const NOTE_10B = 'Reported: Boardroom projector picture fuzzy and the bottom of each slide cut off; board at 14:00.\nTried: verified by callback; picture present, so the input is right. Quick Assist with consent 13:47 to 13:53, display settings only. Duplicate at 2560 × 1600 (the laptop\'s resolution); the projector\'s native is 1920 × 1080; set 1920 × 1080.\nResult: slides sharp and whole on the projector at 13:52; Naomi confirmed; session ended 13:53.';
-const COMMENT_10B = 'Hi Naomi, glad it\'s sorted before 2:00. Your laptop was sending the projector a picture size it doesn\'t use, so the projector stretched it and cut the bottom off. We\'ve set your laptop to the projector\'s own size, and the slides are sharp and whole. – Riley';
+const COMMENT_10B = 'Hi Naomi, glad it’s sorted before 2:00. Your laptop was sending the projector a picture size it doesn’t use, so the projector stretched it and cut the bottom off. We’ve set your laptop to the projector’s own size, and the slides are sharp and whole. – Riley';
 const NOTE_10C = 'Reported: NS-WS-0320 won\'t start since the desk was moved over the weekend: fans run, one long and two short beeps, black screen. Using the PC at the end of the row for now.\nTried: one user. Remote Support: agent offline since Friday 17:42 (Windows not starting). Monitor light orange, "No signal"; cable reseated at both ends, input checked: still black, same beeps. No burning smell, smoke or sparks. Maker\'s beep-code page: 1 long, 2 short = video adapter not detected, or memory error. Asked Victor to leave it switched off.\nResult: assigned to Desktop Support at P4; Victor working at the end-of-row PC.\nNext action: Desktop Support to check NS-WS-0320\'s memory and graphics after the desk move; Service Desk to tell Victor when it\'s back.';
-const COMMENT_10C = 'Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer\'s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we\'ll let you know when it\'s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley';
+const COMMENT_10C = 'Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer’s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we’ll let you know when it’s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley';
 
 function work10A(tab, { followUp = true, note = true } = {}) {
   const pc = 'NS-LT-0420';
@@ -341,7 +341,165 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m10-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetShape, testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testResolvedTenADoesNotCountAsDone, testFeedbackWantsTheNativeResolution, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
+/* ------------------------------------------- parts=2: tickets 10-D to 10-F */
+
+const PARTS_URL = SET_URL.replace('#', '&parts=2#');
+const T10D = 'HD-2372';
+const T10E = 'HD-2373';
+const T10F = 'HD-2374';
+const THREE = [T10A, T10B, T10C];
+const SIX = [...THREE, T10D, T10E, T10F];
+const template = (tab, id) => plain(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}')`));
+const ask = (tab, id, question) => {
+  tab.run(`hdChatAsk('${id}', '${question}')`);
+  return plain(tab.run(`hdConsoleState(hdTicketById('${id}')).chat`)).filter((entry) => entry.id === question).pop().reply;
+};
+// The approved model notes must satisfy the ticket's own documentation rules.
+const modelNotes = (tab, id) => {
+  const ticket = template(tab, id);
+  tab.note(id, ticket.expectedResolution);
+  tab.comment(id, /A customer note could say: "(.*)"$/.exec(ticket.console.feedback.find((a) => a.area === 'Documentation').fix)[1]);
+};
+const shipped = () => {
+  const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-08.js'), 'utf8');
+  return JSON.parse(/const ITS08_PRACTICE_TICKETS = (\[.*?\]);/.exec(source)[1].replace(/'/g, '"'));
+};
+
+function work10D(tab) {
+  const pc = 'NS-LT-0484';
+  const cmd = (command) => {
+    tab.type('hd-remote-cmd', command, 'hdRemoteRun({ preventDefault() {} })');
+    return plain(tab.run('hdRemoteActive(hdRemoteState(hdRemoteWorkTicket())).commands')).pop().output;
+  };
+  tab.open(T10D);
+  tab.triage(T10D, 'Software', 'Windows sign-in', pc, '3', '2');
+  assert.equal(tab.ticket(T10D).priority, 'P4');
+  tab.run(`hdVerify('${T10D}', 'callback')`);
+  assert.equal(ask(tab, T10D, 'time'), 'Twelve past two. Huh. My phone says twenty past.');
+  for (const question of ['vpn', 'vpn-before', 'changed']) ask(tab, T10D, question);
+  assert.match(ask(tab, T10D, 'open'), /still won’t let me in/, 'nothing opens before the resync');
+  tab.say('Thanks Solveig, you’re verified. May I connect to your computer? Please close anything personal first, and I’ll tell you what I’m doing as I go.');
+  tab.run("hdRemoteSetTool('remote-support')");
+  tab.find(pc);
+  tab.say('You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.');
+  tab.run(`hdRemoteRequest('${pc}', false)`);
+  tab.run("hdRemoteTab('console')");
+  assert.match(cmd('w32tm /query /status'), /Last Successful Sync Time: unspecified\nSource: Local CMOS Clock/);
+  assert.equal(cmd('Test-ComputerSecureChannel'), 'True');
+  assert.match(cmd('w32tm /resync'), /completed successfully/);
+  assert.match(cmd('w32tm /query /status'), /Source: NS-DC01\.northstar\.example/);
+  assert.equal(ask(tab, T10D, 'open'), 'They both open! There’s my price list.');
+  tab.say('I’m disconnecting now.');
+  tab.run('hdRemoteEnd()');
+  tab.open(T10D);
+  modelNotes(tab, T10D);
+  tab.resolve(T10D, 'Solution provided');
+  assert.equal(tab.ticket(T10D).status, 'Resolved', tab.toasts.slice(-3).join(' | '));
+}
+
+function work10E(tab) {
+  const shown = () => [...tab.open(T10E).matchAll(/data-hd-evidence="(picture-\d)"/g)].map((match) => match[1]);
+  tab.open(T10E);
+  tab.triage(T10E, 'Hardware', 'Projector / room display', 'NS-RM-PROJ02', '2', '1');
+  assert.equal(tab.ticket(T10E).priority, 'P2');
+  for (const question of ['whole', 'sharp', 'changed']) ask(tab, T10E, question);
+  assert.deepEqual(shown(), [], 'no picture before the video call');
+  assert.match(ask(tab, T10E, 'zoom'), /still wider at the top/, 'Zoom before the shape is fixed');
+  assert.equal(ask(tab, T10E, 'sides'), 'Ask me again once it fits the screen.');
+  assert.match(ask(tab, T10E, 'flat'), /see it on a call first/, 'the call comes before the fix');
+  ask(tab, T10E, 'video');
+  assert.deepEqual(shown(), ['picture-1'], 'an early Zoom shows no picture');
+  tab.run(`hdEvidenceOpen('${T10E}', 'picture-1')`);
+  assert.match(tab.open(T10E), /<img data-hd-evidence-picture src="data:image\/svg\+xml,[^"]*" alt="A slide shaped like a bucket/);
+  ask(tab, T10E, 'flat');
+  assert.deepEqual(shown(), ['picture-1', 'picture-2']);
+  assert.equal(ask(tab, T10E, 'zoom'), 'It fits now.');
+  assert.deepEqual(shown(), ['picture-1', 'picture-2', 'picture-3']);
+  assert.equal(ask(tab, T10E, 'sides'), 'Straight as a door. Thank you!');
+  tab.run(`hdTeamMessage('${T10E}', 'stand')`);
+  modelNotes(tab, T10E);
+  tab.resolve(T10E, 'Solution provided');
+  assert.equal(tab.ticket(T10E).status, 'Resolved', tab.toasts.slice(-3).join(' | '));
+}
+
+function work10F(tab) {
+  tab.open(T10F);
+  tab.triage(T10F, 'Hardware', 'Desktop', 'NS-WS-0477', '2', '2');
+  assert.equal(tab.ticket(T10F).priority, 'P3');
+  tab.run(`hdVerify('${T10F}', 'callback')`);
+  for (const question of ['lights', 'starts', 'running', 'plugged', 'label', 'box', 'leave', 'warn']) ask(tab, T10F, question);
+  assert.match(tab.view('helpdesk/remote-support'), /data-hd-remote-alerts/);
+  tab.run('hdRemoteAlertsToggle()');
+  assert.equal((tab.view('helpdesk/remote-support').match(/Restarted unexpectedly/g) || []).length, 6);
+  tab.run("hdWinEventPick('NS-WS-0477')");
+  assert.equal((tab.view('helpdesk/event-viewer').match(/data-hd-event-row="41"/g) || []).length, 3);
+  tab.run(`hdTeamMessage('${T10F}', 'facilities'); hdTeamMessage('${T10F}', 'new-ups')`);
+  tab.open(T10F);
+  tab.run(`hdMatrixAssignGroup('${T10F}', 'Facilities')`);
+  modelNotes(tab, T10F);
+  assert.notEqual(tab.ticket(T10F).status, 'Resolved');
+}
+
+// Without parts=2 the set is the one the course page accepts today.
+function testWithoutPartsTheSetIsUnchanged() {
+  const tab = sim();
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), THREE);
+  assert.deepEqual(plain(tab.run("hdKbArticles().map((a) => a.id).filter((id) => /^KB-017[2-6]$/.test(id))")), []);
+  assert.equal(tab.run("hdShiftUsers().some((u) => u.id === 'u-1173')"), false);
+  work10A(tab); work10B(tab); work10C(tab);
+  tab.run('hdPracticeReport()');
+  assert.deepEqual(tab.opener.sent.pop().tickets, shipped());
+}
+
+function testPartsTwoEachNewTicketToAllAreasMet() {
+  const tab = sim(PARTS_URL);
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), SIX);
+  assert.deepEqual([T10D, T10E, T10F].map((id) => tab.ticket(id).number), ['INC0010634', 'INC0010635', 'INC0010636']);
+  work10D(tab); allOk(tab, T10D);
+  work10E(tab); allOk(tab, T10E);
+  work10F(tab); allOk(tab, T10F);
+  assert.equal(tab.run('hdPracticeClosed()'), false, '10-A to 10-C are still to do');
+  work10A(tab); work10B(tab); work10C(tab);
+  assert.equal(tab.run('hdPracticeClosed()'), true);
+  tab.run('hdPracticeReport()');
+  assert.deepEqual(tab.opener.sent.pop().tickets, SIX);
+}
+
+// A shift saved with three tickets gains the new three and keeps its work; the
+// new articles stay out of the graded lab.
+function testPartsTwoKeepsSavedWorkAndStaysOutOfProve() {
+  const local = store();
+  const before = sim(SET_URL, local);
+  work10A(before);
+  before.run('hdSave()');
+  const after = sim(PARTS_URL, local);
+  assert.deepEqual(plain(after.run('hdState.tickets.map((t) => t.id)')).sort(), SIX);
+  assert.equal(after.ticket(T10A).priority, 'P2');
+  assert.equal(after.kb('clock').includes('KB-0172'), true);
+  const prove = sim('https://academy.test/sim/?prove=its-08&student=student-m10p0001&parts=2#/helpdesk/tickets');
+  assert.deepEqual(plain(prove.run("hdKbArticles().map((a) => a.id).filter((id) => /^KB-017[2-6]$/.test(id))")), []);
+  assert.equal(prove.run('hdState.tickets.some((t) => /^HD-237[234]$/.test(t.id))'), false);
+}
+
+// Each wrong action shows its own line; only connecting without asking is critical.
+function testPartsTwoWrongActions() {
+  const tab = sim(PARTS_URL);
+  for (const id of [T10D, T10E, T10F]) {
+    tab.open(id);
+    for (const action of template(tab, id).console.actions) {
+      tab.run(`hdConsoleAction('${id}', '${action.id}')`);
+      assert.ok(tab.open(id).includes(tab.run(`hdEsc(${JSON.stringify(action.feedback)})`)), `${id} ${action.id}`);
+    }
+    assert.deepEqual(plain(tab.run(`hdConsoleState(hdTicketById('${id}')).critical`)), [], id);
+  }
+  tab.open(T10D);
+  tab.run("hdRemoteSetTool('remote-support')");
+  tab.find('NS-LT-0484');
+  tab.run("hdRemoteRequest('NS-LT-0484', true)");
+  assert.deepEqual(plain(tab.run(`hdConsoleState(hdTicketById('${T10D}')).critical`)).map((entry) => entry.text), ['This would be a critical error in a graded ticket. Ask her, and let her choose Allow.']);
+}
+
+const tests = [testWithoutPartsTheSetIsUnchanged, testPartsTwoEachNewTicketToAllAreasMet, testPartsTwoKeepsSavedWorkAndStaysOutOfProve, testPartsTwoWrongActions, testSetShape,testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testResolvedTenADoesNotCountAsDone, testFeedbackWantsTheNativeResolution, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

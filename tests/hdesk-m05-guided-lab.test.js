@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 5 (key its-03) Practice It, Lab 5.1 (ui/helpdesk-coaches.js
+// Help Desk Module 5 (key its-03) Practice It, Lab 5.14 (ui/helpdesk-coaches.js
 // "hd-m03"): the slow-computer sequence and system repair on HD-2180
 // (INC0010480), coached set its-03-guided, on NS-WS-0277.
 //
@@ -174,6 +174,12 @@ function testLab51() {
   const coach = tab.coach('hd-m03');
   assert.equal(coach.steps.length, 17, 'sixteen steps, then Finish');
   assert.equal(coach.module, 5);
+  walkLab51(tab);
+  return checkLab51(tab, opener);
+}
+// Steps 1 to 16, from a fresh lab to the ticket resolved. Also walked inside
+// the two-part lab by tests/hdesk-m05-sim.test.js (2026-12-27).
+function walkLab51(tab) {
   // 1: triage, Task Manager › Processes by CPU, then by Disk.
   triage(tab);
   at(tab, 0, '1 waits for Task Manager');
@@ -283,11 +289,13 @@ function testLab51() {
   assert.match(tab.open(NOAH), /Everything opens straight away now/);
   tab.note(NOAH, NOTE);
   tab.comment(NOAH, COMMENT);
-  assert.doesNotMatch(tab.lastToast(), /won't know/, 'the model comment has no flagged term');
+  assert.doesNotMatch(tab.lastToast(), /won['’]t know/, 'the model comment has no flagged term');
   at(tab, 15, '16 waits for Resolved');
   tab.resolve(NOAH, 'Freed space, finished the update, repairs clean; boot 52 s.');
   assert.equal(tab.ticket(NOAH).status, 'Resolved');
   at(tab, 16, 'at Finish');
+}
+function checkLab51(tab, opener) {
   // Every "Check my work" area is met, with no critical error.
   const feedback = tab.feedback(NOAH);
   feedback.areas.forEach((area) => assert.ok(area.ok, `${NOAH} ${area.area}: ${area.text}`));
@@ -504,7 +512,10 @@ async function testPortalKeepsTheWork(work) {
   const SIM = new URL(prun('SIM_ORIGIN')).origin;
   const replies = [];
   page.view(user, HD);
-  await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m03', nonce: 'n-m05', student, work }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
+  // The page needs Part B too (2026-12-27). It is played for real in
+  // hdesk-m05-sim.test.js; here only its resolved ticket is added.
+  const both = { ...work, tickets: [...work.tickets, { id: 'HD-2256', number: 'INC0010576', status: 'Resolved' }] };
+  await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m03', nonce: 'n-m05', student, work: both }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
   await new Promise((resolve) => setTimeout(resolve, 0));
   const inserts = portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
   assert.equal(inserts.length, 1, 'one attempt saved');
@@ -512,8 +523,11 @@ async function testPortalKeepsTheWork(work) {
   assert.equal(attempt.lab_key, 'lab-its-03-blank-desktop');
   assert.ok(replies.some((r) => r.type === 'mnt-coach-received' && r.saved === true), 'the simulator hears it saved');
   const saved = attempt.result.work.tickets;
-  assert.deepEqual(saved.map((t) => t.id), [NOAH]);
+  assert.deepEqual(saved.map((t) => t.id), [NOAH, 'HD-2256']);
+  assert.deepEqual(plain(attempt.result.parts), [NOAH, 'HD-2256']);
   assert.equal(saved[0].status, 'Resolved');
+  // The sheet checks below are about Part A's work.
+  attempt.result.work.tickets = saved.filter((t) => t.id === NOAH);
   assert.ok(saved[0].notes.some((n) => /Event ID 2013/.test(n.text)), 'the work note travels');
   assert.ok(saved[0].customerComments.some((c) => /your PC should feel normal again/.test(c.text)), 'the comment travels');
   assert.ok(saved[0].console.kbOpened.includes('KB-0084') && saved[0].console.chatAsked.includes('apps'), 'the console work travels');
@@ -583,6 +597,9 @@ function testNothingFromTheGradedTicket() {
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m05-guided-lab\.test\.js/);
 }
+
+module.exports = { sim, walkLab51 };
+if (require.main !== module) return;
 
 let failed = 0;
 const runTest = (name, fn) => {
