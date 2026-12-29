@@ -899,7 +899,168 @@ function testNoPlanIds() {
 }
 function tab0() { return sim(); }
 
-const tests = [testSetShape, testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testNoPlanIds, testCiRunsThisFile];
+// ---- The second part (the course page's parts=2 link): 11-F, 11-G, 11-H and
+// the after-action review on 11-D.
+const F = 'SEC-2336';
+const G = 'SEC-2337';
+const H = 'SEC-2338';
+const MORE = [F, G, H];
+const PARTS_URL = SET_URL.replace('#', '&parts=2#');
+const model = (tab, id) => tab.template(id).expectedResolution;
+// The reply each ticket's Documentation feedback offers as an example.
+const modelReply = (tab, id) => tab.template(id).console.feedback.find((a) => a.area === 'Documentation').fix.match(/A reply could say: "(.*)"$/)[1];
+function finishTicket(tab, id, { group = true, note = true, warm = true } = {}) {
+  tab.open(id);
+  if (note) tab.note(id, model(tab, id));
+  tab.kbAttach(id, 'security incident', 'KB-0050');
+  tab.comment(id, modelReply(tab, id));
+  if (group) tab.group(id, SOC);
+  if (warm) tab.warm(id);
+}
+function work11F(tab, skip) {
+  tab.open(F);
+  tab.triage(F, 'Security', 'Account compromise', 'pgrantham', '2', '1');
+  tab.run(`hdVerify('${F}', 'callback')`);
+  tab.ask(F, 'when', 'code', 'password', 'odd', 'never-code', 'keep');
+  tab.run("hdEntraOpenUser('u-1155'); hdEntraTab('signins')");
+  tab.view('helpdesk/entra-admin');
+  tab.run("hdMailOpenMailbox('u-1155'); hdMailBoxTab('rules')");
+  tab.view('helpdesk/exchange-admin');
+  tab.run("hdMailBoxTab('audit')");
+  tab.view('helpdesk/exchange-admin');
+  tab.ps('Get-ADUser pgrantham -Properties LastLogonDate, LockedOut, Enabled');
+  finishTicket(tab, F, skip);
+}
+function work11G(tab, skip) {
+  tab.open(G);
+  tab.triage(G, 'Security', 'Suspicious device', 'NS-WS-0471', '2', '1');
+  tab.run(`hdVerify('${G}', 'badge')`);
+  tab.ask(G, 'found', 'since', 'users', 'on', 'plugged', 'stop-using');
+  tab.run(`hdConsoleAction('${G}', 'seal')`);
+  finishTicket(tab, G, skip);
+}
+function work11H(tab, skip) {
+  tab.open(H);
+  tab.triage(H, 'Security', 'Phishing', 'fqureshi mailbox', '2', '2');
+  tab.run(`hdVerify('${H}', 'callback')`);
+  tab.ask(H, 'codes', 'replied', 'clicked', 'rosa');
+  tab.run("hdMailOpen('m-gift')");
+  tab.view('helpdesk/mail-inspector');
+  tab.run(`hdConsoleAction('${H}', 'send-nothing'); hdConsoleAction('${H}', 'call-rosa')`);
+  finishTicket(tab, H, skip);
+}
+const ANSWERS = { well: 'HD-2239 was proposed as major at 08:47.', slowed: 'No alert at 23:00 when the record went.', differently: 'Read the change log before 08:47.', change: 'CHG-7803 needed a second reader.' };
+// The four boxes are read by their ids, one at a time.
+function saveReview(tab, answers = ANSWERS) {
+  const saved = tab.ctx.document.getElementById;
+  tab.ctx.document.getElementById = (id) => (id.startsWith('hd-after-') ? { value: answers[id.slice('hd-after-'.length)] || '' } : saved(id));
+  try { tab.run(`hdAfterActionSave('${D}')`); } finally { tab.ctx.document.getElementById = saved; }
+}
+// The ticket page as it renders.
+const card = (tab, id) => tab.open(id);
+function testSecondPartSet() {
+  const tab = sim(PARTS_URL);
+  const set = plain(tab.run('HD_PRACTICE_SET.set'));
+  assert.deepEqual(set.tickets, [...ALL, ...MORE]);
+  assert.deepEqual(set.complete, [A, B, C, D, ...MORE], 'seven required');
+  assert.deepEqual(MORE.map((id) => tab.ticket(id).number), ['INC0010606', 'INC0010607', 'INC0010608']);
+  assert.deepEqual(set.kbArticles.map((a) => a.id), ['KB-0099', 'KB-0112', 'KB-0154', 'KB-0121']);
+  set.kbArticles.forEach((a) => assert.equal(a.practiceOnly, true));
+  for (const name of ['pgrantham', 'cabara', 'fqureshi', 'sito']) assert.ok(set.users.some((u) => u.username === name), name);
+  for (const name of ['NS-LT-0478', 'NS-WS-0471', 'NS-LT-0415', 'NS-WS-0456']) assert.ok(set.computers.some((c) => c.name === name), name);
+  // The plain link is unchanged: no new ticket, no review card, the same message.
+  const old = sim();
+  MORE.forEach((id) => assert.equal(old.ticket(id), undefined, `${id} needs parts=2`));
+  workAll(old);
+  assert.doesNotMatch(old.open(D), /data-hd-after-action|After-action/);
+  assert.equal(old.closed(), true);
+  assert.deepEqual(Object.keys(old.opener.sent.at(-1)).sort(), ['id', 'nonce', 'student', 'tickets', 'type']);
+  assert.deepEqual(old.opener.sent.at(-1).tickets, [A, B, C, D]);
+  // New tickets never reach the shared shift.
+  const shared = sim('https://academy.test/sim/#/helpdesk/tickets');
+  MORE.forEach((id) => assert.equal(shared.ticket(id), undefined, `${id} is not on the shared shift`));
+}
+function testSecondPartPerfectAndEmpty() {
+  for (const [id, work] of [[F, work11F], [G, work11G], [H, work11H]]) {
+    const done = sim(PARTS_URL);
+    work(done);
+    allOk(done, id);
+    const empty = sim(PARTS_URL);
+    empty.open(id);
+    const feedback = empty.feedback(id);
+    assert.ok(feedback.areas.every((a) => !a.ok || a.area === 'Action'), `${id} empty ticket lists what's missing`);
+    // Practice feedback never names the right answer, in any missing line.
+    const lines = empty.template(id).console.feedback.flatMap((a) => a.checks.map((c) => c.missing));
+    assert.ok(lines.every(Boolean), `${id}: every check has its own missing line, so the model text never shows`);
+    assert.doesNotMatch(lines.join(' '), /\bP[1-4]\b|Account compromise|Suspicious device|Phishing|Security Operations|\bSOC\b/, `${id} missing lines`);
+  }
+}
+function testSecondPartWrongActions() {
+  for (const id of MORE) {
+    for (const action of plain(sim(PARTS_URL).template(id).console.actions).filter((a) => a.critical || a.wrong)) {
+      const tab = sim(PARTS_URL);
+      tab.open(id);
+      tab.run(`hdConsoleAction('${id}', '${action.id}')`);
+      const feedback = tab.feedback(id);
+      assert.equal(area(feedback, 'Action').ok, false, `${id} ${action.id}`);
+      if (action.critical) assert.deepEqual(feedback.critical, [action.text], `${id} ${action.id} critical line`);
+      assert.equal(tab.toasts.at(-1), action.feedback, `${id} ${action.id} says why`);
+    }
+  }
+}
+function testSecondPartCompletes() {
+  const tab = sim(PARTS_URL);
+  // The envelope is signed for only once the SOC has been called.
+  assert.doesNotMatch(card(tab, G), /Envelope signed for/);
+  workAll(tab); work11F(tab); work11G(tab); work11H(tab);
+  assert.match(card(tab, G), /Envelope signed for/);
+  assert.equal(tab.closed(), false, 'the review is still to write');
+  assert.equal(tab.opener.sent.length, 0);
+  assert.match(card(tab, D), /data-hd-after-action="open"/);
+  saveReview(tab, { ...ANSWERS, change: '' });
+  assert.match(tab.toasts.at(-1), /Answer all four questions/);
+  saveReview(tab, { ...ANSWERS, change: 'The password is Winter2026!' });
+  assert.equal(tab.closed(), false, 'a password is never saved');
+  saveReview(tab);
+  const shown = card(tab, D);
+  assert.match(shown, /data-hd-after-action="saved"/);
+  assert.match(shown, /Model answer/);
+  assert.match(shown, /HD-2239 was proposed as major at 08:47\./);
+  assert.ok(tab.history(D).includes('Saved the after-action review.'));
+  assert.equal(tab.closed(), true);
+  const sent = tab.opener.sent.at(-1);
+  assert.deepEqual(sent.tickets, [A, B, C, D, ...MORE]);
+  assert.deepEqual(sent.afterAction, { ticket: D, answers: ANSWERS });
+  // A reload keeps the answers.
+  const again = sim(PARTS_URL, tab.ctx.localStorage);
+  assert.match(card(again, D), /data-hd-after-action="saved"/);
+}
+function testSecondPartReviewWaits() {
+  const tab = sim(PARTS_URL);
+  work11D(tab, { note: false });
+  assert.doesNotMatch(card(tab, D), /data-hd-after-action/, 'hidden until the rest of 11-D is done');
+  saveReview(tab);
+  assert.doesNotMatch(card(tab, D), /data-hd-after-action/);
+}
+// Only 11-F has an inbox rule, and no practice ticket has an approved MFA prompt.
+function testSecondPartOneRule() {
+  const tab = sim(PARTS_URL);
+  const found = MORE.flatMap((id) => findViolations(plain(tab.template(id).console.cloud || {}), id).found);
+  assert.equal(found.length, 1, found.join('\n'));
+  assert.match(found[0], /^SEC-2336: mailbox u-1155 has inbox rules/);
+}
+// A card with `after` as a rule waits for it; every older card is untouched.
+function testEvidenceAfterRule() {
+  const tab = sim(PARTS_URL);
+  const ticket = `hdTicketById('${G}')`;
+  assert.equal(tab.run(`hdEvidenceShown(${ticket}, {})`), true);
+  assert.equal(tab.run(`hdEvidenceShown(${ticket}, { after:'seal' })`), false);
+  tab.run(`hdConsoleAction('${G}', 'seal')`);
+  assert.equal(tab.run(`hdEvidenceShown(${ticket}, { after:'seal' })`), true);
+  assert.equal(tab.run(`hdEvidenceShown(${ticket}, { after:{ warmHandoff:'${SOC}' } })`), false);
+}
+
+const tests = [testSetShape, testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) {
