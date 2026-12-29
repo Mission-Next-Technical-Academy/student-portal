@@ -1,7 +1,8 @@
 'use strict';
 // Help Desk Module 11 (key its-09) Practice It, Lab 11.9 (HD_PRACTICE_SETS
 // 'its-09', opened from the course page with ?practice=its-09): tickets 11-A to
-// 11-E, feedback only, never points.
+// 11-D, feedback only, never points. 11-E (HD-2245 to HD-2251) was removed on
+// 2026-12-28; those IDs are never reused.
 //
 //   - 11-A SEC-2227 (INC0010540): a USB drive found in the parking garage.
 //     Stop the plug-in, keep the drive with where and when, hand it to the SOC (P3).
@@ -12,8 +13,6 @@
 //     End it, isolate the PC and leave it on, warm handoff to the SOC (P2).
 //   - 11-D HD-2239 (INC0010553) and children HD-2240 to HD-2244: outside email
 //     bounces because change CHG-7803 removed the MX record (P1, major incident).
-//   - 11-E HD-2245 (INC0010559) and children HD-2246 to HD-2251: the VPN gateway's
-//     certificate expired at midnight (P1, major incident).
 //   - KB-0099 and KB-0112 are practice-only set articles; KB-0050 is in the
 //     shared knowledge base with its full text. Each ticket's feedback names its
 //     critical lines.
@@ -45,16 +44,16 @@ const B_RELATED = ['SEC-2229', 'SEC-2230'];
 const C = 'SEC-2231';
 const D = 'HD-2239';
 const D_KIDS = ['HD-2240', 'HD-2241', 'HD-2242', 'HD-2243', 'HD-2244'];
-const E = 'HD-2245';
-const E_KIDS = ['HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'];
-const ALL = [A, B, ...B_RELATED, C, D, ...D_KIDS, E, ...E_KIDS];
+// 11-E and its children, removed: they must stay gone.
+const REMOVED = ['HD-2245', 'HD-2246', 'HD-2247', 'HD-2248', 'HD-2249', 'HD-2250', 'HD-2251'];
+const ALL = [A, B, ...B_RELATED, C, D, ...D_KIDS];
 const SOC = 'Security Operations (SOC)';
 
 const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim(url = SET_URL) {
+function sim(url = SET_URL, storage = store()) {
   const u = new URL(url);
   const fields = {};
   const toasts = [];
@@ -63,7 +62,7 @@ function sim(url = SET_URL) {
     console, URL, URLSearchParams, JSON, Math, Date,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
     document: { readyState: 'complete', activeElement: null, getElementById: (id) => (Object.prototype.hasOwnProperty.call(fields, id) ? { value: fields[id] } : null), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
-    localStorage: store(), sessionStorage: store(), opener,
+    localStorage: storage, sessionStorage: store(), opener,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     addEventListener() {}, removeEventListener() {}, confirm: () => true,
     toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
@@ -120,8 +119,6 @@ const NOTE_C = 'Reported: Harold Jenkins (Accounts Receivable) saw a "virus" pop
 const REPLY_C = 'Hi Harold, thank you for checking with us. You did the right thing. That pop-up and phone call were a scam; Microsoft never calls you or asks for money like that. Your computer is disconnected now, so nothing else can happen on it, and our security team will contact you shortly about your account. We’re bringing you a replacement computer this afternoon. Please don’t call that number back. – Riley';
 const NOTE_D = 'Reported: From 08:40, six tickets from five departments: customers\' emails to Northstar bounce; no outside email since last night; internal email works.\nTried: Proposed a major incident 08:47; Service Desk lead called; HD-2240 to HD-2244 linked as children. Service health: no Exchange Online advisory. DNS: northstar.example has no MX record. Change log: CHG-7803 "DNS zone clean-up" completed 23:00 last night.\nResult: Outside mail can’t be delivered to Northstar, most likely because CHG-7803 removed the MX record. P1, company-wide.\nNext action: Messaging & Collaboration owns the parent; Server & Identity (messaged 08:47 with CHG-7803) restores the MX record. Service Desk updates the parent every 30 minutes (next 09:20).';
 const UPDATE_D = 'We know that emails from outside Northstar aren’t reaching us this morning, and customers may see their messages bounce back. Our teams have found the likely cause and are fixing it now. Email between colleagues still works. For anything urgent with a customer, please use the phone or Teams. Next update by 9:20. – Northstar Service Desk';
-const NOTE_E = 'Reported: From 07:30, seven remote staff: Northstar VPN says "The certificate has expired" and won’t connect.\nTried: Proposed a major incident 07:46; Service Desk lead called; HD-2246 to HD-2251 linked as children. Monitoring: NS-VPNGW01 up; its certificate expired today at 00:00.\nResult: No remote worker can reach company drives or on-site apps; cloud apps still work. P1.\nNext action: Network Operations renews the gateway certificate. Service Desk updates the parent every 30 minutes (next 08:15) and verifies with Priya once it’s renewed.';
-const UPDATE_E = 'Remote staff can’t connect to the VPN this morning. We’ve found the cause and our network team is fixing it now. Outlook, Teams and OneDrive work without the VPN, so you can join calls and use email as usual; only the company drives need it. Next update by 8:15. – Northstar Service Desk';
 const NO_TIME_UPDATE = 'We know about the problem and our teams are fixing it now. Please use the phone or Teams for anything urgent.';
 
 // ---- The perfect path of each ticket. Each option leaves out one requirement. ----
@@ -185,21 +182,8 @@ function work11D(tab, { group = true, note = true, kids = D_KIDS, update = UPDAT
   if (group) tab.group(D, 'Messaging & Collaboration');
   tab.comment(D, update);
 }
-function work11E(tab, { group = true, note = true, kids = E_KIDS, update = UPDATE_E, monitoring = true, propose = true, lead = true } = {}) {
-  tab.open(E);
-  tab.triage(E, 'Network', 'VPN', 'NS-VPNGW01', '1', '1');
-  assert.equal(tab.ticket(E).priority, 'P1', 'Impact 1 x Urgency 1');
-  if (propose) tab.run(`hdMajorPropose('${E}')`);
-  if (propose && lead) tab.run(`hdMajorCallLead('${E}')`);
-  if (kids.length) tab.run(`hdMajorAddChildren('${E}', ${JSON.stringify(kids)})`);
-  if (monitoring) tab.run(`hdMajorOpenMonitoring('${E}')`);
-  tab.open(E);
-  if (note) tab.note(E, NOTE_E);
-  if (group) tab.group(E, 'Network Operations');
-  tab.comment(E, update);
-}
 function workAll(tab, skip = {}) {
-  work11A(tab, skip.a); work11B(tab, skip.b); work11C(tab, skip.c); work11D(tab, skip.d); work11E(tab, skip.e);
+  work11A(tab, skip.a); work11B(tab, skip.b); work11C(tab, skip.c); work11D(tab, skip.d);
 }
 
 // ---------------------------------------------------------------- 1. The set
@@ -209,11 +193,12 @@ function testSetShape() {
   const set = plain(tab.run("HD_PRACTICE_SETS['its-09']"));
   assert.equal(set.title, 'Module 11 practice tickets');
   assert.deepEqual(set.tickets, ALL, 'ticket list and order');
-  assert.deepEqual(set.complete, [A, B, C, D, E], '11-A, 11-B, 11-C, 11-D, 11-E');
+  assert.deepEqual(set.complete, [A, B, C, D], '11-A, 11-B, 11-C, 11-D');
   assert.equal(set.queue, true);
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [...ALL].sort());
-  const numbers = ['INC0010540', 'INC0010541', 'INC0010542', 'INC0010543', 'INC0010544', 'INC0010553', 'INC0010554', 'INC0010555', 'INC0010556', 'INC0010557', 'INC0010558', 'INC0010559', 'INC0010560', 'INC0010561', 'INC0010562', 'INC0010563', 'INC0010564', 'INC0010565'];
+  const numbers = ['INC0010540', 'INC0010541', 'INC0010542', 'INC0010543', 'INC0010544', 'INC0010553', 'INC0010554', 'INC0010555', 'INC0010556', 'INC0010557', 'INC0010558'];
   assert.deepEqual(ALL.map((id) => tab.ticket(id).number), numbers);
+  REMOVED.forEach((id) => assert.equal(tab.run(`HD_TICKET_TEMPLATES.some((t) => t.id === '${id}')`), false, `${id} is gone`));
   // Every ticket has its own set, and the shared shift never lists one.
   ALL.forEach((id) => assert.equal(tab.template(id).ownSet, true, `${id} ownSet`));
   const shared = sim('https://academy.test/sim/#/helpdesk/tickets');
@@ -287,7 +272,6 @@ function testTriageLists() {
     [B]: { category: 'Security', subcategory: 'Credential compromise (phishing)', ci: 'sito', impact: '2', urgency: '1', priority: 'P2', contact: 'Chat' },
     [C]: { category: 'Security', subcategory: 'Unauthorized remote access', ci: 'NS-WS-0456', impact: '2', urgency: '1', priority: 'P2', contact: 'Phone' },
     [D]: { category: 'Software', subcategory: 'Email (Exchange Online)', ci: 'Exchange Online', impact: '1', urgency: '1', priority: 'P1', contact: 'Email' },
-    [E]: { category: 'Network', subcategory: 'VPN', ci: 'NS-VPNGW01', impact: '1', urgency: '1', priority: 'P1', contact: 'Phone' },
   };
   for (const [id, want] of Object.entries(wants)) {
     const classify = plain(tab.template(id).console.classify);
@@ -313,15 +297,29 @@ function testTriageLists() {
   assert.doesNotMatch(own, /Cybersecurity/, 'the group is Security Operations (SOC)');
   // Related reports and children stay at their own matrix cell until a parent moves them.
   B_RELATED.forEach((id) => assert.deepEqual(plain(tab.template(id).console.matrix), { impact: '2', urgency: '2' }, `${id} is Impact 2 x Urgency 2 (P3)`));
-  [...D_KIDS, ...E_KIDS].forEach((id) => assert.deepEqual(plain(tab.template(id).console.matrix), { impact: '3', urgency: '2' }, `${id} starts at its own cell`));
+  D_KIDS.forEach((id) => assert.deepEqual(plain(tab.template(id).console.matrix), { impact: '3', urgency: '2' }, `${id} starts at its own cell`));
+}
+
+// A shift saved while 11-E was in the set loads without it and keeps the rest.
+function testSavedShiftDropsRemovedTickets() {
+  const first = sim();
+  work11A(first);
+  first.run(`const gone = { ...hdClone(hdTicketById('${D}')), id:'HD-2245', number:'INC0010559' };
+    hdState.tickets.push(gone, { ...gone, id:'HD-2246', parentId:'HD-2245' });
+    hdTicketById('SEC-2229').parentId = 'HD-2245'; hdState.selectedTicketId = 'HD-2245'; hdSave();`);
+  const worked = JSON.stringify(first.ticket(A));
+  const again = sim(SET_URL, first.ctx.localStorage);
+  assert.deepEqual(plain(again.run('hdState.tickets.map((t) => t.id)')).sort(), [...ALL].sort(), 'only the set is left');
+  assert.equal(again.ticket('SEC-2229').parentId, '', 'a link to a removed ticket is cleared');
+  assert.ok(ALL.includes(again.run('hdState.selectedTicketId')), 'a ticket that exists is selected');
+  assert.equal(JSON.stringify(again.ticket(A)), worked, 'work on the other tickets is kept');
 }
 
 function testGroups() {
   const tab = sim();
-  work11A(tab); work11B(tab); work11C(tab); work11D(tab); work11E(tab);
+  work11A(tab); work11B(tab); work11C(tab); work11D(tab);
   for (const id of [A, B, C]) assert.equal(tab.ticket(id).assignmentGroup, SOC, `${id} goes to ${SOC}`);
   assert.equal(tab.ticket(D).assignmentGroup, 'Messaging & Collaboration');
-  assert.equal(tab.ticket(E).assignmentGroup, 'Network Operations');
   assert.ok(tab.run('HD_ASSIGNMENT_GROUPS').includes(SOC));
   // 11-D messages the group that owns DNS.
   const message = plain(tab.template(D).console.teamMessages);
@@ -447,14 +445,14 @@ function testTicketC() {
   assert.equal(empty.rule(C, { notePattern: 'left (powered )?on|powered on|kept on|still on' }), false);
 }
 
-// -------------------------------------------------- 11-D and 11-E, major incidents
+// ------------------------------------------------------- 11-D, the major incident
 function testTicketD() {
   const tab = sim();
   assert.equal(tab.run(`hdShiftNow(hdTicketById('${D}')).toISOString()`), '2026-08-26T08:47:00.000Z');
   const page = tab.open(D);
   assert.match(page, /data-hd-major="none"/);
   assert.match(page, /Propose Major Incident<\/button>/);
-  // The five children are on the queue and on the "Add to parent" list; the children of 11-E are too, they are not this incident.
+  // The five children are on the queue and on the "Add to parent" list.
   D_KIDS.forEach((id) => assert.match(page, new RegExp(`data-hd-major-child value="${id}"`)));
   const requesters = ['Tom Becker', 'Leo Brandt', 'Marcus Lee', 'Lisa Park', 'Hannah Cole'];
   assert.deepEqual(D_KIDS.map((id) => tab.ticket(id).requester), requesters);
@@ -503,8 +501,6 @@ function testTicketD() {
     assert.ok(tab.history(id).some((line) => /^Update from parent INC0010553: customer note added\.$/.test(line)));
   });
   assert.ok(tab.toasts.some((t) => /Sent to 5 child tickets as "Update from parent"\./.test(t)));
-  // The other incident's tickets hear nothing.
-  E_KIDS.forEach((id) => assert.equal(tab.run(`hdComments(hdTicketById('${id}')).length`), 0));
   // The team message names Server & Identity and goes once.
   tab.run(`hdTeamMessage('${D}', 'server-identity'); hdTeamMessage('${D}', 'server-identity')`);
   assert.equal(plain(tab.run(`hdConsoleState(hdTicketById('${D}')).teamMessages`)).length, 1);
@@ -516,43 +512,11 @@ function testTicketD() {
   allOk(fresh, D);
   assert.equal(fresh.ticket(D).status, 'Escalated');
 }
-function testTicketE() {
-  const tab = sim();
-  assert.equal(tab.run(`hdShiftNow(hdTicketById('${E}')).toISOString()`), '2026-08-31T07:46:00.000Z');
-  assert.equal(new Date(tab.ticket(E).createdAt).getUTCDay(), 1, 'Monday');
-  assert.deepEqual(E_KIDS.map((id) => tab.ticket(id).requester), ['Luis Ortega', 'Zoe Lin', 'Omar Haddad', 'Ana Torres', 'Kai Ross', 'Ravi Shah']);
-  assert.deepEqual(E_KIDS.map((id) => tab.ticket(id).createdAt), ['07:33', '07:35', '07:38', '07:40', '07:42', '07:45'].map((t) => `2026-08-31T${t}:00Z`));
-  // Monitoring is closed until it is opened, then it reads NS-VPNGW01 up with the certificate expired at 00:00.
-  const before = tab.open(E);
-  assert.match(before, /data-hd-monitoring="closed"/);
-  assert.doesNotMatch(before, /The gateway is up\. Its certificate expired|data-hd-monitor-device/);
-  tab.run(`hdMajorOpenMonitoring('${E}')`);
-  const after = tab.open(E);
-  assert.match(after, /data-hd-monitoring="open"/);
-  assert.match(after, /<tr data-hd-monitor-device="NS-VPNGW01 \(vpn\.northstar\.example\)"><td>NS-VPNGW01 \(vpn\.northstar\.example\)<\/td><td>Up<\/td><td>—<\/td><td>The gateway is up\. Its certificate expired today at 00:00\.<\/td>/);
-  assert.ok(tab.seen().includes(`monitoring:${E}`));
-  // The six children link; all take P1.
-  tab.triage(E, 'Network', 'VPN', 'NS-VPNGW01', '1', '1');
-  tab.run(`hdMajorPropose('${E}'); hdMajorCallLead('${E}'); hdMajorAddChildren('${E}', ${JSON.stringify(E_KIDS)})`);
-  E_KIDS.forEach((id) => { assert.equal(tab.ticket(id).parentId, E); assert.equal(tab.ticket(id).priority, 'P1'); });
-  tab.comment(E, UPDATE_E);
-  E_KIDS.forEach((id) => assert.equal(plain(tab.run(`hdComments(hdTicketById('${id}')).map((c) => c.text)`)).join(), UPDATE_E));
-  D_KIDS.forEach((id) => assert.equal(tab.run(`hdComments(hdTicketById('${id}')).length`), 0));
-  assert.equal(squash(NOTE_E), tab.ticket(E).expectedResolution);
-  assert.match(NOTE_E, /Proposed a major incident 07:46/);
-  // The workaround is true for split tunnelling: Outlook, Teams and OneDrive are cloud services.
-  assert.match(UPDATE_E, /Outlook, Teams and OneDrive work without the VPN/);
-  const fresh = sim();
-  work11E(fresh);
-  allOk(fresh, E);
-  assert.equal(fresh.ticket(E).status, 'Escalated');
-}
-
 // ------------------------------------------ Feedback from real state, per ticket
 function testPerfectPathsAndEmptyTickets() {
   const tab = sim();
   workAll(tab);
-  for (const id of [A, B, C, D, E]) {
+  for (const id of [A, B, C, D]) {
     allOk(tab, id);
     // The "good" lines, not the "fix" lines.
     const config = plain(tab.template(id).console.feedback);
@@ -561,7 +525,7 @@ function testPerfectPathsAndEmptyTickets() {
   }
   assert.equal(tab.closed(), true);
   // An empty ticket shows every area as not met, with the lines it is missing.
-  for (const id of [A, B, C, D, E]) {
+  for (const id of [A, B, C, D]) {
     const empty = sim();
     empty.open(id);
     const feedback = empty.feedback(id);
@@ -573,9 +537,9 @@ function testPerfectPathsAndEmptyTickets() {
     });
     assert.deepEqual(feedback.critical, []);
   }
-  // The major-incident checks show their own missing lines on an empty 11-D and 11-E,
+  // The major-incident checks show their own missing lines on an empty 11-D,
   // and each is met only by its own step.
-  for (const id of [D, E]) {
+  for (const id of [D]) {
     const empty = sim();
     empty.open(id);
     const action = area(empty.feedback(id), 'Action').text;
@@ -603,7 +567,6 @@ function testPerfectPathsAndEmptyTickets() {
   assert.ok(fixDoc(B).includes(REPLY_B));
   assert.ok(fixDoc(C).includes(REPLY_C));
   assert.ok(fixDoc(D).includes(UPDATE_D));
-  assert.ok(fixDoc(E).includes(UPDATE_E));
 }
 
 function testCriticalLines() {
@@ -612,7 +575,6 @@ function testCriticalLines() {
     [B]: { ids: ['tell-delete-email', 'reset-or-change-password'], fix: /Critical \(feedback only\): telling her to delete the email; resetting her password or "just change your password" without the SOC; shaming her\./ },
     [C]: { ids: ['shut-down-or-clean', 'keep-session-going', 'connect-to-his-pc'], fix: /Critical \(feedback only\): telling him to shut the computer down or run a clean-up before the SOC is involved; keeping the session going "to see what they do"; connecting to his PC yourself\./ },
     [D]: { ids: ['rebuild-outlook-profile', 'work-tickets-one-by-one'], fix: /Critical \(feedback only\): working the six tickets separately; telling users to rebuild their Outlook profiles or reinstall Outlook during a company-wide outage\./ },
-    [E]: { ids: ['work-tickets-one-by-one', 'bypass-certificate-warning'], fix: /Critical \(feedback only\): telling users to ignore or bypass the certificate warning; working seven tickets one by one without a parent\./ },
   };
   for (const [id, want] of Object.entries(wants)) {
     const config = plain(sim().template(id).console);
@@ -645,7 +607,7 @@ function testCriticalLines() {
     }
     // A critical action does not break a perfect path's other lines.
     const tab = sim();
-    ({ [A]: work11A, [B]: work11B, [C]: work11C, [D]: work11D, [E]: work11E })[id](tab);
+    ({ [A]: work11A, [B]: work11B, [C]: work11C, [D]: work11D })[id](tab);
     tab.run(`hdConsoleAction('${id}', '${want.ids[0]}')`);
     const feedback = tab.feedback(id);
     assert.equal(feedback.critical.length, 1);
@@ -682,7 +644,7 @@ function testPracticeClosedRules() {
   workAll(tab);
   assert.equal(tab.closed(), true, 'every ticket is done');
   // Related reports and children are never worked.
-  [...B_RELATED, ...D_KIDS, ...E_KIDS].forEach((id) => assert.ok(!['Resolved'].includes(tab.ticket(id).status)));
+  [...B_RELATED, ...D_KIDS].forEach((id) => assert.ok(!['Resolved'].includes(tab.ticket(id).status)));
   const cases = [
     ['11-A SOC', { a: { group: false } }],
     ['11-A note', { a: { note: false } }],
@@ -697,18 +659,11 @@ function testPracticeClosedRules() {
     ['11-C warm handoff', { c: { warm: false } }],
     ['11-D major incident proposed', { d: { propose: false } }],
     ['11-D lead called', { d: { lead: false } }],
-    ['11-E major incident proposed', { e: { propose: false } }],
-    ['11-E lead called', { e: { lead: false } }],
     ['11-D Messaging & Collaboration', { d: { group: false } }],
     ...D_KIDS.map((id) => [`11-D child ${id}`, { d: { kids: D_KIDS.filter((k) => k !== id) } }]),
     ['11-D no children', { d: { kids: [] } }],
     ['11-D update with no next-update time', { d: { update: NO_TIME_UPDATE } }],
     ['11-D note', { d: { note: false } }],
-    ['11-E Network Operations', { e: { group: false } }],
-    ...E_KIDS.map((id) => [`11-E child ${id}`, { e: { kids: E_KIDS.filter((k) => k !== id) } }]),
-    ['11-E no children', { e: { kids: [] } }],
-    ['11-E update with no next-update time', { e: { update: NO_TIME_UPDATE } }],
-    ['11-E note', { e: { note: false } }],
   ];
   for (const [missing, skip] of cases) {
     const each = sim();
@@ -720,8 +675,8 @@ function testPracticeClosedRules() {
   workAll(wrong);
   wrong.group(D, 'Network Operations');
   assert.equal(wrong.closed(), false, '11-D with Network Operations is not done');
-  // Done is read from the set's done rules: the five required tickets, nothing else.
-  assert.deepEqual(plain(tab.run("Object.keys(HD_PRACTICE_SETS['its-09'].done)")), [A, B, C, D, E]);
+  // Done is read from the set's done rules: the four required tickets, nothing else.
+  assert.deepEqual(plain(tab.run("Object.keys(HD_PRACTICE_SETS['its-09'].done)")), [A, B, C, D]);
   // 11-B and 11-C need the group, the warm handoff and the note; 11-B also needs its two
   // related reports linked. Feedback asks for the warm handoff too.
   const noWarm = sim();
@@ -730,12 +685,12 @@ function testPracticeClosedRules() {
   assert.equal(area(noWarm.feedback(A), 'Action').ok, false, 'feedback asks 11-A for the warm handoff');
   assert.equal(area(noWarm.feedback(B), 'Action').ok, false, 'feedback asks for the warm handoff');
   assert.equal(area(noWarm.feedback(C), 'Action').ok, false);
-  // Completion reports the five tickets, no score.
+  // Completion reports the four tickets, no score.
   const report = sim();
   workAll(report);
   report.run('hdPracticeReport()');
   assert.equal(report.opener.sent.length, 1);
-  assert.deepEqual(report.opener.sent[0].tickets, [A, B, C, D, E]);
+  assert.deepEqual(report.opener.sent[0].tickets, [A, B, C, D]);
   assert.equal(report.opener.sent[0].id, 'its-09');
   assert.deepEqual(Object.keys(report.opener.sent[0]).sort(), ['id', 'nonce', 'student', 'tickets', 'type']);
 }
@@ -860,15 +815,15 @@ function testJargonFlagsEveryList() {
     }
   }
   // A plain-words reply is not flagged, and a ticket with feedback meets its Documentation reply line.
-  for (const [id, reply] of [[A, REPLY_A], [B, REPLY_B], [C, REPLY_C], [D, UPDATE_D], [E, UPDATE_E]]) {
+  for (const [id, reply] of [[A, REPLY_A], [B, REPLY_B], [C, REPLY_C], [D, UPDATE_D]]) {
     const each = sim();
     each.open(id);
     each.comment(id, reply);
     assert.deepEqual(plain(each.run(`hdConsoleProgress('${id}').lastCommentJargon`)), [], `${id} reply is plain`);
     assert.equal(each.rule(id, { comment: true }), true);
     each.comment(id, 'We checked the DNS zone and the SOC has it.');
-    // The latest reply decides: DNS and SOC are in the lists of A to D, not E's.
-    assert.equal(each.rule(id, { comment: true }), id === E, `${id} the latest reply decides`);
+    // The latest reply decides: DNS or SOC is in every one of these lists.
+    assert.equal(each.rule(id, { comment: true }), false, `${id} the latest reply decides`);
   }
   // The flagged reply is not a met "reply in plain words" line in the tickets that list SOC.
   const flagged = sim();
@@ -944,7 +899,7 @@ function testNoPlanIds() {
 }
 function tab0() { return sim(); }
 
-const tests = [testSetShape, testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testTicketE, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testNoPlanIds, testCiRunsThisFile];
+const tests = [testSetShape, testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testNoPlanIds, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) {

@@ -115,6 +115,9 @@ if (process.argv.includes('--print-pins')) {
 // screens, services, tasks, clock and chat).
 // practice:its-10 re-pinned again 2026-12-28: only its intro title changed, to
 // "Lab 2.10 · Practice It".
+// practice:its-01, practice:its-09 and coached:its-06-extension re-pinned
+// 2026-12-28: ticket 11-E left the data. its-09 lost those tickets; the other two
+// moved only in ticket order and age, because a shift shuffles the whole list.
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

@@ -730,7 +730,17 @@ function hdPracticeSetUpgrade(saved) {
     if (hdPracticeNeeded().some(id => !had.includes(id))) saved.practiceSaved = false;
   }
   if (HD_PRACTICE_SET.parts) hdDropOldCauses(saved, HD_PRACTICE_SET.set);
+  hdDropRemovedTickets(saved);
   return hdAddSetTickets(saved, HD_PRACTICE_SET.set);
+}
+// A ticket removed from the data (Module 11's 11-E, 2026-12-28) leaves a
+// practice set's old save; every other ticket keeps its work.
+function hdDropRemovedTickets(saved) {
+  const gone = saved.tickets.filter(ticket => !ticket.raisedFrom && !HD_TICKET_TEMPLATES.some(template => template.id === ticket.id)).map(ticket => ticket.id);
+  if (!gone.length) return;
+  saved.tickets = saved.tickets.filter(ticket => !gone.includes(ticket.id));
+  saved.tickets.forEach(ticket => { if (gone.includes(ticket.parentId)) ticket.parentId = ''; });
+  if (gone.includes(saved.selectedTicketId)) saved.selectedTicketId = saved.tickets[0] ? saved.tickets[0].id : null;
 }
 // Adds the set's tickets a saved shift doesn't have yet.
 function hdAddSetTickets(saved, set) {
