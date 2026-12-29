@@ -141,6 +141,7 @@ node tests/hdesk-m11-player.test.js
 node tests/hdesk-m12-page.test.js
 node tests/hdesk-m07-guided-lab.test.js
 node tests/hdesk-m07-practice-tickets.test.js
+node tests/hdesk-m07-content.test.js
 node tests/hdesk-m07-page.test.js
 node tests/hdesk-m07-player.test.js
 node tests/hdesk-m07-prove.test.js
@@ -272,6 +273,17 @@ node tests/soc-m01-lesson-content.test.js
 node tests/soc-m05-lesson-version.test.js
 node tests/soc-m10-m11-lesson-reading.test.js
 node tests/soc-m07-m09-lesson-content.test.js
+# SOC guided steps, assessment consoles, instructor review and capstone coverage
+node tests/capstone-traceability.test.js
+node tests/guided-lab-console-guide.test.js
+node tests/m03-alert-dispositions.test.js
+node tests/soc-m04-assessment-console.test.js
+node tests/soc-m04-intel-verdicts.test.js
+node tests/soc-m05-assessment-console.test.js
+node tests/soc-m05-assessment-submit.test.js
+node tests/soc-m07-assessment-network-ui.test.js
+node tests/soc-m11-alert-dispositions.test.js
+node tests/soc-telemetry-sprint6.test.js
 NODE_TESTS
 )"
 set --
