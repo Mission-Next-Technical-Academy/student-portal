@@ -120,6 +120,7 @@ node tests/hdesk-m08-console-a.test.js
 node tests/hdesk-m09-console-a.test.js
 node tests/hdesk-m09-console-b.test.js
 node tests/hdesk-m09-guided-lab.test.js
+node tests/hdesk-m09-training-router.test.js
 node tests/hdesk-m09-practice-tickets.test.js
 node tests/hdesk-m08-console-b.test.js
 node tests/hdesk-m08-console-c.test.js
