@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 11 (key its-09) Lab 11.1 (ui/helpdesk-coaches.js "hd-m09"):
+// Help Desk Module 11 (key its-09) Lab 11.8 (ui/helpdesk-coaches.js "hd-m09"):
 // three parts, coached set its-09-guided.
 //
 //   - Part A on SEC-2135 (INC0010538): Grace Kim got a phishing email and
@@ -541,7 +541,32 @@ function testStepsNeedTheWorkTheyName() {
   assert.equal(steps[22].check(), false, 'C7: a next update time but no workaround');
   tab.comment(P, UPDATE_1);
   assert.equal(steps[22].check(), true, 'C7: the guided update passes');
-  assert.match(steps[22].nudge, /what to do in the meantime and when the next update comes: by 10:40\.$/);
+  assert.match(steps[22].nudge, /what to do in the meantime and when the next update comes: by 10:40\./);
+}
+
+// A parent resolved before the update leaves its children resolved too, so a
+// copy can no longer reach them. Step 23 must not trap the student there.
+function testUpdateAfterTheParentIsResolved() {
+  const tab = startLab();
+  const steps = tab.coach().steps;
+  tab.open(P);
+  tab.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
+  tab.resolve(P, RESOLVED_NOTES);
+  KIDS.forEach((id) => assert.equal(tab.ticket(id).status, 'Resolved', `${id} resolved with the parent`));
+  assert.equal(steps[22].check(), false, 'no update yet');
+  tab.comment(P, 'Hi everyone, the network on floor 4 is down and we are working on it.');
+  assert.equal(steps[22].check(), false, 'a vague update still fails');
+  tab.comment(P, UPDATE_1);
+  assert.equal(tab.run(`hdComments(hdTicketById('${KIDS[0]}')).length`), 0, 'a resolved child gets no copy');
+  assert.equal(steps[22].check(), true, 'the update on the resolved parent counts');
+  assert.match(steps[22].nudge, /already resolved the parent/);
+  // A child still open must still receive the copy.
+  const open = startLab();
+  open.open(P);
+  open.run(`hdMajorAddChildren('${P}', ${JSON.stringify(KIDS)})`);
+  open.run(`hdMatrixTransition('${KIDS[0]}', 'In Progress')`);
+  open.comment(P, UPDATE_1);
+  assert.equal(open.coach().steps[22].check(), true, 'all children open, all copied');
 }
 
 // The handoff counts only a call to Security Operations, not any team.
@@ -644,7 +669,7 @@ function testGroupName() {
   const data = fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8');
   const hd9 = coach.slice(coach.indexOf("id: 'hd-m09'"), coach.indexOf("/* hd-m10"));
   assert.doesNotMatch(hd9, /Cybersecurity/, 'the coach');
-  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.1'));
+  const mod11 = data.slice(data.indexOf("hdTicket({ id:'SEC-2135'"), data.indexOf('// Module 10 (key its-08) Practice It. Lab 10.6'));
   assert.doesNotMatch(mod11, /Cybersecurity/, 'the tickets');
   assert.doesNotMatch(data.slice(data.indexOf('const HD_ITS09_KB_ARTICLES'), data.indexOf('const HD_ITS09_USERS')), /Cybersecurity/, 'the articles');
   const tab = startLab();
@@ -792,7 +817,7 @@ function testTicketsAndOldTickets() {
   assert.equal(lab.run("hdState.tickets.filter((t) => t.ownSet).length >= 9"), true);
 }
 
-// The instructor sheet maps Lab 11.1 to the lab's tickets (not HD-2238); an
+// The instructor sheet maps Lab 11.8 to the lab's tickets (not HD-2238); an
 // older attempt keeps SEC-2114 and SEC-2115 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
@@ -844,7 +869,7 @@ function testMajorIncidentFeedback() {
   assert.match(action, /Raise problem/);
 }
 
-const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
+const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testUpdateAfterTheParentIsResolved, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
   testGroupName, testEndpointList, testEveryStepText, testPartsBAndCGiveNoAnswers, testMajorIncidentFeedback, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {

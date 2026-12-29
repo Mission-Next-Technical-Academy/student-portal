@@ -156,7 +156,7 @@ function testPageContent() {
   const figs = figures(html);
   assert.equal(figs.length, 2, 'two diagrams');
   assert.match(figs[0], /Diagram 1 · Symptom to first action/);
-  assert.match(figs[0], /Burning smell, smoke, swelling: power off first\./);
+  assert.match(figs[0], /Burning smell, smoke, swelling: safety first\./);
   assert.match(figs[1], /Diagram 2 · One capstone shift/);
   assert.match(figs[1], /New tickets may arrive\./);
   figs.forEach((figure, i) => {

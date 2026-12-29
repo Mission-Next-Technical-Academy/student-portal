@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 10 (key its-08) Practice It, Lab 10.1 (ui/helpdesk-coaches.js
+// Help Desk Module 10 (key its-08) Practice It, Lab 10.6 (ui/helpdesk-coaches.js
 // "hd-m08"): two remote sessions, coached set its-08-guided.
 //
 //   - Part A on HD-2255 (INC0010533): Marisol Vega's headset plays nothing after
@@ -148,6 +148,7 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
       }
     },
     finish: () => click('finish'),
+    input,
   };
   return tab;
 }
@@ -332,7 +333,7 @@ function testLabOpensOnItsSet() {
   assert.equal(coach.steps.length, LAST + 1, 'Part A steps 1 to 11, Part B steps 1 to 13, then Finish');
   assert.equal(tab.ticket(A).number, 'INC0010533');
   assert.equal(tab.ticket(B).number, 'INC0010537');
-  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 10.1 starts with HD-2255 open');
+  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 10.6 starts with HD-2255 open');
   assert.equal(tab.run("MODULE_COACHES.filter((c) => c.id === 'hd-m08').length"), 1, 'one hd-m08 coach');
 }
 
@@ -359,6 +360,63 @@ function testLab101() {
   assert.deepEqual(clean.tickets.map((t) => t.id).sort(), [B, A]);
   assert.equal(clean.tickets.find((t) => t.id === A).status, 'Resolved');
   assert.notEqual(clean.tickets.find((t) => t.id === B).status, 'Resolved', 'Part B stays with Desktop Support');
+}
+
+// C1 to C11 the short way (every coach stop is in hdesk-m10-screens.test.js).
+const fill = (tab, id, value, code) => { tab.input(id, value); tab.run(code); };
+const line = (tab, command) => fill(tab, 'hd-pc-cmd', command, 'hdConnType({ preventDefault() {} })');
+const rdp = (tab) => fill(tab, 'hd-pc-rdp-host', 'TRAIN-SRV01', 'hdConnRdpConnect({ preventDefault() {} })');
+const vnc = (tab) => fill(tab, 'hd-pc-vnc-host', 'TRAIN-LNX01', 'hdConnVncConnect({ preventDefault() {} })');
+const PART_C = [
+  (tab) => { line(tab, 'hostname'); tab.run('hdConnCard()'); },
+  (tab) => { line(tab, 'mstsc'); rdp(tab); line(tab, 'hostname'); },
+  (tab) => { tab.run("hdConnRdpStart(); hdConnRdpSignOut(); hdConnRisk('C3', 'rdp')"); },
+  (tab) => { tab.run("hdConnToolOpen('cmd')"); line(tab, 'ssh trainee@TRAIN-LNX01'); tab.run('if (!hdConnUi().card) hdConnCard()'); ['yes', 'hostname', 'whoami'].forEach((c) => line(tab, c)); tab.run("hdConnRisk('C4', 'ssh')"); },
+  (tab) => { ['exit', 'scp trainee@TRAIN-LNX01:/var/log/kiosk.log .', 'dir'].forEach((c) => line(tab, c)); },
+  (tab) => { tab.run("hdConnToolOpen('vnc')"); vnc(tab); tab.run('hdConnVncCancel()'); },
+  (tab) => { tab.run('hdConnTunnel(true)'); vnc(tab); tab.run("hdConnVncMove(); hdConnRisk('C7', 'vnc')"); },
+  (tab) => { tab.run("hdConnToolOpen('vmm'); hdConnVmPick(); hdConnTls(true); hdConnVmConnect(); hdConnSound(); hdConnRisk('C8', 'spice')"); },
+  (tab) => { tab.run("hdConnToolOpen('cmd')"); line(tab, 'Test-WSMan TRAIN-SRV01'); },
+  (tab) => { ['Enter-PSSession -ComputerName TRAIN-SRV01', 'hostname', 'Exit-PSSession'].forEach((c) => line(tab, c)); tab.run("hdConnRisk('C10', 'winrm')"); },
+  (tab) => { tab.run("['rdp', 'ssh', 'vnc', 'spice', 'winrm'].forEach((id) => hdConnMatch(id, id)); hdConnCheck(); hdConnFinish()"); },
+];
+
+// With parts=2 the coach goes on from Part B's last step through C1 to C11,
+// then Finish, and the finished work carries Part C.
+function testPartsTwoCoachRunsPartC() {
+  const opener = fakeOpener();
+  const tab = sim(launchUrl().replace('#', '&parts=2#'), { opener });
+  const coach = tab.coach('hd-m08');
+  assert.equal(coach.steps.length, LAST + 1 + 11);
+  assert.ok(coach.allow.includes('#/helpdesk/practice-connections'));
+  assert.equal(coach.steps[coach.steps.length - 1].title, 'Finish the Lab');
+  const text = coach.steps.slice(LAST, LAST + 11).map((s) => `${s.title} ${s.instruction} ${s.body}`).join(' ');
+  for (const risk of Object.values(plain(tab.run('HD_PRACTICE_CONN.risks')))) assert.ok(!text.includes(risk.text), 'a risk answer is not given away');
+  assert.doesNotMatch(text, /`|\*\*|Lab 10\./);
+  partA(tab);
+  partB(tab);
+  PART_C.forEach((work, index) => {
+    at(tab, LAST + index, `waits at C${index + 1}`);
+    tab.view('helpdesk/practice-connections');
+    work(tab);
+  });
+  at(tab, LAST + 11, 'Part C done');
+  tab.finish();
+  const sent = opener.sent.find((m) => m.data.type === 'mnt-coach-complete').data.work;
+  assert.deepEqual(sent.parts, ['C']);
+  // Today's course page still accepts this work.
+  const portal = loadPortal();
+  portal.work = sent;
+  assert.equal(vm.runInContext('its08Lab1Complete(itsCleanCoachWork(work))', portal), true);
+}
+
+// Without parts=2 the lab is the one the course page accepts today.
+function testWithoutPartsTheCoachIsUnchanged() {
+  const tab = startLab();
+  const coach = tab.coach('hd-m08');
+  assert.equal(coach.steps.length, LAST + 1);
+  assert.ok(!coach.allow.includes('#/helpdesk/practice-connections'));
+  assert.doesNotMatch(coach.summary, /SPICE/);
 }
 
 // Typed steps pass in any letter case, with extra valid options.
@@ -556,28 +614,33 @@ function testOpeningAStepsScreenDoesNotPassIt() {
 /* ------------------------------------------------------------ fixtures */
 
 // The Prove It's cause is taught in the readings only (spec decision 11). These
-// are the SHA-256 hashes of the six lower-case words that name it; the words
-// themselves are never written in the repository (the public-repo rule).
+// are SHA-256 hashes of lower-case words that name it; the words themselves are
+// never written in the repository (the public-repo rule). List updated
+// December 29, 2026.
 const CAUSE_HASHED = new Set([
-  '74b1582e0ef61e55c852b332097f13663a858e50a773f941c629fca0192bb52f',
-  'f3d1701e1d575e1294786989517866986bc97343e07af63e201f46ba0be5806a',
   'd6f845779b5f0a377f3854eb15f1b5b6ec3b34afb690b5f1241bb4c69d680c41',
   'fd1478e5fc36bfcf9d0ef6e489eeefd2734adf00dfaffb314fd14890b7c1dba3',
   '03d66dd08835c1ca3f128cceacd1f31ac94163096b20f445ae84285bc0832d72',
   'd398b29d3dbbb9bf201d4c7e1c19ff9d43c15fd45a0cec46fbe9885ec3f6e97f',
 ]);
 const hashWord = (word) => crypto.createHash('sha256').update(word).digest('hex');
-function testEveryClockIsCorrectAndTheCauseIsNeverNamed() {
-  const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
-  const sets = plain(tab.run("[HD_COACHED_SETS['its-08-guided'], HD_PRACTICE_SETS['its-08']]"));
+// Read with parts=2, so tickets 10-D to 10-F, their articles and Part C count
+// too. The one wrong clock allowed in practice is HD-2372's, 8 minutes slow.
+function testOnlyHd2372HasAWrongClockAndTheCauseIsNeverNamed() {
+  const tab = sim(`${SIM_URL}?parts=2#/helpdesk/tickets`);
+  const sets = plain(tab.run("[HD_COACHED_SETS['its-08-guided'], hdWithParts(HD_PRACTICE_SETS['its-08'])]"));
   const ids = sets.flatMap((set) => set.tickets);
-  assert.deepEqual(ids, [A, B, 'HD-2223', 'HD-2224', 'HD-2225']);
+  assert.deepEqual(ids, [A, B, 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2372', 'HD-2373', 'HD-2374']);
   const templates = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify(ids)}.includes(t.id))`));
   for (const ticket of templates) {
     for (const [name, machine] of Object.entries((ticket.console || {}).machines || {})) {
       const clock = machine.clock;
       if (!clock) continue;
       assert.equal(clock.shown, undefined, `${name}: no shown time`);
+      if (ticket.id === 'HD-2372') {
+        assert.deepEqual(clock, { offsetMinutes: -8, source: 'Local CMOS Clock', synced: false });
+        continue;
+      }
       assert.ok(!clock.offsetMinutes, `${name}: no offset`);
       assert.notEqual(clock.synced, false, `${name}: synced`);
       assert.doesNotMatch(String(clock.source || ''), /cmos|free-running/i, `${name}: a real time source`);
@@ -586,13 +649,15 @@ function testEveryClockIsCorrectAndTheCauseIsNeverNamed() {
   // In a running lab and practice shift, every remote PC's clock is the shift clock.
   const lab = startLab();
   for (const name of [PC_A, PC_B]) assert.equal(lab.run(`hdRemoteClockCorrect('${name}', hdMachine('${name}'))`), true, `${name} clock correct`);
-  const practice = sim(`${SIM_URL}?practice=its-08&student=stu-1#/helpdesk/tickets`);
+  const practice = sim(`${SIM_URL}?practice=its-08&student=stu-1&parts=2#/helpdesk/tickets`);
   for (const [id, name] of [['HD-2223', 'NS-LT-0420'], ['HD-2224', 'NS-LT-0422']]) {
     practice.open(id);
     assert.equal(practice.run(`hdRemoteClockCorrect('${name}', hdMachine('${name}'))`), true, `${name} clock correct`);
   }
+  practice.open('HD-2372');
+  assert.equal(practice.run("hdRemoteClockCorrect('NS-LT-0484', hdMachine('NS-LT-0484'))"), false, 'HD-2372 starts slow');
   // No word that names the Prove It's cause, in the tickets, the articles or the coach.
-  const words = `${JSON.stringify(templates)} ${JSON.stringify(plain(tab.run("HD_ITS08_KB_ARTICLES")))} ${JSON.stringify(plain(tab.coach('hd-m08')))} ${tab.coach('hd-m08').steps.map((s) => `${s.instruction} ${s.body}`).join(' ')}`
+  const words = `${JSON.stringify(templates)} ${JSON.stringify(plain(tab.run("[...HD_ITS08_KB_ARTICLES, ...HD_ITS08_NEW_KB_ARTICLES]")))}${JSON.stringify(plain(tab.coach('hd-m08')))} ${tab.coach('hd-m08').steps.map((s) => `${s.instruction} ${s.body}`).join(' ')}`
     .toLowerCase().split(/[^a-z0-9_]+/).filter(Boolean);
   const found = [...new Set(words)].filter((word) => CAUSE_HASHED.has(hashWord(word)));
   assert.deepEqual(found.map(hashWord), [], 'no Module 10 practice text names the Prove It\'s cause');
@@ -661,7 +726,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 10.1 to HD-2255 and HD-2110; an older attempt
+// The instructor sheet maps Lab 10.6 to HD-2255 and HD-2110; an older attempt
 // keeps HD-2110 and HD-2111 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
@@ -722,8 +787,8 @@ function testHandoffStepNudge() {
 }
 
 const tests = [testRemoteEventLogNeedsEvents, testHandoffStepNudge, testLabOpensOnItsSet, testLab101, testTypedStepsAnyCase, testOpeningAfterConnectingNamesTheWayOut, testTypedStepsNeedTheRightComputer, testStepsNeedTheWorkTheyName, testCriticalLines, testNoPasswordInASession, testEveryStepText,
-  testOpeningAStepsScreenDoesNotPassIt, testEveryClockIsCorrectAndTheCauseIsNeverNamed, testOldTicketsAndOldPath, testAdRowsOnlyWhereSet, testSharedListsUnchanged,
-  testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile, testEveryArticleCheckIsInTheSteps];
+  testOpeningAStepsScreenDoesNotPassIt, testOnlyHd2372HasAWrongClockAndTheCauseIsNeverNamed, testOldTicketsAndOldPath, testAdRowsOnlyWhereSet, testSharedListsUnchanged,
+  testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile, testEveryArticleCheckIsInTheSteps, testPartsTwoCoachRunsPartC, testWithoutPartsTheCoachIsUnchanged];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

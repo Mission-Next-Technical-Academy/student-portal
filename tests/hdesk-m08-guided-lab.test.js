@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 8 (key its-06) Practice It, Lab 8.1 (ui/helpdesk-coaches.js
+// Help Desk Module 8 (key its-06) Practice It, Lab 8.7 (ui/helpdesk-coaches.js
 // "hd-m06"): an identity morning, coached set its-06-guided.
 //
 //   - Part A on HD-2196 (INC0010507): Noah Williams's lockout that comes back.
@@ -141,6 +141,8 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
   return tab;
 }
 // advance() stops at the first step whose action is not done yet.
+// Read-only and timed steps in Parts C and D wait for I've Read It (2026-12-29);
+// testPartsLab checks which, because advance() clicks past them.
 const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), step, label); };
 
 // The spec's model notes and comments (section 8.2), with their labels.
@@ -596,14 +598,171 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 8.1 to the three records; an older attempt
+// The instructor sheet maps Lab 8.7 to the three records; an older attempt
 // keeps SR-2107 and HD-2118 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
   assert.match(source, /'lab-its-06-identity-access': \['HD-2196', 'HD-2197', 'SR-2207'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-06-identity-access': \['SR-2107', 'HD-2118'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m06': \['HD-2196', 'HD-2197', 'SR-2207'\]/);
+  assert.match(coaches, /'hd-m06': [^\n]*\['HD-2196', 'HD-2197', 'SR-2207'\] :/);
+}
+
+/* ------------------------------------------------------------ parts=2: Parts C and D (2026-12-29) */
+const C = 'HD-2348';
+const D = 'HD-2349';
+const LT = 'NS-LT-0480';
+const P5 = 'NS-PH-0005';
+const partsUrl = (restart = true) => launchUrl('hd-m06', restart).replace('?', '?parts=2&');
+const modelNote = (tab, id) => tab.ticket(id).expectedResolution.replace(/ (Tried:|Result:)/g, '\n$1');
+const calls = (tab, pairs) => pairs.forEach((call) => tab.run(call));
+function search(tab, name) { tab.input('hd-entra-search', name); tab.run('hdEntraSearch()'); }
+
+function partC(tab) {
+  tab.open(C);
+  at(tab, 22, 'Part C step 1 waits');
+  tab.triage(C, 'Request', 'Software', LT, '3', '2');
+  tab.run(`hdAssignTicket('${C}')`);
+  at(tab, 23, 'C1');
+  tab.run(`hdVerify('${C}', 'badge')`);
+  at(tab, 24, 'C2');
+  assert.match(tab.ps('Get-ADUser sbrennan -Properties Enabled, Created, MemberOf'), /Today 08:50/);
+  at(tab, 25, 'C3');
+  search(tab, 'Saoirse');
+  assert.match(tab.view('helpdesk/entra-admin'), /data-hd-entra-none/);
+  tab.run('hdEntraSyncWait()');
+  search(tab, 'Saoirse');
+  tab.run("hdEntraOpenUser('u-1161')");
+  tab.view('helpdesk/entra-admin');
+  at(tab, 26, 'C4');
+  calls(tab, [`hdEvidenceOpen('${C}', 'HR-8897')`, "hdAcctGroup('u-1161', 'add', 'GG-M365-E3-License')", "hdM365OpenUser('u-1161')"]);
+  tab.view('helpdesk/m365-admin');
+  tab.run("hdM365LicenseWait('u-1161')");
+  tab.view('helpdesk/m365-admin');
+  at(tab, 27, 'C5');
+  tab.open(C);
+  calls(tab, [`hdOpenMachineScreen('${LT}', 'outlook-app')`, `hdOutlookAdd('${LT}')`, `hdOutlookTest('${LT}')`]);
+  at(tab, 28, 'C6');
+  calls(tab, [`hdOpenMachineScreen('${LT}', 'onedrive')`, `hdOneDriveSignIn('${LT}')`, `hdWinOneDriveBackup('${LT}', 0)`, `hdWinOneDriveBackup('${LT}', 1)`, `hdWinOneDriveBackup('${LT}', 2)`]);
+  at(tab, 29, 'C7');
+  tab.run(`hdOneDriveFolder('${LT}', 0, false)`);
+  at(tab, 30, 'C8');
+  calls(tab, [`hdOpenMachineScreen('${LT}', 'teams-app')`, `hdTeamsDevice('${LT}', 'microphone', 'HS-200 headset')`, `hdTeamsDevice('${LT}', 'speaker', 'HS-200 headset')`, `hdTeamsTestCall('${LT}')`]);
+  at(tab, 31, 'C9');
+  tab.run(`hdTeamsSend('${LT}')`);
+  at(tab, 32, 'C10');
+  calls(tab, [`hdSharedOpen('${LT}', 'booking')`, `hdSharedRow('${LT}', 'booking')`]);
+  at(tab, 33, 'C11');
+  calls(tab, [`hdSharedOpen('${LT}', 'deck')`, `hdSharedAsk('${LT}', 'deck')`, `hdSharedReload('${LT}', 'deck')`, `hdSharedEdit('${LT}', 'deck')`]);
+  at(tab, 34, 'C12');
+  calls(tab, [`hdSharedOpen('${LT}', 'checklist')`, `hdSharedTick('${LT}', 'checklist', 0, true)`]);
+  at(tab, 35, 'C13');
+  tab.open(C);
+  tab.note(C, modelNote(tab, C));
+  tab.comment(C, 'Hi Saoirse, welcome to Northstar! Your email, Teams and files are ready. – Riley');
+  tab.resolve(C, 'Solution provided', 'Mail, files, chat and calls work.');
+  assert.equal(tab.ticket(C).status, 'Resolved');
+  at(tab, 36, 'C14');
+}
+
+function partD(tab) {
+  const phone = (...list) => calls(tab, list);
+  tab.open(D);
+  tab.triage(D, 'Request', 'Hardware', P5, '3', '2');
+  tab.run(`hdAssignTicket('${D}')`);
+  at(tab, 37, 'D1');
+  tab.run(`hdVerify('${D}', 'badge')`);
+  at(tab, 38, 'D2');
+  phone(`hdPhoneOpen('${P5}', 'company-portal')`, `hdPhoneEnrol('${P5}')`, `hdIntuneOpen('${P5}')`);
+  assert.match(tab.view('helpdesk/intune'), /data-hd-compliance>Not compliant[\s\S]*No device PIN/);
+  at(tab, 39, 'D3');
+  tab.run("hdIntuneTab('configuration')");
+  assert.match(tab.view('helpdesk/intune'), /Northstar Field Phone/);
+  at(tab, 40, 'D4');
+  phone(`hdPhoneOpen('${P5}', 'screen-lock')`, `hdPhoneLockType('${P5}', 'Pattern')`);
+  assert.match(tab.view('helpdesk/phone'), /Pattern: Not allowed by your company/);
+  phone(`hdPhoneLockType('${P5}', 'PIN')`, `hdPhonePin('${P5}')`);
+  at(tab, 41, 'D5');
+  phone(`hdPhoneBiometric('${P5}', 'fingerprint')`, `hdPhoneBiometric('${P5}', 'face')`);
+  // D6 and D7 pass together: the device pane was read at D3.
+  at(tab, 43, 'D6 and D7');
+  phone(`hdPhoneOpen('${P5}', 'update')`, `hdPhoneUpdate('${P5}')`);
+  assert.match(tab.toasts.slice(-1)[0], /Join Wi-Fi first/, 'mobile data refuses the update');
+  phone(`hdPhoneBackup('${P5}', 'on')`);
+  assert.match(tab.toasts.slice(-1)[0], /The first backup is large/, 'mobile data refuses the backup');
+  phone(`hdPhoneWifi('${P5}')`,`hdPhonePlugIn('${P5}')`, `hdPhoneUpdate('${P5}')`);
+  at(tab, 44, 'D8');
+  phone(`hdPhoneOpen('${P5}', 'apps')`, `hdPhoneAppUpdate('${P5}', 'Outlook')`, `hdPhoneAppUpdate('${P5}', 'Teams')`, `hdPhoneAppUpdate('${P5}', 'Northstar Delivery')`, `hdPhoneAutoUpdate('${P5}')`);
+  at(tab, 45, 'D9');
+  phone(`hdPhoneOpen('${P5}', 'protection')`, `hdPhoneScan('${P5}')`);
+  at(tab, 46, 'D10');
+  phone(`hdPhoneWebFilter('${P5}')`, `hdPhoneTestPage('${P5}')`);
+  at(tab, 47, 'D11');
+  phone(`hdPhoneOpen('${P5}', 'backup')`, `hdPhoneBackup('${P5}', 'wifiOnly')`, `hdPhoneBackup('${P5}', 'on')`);
+  assert.match(tab.view('helpdesk/phone'), /Last backup: just now/);
+  at(tab, 48, 'D12');
+  phone(`hdIntuneOpen('${P5}')`, "hdIntuneTab('locate')");
+  tab.open(D);
+  tab.run(`hdChatAsk('${D}', 'privacy')`);
+  at(tab, 49, 'D13');
+  phone(`hdIntuneOpen('${P5}')`, `hdIntuneLock('${P5}')`);
+  assert.match(tab.toasts.slice(-1)[0], /Nobody has lost anything/, 'Lock is read only');
+  phone(`hdIntuneWipe('${P5}')`);
+  assert.match(tab.toasts.slice(-1)[0], /Nobody has lost anything/, 'Wipe is read only');
+  // Sam's phone from Part B never counts for Emeka.
+  phone("hdPhoneOpen('NS-PH-0001', 'company-portal')", "hdPhoneCheckStatus('NS-PH-0001')");
+  at(tab, 49, 'D14 waits for Emeka’s phone');
+  phone(`hdPhoneOpen('${P5}', 'company-portal')`, `hdPhoneCheckStatus('${P5}')`);
+  at(tab, 50, 'D14');
+  tab.open(D);
+  // The step's own words ("lock", not "screen lock") are enough (2026-12-29).
+  tab.note(D, 'Set the lock, installed the updates, ran a scan and turned on backup.');
+  tab.comment(D, 'Hi Emeka, your phone is ready for the road. Safe travels. – Riley');
+  tab.resolve(D, 'Solution provided', 'Phone set up and compliant.');
+  assert.equal(tab.ticket(D).status, 'Resolved');
+  at(tab, 51, 'D15, at Finish');
+}
+
+function testPartsLab() {
+  const opener = fakeOpener();
+  const tab = sim(partsUrl(), { opener });
+  assert.equal(tab.run('hdState.ticketSet'), 'its-06-guided-abcd');
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [A, B, C, D, R]);
+  const steps = tab.coach('hd-m06').steps;
+  assert.equal(steps.length, 52, '22 steps of Parts A and B, 14 of C, 15 of D, then Finish');
+  const allow = plain(tab.coach('hd-m06').allow);
+  steps.slice(0, 51).forEach((step, i) => {
+    assert.ok(allow.includes(step.route), `step ${i + 1} route ${step.route}`);
+    assert.match(step.body, /Why: [\s\S]*Success looks like/, `step ${i + 1}`);
+  });
+  // Enrolling starts on the ticket, so the student opens Emeka's phone and not
+  // Part B's; the read-only and timed steps wait for I've Read It.
+  assert.equal(steps[38].route, '#/helpdesk/ticket');
+  assert.match(steps[38].target, /phone:NS-PH-0005/);
+  assert.deepEqual(plain(steps.map((step, i) => (i >= 22 && step.ack ? i : -1)).filter((i) => i >= 0)), [24, 25, 26, 33, 39, 42, 49]);
+  partAToA6(tab);
+  partAFromA7(tab);
+  partB(tab);
+  partC(tab);
+  partD(tab);
+  tab.finish();
+  const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
+  assert.deepEqual(done.data.work.tickets.map((t) => t.id).sort(), [A, B, C, D, R]);
+}
+
+// A plain lab saved part way, then opened with parts=2: the same step, the
+// same work, and Parts C and D's tickets added.
+function testSavedRunGainsParts() {
+  const local = store();
+  const lab = startLab(null, local);
+  lab.open(A);
+  lab.triage(A, 'Access', 'Account lockout', 'nwilliams', '3', '1');
+  at(lab, 1, 'on Part A step 2');
+  const again = sim(partsUrl(false), { local, session: lab.session });
+  assert.equal(again.run('hdState.ticketSet'), 'its-06-guided-abcd');
+  assert.equal(again.coachStep(), 1, 'the same step');
+  assert.equal(again.ticket(A).priority, 'P3', 'the work is kept');
+  assert.deepEqual(plain(again.run('hdState.tickets.map((t) => t.id)')).sort(), [A, B, C, D, R]);
 }
 
 function testCiRunsThisFile() {
@@ -661,10 +820,10 @@ function testLookupsCountOnTheirTicket() {
   ext.run("hdOpenUser('u-1005'); hdAcctTier2('u-1005')");
   at(ext, 2, 'extension step 2 done after the Tier 2 view, without opening HD-2101 again');
 
-  // Lab 8.1 starts with HD-2196 open, and Part B's lookups count for the
+  // Lab 8.7 starts with HD-2196 open, and Part B's lookups count for the
   // record whose "Check my work" asks for them.
   const lab = startLab();
-  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.1 starts with HD-2196 open');
+  assert.equal(lab.run('hdState.openedTicketId'), A, 'Lab 8.7 starts with HD-2196 open');
   const steps = lab.coach('hd-m06').steps;
   const health = steps.findIndex((step) => step.title === 'Check Microsoft’s Service Health First');
   assert.ok(health > 0);
@@ -678,7 +837,7 @@ function testLookupsCountOnTheirTicket() {
   assert.equal(lab.coach('hd-m06').steps[health].check(), true, 'Service health read on HD-2197 passes it');
 }
 
-const tests = [testLabOpensOnItsSet, testLookupsCountOnTheirTicket, testLab81, testTypedStepsAnyCase, testA3FromThePane, testA6NeedsTheTypedLine, testOptionalLinesPassTheirSteps, testGetAdUserMatchesThePane,
+const tests = [testPartsLab, testSavedRunGainsParts, testLabOpensOnItsSet,testLookupsCountOnTheirTicket, testLab81, testTypedStepsAnyCase, testA3FromThePane, testA6NeedsTheTypedLine, testOptionalLinesPassTheirSteps, testGetAdUserMatchesThePane,
   testEveryStepText, testOpeningAStepsScreenDoesNotPassIt, testExtension, testHd2101Unchanged, testOldTicketsLeaveTheQueue, testOldCoachRunIsForgotten, testSheetMapping,
   testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
