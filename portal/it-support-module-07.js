@@ -1096,7 +1096,7 @@ function its07Lab1() {
     <a class="itsw-evidence-button" data-its07-console-launch href="${esc(its07PartsHref(itsCoachLaunchHref(ITS07_COACH_ID, user)))}" target="_blank" rel="opener">
       <i class="${button.icon}" aria-hidden="true"></i> ${{ redo: 'Redo the walkthrough', review: 'Review the walkthrough', start: ITS07_LAB1_START }[button.mode]}
     </a>
-    ${itsWalkthroughNoticeHtml(user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START)}
+    ${itsWalkthroughNoticeHtml(user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START, ITS07_LAB1_INCOMPLETE)}
     ${itsLabStatusHtml(user, ITS07_LAB1_KEY, { label: 'Lab 6.13', prefix: 'its01', pendingText: 'Complete all three parts of the guided walkthrough in the simulator to finish this lab.' })}
     ${itsRedoNoticeHtml(user, [{ key: ITS07_LAB1_KEY, action: 'Run the walkthrough again to resubmit this lab.' }])}
   </section>`;
@@ -1194,7 +1194,7 @@ function wireItsModuleSixPage() {
         its07State.consoleStarted = true;
         its07Save();
       }
-      itsRefreshWalkthroughNotice(its07Learn.user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START);
+      itsRefreshWalkthroughNotice(its07Learn.user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START, ITS07_LAB1_INCOMPLETE);
     }
   });
 }
@@ -1206,6 +1206,8 @@ function wireItsModuleSixPage() {
 // before it shows Finish; the saved work keeps no step list, so the page checks
 // the end, as Module 5's lab does. An old tab could still send an early message.
 const ITS07_LAB1_TICKETS = ['HD-2176', 'HD-2312', 'HD-2313'];
+// A tab opened before Parts B and C existed can never send them: say to reopen.
+const ITS07_LAB1_INCOMPLETE = 'Your walkthrough wasn’t saved: all three parts have to be finished. Close the simulator tab, open the walkthrough again from this page, and finish the parts that are left. Your work is still there.';
 function its07Lab1Complete(work) {
   const tickets = work && Array.isArray(work.tickets) ? work.tickets : [];
   return ITS07_LAB1_TICKETS.every((id) => tickets.some((entry) => entry.id === id && entry.status === 'Resolved'));
@@ -1223,7 +1225,7 @@ async function its07ReceiveCoachCompletion(event) {
   const coachKey = `${user.userId}|${ITS07_COACH_ID}`;
   if (!its07Lab1Complete(work)) {
     itsIncompleteWalkthroughs.add(coachKey);
-    itsRefreshWalkthroughNotice(user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START);
+    itsRefreshWalkthroughNotice(user, ITS07_COACH_ID, [ITS07_LAB1_KEY], ITS07_LAB1_START, ITS07_LAB1_INCOMPLETE);
     itsConfirmCoachReceipt(event, false, 'incomplete');
     return;
   }

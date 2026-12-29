@@ -205,7 +205,7 @@ const ITS07_PLAYER = {
       ],
     },
     {
-      // No part and no practice here: the text is shown as written (Prove It safety).
+      // No part on this page: the text is shown as written.
       title: 'Unwanted App or Malware?', at: [4, 5, 6, 7, 8],
       check: {
         q: 'Defender keeps blocking a file, and the user asks you to add an exclusion so it opens. What do you do?',
@@ -725,7 +725,7 @@ const ITS07_PLAYER = {
         options: [
           ['Disable System Restore', 'That belongs to a cleanup the SOC assigns.'],
           ['Reimage or reinstall', 'A reimage is Desktop Support’s.'],
-          ['Investigate and verify the symptoms', 'Know what it is, change nothing, then hand it to the SOC.'],
+          ['Investigate and verify the symptoms', 'Know what it is, take it off the network, then hand it to the SOC.'],
         ],
       },
       check: {

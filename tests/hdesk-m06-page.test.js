@@ -607,7 +607,7 @@ async function testGuidedLabSave() {
     await page().onMessage(coachMessage(source, work));
     assert.equal(inserts().length, 0);
     assert.deepEqual(replies.map((r) => [r.data.saved, r.data.reason]), [[false, 'incomplete']]);
-    assert.match(section(page().view(user, HD), 'its07-lab-6-5'), /Finish every part of the ticket there, resolve it, then press Finish again\./);
+    assert.match(section(page().view(user, HD), 'its07-lab-6-5'), /all three parts have to be finished\. Close the simulator tab, open the walkthrough again from this page/);
   }
 
   // Another student's work, or another origin: nothing saved.
