@@ -249,6 +249,9 @@ function testSwitches() {
   for (const screen of ['settings-cellular', 'network-explorer']) assert.match(home, new RegExp(`data-hd-tools="${screen}"`), screen);
   const list = network(tab, LT, {});
   for (const hook of ['data-hd-net-page', 'data-hd-net-dns', 'data-hd-net-available']) assert.match(list, new RegExp(hook), hook);
+  // printerControls alone opens Printers & scanners from the Desktop.
+  tab.on(LT);
+  assert.match(tab.view('helpdesk/windows'), /#\/helpdesk\/settings-printers/);
   const old = onTicket('HD-9984');
   old.on('TEST-LT-94');
   assert.doesNotMatch(old.view('helpdesk/windows'), /settings-cellular|network-explorer/);
