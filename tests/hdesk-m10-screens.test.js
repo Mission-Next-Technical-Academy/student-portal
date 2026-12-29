@@ -377,7 +377,8 @@ function testCardAfterQuestionWithPicture() {
   assert.match(tab.open('HD-9901'), /<img data-hd-evidence-picture src="data:image\/svg\+xml,%3Csvg[^"]*" alt="A TEST &quot;slide&quot;, wider at the top"/);
 }
 
-// No ticket, set or Prove shift that exists today turns a switch on. The
+// No ticket, set or Prove shift turns a switch on, but for the three tickets
+// the switches were built for (HD-2372 to HD-2374, added 2026-12-29). The
 // screens themselves are pinned in hdesk-m10-console-a.test.js and above.
 function testNoOlderTicketTurnsASwitchOn() {
   const tab = sim();
@@ -390,7 +391,7 @@ function testNoOlderTicketTurnsASwitchOn() {
       walk(child, `${at}.${key}`);
     }
   };
-  walk(plain(tab.run('({ tickets:HD_TICKET_TEMPLATES, practice:HD_PRACTICE_SETS, coached:HD_COACHED_SETS, prove:HD_PROVE_SHIFTS })')), 'data');
+  walk(plain(tab.run("({ tickets:HD_TICKET_TEMPLATES.filter((t) => !['HD-2372', 'HD-2373', 'HD-2374'].includes(t.id)), practice:HD_PRACTICE_SETS, coached:HD_COACHED_SETS, prove:HD_PROVE_SHIFTS })")), 'data');
   assert.deepEqual(found, []);
 }
 
