@@ -124,6 +124,7 @@ node tests/hdesk-m08-guided-lab.test.js
 node tests/hdesk-m08-practice-tickets.test.js
 node tests/hdesk-m08-page.test.js
 node tests/hdesk-m08-player.test.js
+node tests/hdesk-m08-console-d.test.js
 node tests/hdesk-m09-page.test.js
 node tests/hdesk-m09-player.test.js
 node tests/hdesk-m10-page.test.js
