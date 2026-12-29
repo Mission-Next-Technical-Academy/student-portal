@@ -218,6 +218,10 @@ function testWalkPartC() {
 
   // C6 and C7: VNC, without and then with the tunnel.
   tool(tab, 'vnc');
+  tab.run('hdConnTunnel(true)');
+  vncTo(tab, 'TRAIN-LNX01');
+  assert.match(page(tab), /First read the warning: untick the tunnel/);
+  tab.run('hdConnTunnel(false)');
   vncTo(tab, 'TRAIN-LNX01');
   assert.match(page(tab), /This connection is not encrypted/);
   tab.run('hdConnVncContinue()');
@@ -269,6 +273,7 @@ function testWalkPartC() {
   // C11: all five right, then Finish.
   html = page(tab);
   assert.doesNotMatch(html, /data-hd-pc-finish[ >]/);
+  assert.doesNotMatch(html, /Main risk/, 'no message hands over one of the pairs');
   const match = (name, pick) => tab.run(`hdConnMatch('${name}', '${pick}')`);
   ['rdp', 'ssh', 'winrm'].forEach((id) => match(id, id));
   match('vnc', 'spice'); match('spice', 'vnc');

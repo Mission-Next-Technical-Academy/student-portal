@@ -15078,7 +15078,8 @@ function hdConnSettle() {
     const question = HD_PRACTICE_CONN.questions[step.id];
     if (!step.needs.every(fact => state.got.includes(fact)) || (question && state.risks[step.id] !== question.tool)) break;
     state.done.push(step.id);
-    if (!ui.warn) ui.message = question ? `${step.id} done. Main risk: ${HD_PRACTICE_CONN.risks[question.tool].text}.` : `${step.id} done.`;
+    // Not on the matching step's screen: it would give away one of its pairs.
+    if (!ui.warn) ui.message = question && (hdConnCurrent() || {}).id !== 'C11' ? `${step.id} done. Main risk: ${HD_PRACTICE_CONN.risks[question.tool].text}.` : `${step.id} done.`;
   }
   if (!hdConnCurrent()) hdFinishPart(HD_PRACTICE_CONN.letter);
 }
@@ -15090,13 +15091,23 @@ function hdConnStop(id, line) {
   if (!state.stops.includes(id)) state.stops.push(id);
   hdConnSay(line || HD_PRACTICE_CONN.stops[id], true);
 }
-function hdConnRefresh(focus) { hdConnSettle(); hdSave(); render(); if (focus) hdFocusSoon(focus); }
-// Every button: run its change from a quiet message, then save and redraw.
+// The step whose risk question is showing, or ''.
+function hdConnAsking() {
+  const step = hdConnCurrent();
+  return step && HD_PRACTICE_CONN.questions[step.id] && step.needs.every(fact => hdConnState().got.includes(fact)) ? step.id : '';
+}
+// Every button: run its change from a quiet message, then save and redraw. A
+// question that has just appeared takes the focus, so it isn't missed. The
+// practice command windows keep their newest line in view.
 function hdConnDo(change, focus) {
   if (!hdConnOn()) return;
   hdConnSay('');
+  const asked = hdConnAsking();
   change(hdConnUi(), hdConnState());
-  hdConnRefresh(focus);
+  hdConnSettle(); hdSave(); render();
+  const asking = hdConnAsking();
+  if (typeof requestAnimationFrame === 'function' && document.querySelectorAll) requestAnimationFrame(() => document.querySelectorAll('[data-hd-pc] .hd-terminal-output').forEach(box => { box.scrollTop = box.scrollHeight; }));
+  hdFocusSoon(asking && asking !== asked ? '[data-hd-pc-question] button' : focus);
 }
 function hdConnValue(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
 function hdConnToolOpen(tool) {
@@ -15116,6 +15127,7 @@ function hdConnCard() {
 function hdConnPrompt(where) {
   return where === 'ps' ? '[TRAIN-SRV01]: PS C:\\Users\\trainee\\Documents> ' : where === 'ssh' ? 'trainee@train-lnx01:~$ ' : where === 'ssh-confirm' ? '' : 'PS C:\\Users\\trainee> ';
 }
+function hdConnOnCard(name) { return HD_PRACTICE_CONN.computers.some(row => row[0] === String(name).toUpperCase()); }
 // One typed line on the computer `where` names: '' the practice PC, 'rdp' the
 // server's own window, 'ssh-confirm', 'ssh' and 'ps'.
 function hdConnLine(text, where) {
@@ -15150,7 +15162,7 @@ function hdConnLine(text, where) {
   }
   if (where === 'ssh') {
     if (name === 'scp') { hdConnStop('scp'); return ''; }
-    return `bash: ${words[0]}: command not found`;
+    return '(This practice kiosk answers only hostname, whoami and exit.)';
   }
   if (name === 'exit-pssession') {
     if (where === 'ps') { ui.where = ''; hdConnGot('ps-exit'); }
@@ -15161,7 +15173,7 @@ function hdConnLine(text, where) {
     if (name === 'ssh') {
       const [account, host] = (words[1] || '').split('@');
       if (!host) return 'Use the practice account: ssh account@computer';
-      if (/^train-srv01$/i.test(host)) return `ssh: connect to host ${host} port 22: Connection refused`;
+      if (hdConnOnCard(host) && !/^train-lnx01$/i.test(host)) return `ssh: connect to host ${host} port 22: Connection refused`;
       if (!/^train-lnx01$/i.test(host)) return `ssh: Could not resolve hostname ${host}: No such host is known.`;
       if (account.toLowerCase() !== 'trainee') return `${account}@${host}: Permission denied.`;
       Object.assign(ui, { where:'ssh-confirm', card:false, compared:false });
@@ -15173,12 +15185,12 @@ function hdConnLine(text, where) {
       return 'trainee@train-lnx01\'s password: ******** (filled in for you)\nkiosk.log                                   100%  742B';
     }
     if (name === 'test-wsman') {
-      if (!server) return 'Test-WSMan : WinRM cannot complete the operation. Check that the computer name is correct.';
+      if (!server) return `Test-WSMan : WinRM cannot complete the operation. ${hdConnOnCard(target) ? 'That computer doesn’t answer WinRM. Check the set-up card.' : 'Check that the computer name is correct.'}`;
       hdConnGot('wsman');
       return 'ProtocolVersion : http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd\nProductVendor   : Microsoft Corporation\nProductVersion  : OS: 0.0.0 SP: 0.0 Stack: 3.0';
     }
     if (name === 'enter-pssession') {
-      if (!server) return 'Enter-PSSession : Connecting to the remote server failed. Check that the computer name is correct.';
+      if (!server) return `Enter-PSSession : Connecting to the remote server failed. ${hdConnOnCard(target) ? 'That computer doesn’t answer WinRM. Check the set-up card.' : 'Check that the computer name is correct.'}`;
       ui.where = 'ps'; return '';
     }
   }
@@ -15194,13 +15206,14 @@ function hdConnType(event) {
     const lines = rdp ? ui.rdpLines : ui.lines;
     lines.push({ command:`${prompt}${text}`, output });
     if (lines.length > 30) lines.splice(0, lines.length - 30);
-  }, '#hd-pc-cmd');
+  }, ['#hd-pc-cmd', '#hd-pc-rdp-host']);
 }
 function hdConnRdpConnect(event) {
   event.preventDefault();
   const host = hdConnValue('hd-pc-rdp-host');
   hdConnDo(ui => {
-    if (/^train-srv01$/i.test(host)) Object.assign(ui, { rdp:'desktop', rdpMenu:false, rdpLines:[] });
+    // A window closed without signing out comes back as it was left.
+    if (/^train-srv01$/i.test(host)) Object.assign(ui, { rdp:'desktop', rdpMenu:false });
     else if (/^train-(lnx01|vm01)$/i.test(host)) hdConnSay(`${host.toUpperCase()} doesn’t answer Remote Desktop. Check the set-up card.`, true);
     else if (/^train-admin01$/i.test(host)) hdConnSay('That is your own PC.', true);
     else hdConnSay('Remote Desktop can’t find that computer. Check the name on the set-up card.', true);
@@ -15209,7 +15222,7 @@ function hdConnRdpConnect(event) {
 function hdConnRdpStart() { hdConnDo(ui => { ui.rdpMenu = !ui.rdpMenu; }, ['[data-hd-pc-signout]', '[data-hd-pc-start]']); }
 function hdConnRdpClose() { hdConnDo(ui => { ui.rdp = ''; hdConnStop('close'); }, '#hd-pc-rdp-host'); }
 function hdConnRdpSignOut() {
-  hdConnDo(ui => { ui.rdp = ''; hdConnGot('signout'); hdConnSay('Your session has ended.'); }, '#hd-pc-rdp-host');
+  hdConnDo(ui => { ui.rdp = ''; ui.rdpLines = []; hdConnGot('signout'); hdConnSay('Your session has ended.'); }, '#hd-pc-rdp-host');
 }
 // The command window's Close button shows only inside a PowerShell session.
 function hdConnCommandClose() { hdConnDo(ui => { if (ui.where === 'ps') hdConnStop('session'); }, '#hd-pc-cmd'); }
@@ -15219,6 +15232,7 @@ function hdConnVncConnect(event) {
   const host = hdConnValue('hd-pc-vnc-host');
   hdConnDo(ui => {
     if (!/^train-lnx01$/i.test(host)) hdConnSay('No VNC server answers at that address.', true);
+    else if (ui.tunnel && (hdConnCurrent() || {}).id === 'C6') hdConnSay('First read the warning: untick the tunnel, then connect.', true);
     else ui.vnc = ui.tunnel ? 'open' : 'warning';
   }, ['[data-hd-pc-vnc-cancel]', '[data-hd-pc-vnc-move]', '#hd-pc-vnc-host']);
 }
@@ -15252,11 +15266,14 @@ function hdConnRisk(stepId, tool) {
     const risk = HD_PRACTICE_CONN.risks[tool];
     if (tool !== question.tool) { hdConnStop(`risk:${stepId}:${tool}`, risk.wrong); return; }
     state.risks[stepId] = tool;
-  }, ['#hd-pc-cmd', '[data-hd-pc-step]']);
+  }, [`[data-hd-pc-risk="${tool}"]`, '#hd-pc-cmd', '[data-hd-pc-step]']);
 }
 function hdConnMatch(tool, risk) {
   if (!hdConnOn()) return;
-  hdConnState().match[tool] = String(risk || ''); hdConnUi().checked = false; hdSave();
+  const ui = hdConnUi(); const checked = ui.checked;
+  hdConnState().match[tool] = String(risk || ''); ui.checked = false; hdSave();
+  // Old marks and Finish come off the screen. Before a check, nothing redraws.
+  if (checked) { render(); hdFocusSoon(`[data-hd-pc-match="${tool}"] select`); }
 }
 function hdConnMatched() { const match = hdConnState().match; return HD_PRACTICE_CONN.tools.every(tool => match[tool.id] === tool.id); }
 function hdConnCheck() {
@@ -15305,7 +15322,8 @@ function hdConnVmTool(ui) {
 const HD_CONN_TOOLS =[['cmd', 'Command Window', hdConnCommandTool], ['rdp', 'Remote Desktop Connection', hdConnRdpTool], ['vnc', 'VNC Viewer', hdConnVncTool], ['vmm', 'Virtual Machine Viewer', hdConnVmTool]];
 function hdConnMachine(ui) {
   const tabs = HD_CONN_TOOLS.map(([id, label]) => hdConnButton(label, `role="tab" aria-selected="${ui.tool === id}" data-hd-pc-tool="${id}" onclick="hdConnToolOpen('${id}')"`, ui.tool === id ? 'primary' : 'secondary')).join('');
-  return `<div class="card" data-hd-pc-machine><div class="card-header"><strong>TRAIN-ADMIN01 · Your Practice PC</strong></div><div class="card-body"><div ${HD_CONN_ROW} role="tablist">${tabs}</div>${HD_CONN_TOOLS.find(tool => tool[0] === ui.tool)[2](ui)}</div></div>`;
+  // The message sits under the tools: higher up, the lab guide covers it.
+  return `<div class="card" data-hd-pc-machine><div class="card-header"><strong>TRAIN-ADMIN01 · Your Practice PC</strong></div><div class="card-body"><div ${HD_CONN_ROW} role="tablist">${tabs}</div>${HD_CONN_TOOLS.find(tool => tool[0] === ui.tool)[2](ui)}${hdConnMessage(ui)}</div></div>`;
 }
 function hdConnMatchHtml(ui, state) {
   const rows = HD_PRACTICE_CONN.tools.map(tool => {
@@ -15321,7 +15339,7 @@ function hdConnStepHtml(step, ui, state) {
   const question = HD_PRACTICE_CONN.questions[step.id];
   const at = HD_PRACTICE_CONN.steps.indexOf(step);
   const ask = question && step.needs.every(fact => state.got.includes(fact)) ? `<div data-hd-pc-question="${step.id}"><p><strong>${hdEsc(HD_PRACTICE_CONN.question)}</strong></p><div ${HD_CONN_ROW}>${question.choices.map(id => hdConnButton(hdEsc(HD_PRACTICE_CONN.risks[id].text), `data-hd-pc-risk="${id}" onclick="hdConnRisk('${step.id}','${id}')"`)).join('')}</div></div>` : '';
-  return `<div class="card" data-hd-pc-step="${step.id}" tabindex="-1"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Step ${step.id}</strong><span class="muted">${at + 1} of ${HD_PRACTICE_CONN.steps.length}</span></div><div class="card-body"><p>${hdConnSentence(step.do)}</p><p class="muted">Why: ${hdConnSentence(step.why)} Success looks like: ${hdConnSentence(step.success)}</p>${hdConnMessage(ui)}${ask}${step.id === 'C11' ? hdConnMatchHtml(ui, state) : ''}</div></div>`;
+  return `<div class="card" data-hd-pc-step="${step.id}" tabindex="-1"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Step ${step.id}</strong><span class="muted">${at + 1} of ${HD_PRACTICE_CONN.steps.length}</span></div><div class="card-body"><p>${hdConnSentence(step.do)}</p><p class="muted">Why: ${hdConnSentence(step.why)} Success looks like: ${hdConnSentence(step.success)}</p>${ask}${step.id === 'C11' ? hdConnMessage(ui) + hdConnMatchHtml(ui, state) : ''}</div></div>`;
 }
 function hdConnMessage(ui) { return `<div role="status" data-hd-pc-message>${ui.message ? `<div class="callout ${ui.warn ? 'warn' : 'success'}">${hdConnText(ui.message)}</div>` : ''}</div>`; }
 function hdConnSetupCard(ui) {
