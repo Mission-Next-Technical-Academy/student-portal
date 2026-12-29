@@ -320,6 +320,11 @@ function testEdges() {
   assert.match(test(later, 'backup'), /Last backup: Never/);
   later.run(`hdPhoneWifi('${PH}')`);
   assert.match(later.phone(), /Last backup: just now/);
+  // An update that needs power offers the charger even when the fixture says nothing about charging.
+  const power = fresh({ before: `const p = HD_PRACTICE_SETS['test-c'].cloud.phones['${PH}']; delete p.charging; delete p.update.needsSpaceGb;` });
+  assert.match(test(power, 'update'), /data-hd-phone-plug/);
+  power.run(`hdPhonePlugIn('${PH}'); hdPhoneUpdate('${PH}')`);
+  assert.match(power.phone(), /data-hd-phone-os>17\.6</);
 }
 
 // A graded shift that had these blocks would get neutral words, and nothing

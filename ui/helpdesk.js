@@ -13709,7 +13709,7 @@ function hdIntuneTabBody(device, tab, cloud) {
     return `<div class="table-wrap" data-hd-intune-apps><table><thead><tr><th>Name</th><th>Publisher</th><th>Source</th><th>Installed</th></tr></thead><tbody>${apps.map(app => `<tr data-hd-intune-app="${hdEsc(app.name)}"><td>${hdEsc(app.name)}</td><td>${hdEsc(app.publisher || '')}</td><td>${hdEsc(app.source || '')}</td><td>${hdEsc(app.installed || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No apps.</td></tr>'}</tbody></table></div>`;
   }
   const { place, seen } = device.locate;
-  return `<div data-hd-intune-locate><div role="img" aria-label="Map: the device is at ${hdEsc(place)}" style="height:120px;border:1px solid #ccd;border-radius:6px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:28px">●</div><p>Location: <strong>${hdEsc(place)}</strong>${seen ? ` <span class="muted">${hdEsc(seen)}</span>` : ''}</p></div>`;
+  return `<div data-hd-intune-locate><div role="img" aria-label="Map: the device is at ${hdEsc(place)}" style="height:120px;border:1px solid #ccd;border-radius:16px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:28px">●</div><p>Location: <strong>${hdEsc(place)}</strong>${seen ? ` <span class="muted">${hdEsc(seen)}</span>` : ''}</p></div>`;
 }
 function hdIntuneTab(tab) {
   const cloud = hdCloud(); const name = hdCloudView().device;
