@@ -131,7 +131,9 @@ const PINNED = {
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
   shared: { tickets: '8fdccae1a9a2fed193e633788149a1c43e13af34106e01012636de0c66470930', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '2bacca9c5454b35ee164856ef2ecd4926d49228cecd7b189d51b6d8d5feaa4ea', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  // tickets re-pinned 2026-12-28: Module 11's ticket 11-E left the data, so this
+  // shift's ticket order and ages moved. Screens are unchanged.
+  'practice:its-01': { tickets: 'ed4240b0ec8cc1b698f3f7ee357a88b9baf587e38b87a19495782d4bf4fc1321', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-10': { tickets: 'cfb717c183811a9377dd2c90e825bdc5f255da4f9532c98d88a9319eeae8f11d', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
@@ -535,7 +537,7 @@ function testProveShift() {
   tab.run("hdM365OpenUser('u-1020')");
   const licence = tab.view('helpdesk/m365-admin');
   assert.match(licence, /Assigned via group \(read-only\)/);
-  assert.doesNotMatch(licence, /change the group's membership|data-hd-license-assign/);
+  assert.doesNotMatch(licence, /change the group.s membership|data-hd-license-assign/);
   tab.run("hdPhoneOpen('test-own', 'company-portal')");
   assert.match(tab.view('helpdesk/phone'), /data-hd-phone-personal>Not enrolled\.</);
   assert.ok(tab.run("hdState.prove.opened.includes('phone-app:test-own:company-portal')"));
