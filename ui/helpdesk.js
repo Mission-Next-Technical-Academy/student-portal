@@ -4979,6 +4979,7 @@ function hdCardImageOpen(button) {
   const image = button.querySelector('img');
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-label', 'Larger photo');
+  dialog.setAttribute('data-hd-card-zoom', '');
   dialog.setAttribute('style', 'margin:auto;padding:16px;border:0;border-radius:16px');
   dialog.innerHTML = `<form method="dialog" style="text-align:right;margin:0 0 8px"><button class="btn btn-secondary btn-sm">Close</button></form><img src="${hdEsc(image.getAttribute('src'))}" alt="${hdEsc(image.getAttribute('alt'))}" style="display:block;max-width:calc(100vw - 72px);max-height:calc(100vh - 128px)">`;
   dialog.addEventListener('close', () => {
@@ -18631,6 +18632,8 @@ function hdPhoneNoticeMount() {
   // A Help Desk lab tab is blocked on every screen. SOC coaches are left alone.
   const lab = Boolean(HD_PROVE || HD_PRACTICE_SET || /^hd-/.test(new URLSearchParams(location.search).get('coach') || ''));
   const apply = () => {
+    // A card's larger photo must not stay over another screen or block the notice.
+    if (document.querySelectorAll) document.querySelectorAll('dialog[data-hd-card-zoom]').forEach(dialog => dialog.close());
     const route = typeof currentRoute === 'function' ? currentRoute() : '';
     const on = query.matches && (lab || /^helpdesk\//.test(route));
     if (on && !notice) {
