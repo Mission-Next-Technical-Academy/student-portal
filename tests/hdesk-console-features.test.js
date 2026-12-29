@@ -126,7 +126,8 @@ function testExistingTicketsTurnNothingOn() {
   assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2109').console"), undefined, 'HD-2109 has no console settings');
   // Module 6's (key its-07) tickets, the same way (tests/hdesk-m06-guided-lab.test.js
   // and tests/hdesk-m06-practice-tickets.test.js).
-  const MODULE_6 = ['HD-2176', 'HD-2177', 'HD-2178', 'HD-2179'];
+  // HD-2312 to HD-2319 (parts=2) added 2026-12-29.
+  const MODULE_6 = ['HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
   // Module 7's (key its-05) tickets, the same way (tests/hdesk-m07-guided-lab.test.js
   // and tests/hdesk-m07-practice-tickets.test.js). HD-2108 and HD-2117 left the
   // shared shift then (ownSet); their templates still have no console settings.

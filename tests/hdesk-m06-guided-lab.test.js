@@ -105,10 +105,11 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
   const run = (code) => vm.runInContext(code, ctx);
   const j = (value) => JSON.stringify(value);
   const input = (id, value) => { const el = element(id); el.value = value; byId.set(id, el); };
+  const tick = (id, on = true) => { const el = element(id); el.checked = on; byId.set(id, el); };
   const panel = () => byId.get('coach-panel');
   const click = (action) => panel().listeners.click({ target: { closest: () => ({ dataset: { coach: action } }) } });
   const tab = {
-    ctx, toasts, local, session, run, input, location,
+    ctx, toasts, local, session, run, input, tick, location,
     lastToast: () => toasts[toasts.length - 1] || '',
     view: (route) => run(`VIEWS[${j(route)}]()`),
     ticket: (id) => run(`hdTicketById(${j(id)})`),
@@ -277,6 +278,178 @@ function testLab61() {
   assert.equal(done.data.id, 'hd-m07');
   assert.deepEqual(done.data.work.tickets.map((t) => t.id), [LEAH]);
   return done.data.work;
+}
+
+/* ------------------------------------------------------------ Parts B and C */
+// Added 2026-12-29: &parts=2 adds HD-2312 and HD-2313 to the lab.
+const B = 'HD-2312'; const B_PC = 'NS-LT-0474';
+const C = 'HD-2313'; const C_PC = 'NS-LT-0475';
+const partsUrl = (restart = true) => launchUrl(restart).replace('#', '&parts=2#');
+const B_NOTE = 'Reported: the SOC isolated the laptop after a fake browser update.\nTried: cleared the old restore points, updated protection, ran a full scan and then an offline scan, turned the proxy off, updated Windows and Chrome, and made a restore point.\nResult: scans clean; the user confirmed normal browsing.';
+const B_COMMENT = 'Hi Quentin, the page was fake. Next time close the tab and call us, and do not run files a web page gives you. – Riley';
+const C_NOTE = 'Reported: loaner to turn around with RouteBoard.\nTried: disabled the Guest account, set the screen lock, removed the BundleKit installer, cleared the browser, installed RouteBoard.\nResult: loaner handed over.';
+const C_COMMENT = 'Hi Priscilla, press Windows key + L when you step away, sign out at the end of the day, use the cable at a customer site, and keep passwords in the password manager. – Riley';
+const comment = (tab, id, text) => { tab.input('hd-comment-input', text); tab.run(`hdAddComment('${id}')`); };
+
+function partsLab(opener) {
+  const tab = sim(partsUrl(), { opener });
+  assert.equal(tab.run('hdState.ticketSet'), 'its-07-guided-abc');
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [LEAH, B, C]);
+  assert.equal(tab.coach('hd-m07').steps.length, 47);
+  return tab;
+}
+// Part A is the walk testLab61 makes; here only its effect matters.
+function partA(tab) {
+  triage(tab);
+  WINGET.forEach((line) => tab.ps(line));
+  tab.run(`hdWinRepairApp('${PC}', 'Microsoft Teams', 'repair')`);
+  tab.ask(LEAH, 'teams');
+  tab.screen(PC, 'windows-security'); tab.tab(PC, 'windows-security', 'virus-threat');
+  tab.run(`hdWinScanNow('${PC}')`); tab.tab(PC, 'windows-security', 'protection-history');
+  tab.kb(LEAH, 'extension', 'KB-0080');
+  tab.run(`hdWinRemoveExtension('${PC}', 'Weather Now Tab')`);
+  tab.run(`hdChoose('${LEAH}', 'decline-request')`);
+  tab.kb(LEAH, 'admin', 'KB-0058');
+  tab.run(`hdWinOneDriveRename('${PC}', 0, 'file', 'Budget - Q4.xlsx')`);
+  tab.screen(PC, 'onedrive'); tab.tab(PC, 'onedrive', 'web');
+  tab.note(LEAH, NOTE);
+  tab.resolve(LEAH, 'Endpoint check done.');
+  at(tab, 12, 'Part A done: at the first step of Part B');
+}
+function partB(tab) {
+  const start = 12;
+  tab.open(B); tab.triage(B, 'Software', 'Endpoint check', B_PC, '3', '1');
+  tab.run(`hdAssignTicket('${B}')`);
+  tab.kb(B, 'cleanup', 'KB-0142');
+  at(tab, start + 1, 'B triage');
+  tab.ask(B, 'saw');
+  tab.run(`hdSelectComputer('${B_PC}')`);
+  tab.screen(B_PC, 'windows-security'); tab.tab(B_PC, 'windows-security', 'protection-history');
+  tab.screen(B_PC, 'pc-task-manager'); tab.screen(B_PC, 'settings-proxy'); tab.screen(B_PC, 'settings-update');
+  at(tab, start + 3, 'B verified');
+  tab.ask(B, 'usb');
+  at(tab, start + 4, 'B contained');
+  // A restore point now could hold the Trojan: the coach says so.
+  tab.screen(B_PC, 'system-protection'); tab.run(`hdProtectionPanel('${B_PC}', 'create')`);
+  tab.input('hd-restore-name', 'Too early'); tab.run(`hdRestoreCreate('${B_PC}')`);
+  assert.equal(tab.lastToast(), 'Not yet. A restore point made now could hold the Trojan.');
+  tab.run(`hdProtectionPanel('${B_PC}', 'configure')`);
+  tab.tick('hd-protection-on', false); tab.run(`hdProtectionApply('${B_PC}')`);
+  tab.run(`hdRestoreDelete('${B_PC}')`);
+  at(tab, start + 5, 'B restore points');
+  tab.screen(B_PC, 'windows-security'); tab.run(`hdWinCheckUpdates('${B_PC}')`);
+  at(tab, start + 6, 'B definitions');
+  tab.tick('hd-scan-full'); tab.run(`hdWinScanOption('${B_PC}')`);
+  at(tab, start + 7, 'B full scan');
+  tab.tick('hd-scan-full', false); tab.tick('hd-scan-offline'); tab.run(`hdWinScanOption('${B_PC}')`);
+  at(tab, start + 8, 'B offline scan');
+  tab.screen(B_PC, 'windows-security'); tab.run(`hdWinScanNow('${B_PC}')`);
+  tab.screen(B_PC, 'pc-task-manager');
+  at(tab, start + 9, 'B quick scan and processes');
+  tab.run(`hdChoose('${B}', 'no-reimage')`);
+  at(tab, start + 10, 'B no reimage');
+  tab.screen(B_PC, 'settings-proxy'); tab.run(`hdProxyOff('${B_PC}')`);
+  at(tab, start + 11, 'B proxy');
+  tab.run(`hdTeamMessage('${B}', 'soc-release')`);
+  tab.screen(B_PC, 'browser-page'); tab.run(`hdBrowserVisit('${B_PC}', 0)`); tab.run(`hdBrowserCert('${B_PC}', 'certificate')`);
+  at(tab, start + 12, 'B released');
+  tab.run(`hdWinCheckWindowsUpdate('${B_PC}')`);
+  tab.ps('winget upgrade'); tab.ps('winget upgrade --id Google.Chrome -e');
+  at(tab, start + 13, 'B updated');
+  tab.screen(B_PC, 'system-protection'); tab.run(`hdProtectionPanel('${B_PC}', 'configure')`);
+  tab.tick('hd-protection-on', true); tab.run(`hdProtectionApply('${B_PC}')`);
+  tab.run(`hdProtectionPanel('${B_PC}', 'create')`);
+  tab.input('hd-restore-name', 'Clean after removal'); tab.run(`hdRestoreCreate('${B_PC}')`);
+  at(tab, start + 14, 'B restore point');
+  comment(tab, B, B_COMMENT);
+  at(tab, start + 15, 'B customer note');
+  tab.note(B, B_NOTE);
+  tab.resolve(B, 'Cleaned and released.');
+  at(tab, start + 16, 'B resolved: at Part C');
+  tab.feedback(B).areas.forEach((area) => assert.ok(area.ok, `${B} ${area.area}: ${area.text}`));
+}
+function partC(tab) {
+  const start = 28;
+  tab.open(C); tab.triage(C, 'Request', 'Hardware', C_PC, '3', '2');
+  tab.run(`hdAssignTicket('${C}')`);
+  tab.kb(C, 'loaner', 'KB-0143'); tab.kb(C, 'browser', 'KB-0144');
+  tab.run(`hdSelectComputer('${C_PC}')`);
+  at(tab, start + 1, 'C triage');
+  tab.screen(C_PC, 'device-encryption');
+  at(tab, start + 2, 'C encryption');
+  tab.run(`hdLocalUserDisabled('${C_PC}', 'Guest', true)`);
+  at(tab, start + 3, 'C guest');
+  tab.screen(C_PC, 'screen-saver');
+  tab.input('hd-saver-name', 'Blank'); tab.input('hd-saver-wait', '5'); tab.tick('hd-saver-resume');
+  tab.run(`hdScreenSaverSave('${C_PC}', false)`);
+  at(tab, start + 4, 'C screen lock');
+  tab.screen(C_PC, 'autoplay'); tab.run(`hdAutoPlaySet('${C_PC}', false)`);
+  at(tab, start + 5, 'C autoplay');
+  tab.screen(C_PC, 'pc-services');
+  at(tab, start + 6, 'C service');
+  tab.screen(C_PC, 'windows-security');
+  tab.run(`hdWinThreatSet('${C_PC}', 'p1', 'unallow')`); tab.run(`hdWinThreatSet('${C_PC}', 'p1', 'remove')`);
+  tab.run(`hdWinScanNow('${C_PC}')`);
+  at(tab, start + 7, 'C flagged installer');
+  tab.screen(C_PC, 'browser-settings');
+  tab.tick('hd-browser-drop'); tab.run(`hdBrowserSignOut('${C_PC}')`);
+  at(tab, start + 8, 'C signed out');
+  // Last hour keeps two weeks of the last borrower's history: the coach says so.
+  tab.input('hd-clear-range', 'Last hour'); ['history', 'cookies', 'cache'].forEach((box) => tab.tick(`hd-clear-${box}`));
+  tab.run(`hdBrowserClear('${C_PC}')`);
+  assert.equal(tab.lastToast(), 'The last borrower had this laptop for two weeks. Choose All time.');
+  at(tab, start + 8, 'C Last hour does not pass');
+  tab.input('hd-clear-range', 'All time'); tab.run(`hdBrowserClear('${C_PC}')`);
+  at(tab, start + 9, 'C cleared');
+  tab.run(`hdBrowserPopups('${C_PC}', 'block')`);
+  tab.run(`hdBrowserRemoveSite('${C_PC}', 'dealspinner.example')`); tab.run(`hdBrowserRemoveSite('${C_PC}', 'matchday-live.example')`);
+  tab.input('hd-search-engine', 'Google'); tab.run(`hdBrowserSearch('${C_PC}')`);
+  at(tab, start + 10, 'C pop-ups, notifications and search');
+  tab.run(`hdBrowserPasswords('${C_PC}', false)`); tab.screen(C_PC, 'browser-extensions');
+  at(tab, start + 11, 'C passwords');
+  tab.screen(C_PC, 'browser-settings'); tab.tab(C_PC, 'browser-settings', 'secure-dns'); tab.screen(C_PC, 'settings-proxy');
+  at(tab, start + 12, 'C secure DNS and proxy');
+  tab.run(`hdBrowserRelaunch('${C_PC}')`);
+  at(tab, start + 13, 'C relaunched');
+  tab.screen(C_PC, 'company-portal'); tab.run(`hdWinPortalApp('${C_PC}', 'RouteBoard')`);
+  tab.screen(C_PC, 'settings-storage'); tab.screen(C_PC, 'pc-task-manager'); tab.run(`hdWinTaskTab('${C_PC}', 'performance')`);
+  at(tab, start + 14, 'C requirements');
+  tab.ps('winget install --id Northstar.RouteBoard -e');
+  at(tab, start + 15, 'C installed');
+  tab.run(`hdChoose('${C}', 'shred')`);
+  at(tab, start + 16, 'C sticky note');
+  tab.input('hd-asset-user', 'Priscilla Nakamura'); tab.input('hd-asset-field-dueBack', 'Friday');
+  ['charger', 'cableLock', 'wipeOnReturn'].forEach((id) => tab.input(`hd-asset-field-${id}`, 'Yes'));
+  tab.run(`hdAssetSave('${C_PC}')`);
+  at(tab, start + 17, 'C record');
+  comment(tab, C, C_COMMENT);
+  tab.note(C, C_NOTE);
+  tab.resolve(C, 'Loaner turned around.');
+  at(tab, 46, 'at Finish');
+  tab.feedback(C).areas.forEach((area) => assert.ok(area.ok, `${C} ${area.area}: ${area.text}`));
+}
+function testLabParts() {
+  const opener = fakeOpener();
+  const tab = partsLab(opener);
+  partA(tab);
+  partB(tab);
+  partC(tab);
+  tab.finish();
+  const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
+  assert.deepEqual(done.data.work.tickets.map((t) => t.id).sort(), [LEAH, B, C]);
+}
+// A run saved before &parts=2 keeps its step and Leah's note, and gains Parts B and C.
+function testSavedPartAResumes() {
+  const local = store(); const session = store();
+  const old = sim(launchUrl(), { local, session });
+  triage(old);
+  WINGET.slice(0, 2).forEach((line) => old.ps(line));
+  old.note(LEAH, NOTE);
+  at(old, 2, 'saved at step 2');
+  const tab = sim(partsUrl(false), { local, session });
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')), [LEAH, B, C]);
+  assert.equal(tab.coachStep(), 2);
+  assert.match(tab.open(LEAH), /needs Notepad\+\+ today/);
 }
 
 // Any letter case and extra valid options pass the typed steps.
@@ -567,9 +740,11 @@ function testNothingFromTheGradedTicket() {
   // The scan finds a word it is given: the lab's own ticket number.
   const words = new Set(fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8').split(/[^A-Za-z0-9-]+/).filter(Boolean).map((w) => hash(w.toLowerCase())));
   assert.ok(words.has(hash('inc0010486')));
-  // No Practice fixture has an allowed protection item or a history row marked Allowed.
+  // No Practice fixture has an allowed protection item or a history row marked
+  // Allowed, but the loaner of Part C (HD-2313), which practices that screen
+  // before any graded work asks for it (2026-12-29).
   const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
-  const fixtures = plain(tab.run(`HD_TICKET_TEMPLATES.flatMap((t) => Object.values(((t.console || {}).machines) || {})).map((m) => m.protection).filter(Boolean)`));
+  const fixtures = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => t.id !== 'HD-2313').flatMap((t) => Object.values(((t.console || {}).machines) || {})).map((m) => m.protection).filter(Boolean)`));
   assert.ok(fixtures.length >= 1);
   fixtures.forEach((p) => {
     assert.deepEqual(p.allowed || [], [], 'nothing allowed');
@@ -589,7 +764,7 @@ const work = runTest('testLab61', testLab61);
 const portalDone = work
   ? testPortalKeepsTheWork(work).then(() => console.log('ok   testPortalKeepsTheWork'), (error) => { failed += 1; console.error(`FAIL testPortalKeepsTheWork\n${error.stack}`); })
   : Promise.resolve().then(() => { failed += 1; console.error('FAIL testPortalKeepsTheWork (the lab walk failed)'); });
-const tests = [testTypedStepsAnyCase, testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
+const tests = [testLabParts, testSavedPartAResumes, testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
   testScreenStepsStartOnTheDesktop, testEveryStepRouteAndText, testOldHd2119RunIsForgotten, testHd2119StaysInTheSharedShift, testNothingFromTheGradedTicket, testCiRunsThisFile];
 portalDone.then(() => {
   tests.forEach((test) => runTest(test.name, test));

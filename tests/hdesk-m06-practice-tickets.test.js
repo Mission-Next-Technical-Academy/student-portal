@@ -32,8 +32,8 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null } = {}) {
-  const u = new URL('https://academy.test/sim/?practice=its-07&student=student-m06p0001#/helpdesk/tickets');
+function sim({ opener = null, parts = false } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=its-07&student=student-m06p0001${parts ? '&parts=2' : ''}#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
@@ -54,8 +54,9 @@ function sim({ opener = null } = {}) {
   const run = (code) => vm.runInContext(code, ctx);
   const j = (value) => JSON.stringify(value);
   const input = (id, value) => byId.set(id, { id, value });
+  const tick = (id, on = true) => byId.set(id, { id, checked: on });
   const tab = {
-    ctx, toasts, run, input,
+    ctx, toasts, run, input, tick,
     lastToast: () => toasts[toasts.length - 1] || '',
     ticket: (id) => run(`hdTicketById(${j(id)})`),
     open: (id) => { run(`hdSelectTicket(${j(id)})`); return run("VIEWS['helpdesk/ticket']()"); },
@@ -346,18 +347,139 @@ function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   // Module 5's HD-2256 and HD-2258 to HD-2265 use them too (added 2026-12-27).
   // Module 4's HD-2300 and 4-E to 4-J too (added 2026-12-28).
+  // Module 6's own HD-2312 to HD-2319 (added 2026-12-29).
   const mine = ['HD-2176', ...IDS, ...MODULE_7, 'HD-2256', 'HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
-    'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'];
+    'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !${JSON.stringify(mine)}.includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.any || r.attached || r.requestItem || r.machine || r.appInstalled || r.synced)`));
   assert.deepEqual(kinds, []);
+}
+
+/* ------------------------------------------------------------ 6-D to 6-I */
+// Added 2026-12-29: &parts=2 adds HD-2314 to HD-2319 to the set.
+const MORE = ['HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
+const note = (tried) => `Reported: the user asked for help.\nTried: ${tried}\nResult: done and confirmed.`;
+function finish(tab, id, noteText, comment, resolve = true) {
+  tab.note(id, noteText);
+  tab.comment(id, comment);
+  if (!resolve) return;
+  tab.resolve(id, 'Fixed the cause, tested it and confirmed it with the user.');
+  assert.equal(tab.ticket(id).status, 'Resolved', `${id}: ${tab.lastToast()}`);
+}
+const good = (tab, id) => { allOk(tab.feedback(id), id); assert.deepEqual(tab.feedback(id).critical, [], id); };
+
+function work6D(tab) {
+  const id = 'HD-2314'; const pc = 'NS-WS-0467';
+  tab.open(id); tab.triage(id, 'Software', 'Install request', pc, '3', '2');
+  tab.select(pc);
+  tab.screen(pc, 'company-portal'); tab.run(`hdWinPortalApp('${pc}', 'RenderForge 3D')`);
+  tab.screen(pc, 'pc-task-manager'); tab.run(`hdWinTaskTab('${pc}', 'performance')`);
+  tab.run("hdAssetOpen('RenderForge 3D USB license key')");
+  tab.kb(id, 'install', 'KB-0145');
+  tab.ask(id, 'workstation');
+  tab.act(id, 'explain-hardware');
+  finish(tab, id, note('the PC has no dedicated graphics card, and the one license key is on another machine.'), 'Hi Evander, please book the workstation for Thursday. A card needs a hardware request. – Riley');
+  good(tab, id);
+}
+function work6E(tab) {
+  const id = 'HD-2315'; const pc = 'NS-LT-0150';
+  tab.open(id); tab.triage(id, 'Software', 'Install request', pc, '3', '3');
+  tab.select(pc);
+  tab.screen(pc, 'company-portal');
+  tab.run(`hdEvidenceOpen('${id}', 'snapnote-license')`);
+  tab.kb(id, 'install', 'KB-0145');
+  tab.ask(id, 'snip', 'delete');
+  tab.run(`hdConvertSet('${id}', 'item', 'Software request (not in the Software Catalog)'); hdConvertSet('${id}', 'license', 'SnapNote Business (per user, per year)'); hdConvertSet('${id}', 'requestedFor', 'Lisa Park'); hdConvertToRequest('${id}')`);
+  finish(tab, id, note('the free license is for personal use; she marks up screenshots for the audit team.'), 'Hi Lisa, your request goes to your manager and Security to review. – Riley', false);
+  good(tab, id);
+}
+function work6F(tab) {
+  const id = 'HD-2316'; const pc = 'NS-LT-0154';
+  tab.open(id); tab.triage(id, 'Software', 'Browser', pc, '3', '3');
+  tab.select(pc);
+  tab.screen(pc, 'windows-security'); tab.screen(pc, 'notifications');
+  tab.kb(id, 'alert', 'KB-0146');
+  tab.run(`hdBrowserRemoveSite('${pc}', 'dailydispatch.example')`);
+  tab.screen(pc, 'windows-security'); tab.run(`hdWinScanNow('${pc}')`);
+  tab.ask(id, 'back');
+  finish(tab, id, note('it was a website notification; removed the permission and scanned.'), 'Hi Luis, close boxes like that and block the site. – Riley');
+  good(tab, id);
+}
+function work6G(tab) {
+  const id = 'HD-2317';
+  tab.open(id); tab.triage(id, 'Security', 'Malware or security alert', 'NS-LT-0417', '2', '1');
+  tab.ask(id, 'see', 'names', 'started', 'unplug');
+  tab.kb(id, 'security incident', 'KB-0050');
+  tab.input('hd-assignment-group', 'Security Operations (SOC)'); tab.run(`hdApplyGroup('${id}')`);
+  tab.run(`hdWarmHandoff('${id}')`);
+  finish(tab, id, note('a ransom note; cable out and Wi-Fi off; the Returns shared folder was open.'), 'Hi Bianca, please leave it on and do not click anything. – Riley', false);
+  good(tab, id);
+}
+function work6H(tab) {
+  const id = 'HD-2318'; const pc = 'NS-WS-0468';
+  tab.open(id); tab.triage(id, 'Software', 'Endpoint check', pc, '2', '3');
+  tab.select(pc);
+  tab.screen(pc, 'screen-saver'); tab.screen(pc, 'autoplay'); tab.screen(pc, 'local-users');
+  tab.kb(id, 'shared', 'KB-0143');
+  tab.screen(pc, 'screen-saver');
+  tab.input('hd-saver-name', 'Blank'); tab.input('hd-saver-wait', '5'); tab.tick('hd-saver-resume');
+  tab.run(`hdScreenSaverSave('${pc}', false)`);
+  tab.screen(pc, 'autoplay'); tab.run(`hdAutoPlaySet('${pc}', false)`);
+  tab.ask(id, 'left', 'plug');
+  finish(tab, id, note('set the screen lock and turned AutoPlay off.'), 'Hi Monica, press Windows key + L when you step away, and sign out at the end of a shift. – Riley');
+  good(tab, id);
+}
+function work6I(tab) {
+  const id = 'HD-2319'; const pc = 'NS-LT-0252';
+  tab.open(id); tab.triage(id, 'Software', 'Email (Outlook)', pc, '3', '2');
+  tab.ask(id, 'changed');
+  tab.select(pc);
+  tab.run(`hdOfficeSafeMode('${pc}', true)`);
+  tab.kb(id, 'outlook freezes', 'KB-0120');
+  tab.run(`hdOfficeAddin('${pc}', 'meetpoint', false)`);
+  tab.run(`hdOfficeSafeMode('${pc}', false)`);
+  tab.ask(id, 'opens');
+  tab.run(`hdTeamMessage('${id}', 'meetpoint-owner')`);
+  tab.act(id, 'give-web-booking');
+  finish(tab, id, `${note('one add-in at fault, unticked.')}\nNext action: Facilities gets a fixed version.`, 'Hi Leo, I will update you on Friday. – Riley');
+  good(tab, id);
+  assert.ok(tab.actions(id).includes('addin-disabled'), 'the shared laptop credits the open ticket');
+}
+function testMoreTicketsAndCompletion() {
+  const sent = [];
+  const opener = { closed: false, postMessage: (data) => sent.push(plain(data)) };
+  const tab = sim({ opener, parts: true });
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [...IDS, ...MORE]);
+  // The ticket list is shuffled: force the order where 6-I owns the shared laptop.
+  tab.run("hdState.machines['NS-LT-0252'].seededBy = 'HD-2319'");
+  work6A(tab); work6B(tab, 'portal'); work6C(tab);
+  assert.equal(tab.closed(), false, 'the three old tickets no longer finish the set');
+  work6D(tab); work6E(tab); work6F(tab); work6G(tab); work6H(tab); work6I(tab);
+  assert.equal(tab.closed(), true);
+  tab.run('hdPracticeReport()');
+  const done = sent.filter((m) => m.type === 'mnt-practice-complete');
+  assert.equal(done.length, 1);
+  assert.deepEqual([...done[0].tickets].sort(), [...IDS, ...MORE]);
+}
+// A move KB-0143 or KB-0145 rules out is stopped or refused out loud.
+function testStopsOnNewTickets() {
+  const tab = sim({ parts: true });
+  tab.open('HD-2318'); tab.select('NS-WS-0468');
+  tab.screen('NS-WS-0468', 'screen-saver');
+  tab.input('hd-saver-name', 'Blank'); tab.input('hd-saver-wait', '1'); tab.tick('hd-saver-resume');
+  tab.run("hdScreenSaverSave('NS-WS-0468', false)");
+  assert.match(tab.lastToast(), /^KB-0143 says 5 minutes\./);
+  tab.open('HD-2314'); tab.select('NS-WS-0467');
+  tab.run("hdWinPortalInstall('NS-WS-0467', 'RenderForge 3D')");
+  assert.match(tab.lastToast(), /no dedicated graphics card/);
 }
 
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m06-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testStopsOnNewTickets, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
