@@ -10372,7 +10372,7 @@ function hdWinTypedCommand(command, normalized, machine, computerName) {
 function hdWinNearMiss(command, computer) {
   const machine = !HD_PROVE && computer && hdFeatureMachine(computer.name); if (!machine) return null;
   const head = command.trim().toLowerCase().split(/\s+/)[0].replace(/\.exe$/, '').replace(/\/.*$/, '');
-  const words = [...(hdWinRepairs(machine) ? ['dism', 'sfc', 'chkdsk'] : []), ...(hdWinFiles(machine) ? ['dir', 'get-childitem'] : []), ...(machine.winget === true ? ['winget'] : []), ...(hdWinProtection(machine) ? ['get-mpcomputerstatus', 'start-mpscan', 'get-mpthreatdetection'] : []), ...(hdNetState(machine) ? ['ipconfig', 'nslookup', 'tracert'] : []), ...(hdNetState(machine) && Array.isArray(machine.network.connections) ? ['netstat'] : []), ...(hdNetState(machine) && machine.network.pathping === true ? ['pathping'] : [])];
+  const words = [...(hdWinRepairs(machine) ? ['dism', 'sfc', 'chkdsk'] : []), ...(hdWinFiles(machine) ? ['dir', 'get-childitem'] : []), ...(machine.winget === true ? ['winget'] : []), ...(hdWinProtection(machine) ? ['get-mpcomputerstatus', 'start-mpscan', 'get-mpthreatdetection'] : []), ...(hdNetState(machine) ? ['ipconfig', 'nslookup', 'tracert'] : []), ...(hdNetHasNetstat(hdNetState(machine)) ? ['netstat'] : []), ...(hdNetFlag(hdNetState(machine), 'pathping') ? ['pathping'] : [])];
   const near = words.find(word => head !== word && Math.abs(head.length - word.length) <= (word.length <= 3 ? 0 : 1) && hdWinDistance(head, word) <= (word.length <= 4 ? 1 : 2));
   if (!near) return null;
   hdLastCommandResult = `misspelled: ${near}`;
@@ -12309,7 +12309,7 @@ function hdNetPing(command, machine) {
   if (!target) return HD_PROVE ? 'IP address must be specified.' : 'IP address must be specified. Try ping <name or address>.';
   const count = Math.max(1, Math.min(50, Number(flags.n) || 4));
   // Module 9: the loopback address answers from the PC itself, network or not.
-  if (net.loopback === true && target === '127.0.0.1') {
+  if (target === '127.0.0.1' && hdNetFlag(net, 'loopback')) {
     hdWinSeen(machine, 'ping:127.0.0.1');
     hdLastCommandResult = `127.0.0.1: ${count} of ${count} replies`;
     return [`Pinging 127.0.0.1 with 32 bytes of data:`, ...Array.from({ length:count }, () => 'Reply from 127.0.0.1: bytes=32 time<1ms TTL=128'), '', 'Ping statistics for 127.0.0.1:', `    Packets: Sent = ${count}, Received = ${count}, Lost = 0 (0% loss),`, 'Approximate round trip times in milli-seconds:', '    Minimum = 0ms, Maximum = 0ms, Average = 0ms'].join('\n');
@@ -12582,13 +12582,13 @@ function hdNetCommand(command, normalized, computer) {
   if (head === 'ping') return hdNetPing(command, machine);
   if (head === 'tracert') return hdNetTracert(command, machine);
   if (head === 'nslookup') return hdNetNslookup(command, machine);
-  if (head === 'netstat' && Array.isArray(machine.network.connections)) return hdNetNetstat(machine);
-  if (head === 'pathping' && machine.network.pathping === true) return hdNetPathping(command, machine, computer.name);
+  if (head === 'netstat' && hdNetHasNetstat(machine.network)) return hdNetNetstat(machine);
+  if (head === 'pathping' && hdNetFlag(machine.network, 'pathping')) return hdNetPathping(command, machine, computer.name);
   return hdNetPowerShell(command, normalized, machine, computer.name);
 }
 function hdNetHelp(machine) {
   if (!hdNetState(machine)) return [];
-  const more = [Array.isArray(machine.network.connections) ? 'netstat -n' : '', machine.network.pathping === true ? 'pathping <name or address>' : ''].filter(Boolean);
+  const more = [hdNetHasNetstat(machine.network) ? 'netstat -n' : '', hdNetFlag(machine.network, 'pathping') ? 'pathping <name or address>' : ''].filter(Boolean);
   return [...(more.length ? [`Network tests: ${more.join(', ')}`] : []), 'Network: ipconfig [/all | /release | /renew | /flushdns | /displaydns], ping <name or address> [-n <count>], tracert <name or address>, nslookup <name>, Test-NetConnection <name> -Port <port>, nltest /dsgetdc:northstar.example',
     'Network (PowerShell): Get-NetAdapter, Get-NetIPConfiguration, Get-DnsClientServerAddress, Get-DnsClientCache, Clear-DnsClientCache, Resolve-DnsName <name>, Set-NetIPInterface -InterfaceAlias <name> -Dhcp Enabled, netsh wlan show interfaces, netsh wlan show profiles'];
 }
@@ -12768,7 +12768,9 @@ window.hdNetPanel = hdNetPanel; window.hdNetSaveIp = hdNetSaveIp; window.hdNetFo
  * "Later Today" needs no code: a ticket action with clock and machine. */
 // A network switch for this computer; in a Prove It, for every computer once
 // any of the shift's has it, so a button never points at the case.
-function hdNetFlag(net, key) { return !!net && (net[key] === true || (!!HD_PROVE && hdProveShiftHas(machine => !!hdNetState(machine) && hdNetState(machine)[key] === true))); }
+function hdNetTool(net, test) { return !!net && (test(net) || (!!HD_PROVE && hdProveShiftHas(machine => !!hdNetState(machine) && test(hdNetState(machine))))); }
+function hdNetFlag(net, key) { return hdNetTool(net, item => item[key] === true); }
+const hdNetHasNetstat = net => hdNetTool(net, item => Array.isArray(item.connections));
 function hdNetIsMetered(adapter, store) { return (store && typeof store.metered === 'boolean' ? store.metered : adapter.metered) === true; }
 // Is the connection Windows is using now metered?
 function hdNetMetered(machine) {
@@ -12910,7 +12912,7 @@ function hdNetNetstat(machine) {
   hdWinSeen(machine, 'netstat');
   const seen = (machine.seen || []).map(key => String(key).toLowerCase());
   const rows = []; const found = [];
-  net.connections.filter(item => item && item.remote).forEach((item, index) => {
+  (Array.isArray(net.connections) ? net.connections : []).filter(item => item && item.remote).forEach((item, index) => {
     if (item.after && !seen.includes(String(item.after).toLowerCase())) return;
     const reach = hdNetReach(net, String(item.remote).split(':')[0]); if (reach.result !== 'reply') return;
     const state = item.state || 'ESTABLISHED';
@@ -13004,6 +13006,7 @@ function hdExplorerMap(event, computerName) {
     const found = hdExplorerFind(machine, typed);
     if (found.error || found.key.split('\\').length < 4) { hdState.machineView = { computer:computerName, map:true, typed, error:found.error || 'Type a folder on a server, such as \\\\server\\share.' }; return false; }
     machine.netDrives = [...hdNetDrives(machine), { letter, path:found.path, reconnect }];
+    hdWinSeen(machine, `share:${found.key}`); // mapping connects, as browsing does
     hdState.machineView = { computer:computerName };
     hdMachineAction(computerName, 'drive-mapped', `mapped ${letter}: to ${found.path}`, { letter, path:found.path, reconnect });
     return true;

@@ -73,7 +73,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
   };
 }
 
-/* ---------- Older shifts, pinned on master at b8d158d ----------
+/* ---------- Older shifts, pinned on master at b8d158d (2026-12-29) ----------
  * Guided labs, practice sets and graded shifts with network, proxy, firewall,
  * printer or OneDrive screens: on every computer with machine state, those
  * screens and the typed network lines.
@@ -89,7 +89,22 @@ function shift(name) {
   assert.equal(tab.run(`hdUseTicketSet(${JSON.stringify(key)})`), true);
   return tab;
 }
+// No ticket on master has a proxy, firewall or metered-pause setting, so one
+// test-only computer with them is pinned too: a read-only proxy (with Turn
+// Off), a certificate read through it, a firewall and OneDrive.
+function readOnlyPins() {
+  const tab = sim({ url: SET_URL });
+  tab.open('HD-9984');
+  tab.on('TEST-LT-94');
+  const seen = ['helpdesk/windows', 'helpdesk/settings-proxy', 'helpdesk/firewall', 'helpdesk/onedrive', 'helpdesk/settings-printers'].map((route) => tab.view(route));
+  const page = () => { tab.run("hdBrowserVisit('TEST-LT-94', 0)"); return tab.view('helpdesk/browser-page'); };
+  seen.push(page());
+  tab.run("hdProxyOff('TEST-LT-94')");
+  seen.push(page(), tab.view('helpdesk/settings-proxy'), tab.run("JSON.stringify([hdState.machines['TEST-LT-94'], hdTicketById('HD-9984').consoleState.actions.map((a) => a.id)])"));
+  return sha(seen.join('\n'));
+}
 function pinsOf(name) {
+  if (name === 'test:read-only') return readOnlyPins();
   const tab = shift(name);
   const computers = [...new Set([tab.run('hdState.selectedComputer'), ...tab.run('Object.keys(hdState.machines || {})')])];
   const seen = [];
@@ -109,10 +124,6 @@ function pinsOf(name) {
   }
   return sha(seen.join('\n'));
 }
-if (pinArg) {
-  console.log(JSON.stringify(Object.fromEntries(PIN_SHIFTS.map((name) => [name, pinsOf(name)])), null, 1));
-  process.exit(0);
-}
 const PINNED = {
   'coached:its-04-guided': 'a193bd337dad5369df44625da7f18f2612d8bbe0e168671487c57f19a3517e9e',
   'practice:its-07': 'efaafbf9bd2ad9b0a32afd7b78cee153d462ee665fe065d0e60f5e6cb3041ee1',
@@ -124,9 +135,10 @@ const PINNED = {
   'prove:its-04': '6f336d5b4e44e01eeaf2905109f56f6b5cc21cb4e59c90e89ad6b35324701a84',
   'prove:its-07': '96c1ae6c2082e4e01f996e551f55ef7a62569415c9d5750261f1de57d6fea1bc',
   'prove:its-05': 'a82b25e721a85594f9d291b0dfb0855c2bb2de497a41ab7deb4b522e0f478e2f',
+  'test:read-only': '944ec93680fbdb3afa961f3f7a260467dc11c7291eebce38ae648bec54239436',
 };
 function testOldShiftsUnchanged() {
-  for (const name of PIN_SHIFTS) assert.equal(pinsOf(name), PINNED[name], `${name} unchanged`);
+  for (const name of [...PIN_SHIFTS, 'test:read-only']) assert.equal(pinsOf(name), PINNED[name], `${name} unchanged`);
 }
 
 /* ---------- Test-only tickets, a set and a Prove shift ---------- */
@@ -176,7 +188,7 @@ const MACHINES = {
     commandLine: true,
     network: {
       pathping: true, connections: [],
-      adapters: [wired({ flapping: { lost: 20 } })],
+      adapters: [wired({ flapping: { lost: 22 } })],
     },
   },
   'TEST-WS-93': {
@@ -185,12 +197,18 @@ const MACHINES = {
       loopback: true,
       adapters: [
         { kind: 'Ethernet', name: 'Ethernet', media: 'Connected', selfUnreachable: true, ip: { dhcp: false, address: '10.20.30.75', mask: '255.255.255.0', gateway: '10.20.30.1', dnsServers: ['10.20.0.10'] }, lease: lease('10.20.10.188', '10.20.10.1') },
-        { kind: 'Ethernet', name: 'Ethernet 3', media: 'Connected', onLink: { '192.168.50.20': [9100] }, ip: { dhcp: false, address: '192.168.50.10', mask: '255.255.255.0', gateway: '', dnsServers: [] } },
+        { kind: 'Ethernet', name: 'Ethernet 3', media: 'Connected', onLink: { '192.168.50.20': [9100] }, ip: { dhcp: true, address: '169.254.10.20', mask: '255.255.0.0', gateway: '', dnsServers: [] } },
       ],
     },
   },
   // Another module's ticket: a network and a read-only proxy, no new key.
-  'TEST-LT-94': { commandLine: true, network: { adapters: [wired()] }, proxy: { on: true, server: 'proxy.test.example', port: 3128 } },
+  'TEST-LT-94': {
+    commandLine: true, network: { adapters: [wired()] }, proxy: { on: true, server: 'proxy.test.example', port: 3128 },
+    browser: { sites: [{ url: 'www.example.com', title: 'TEST public page', text: 'TEST public', certificate: { issuedBy: 'TEST CA', valid: true }, certificateThroughProxy: { issuedBy: 'TEST proxy CA', valid: false } }] },
+    firewall: { active: 'private', profiles: { private: true }, apps: [{ name: 'TEST App', private: true }], canChange: [] },
+    oneDrive: { root: 'C:\\Users\\mchen\\OneDrive - Northstar', storageUsed: 10, files: [] },
+    printers: ['TEST Old printer'],
+  },
 };
 const ticketFor = (id, computer, extra) => base({ id, number: `INC00${id.slice(3)}`, requester: 'Maya Chen', createdAt: '2026-08-20T08:55:00Z', description: `TEST ${computer}`, console: { machines: { [computer]: MACHINES[computer] }, ...extra } });
 const TICKETS = [
@@ -311,7 +329,7 @@ function testDnsAssignment() {
   tab.fill({ 'hd-net-dns-mode': 'manual', 'hd-net-dns1': '8.8.8.8', 'hd-net-dns2': '' }, `hdNetSaveDns(null, '${LT}', 'Ethernet')`);
   assert.match(tab.view('helpdesk/settings-network'), /data-hd-net-prop="DNS server assignment">Manual/);
   assert.match(tab.ps('ipconfig /all'), /DHCP Enabled\. [ .]*: Yes[\s\S]*DNS Servers [ .]*: 8\.8\.8\.8/);
-  assert.match(tab.ps('nslookup intranet'), /Non-existent domain/);
+  assert.match(tab.ps('nslookup ns-app01'), /Non-existent domain/);
   tab.ps('ipconfig /release');
   tab.ps('ipconfig /renew');
   assert.deepEqual(dns().dnsServers, ['8.8.8.8'], 'a typed server survives a renew');
@@ -321,6 +339,8 @@ function testDnsAssignment() {
   assert.deepEqual(dns().dnsServers, ['10.20.0.10']);
   assert.equal(dns().dnsManual, undefined);
   assert.equal(count(tab, 'HD-9981', 'dns-settings'), 2);
+  tab.ps('ipconfig /flushdns');
+  assert.match(tab.ps('nslookup ns-app01'), /Address: +10\.20\.0\.50/);
 }
 
 function testProxy() {
@@ -416,10 +436,11 @@ function testFlappingAndLater() {
   const tab = onTicket('HD-9982');
   tab.on('TEST-WS-92');
   assert.match(network(tab, 'TEST-WS-92', {}), /data-hd-net-flap/);
-  assert.match(tab.ps('ping 10.20.10.1 -n 20'), /Lost = 4 \(20% loss\)/);
+  assert.match(tab.ps('ping 10.20.10.1 -n 20'), /Received = 16, Lost = 4 \(20% loss\)/);
+  assert.match(tab.ps('ping 10.20.10.1'), /Received = 3, Lost = 1 \(25% loss\)/);
   const hops = tab.ps('pathping ns-app01.northstar.example');
-  assert.match(hops, /1 +1ms +20\/ 100 = 20% +0\/ 100 = +0% +10\.20\.10\.1/);
-  assert.match(hops, /2 +2ms +20\/ 100 = 20% +0\/ 100 = +0% +ns-app01\.northstar\.example \[10\.20\.0\.50\]/);
+  assert.match(hops, /1 +1ms +22\/ 100 = 22% +0\/ 100 = +0% +10\.20\.10\.1/);
+  assert.match(hops, /2 +2ms +22\/ 100 = 22% +0\/ 100 = +0% +ns-app01\.northstar\.example \[10\.20\.0\.50\]/);
   assert.doesNotMatch(tab.ps('netstat -n'), /:443/);
   tab.run("hdConsoleAction('HD-9982', 'later-today')");
   assert.match(tab.ps('netstat -n'), /10\.20\.0\.50:443/);
@@ -434,8 +455,51 @@ function testOwnAddressAndOneCable() {
   const tab = onTicket('HD-9983');
   tab.on('TEST-WS-93');
   assert.match(tab.ps('ping 10.20.30.1'), /Reply from 10\.20\.30\.75: Destination host unreachable\./);
-  assert.match(tab.ps('ping 192.168.50.20'), /Reply from 192\.168\.50\.20: bytes=32/);
   assert.match(tab.ps('ping 127.0.0.1'), /Reply from 127\.0\.0\.1/);
+  // The second adapter is typed by hand, with no gateway or DNS server.
+  assert.doesNotMatch(tab.ps('ping 192.168.50.20'), /Reply from 192\.168\.50\.20/);
+  const save = (adapter, fields) => tab.fill({ 'hd-net-mode': 'manual', 'hd-net-ip': '', 'hd-net-mask': '', 'hd-net-gw': '', 'hd-net-dns1': '', 'hd-net-dns2': '', ...fields }, `hdNetSaveIp(null, 'TEST-WS-93', '${adapter}')`);
+  save('Ethernet 3', { 'hd-net-ip': '192.168.50.10', 'hd-net-mask': '255.255.255.0' });
+  assert.match(tab.ps('ping 192.168.50.20'), /Reply from 192\.168\.50\.20: bytes=32/);
+  // Setting the first adapter back to Automatic restores the office network.
+  save('Ethernet', { 'hd-net-mode': 'dhcp' });
+  tab.ps('ipconfig /renew');
+  assert.match(tab.ps('ping 10.20.10.1'), /Received = 4/);
+  assert.match(tab.ps('ping 192.168.50.20'), /Reply from 192\.168\.50\.20: bytes=32/);
+}
+
+// Runs the onclick of the button whose tag matches, as the browser would.
+function click(tab, html, pattern) {
+  const tag = (html.match(/<button[^>]*>/g) || []).find((item) => pattern.test(item));
+  assert.ok(tag, `button ${pattern}`);
+  const code = /onclick="([^"]*)"/.exec(tag)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  tab.run(code);
+}
+// Names with backslashes and apostrophes survive the trip through the markup.
+function testRenderedButtons() {
+  const tab = onTicket('HD-9981');
+  tab.screen(LT, 'network-explorer');
+  const explorer = () => tab.view('helpdesk/network-explorer');
+  tab.fill({ 'hd-explorer-path': '\\\\NS-FILE01\\Operations' }, `hdExplorerGo(null, '${LT}')`);
+  click(tab, explorer(), /aria-label="Open Returns"/);
+  assert.match(explorer(), /TEST-Returns\.xlsx/);
+  tab.fill({ 'hd-explorer-path': '\\\\NS-PRINT01' }, `hdExplorerGo(null, '${LT}')`);
+  click(tab, explorer(), /aria-label="Connect TEST-LJ01"/);
+  assert.ok(machine(tab, LT).printers.includes('\\\\NS-PRINT01\\TEST-LJ01'));
+  click(tab, tab.view('helpdesk/settings-printers'), /aria-label="Set as Default: \\\\NS-PRINT01/);
+  assert.equal(machine(tab, LT).defaultPrinter, '\\\\NS-PRINT01\\TEST-LJ01');
+  tab.run(`hdNetAdapterNamed(hdFeatureMachine('${LT}'), 'Wi-Fi').wifi.known.push({ ssid:"TEST user's iPhone", security:'WPA2-Personal' })`);
+  click(tab, network(tab, LT, { panel: 'known', adapter: 'Wi-Fi' }), /aria-label="Properties: TEST user/);
+  assert.match(tab.view('helpdesk/settings-network'), /data-hd-net-page="TEST user(&#39;|')s iPhone"/);
+}
+
+// A student who maps the folder without browsing there has connected to it.
+function testMapConnects() {
+  const tab = onTicket('HD-9981');
+  tab.screen(LT, 'network-explorer');
+  assert.doesNotMatch(tab.ps('netstat -n'), /:445/);
+  tab.fill({ 'hd-map-letter': 'R', 'hd-map-path': '\\\\NS-FILE01\\Operations', 'hd-map-reconnect': true }, `hdExplorerMap(null, '${LT}')`);
+  assert.match(tab.ps('netstat -n'), /10\.20\.0\.30:445/);
 }
 
 // A graded shift shows a screen on every computer once any of its own has it.
@@ -446,9 +510,26 @@ function testProveShift() {
   for (const screen of ['settings-cellular', 'network-explorer']) assert.match(home, new RegExp(`data-hd-tools="${screen}"`), screen);
   tab.run(`hdNetPanel('${LT}', 'page', 'Ethernet')`);
   assert.match(tab.view('helpdesk/settings-network'), /Network profile type/);
+  // A second computer of the shift, with none of the keys, offers the same
+  // buttons and commands, so neither points at the case.
+  tab.run(`HD_PROVE.shift.machines['TEST-WS-95'] = hdState.machines['TEST-WS-95'] = ${JSON.stringify({ commandLine: true, network: { adapters: [wired()] } })};
+    HD_PROVE.shift.computers.push(${JSON.stringify(PC('TEST-WS-95', 'Maya Chen'))})`);
+  tab.on('TEST-WS-95');
+  const other = tab.view('helpdesk/windows');
+  for (const screen of ['settings-cellular', 'network-explorer']) {
+    assert.match(other, new RegExp(`data-hd-tools="${screen}"`), screen);
+    assert.match(tab.view(`helpdesk/${screen}`), /Nothing to show on this computer\./);
+  }
+  assert.match(tab.ps('netstat -n'), /Proto +Local Address/);
+  assert.match(tab.ps('pathping 10.20.10.1'), /Trace complete\./);
+  assert.match(tab.ps('ping 127.0.0.1'), /Reply from 127\.0\.0\.1: bytes=32 time<1ms/);
 }
 
 function run() {
+  if (pinArg) {
+    console.log(JSON.stringify(Object.fromEntries([...PIN_SHIFTS, 'test:read-only'].map((name) => [name, pinsOf(name)])), null, 1));
+    return;
+  }
   testOldShiftsUnchanged();
   testSwitches();
   testProfileAndMetered();
@@ -460,6 +541,8 @@ function run() {
   testCommands();
   testFlappingAndLater();
   testOwnAddressAndOneCable();
+  testRenderedButtons();
+  testMapConnects();
   testProveShift();
   console.log('hdesk-m09-network-screens: ok');
 }
