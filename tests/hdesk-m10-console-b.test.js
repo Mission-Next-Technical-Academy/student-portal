@@ -97,7 +97,8 @@ const PIN_SCREENS = ['print-queue', 'printer-properties', 'device-manager', 'cam
 // Module 10's own sets and shift, added by later parts, turn these on.
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
-const MODULE_10_SETS = ['its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd'];
+// its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
+const MODULE_10_SETS = ['its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));

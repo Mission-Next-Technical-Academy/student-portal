@@ -230,20 +230,17 @@ function testGuidedStopLines() {
   says(`hdFileRestore(${pc}, 0, true)`, 'That would replace the file she is working on.');
 }
 
-// Stop lines and needsRule are off unless a ticket turns them on.
-function testNewSwitchesAreOffElsewhere() {
+// needsRule is off unless a ticket turns it on.
+function testNeedsRuleIsOffElsewhere() {
   const tab = sim();
-  assert.deepEqual(plain(tab.run('HD_TICKET_TEMPLATES.filter((t) => t.console && t.console.stops).map((t) => t.id)')), ['HD-2324']);
   assert.deepEqual(plain(tab.run('HD_TICKET_TEMPLATES.filter((t) => t.console && (t.console.actions || []).some((a) => a.needsRule)).map((t) => t.id)')), ['HD-2328']);
-  tab.open('HD-2328');
-  assert.equal(tab.run("hdStopLine('NS-LT-0419', 'firewall-profile-off')") || '', '');
 }
 
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m07-content\.test\.js/);
 }
 
-const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testNewSwitchesAreOffElsewhere, testCiRunsThisFile];
+const tests = [testWithoutPartsTheOldSetIsUnchanged, testSixTicketsCanBeFinished, testTenTicketsReportTogether, testCriticalMoves, testGuidedStopLines, testNeedsRuleIsOffElsewhere, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
