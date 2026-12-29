@@ -107,7 +107,8 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
 // its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-06-guided-abcd'];
+// its-05-guided-abcd (added 2026-12-29): tests/hdesk-m07-guided-lab.test.js.
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-05-guided-abcd', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -174,7 +175,8 @@ const PINNED = {
   'practice:its-02': { tickets: '696e56d4937e87fc333d22ae438eac7850bbad5c5ad223a5d5d66eeefcf5302e', screens: '119644067e939c8719109cb81dbabd863253ff97978a48bdca56446ef280e475', commands: '61fa527e27e79571da3909aaebbd57fbad5a273980c44ee59537cb28b561b7b9' },
   'practice:its-03': { tickets: 'c5d37301171b11926ee28b9c23dcb600d30c13039349a66485d3c6e96e7e8e8a', screens: 'd63e9a56a5257786ef805467b25db678bee4dec5069854f840507fd32d859902', commands: '0e6ffefca9dcc72ba6173bf9a2927a53bf097e53328ce04feb9363bb37ae5559' },
   'practice:its-07': { tickets: '3ac833119ed0c7947190d3f44df94e4c5b16f0fd7e28b5a7138b845734e73fbe', screens: '3af569afa88adb8502faca248c6e7ec0c92a28a5a7b23405fd26203fb5514fc3', commands: '77fc117d2d5c9d83cc92b6f178401a0deb6b3d175d4803d5195f452e8bdffdb6' },
-  'practice:its-05': { tickets: 'b98974f8da6cef32ce699ca34d814760bbca0c804af8384d06cd0709f7368ace', screens: 'eaec05d120a30ec58e6351b4b8b3cb5266d5e43039fc0ec09c7480ba94723027', commands: '44875d9795491cd52b6de7d00767f49053363065385bdf5131d5d5f975c5156a' },
+  // its-05 tickets re-pinned 2026-12-29: ticket 7-C left the link list.
+  'practice:its-05': { tickets: 'f33e774dde8f4376884c085bccd94b4f97554aa78cfe970a6ecb4aced973e8ff',screens: 'eaec05d120a30ec58e6351b4b8b3cb5266d5e43039fc0ec09c7480ba94723027', commands: '44875d9795491cd52b6de7d00767f49053363065385bdf5131d5d5f975c5156a' },
   'practice:its-06': { tickets: '12b83fe79be86815ed48071bb15c9c804a84df176083307d53a37ca10bf8e6af', screens: 'bb3f0fdf9d635ce1b4c35b73eb96262aa08478baed5da8a74f770d9251286b8e', commands: '20844e603e99176ea2aa2eced7a070a028b934c92dec8c904424bb5c259fe0cd' },
   'coached:its-10-guided': { tickets: '9f63b0330bc584796b9bf859efbfd04632da47a34ed0ac11bc722a9911bd709f', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-11-guided': { tickets: 'c640823bc6a659bb60563529ee3bd4bd9ee3100507473d3795d2bbd4f2e6448e', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
