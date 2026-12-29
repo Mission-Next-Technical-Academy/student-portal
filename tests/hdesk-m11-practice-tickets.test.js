@@ -1136,7 +1136,48 @@ function testPlainWordingsCount() {
   assert.match(area(tab.feedback(F), 'Action').text, /The inbox rule was removed\./);
 }
 
-const tests = [testPlainWordingsCount, testEvidenceRecordInWorkingOrder,testFinishedShiftGainsSecondPart, testSecondPartArticles, testOlderEvidenceCardsUnchanged, testSetShape,testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
+// The photo on 11-G's card (2026-12-29): image support any evidence card can
+// use, off unless a card sets it.
+function testCardImage() {
+  const tab = sim(PARTS_URL);
+  const withImage = plain(tab.run('HD_TICKET_TEMPLATES.flatMap((t) => ((t.console || {}).evidence || []).filter((c) => c.image).map((c) => `${t.id} ${c.id}`))'));
+  assert.deepEqual(withImage, [`${G} photo`], 'only this card sets a picture');
+  const alt = "Photo. The back of a tower PC. A small black plug, about an inch long, sits between a USB cable and one of the PC's USB ports. It has no label.";
+  assert.doesNotMatch(card(tab, G), /<img/, 'a closed card has no picture');
+  tab.run(`hdEvidenceOpen('${G}', 'photo')`);
+  const open = card(tab, G);
+  assert.ok(open.includes(`<img src="assets/m11-g-usb-plug-photo.jpg" alt="${tab.run(`hdEsc(${JSON.stringify(alt)})`)}"`), 'picture and alt text');
+  assert.match(open, /data-hd-card-image="photo" aria-haspopup="dialog"[\s\S]*max-height:360px[\s\S]*<dt>What it looks like<\/dt><dd>A black plug about an inch long/);
+  // A card without the field renders exactly as before.
+  tab.run(`hdEvidenceOpen('${G}', 'mail-room-pc')`);
+  assert.ok(card(tab, G).includes('<div class="card-body"><dl class="hd-dl"><dt>State</dt><dd>Online</dd><dt>Last scan</dt><dd>Today 12:30, clean</dd></dl></div>'));
+  // The Prove It list takes the same field, and only an opened card shows it.
+  tab.run("hdState.prove = { opened:['card:a', 'card:b'] }");
+  const list = tab.run("hdProveOpenList('card', 'Evidence', 'x', [{ id:'a', title:'A', lines:['one'] }, { id:'b', title:'B', image:{ src:'p.jpg', alt:'P' } }, { id:'c', title:'C', image:{ src:'q.jpg', alt:'Q' } }], false)");
+  assert.ok(list.includes('<div data-hd-prove-open="card:a"><strong>A</strong><p><strong>one</strong></p></div>'));
+  assert.match(list, /data-hd-card-image="b"/);
+  assert.doesNotMatch(list, /q\.jpg/);
+}
+
+// The larger view: a modal dialog; closing it removes it and returns focus.
+function testCardImageLarger() {
+  const tab = sim(PARTS_URL);
+  const log = [];
+  const attributes = { 'data-hd-card-image': 'photo' };
+  const button = { getAttribute: (name) => attributes[name], focus: () => log.push('focus'), querySelector: () => ({ getAttribute: (name) => ({ src: 'p.jpg', alt: 'P' })[name] }) };
+  const handlers = {};
+  const dialog = { setAttribute() {}, addEventListener: (type, fn) => { handlers[type] = fn; }, showModal: () => log.push('showModal'), remove: () => log.push('remove') };
+  tab.ctx.document.createElement = () => dialog;
+  tab.ctx.document.body = { appendChild: () => log.push('append') };
+  tab.ctx.document.querySelectorAll = () => [button];
+  tab.ctx.opened = button;
+  tab.run('hdCardImageOpen(opened)');
+  assert.match(dialog.innerHTML, /<form method="dialog"[\s\S]*<img src="p\.jpg" alt="P"/);
+  handlers.close();
+  assert.deepEqual(log, ['append', 'showModal', 'remove', 'focus']);
+}
+
+const tests = [testCardImage, testCardImageLarger, testPlainWordingsCount,testEvidenceRecordInWorkingOrder,testFinishedShiftGainsSecondPart, testSecondPartArticles, testOlderEvidenceCardsUnchanged, testSetShape,testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) {
