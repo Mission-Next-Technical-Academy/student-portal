@@ -1145,6 +1145,7 @@ function testCardImage() {
   const tab = sim(PARTS_URL);
   const withImage = plain(tab.run('HD_TICKET_TEMPLATES.flatMap((t) => ((t.console || {}).evidence || []).filter((c) => c.image).map((c) => `${t.id} ${c.id}`))'));
   assert.deepEqual(withImage, [`${G} photo`], 'only this card sets a picture');
+  assert.ok(fs.existsSync(path.join(UI, 'assets', 'm11-g-usb-plug-photo.jpg')), 'the photo file is in the repository');
   const alt = "Photo. The back of a tower PC. A small black plug, about an inch long, sits between a USB cable and one of the PC’s USB ports. It has no label.";
   assert.doesNotMatch(card(tab, G), /<img/, 'a closed card has no picture');
   tab.run(`hdEvidenceOpen('${G}', 'photo')`);
