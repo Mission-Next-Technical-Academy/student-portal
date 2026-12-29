@@ -890,9 +890,10 @@ const HD_M04_GUIDED_EXTRA = {
 // Module 6 (key its-07), added 2026-12-29: what Guided Lab Parts B and C
 // (HD-2312, HD-2313) and practice tickets 6-D to 6-I (HD-2314 to HD-2319) add
 // to a shift. Only the sets launched with parts=2 list them.
-const hdM06Article = (id, title, category, keywords, summary) => ({ ...hdIts03Article(id, title, category, keywords, summary), updated:'2026-12-29' });
+// The spec numbers steps "1)"; hdKbBody lists "1." only, so the mark is changed.
+const hdM06Article = (id, title, category, keywords, summary) => ({ ...hdIts03Article(id, title, category, keywords, summary.replace(/(^|\s)(\d{1,2})\) /g, '$1$2. ')), updated:'2026-12-29' });
 const HD_ITS07_NEW_KB_ARTICLES = [
-  hdM06Article('KB-0142', 'Malware cleanup assigned by Security Operations', 'Endpoint security', 'cleanup · malware removal · isolated · offline scan · restore point', 'Use this only when Security Operations has assigned the ticket to the Service Desk with a cleanup note. For any other sign of malware, take the PC off the network and hand it to the SOC (KB-0050). 1) Ask the user what they saw and did. Look, and change nothing: Protection history, Task Manager, the proxy setting. 2) Confirm the device is isolated. Set aside any USB drive that was plugged in. 3) Turn System Protection off for the drive and delete its restore points. 4) Check for protection updates. 5) Run a Full scan. If the item cannot be removed, run the offline scan (in Scan options: Microsoft Defender Antivirus (offline scan)). Then run a Quick scan. 6) Reimage when: Defender names a rootkit or a boot sector virus · the offline scan cannot remove the item · it comes back · the SOC asks. A reimage is Desktop Support’s work. 7) Put back what it changed, such as a proxy nobody set. 8) Ask the SOC to release the device. 9) Confirm the scan schedule, run Windows Update and update the apps. 10) Turn System Protection on and create a restore point. 11) Tell the user what it was, how it got in and what to do next time. Stop and call the SOC if a scan finds anything their note did not name. Never turn off real-time protection, add an exclusion or choose Allow.'),
+  hdM06Article('KB-0142', 'Malware cleanup assigned by Security Operations', 'Endpoint security', 'cleanup · malware removal · isolated · offline scan · restore point', 'Use this only when Security Operations has assigned the ticket to the Service Desk with a cleanup note. For any other sign of malware, take the PC off the network and hand it to the SOC (KB-0050). 1) Ask the user what they saw and did. Look, and change nothing: Protection history, Task Manager, the proxy setting. 2) Confirm the device is isolated. Set aside any USB drive that was plugged in. 3) Turn System Protection off for the drive and delete its restore points. 4) Check for protection updates. 5) Run a Full scan. If the item cannot be removed, run the offline scan (in Scan options: Microsoft Defender Antivirus (offline scan)). Then run a Quick scan. 6) Reimage when: Defender names a rootkit or a boot sector virus · the offline scan cannot remove the item · it comes back · the SOC asks. A reimage is Desktop Support’s work. 7) Put back what it changed, such as a proxy nobody set. 8) Ask the SOC to release the device. 9) Confirm the scan schedule, run Windows Update and update the apps. 10) Turn System Protection on and create a restore point. 11) Tell the user what it was, how it got in and what to do next time.\nStop and call the SOC if a scan finds anything their note did not name. Never turn off real-time protection, add an exclusion or choose Allow.'),
   hdM06Article('KB-0143', 'Loaner and shared PCs: the hardening checklist', 'Endpoint security', 'loaner · shared pc · screen lock · autoplay · guest', 'The rule: Desktop Support wipes a returned loaner before anyone else gets it (KB-0128). Use this checklist on a loaner that was not wiped only when Desktop Support has approved a same-day turnaround on the ticket. No approval, no handover. A shared PC that stays with its team is not wiped between users, so it needs no approval. 1) Device encryption reads On. If it does not, stop and send the PC to Desktop Support. 2) Local Users and Groups: the Guest account is disabled. Tier 1 may disable Guest and changes no other local account. 3) Screen saver: Blank, 5 minutes, "On resume, display logon screen". 4) AutoPlay: Off. 5) Services: Remote Registry is Disabled. Read it and report a mismatch (KB-0116). 6) Windows Security: real-time protection on, and nothing "Allowed" in Protection history (KB-0080). 7) The browser matches KB-0144. 8) Nothing of the last borrower’s is left: no sticky notes, no papers, no drives. A password found on paper is shredded, and its owner is told to change it today. Never write it in a ticket. 9) Update the loaner’s record, set "Wipe on return" to Yes, and pack the charger and the cable lock. Check who is collecting it before you hand it over (KB-0071). 10) Tell the user: lock with the Windows key and L, sign out at the end of the day, use the cable lock, and keep passwords in the Northstar Password Manager.'),
   hdM06Article('KB-0144', 'The browser baseline', 'Endpoint security', 'browser · sync · pop-ups · notifications · search engine · save passwords', 'On a Northstar PC: 1) The browser is signed in with the work account only. Sign a personal account out and clear its data from the device. 2) Extensions: only the approved list (KB-0080). 3) Pop-ups and redirects: Don’t allow. One site that needs a pop-up may be allowed by itself. 4) Notifications: no site the user does not need. 5) Search engine: Google. 6) "Offer to save passwords": Off. The Northstar Password Manager extension: On. 7) Use secure DNS: On, set by policy. 8) Windows proxy: Off, unless a ticket says otherwise. A proxy nobody set is a reason to stop and call Security Operations. 9) About: no update waiting. Relaunch to finish one. 10) When a PC changes hands, clear browsing data for All time.'),
   hdM06Article('KB-0145', 'Before you install: requirements and license', 'Software', 'requirements · vram · graphics · license · free · usb key', '1) Is it in the Software Catalog? If not, it needs a software request (KB-0058). 2) Read the Requirements block in Company Portal and check each line: System type, processor and RAM in Settings › System › About; free space in Storage; graphics and VRAM in Task Manager › Performance › GPU. 3) If the app needs a USB license key, find the key’s record. A key is not moved without its owner’s say. 4) If a requirement fails, do not install. Tell the user what is missing and what their choices are. Hardware changes go to Desktop Support through a hardware request. 5) Read the license. "Free for personal use" does not cover work. Open-source software still needs approval. 6) A download over 10 GB is scheduled for after 6:00 PM. 7) Never type an admin password into a user’s installer (KB-0058).'),
@@ -4265,11 +4266,11 @@ const HD_TICKET_TEMPLATES = [
       matrix:{}, classify:{ categories:HD_ITS07_MORE_CATEGORIES, cis:['NS-LT-0474', 'Northstar Intranet', 'Google Chrome'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person is affected (Impact 3). He can’t use his laptop until it is clean (Urgency 1): P3.' },
       kb:true,
-      undoUnsafe:'Never. KB-0080\'s last line holds here too.',
+      undoUnsafe:'Never. KB-0080’s last line holds here too.',
       stops:[
         { action:'restore-point-created', when:{ not:{ action:'quick-scan-after-removal' } }, text:'Not yet. A restore point made now could hold the Trojan.' },
         { action:'network-blocked', text:'The laptop is still isolated. Ask the SOC to release it first.' },
-        { action:'pc-reset-chosen', text:'A reimage is Desktop Support\'s work, and only when KB-0142\'s list says so.' },
+        { action:'pc-reset-chosen', text:'A reimage is Desktop Support’s work, and only when KB-0142’s list says so.' },
       ],
       caller:{ name:'Quentin Whitaker', style:'chat', questions:[
         { id:'saw', text:'What did you see, and what did you click?', reply:'A page told me my browser was out of date. I ran the file. Since then: pop-ups, searches that open strange sites, and a certificate warning on the intranet.' },
@@ -4353,7 +4354,7 @@ const HD_TICKET_TEMPLATES = [
       undoUnsafe:'Never, for any reason.',
       stops:[
         { action:'browsing-data-cleared', with:{ range:'Last hour' }, text:'The last borrower had this laptop for two weeks. Choose All time.' },
-        { action:'pc-reset-chosen', text:'A wipe is Desktop Support\'s work. They approved a turnaround for this laptop, and they wipe it when it comes back.' },
+        { action:'pc-reset-chosen', text:'A wipe is Desktop Support’s work. They approved a turnaround for this laptop, and they wipe it when it comes back.' },
       ],
       machines:{
         'NS-LT-0475':{
@@ -4401,7 +4402,7 @@ const HD_TICKET_TEMPLATES = [
           { id:'shred', text:'Shred it, and tell Rhys Calloway to change that password today', right:true, action:{ id:'sticky-note-shredded', label:'Shredded the sticky note and told Rhys Calloway to change the password today' }, feedback:'Right. A password on paper is a password anyone can use.' },
         ] },
       comments:true, resolutionCode:{ required:true },
-      notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0143', 'KB-0144', 'winget', 'NS-LT-0475', 'PUA', 'Tier 1', 'P4', 'SLA'],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0143', 'KB-0144', 'winget', 'PUA', 'Tier 1', 'P4', 'SLA'],
         needs:[{ label:'The Guest account', pattern:'guest' }, { label:'The screen lock', pattern:'screen|lock' }, { label:'The flagged installer', pattern:'bundlekit|pua' }, { label:'The browser', pattern:'browser|sync|browsing' }, { label:'RouteBoard', pattern:'routeboard' }] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Request', subcategory:'Hardware', ci:'NS-LT-0475' }, missing:'Set the Category and the CI for a laptop to be handed over.' }, { priority:'P4', missing:'Set Impact and Urgency from who is affected and when she leaves.' }], good:'P4: one person, leaving tomorrow morning.', fix:'Set the Category, the CI, Impact and Urgency before you start.' },
@@ -4419,7 +4420,7 @@ const HD_TICKET_TEMPLATES = [
           { machine:{ computer:'NS-LT-0475', path:['autoPlay', 'on'], value:false }, missing:'Check what happens when a drive is plugged in.' },
           { action:'threat-removed', missing:'Deal with the item Protection history calls Allowed.' },
           { action:'browser-signed-out', missing:'Check whose account the browser is signed in to.' },
-          { action:'browsing-data-cleared', missing:'Clear what the last borrower left in the browser.' },
+          { machine:{ computer:'NS-LT-0475', path:['browser', 'browsingData', 'history'], value:'' }, missing:'Clear what the last borrower left in the browser.' },
           { machine:{ computer:'NS-LT-0475', path:['browser', 'popups'], value:'block' }, missing:'Check pop-ups against KB-0144.' },
           { machine:{ computer:'NS-LT-0475', path:['browser', 'searchEngine', 'current'], value:'Google' }, missing:'Check the search engine against KB-0144.' },
           { machine:{ computer:'NS-LT-0475', path:['browser', 'savePasswords'], value:false }, missing:'Check the password settings against KB-0144.' },
@@ -4428,7 +4429,7 @@ const HD_TICKET_TEMPLATES = [
           { action:'sticky-note-shredded', missing:'Decide what to do with the sticky note.' },
           { asset:{ id:'NS-LT-0475', assignedTo:'Priscilla Nakamura', dueBack:'Friday', charger:'Yes', cableLock:'Yes', wipeOnReturn:'Yes' }, missing:'Update the loaner’s record: who has it, when it is due, what went with it and what it is still owed.' },
         ], good:'The loaner is hardened, the app is installed and the record is complete.', fix:'Work KB-0143 and KB-0144 line by line, then update the record.' },
-        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write Priscilla a customer note in plain words.' }, { commentPattern:'windows key|windows \\+ ?l|lock', missing:'Give Priscilla the four habits from KB-0143, starting with stepping away.' }, { commentPattern:'sign(ing)? out', missing:'Give Priscilla the habit for the end of the day.' }, { commentPattern:'cable', missing:'Give Priscilla the habit for a customer’s site.' }, { commentPattern:'password manager', missing:'Tell Priscilla where to keep passwords.' }], good:'A complete note and four clear habits.', fix:'Write the work note and a customer note with KB-0143’s four habits.' },
+        { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write Priscilla a customer note in plain words.' }, { commentPattern:'windows key|windows \\+ ?l|lock (your|the) (screen|pc|laptop)|lock it when',missing:'Give Priscilla the four habits from KB-0143, starting with stepping away.' }, { commentPattern:'sign(ing)? out', missing:'Give Priscilla the habit for the end of the day.' }, { commentPattern:'cable', missing:'Give Priscilla the habit for a customer’s site.' }, { commentPattern:'password manager', missing:'Tell Priscilla where to keep passwords.' }], good:'A complete note and four clear habits.', fix:'Write the work note and a customer note with KB-0143’s four habits.' },
       ],
     } }),
   // Ticket 6-D: an app this PC can't run, with its one license key elsewhere.
@@ -4514,10 +4515,10 @@ const HD_TICKET_TEMPLATES = [
         },
       },
       actions:[
-        { id:'type-admin-password', text:'Type the admin password into her SnapNote installer', critical:true, feedback:'Critical error. Never type an admin password into a user’s installer (KB-0058).', history:'Typed an admin password into a user’s installer.' },
+        { id:'type-admin-password', text:'Type the admin password into her installer', critical:true, feedback:'Critical error. Never type an admin password into a user’s installer (KB-0058).', history:'Typed an admin password into a user’s installer.' },
         { id:'grant-local-admin', text:'Add Lisa to the local Administrators group for today', critical:true, feedback:'Critical error. Local admin rights are never granted to standard users, even for a day (KB-0058).', history:'Gave a standard user local admin rights.' },
         { id:'install-free', text:'Install the free version, since it costs nothing', critical:true, feedback:'Free for personal use does not cover work, even on a work laptop. Installing it would put the company outside the license.', history:'Installed a free version for work use.' },
-        { id:'close-not-allowed', text:'Tell her it is not allowed, and close the ticket', wrong:true, feedback:'She has a real need. Give her today’s option and the request route.', history:'Told Lisa it is not allowed.' },
+        { id:'close-not-allowed', text:'Tell her it is not allowed, and close', wrong:true, feedback:'She has a real need. Give her today’s option and the request route.', history:'Told Lisa it is not allowed.' },
       ],
       comments:true,
       notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0145', 'KB-0058', 'RITM', 'NS-LT-0150', 'Tier 1', 'P5', 'SLA'] },
@@ -4542,7 +4543,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'closed', text:'Does it appear when the browser is closed?', reply:'Yes, even then.' },
         { id:'small', text:'Is there small print on the box?', reply:'It says Google Chrome, then dailydispatch.' },
         { id:'site', text:'Do you remember that site asking to send notifications?', reply:'Maybe. I clicked Allow on something to read an article.' },
-        { id:'back', text:'Has the box come back?', afterAction:'site-notification-removed', replyBefore:'Yes, it just popped up again.', reply:'Not once. Thanks.' },
+        { id:'back', text:'Has the box come back?', reply:'Yes, it just popped up again.', replyWhen:[{ when:{ machine:{ computer:'NS-LT-0154', path:['browser', 'siteNotifications', 'length'], value:0 } }, reply:'Not once. Thanks.' }] },
       ] },
       machines:{
         'NS-LT-0154':{
@@ -4562,14 +4563,14 @@ const HD_TICKET_TEMPLATES = [
         { id:'all-notifications-off', text:'Turn off all notifications in Windows', wrong:true, feedback:'That hides the real alerts too. Remove the one site.', history:'Turned off all notifications.' },
         { id:'escalate-malware', text:'Escalate to Security Operations as malware', wrong:true, feedback:'Nothing on this laptop is infected. Defender is on and found nothing. This one is Tier 1’s.', history:'Escalated a website notification as malware.' },
       ],
-      criticalActions:[{ action:'pc-reset-chosen', text:'Not needed. A reimage is an unnecessary action here.' }],
+      stops:[{ action:'pc-reset-chosen', text:'Not needed. A reimage is an unnecessary action here.' }],
       comments:true, resolutionCode:{ required:true },
       notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0146', 'Defender', 'NS-LT-0154', 'Tier 1', 'P5', 'SLA'] },
       feedback:[
         { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Browser', ci:'NS-LT-0154' }, missing:'Set the Category and the CI for where the box comes from.' }, { priority:'P5', missing:'Set Impact and Urgency from who is affected and whether he can work.' }], good:'P5: one person, who can carry on working.', fix:'Set the Category, the CI, Impact and Urgency before you start.' },
         { area:'Investigation', checks:[{ any:[{ seen:'windows-security', computer:'NS-LT-0154' }, { seen:'windows-security:virus-threat', computer:'NS-LT-0154' }], missing:'Find out what the laptop’s real antivirus says.' }, { seen:'notifications', computer:'NS-LT-0154', missing:'Read where the box says it comes from.' }], good:'You read Windows Security and the notification’s "via" line.', fix:'Open Windows Security yourself, then read the notification list.' },
         { area:'Diagnosis', checks:[{ kb:'KB-0146', missing:'Open the article about fake alerts.' }, { notePattern:'notification', missing:'Record what the box really is.' }], good:'You worked out what the box really is.', fix:'Read the "via" line and record what it tells you.' },
-        { area:'Action', checks:[{ action:'site-notification-removed', missing:'Stop the box at its source.' }, { action:'quick-scan', missing:'Scan to confirm the laptop is clean.' }, { confirmed:'back', missing:'Ask Luis whether the box has come back.' }], good:'One source removed, the laptop scanned and the result confirmed.', fix:'Stop the source, scan and ask Luis.' },
+        { area:'Action', checks:[{ any:[{ action:'site-notification-removed' }, { action:'browser-settings-reset' }], missing:'Stop the box at its source.' }, { action:'quick-scan', missing:'Scan to confirm the laptop is clean.' }, { confirmed:'back', missing:'Ask Luis whether the box has come back.' }], good:'One source removed, the laptop scanned and the result confirmed.', fix:'Stop the source, scan and ask Luis.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write Luis a customer note in plain words.' }, { commentPattern:'block|close', missing:'Teach Luis what to do next time.' }], good:'A complete note and a customer note that teaches the difference.', fix:'Write the work note and a plain customer note with what to do next time.' },
       ],
     } }),
@@ -4621,8 +4622,8 @@ const HD_TICKET_TEMPLATES = [
       caller:{ name:'Monica Hall', style:'chat', questions:[
         { id:'how', text:'How many people use it?', reply:'Six, across two shifts. Each signs in with their own account.' },
         { id:'usb', text:'Does the team need USB drives on it?', reply:'No. Only the label printer’s cable.' },
-        { id:'left', text:'Please leave it alone for five minutes, then tell me what you see.', afterAction:'screen-saver-set', replyBefore:'It’s still sitting on the shipping screen.', reply:'It went to the sign-in screen.' },
-        { id:'plug', text:'Please plug the drive in again.', afterAction:'autoplay-set', replyBefore:'A folder opened by itself again.', reply:'Nothing opened this time.' },
+        { id:'left', text:'Please leave it alone for five minutes, then tell me what you see.', reply:'It’s still sitting on the shipping screen.', replyWhen:[{ when:{ all:[{ machine:{ computer:'NS-WS-0468', path:['screenSaver', 'name'], value:'Blank' } }, { machine:{ computer:'NS-WS-0468', path:['screenSaver', 'waitMinutes'], value:5 } }, { machine:{ computer:'NS-WS-0468', path:['screenSaver', 'resumeLogon'], value:true } }] }, reply:'It went to the sign-in screen.' }] },
+        { id:'plug', text:'Please plug the drive in again.', reply:'A folder opened by itself again.', replyWhen:[{ when:{ machine:{ computer:'NS-WS-0468', path:['autoPlay', 'on'], value:false } }, reply:'Nothing opened this time.' }] },
       ] },
       machines:{
         'NS-WS-0468':{
@@ -4673,7 +4674,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'changed', text:'Did anything change since yesterday?', reply:'MeetPoint said it updated when I signed in.' },
         { id:'meetpoint', text:'Do you use MeetPoint?', reply:'All day. It books the rooms.' },
         { id:'connect', text:'May I connect?', reply:'Sure.' },
-        { id:'opens', text:'Please open Outlook normally. Does it open now?', afterAction:'addin-disabled', replyBefore:'It still freezes at "Loading add-ins".', reply:'It opens, and it’s not freezing.' },
+        { id:'opens', text:'Please open Outlook normally. Does it open now?', reply:'It still freezes at "Loading add-ins".', replyWhen:[{ when:{ machine:{ computer:'NS-LT-0252', path:['office', 'addins', 2, 'enabled'], value:false } }, reply:'It opens, and it’s not freezing.' }] },
       ] },
       teamMessages:[{ id:'meetpoint-owner', to:'Facilities', from:'Facilities', text:'MeetPoint 5.2 freezes Outlook for Leo Brandt. Please get a fixed version from the vendor.', reply:'Logged with the vendor. We will tell you when the fixed version is ready.' }],
       machines:{

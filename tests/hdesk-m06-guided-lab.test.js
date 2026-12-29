@@ -286,9 +286,10 @@ const B = 'HD-2312'; const B_PC = 'NS-LT-0474';
 const C = 'HD-2313'; const C_PC = 'NS-LT-0475';
 const partsUrl = (restart = true) => launchUrl(restart).replace('#', '&parts=2#');
 const B_NOTE = 'Reported: the SOC isolated the laptop after a fake browser update.\nTried: cleared the old restore points, updated protection, ran a full scan and then an offline scan, turned the proxy off, updated Windows and Chrome, and made a restore point.\nResult: scans clean; the user confirmed normal browsing.';
-const B_COMMENT = 'Hi Quentin, the page was fake. Next time close the tab and call us, and do not run files a web page gives you. – Riley';
+// The customer notes are the spec's model notes, so the word check must pass them.
+const B_COMMENT = "Hi Quentin, your laptop is clean and ready to use. The page that said your browser was out of date was fake, and the file it gave you was harmful. Security Operations blocked it within minutes, and I removed it and updated your laptop. Two things for next time: a browser updates itself, so a web page never needs you to install an update. If a page asks you to, close the tab and call us. Security Operations will collect the USB drive you set aside. Nothing else is needed from you. – Riley, Northstar Service Desk";
 const C_NOTE = 'Reported: loaner to turn around with RouteBoard.\nTried: disabled the Guest account, set the screen lock, removed the BundleKit installer, cleared the browser, installed RouteBoard.\nResult: loaner handed over.';
-const C_COMMENT = 'Hi Priscilla, press Windows key + L when you step away, sign out at the end of the day, use the cable at a customer site, and keep passwords in the password manager. – Riley';
+const C_COMMENT = "Hi Priscilla, loaner NS-LT-0475 is ready, and RouteBoard is installed. You can collect it from the Service Desk today. Four habits for the trip: press the Windows key and L whenever you step away, sign out at the end of each day, use the cable lock at the customer's site, and keep passwords in the Northstar Password Manager, not in the browser or on paper. Please bring the laptop back on Friday. We wipe loaners when they come back, so save your work to OneDrive first. If anything goes wrong on site, call us. – Riley, Northstar Service Desk";
 const comment = (tab, id, text) => { tab.input('hd-comment-input', text); tab.run(`hdAddComment('${id}')`); };
 
 function partsLab(opener) {
@@ -331,7 +332,7 @@ function partB(tab) {
   at(tab, start + 4, 'B contained');
   // The other two stops: a reimage, and the network before the release.
   tab.run(`hdWinResetPc('${B_PC}')`);
-  assert.match(tab.lastToast(), /^A reimage is Desktop Support's work/);
+  assert.match(tab.lastToast(), /^A reimage is Desktop Support’s work/);
   tab.screen(B_PC, 'settings-update'); tab.run(`hdWinCheckWindowsUpdate('${B_PC}')`);
   assert.equal(tab.lastToast(), 'The laptop is still isolated. Ask the SOC to release it first.');
   // A restore point now could hold the Trojan: the coach says so.
@@ -383,7 +384,7 @@ function partC(tab) {
   tab.screen(C_PC, 'device-encryption');
   at(tab, start + 2, 'C encryption');
   tab.run(`hdWinResetPc('${C_PC}')`);
-  assert.match(tab.lastToast(), /^A wipe is Desktop Support's work/);
+  assert.match(tab.lastToast(), /^A wipe is Desktop Support’s work/);
   tab.run(`hdLocalUserDisabled('${C_PC}', 'Guest', true)`);
   at(tab, start + 3, 'C guest');
   tab.screen(C_PC, 'screen-saver');

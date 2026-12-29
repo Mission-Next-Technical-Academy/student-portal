@@ -1325,15 +1325,15 @@
       'Tier 1 cleans up malware only when the SOC assigns it. Their note is your permission, and your limits.', 'P3, assigned to you, KB-0142 opened.', 'Triaged, and KB-0142 Read',
       () => hd2Triaged(HD7_B, 'Software', 'Endpoint check', HD7_B_PC, 'P3') && hd7Assigned(HD7_B) && hd7Kb(HD7_B, 'KB-0142')),
     hdbStep(HD7_TICKET, '.hd-chat', 'Line 1: Ask Quentin', 'Ask Quentin what he saw and what he clicked.',
-      'What the user did tells you how it got in, and what to teach at the end.', 'He says what the page told him, what he ran, and what happened since.', 'Quentin Asked',
+      'What the user did tells you how it got in, and what to teach at the end.', 'He says a page told him his browser was out of date. He ran the file. Since then: pop-ups, searches that open strange sites, and a certificate warning on the intranet.', 'Quentin Asked',
       () => hd2Rule(HD7_B, { chat: ['saw'] })),
     hdbStep(HDB_DESK, '[data-hd-tools="windows-security"], [data-hd-windows-security]', 'Line 1: Look, and Change Nothing', 'Open NS-LT-0474 from the ticket. Read <strong>Windows Security › Protection history</strong>, <strong>Task Manager › Processes</strong>, <strong>Settings › Network &amp; internet › Proxy</strong> and <strong>Windows Update</strong>.',
       'Verify the symptoms before you act. Each one matches something he told you.', 'Four findings: the Trojan with "Remediation incomplete", BrowserUpdate.exe running, a manual proxy at 127.0.0.1:8080, and Windows Update’s last check failed at 08:55.', 'Four Screens Read',
       () => hd7Opened(HD7_B, HD7_B_PC, 'windows-security:protection-history', 'task-manager:processes', 'settings-proxy', 'windows-update')),
     hdbStep(HD7_TICKET, '.hd-chat', 'Line 2: Contain What Left the PC', 'Read the notice in Windows Security: "This device is isolated by your organization." Ask Quentin to unplug his USB drive and set it aside for the SOC.',
-      'The SOC has already quarantined the laptop. A drive that was in an infected PC can carry the malware out.', 'Quentin confirms the drive is out and labeled.', 'USB Drive Set Aside',
+      'The SOC has already quarantined the laptop. A drive that was in an infected PC can carry the malware out.', 'Notice read. Quentin confirms the drive is out and labeled.', 'USB Drive Set Aside',
       () => hd2Rule(HD7_B, { chat: ['usb'] })),
-    hdbStep(HDB_DESK, hdbTool('system-protection'), 'Line 3: Remove the Old Restore Points', 'Open <strong>Control Panel › System › System protection › Configure</strong>. Choose <strong>Disable system protection</strong>, then <strong>Delete</strong>.',
+    hdbStep(HDB_DESK, hdbTool('system-protection'), 'Line 3: Remove the Old Restore Points', 'Open <strong>Control Panel › System › System protection › Configure</strong>. Choose <strong>Disable system protection</strong> and <strong>Apply</strong>, then <strong>Delete</strong>.',
       'A restore point made while the laptop was infected can hold the Trojan.', 'Protection for (C:) reads Off, and no restore points are left.', 'Restore Points Deleted',
       () => hd2Did(HD7_B, 'system-protection-off') && hd2Did(HD7_B, 'restore-points-deleted')),
     hdbStep(HDB_DESK, '[data-hd-tools="windows-security"], [data-hd-windows-security]', 'Lines 4 and 5: Update Before You Scan', 'Open <strong>Windows Security › Virus &amp; threat protection › Protection updates</strong> and choose <strong>Check for updates</strong>.',
@@ -1360,9 +1360,10 @@
     hdbStep(...HDB_PS, 'Line 8: Close the Hole It Used', `Read the scan schedule in Windows Security. Run Windows Update. List the apps with a newer version with winget, then update Google Chrome by its Id.${hdbCommand('winget upgrade', 'winget upgrade --id Google.Chrome -e')}`,
       'The weakness the Trojan used may still be open. Northstar sets the scan schedule by policy, so you confirm it.', '"Daily quick scan · Managed by your organization." Windows is up to date. Chrome is upgraded.', 'Updated',
       () => hd2Did(HD7_B, 'windows-update-installed') && hd2Typed(HD7_B_PC, /^winget(\.exe)?\s+upgrade$/i) && hd2Did(HD7_B, 'app-upgraded', (a) => a.app === 'Google Chrome')),
-    hdbStep(HDB_DESK, hdbTool('system-protection'), 'Line 9: Make a Known-Clean Restore Point', 'Open <strong>System protection › Configure</strong> and turn protection on. Choose <strong>Create</strong>, and name the restore point "Clean after removal".',
+    hdbStep(HDB_DESK, hdbTool('system-protection'), 'Line 9: Make a Known-Clean Restore Point', 'Open <strong>System protection › Configure</strong>. Turn protection on and choose <strong>Apply</strong>. Then choose <strong>Create</strong>, and name the restore point "Clean after removal".',
       'The old restore points are gone. This is the first known-clean one.', 'The restore point is listed with today’s date.', 'Restore Point Created',
-      () => { const m = hd2Machine(HD7_B_PC); const sp = m && m.systemProtection; return Boolean(sp && sp.on && (sp.points || []).some((p) => /clean after removal/i.test(p.name))) && hd2Did(HD7_B, 'quick-scan-after-removal'); }),
+      // A point made while the Trojan was still active does not count.
+      () => { const m = hd2Machine(HD7_B_PC); const sp = m && m.systemProtection; return Boolean(sp && sp.on && (sp.points || []).some((p) => /clean after removal/i.test(p.name))) && hd2Did(HD7_B, 'restore-point-created', (a) => !a.threatActive && /clean after removal/i.test(a.name)) && hd2Did(HD7_B, 'quick-scan-after-removal'); }),
     hdbStep(HD7_TICKET, '[data-hd-field="comment"], .hd-chat', 'Line 10: Tell Quentin', 'Write the <strong>customer note</strong>: what it was, how it got in, and two things to do next time.',
       'Most malware gets in through a person. Your note is the training.', 'The checker finds a plain cause, no blame and two tips.', 'Customer Note Posted',
       () => hd7Comment(HD7_B, 'fake|harmful', 'close|call|check|don.?t run|do not run|never (install|run)')),
@@ -1424,7 +1425,7 @@
       () => hd2Rule(HD7_C, { asset: { id: HD7_C_PC, assignedTo: 'Priscilla Nakamura', dueBack: 'Friday', charger: 'Yes', cableLock: 'Yes', wipeOnReturn: 'Yes' } })),
     hdbStep(HD7_TICKET, HD7_NOTE, 'Hand It Over and Resolve', 'Write the <strong>work note</strong> and the <strong>customer note</strong>, with the four habits that protect a laptop on the road, then resolve the ticket.',
       'The customer note carries the four habits that protect a laptop on the road.', 'The checker finds the four habits in the note.', 'Noted and Resolved',
-      () => hd7Comment(HD7_C, 'windows key|windows \\+ ?l|lock', 'sign(ing)? out', 'cable', 'password manager') && hd2Rule(HD7_C, { note: true }) && hd7NoteHasEvidence(HD7_C) && hd2Rule(HD7_C, { status: 'Resolved' })),
+      () => hd7Comment(HD7_C, 'windows key|windows \\+ ?l|lock (your|the) (screen|pc|laptop)|lock it when','sign(ing)? out', 'cable', 'password manager') && hd2Rule(HD7_C, { note: true }) && hd7NoteHasEvidence(HD7_C) && hd2Rule(HD7_C, { status: 'Resolved' })),
   ];
 
   MODULE_COACHES.push({
@@ -1439,7 +1440,7 @@
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/settings-apps',
       '#/helpdesk/software-catalog', '#/helpdesk/windows-security', '#/helpdesk/browser-extensions', '#/helpdesk/onedrive', '#/helpdesk/knowledge-base',
-      ...(HD7_PARTS ? ['assets', 'settings-about', 'settings-proxy', 'settings-update', 'settings-storage', 'system-protection', 'screen-saver', 'autoplay', 'device-encryption',
+      ...(HD7_PARTS ? ['assets', 'settings-recovery', 'settings-about','settings-proxy', 'settings-update', 'settings-storage', 'system-protection', 'screen-saver', 'autoplay', 'device-encryption',
         'local-users', 'pc-services', 'pc-task-manager', 'company-portal', 'browser-settings', 'browser-page', 'notifications'].map((name) => `#/helpdesk/${name}`) : [])],
     steps: [
       {

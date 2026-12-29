@@ -379,7 +379,7 @@ function work6D(tab) {
   tab.kb(id, 'install', 'KB-0145');
   tab.ask(id, 'workstation');
   tab.act(id, 'explain-hardware');
-  finish(tab, id, note('the PC has no dedicated graphics card, and the one license key is on another machine.'), 'Hi Evander, please book the workstation for Thursday. A card needs a hardware request. – Riley');
+  finish(tab, id, note('the PC has no dedicated graphics card, and the one license key is on another machine.'), "Hi Evander, I can't install RenderForge 3D on your PC yet, and I want to save you a wasted afternoon. The app needs a separate graphics card and a USB license key, and your PC has neither. The Marketing design workstation has both, so please book it for Thursday's render. If you will need RenderForge often, ask your manager to send us a hardware request and our desktop team will take it from there. – Riley, Northstar Service Desk");
   good(tab, id);
 }
 function work6E(tab) {
@@ -391,7 +391,7 @@ function work6E(tab) {
   tab.kb(id, 'install', 'KB-0145');
   tab.ask(id, 'snip', 'delete');
   tab.run(`hdConvertSet('${id}', 'item', 'Software request (not in the Software Catalog)'); hdConvertSet('${id}', 'license', 'SnapNote Business (per user, per year)'); hdConvertSet('${id}', 'requestedFor', 'Lisa Park'); hdConvertToRequest('${id}')`);
-  finish(tab, id, note('the free license is for personal use; she marks up screenshots for the audit team.'), 'Hi Lisa, your request goes to your manager and Security to review. – Riley', false);
+  finish(tab, id, note('the free license is for personal use; she marks up screenshots for the audit team.'), "Hi Lisa, I haven't installed SnapNote, and here is why. Its free version is licensed for personal use only, so using it for work would break the license, even though it costs nothing. I've sent a software request for the business version. Your manager and our security team review it, and you will get an update on the request. For today, the Snipping Tool on your laptop can draw on a screenshot. Please delete the SnapNote file from your Downloads folder. – Riley, Northstar Service Desk", false);
   good(tab, id);
 }
 function work6F(tab) {
@@ -403,7 +403,7 @@ function work6F(tab) {
   tab.run(`hdBrowserRemoveSite('${pc}', 'dailydispatch.example')`);
   tab.screen(pc, 'windows-security'); tab.run(`hdWinScanNow('${pc}')`);
   tab.ask(id, 'back');
-  finish(tab, id, note('it was a website notification; removed the permission and scanned.'), 'Hi Luis, close boxes like that and block the site. – Riley');
+  finish(tab, id, note('it was a website notification; removed the permission and scanned.'), "Hi Luis, good call not clicking it. The box was not from your antivirus. It was a notification from a website you once allowed, made to look like a warning. Your real protection is Windows Security, and it was on and up to date the whole time. I've stopped that site from sending notifications. If a box ever asks you to renew or pay, close it and tell us. When a site asks to \"show notifications\", choose Block unless you need them. – Riley, Northstar Service Desk");
   good(tab, id);
 }
 function work6G(tab) {
@@ -413,7 +413,7 @@ function work6G(tab) {
   tab.kb(id, 'security incident', 'KB-0050');
   tab.input('hd-assignment-group', 'Security Operations (SOC)'); tab.run(`hdApplyGroup('${id}')`);
   tab.run(`hdWarmHandoff('${id}')`);
-  finish(tab, id, note('a ransom note; cable out and Wi-Fi off; the Returns shared folder was open.'), 'Hi Bianca, please leave it on and do not click anything. – Riley', false);
+  finish(tab, id, note('a ransom note; cable out and Wi-Fi off; the Returns shared folder was open.'), "Hi Bianca, thank you for calling straight away. Your laptop is now cut off from the network, which protects your team's files. Please leave it on and don't touch it: no clicking, no restarting and nothing plugged in. Our security team has your ticket and will contact you next. If you need a computer in the meantime, reply here and we will arrange a loaner. – Riley, Northstar Service Desk", false);
   good(tab, id);
 }
 function work6H(tab) {
@@ -427,7 +427,7 @@ function work6H(tab) {
   tab.run(`hdScreenSaverSave('${pc}', false)`);
   tab.screen(pc, 'autoplay'); tab.run(`hdAutoPlaySet('${pc}', false)`);
   tab.ask(id, 'left', 'plug');
-  finish(tab, id, note('set the screen lock and turned AutoPlay off.'), 'Hi Monica, press Windows key + L when you step away, and sign out at the end of a shift. – Riley');
+  finish(tab, id, note('set the screen lock and turned AutoPlay off.'), "Hi Monica, both findings are fixed. The dock A PC now locks itself after five minutes, and USB drives no longer open by themselves. Two habits to pass on to the team: press the Windows key and L when stepping away, and choose Sign out at the end of a shift. If the PC ever stays open again, reply to this ticket. – Riley, Northstar Service Desk");
   good(tab, id);
 }
 function work6I(tab) {
@@ -442,7 +442,7 @@ function work6I(tab) {
   tab.ask(id, 'opens');
   tab.run(`hdTeamMessage('${id}', 'meetpoint-owner')`);
   tab.act(id, 'give-web-booking');
-  finish(tab, id, `${note('one add-in at fault, unticked.')}\nNext action: Facilities gets a fixed version.`, 'Hi Leo, I will update you on Friday. – Riley');
+  finish(tab, id, `${note('one add-in at fault, unticked.')}\nNext action: Facilities gets a fixed version.`, "Hi Leo, Outlook is opening normally again. The MeetPoint tool updated this morning, and the new version makes Outlook freeze. I've switched it off for now and asked its owner for a fixed version. Until then, you can book rooms on the MeetPoint web page. I'll update you on Friday. – Riley, Northstar Service Desk");
   good(tab, id);
   assert.ok(tab.actions(id).includes('addin-disabled'), 'the shared laptop credits the open ticket');
 }
@@ -487,6 +487,36 @@ function testSavedRunGainsTheSharedLaptopScreens() {
   assert.match(JSON.stringify(tab.machine('NS-LT-0252').reliability), /MeetPoint 5\.2 installed/);
 }
 
+// The new articles render their steps as a numbered list.
+function testNewArticlesListTheirSteps() {
+  const tab = sim({ parts: true });
+  for (const [id, steps] of [['KB-0142', 11], ['KB-0143', 10], ['KB-0144', 10], ['KB-0145', 7], ['KB-0146', 6], ['KB-0120', 7]]) {
+    assert.equal((tab.run(`hdKbBody(hdKbArticles().find((a) => a.id === '${id}').summary)`).match(/<li>/g) || []).length, steps, id);
+  }
+}
+
+// A follow-up question says "fixed" only once the fault is really fixed, and
+// the browser's Reset settings never strands 6-F.
+function testFollowUpsWaitForTheFix() {
+  const tab = sim({ parts: true });
+  const reply = (id, q) => { tab.ask(id, q); return tab.run(`hdConsoleState(hdTicketById('${id}')).chat.slice(-1)[0].reply`); };
+  tab.open('HD-2319'); tab.select('NS-LT-0252');
+  tab.run("hdOfficeAddin('NS-LT-0252', 'teams-meeting', false)");
+  assert.match(reply('HD-2319', 'opens'), /still freezes/);
+  tab.run("hdOfficeAddin('NS-LT-0252', 'meetpoint', false)");
+  assert.match(reply('HD-2319', 'opens'), /not freezing/);
+  tab.open('HD-2318'); tab.select('NS-WS-0468');
+  tab.screen('NS-WS-0468', 'screen-saver');
+  tab.input('hd-saver-name', '(None)'); tab.input('hd-saver-wait', '15'); tab.tick('hd-saver-resume');
+  tab.run("hdScreenSaverSave('NS-WS-0468', false)");
+  assert.match(reply('HD-2318', 'left'), /still sitting/);
+  tab.open('HD-2316'); tab.select('NS-LT-0154');
+  assert.match(reply('HD-2316', 'back'), /popped up again/);
+  tab.screen('NS-LT-0154', 'browser-settings'); tab.run("hdBrowserReset('NS-LT-0154')");
+  assert.match(reply('HD-2316', 'back'), /Not once/);
+  assert.equal(tab.rule('HD-2316', { any: [{ action: 'site-notification-removed' }, { action: 'browser-settings-reset' }] }), true);
+}
+
 // A move KB-0143 or KB-0145 rules out is stopped or refused out loud.
 function testStopsOnNewTickets() {
   const tab = sim({ parts: true });
@@ -509,7 +539,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m06-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testSavedRunGainsTheSharedLaptopScreens, testDoneTicketsAreNotAskedAgain,testStopsOnNewTickets,testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testSavedRunGainsTheSharedLaptopScreens, testDoneTicketsAreNotAskedAgain, testStopsOnNewTickets, testFollowUpsWaitForTheFix, testNewArticlesListTheirSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
