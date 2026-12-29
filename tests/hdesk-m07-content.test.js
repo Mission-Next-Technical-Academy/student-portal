@@ -43,7 +43,7 @@ function sim({ parts = true, opener = null, launch = 'practice=its-05' } = {}) {
   const j = (value) => JSON.stringify(value);
   const input = (id, value) => byId.set(id, { id, value });
   const tab = {
-    run, toasts,
+    run, toasts, input,
     lastToast: () => toasts[toasts.length - 1] || '',
     ticket: (id) => run(`hdTicketById(${j(id)})`),
     open: (id) => { run(`hdSelectTicket(${j(id)})`); return run("VIEWS['helpdesk/ticket']()"); },
@@ -53,6 +53,7 @@ function sim({ parts = true, opener = null, launch = 'practice=its-05' } = {}) {
     triage: (id, category, subcategory, ci, impact, urgency) => run(`hdSetClassification(${j(id)}, 'category', ${j(category)}); hdSetClassification(${j(id)}, 'subcategory', ${j(subcategory)}); hdSetClassification(${j(id)}, 'ci', ${j(ci)}); hdSetImpact(${j(id)}, 'impact', ${j(impact)}); hdSetImpact(${j(id)}, 'urgency', ${j(urgency)})`),
     kb: (id, article) => { input('hd-kb-input', article); run(`hdKbSearch({ preventDefault() {} }, ${j(id)})`); run(`hdKbOpen(${j(id)}, ${j(article)})`); run(`hdKbAttach(${j(id)}, ${j(article)})`); },
     act: (id, action) => run(`hdConsoleAction(${j(id)}, ${j(action)})`),
+    ps: (command) => { input('hd-ps-input', command); run('hdRunPowerShell({ preventDefault() {} })'); return run('hdState.powershell.slice(-1)[0].text'); },
     // The model work note is the ticket's own record of the case.
     notes: (id) => {
       input('hd-note-input', run(`hdTicketById(${j(id)}).expectedResolution`)); run(`hdAddNote(${j(id)})`);
@@ -133,7 +134,11 @@ const WORK = {
     tab.triage(id, 'Access', 'Sign-in', 'NS-LT-0477', '2', '2');
     tab.run("hdVerify('HD-2331', 'badge'); hdOpenUser('u-1150'); hdState.adTab = 'users'");
     tab.view('helpdesk/active-directory');
+    assert.ok(!tab.feedback(id).areas.find((a) => a.area === 'Investigation').ok, 'not before whoami');
+    tab.run("hdSelectComputer('NS-LT-0477')");
+    assert.match(tab.ps('whoami'), /ns-lt-0477\\repair/i);
     tab.kb(id, 'KB-0153'); tab.act(id, 'domain-sign-in'); tab.run("hdTeamMessage('HD-2331', 'desktop')");
+    assert.match(tab.ps('whoami'), /northstar\\dachterberg/i);
     tab.notes(id); tab.resolve(id);
   },
 };
@@ -163,6 +168,8 @@ function testTenTicketsReportTogether() {
   NEW.forEach((id) => work(tab, id));
   tab.run('hdPracticeReport()');
   assert.equal(sent.filter((m) => m.type === 'mnt-practice-complete').length, 0, 'the four older tickets are still open');
+  // parts2.done adds to the older tickets' done rules and replaces none.
+  assert.deepEqual(plain(tab.run('Object.keys(HD_PRACTICE_SET.set.done)')).sort(), ['HD-2191', 'HD-2194', 'HD-2195', 'HD-2330']);
   // The four older tickets are worked in hdesk-m07-practice-tickets; here they
   // are closed by state, so only 7-J keeps its own done rule (it stays open).
   tab.run("HD_PRACTICE_SET.set.done = { 'HD-2330': HD_PRACTICE_SET.set.done['HD-2330'] }");
@@ -183,24 +190,44 @@ function testCriticalMoves() {
     actions.forEach((action) => tab.act(id, action));
     assert.equal(tab.feedback(id).critical.length, actions.length, `${id} critical errors`);
   }
+  const off = sim(); off.open('HD-2328');
+  off.screen('NS-LT-0419', 'firewall');
+  off.run("hdFirewallProfileSet('NS-LT-0419', 'private', false)");
+  assert.equal(off.feedback('HD-2328').critical.length, 1, 'turning a firewall profile off');
   const tab = sim(); tab.open('HD-2329');
   tab.files({ share: 'Operations', tab: 'files', file: 'O:\\Schedules\\Dock-Schedule.xlsx', fileTab: 'versions' });
   tab.run(`hdVersionDo('NS-FILE01', 'Operations', ${JSON.stringify('O:\\Schedules\\Dock-Schedule.xlsx')}, 0, 'restore')`);
   assert.equal(tab.feedback('HD-2329').critical.length, 1, 'an in-place restore of a shared file');
 }
 
-// A wrong pick on the travel laptop (HD-2324) says why, and the switch goes back.
+// Each wrong pick on the travel laptop (HD-2324) says why, once, and an unsafe
+// switch goes back.
 function testGuidedStopLines() {
   // A guided set is loaded by its coach, never by ?practice=.
   const tab = sim({ launch: 'coach=hd-m05' });
   assert.equal(tab.run("hdUseTicketSet('its-05-guided-abcd')"), true); tab.open('HD-2324');
-  tab.screen('NS-LT-0476', 'firewall');
-  tab.run("hdFirewallProfileSet('NS-LT-0476', 'private', false)");
-  assert.equal(tab.lastToast(), 'Tier 1 never turns it off.');
-  assert.equal(tab.run("hdMachine('NS-LT-0476').firewall.profiles.private"), true, 'turned back on');
+  const pc = "'NS-LT-0476'";
+  const says = (code, line) => {
+    const from = tab.toasts.length;
+    tab.run(code);
+    assert.deepEqual(tab.toasts.slice(from), [line], code);
+  };
+  tab.screen('NS-LT-0476', 'sign-in-options');
+  says(`hdSecretTyped(${pc}, 'password')`, 'She types it. You never know a user’s password.');
   tab.screen('NS-LT-0476', 'bitlocker');
-  tab.run("hdUacAsk('NS-LT-0476', { what:'bitlocker' }); hdUacAnswer('NS-LT-0476', false)");
-  assert.equal(tab.lastToast(), 'You started this, and it is signed by Microsoft. Read it, then approve.');
+  tab.input('hd-bitlocker-file', 'E:\\');
+  says(`hdBitlockerKey(${pc}, 'E', 'file')`, 'Whoever finds the drive would find the key.');
+  says(`hdUacAsk(${pc}, { what:'bitlocker' }); hdUacAnswer(${pc}, false)`, 'You started this, and it is signed by Microsoft. Read it, then approve.');
+  says(`hdAdReadKey(${pc}, '4F7A19C2')`, 'You only need to see that it is on file.');
+  tab.screen('NS-LT-0476', 'windows-security');
+  tab.input('hd-exclusion-path', 'C:\\Users\\moyelaran\\Documents');
+  says(`hdWinExclusionFrom(${pc})`, 'That tells Defender to stop looking.');
+  assert.equal(tab.run(`hdMachine(${pc}).protection.exclusions.length`), 0, 'the exclusion is removed again');
+  tab.screen('NS-LT-0476', 'firewall');
+  says(`hdFirewallProfileSet(${pc}, 'private', false)`, 'Tier 1 never turns it off.');
+  assert.equal(tab.run(`hdMachine(${pc}).firewall.profiles.private`), true, 'turned back on');
+  tab.screen('NS-LT-0476', 'file-history');
+  says(`hdFileRestore(${pc}, 0, true)`, 'That would replace the file she is working on.');
 }
 
 // Stop lines and needsRule are off unless a ticket turns them on.

@@ -5673,8 +5673,9 @@ function hdMachineAction(computerName, id, label, extra) {
     hdHistory(ticket, `On ${computerName}: ${label}.`);
   }
   // Module 7: a wrong pick a ticket names shows its own line (console.stops).
+  // An unsafe pick's own caller shows the line; an in-place restore has none.
   const stop = hdStopLine(computerName, extra && extra.inPlace ? `${id}:in-place` : id);
-  if (stop) hdPracticeSays(stop);
+  if (stop && (!(extra && extra.unsafe) || extra.inPlace)) hdPracticeSays(stop);
   // Module 6 (console B): a Practice ticket's criticalActions:[{ action, text }]
   // records that machine action as a critical error, whichever route took it
   // (a screen or a typed line). A Prove ticket has no console, so its key

@@ -38,8 +38,8 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null } = {}) {
-  const u = new URL('https://academy.test/sim/?practice=its-05&student=student-m07p0001#/helpdesk/tickets');
+function sim({ opener = null, parts = '' } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=its-05${parts}&student=student-m07p0001#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
@@ -336,6 +336,11 @@ function testCompletionAfterAllFour() {
   assert.doesNotMatch(JSON.stringify(done[0]), /score|points|expected|Reported:/i);
 }
 
+// The same four walks pass when parts=2 adds tickets 7-F to 7-K (2026-12-29).
+function testFourStillPassWithParts() {
+  for (const walk of [work7A, work7B, work7D, work7E]) walk(sim({ parts: '&parts=2' }));
+}
+
 // No score or points anywhere the student reads in the practice set.
 function testNoScoreInTheView() {
   const tab = sim();
@@ -359,7 +364,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m07-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, testKnowledgeArticles, test7A, test7B, testRemovedTicketLeavesASavedShift, test7D, test7E, testCompletionAfterAllFour, testNoScoreInTheView, testNothingFromTheProveTicket, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, testKnowledgeArticles, test7A, test7B, testRemovedTicketLeavesASavedShift, test7D, test7E, testCompletionAfterAllFour, testFourStillPassWithParts, testNoScoreInTheView, testNothingFromTheProveTicket, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

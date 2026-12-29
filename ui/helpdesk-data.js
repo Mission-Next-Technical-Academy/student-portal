@@ -4744,7 +4744,7 @@ const HD_TICKET_TEMPLATES = [
       ],
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[] },
       feedback:hdIts05Areas('KB-0153', { category:'Access', subcategory:'Sign-in', ci:'NS-LT-0477' }, 'P3', {
-        investigation:[{ notePattern:'repair', missing:'Find out which account the laptop is signed in with, before anything else.' }, { serverSeen:'ad-user:u-1150', missing:'Check the account he should be using.' }],
+        investigation:[{ typed:'^whoami', computer:'NS-LT-0477', missing:'Find out which account the laptop is signed in with, before anything else.' },{ serverSeen:'ad-user:u-1150', missing:'Check the account he should be using.' }],
         diagnosis:[{ notePattern:'local', missing:'Say in your note what kind of account he was using.' }],
         action:[{ machine:{ computer:'NS-LT-0477', path:['localAccount'], value:'' }, missing:'He is still signed in the wrong way.' }, { teamMessage:'desktop', missing:'Something left on the laptop belongs to another team. Tell them.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
       }),
