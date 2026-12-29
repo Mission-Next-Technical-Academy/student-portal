@@ -775,17 +775,17 @@ let hdState = hdLoadState();
 if (hdHasArrivals() && hdCheckArrivals(true)) hdSave();
 // Tickets due to join since the shift was saved, and the Assets menu entry.
 if (hdAddDueTickets()) hdSave();
-hdSyncAssetsNav(); hdSyncBenchNav();
+hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav();
 // Closed earlier but not confirmed (the course page was closed, or the save
 // failed): try once more when the practice set opens.
 if (HD_PRACTICE_SET) setTimeout(() => { if (!hdState.practiceSaved && hdPracticeClosed()) hdPracticeReport(); }, 0);
-function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
+function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
 // Another coach's reset (hd1Reset, hdResetTicketScope) swaps a coached set's
 // tickets for its own. The set's clock, work order and queue view then belong
 // to no ticket, so they leave the save with the set.
 function hdDropStaleTicketSet() {
   if (HD_PROVE || HD_PRACTICE_SET || !hdState || !hdState.ticketSet || hdActiveSet()) return;
-  ['ticketSet', 'clockNow', 'clockAdvances', 'daysMoved', 'workOrder', 'queueView', 'assetBook', 'bench', 'labParts'].forEach(key => { delete hdState[key]; });
+  ['ticketSet', 'clockNow', 'clockAdvances', 'daysMoved', 'workOrder', 'queueView', 'assetBook', 'bench', 'trainingDomain', 'labParts'].forEach(key => { delete hdState[key]; });
 }
 
 // The fixture lists a page shows: Practice sees the shared fixtures only; a
@@ -3728,11 +3728,13 @@ function hdChangeSet(id, fieldId, value) {
   } else { change.values[fieldId] = (field.options || []).includes(value) ? value : ''; hdChangeSay(change, '', false); }
   hdRerender(); hdFocusSoon(`[data-hd-change-field="${fieldId}"]`);
 }
-// The first field that isn't ready, as { field, line }, or null.
-function hdChangeGapIn(fields, values, skip) {
+// The first field that isn't ready, as { field, line }, or null. mayBeBlank is
+// the field the reviewer asks for; once filled it is checked like the rest.
+function hdChangeGapIn(fields, values, mayBeBlank) {
   for (const field of fields) {
-    if (field.value !== undefined || field.id === skip) continue;
+    if (field.value !== undefined) continue;
     const value = String(values[field.id] || '').trim();
+    if (!value && field.id === mayBeBlank) continue;
     if (!value || (field.text && /^(none|n\/?a|no|nothing|-)\.?$/i.test(value))) return { field, line:field.empty || `Fill in ${field.label} first.` };
     if (field.text && field.match && !new RegExp(field.match, 'i').test(value)) return { field, line:field.hint || `Look again at ${field.label}.` };
   }
@@ -10622,6 +10624,251 @@ VIEWS['helpdesk/training-bench'] = () => {
     </div>`;
 };
 
+/* ---------- Training Domain (Module 7, Guided Lab Part D; added 2026-12-28) ----------
+ * A practice domain with no ticket. HD_TRAINING (ui/helpdesk-data.js) holds its
+ * names. Off unless the running set is HD_TRAINING.set; never in a Prove It.
+ * It has its own screen and state, so no TRAIN- or TG- object shows on a
+ * Northstar screen. Checked, never scored: wrong picks are kept.
+ * Saved as hdState.trainingDomain { tab, done:['D1'…], wrong:[], … }.
+ * For the coach: hdTrainingStepDone('D3'). All of D1 to D11 and Finish add
+ * 'D' to hdState.labParts. */
+function hdTrainingOn() { return !HD_PROVE && typeof HD_TRAINING !== 'undefined' && !!hdState && hdState.ticketSet === HD_TRAINING.set; }
+// The menu entry shows once Part C can be finished, so a student can get back.
+function hdSyncTrainingNav() {
+  const at = NAV.helpdesk.findIndex(item => item.route === '#/helpdesk/training-domain');
+  const ticket = hdTrainingOn() && !hdState.trainingDomain ? hdTicketById(HD_TRAINING.after) : null;
+  const on = hdTrainingOn() && (!!hdState.trainingDomain || !!ticket && (ticket.status === 'Resolved' || !!ticket.request && ticket.request.state === 'Closed Complete'));
+  if (on === (at >= 0)) return;
+  if (on) NAV.helpdesk.push({ route:'#/helpdesk/training-domain', label:'Training Domain', icon:'🏫' });
+  else NAV.helpdesk.splice(at, 1);
+}
+function hdTrainingState() {
+  const td = hdState.trainingDomain = hdState.trainingDomain || {};
+  ['done', 'wrong', 'commands'].forEach(key => { td[key] = Array.isArray(td[key]) ? td[key] : []; });
+  td.values = td.values || {}; td.seen = td.seen || {};
+  td.localUsers = Array.isArray(td.localUsers) ? td.localUsers : [];
+  td.groups = Array.isArray(td.groups) ? td.groups : ['Domain Users'];
+  td.tab = td.tab || 'settings'; td.signedIn = td.signedIn || 'training';
+  return td;
+}
+function hdTrainingStepDone(id) { return hdTrainingOn() && !!hdState.trainingDomain && hdTrainingState().done.includes(id); }
+function hdTrainingPass(id) {
+  const td = hdTrainingState();
+  if (!td.done.includes(id)) td.done = [...td.done, id];
+  td.message = `${id} done. ${HD_TRAINING.success[id]}`; td.warn = false;
+}
+function hdTrainingSay(message, warn) { const td = hdTrainingState(); td.message = message; td.warn = !!warn; }
+function hdTrainingStop(pick, line) {
+  const td = hdTrainingState();
+  td.wrong = [...td.wrong, pick].slice(-40);
+  hdTrainingSay(line, true);
+}
+const hdTrainingSame = (a, b) => String(a || '').trim().replace(/\\+$/, '').toLowerCase() === String(b).toLowerCase();
+// Run one typed command on TRAIN-PC01. Returns its output lines.
+function hdTrainingCommand(text) {
+  const td = hdTrainingState(); const command = String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const joined = td.done.includes('D1'); const pat = td.signedIn === 'pat';
+  if (command === 'whoami') {
+    if (pat) td.seen.whoami = true;
+    return [pat ? 'training\\psample' : `${joined ? 'training' : 'train-pc01'}\\trainadmin`];
+  }
+  if (command === 'gpupdate /force') {
+    if (td.done.includes('D2')) td.refreshed = true;
+    return ['Updating policy...', 'Computer Policy update has completed successfully.', 'User Policy update has completed successfully.'];
+  }
+  if (command === 'gpresult /r') {
+    if (!joined) return ['This computer is in a workgroup. No domain policy applies.'];
+    const applied = [...(td.refreshed ? ['Reception Lock Screen'] : []), 'Default Domain Policy'];
+    if (!td.done.includes('D2')) hdTrainingSay('Which OU is it in?', true);
+    else if (td.refreshed) hdTrainingPass('D3');
+    else hdTrainingSay('This list is from before the move.', true);
+    return ['COMPUTER SETTINGS', `CN=TRAIN-PC01,${td.done.includes('D2') ? 'OU=Reception PCs' : 'CN=Computers'},DC=training,DC=example`, 'Applied Group Policy Objects', ...applied.map(name => `    ${name}`)];
+  }
+  return [`'${String(text).trim().slice(0, 60)}' is not one of the commands this training PC runs.`];
+}
+function hdTrainingEight() {
+  const td = hdTrainingState();
+  if (td.signedIn === 'pat' && td.seen.location && td.seen.whoami) hdTrainingPass('D8');
+}
+function hdTrainingNine() {
+  const td = hdTrainingState();
+  const user = name => td.localUsers.find(item => item.name.toLowerCase() === name);
+  const kiosk = user('kiosk'); const bench = user('bench-admin');
+  if (kiosk && !kiosk.admin && bench && bench.admin && td.seen.guest && td.seen.powerUsers) hdTrainingPass('D9');
+}
+function hdTrainingDo(action, arg) {
+  if (!hdTrainingOn()) return;
+  const td = hdTrainingState();
+  const value = id => String(hdFormValue(id) || '').trim();
+  const keep = (...ids) => ids.forEach(id => { if (hdFormValue(id) !== null) td.values[id] = value(id); });
+  const training = td.signedIn === 'training';
+  let focus = `[data-hd-td-do="${action}"]`;
+  td.message = ''; td.warn = false;
+  if (action === 'tab') {
+    td.tab = arg; focus = `[data-hd-td-tab="${arg}"]`;
+  } else if (action === 'join' && training && !td.done.includes('D1')) {
+    keep('td-member', 'td-domain');
+    if (td.values['td-member'] !== 'Domain' || !hdTrainingSame(td.values['td-domain'], HD_TRAINING.domain)) hdTrainingSay('Check what the set-up card says about the domain.', true);
+    else td.join = 'approve';
+    focus = '[data-hd-td-do="approve"], [data-hd-td-do="join"]';
+  } else if (action === 'approve' && td.join === 'approve') { td.join = 'restart'; focus = '[data-hd-td-do="restart"]'; }
+  else if (action === 'restart' && td.join === 'restart') {
+    td.join = ''; hdTrainingPass('D1'); td.message = `Welcome to the ${HD_TRAINING.domain} domain`; focus = '[data-hd-td-message]';
+  } else if (action === 'move-open' && td.done.includes('D1')) { td.moving = !td.moving; focus = '#td-move-to'; }
+  else if (action === 'move' && td.done.includes('D1') && !td.done.includes('D2')) {
+    const to = value('td-move-to'); focus = '#td-move-to';
+    if (to === 'OU=Reception Users') hdTrainingStop('D2:reception-users', 'That one holds people. This is a PC.');
+    else if (to === 'OU=Reception PCs') { td.moving = false; hdTrainingPass('D2'); focus = '[data-hd-td-message]'; }
+    else hdTrainingSay('Choose where the PC belongs.', true);
+  } else if (action === 'command') {
+    const text = value('td-command');
+    if (!text) return;
+    const output = hdTrainingCommand(text);
+    td.commands = [...td.commands, { text:text.slice(0, 60), output }].slice(-4);
+    hdTrainingEight(); focus = '#td-command';
+  } else if (action === 'add-group' && !td.done.includes('D4')) {
+    const group = value('td-group'); focus = '#td-group';
+    if (group === 'TG-Reception-News') hdTrainingStop('D4:reception-news', 'That is an email list. It opens nothing.');
+    else if (group === 'TG-Accounting-Files') hdTrainingStop('D4:accounting-files', 'That is another team’s access.');
+    else if (group === 'TG-Reception-Files') { td.groups = [...td.groups, group]; hdTrainingPass('D4'); focus = '[data-hd-td-message]'; }
+    else hdTrainingSay('Choose a group first.', true);
+  } else if (action === 'profile') {
+    keep('td-script', 'td-connect', 'td-drive', 'td-home');
+    const before = td.done.length; const lines = [];
+    const script = hdTrainingSame(td.values['td-script'], 'reception-drives.bat');
+    if (script) hdTrainingPass('D5');
+    else if (td.values['td-script']) lines.push('Check the script’s name against the script folder.');
+    const typed = td.values['td-home'] || ''; const root = '\\\\TRAIN-FILE01\\Home\\';
+    const variable = hdTrainingSame(typed, `${root}%username%`);
+    const named = !variable && !td.done.includes('D6') && hdTrainingSame(typed, `${root}psample`);
+    if (td.values['td-connect'] === 'Connect' && td.values['td-drive'] === 'H:' && (variable || hdTrainingSame(typed, `${root}psample`))) {
+      td.values['td-home'] = `${root}psample`;
+      hdTrainingPass('D6');
+      if (named) lines.push('It works for Pat. The variable works for everyone.');
+    } else if (typed) lines.push('Check the home folder’s choice, drive letter and path.');
+    // Each line the two fields earned; a clean pass keeps the step message.
+    if (lines.length) hdTrainingSay([...td.done.slice(before).map(id => `${id} done.`), ...lines].join(' '), !named);
+    else if (td.done.length - before === 2) td.message = `D5 done. D6 done.`;
+  } else if (action === 'gpo-edit') { td.editing = !td.editing; }
+  else if (action === 'redirect' && !td.done.includes('D7')) {
+    keep('td-setting', 'td-location', 'td-root');
+    if (td.values['td-location'] === 'Redirect to the following location') hdTrainingStop('D7:one-location', 'Everyone would share one Documents folder.');
+    else if (td.values['td-setting'] === 'Basic' && td.values['td-location'] === HD_TRAINING.perUser && hdTrainingSame(td.values['td-root'], '\\\\TRAIN-FILE01\\Redirected$')) { hdTrainingPass('D7'); focus = '[data-hd-td-message]'; }
+    else hdTrainingSay('Check the setting, the target folder location and the root path.', true);
+  } else if (action === 'sign-pat' && training) {
+    if (['D1', 'D4', 'D5', 'D6', 'D7'].some(id => !td.done.includes(id))) hdTrainingSay('Finish the set-up first. These settings are read at sign-in.', true);
+    else { td.signedIn = 'pat'; td.commands = []; focus = '[data-hd-td-do="sign-training"]'; }
+  } else if (action === 'sign-training') { td.signedIn = 'training'; td.commands = []; focus = '[data-hd-td-do="sign-pat"]'; }
+  else if (action === 'location' && !training) { td.seen.location = true; hdTrainingEight(); }
+  else if (action === 'new-user' && training) {
+    const name = value('td-new-user'); focus = '#td-new-user';
+    if (!/^[a-z][a-z0-9-]{1,19}$/i.test(name) || /^(administrator|guest|trainadmin)$/i.test(name) || td.localUsers.some(item => item.name.toLowerCase() === name.toLowerCase())) hdTrainingSay('Type a new user name: letters, numbers and hyphens.', true);
+    else if (td.localUsers.length >= 6) hdTrainingSay('This training PC holds no more accounts.', true);
+    else { td.localUsers = [...td.localUsers, { name, admin:false }]; hdTrainingNine(); }
+  } else if ((action === 'admin' || action === 'delete-user') && training) {
+    const user = td.localUsers[Number(arg)]; if (!user) return;
+    if (action === 'admin') user.admin = !user.admin; else td.localUsers = td.localUsers.filter(item => item !== user);
+    focus = `[data-hd-td-do="admin"]`; hdTrainingNine();
+  } else if ((action === 'guest' || action === 'power-users') && training) {
+    td.seen[action === 'guest' ? 'guest' : 'powerUsers'] = true; hdTrainingNine();
+  } else if (action === 'rule' && training && !td.rule) {
+    keep('td-rule-type', 'td-protocol', 'td-ports', 'td-action', 'td-rule-name');
+    const profiles = ['Domain', 'Private', 'Public'].filter(name => hdFormTicked(`td-profile-${name}`));
+    td.values.profiles = profiles.join(',');
+    const checks = [['rule type', td.values['td-rule-type'] === 'Port'], ['protocol', td.values['td-protocol'] === 'TCP'], ['port number', td.values['td-ports'] === '8080'], ['action', td.values['td-action'] === 'Allow the connection'], ['profiles', profiles.join() === 'Domain'], ['name', hdTrainingSame(td.values['td-rule-name'], 'Training TCP 8080')]];
+    const bad = checks.find(([, ok]) => !ok);
+    if (profiles.length === 3) hdTrainingStop('D10:all-profiles', 'Domain only. The smaller the opening, the better.');
+    else if (bad) hdTrainingSay(`Check the ${bad[0]}.`, true);
+    else { td.rule = { enabled:true }; hdTrainingPass('D10'); focus = '[data-hd-td-message]'; }
+  } else if (action === 'disable' && training && td.rule) {
+    td.rule.enabled = false; td.message = 'Enabled: No'; focus = '[data-hd-td-do="finish"]';
+  } else if (action === 'finish' && !td.finished) {
+    const open = HD_TRAINING.steps.filter(id => id !== 'D11' && !td.done.includes(id));
+    if (td.rule && td.rule.enabled) hdTrainingStop('D11:rule-on', 'An opening nobody uses is an opening for someone else.');
+    else if (open.length || !td.rule) hdTrainingSay(`Not done yet: ${open.join(', ')}.`, true);
+    else { hdTrainingPass('D11'); td.finished = true; hdFinishPart('D'); focus = '[data-hd-td-finished]'; }
+  } else return;
+  hdSave(); render(); hdFocusSoon([focus, '[data-hd-td-message]']);
+}
+window.hdTrainingDo = hdTrainingDo; window.hdTrainingStepDone = hdTrainingStepDone;
+
+const hdTrainingButton = (action, label, arg, style) => `<button type="button" class="btn ${style || 'btn-secondary'}" style="min-height:44px" data-hd-td-do="${action}" onclick="hdTrainingDo('${action}'${arg === undefined ? '' : `,'${arg}'`})">${label}</button>`;
+const hdTrainingSubmit = (action, label) => `<div><button type="submit" class="btn btn-primary" style="min-height:44px" data-hd-td-do="${action}">${label}</button></div>`;
+const hdTrainingForm = (action, body, label) => `<form style="display:grid;gap:8px;max-width:32rem" onsubmit="hdTrainingDo('${action}');return false">${body}${hdTrainingSubmit(action, label)}</form>`;
+const hdTrainingSelect = (id, label, options, current) => `<label>${label}<select class="select" id="${id}"><option value="">Choose…</option>${hdSettingOptions(options, current || '')}</select></label>`;
+const hdTrainingInput = (id, label, current) => `<label>${label}<input class="ipt" id="${id}" maxlength="80" autocomplete="off" spellcheck="false" value="${hdEsc(current || '')}"></label>`;
+const hdTrainingAsPat = '<p class="muted">Signed in as Pat, a standard user. Sign back in as the training account to open this.</p>';
+function hdTrainingSettings(td) {
+  if (td.signedIn === 'pat') return hdSettingCard('Settings › System › About', hdTrainingAsPat);
+  const joined = td.done.includes('D1');
+  let body = `<dl class="hd-dl"><dt>Device name</dt><dd>TRAIN-PC01</dd><dt>Edition</dt><dd>Windows 11 Pro</dd><dt>${joined ? 'Domain' : 'Workgroup'}</dt><dd data-hd-td-member>${joined ? HD_TRAINING.domain : 'WORKGROUP'}</dd></dl>`;
+  if (!joined) {
+    body += td.join === 'approve' ? `<p>Changing the domain needs an administrator’s approval.</p>${hdTrainingButton('approve', 'Approve with the Training Account', undefined, 'btn-primary')}`
+      : td.join === 'restart' ? `<p>You must restart this computer to apply these changes.</p>${hdTrainingButton('restart', 'Restart Now', undefined, 'btn-primary')}`
+      : `<p><strong>Domain or Workgroup › Change</strong></p>${hdTrainingForm('join', hdTrainingSelect('td-member', 'Member of', ['Domain', 'Workgroup'], td.values['td-member']) + hdTrainingInput('td-domain', 'Name', td.values['td-domain']), 'OK')}`;
+  }
+  return hdSettingCard('Settings › System › About', body);
+}
+function hdTrainingCommandCard(td) {
+  const lines = td.commands.map(item => `<pre style="white-space:pre-wrap;margin:0">C:\\Users\\${td.signedIn === 'pat' ? 'psample' : 'trainadmin'}&gt;${hdEsc(item.text)}\n${hdEsc(item.output.join('\n'))}</pre>`).join('');
+  return hdSettingCard('Command Prompt', `<div data-hd-td-output role="log" style="display:grid;gap:8px">${lines}</div>${hdTrainingForm('command', hdTrainingInput('td-command', 'Command', ''), 'Enter')}`);
+}
+function hdTrainingFiles(td) {
+  if (td.signedIn !== 'pat') return hdSettingCard('File Explorer', '<dl class="hd-dl"><dt>This PC</dt><dd>Local Disk (C:)</dd></dl>');
+  const drives = hdTable('data-hd-td-drives', ['Drive', 'Location'], '<tr><td>R:</td><td><code>\\\\TRAIN-FILE01\\Reception</code></td></tr><tr><td>H:</td><td><code>\\\\TRAIN-FILE01\\Home\\psample</code></td></tr>', '');
+  const location = td.seen.location ? '<div class="callout" data-hd-td-location><p><strong>Documents Properties › Location</strong></p><p><code>\\\\TRAIN-FILE01\\Redirected$\\psample\\Documents</code></p></div>' : '';
+  return hdSettingCard('File Explorer', `${drives}<p>Documents</p>${hdTrainingButton('location', 'Documents › Properties')}${location}`);
+}
+function hdTrainingLocal(td) {
+  if (td.signedIn === 'pat') return hdSettingCard('Local Users and Groups', hdTrainingAsPat);
+  const rows = td.localUsers.map((user, index) => `<tr data-hd-td-user="${hdEsc(user.name)}"><td>${hdEsc(user.name)}</td><td>${user.admin ? 'Users, Administrators' : 'Users'}</td><td>${hdTrainingButton('admin', user.admin ? 'Remove from Administrators' : 'Add to Administrators', index)} ${hdTrainingButton('delete-user', 'Delete', index, 'btn-ghost')}</td></tr>`).join('');
+  const guest = td.seen.guest ? '<p data-hd-td-guest>Guest: Account is disabled.</p>' : '';
+  const power = td.seen.powerUsers ? '<p data-hd-td-power>Power Users: no members.</p>' : '';
+  const builtIn = '<tr><td>Administrator</td><td>Administrators</td><td><span class="muted">Disabled</span></td></tr><tr><td>trainadmin</td><td>Users, Administrators</td><td><span class="muted">Training account</span></td></tr>';
+  return hdSettingCard('Local Users and Groups', `${hdTable('data-hd-td-users', ['User', 'Member Of', ''], builtIn + rows, '')}${hdTrainingForm('new-user', hdTrainingInput('td-new-user', 'User name', ''), 'New User')}<p><strong>Read</strong></p><div style="display:flex;flex-wrap:wrap;gap:8px">${hdTrainingButton('guest', 'Guest › Properties')}${hdTrainingButton('power-users', 'Power Users › Properties')}</div>${guest}${power}`);
+}
+function hdTrainingFirewall(td) {
+  const title = 'Windows Security › Firewall › Advanced Settings › Inbound Rules';
+  if (td.signedIn === 'pat') return hdSettingCard(title, hdTrainingAsPat);
+  if (td.rule) return hdSettingCard(title, `${hdTable('data-hd-td-rules', ['Name', 'Enabled', 'Profile', 'Protocol', 'Local Port', 'Action'], `<tr><td>Training TCP 8080</td><td data-hd-td-enabled>${td.rule.enabled ? 'Yes' : 'No'}</td><td>Domain</td><td>TCP</td><td>8080</td><td>Allow</td></tr>`, '')}${td.rule.enabled ? hdTrainingButton('disable', 'Disable Rule') : ''}`);
+  const ticked = String(td.values.profiles || '').split(',');
+  const profiles = `<fieldset><legend>Profile</legend>${['Domain', 'Private', 'Public'].map(name => hdSettingTick(`td-profile-${name}`, name, ticked.includes(name), '')).join('')}</fieldset>`;
+  return hdSettingCard(title, `<p><strong>New Rule</strong></p>${hdTrainingForm('rule', hdTrainingSelect('td-rule-type', 'Rule Type', ['Program', 'Port', 'Predefined', 'Custom'], td.values['td-rule-type']) + hdTrainingSelect('td-protocol', 'Protocol', ['TCP', 'UDP'], td.values['td-protocol']) + hdTrainingInput('td-ports', 'Specific local ports', td.values['td-ports']) + hdTrainingSelect('td-action', 'Action', ['Allow the connection', 'Allow the connection if it is secure', 'Block the connection'], td.values['td-action']) + profiles + hdTrainingInput('td-rule-name', 'Name', td.values['td-rule-name']), 'Create Rule')}`);
+}
+function hdTrainingDirectory(td) {
+  const joined = td.done.includes('D1'); const moved = td.done.includes('D2');
+  const computers = `<tr><td>TRAIN-DC01</td><td>OU=Domain Controllers</td><td></td></tr><tr><td>TRAIN-FILE01</td><td>CN=Computers</td><td></td></tr>${joined ? `<tr data-hd-td-computer="TRAIN-PC01"><td>TRAIN-PC01</td><td>${moved ? 'OU=Reception PCs' : 'CN=Computers'}</td><td>${moved ? '' : hdTrainingButton('move-open', 'Move…')}</td></tr>` : ''}`;
+  const move = joined && !moved && td.moving ? hdTrainingForm('move', hdTrainingSelect('td-move-to', 'Move TRAIN-PC01 to', ['CN=Computers', 'OU=Reception PCs', 'OU=Reception Users'], ''), 'Move') : '';
+  const member = td.done.includes('D4') ? '' : hdTrainingForm('add-group', hdTrainingSelect('td-group', 'Group', ['TG-Accounting-Files', 'TG-Reception-Files', 'TG-Reception-News'], ''), 'Add');
+  const profile = hdTrainingForm('profile', `${hdTrainingInput('td-script', 'Logon script', td.values['td-script'])}<fieldset style="display:grid;gap:8px"><legend>Home folder</legend>${hdTrainingSelect('td-connect', 'Choice', ['Local path', 'Connect'], td.values['td-connect'])}${hdTrainingSelect('td-drive', 'Drive', ['G:', 'H:', 'R:'], td.values['td-drive'])}${hdTrainingInput('td-home', 'Path', td.values['td-home'])}</fieldset>`, 'Apply');
+  return `${hdSettingCard('Active Directory › Computers', `${hdTable('data-hd-td-computers', ['Name', 'Location', ''], computers, '')}${move}`)}
+    ${hdSettingCard('Active Directory › Users › Pat Sample', `<dl class="hd-dl"><dt>User logon name</dt><dd>psample</dd><dt>Location</dt><dd>OU=Reception Users</dd><dt>Member Of</dt><dd data-hd-td-member-of>${td.groups.map(hdEsc).join(', ')}</dd></dl>${member}<p><strong>Profile</strong></p><p class="muted">Domain script folder: <code>reception-drives.bat</code> · <code>net use R: \\\\TRAIN-FILE01\\Reception</code></p>${profile}`)}
+    ${hdSettingCard('Groups', hdTable('data-hd-td-groups', ['Name', 'Type'], '<tr><td>TG-Accounting-Files</td><td>Security</td></tr><tr><td>TG-Reception-Files</td><td>Security</td></tr><tr><td>TG-Reception-News</td><td>Distribution</td></tr>', ''))}
+    ${hdSettingCard('Shares on TRAIN-FILE01', hdList(['Reception (TG-Reception-Files: Modify)', 'Home', 'Redirected$']))}`;
+}
+function hdTrainingPolicies(td) {
+  const redirected = td.done.includes('D7');
+  const rows = `<tr><td>Default Domain Policy</td><td>${HD_TRAINING.domain}</td><td></td></tr><tr><td>Reception Folders</td><td>OU=Reception Users</td><td>${hdTrainingButton('gpo-edit', 'Edit')}</td></tr><tr><td>Reception Lock Screen</td><td>OU=Reception PCs</td><td></td></tr>`;
+  const editor = !td.editing ? '' : `<p><strong>User Configuration › Policies › Windows Settings › Folder Redirection › Documents Properties</strong></p>${redirected ? `<p data-hd-td-redirected>Documents: redirected to <code>\\\\TRAIN-FILE01\\Redirected$</code></p>` : hdTrainingForm('redirect', hdTrainingSelect('td-setting', 'Setting', ['Not configured', 'Basic', 'Advanced'], td.values['td-setting']) + hdTrainingSelect('td-location', 'Target folder location', ['Redirect to the following location', HD_TRAINING.perUser, 'Redirect to the local userprofile location'], td.values['td-location']) + hdTrainingInput('td-root', 'Root Path', td.values['td-root']), 'OK')}`;
+  return hdSettingCard('Group Policy Management', `${hdTable('data-hd-td-policies', ['Policy', 'Linked To', ''], rows, '')}${editor}`);
+}
+const HD_TRAINING_TABS = {
+  'TRAIN-PC01':[['settings', 'Settings', hdTrainingSettings], ['cmd', 'Command Prompt', hdTrainingCommandCard], ['files', 'File Explorer', hdTrainingFiles], ['local', 'Local Users and Groups', hdTrainingLocal], ['firewall', 'Firewall', hdTrainingFirewall]],
+  'Domain':[['ad', 'Active Directory', hdTrainingDirectory], ['gpo', 'Group Policy', hdTrainingPolicies]],
+};
+VIEWS['helpdesk/training-domain'] = () => {
+  if (!hdTrainingOn()) return `${hdPageHeader('Training Domain', 'Part of the Module 7 Guided Lab')}<div class="card"><div class="card-body"><p class="muted">The training domain opens from Part D of the Module 7 Guided Lab.</p></div></div>`;
+  const td = hdTrainingState();
+  const banner = `<div data-hd-td-banner style="background:#4b2e83;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:12px"><p style="margin:0;font-weight:700">TRAINING DOMAIN · ${HD_TRAINING.domain}</p><p style="margin:6px 0 0">${hdEsc(HD_TRAINING.intro)}</p></div>`;
+  const done = td.done.length ? hdBenchListCard('Done So Far', hdList(HD_TRAINING.steps.filter(id => td.done.includes(id)).map(id => `${id} · ${HD_TRAINING.success[id]}`))) : '';
+  if (td.finished) return `${hdPageHeader('Training Domain', 'Part D finished')}${banner}<div class="card" data-hd-td-finished tabindex="-1"><div class="card-header"><strong>Six Jobs Done</strong></div><div class="card-body">${hdTable('data-hd-td-jobs', ['What You Did', 'Exam Name'], HD_TRAINING.jobs.map(([did, name]) => `<tr><td>${hdEsc(did)}</td><td>${hdEsc(name)}</td></tr>`).join(''), '')}<p>On tickets, this work goes to Server &amp; Identity.</p><p class="muted">Use Finish in the lab guide to send your work to your course page.</p></div></div>${done}`;
+  const tabs = Object.entries(HD_TRAINING_TABS).map(([group, list]) => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" role="group" aria-label="${group}"><strong style="min-width:6.5rem">${group}</strong>${list.map(([id, label]) => `<button type="button" class="btn ${id === td.tab ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${id === td.tab}" data-hd-td-tab="${id}" onclick="hdTrainingDo('tab','${id}')">${label}</button>`).join('')}</div>`).join('');
+  const current = Object.values(HD_TRAINING_TABS).flat().find(([id]) => id === td.tab) || HD_TRAINING_TABS['TRAIN-PC01'][0];
+  const signed = td.done.includes('D1') ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span data-hd-td-signed-in>TRAIN-PC01 signed in: ${td.signedIn === 'pat' ? 'Pat Sample' : 'training account'}</span>${td.signedIn === 'pat' ? hdTrainingButton('sign-training', 'Sign In as the Training Account') : hdTrainingButton('sign-pat', 'Sign In as Pat Sample')}</div>` : '';
+  const message = `<div data-hd-td-message role="status" tabindex="-1">${td.message ? `<div class="callout ${td.warn ? 'warn' : 'success'}">${td.warn ? 'Stop. ' : ''}${hdEsc(td.message)}</div>` : ''}</div>`;
+  return `${hdPageHeader('Training Domain', 'Part of the Module 7 Guided Lab')}${banner}<div class="hd-settings-view" data-hd-training-domain>${hdBenchListCard('Set-Up Card', `<p>${hdEsc(HD_TRAINING.card)}</p>`)}<div style="display:grid;gap:6px;margin:10px 0">${tabs}${signed}</div>${message}${current[2](td)}<div style="margin:10px 0">${hdTrainingButton('finish', 'Finish', undefined, 'btn-primary')}</div>${done}</div>`;
+};
+
 VIEWS['helpdesk/vm-manager'] = () => {
   if (!HD_VM) return hdVmMissing('VM Manager');
   const state = hdVmState(); const host = hdVmHost();
@@ -13005,9 +13252,9 @@ function hdAdUserPaneDirectory(user, dir) {
   const groups = hdDirUserGroups(user, dir);
   // Only a user the student opened is recorded (the default pane is not).
   if (hdState.adUserOpened === user.id) hdSeenAll([`ad-user:${user.id}`, `ad-user-groups:${user.id}`], (key, index) => `Active Directory › Users › ${user.name}${index ? ' › Member Of' : ''}`);
-  // Module 7: the Profile tab, read-only, for a user with profile:{
-  // profilePath?, logonScript?, homeDrive?, homeFolder? }.
-  const profile = hdServerObject(user.profile);
+  // Module 7: the Profile tab, read-only, for a user (or a directory
+  // accounts entry) with profile:{ profilePath?, logonScript?, homeDrive?, homeFolder? }.
+  const profile = hdServerObject(user.profile || (dir.accounts[user.id] || {}).profile);
   if (profile && hdState.adUserOpened === user.id) hdServerSeen(`ad-user-profile:${user.id}`, `Active Directory › Users › ${user.name} › Profile`);
   const profileBlock = profile ? `<div data-hd-ad-profile><p><strong>Profile</strong></p><dl class="hd-dl">${[['Profile path', profile.profilePath], ['Logon script', profile.logonScript], ['Home folder', [profile.homeDrive, profile.homeFolder].filter(Boolean).join(' ')]].map(([label, value]) => `<dt>${label}</dt><dd>${value ? `<code>${hdEsc(value)}</code>` : '<span class="muted">Not set</span>'}</dd>`).join('')}</dl></div>` : '';
   // Module 8 (console A): Module 8's controls when the ticket turns them on.
