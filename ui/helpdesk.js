@@ -707,7 +707,7 @@ function hdPracticeSetUpgrade(saved) {
     // Modules 3 to 6 parts=2: a Part A shift saved before this launch gains the
     // later parts' tickets and keeps its work. Module 5 skips a saved Part A
     // (done=HD-2180): it has its own Part B set.
-    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-05-guided':['its-05-guided-abcd', ''], 'its-06-guided':['its-06-guided-abcd', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
+    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-04-guided-de':['its-04-guided-de', ''],'its-05-guided':['its-05-guided-abcd', ''], 'its-06-guided':['its-06-guided-abcd', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
     if (next && !HD_PARTS.done.includes(next[1])) {
       saved.ticketSet = next[0];
       return hdAddSetTickets(saved, hdCoachedSets()[saved.ticketSet]);

@@ -301,8 +301,10 @@ const PLAYS = {
   'HD-2361': () => {
     const w = work('HD-2361', 'NS-WS-0475');
     assert.match(w.open('settings-network'), /No internet/);
-    w.chat('near', 'light', 'changed');
+    w.chat('near', 'light', 'changed', 'tell');
     assert.match(w.ps('ipconfig /all'), /10\.20\.30\.75/);
+    w.input('hd-note-input', 'Old values: 10.20.30.75 / 255.255.255.0, gateway 10.20.30.1, DNS 10.20.0.10.');
+    w.run("hdAddNote('HD-2361')");
     w.message('netops-2361');
     w.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
     w.input('hd-net-mode', 'dhcp');
@@ -332,14 +334,14 @@ const PLAYS = {
     w.input('hd-proxy-port', '3128');
     w.input('hd-proxy-bypass', '');
     w.on('hdProxySave(PC)');
-    w.finish(['NS-LT-0241', '3', '2'], 'Network', 'Internet connectivity', 'KB-0168', 'the venue proxy was left on');
+    w.finish(['NS-LT-0241', '3', '2'], 'Network', 'Internet connectivity', 'KB-0168', 'the venue proxy proxy.expohall.example:3128 was left on');
   },
   'HD-2364': () => {
     const w = work('HD-2364', 'NS-LT-0183');
     assert.match(w.ps('ipconfig /all'), /8\.8\.8\.8/);
     assert.match(w.ps('nslookup intranet.northstar.example'), /Non-existent domain/i);
     assert.match(w.ps('ping 10.20.0.30'), /Reply from/);
-    w.chat('when', 'changed', 'others');
+    w.chat('when', 'changed', 'others', 'tell');
     w.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
     w.input('hd-net-dns-mode', 'dhcp');
     w.on("hdNetSaveDns({ preventDefault() {} }, PC, 'Ethernet')");
@@ -398,6 +400,21 @@ function testSkippingTheQuestionIsCritical() {
   assert.equal(venue.result().critical.length, 1);
 }
 
+// A wrong fix is warned about at once, is not reported as working, and earns no credit.
+function testWrongMovesAreCaught() {
+  const typed = work('HD-2361', 'NS-WS-0475');
+  typed.on("hdNetPanel(PC, 'edit', 'Ethernet')");
+  Object.entries({ mode: 'manual', ip: '10.20.10.75', mask: '255.255.255.0', gw: '10.20.10.1', dns1: '', dns2: '' }).forEach(([key, value]) => typed.input(`hd-net-${key}`, value));
+  typed.on("hdNetSaveIp({ preventDefault() {} }, PC, 'Ethernet')");
+  assert.ok(typed.toasts.includes('It may already belong to someone.'), JSON.stringify(typed.toasts));
+  typed.chat('confirm');
+  assert.equal(typed.run("hdConsoleState(hdTicketById('HD-2361')).chat.slice(-1)[0].reply"), 'Not yet.');
+  const jack = work('HD-2366', 'NS-WS-0320');
+  jack.input('hd-note-input', 'Reported: drops. Tried: nothing. Result: none.');
+  jack.run("hdAddNote('HD-2366')");
+  assert.ok(jack.result().areas.some((area) => area.area === 'Diagnosis' && !area.ok), 'the word Reported is not a port');
+}
+
 // parts=2 adds six tickets to the practice set; a plain launch is as before.
 function testOnlyAPartsLaunchHasTheTickets() {
   const on = sim(practiceUrl());
@@ -421,7 +438,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m09-content\.test\.js/);
 }
 
-const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
+const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testWrongMovesAreCaught, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
