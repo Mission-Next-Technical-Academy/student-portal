@@ -65,6 +65,7 @@ function sim(url, { local, session, opener = null, pathChecked = false } = {}) {
   const u = new URL(url);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const byId = new Map();
+  byId.set('shell', { style: { display: 'flex' } });
   const loaded = [];
   const messageListeners = new Set();
   const timers = [];
@@ -283,9 +284,16 @@ function testOlderIdResumesOnceConfirmed() {
   assert.equal(relaunched.coachState().step, 2, 'the wait was cancelled');
 }
 function testOlderIdOfAnotherStudentStartsFresh() {
-  const { relaunched, answer } = migrationSetup();
-  answer(NEW_A);          // the page knows the launching student, not the record's
+  const { relaunched, answer, untouched } = migrationSetup();
+  const shell = relaunched.ctx.document.getElementById('shell');
+  answer(NEW_A);
   relaunched.runTimers();
+  untouched('a missing legacy reply cannot prove a different owner');
+  answer(LEGACY_A);
+  untouched('a late reply cannot unlock the lab');
+  assert.equal(shell.style.display, 'none');
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-start-over' } }) } });
+  assert.equal(shell.style.display, 'flex');
   assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 0, student: NEW_A });
   assert.equal(JSON.stringify(ticket(relaunched, 'HD-2110').notes).includes('older id work'), false);
 }
@@ -301,7 +309,10 @@ function testOlderIdUnconfirmedKeepsTheRecord() {
   const before = opener.names.length;
   relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-retry' } }) } });
   assert.equal(opener.names.length, before + 2, 'Try Again asks again');
-  answer(LEGACY_A); answer(NEW_A);
+  answer(NEW_A);
+  assert.equal(relaunched.ctx.document.getElementById('shell').style.display, 'none');
+  answer(LEGACY_A);
+  assert.equal(relaunched.ctx.document.getElementById('shell').style.display, 'flex');
   assert.equal(relaunched.coachState().step, 2);
 }
 function testOlderIdStartOverIsTheStudentsChoice() {

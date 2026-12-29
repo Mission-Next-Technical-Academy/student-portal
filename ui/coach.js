@@ -28,8 +28,7 @@
   // portal's anonymous id, never an email) and resumes only for that student.
   const RESUME_KEY = 'mnt.coach.resume';
   const FINISH_CONFIRM_MS = 8000;
-  const CLAIM_CONFIRM_MS = 8000;   // no answer at all from the course page
-  const CLAIM_GRACE_MS = 2000;     // it answered for the launch id only
+  const CLAIM_CONFIRM_MS = 8000;
   let state = null;           // { id, step, student? }
   let lastDeniedAt = 0;
   let finishNotice = '';      // shown in the bar when Finish wasn't confirmed
@@ -814,12 +813,12 @@
   // link can't prove it. It answers a name request (portal/it-support-shared.js
   // itsNameReceiveMessage) only when the id asked about belongs to whoever is
   // signed in, so an answer for both ids means both are the same student's.
-  // The name in the answer isn't used. done('own' | 'other' | 'unconfirmed').
+  // A missing reply can just mean a delay. Never reset on a timeout.
   function confirmSameStudent(saved, launched, done) {
     const opener = window.opener && !window.opener.closed ? window.opener : null;
     if (!opener) { done('unconfirmed'); return; }
     const origin = new URL(portalUrl('')).origin;
-    const waiting = new Map();
+    const waiting = new Set();
     let timer = 0;
     const settle = (result) => {
       clearTimeout(timer);
@@ -829,19 +828,14 @@
     function onReply(event) {
       const data = event.data;
       if (event.source !== opener || event.origin !== origin) return;
-      if (!data || data.type !== 'mnt-hd-name-reply' || !waiting.has(data.nonce)) return;
-      waiting.delete(data.nonce);
-      if (!waiting.size) { settle('own'); return; }
-      if (![...waiting.values()].includes(launched)) {
-        clearTimeout(timer);
-        timer = setTimeout(() => settle('other'), CLAIM_GRACE_MS);
-      }
+      if (!data || data.type !== 'mnt-hd-name-reply' || !waiting.delete(data.nonce)) return;
+      if (!waiting.size) settle('own');
     }
     window.addEventListener('message', onReply);
     timer = setTimeout(() => settle('unconfirmed'), CLAIM_CONFIRM_MS);
     [saved, launched].forEach((student) => {
       const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-      waiting.set(nonce, student);
+      waiting.add(nonce);
       opener.postMessage({ type: 'mnt-hd-name', nonce, student }, origin);
     });
   }
@@ -874,11 +868,16 @@
       if (resume && resume.id === requested && mayBeOlderId(resume.student, student)) {
         // The launch parameters stay until this settles, so a reload asks
         // again. Nothing is resumed, reset or written before then.
+        // The simulator may already have rendered another student's notes.
+        const shell = document.getElementById('shell');
+        const display = shell?.style.display;
+        if (shell) shell.style.display = 'none';
         const settleClaim = (action) => {
           claim = null;
           unmountTopDock();
           stripLaunchParams();
           action();
+          if (shell) shell.style.display = display;
           coachAfterRender();
         };
         const ask = () => {
@@ -886,7 +885,6 @@
           renderPanel();
           confirmSameStudent(resume.student, student, (result) => {
             if (result === 'own') { settleClaim(resumeSaved); return; }
-            if (result === 'other') { settleClaim(startFresh); return; }
             claim.status = 'unconfirmed';
             renderPanel();
           });
