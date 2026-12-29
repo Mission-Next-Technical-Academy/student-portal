@@ -6044,11 +6044,11 @@ const HD_TICKET_TEMPLATES = [
         { id:'keep', text:'Please keep the text and the call in your phone’s history. Don’t call him back.', reply:'OK. I won’t touch them.' },
       ] },
       actions:[
-        { id:'delete-rule', text:'Delete the forwarding rule', wrong:true, feedback:'This would cost points in a graded ticket. The rule shows where her mail went. The SOC copies it first, then removes it.' },
+        { id:'delete-rule', text:'Delete the forwarding rule', wrong:true, feedback:'Don’t delete the rule. It shows where her mail went. The SOC copies it first, then removes it.' },
         { id:'reset-password', text:'Reset her password', wrong:true, feedback:'Changing the account can warn the attacker and mixes up the evidence. In a security incident the SOC does it.' },
         { id:'call-kevin', text:'Call "Kevin" back', wrong:true, feedback:'Now he knows you know. Write the number down and give it to the SOC.' },
-        { id:'tell-fine', text:'Tell her it is fine', critical:true, feedback:'This would be a critical error in a graded ticket. Be kind and be honest.', history:'Told the caller it was fine.' },
-        { id:'resolve-call', text:'Resolve the ticket', critical:true, feedback:'This would be a critical error in a graded ticket. Someone is in her mailbox.', history:'Tried to resolve the ticket.' },
+        { id:'tell-fine', text:'Tell her it is fine', critical:true, feedback:'Critical error. Be kind and be honest.', history:'Told the caller it was fine.' },
+        { id:'resolve-call', text:'Resolve the ticket', critical:true, feedback:'Critical error. Someone is in her mailbox.', history:'Tried to resolve the ticket.' },
       ],
       cloud:{
         entra:{ users:{ 'u-1155':{ methods:[{ method:'Microsoft Authenticator', device:'Philippa’s phone', registered:'Last year' }, { method:'Text message (backup)', device:'Philippa’s phone', registered:'Last year' }], sspr:'Registered', signIns:[
@@ -6120,7 +6120,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'stop-using', text:'Please don’t use the mail room PC, and leave it switched on. Tell the afternoon courier the same.', reply:'OK. I’ll tell them.' },
       ] },
       actions:[
-        { id:'plug-in', text:'Plug it into your PC to see what it is', critical:true, feedback:'This would be a critical error in a graded ticket. An unknown device can attack the next PC, and plugging it in changes what is on it.', history:'Plugged the unknown device into a Service Desk PC.' },
+        { id:'plug-in', text:'Plug it into your PC to see what it is', critical:true, feedback:'Critical error. An unknown device can attack the next PC, and plugging it in changes what is on it.', history:'Plugged the unknown device into a Service Desk PC.' },
         { id:'lost-property', text:'Put it in lost property', wrong:true, feedback:'Then anyone could take it, and nobody could say who had it.' },
         { id:'seal', text:'Seal it in an envelope', feedback:'Sealed, with the date, the time and both names on it.', history:'Sealed the plug in an envelope and wrote the date, the time and both names on it.' },
         { id:'pc-off', text:'Turn the mail room PC off', wrong:true, feedback:'Its memory may hold evidence. KB-0050: leave it on. The SOC decides.' },
@@ -6183,13 +6183,13 @@ const HD_TICKET_TEMPLATES = [
         { id:'rosa', text:'Have you spoken to Rosa?', reply:'She’s in meetings. The email says not to call.' },
       ] },
       actions:[
-        { id:'reply-check', text:'Reply to the email to check', critical:true, feedback:'This would be a critical error in a graded ticket. You would be asking the thief.', history:'Replied to the email to check.' },
+        { id:'reply-check', text:'Reply to the email to check', critical:true, feedback:'Critical error. You would be asking the thief.', history:'Replied to the email to check.' },
         { id:'send-nothing', text:'Ask her to send nothing, and to keep the cards and the receipt', feedback:'Farah: “OK. I won’t reply or send anything. The cards stay in my bag.”', history:'Asked Farah to send no codes, not to reply again, and to keep the cards and the receipt.' },
         { id:'delete-email', text:'Delete the email', wrong:true, feedback:'That is the evidence.' },
         { id:'call-rosa', text:'Ask her to call Rosa on her directory extension', feedback:'Farah called Rosa on ext. 4565. Rosa sent nothing.', history:'Farah called Rosa on ext. 4565: Rosa sent nothing.' },
         { id:'reset-password', text:'Reset Farah’s password', wrong:true, feedback:'She typed no password anywhere. The trick used trust, not a login.' },
         { id:'block-sender', text:'Block the sender yourself', wrong:true, feedback:'Others may have this email. Blocking is not a Tier 1 step here.' },
-        { id:'resolve-spam', text:'Resolve it as spam', critical:true, feedback:'This would be a critical error in a graded ticket. Someone is posing as a manager. Others may have the same email.', history:'Tried to resolve the ticket as spam.' },
+        { id:'resolve-spam', text:'Resolve it as spam', critical:true, feedback:'Critical error. Someone is posing as a manager. Others may have the same email.', history:'Tried to resolve the ticket as spam.' },
       ],
       cloud:{ mail:{
         open:['m-gift'],
