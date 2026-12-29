@@ -4612,7 +4612,7 @@ const HD_TICKET_TEMPLATES = [
       ],
       notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
       feedback:hdIts05Areas('KB-0152', { category:'Software', subcategory:'Windows security', ci:'NS-WS-0470' }, 'P4', {
-        investigation:[{ serverSeen:'file-advanced:Price-List-Q3.xlsx', missing:'Compare the file with the ones beside it, and read more than its permissions.' }],
+        investigation:[{ seen:'file-advanced:Price-List-Q3.xlsx', computer:'NS-WS-0470', missing:'Compare the file with the ones beside it, and read more than its permissions.' }],
         diagnosis:[{ notePattern:'encrypt|EFS', missing:'Say in your note what is locking the file.' }],
         action:[{ action:'ask-thaddeus', missing:'Only one person can undo this. Ask them.' }, { action:'file-opened', missing:'Check that Maya can open the file.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
       }),
@@ -4644,7 +4644,7 @@ const HD_TICKET_TEMPLATES = [
       ],
       notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
       feedback:hdIts05Areas('KB-0150', { category:'Software', subcategory:'Phone app', ci:'NS-LT-0419' }, 'P3', {
-        investigation:[{ serverSeen:'machine:NS-LT-0419:firewall', missing:'Find out which network type the laptop is on, and what the firewall lets through there.' }],
+        investigation:[{ seen:'firewall', computer:'NS-LT-0419', missing:'Find out which network type the laptop is on, and what the firewall lets through there.' }],
         diagnosis:[{ notePattern:'domain|private', missing:'Say in your note where the app was allowed and where it was not.' }],
         action:[{ machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'private'], value:true }, missing:'The app is still blocked where he is working.' },
           { machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'public'], value:false }, missing:'He is on his home network. Hotels and coffee shops stay closed.' },
