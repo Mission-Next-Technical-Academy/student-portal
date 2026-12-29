@@ -7503,7 +7503,7 @@ function hdMachineValueSet(change) {
  *       security?:[{ who, access }] }]   Only the computer's user named in
  *     encrypted.by can open or decrypt the file [file-opened,
  *     file-open-denied, file-attribute-set, file-attribute-cleared,
- *     file-decrypted, file-decrypt-refused { file }]. Seen:
+ *     file-encrypted, file-decrypted, file-decrypt-refused { file }]. Seen:
  *     file-properties:<file name>, file-advanced:<file name>.
  *   fileHistory: { target, on?, lastCopied, folders?:[restore targets],
  *       files:[{ name, folder, versions:[labels] }] }
@@ -8762,7 +8762,9 @@ function hdSecretTyped(computerName, what) {
 const HD_UAC_PROGRAMS = { bitlocker:'BitLocker Drive Encryption', firewall:'Windows Defender Firewall' };
 // True when the computer asks for an administrator first and now shows the prompt.
 function hdUacAsk(computerName, request) {
-  if (!hdWinObject(hdFeatureMachine(computerName), 'uac') || hdMachineView().elevated === request.what) return false;
+  const machine = hdFeatureMachine(computerName);
+  // A view-only remote session can't answer a prompt, so none is shown.
+  if (!hdWinObject(machine, 'uac') || hdMachineView().elevated === request.what || hdRemoteViewOnly(computerName, machine)) return false;
   hdState.machineView = { ...hdMachineView(), computer:computerName, uac:request };
   hdSave(); render(); hdFocusSoon('[data-hd-uac-no]');
   return true;
@@ -8940,7 +8942,10 @@ function hdPcFileSeen(computerName, machine, kind, file) {
   hdWinSeen(machine, `${kind}:${hdPcFileName(file)}`);
   hdProveOpened(`${kind}:${computerName}:${hdPcFileName(file)}`, `${kind === 'file-advanced' ? 'Advanced Attributes' : 'Properties'} · ${hdPcFileName(file)} · ${computerName}`);
 }
-function hdPcFileView(change) { hdState.machineView = { ...hdMachineView(), file:null, fileTab:'', advanced:false, fileMessage:'', ...change }; hdSave(); render(); }
+function hdPcFileView(change) { hdState.machineView = { ...hdMachineView(), file:null, fileTab:'', advanced:false, fileMessage:'', readOnlyDraft:null, ...change }; hdSave(); render(); }
+// render() would put the old tick back, so an unsaved Read-only choice is kept.
+function hdPcFileDraft(ticked) { hdState.machineView = { ...hdMachineView(), readOnlyDraft:ticked }; hdSave(); }
+function hdPcFileDraftFor(index) { return hdMachineView().file === index ? hdMachineView().readOnlyDraft ?? null : null; }
 function hdPcFileOpen(computerName, index) {
   if (hdProveLocked()) return;
   const computer = hdComputerByName(computerName); const file = hdPcFiles(hdFeatureMachine(computerName))[index]; if (!computer || !file) return;
@@ -8953,20 +8958,39 @@ function hdPcFileOpen(computerName, index) {
 function hdPcFileProperties(computerName, index, tab) {
   const machine = hdFeatureMachine(computerName); const file = hdPcFiles(machine)[index]; if (!file) return;
   hdPcFileSeen(computerName, machine, 'file-properties', file);
-  hdPcFileView({ file:index, fileTab:tab || 'general' });
+  hdPcFileView({ file:index, fileTab:tab || 'general', readOnlyDraft:hdPcFileDraftFor(index) });
   hdFocusSoon(`[data-hd-file-tab="${tab || 'general'}"]`);
 }
 function hdPcFileAdvanced(computerName, index) {
   const machine = hdFeatureMachine(computerName); const file = hdPcFiles(machine)[index]; if (!file) return;
   hdPcFileSeen(computerName, machine, 'file-advanced', file);
-  hdPcFileView({ file:index, fileTab:'general', advanced:true });
+  hdPcFileView({ file:index, fileTab:'general', advanced:true, readOnlyDraft:hdPcFileDraftFor(index) });
   hdFocusSoon('[data-hd-file-advanced-ok]');
+}
+// The Encrypt tick, from Apply or from OK. Only the user who encrypted a file
+// can take it off.
+function hdPcFileEncryptApply(computerName, computer, file, ticked) {
+  if (ticked === null || ticked === !!file.encrypted) return;
+  const name = hdPcFileName(file);
+  if (ticked) {
+    file.encrypted = { by:computer.user };
+    hdMachineAction(computerName, 'file-encrypted', `encrypted ${name}`, { file:name });
+  } else if (file.encrypted.by !== computer.user) {
+    hdState.machineView.fileMessage = `Access is denied: ${name}`;
+    hdMachineAction(computerName, 'file-decrypt-refused', `could not remove the encryption from ${name} (access denied)`, { file:name });
+  } else {
+    file.encrypted = null;
+    hdMachineAction(computerName, 'file-decrypted', `removed the encryption from ${name}`, { file:name });
+  }
 }
 function hdPcFileOk(computerName, index) {
   const ticked = hdFormTicked('hd-file-readonly'); if (ticked === null) return;
+  const encrypt = hdMachineView().advanced ? hdFormTicked('hd-file-encrypt') : null;
+  const computer = hdComputerByName(computerName);
   hdMachineChange(computerName, machine => {
-    const file = hdPcFiles(machine)[index]; if (!file) return false;
-    hdState.machineView = { ...hdMachineView(), file:null, advanced:false, fileMessage:'' };
+    const file = hdPcFiles(machine)[index]; if (!computer || !file) return false;
+    hdState.machineView = { ...hdMachineView(), file:null, advanced:false, fileMessage:'', readOnlyDraft:null };
+    hdPcFileEncryptApply(computerName, computer, file, encrypt);
     if ((file.readOnly === true) === ticked) return true;
     file.readOnly = ticked;
     hdMachineAction(computerName, ticked ? 'file-attribute-set' : 'file-attribute-cleared', `${ticked ? 'ticked' : 'unticked'} Read-only on ${hdPcFileName(file)}`, { file:hdPcFileName(file), attribute:'Read-only' });
@@ -8974,22 +8998,14 @@ function hdPcFileOk(computerName, index) {
   });
   hdFocusSoon('[data-hd-file-list] button');
 }
-// Only the user who encrypted a file can take the tick off.
 function hdPcFileEncryptOk(computerName, index) {
   const ticked = hdFormTicked('hd-file-encrypt'); if (ticked === null) return;
+  const readOnlyDraft = hdFormTicked('hd-file-readonly') ?? hdMachineView().readOnlyDraft ?? null;
   const computer = hdComputerByName(computerName);
   hdMachineChange(computerName, machine => {
     const file = hdPcFiles(machine)[index]; if (!computer || !file) return false;
-    hdState.machineView = { ...hdMachineView(), advanced:false, fileMessage:'' };
-    if (ticked || !file.encrypted) return true;
-    const name = hdPcFileName(file);
-    if (file.encrypted.by !== computer.user) {
-      hdState.machineView.fileMessage = `Access is denied: ${name}`;
-      hdMachineAction(computerName, 'file-decrypt-refused', `could not remove the encryption from ${name} (access denied)`, { file:name });
-      return true;
-    }
-    file.encrypted = null;
-    hdMachineAction(computerName, 'file-decrypted', `removed the encryption from ${name}`, { file:name });
+    hdState.machineView = { ...hdMachineView(), advanced:false, fileMessage:'', readOnlyDraft };
+    hdPcFileEncryptApply(computerName, computer, file, ticked);
     return true;
   });
   hdFocusSoon('[data-hd-file-advanced-open]');
@@ -9011,9 +9027,9 @@ VIEWS['helpdesk/file-properties'] = () => {
     const tabRow = `<div style="display:flex;flex-wrap:wrap;gap:6px" role="tablist">${tabs.map(([id, label]) => `<button type="button" class="btn ${id === tab ? 'btn-primary' : 'btn-secondary'} btn-sm" role="tab" aria-selected="${id === tab}" data-hd-file-tab="${id}" onclick="hdPcFileProperties(${n},${at},'${id}')">${label}</button>`).join('')}</div>`;
     const encrypted = file.encrypted || null;
     const advanced = hdMachineView().advanced
-      ? `<div data-hd-file-advanced>${hdSettingTick('hd-file-encrypt', 'Encrypt contents to secure data', !!encrypted, encrypted ? locked : 'disabled')}${encrypted ? `<p data-hd-file-encrypted-by><strong>Details</strong><br>Users who can access this file: ${hdEsc(encrypted.by)}</p>` : ''}<p><button type="button" class="btn btn-primary btn-sm" data-hd-file-advanced-ok ${locked} onclick="hdPcFileEncryptOk(${n},${at})">Apply</button></p></div>`
+      ? `<div data-hd-file-advanced>${hdSettingTick('hd-file-encrypt', 'Encrypt contents to secure data', !!encrypted, locked)}${encrypted ? `<p data-hd-file-encrypted-by><strong>Details</strong><br>Users who can access this file: ${hdEsc(encrypted.by)}</p>` : ''}<p><button type="button" class="btn btn-primary btn-sm" data-hd-file-advanced-ok ${locked} onclick="hdPcFileEncryptOk(${n},${at})">Apply</button></p></div>`
       : `<p><button type="button" class="btn btn-secondary btn-sm" data-hd-file-advanced-open onclick="hdPcFileAdvanced(${n},${at})">Advanced…</button></p>`;
-    const general = `<dl class="hd-dl"><dt>Location</dt><dd><code>${hdEsc(file.path)}</code></dd></dl>${hdSettingTick('hd-file-readonly', 'Read-only', file.readOnly === true, locked)}${advanced}<p style="display:flex;gap:8px"><button type="button" class="btn btn-primary btn-sm" data-hd-file-ok ${locked} onclick="hdPcFileOk(${n},${at})">OK</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdPcFileView({})">Cancel</button></p>`;
+    const general = `<dl class="hd-dl"><dt>Location</dt><dd><code>${hdEsc(file.path)}</code></dd></dl>${hdSettingTick('hd-file-readonly', 'Read-only', hdMachineView().readOnlyDraft ?? file.readOnly === true, `${locked} onchange="hdPcFileDraft(this.checked)"`)}${advanced}<p style="display:flex;gap:8px"><button type="button" class="btn btn-primary btn-sm" data-hd-file-ok ${locked} onclick="hdPcFileOk(${n},${at})">OK</button><button type="button" class="btn btn-ghost btn-sm" onclick="hdPcFileView({})">Cancel</button></p>`;
     const permissions = () => `${hdTable('data-hd-file-security', ['Group or user name', 'Permissions'], file.security.map(entry => `<tr><td>${hdEsc(entry.who)}</td><td>${hdEsc(entry.access)}</td></tr>`).join(''), 'No entries.')}<p><button type="button" class="btn btn-ghost btn-sm" onclick="hdPcFileView({})">Close</button></p>`;
     body = `<div data-hd-file-dialog="${tab}">${hdSettingCard(`<p><strong>${hdEsc(hdPcFileName(file))} Properties</strong></p>${tabRow}`, tab === 'security' ? permissions() : general)}</div>`;
   }
@@ -9059,13 +9075,17 @@ function hdFileHistoryOpen(computerName, kind, index) {
     hdMachineAction(computerName, 'file-opened', `opened ${item.name} from ${where} (${version})`, { file:item.name, where });
   }));
 }
+// render() redraws the lists, so what was picked is kept.
+function hdFileHistoryPick(computerName, id, value) { hdState.machineView = { ...hdMachineView(), picks:{ ...hdMachineView().picks, [`${computerName}:${id}`]:value } }; hdSave(); }
 VIEWS['helpdesk/file-history'] = () => {
   const view = hdSetting('file-history'); if (!view) return hdMachineMissing('File History');
   const { computer, data, n, locked } = view; const tab = hdWinTabOf('file-history');
+  const picked = (id, fallback) => (hdMachineView().picks || {})[`${computer.name}:${id}`] || fallback;
+  const keep = id => `onchange="hdFileHistoryPick(${n},'${id}',this.value)"`;
   let body;
   if (tab === 'restore') {
     const message = hdMachineView().fileMessage ? `<div class="callout info" role="status" data-hd-file-message>${hdEsc(hdMachineView().fileMessage)}</div>` : '';
-    const rows = hdFileHistoryFiles(data).map((file, index) => `<div data-hd-fh-file="${hdEsc(file.name)}"><p><strong>${hdEsc(file.name)}</strong> <span class="muted">${hdEsc(file.folder || '')}</span></p><p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label>Version <select id="hd-fh-version-${index}" class="select">${hdSettingOptions(file.versions, file.versions[0])}</select></label><button type="button" class="btn btn-secondary btn-sm" aria-label="Open ${hdEsc(file.name)}" data-hd-fh-open ${locked} onclick="hdFileHistoryOpen(${n},'file',${index})">Open</button><button type="button" class="btn btn-secondary btn-sm" aria-label="Restore ${hdEsc(file.name)} to its original folder" data-hd-fh-restore ${locked} onclick="hdFileRestore(${n},${index},true)">Restore</button><label>Restore to <select id="hd-fh-to-${index}" class="select" ${locked}>${hdSettingOptions(hdFileHistoryFolders(data), '')}</select></label><button type="button" class="btn btn-primary btn-sm" aria-label="Restore ${hdEsc(file.name)} to the chosen folder" data-hd-fh-restore-to ${locked} onclick="hdFileRestore(${n},${index},false)">Restore to…</button></p></div>`).join('');
+    const rows = hdFileHistoryFiles(data).map((file, index) => `<div data-hd-fh-file="${hdEsc(file.name)}"><p><strong>${hdEsc(file.name)}</strong> <span class="muted">${hdEsc(file.folder || '')}</span></p><p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label>Version <select id="hd-fh-version-${index}" class="select" ${keep(`hd-fh-version-${index}`)}>${hdSettingOptions(file.versions, picked(`hd-fh-version-${index}`, file.versions[0]))}</select></label><button type="button" class="btn btn-secondary btn-sm" aria-label="Open ${hdEsc(file.name)}" data-hd-fh-open ${locked} onclick="hdFileHistoryOpen(${n},'file',${index})">Open</button><button type="button" class="btn btn-secondary btn-sm" aria-label="Restore ${hdEsc(file.name)} to its original folder" data-hd-fh-restore ${locked} onclick="hdFileRestore(${n},${index},true)">Restore</button><label>Restore to <select id="hd-fh-to-${index}" class="select" ${locked} ${keep(`hd-fh-to-${index}`)}>${hdSettingOptions(hdFileHistoryFolders(data), picked(`hd-fh-to-${index}`, ''))}</select></label><button type="button" class="btn btn-primary btn-sm" aria-label="Restore ${hdEsc(file.name)} to the chosen folder" data-hd-fh-restore-to ${locked} onclick="hdFileRestore(${n},${index},false)">Restore to…</button></p></div>`).join('');
     const restored = hdWinList(data, 'restored').map((item, index) => `<li data-hd-fh-restored="${hdEsc(item.name)}">${hdEsc(item.name)} <span class="muted">in ${hdEsc(item.where)} · ${hdEsc(item.version)}</span> <button type="button" class="btn btn-secondary btn-sm" aria-label="Open the restored ${hdEsc(item.name)}" data-hd-fh-open-restored ${locked} onclick="hdFileHistoryOpen(${n},'restored',${index})">Open</button></li>`).join('');
     body = `${message}${rows || '<p class="muted">No files have been saved yet.</p>'}${restored ? `<p><strong>Restored files</strong></p><ul class="hd-list">${restored}</ul>` : ''}`;
   } else {
@@ -9075,7 +9095,7 @@ VIEWS['helpdesk/file-history'] = () => {
 };
 window.hdUacAnswer=hdUacAnswer; window.hdSecretTyped=hdSecretTyped; window.hdFirewallAppSet=hdFirewallAppSet; window.hdFirewallProfileSet=hdFirewallProfileSet; window.hdSignInAsk=hdSignInAsk;
 window.hdBitlockerManage=hdBitlockerManage; window.hdBitlockerStep=hdBitlockerStep; window.hdBitlockerKey=hdBitlockerKey;
-window.hdPcFileView=hdPcFileView; window.hdPcFileOpen=hdPcFileOpen; window.hdPcFileProperties=hdPcFileProperties; window.hdPcFileAdvanced=hdPcFileAdvanced; window.hdPcFileOk=hdPcFileOk; window.hdPcFileEncryptOk=hdPcFileEncryptOk;
+window.hdPcFileDraft=hdPcFileDraft; window.hdFileHistoryPick=hdFileHistoryPick; window.hdPcFileView=hdPcFileView;window.hdPcFileOpen=hdPcFileOpen; window.hdPcFileProperties=hdPcFileProperties; window.hdPcFileAdvanced=hdPcFileAdvanced; window.hdPcFileOk=hdPcFileOk; window.hdPcFileEncryptOk=hdPcFileEncryptOk;
 window.hdFileHistoryRun=hdFileHistoryRun; window.hdFileRestore=hdFileRestore; window.hdFileHistoryOpen=hdFileHistoryOpen;
 
 /* ---------- Windows client tools, console B (added for Module 5, key its-03) ----------

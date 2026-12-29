@@ -75,7 +75,7 @@ function sim({ url = 'https://academy.test/sim/#/helpdesk/tickets', withTest = t
 }
 
 /* ---------- Older shifts, pinned on master at 1db961d ----------
- * HD-2128 and HD-2130 (graded), Module 5's HD-2180 and Module 6's HD-2176:
+ * two graded shifts and two guided labs (PIN_SHIFTS):
  * on every computer with machine state, the Windows Desktop, each Windows
  * Security tab, Local Users and Groups, OneDrive and the typed lines.
  * Recompute: node tests/hdesk-m07-screens-a.test.js --print-pins=<ref> */
@@ -354,6 +354,21 @@ function testFiles() {
   assert.equal(machine(shared, 'TEST-WS-73').fileProperties[0].encrypted, null);
   shared.run("hdPcFileOpen('TEST-WS-73', 0)");
   assert.deepEqual(ids(shared, 'HD-9973'), ['file-open-denied', 'file-decrypt-refused', 'ask-owner', 'file-opened']);
+
+  // A redraw keeps an unsaved Read-only choice, and OK applies the Encrypt tick
+  // too, so encrypting and decrypting both work from OK alone.
+  const own = onTicket('HD-9971');
+  own.screen('TEST-LT-71', 'file-properties');
+  own.run("hdPcFileProperties('TEST-LT-71', 0)");
+  own.run('hdPcFileDraft(false)');
+  own.fill({ 'hd-file-readonly': false }, "hdPcFileAdvanced('TEST-LT-71', 0)");
+  assert.doesNotMatch(own.view('helpdesk/file-properties'), /id="hd-file-readonly"  checked/);
+  own.fill({ 'hd-file-readonly': false, 'hd-file-encrypt': true }, "hdPcFileOk('TEST-LT-71', 0)");
+  assert.ok(machine(own, 'TEST-LT-71').fileProperties[0].encrypted.by);
+  own.run("hdPcFileAdvanced('TEST-LT-71', 0)");
+  own.fill({ 'hd-file-readonly': false, 'hd-file-encrypt': false }, "hdPcFileOk('TEST-LT-71', 0)");
+  assert.equal(machine(own, 'TEST-LT-71').fileProperties[0].encrypted, null);
+  assert.deepEqual(ids(own, 'HD-9971'), ['file-encrypted', 'file-attribute-cleared', 'file-decrypted']);
 }
 
 function testFileHistory() {
@@ -363,6 +378,9 @@ function testFileHistory() {
   tab.run("hdFileHistoryRun('TEST-LT-71')");
   assert.match(tab.view('helpdesk/file-history'), /data-hd-fh-last>today, 11:10/);
   tab.run("hdWinScreenTab('TEST-LT-71', 'file-history', 'restore')");
+  // A redraw keeps the picked folder.
+  tab.run("hdFileHistoryPick('TEST-LT-71', 'hd-fh-to-0', 'Desktop')");
+  assert.match(tab.view('helpdesk/file-history'), /<option selected>Desktop/);
   tab.fill({ 'hd-fh-version-0': 'today, 11:10', 'hd-fh-to-0': 'Documents\\Restore-Test' }, "hdFileRestore('TEST-LT-71', 0, false)");
   tab.run("hdFileHistoryOpen('TEST-LT-71', 'restored', 0)");
   assert.match(tab.view('helpdesk/file-history'), /TEST-Plan\.docx opened from Documents\\Restore-Test \(today, 11:10\)/);
