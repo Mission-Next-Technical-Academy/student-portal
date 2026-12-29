@@ -4970,7 +4970,7 @@ function hdEvidenceShape(card) {
 // sets it. A click or Enter shows it larger; nothing is recorded.
 function hdCardImage(cardId, image) {
   if (!image) return '';
-  return `<button type="button" data-hd-card-image="${hdEsc(cardId)}" aria-haspopup="dialog" onclick="hdCardImageOpen(this)" style="display:block;max-width:100%;margin:8px 0 12px;padding:0;border:0;background:none;cursor:zoom-in"><img src="${hdEsc(image.src)}" alt="${hdEsc(image.alt)}" style="display:block;max-width:100%;max-height:360px"><span class="hd-sr-label">View larger</span></button>`;
+  return `<button type="button" data-hd-card-image="${hdEsc(cardId)}" aria-haspopup="dialog" onclick="hdCardImageOpen(this)" style="display:block;max-width:100%;margin:8px 0 12px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:zoom-in"><img src="${hdEsc(image.src)}" alt="${hdEsc(image.alt)}" style="display:block;max-width:100%;max-height:360px"><span style="display:block;margin-top:4px;font-size:12px;text-decoration:underline">View Larger</span></button>`;
 }
 // The larger view is a native modal dialog on the page body, so a timed redraw
 // of the ticket doesn't close it. Escape closes it natively.
