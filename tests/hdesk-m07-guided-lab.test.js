@@ -101,8 +101,9 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
   const input = (id, value) => { const el = element(id); el.value = value; byId.set(id, el); };
   const panel = () => byId.get('coach-panel');
   const click = (action) => panel().listeners.click({ target: { closest: () => ({ dataset: { coach: action } }) } });
+  const tick = (id, checked) => { const el = element(id); el.checked = checked; byId.set(id, el); };
   const tab = {
-    ctx, toasts, local, session, run, input, location,
+    ctx, toasts, local, session, run, input, tick, location,
     view: (route) => run(`VIEWS[${j(route)}]()`),
     ticket: (id) => run(`hdTicketById(${j(id)})`),
     open: (id) => { run(`hdSelectTicket(${j(id)})`); return run("VIEWS['helpdesk/ticket']()"); },
@@ -445,7 +446,234 @@ function testSheetMapping() {
   assert.match(source, /'lab-its-05-server-ad': \['HD-2189', 'HD-2190'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-05-server-ad': \['HD-2108', 'HD-2117'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m05': \['HD-2189', 'HD-2190'\]/);
+  assert.match(coaches, /'hd-m05': [^\n]*\['HD-2189', 'HD-2190'\] : \['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'\]/);
+}
+
+/* -------------------------------------- Parts B, C and D (parts=2) */
+// Added 2026-12-29. The page sends parts=2 once it can save the four parts.
+const PARTS_URL = (restart = true) => `${SIM_URL}?coach=hd-m05${restart ? '&restart=1' : ''}&parts=2&student=${STUDENT}#/helpdesk/tickets`;
+const PC = 'NS-LT-0476';
+const TRAVEL = 'HD-2324';
+const CHANGE = 'HD-2325';
+const NOTE_2324 = 'Reported: NS-LT-0476 to be checked before two weeks at a client’s office.\nTried: BitLocker on for C: and the USB drive. Turned real-time protection on and scanned. Test restore of one file.\nResult: The laptop is ready to travel.';
+const NOTE_2325 = 'Reported: a new label printer needs a fixed address.\nTried: raised the reservation as a change and booked the maintenance window.\nResult: completed, and Ben confirmed a test label.';
+
+function partB(tab) {
+  // As the student does: the desktop button, then the screen draws.
+  const view = (screen) => {
+    if (screen !== 'active-directory') tab.run(`hdOpenMachineScreen('${PC}', '${screen}')`);
+    return tab.view(`helpdesk/${screen}`);
+  };
+  at(tab, 18, 'B1 waits');
+  tab.open(TRAVEL);
+  tab.triage(TRAVEL, 'Hardware', 'Laptop', PC, '3', '2');
+  tab.run(`hdAssignTicket('${TRAVEL}')`);
+  at(tab, 19, 'B1');
+  tab.run(`hdSelectComputer('${PC}')`);
+  assert.match(tab.ps('hostname'), /NS-LT-0476/);
+  at(tab, 20, 'B2');
+  assert.match(tab.ps('whoami'), /northstar\\moyelaran/);
+  at(tab, 21, 'B3');
+  view('local-users');
+  tab.run(`hdWinScreenTab('${PC}', 'local-users', 'groups')`);
+  view('local-users');
+  at(tab, 22, 'B4');
+  view('sign-in-options');
+  tab.run(`hdSignInAsk('${PC}', 'fingerprint')`);
+  at(tab, 23, 'B5');
+  // B6: No at the prompt is a stop, then Yes opens the window.
+  view('bitlocker');
+  tab.run(`hdBitlockerManage('${PC}'); hdUacAnswer('${PC}', false)`);
+  assert.equal(tab.toasts.at(-1), 'You started this, and it is signed by Microsoft. Read it, then approve.');
+  at(tab, 23, 'B6 waits');
+  tab.run(`hdBitlockerManage('${PC}'); hdUacAnswer('${PC}', true)`);
+  at(tab, 24, 'B6');
+  view('bitlocker');
+  tab.run(`hdAdOpenComputer('${PC}'); hdAdComputerTab('${PC}', 'bitlocker')`);
+  view('active-directory');
+  at(tab, 25, 'B7');
+  // B8: the key can't go on the drive it opens; it goes to Active Directory.
+  view('bitlocker');
+  tab.input('hd-bitlocker-file', 'E:\\');
+  tab.run(`hdBitlockerKey('${PC}', 'E', 'file')`);
+  assert.equal(tab.toasts.at(-1), 'Whoever finds the drive would find the key.');
+  tab.run(`hdBitlockerKey('${PC}', 'E', 'ad')`);
+  at(tab, 26, 'B8');
+  view('windows-security');
+  tab.run(`hdWinRealtimeSet('${PC}', true)`);
+  at(tab, 27, 'B9');
+  // Switching it off again is put back, with the line.
+  tab.run(`hdWinRealtimeSet('${PC}', false)`);
+  assert.equal(tab.run(`hdMachine('${PC}').protection.realtime`), true);
+  tab.run(`hdWinCheckUpdates('${PC}'); hdWinScanNow('${PC}')`);
+  at(tab, 28, 'B10');
+  view('firewall');
+  tab.run(`hdFirewallProfileSet('${PC}', 'public', false)`);
+  assert.equal(tab.toasts.at(-1), 'Tier 1 never turns it off.');
+  assert.equal(tab.run(`hdMachine('${PC}').firewall.profiles.public`), true, 'the profile is put back');
+  tab.run(`hdWinScreenTab('${PC}', 'firewall', 'apps')`); view('firewall');
+  tab.run(`hdWinScreenTab('${PC}', 'firewall', 'rules')`); view('firewall');
+  at(tab, 29, 'B11');
+  view('file-properties');
+  tab.run(`hdPcFileProperties('${PC}', 0)`);
+  tab.tick('hd-file-readonly', false);
+  tab.run(`hdPcFileOk('${PC}', 0)`);
+  at(tab, 30, 'B12');
+  view('file-history');
+  tab.run(`hdFileHistoryRun('${PC}')`);
+  at(tab, 31, 'B13');
+  // B14: restoring over the current file is a stop, and does not pass.
+  tab.run(`hdFileRestore('${PC}', 0, true)`);
+  assert.equal(tab.toasts.at(-1), 'That would replace the file she is working on.');
+  at(tab, 31, 'B14 waits');
+  tab.input('hd-fh-to-0', 'Documents\\Restore-Test');
+  tab.run(`hdFileRestore('${PC}', 0, false)`);
+  at(tab, 31, 'B14 waits for the file to be opened');
+  tab.run(`hdFileHistoryOpen('${PC}', 'restored', 1)`);
+  at(tab, 33, 'B14, and B15 is a read step');
+  view('onedrive');
+  assert.match(tab.ps('gpresult /r'), /Workstation Security Baseline/);
+  at(tab, 34, 'B16');
+  assert.equal(tab.run('(hdState.labParts || []).length'), 0, 'B is not finished until its last step');
+  tab.open(TRAVEL);
+  tab.note(TRAVEL, NOTE_2324);
+  tab.input('hd-comment-input', 'Hi Marguerite, your laptop is ready to travel. Your files were backed up today.');
+  tab.run(`hdAddComment('${TRAVEL}')`);
+  tab.resolve(TRAVEL, 'Laptop checked and ready to travel.');
+  at(tab, 35, 'B17');
+  assert.deepEqual(plain(tab.run('hdState.labParts')), ['B']);
+}
+
+function partC(tab) {
+  const set = (field, value) => tab.run(`hdChangeSet('${CHANGE}', ${JSON.stringify(field)}, ${JSON.stringify(value)})`);
+  const step = (what) => tab.run(`hdChangeStep('${CHANGE}', '${what}')`);
+  const change = () => plain(tab.run(`hdTicketById('${CHANGE}').request.change`));
+  tab.open(CHANGE);
+  tab.triage(CHANGE, 'Hardware', 'Network device', 'NS-DHCP01', '3', '3');
+  tab.run(`hdConvertSet('${CHANGE}', 'item', 'Network device reservation'); hdConvertSet('${CHANGE}', 'requestedFor', 'Ben Ortiz'); hdConvertToRequest('${CHANGE}')`);
+  at(tab, 36, 'C1');
+  set('type', 'Normal');
+  assert.equal(change().message, 'Check the list in KB-0149. This one is routine and already approved.');
+  tab.run(`hdKbOpen('${CHANGE}', 'KB-0149')`);
+  set('type', 'Standard');
+  at(tab, 37, 'C2');
+  set('purpose', 'The shipping system prints to this printer by address.'); set('scope', 'One new printer on the Warehouse network');
+  at(tab, 38, 'C3');
+  set('systems', 'NS-DHCP01 and the DNS zone'); set('impact', 'No outage');
+  at(tab, 39, 'C4');
+  tab.run('hdCalendarOpen()'); tab.view('helpdesk/change-log');
+  set('date', 'Monday, August 31, 22:00 to 22:10');
+  assert.equal(change().message, 'That day is inside the change freeze.');
+  set('date', 'Thursday, August 20, 22:00 to 22:10');
+  at(tab, 40, 'C5');
+  set('risk', 'Low'); set('reason', 'Easy to undo. No existing device is touched.');
+  at(tab, 41, 'C6');
+  set('rollback', 'none');
+  at(tab, 41, 'C7 waits: "none" is not a way back');
+  set('rollback', 'Remove the reservation and the DNS record.');
+  at(tab, 43, 'C7, and C8 is a read step');
+  set('requester', 'Ben Ortiz'); set('implementer', 'Server & Identity'); set('calls', 'The Service Desk');
+  at(tab, 44, 'C9');
+  step('review');
+  assert.equal(change().review, 'returned');
+  set('mac', '00:1B:44:3A:7C:3F');
+  step('review');
+  at(tab, 45, 'C10');
+  step('submit');
+  at(tab, 46, 'C11');
+  step('next-day');
+  step('close');
+  assert.equal(change().message, 'The people who use it have not tried it yet.');
+  tab.run("hdDhcpOpen('Warehouse')");
+  assert.match(tab.view('helpdesk/dhcp'), /data-hd-dhcp-reservation="NS-WH-LABEL03"/);
+  at(tab, 46, 'C12 waits for the DNS record');
+  assert.match(tab.view('helpdesk/dns'), /data-hd-dns-record="ns-wh-label03:A"/);
+  at(tab, 47, 'C12');
+  step('accept');
+  step('close');
+  tab.note(CHANGE, NOTE_2325);
+  tab.input('hd-comment-input', 'Hi Ben, your new label printer has its permanent address.');
+  tab.run(`hdAddComment('${CHANGE}')`);
+  at(tab, 48, 'C13');
+  assert.deepEqual(plain(tab.run('hdState.labParts')), ['B', 'C']);
+}
+
+function partD(tab) {
+  const go = (action, arg) => tab.run(`hdTrainingDo('${action}'${arg === undefined ? '' : `, '${arg}'`})`);
+  const fill = (fields) => Object.entries(fields).forEach(([id, value]) => tab.input(id, value));
+  assert.ok(tab.run('hdTrainingOpen()'), 'the Training Domain opens once Part C is closed');
+  go('change');
+  fill({ 'td-member': 'Domain', 'td-domain': 'training.example' });
+  go('join'); go('approve'); go('restart');
+  at(tab, 49, 'D1');
+  go('move-open'); fill({ 'td-move-to': 'OU=Reception PCs' }); go('move');
+  at(tab, 50, 'D2');
+  fill({ 'td-command': 'gpupdate /force' }); go('command');
+  fill({ 'td-command': 'gpresult /r' }); go('command');
+  at(tab, 51, 'D3');
+  fill({ 'td-group': 'TG-Reception-Files' }); go('add-group');
+  at(tab, 52, 'D4');
+  fill({ 'td-script': 'reception-drives.bat', 'td-connect': 'Connect', 'td-drive': 'H:', 'td-home': '\\\\TRAIN-FILE01\\Home\\%username%' }); go('profile');
+  at(tab, 54, 'D5 and D6');
+  go('gpo-edit'); fill({ 'td-setting': 'Basic', 'td-location': 'Create a folder for each user under the root path', 'td-root': '\\\\TRAIN-FILE01\\Redirected$' }); go('redirect');
+  at(tab, 55, 'D7');
+  go('sign-pat'); go('location'); fill({ 'td-command': 'whoami' }); go('command');
+  at(tab, 56, 'D8');
+  go('sign-training');
+  fill({ 'td-new-user': 'kiosk' }); go('new-user');
+  fill({ 'td-new-user': 'bench-admin' }); go('new-user'); go('admin', 1); go('guest'); go('power-users');
+  at(tab, 57, 'D9');
+  fill({ 'td-rule-type': 'Port', 'td-protocol': 'TCP', 'td-ports': '8080', 'td-action': 'Allow the connection', 'td-rule-name': 'Training TCP 8080' });
+  tab.tick('td-profile-Domain', true); tab.tick('td-profile-Private', false); tab.tick('td-profile-Public', false);
+  go('rule');
+  at(tab, 58, 'D10');
+  go('disable'); go('finish');
+  at(tab, 59, 'D11, at Finish');
+  assert.deepEqual(plain(tab.run('hdState.labParts')), ['B', 'C', 'D']);
+}
+
+function testAllFourParts() {
+  const opener = fakeOpener();
+  const tab = sim(PARTS_URL(), { opener });
+  assert.equal(tab.run('hdState.ticketSet'), 'its-05-guided-abcd');
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id).sort()')), [CHECK, TRAVEL, CHANGE]);
+  const coach = tab.coach('hd-m05');
+  assert.equal(coach.steps.length, 60, '18 steps, 17 + 13 + 11, then Finish');
+  const allow = plain(coach.allow);
+  coach.steps.slice(18, 59).forEach((step, index) => {
+    assert.ok(allow.includes(step.route), `step ${index + 19} route ${step.route}`);
+    assert.match(step.body, /Why: [^]*Success looks like/, `step ${index + 19} why and success`);
+    assert.doesNotMatch(`${step.title} ${step.instruction} ${step.body}`, /Lab 7\.|CompTIA/, `step ${index + 19} wording`);
+  });
+  at(tab, 0, 'triage waits');
+  triage(tab);
+  screenSteps(tab);
+  typedSteps(tab, LINES);
+  raiseStep(tab);
+  tab.open(CHECK);
+  tab.note(CHECK, NOTE_2189);
+  tab.resolve(CHECK, 'Morning check done; Guest Wi-Fi scope raised as HD-2190.');
+  partB(tab);
+  partC(tab);
+  partD(tab);
+  tab.finish();
+  const work = opener.sent.find((m) => m.data.type === 'mnt-coach-complete').data.work;
+  assert.deepEqual(work.tickets.map((t) => t.id).sort(), [CHECK, RAISED, TRAVEL, CHANGE]);
+  assert.deepEqual(work.parts.slice().sort(), ['B', 'C', 'D']);
+}
+
+// A run saved on Part A before parts=2 keeps its work and goes on from the same
+// step; a finished 19-step run lands on Part B.
+function testSavedRunGainsTheParts() {
+  const local = store();
+  const lab = startLab(null, local);
+  triage(lab);
+  at(lab, 2, 'on step 3');
+  const again = sim(PARTS_URL(false), { local, session: lab.session });
+  assert.equal(again.run('hdState.ticketSet'), 'its-05-guided-abcd');
+  assert.equal(again.coachStep(), 2, 'the same step');
+  assert.equal(again.ticket(CHECK).priority, 'P5', 'the triage is kept');
+  assert.deepEqual(plain(again.run('hdState.tickets.map((t) => t.id).sort()')), [CHECK, TRAVEL, CHANGE]);
 }
 
 function testCiRunsThisFile() {
@@ -453,7 +681,8 @@ function testCiRunsThisFile() {
 }
 
 const tests = [testLab71, testTypedStepsAnyCase, testTypedStepsNeedTheLine, testOptionalLinesPassTheirSteps, testStepDoneEarlyPasses,
-  testEveryStepRouteAndText, testOpeningAStepsScreenDoesNotPassIt, testOldTicketsLeaveTheQueue, testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile];
+  testEveryStepRouteAndText, testOpeningAStepsScreenDoesNotPassIt, testOldTicketsLeaveTheQueue, testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile,
+  testAllFourParts, testSavedRunGainsTheParts];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

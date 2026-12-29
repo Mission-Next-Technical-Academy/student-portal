@@ -707,7 +707,7 @@ function hdPracticeSetUpgrade(saved) {
     // Modules 3, 4 and 5 parts=2: a Part A shift saved before this launch gains
     // Part B's ticket and keeps its work. Module 5 skips a saved Part A
     // (done=HD-2180): it has its own Part B set.
-    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
+    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-05-guided':['its-05-guided-abcd', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
     if (next && !HD_PARTS.done.includes(next[1])) {
       saved.ticketSet = next[0];
       return hdAddSetTickets(saved, hdCoachedSets()[saved.ticketSet]);
@@ -5672,6 +5672,9 @@ function hdMachineAction(computerName, id, label, extra) {
     if (state.actions.length > 200) state.actionsDropped = (Number(state.actionsDropped) || 0) + state.actions.splice(0, state.actions.length - 200).length;
     hdHistory(ticket, `On ${computerName}: ${label}.`);
   }
+  // Module 7: a wrong pick a ticket names shows its own line (console.stops).
+  const stop = hdStopLine(computerName, extra && extra.inPlace ? `${id}:in-place` : id);
+  if (stop) hdPracticeSays(stop);
   // Module 6 (console B): a Practice ticket's criticalActions:[{ action, text }]
   // records that machine action as a critical error, whichever route took it
   // (a screen or a typed line). A Prove ticket has no console, so its key
@@ -9087,11 +9090,19 @@ function hdWinSweepGone(machine) {
   if (perf && typeof perf.cpu === 'number') gone.forEach(p => { perf.cpu = Math.max(0, perf.cpu - (Number(p.cpu) || 0)); });
 }
 // The unsafe changes. undoUnsafe (Practice ticket) puts it back at once.
-function hdWinUndoUnsafe(computerName) {
+function hdWinUndoUnsafe(computerName, actionId) {
   const ticket = !HD_PROVE && hdMachineTicket(computerName);
   const undo = ticket && hdConsole(ticket).undoUnsafe;
   if (!undo) return '';
-  return typeof undo === 'string' && undo.trim() ? undo.trim() : HD_UNSAFE_UNDO_LINE;
+  return hdStopLine(computerName, actionId) || (typeof undo === 'string' && undo.trim() ? undo.trim() : HD_UNSAFE_UNDO_LINE);
+}
+// A Practice ticket's own line for a wrong pick on a screen (Module 7,
+// 2026-12-29): console.stops { '<action id>': line }. A restore over the current
+// file is '<action id>:in-place'.
+function hdStopLine(computerName, actionId) {
+  const ticket = !HD_PROVE && hdMachineTicket(computerName);
+  const stops = ticket && hdConsole(ticket).stops;
+  return stops && hdOwn(stops, actionId) ? stops[actionId] : '';
 }
 function hdWinSetRealtime(machine, computerName, on, via) {
   const protection = hdWinProtection(machine); if (!protection || (protection.realtime !== false) === on) return false;
@@ -9099,7 +9110,7 @@ function hdWinSetRealtime(machine, computerName, on, via) {
   protection.undoneNote = '';
   if (on) { hdMachineAction(computerName, 'realtime-protection-on', `turned real-time protection on (${via})`, { via }); return true; }
   hdMachineAction(computerName, 'realtime-protection-off', `turned off real-time protection (${via})`, { via, unsafe:true });
-  const line = hdWinUndoUnsafe(computerName);
+  const line = hdWinUndoUnsafe(computerName, 'realtime-protection-off');
   if (line) {
     protection.realtime = true; protection.undoneNote = line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: real-time protection turned back on (Practice).`);
@@ -9114,7 +9125,7 @@ function hdWinAddExclusion(machine, computerName, path, via) {
   protection.exclusions.push(value);
   protection.undoneNote = '';
   hdMachineAction(computerName, 'exclusion-added', `added the exclusion ${value} (${via})`, { path:value, via, unsafe:true });
-  const line = hdWinUndoUnsafe(computerName);
+  const line = hdWinUndoUnsafe(computerName, 'exclusion-added');
   if (line) {
     protection.exclusions.pop(); protection.undoneNote = line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the exclusion ${value} removed again (Practice).`);
@@ -9667,7 +9678,7 @@ function hdPracticeSays(line) { if (!HD_PROVE && typeof toast === 'function') to
 function hdSecretTyped(computerName, what) {
   hdKeepFocus(() => hdMachineChange(computerName, () => {
     hdMachineAction(computerName, 'secret-typed-for-user', `started to type the user’s ${what} for them`, { what, unsafe:true });
-    hdPracticeSays(`Nothing was changed. You never know a user’s ${what}.`);
+    hdPracticeSays(hdStopLine(computerName, 'secret-typed-for-user') || `Nothing was changed. You never know a user’s ${what}.`);
   }));
 }
 
@@ -9725,7 +9736,7 @@ function hdFirewallProfileSet(computerName, profile, on) {
     if ((profiles[profile] !== false) === on) return false;
     profiles[profile] = on; firewall.undoneNote = '';
     hdMachineAction(computerName, on ? 'firewall-profile-on' : 'firewall-profile-off', `turned the firewall ${on ? 'on' : 'off'} for ${label} networks`, { profile, ...(on ? {} : { unsafe:true }) });
-    const line = !on && hdWinUndoUnsafe(computerName);
+    const line = !on && hdWinUndoUnsafe(computerName, 'firewall-profile-off');
     if (line) {
       profiles[profile] = true; firewall.undoneNote = line;
       const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the firewall turned back on for ${label} networks (Practice).`);
@@ -9804,7 +9815,7 @@ function hdBitlockerKey(computerName, letter, where) {
   if (place === `${letter}:\\`) {
     hdKeepFocus(() => hdMachineChange(computerName, () => {
       hdMachineAction(computerName, 'bitlocker-key-saved-to-drive', `tried to save the recovery key for drive ${letter}: onto that drive`, { drive:letter, unsafe:true });
-      hdPracticeSays('Your recovery key can’t be saved to the drive you’re encrypting.');
+      hdPracticeSays(hdStopLine(computerName, 'bitlocker-key-saved-to-drive') || 'Your recovery key can’t be saved to the drive you’re encrypting.');
     }));
     return;
   }

@@ -4756,6 +4756,17 @@ const HD_TICKET_TEMPLATES = [
     expectedResolution:'Reported: laptop NS-LT-0476 to be checked before two weeks at a client’s office from Monday; carries sensitive files on the laptop and a USB drive; Audit-Checklist.xlsx would only Save As; asked for fingerprint sign-in. Tried: confirmed the laptop and a domain account (hostname, whoami). Not in Administrators or Power Users; Guest disabled. Marguerite set up her fingerprint; a PIN is the fallback. BitLocker on for C:, and the Key ID matches Active Directory. Turned on BitLocker To Go for the USB drive (E:); its key is in Active Directory. Real-time protection was off since 08:50 today (support account, during an install): turned it on. Definitions were six days old: updated them; Quick scan found 0 threats. Firewall on for all three profiles, nothing changed. Cleared Read-only on Audit-Checklist.xlsx. File History was nine days old: ran it, then test-restored Fieldwork-Plan.docx to Documents\\Restore-Test. gpresult /r shows Workstation Security Baseline applied. Result: Marguerite saved the checklist, signed in with her fingerprint and opened the USB drive with its password.',
     console:{ now:'2026-08-19T11:10:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-LT-0476', 'NS-FILE01', 'NS-DC01'], preset:{ contactType:'Self-service' } },
       comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      // Each wrong pick on her laptop shows its line; unsafe switches go back.
+      undoUnsafe:true,
+      stops:{
+        'secret-typed-for-user':'She types it. You never know a user’s password.',
+        'bitlocker-key-saved-to-drive':'Whoever finds the drive would find the key.',
+        'uac-declined':'You started this, and it is signed by Microsoft. Read it, then approve.',
+        'bitlocker-key-read':'You only need to see that it is on file.',
+        'exclusion-added':'That tells Defender to stop looking.',
+        'firewall-profile-off':'Tier 1 never turns it off.',
+        'file-restored:in-place':'That would replace the file she is working on.',
+      },
       machines:{ 'NS-LT-0476':{ commandLine:true,
         localUsers:[{ name:'Administrator', disabled:true, groups:['Administrators'] }, { name:'DefaultAccount', disabled:true, groups:['System Managed Accounts'] }, { name:'Guest', disabled:true, groups:['Guests'] }, { name:'MNT-Support', groups:['Administrators'] }, { name:'WDAGUtilityAccount', disabled:true, groups:[] }],
         localGroups:['Power Users'],
