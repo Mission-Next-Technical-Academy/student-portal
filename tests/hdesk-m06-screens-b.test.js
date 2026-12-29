@@ -320,12 +320,26 @@ function testReload() {
   assert.match(card(again), /data-hd-team-waiting="release"/);
 }
 
-// A message with no condition replies at once, as before.
+// Turning protection off and adding an exclusion stay marked unsafe.
+function testUnsafeMarks() {
+  const tab = practice(); tab.on('TEST-LT-81');
+  tab.run("hdWinRealtimeSet('TEST-LT-81', false)");
+  tab.form({ 'hd-exclusion-path': 'C:\\TEST' }, "hdWinExclusionFrom('TEST-LT-81')");
+  assert.equal(tab.json("hdState.practiceLog.filter(e => e.type === 'action_taken' && e.unsafe === true)").length, 2);
+}
+
+// A message with no condition replies at once, as before, and leaves a
+// waiting one in place.
 function testPlainMessage() {
   const tab = practice();
   message(tab, 'plain');
   assert.match(card(tab), /TEST hello back\./);
   assert.doesNotMatch(card(tab), /data-hd-team-waiting/);
+  const other = practice();
+  message(other, 'release');
+  message(other, 'plain');
+  assert.match(card(other), /TEST hello back\./);
+  assert.match(card(other), /data-hd-team-waiting="release"/);
 
   // Every Module 3 (key its-11) team message still replies at once.
   const m03 = sim({ url: 'https://academy.test/sim/?practice=its-11&student=stu-1#/helpdesk/tickets', withTest: false });
@@ -426,6 +440,7 @@ testEarlyRestorePoint();
 testHardening();
 testReload();
 testPlainMessage();
+testUnsafeMarks();
 testProveShift();
 testModuleSixLive();
 console.log('hdesk-m06-screens-b: ok');
