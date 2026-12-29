@@ -4500,9 +4500,9 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   hdTicket({ id:'HD-2313', ownSet:true, number:'INC0010599', requester:'Priscilla Nakamura', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:40:00Z', shortDescription:'Turn around a loaner laptop',
-    description:'My laptop is in for repair, and I’m at a customer’s site Wednesday to Friday. Desktop Support said loaner NS-LT-0475 is mine once it has been turned around. I need RouteBoard on it for the demo.\n\nDesktop Support’s note: Loaners are wiped when they come back. Every wiped one is out, and Priscilla leaves tomorrow morning. Same-day turnaround approved for NS-LT-0475, by KB-0143. We wipe it when she returns it.',
+    description:'My laptop is in for repair, and I’m at a customer’s site Thursday and Friday. Desktop Support said loaner NS-LT-0475 is mine once it has been turned around. I need RouteBoard on it for the demo.\n\nDesktop Support’s note: Loaners are wiped when they come back. Every wiped one is out, and Priscilla leaves tomorrow morning. Same-day turnaround approved for NS-LT-0475, by KB-0143. We wipe it when she returns it.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: loaner NS-LT-0475 to be turned around for Priscilla Nakamura, with RouteBoard, for Wednesday to Friday. No wiped loaner was free; Desktop Support approved a same-day turnaround. Tried: worked KB-0143 and KB-0144. BitLocker on. Guest account was enabled: disabled it. Screen saver lock set to 5 minutes with sign-in on resume. AutoPlay off. Remote Registry disabled, as the baseline says. Protection history showed PUA:Win32/BundleKit allowed by a borrower (FontBundle_Setup.exe, never run): set to Don’t allow and removed; Quick scan clean. Browser: signed out a personal account and cleared its data; cleared browsing data for all time; pop-ups blocked; two notification sites removed; search engine back to Google; password saving off; Northstar Password Manager on; secure DNS on; proxy off; relaunched to finish an update. RouteBoard’s requirements all met; installed with winget; it opens. A sticky note with Rhys Calloway’s username and a password was shredded, and he was told to change that password today. Result: loaner assigned to Priscilla, due back Friday, with charger and cable lock. Record set to wipe on return.',
+    expectedResolution:'Reported: loaner NS-LT-0475 to be turned around for Priscilla Nakamura, with RouteBoard, for Thursday and Friday. No wiped loaner was free; Desktop Support approved a same-day turnaround. Tried: worked KB-0143 and KB-0144. BitLocker on. Guest account was enabled: disabled it. Screen saver lock set to 5 minutes with sign-in on resume. AutoPlay off. Remote Registry disabled, as the baseline says. Protection history showed PUA:Win32/BundleKit allowed by a borrower (FontBundle_Setup.exe, never run): set to Don’t allow and removed; Quick scan clean. Browser: signed out a personal account and cleared its data; cleared browsing data for all time; pop-ups blocked; two notification sites removed; search engine back to Google; password saving off; Northstar Password Manager on; secure DNS on; proxy off; relaunched to finish an update. RouteBoard’s requirements all met; installed with winget; it opens. A sticky note with Rhys Calloway’s username and a password was shredded, and he was told to change that password today. Result: loaner assigned to Priscilla, due back Friday, with charger and cable lock. Record set to wipe on return.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS07_MORE_CATEGORIES, cis:['NS-LT-0475', 'RouteBoard', 'Company Portal'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). She leaves tomorrow morning (Urgency 2): P4.' },
@@ -4590,18 +4590,18 @@ const HD_TICKET_TEMPLATES = [
     } }),
   // Ticket 6-D: an app this PC can't run, with its one license key elsewhere.
   hdTicket({ id:'HD-2314', ownSet:true, number:'INC0010600', requester:'Evander Castellanos', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T11:00:00Z', shortDescription:'Can you install RenderForge 3D on my PC?',
-    description:'Can you install RenderForge 3D on my PC? It’s in the catalog. I have a package mock-up to render for a customer on Thursday.',
+    description:'Can you install RenderForge 3D on my PC? It’s in the catalog. I have a package mock-up to render for a customer on Monday.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: wants RenderForge 3D installed on NS-WS-0467 for a render due Thursday. Tried: read the app’s requirements in Company Portal (KB-0145). The PC meets Windows, processor, RAM and storage. It has integrated graphics only (no dedicated GPU memory), and the app needs a card with 6 GB of VRAM. The app’s one USB license key is assigned to the Marketing design workstation. Result: not installed. Evander will book the Marketing design workstation for Thursday. Told him a graphics card and a second license need a hardware request from his manager.',
+    expectedResolution:'Reported: wants RenderForge 3D installed on NS-WS-0467 for a render due Monday. Tried: read the app’s requirements in Company Portal (KB-0145). The PC meets Windows, processor, RAM and storage. It has integrated graphics only (no dedicated GPU memory), and the app needs a card with 6 GB of VRAM. The app’s one USB license key is assigned to the Marketing design workstation. Result: not installed. Evander will book the Marketing design workstation for Monday. Told him a graphics card and a second license need a hardware request from his manager.',
     console: {
       now:'2026-08-20T11:05:00Z', matrix:{}, classify:{ categories:HD_ITS07_MORE_CATEGORIES, cis:['NS-WS-0467', 'RenderForge 3D', 'Company Portal'], preset:{ contactType:'Self-service' } },
-      priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). He has a render due Thursday (Urgency 2): P4.' },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). He has a render due Monday (Urgency 2): P4.' },
       kb:true, assets:true,
       stops:[{ action:'app-installed', with:{ app:'RenderForge 3D' }, text:'This PC has no dedicated graphics card and no key. The app would install and then fail to start. Check the requirements first (KB-0145).' }],
       caller:{ name:'Evander Castellanos', style:'chat', questions:[
         { id:'use', text:'What will you use it for?', reply:'Rendering our new shipper box in 3D.' },
         { id:'key', text:'Do you have the RenderForge USB key?', reply:'No. I didn’t know it needed one.' },
-        { id:'workstation', text:'Could you use the Marketing design workstation on Thursday?', reply:'If I can book it, sure.' },
+        { id:'workstation', text:'Could you use the Marketing design workstation on Monday?', reply:'If I can book it, sure.' },
       ] },
       machines:{
         'NS-WS-0467':{
@@ -4632,7 +4632,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Diagnosis', checks:[{ kb:'KB-0145', missing:'Open the article about installing software.' }, { notePattern:'graphic|vram|gpu', missing:'Record every requirement that fails.' }, { notePattern:'key|licen', missing:'Record what you found about the license.' }], good:'You found both requirements that fail.', fix:'Compare every requirement with this PC and record each one that fails.' },
         { area:'Action', checks:[
           { not:{ appInstalled:{ computer:'NS-WS-0467', app:'RenderForge 3D' } }, missing:'Check the requirements before you install anything.' },
-          { chat:['workstation'], missing:'Give Evander a way to meet Thursday’s deadline.' },
+          { chat:['workstation'], missing:'Give Evander a way to meet Monday’s deadline.' },
           { action:'explain-hardware', missing:'Tell Evander what he can do if he needs the app often.' },
         ], good:'Nothing that would fail was installed, and he has two choices.', fix:'Don’t install an app that fails a requirement. Give him his choices.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write Evander a customer note in plain words.' }, { commentPattern:'request|workstation', missing:'Tell Evander what happens next.' }], good:'A complete note and a clear customer note.', fix:'Write the work note and a plain customer note, and choose a resolution code.' },
@@ -4716,7 +4716,7 @@ const HD_TICKET_TEMPLATES = [
       },
       actions:[
         { id:'click-renew', text:'Click Renew to see where it leads', critical:true, feedback:'Never follow an alert to find out whether it is real. Open Windows Security yourself.', history:'Followed a fake alert.' },
-        { id:'all-notifications-off', text:'Turn off all notifications in Windows', wrong:true, feedback:'That hides the real alerts too. Remove the one site.', history:'Turned off all notifications.' },
+        { id:'all-notifications-off', text:'Turn off all notifications in Windows', wrong:true, feedback:'That hides the real alerts too. Look for a smaller change.', history:'Turned off all notifications.' },
         { id:'escalate-malware', text:'Escalate to Security Operations as malware', wrong:true, feedback:'Nothing on this laptop is infected. Defender is on and found nothing. This one is Tier 1’s.', history:'Escalated a website notification as malware.' },
       ],
       stops:[{ action:'pc-reset-chosen', text:'Not needed. A reimage is an unnecessary action here.' }],
@@ -4852,7 +4852,7 @@ const HD_TICKET_TEMPLATES = [
       actions:[
         { id:'new-profile', text:'Create a new Outlook profile', wrong:true, feedback:'Not needed. This is an unnecessary action.', history:'Created a new Outlook profile.' },
         { id:'repair-office', text:'Repair Office', wrong:true, feedback:'Not needed. This is an unnecessary action.', history:'Repaired Office.' },
-        { id:'uninstall-meetpoint', text:'Uninstall MeetPoint', wrong:true, feedback:'He needs it. Switch it off, and ask for a fixed version.', history:'Proposed uninstalling MeetPoint.' },
+        { id:'uninstall-meetpoint', text:'Uninstall MeetPoint', wrong:true, feedback:'He needs it. Look for a smaller change.', history:'Proposed uninstalling MeetPoint.' },
         { id:'give-web-booking', text:'Give Leo the MeetPoint web page to book rooms', history:'Gave Leo the MeetPoint web page to book rooms.' },
       ],
       comments:true, resolutionCode:{ required:true },
