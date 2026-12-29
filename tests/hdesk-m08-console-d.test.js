@@ -335,7 +335,25 @@ function testProveReadOnly() {
   assert.doesNotMatch(page, /data-hd-entra-wait|data-hd-entra-create|hd-entra-search/);
 }
 
-const tests = [testOffWithoutTheKeys, testOutlookAndTeams, testSharedFiles, testOneDrive, testEntraSyncAndLicenseWait, testGetAdUserAndEndDate, testReload, testProveReadOnly];
+// Real older tickets: Module 4's OneDrive ticket (4-I) and Module 5's guided one.
+function testOlderTicketsUnchanged() {
+  const open = (set, id) => {
+    const tab = sim({ url: `https://academy.test/sim/?practice=${set}&parts=2&student=stu-1#/helpdesk/tickets`, data: false });
+    tab.open(id);
+    return tab;
+  };
+  const four = open('its-02', 'HD-2305');
+  const drive = four.screen('onedrive', 'NS-WS-0319');
+  assert.match(drive, /data-hd-win-tab="backup"[\s\S]*data-hd-onedrive-unlink/);
+  assert.doesNotMatch(drive, /data-hd-win-tab="(folders|accounts)"|data-hd-app-do/);
+  assert.doesNotMatch(four.run("hdWinToolButtons('NS-WS-0319')"), /outlook-app|teams-app|shared-files/);
+  const five = open('its-03', 'HD-2181');
+  const page = five.view('ticket') + five.run("hdWinToolButtons('NS-WS-0277')");
+  assert.match(page, /INC0010481/);
+  assert.doesNotMatch(page, /outlook-app|teams-app|shared-files/);
+}
+
+const tests = [testOlderTicketsUnchanged, testOffWithoutTheKeys,testOutlookAndTeams, testSharedFiles, testOneDrive, testEntraSyncAndLicenseWait, testGetAdUserAndEndDate, testReload, testProveReadOnly];
 let failed = 0;
 for (const item of tests) {
   try { item(); console.log(`ok - ${item.name}`); } catch (error) { failed += 1; console.error(`not ok - ${item.name}\n${error.stack}`); }
