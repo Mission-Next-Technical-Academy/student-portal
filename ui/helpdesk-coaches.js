@@ -1747,7 +1747,8 @@
   const hd6Closed = (id, ...patterns) => patterns.every((notePattern) => hd2Rule(id, { notePattern })) && hd2Rule(id, { comment: true })
     && hd2Rule(id, { code: 'Solution provided' }) && hd2Rule(id, { status: 'Resolved' });
   const hd6Mine = (id) => { const t = hd2Ticket(id); return Boolean(t) && t.assignedTechnician === 'Riley Morgan'; };
-  // ack: a read-only step waits for I've Read It instead of moving on by itself.
+  // ack: a step with something to read on screen (a lookup, a wait, a reload)
+  // waits for I've Read It instead of moving on by itself.
   const hd6Step = (route, target, title, instruction, why, success, waitLabel, check, ack) => ({ route: `#/helpdesk/${route}`, target, title, instruction, body: `Why: ${why} Success looks like: ${success}`, waitLabel: `Next Step: ${waitLabel}`, check, ack });
   const HD6_FIELDS = 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]';
   const HD6_MORE_STEPS = !HD6_PARTS ? [] : [
@@ -1763,15 +1764,15 @@
     hd6Step('powershell', '#hd-ps-input', 'Read Her Account',
       'Type <code>Get-ADUser sbrennan -Properties Enabled, Created, MemberOf</code>',
       'The cloud copies this account. If it is wrong here, it is wrong everywhere.', 'Enabled: True. Created: today 8:50. No license group.', 'Account Read',
-      () => hd2Rule(HD6_C, { serverSeen: ['ad-user:u-1161', 'ad-user-groups:u-1161'] })),
+      () => hd2Rule(HD6_C, { serverSeen: ['ad-user:u-1161', 'ad-user-groups:u-1161'] }), true),
     hd6Step('entra-admin', '#hd-entra-search, [data-hd-entra-wait]', 'Find Her in the Cloud',
       'Entra admin center › Users. Search for her: not found. Read “Last sync: 8:45”. Choose <strong>Wait for the next sync</strong>, then search again.',
       'The account was made five minutes after the last sync.', '9:16: Saoirse Brennan, Enabled, Synced from on-premises: Yes.', 'Found in Entra',
-      () => hd6c('entra-sync-waited') && hd2Rule(HD6_C, { serverSeen: 'entra-search:u-1161' })),
+      () => hd6c('entra-sync-waited') && hd2Rule(HD6_C, { serverSeen: 'entra-search:u-1161' }), true),
     hd6Step('active-directory', '[data-hd-evidence="HR-8897"], [data-hd-license-wait]', 'License Her Through the Group',
       'Open HR-8897: “Microsoft 365 E3: Yes”. Add her to <strong>GG-M365-E3-License</strong> in Active Directory. Choose <strong>Wait 15 minutes</strong>, then open Microsoft 365 admin center › Saoirse › Licenses and apps.',
       'The group gives the license. You never assign it by hand (KB-0106).', 'Microsoft 365 E3: On, by group.', 'Licensed',
-      () => hd2Rule(HD6_C, { evidence: 'HR-8897' }) && hd6c('ad-group-added') && hd6c('m365-license-waited') && hd2Rule(HD6_C, { serverSeen: 'm365-user:u-1161' })),
+      () => hd2Rule(HD6_C, { evidence: 'HR-8897' }) && hd6c('ad-group-added') && hd6c('m365-license-waited') && hd2Rule(HD6_C, { serverSeen: 'm365-user:u-1161' }), true),
     hd6Step('ticket', '[data-hd-tools="outlook-app"], [data-hd-app-do="outlook-add"]', 'Set Up Outlook',
       'Outlook on NS-LT-0480 › Add account. She types her work address and signs in. Send a test message to yourself.',
       'Outlook finds the server by itself.', 'Her inbox opens. The test arrives.', 'Outlook Working',
@@ -1799,13 +1800,13 @@
     hd6Step('shared-files', '[data-hd-shared-open="deck"], [data-hd-app-do="shared-ask"], [data-hd-app-do="shared-reload"], [data-hd-app-do="shared-edit"]', 'Fix the View-Only Deck',
       'PowerPoint: open “Fall Show Deck”. It says <strong>View only</strong>. Ask Rosa to change Saoirse’s link to <strong>Can edit</strong>, then reload.',
       'The owner decides who may change the file. You don’t copy it.', 'Edit works.', 'Deck Editable',
-      () => hd6c('shared-file-reloaded', (a) => a.file === 'deck') && hd6c('shared-file-edited', (a) => a.file === 'deck')),
+      () => hd6c('shared-file-reloaded', (a) => a.file === 'deck'), true),
     hd6Step('shared-files', '[data-hd-shared-open="checklist"], [data-hd-shared-line]', 'Tick the Checklist in a Browser',
       'Word on the web: open “Booth Checklist” in the browser and tick one line.',
       'She can work from any PC, with nothing installed.', 'The tick saves.', 'Line Ticked',
       () => hd6c('shared-line-ticked', (a) => a.file === 'checklist')),
     hd6Step('ticket', '#hd-note-input, .hd-comments, #hd-resolution-code', 'Write It Up and Resolve',
-      'Write the work note and the customer note. Resolve with Resolution code Solution provided.',
+      'Write the work note and the customer note. Resolve with Resolution code Solution provided. The checker finds the sync, the license and the test call in the note.',
       'The next technician sees what is set up.', 'The checker finds the sync, the license and the test call in the note.', 'Part C Closed',
       () => hd6Closed(HD6_C, 'sync', 'licen[cs]e|E3', 'test call')),
     /* ---- Part D: HD-2349, "A Safe Phone for the Road" ---- */
@@ -1824,7 +1825,7 @@
     hd6Step('intune', '[data-hd-cloud-tab="configuration"], [data-hd-intune-config]', 'Read the Profile',
       'Open the <strong>Configuration</strong> tab. Read “Northstar Field Phone”.',
       'You can explain a rule only if you have read it.', 'PIN: 6 digits or more. Pattern and swipe: not allowed. Failed attempts: wait after 5, erase after 10. Install unknown apps: Blocked. Wi-Fi: Northstar-Corp.', 'Profile Read',
-      () => hd2Rule(HD6_D, { serverSeen: 'intune-config:NS-PH-0005' })),
+      () => hd2Rule(HD6_D, { serverSeen: 'intune-config:NS-PH-0005' }), true),
     hd6Step('phone', '[data-hd-phone-open="screen-lock"], [data-hd-phone-lock], [data-hd-phone-pin]', 'Change the Screen Lock',
       'Settings › Screen Lock. It says <strong>Swipe</strong>. Tap Pattern: “Not allowed by your company”. Choose PIN. He types it.',
       'Swipe checks nothing, and a pattern can be read from the glass.', 'Screen lock: PIN.', 'PIN Set',
@@ -1833,7 +1834,7 @@
       'Add <strong>Fingerprint</strong>, then <strong>Face</strong>.',
       'The finger is quick. The face works with gloves on. The PIN is behind both.', 'Fingerprint: 1 added. Face: added.', 'Both Added',
       () => hd6d('phone-fingerprint-added') && hd6d('phone-face-added')),
-    hd6Step('intune', '[data-hd-intune-checks]', 'Check Encryption',
+    hd6Step('intune', '[data-hd-cloud-tab="overview"], [data-hd-intune-checks]', 'Check Encryption',
       'Intune › NS-PH-0005 › Encryption.',
       'It protects the data if someone takes the phone apart.', 'Encryption: On.', 'Encryption Checked',
       () => hd2Rule(HD6_D, { serverSeen: 'intune-device:NS-PH-0005' }), true),
@@ -1866,7 +1867,7 @@
       'Know who does what before it is urgent.', '<strong>Compliant.</strong> Lock: Service Desk. Wipe: Security Operations only.', 'Compliant',
       () => hd6d('phone-cp-checked', (a) => a.compliance === 'Compliant'), true),
     hd6Step('ticket', '#hd-note-input, .hd-comments, #hd-resolution-code', 'Write It Up and Resolve the Phone Ticket',
-      'Write both notes. Resolve with Resolution code Solution provided.',
+      'Write both notes. Resolve with Resolution code Solution provided. The checker finds the lock, updates, scan and backup in the note.',
       'He is on the road tomorrow. The note is all the next technician has.', 'The checker finds the lock, updates, scan and backup in the note.', 'Part D Closed',
       () => hd6Closed(HD6_D, 'PIN|screen lock', 'updat', 'scan', 'backup')),
   ];

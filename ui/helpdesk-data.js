@@ -5272,9 +5272,9 @@ const HD_TICKET_TEMPLATES = [
           { action:'phone-rotation-lock-off', missing:'He told you about one more thing than the radios explain.' },
         ]),
         hdM08Area('Verification', 'All four things he reported were tested.', [
-          { action:'phone-bt-tested', missing:'You fixed some of them. Test each thing he told you about: the headset.' },
-          { action:'phone-door-opened', missing:'You fixed some of them. Test each thing he told you about: the door.' },
-          { action:'phone-rotate-ok', missing:'You fixed some of them. Test each thing he told you about: the slides.' },
+          { action:'phone-bt-tested', missing:'Test each thing he told you about: the headset.' },
+          { action:'phone-door-opened', missing:'Test each thing he told you about: the door.' },
+          { action:'phone-rotate-ok', missing:'Test each thing he told you about: the slides.' },
         ]),
         hdM08Documented('KB-0162', HD_M08_RESOLVED),
       ],

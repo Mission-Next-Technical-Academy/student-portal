@@ -141,6 +141,8 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
   return tab;
 }
 // advance() stops at the first step whose action is not done yet.
+// Read-only and timed steps in Parts C and D wait for I've Read It (2026-12-29);
+// testPartsLab checks which, because advance() clicks past them.
 const at = (tab, step, label) => { tab.advance(); assert.equal(tab.coachStep(), step, label); };
 
 // The spec's model notes and comments (section 8.2), with their labels.
@@ -733,10 +735,10 @@ function testPartsLab() {
     assert.match(step.body, /Why: [\s\S]*Success looks like/, `step ${i + 1}`);
   });
   // Enrolling starts on the ticket, so the student opens Emeka's phone and not
-  // Part B's; the two look-at-it steps wait for I've Read It.
+  // Part B's; the read-only and timed steps wait for I've Read It.
   assert.equal(steps[38].route, '#/helpdesk/ticket');
   assert.match(steps[38].target, /phone:NS-PH-0005/);
-  assert.deepEqual([steps[42].ack, steps[49].ack], [true, true]);
+  assert.deepEqual(plain(steps.map((step, i) => (i >= 22 && step.ack ? i : -1)).filter((i) => i >= 0)), [24, 25, 26, 33, 39, 42, 49]);
   partAToA6(tab);
   partAFromA7(tab);
   partB(tab);
