@@ -16046,7 +16046,7 @@ function hdOfficeCommand(command, normalized, name) {
     hdLastCommandResult = app;
     return `Microsoft ${appName} is starting.`;
   }
-  hdLastCommandResult = `${app}: switch not recognised`;
+  hdLastCommandResult = `${app}: switch not recognized`;
   return `${appName} did not start: "${args.split(' ')[0]}" is not a switch it knows.`;
 }
 function hdOfficeView(app) {
@@ -16060,7 +16060,7 @@ function hdOfficeView(app) {
   const addins = office.addins.filter(Boolean).map(item => `<li data-hd-addin="${hdEsc(item.id)}"><label><input type="checkbox" ${item.enabled !== false ? 'checked' : ''} ${locked} onchange="hdOfficeAddin(${n},'${hdJsArg(item.id)}',this.checked)"> <strong>${hdEsc(item.name)}</strong></label> <span class="muted">${hdEsc(item.publisher || '')}${item.version ? ` · version ${hdEsc(item.version)}` : ''}${item.updated ? ` · updated ${hdEsc(item.updated)}` : ''}</span></li>`).join('');
   return `${hdPageHeader(appName, `${computer.name} · ${computer.user || ''}`, hdMachineBack(computer))}
     <div class="card" data-hd-office="${hdEsc(computer.name)}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>Microsoft ${appName}</strong><span class="muted" data-hd-${app}-mode="${office.safeMode === true ? 'safe' : 'normal'}">${office.safeMode === true ? 'Safe mode' : 'Normal mode'}</span></div><div class="card-body" style="display:grid;gap:8px">${status}
-      <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="btn btn-primary" ${locked} onclick="hdOfficeOpenFile(${n})">Open ${hdEsc(hdOfficeThing(office, 'the workbook'))}</button><button type="button" class="btn btn-secondary" data-hd-${app}-safe ${locked} onclick="hdOfficeSafeMode(${n},${office.safeMode === true ? 'false' : 'true'})">${office.safeMode === true ? `Start ${appName} normally` : 'Start in safe mode'}</button></div></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="btn btn-primary" ${locked} onclick="hdOfficeOpenFile(${n})">Open ${hdEsc(hdOfficeThing(office, 'the workbook'))}</button><button type="button" class="btn btn-secondary" data-hd-${app}-safe ${locked} onclick="hdOfficeSafeMode(${n},${office.safeMode === true ? 'false' : 'true'})">${office.safeMode === true ? (app === 'excel' ? 'Start Excel normally' : 'Start Outlook Normally') : (app === 'excel' ? 'Start in safe mode' : 'Start in Safe Mode')}</button></div></div></div>
     <div class="card" data-hd-com-addins><div class="card-header" ${HD_CONSOLE_HEADER}><strong>File › Options › Add-ins › COM Add-ins</strong><span class="muted">Tick an add-in to load it when ${appName} starts.</span></div><div class="card-body"><ul class="hd-list" style="list-style:none;padding:0">${addins || '<li class="muted">No COM add-ins are installed.</li>'}</ul></div></div>`;
 }
 VIEWS['helpdesk/office-excel'] = () => hdOfficeView('excel');
