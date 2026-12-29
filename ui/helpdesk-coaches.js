@@ -55,7 +55,7 @@
     // Module 8 (key its-06) Lab 8.7. Older attempts keep SR-2107 and HD-2118
     // on their sheet (portal/admin-sheets/hdesk.js). The optional extension
     // (hd-m06-ext) sends nothing, so it has no entry.
-    'hd-m06': ['HD-2196', 'HD-2197', 'SR-2207'],
+    'hd-m06': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2196', 'HD-2197', 'SR-2207'] : ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'],
     // Module 6 (key its-07) Lab 6.5. Older attempts keep HD-2119 on their
     // sheet (portal/admin-sheets/hdesk.js).
     'hd-m07': ['HD-2176'],
@@ -1731,21 +1731,158 @@
     const t = hd2Ticket(HD6_R);
     return Boolean(t) && Boolean(t.request) && /^closed/i.test(String(t.request.state || ''));
   };
-  hd2ForgetStale('hd-m06', 'its-06-guided');
+  // With parts=2 (added 2026-12-29) the lab goes on to Part C (HD-2348, a new
+  // starter's cloud tools) and Part D (HD-2349, a new company phone). Their
+  // steps come after Part B's, so a saved step number still fits.
+  const HD6_PARTS = typeof HD_PARTS !== 'undefined' && HD_PARTS.on;
+  const HD6_KEY = HD6_PARTS ? 'its-06-guided-abcd' : 'its-06-guided';
+  hd2ForgetStale('hd-m06', HD6_PARTS && new URLSearchParams(location.search).get('coach') === 'hd-m06' ? [HD6_KEY] : ['its-06-guided', 'its-06-guided-abcd']);
+  const HD6_C = 'HD-2348';
+  const HD6_D = 'HD-2349';
+  const HD6_LT = 'NS-LT-0480';
+  const HD6_P5 = 'NS-PH-0005';
+  const hd6c = (action, test) => hd2Did(HD6_C, action, test);
+  const hd6d = (action, test) => hd2Did(HD6_D, action, test);
+  const hd6Closed = (id, ...patterns) => patterns.every((notePattern) => hd2Rule(id, { notePattern })) && hd2Rule(id, { comment: true })
+    && hd2Rule(id, { code: 'Solution provided' }) && hd2Rule(id, { status: 'Resolved' });
+  const hd6Mine = (id) => { const t = hd2Ticket(id); return Boolean(t) && t.assignedTechnician === 'Riley Morgan'; };
+  const hd6Step = (route, target, title, instruction, why, success, waitLabel, check) => ({ route: `#/helpdesk/${route}`, target, title, instruction, body: `Why: ${why} Success looks like: ${success}`, waitLabel: `Next Step: ${waitLabel}`, check });
+  const HD6_FIELDS = 'select[data-hd-field="category"], select[data-hd-field="impact"], select[data-hd-field="urgency"]';
+  const HD6_MORE_STEPS = !HD6_PARTS ? [] : [
+    /* ---- Part C: HD-2348, "First Day in the Cloud" ---- */
+    hd6Step('ticket', HD6_FIELDS, 'Part C: Triage Saoirse’s First Day',
+      'Open <strong>First day: no email and no Teams</strong> (INC0010617) from <strong>Ticket Queue</strong>. Saoirse Brennan has walked up to the desk. Set <strong>Category</strong> Request › Software, <strong>Configuration item</strong> NS-LT-0480, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2, and assign it to yourself.',
+      'one person, and her call is at 11.', 'P4, assigned to you.', 'Triaged and Assigned',
+      () => hd2Triaged(HD6_C, 'Request', 'Software', HD6_LT, 'P4') && hd6Mine(HD6_C)),
+    hd6Step('ticket', '[data-hd-verify], .hd-verify', 'Verify Saoirse in Person',
+      'Match her badge photo to the directory photo, and ask for her employee ID.',
+      'she is new, so nobody at the desk knows her face.', 'the Verify card shows her as verified in person.', 'Saoirse Verified',
+      () => hd2Rule(HD6_C, { verified: true })),
+    hd6Step('powershell', '#hd-ps-input', 'Read Her Account',
+      'Read Saoirse’s account: is it enabled, when was it created and which groups is it in? <details><summary>Show me the command</summary><code>Get-ADUser sbrennan -Properties Enabled, Created, MemberOf</code></details>',
+      'the cloud copies this account. If it is wrong here, it is wrong everywhere.', 'Enabled is True, it was created today at 8:50 and it has no license group.', 'Account Read',
+      () => hd2Rule(HD6_C, { serverSeen: ['ad-user:u-1161', 'ad-user-groups:u-1161'] })),
+    hd6Step('entra-admin', '#hd-entra-search, [data-hd-entra-wait]', 'Find Her in the Cloud',
+      'Open the <strong>Entra Admin Center › Users</strong> and search for her. Read <strong>Last sync</strong>. Choose <strong>Wait for the Next Sync</strong>, then search again and open her.',
+      'her account was made five minutes after the last sync. Never create it a second time: she would have two accounts.', 'at 9:16 she shows as Enabled, synced from on-premises.', 'Found in Entra',
+      () => hd6c('entra-sync-waited') && hd2Rule(HD6_C, { serverSeen: 'entra-search:u-1161' })),
+    hd6Step('active-directory', '[data-hd-evidence="HR-8897"], [data-hd-license-wait]', 'License Her Through the Group',
+      'On the ticket, open <strong>HR-8897</strong>. In <strong>Active Directory</strong>, add Saoirse to <strong>GG-M365-E3-License</strong>. Then in the <strong>Microsoft 365 Admin Center</strong>, open her under Users, choose <strong>Wait 15 Minutes</strong> and read <strong>Licenses and apps</strong>.',
+      'the group gives the license, so nobody is missed. You never assign it by hand (KB-0106).', 'Microsoft 365 E3 is on, assigned by the group.', 'Licensed',
+      () => hd2Rule(HD6_C, { evidence: 'HR-8897' }) && hd6c('ad-group-added') && hd6c('m365-license-waited') && hd2Rule(HD6_C, { serverSeen: 'm365-user:u-1161' })),
+    hd6Step('ticket', '[data-hd-tools="outlook-app"], [data-hd-app-do="outlook-add"]', 'Set Up Outlook',
+      'Open <strong>NS-LT-0480</strong> from the ticket, then <strong>Outlook</strong>. She types her work address and signs in. Send a test message to her mailbox.',
+      'Outlook finds the mail server by itself. She types her own password: you never know it.', 'her inbox opens and the test arrives.', 'Outlook Working',
+      () => hd6c('outlook-account-added') && hd6c('outlook-test-sent')),
+    hd6Step('onedrive', '[data-hd-app-do="onedrive-sign-in"], [data-hd-backup-on]', 'Set Up OneDrive',
+      'On <strong>NS-LT-0480</strong>, open <strong>OneDrive</strong>. She signs in with her work account. Turn on backup for <strong>Desktop</strong>, <strong>Documents</strong> and <strong>Pictures</strong>.',
+      'a broken laptop should not take her files with it.', 'all three folders are backed up.', 'Backed Up',
+      () => hd6c('onedrive-signed-in') && ['Desktop', 'Documents', 'Pictures'].every((folder) => hd6c('onedrive-backup-on', (a) => a.folder === folder))),
+    hd6Step('onedrive', '[data-hd-win-tab="folders"], [data-hd-od-folder]', 'Leave the Archive Online',
+      'In OneDrive, open <strong>Choose Folders</strong>. Untick <strong>Events Archive</strong> (148 GB). Do not delete it: that would delete it for the whole team.',
+      'her laptop has 171 GB free, and the archive stays online.', '171 GB is still free and the folder is online only.', 'Archive Online Only',
+      () => hd6c('onedrive-folder-unsynced', (a) => a.folder === 'Events Archive')),
+    hd6Step('teams-app', '[data-hd-teams], [data-hd-app-do="teams-test"]', 'Test Her Headset and Camera',
+      'On <strong>NS-LT-0480</strong>, open <strong>Teams › Settings › Devices</strong>. Pick the <strong>HS-200 headset</strong> for the microphone and speaker, and the laptop camera. Then make a test call.',
+      'the first meeting is a bad time to test a microphone.', 'she hears her own test message.', 'Test Call Made',
+      () => hd6c('teams-test-call', (a) => a.microphone === 'HS-200 headset' && a.speaker === 'HS-200 headset')),
+    hd6Step('teams-app', '[data-hd-teams-chat], [data-hd-app-do="teams-send"]', 'Send Rosa a Chat',
+      'In Teams, she sends Rosa: “I’m online. See you at 11.”',
+      'a chat is quicker than an email for one line.', 'Rosa answers with a thumbs-up.', 'Chat Sent',
+      () => hd6c('teams-chat-sent')),
+    hd6Step('shared-files', '[data-hd-shared-open="booking"], [data-hd-app-do="shared-row"]', 'Work in the Booking Sheet',
+      'Open <strong>Trade Show Booking</strong> from Rosa’s link. Ask Saoirse to type in a free row.',
+      'it proves that she can edit, and that others can work at the same time.', 'two names show in the file and her row saves.', 'Row Added',
+      () => hd6c('shared-row-added', (a) => a.file === 'booking')),
+    hd6Step('shared-files', '[data-hd-shared-open="deck"], [data-hd-app-do="shared-ask"], [data-hd-app-do="shared-reload"], [data-hd-app-do="shared-edit"]', 'Fix the View-Only Deck',
+      'Open <strong>Fall Show Deck</strong>. It says <strong>View only</strong>. Ask Rosa to change Saoirse’s link to <strong>Can edit</strong>, reload the file, then make a change. Don’t email her a copy: there would be two decks.',
+      'the owner decides who may change the file.', 'the deck can be edited.', 'Deck Editable',
+      () => hd6c('shared-file-reloaded', (a) => a.file === 'deck') && hd6c('shared-file-edited', (a) => a.file === 'deck')),
+    hd6Step('shared-files', '[data-hd-shared-open="checklist"], [data-hd-shared-line]', 'Tick the Checklist in a Browser',
+      'Open <strong>Booth Checklist</strong> on the web and tick one line.',
+      'she can work from any PC, with nothing installed.', 'the tick saves.', 'Line Ticked',
+      () => hd6c('shared-line-ticked', (a) => a.file === 'checklist')),
+    hd6Step('ticket', '#hd-note-input, .hd-comments, #hd-resolution-code', 'Write It Up and Resolve',
+      'Write a <strong>work note</strong> with Reported:, Tried: and Result:, naming the sync, the license and the test call. Post a <strong>customer note</strong> to Saoirse in plain words. Resolve the ticket with Resolution code <strong>Solution provided</strong>.',
+      'the next technician sees what is set up.', 'the ticket is Resolved, with both notes.', 'Part C Closed',
+      () => hd6Closed(HD6_C, 'sync', 'licen[cs]e|E3', 'test call')),
+    /* ---- Part D: HD-2349, "A Safe Phone for the Road" ---- */
+    hd6Step('ticket', HD6_FIELDS, 'Part D: Triage Emeka’s New Phone',
+      'Open <strong>Set up my new company phone</strong> (INC0010618) from <strong>Ticket Queue</strong>. Set <strong>Category</strong> Request › Hardware, <strong>Configuration item</strong> NS-PH-0005, <strong>Impact</strong> 3 and <strong>Urgency</strong> 2, and assign it to yourself.',
+      'one person, and he leaves tomorrow.', 'P4, assigned to you.', 'Triaged and Assigned',
+      () => hd2Triaged(HD6_D, 'Request', 'Hardware', HD6_P5, 'P4') && hd6Mine(HD6_D)),
+    hd6Step('ticket', '[data-hd-verify], .hd-verify', 'Verify Emeka in Person',
+      'Match his badge photo, and ask for his employee ID.',
+      'a phone set up for the wrong person opens the wrong mailbox.', 'the Verify card shows him as verified in person.', 'Emeka Verified',
+      () => hd2Rule(HD6_D, { verified: true })),
+    hd6Step('phone', '[data-hd-phone-open="company-portal"], [data-hd-cp-enrol]', 'Enroll the Phone',
+      'On <strong>NS-PH-0005</strong>, open <strong>Company Portal</strong>. He signs in and enrolls. Then open <strong>Intune › Devices › NS-PH-0005</strong>.',
+      'enrolling puts the whole phone under management, because the company owns it.', 'Ownership is Corporate, and it is Not compliant: no device PIN.', 'Enrolled',
+      () => hd6d('phone-cp-enrolled') && hd2Rule(HD6_D, { serverSeen: 'intune-device:NS-PH-0005' })),
+    hd6Step('intune', '[data-hd-cloud-tab="configuration"], [data-hd-intune-config]', 'Read the Profile',
+      'On the device, open the <strong>Configuration</strong> tab and read <strong>Northstar Field Phone</strong>.',
+      'you can explain a rule only if you have read it.', 'you have seen the PIN, pattern, failed-attempt, unknown-apps and Wi-Fi rules.', 'Profile Read',
+      () => hd2Rule(HD6_D, { serverSeen: 'intune-config:NS-PH-0005' })),
+    hd6Step('phone', '[data-hd-phone-open="screen-lock"], [data-hd-phone-lock], [data-hd-phone-pin]', 'Change the Screen Lock',
+      'Open <strong>Settings › Screen Lock</strong>. It says Swipe. Tap <strong>Pattern</strong> and read the refusal. Choose <strong>PIN</strong>: he chooses it and types it. You look away.',
+      'swipe checks nothing, and a pattern can be read from the glass.', 'the screen lock is a PIN.', 'PIN Set',
+      () => hd6d('phone-lock-refused', (a) => a.type === 'Pattern') && hd6d('phone-lock-pin')),
+    hd6Step('phone', '[data-hd-phone-fingerprint], [data-hd-phone-face]', 'Add a Finger and a Face',
+      'Add <strong>Fingerprint</strong>, then <strong>Face</strong>.',
+      'the finger is quick, the face works with gloves on and the PIN is behind both.', 'one fingerprint and a face are added.', 'Both Added',
+      () => hd6d('phone-fingerprint-added') && hd6d('phone-face-added')),
+    hd6Step('intune', '[data-hd-intune-checks]', 'Check Encryption',
+      'Open <strong>Intune › NS-PH-0005</strong> and read <strong>Encryption</strong>.',
+      'it protects the data if someone takes the phone apart.', 'Encryption passes.', 'Encryption Checked',
+      () => hd2Rule(HD6_D, { serverSeen: 'intune-device:NS-PH-0005' })),
+    hd6Step('phone', '[data-hd-phone-open="update"], [data-hd-phone-wifi], [data-hd-phone-plug], [data-hd-phone-install]', 'Install the Update on Wi-Fi',
+      'Open <strong>Settings › Software update</strong>. Join Wi-Fi, plug the phone in, then install. On mobile data the update refuses and uses his plan.',
+      'he gets the newest fixes before he leaves good Wi-Fi.', '“Your phone is up to date.”', 'Updated',
+      () => hd6d('phone-wifi-on') && hd6d('phone-plugged-in') && hd6d('phone-os-updated')),
+    hd6Step('phone', '[data-hd-phone-open="apps"], [data-hd-phone-app-update], [data-hd-phone-auto-update]', 'Update the Apps',
+      'Open <strong>Settings › Apps</strong>. Update all three, then turn on <strong>Update automatically: Wi-Fi only</strong>.',
+      'old apps keep their weak spots, and Wi-Fi only saves his data plan.', '0 updates waiting.', 'Apps Updated',
+      () => ['Outlook', 'Teams', 'Northstar Delivery'].every((app) => hd6d(`phone-app-updated:${app}`)) && hd6d('phone-auto-update-on')),
+    hd6Step('phone', '[data-hd-phone-open="protection"], [data-hd-phone-scan]', 'Scan the Phone',
+      'Open <strong>Phone Protection</strong> and press <strong>Scan Now</strong>.',
+      'it checks every app that came on the phone.', '0 threats.', 'Scanned',
+      () => hd6d('phone-scanned')),
+    hd6Step('phone', '[data-hd-phone-web-filter], [data-hd-phone-test-page]', 'Test the Web Filter',
+      'In Phone Protection, turn the <strong>Web filter</strong> on. Then open the test page.',
+      'a filter nobody tested is a hope.', '“This site is blocked by Northstar.”', 'Filter Tested',
+      () => hd6d('phone-web-filter-on') && hd6d('phone-test-page-blocked')),
+    hd6Step('phone', '[data-hd-phone-open="backup"], [data-hd-phone-backup], [data-hd-phone-backup-wifi-only]', 'Back Up the Phone',
+      'Open <strong>Settings › Backup</strong>. Turn on <strong>Wi-Fi only</strong>, then <strong>Backup</strong>. The first backup is large.',
+      'if he loses it, his next phone starts where this one stopped.', '“Last backup: just now.”', 'Backed Up',
+      () => hd6d('phone-backup-wifi-only-on') && hd6d('phone-backup-on')),
+    hd6Step('intune', '[data-hd-cloud-tab="locate"], [data-hd-intune-locate]', 'Locate the Phone and Be Open About It',
+      'In Intune, open <strong>Locate device</strong>. Then, on the ticket, tell Emeka what the company can see.',
+      'he says he loses things, and people have a right to know.', 'a dot on head office, and he knows you look only if he reports it lost.', 'Emeka Told',
+      () => hd2Rule(HD6_D, { serverSeen: 'intune-locate:NS-PH-0005' }) && hd2Rule(HD6_D, { chat: ['privacy'] })),
+    hd6Step('phone', '[data-hd-phone-open="company-portal"], [data-hd-cp-check]', 'Check Status, Then Read Lock and Wipe',
+      'In <strong>Company Portal</strong>, press <strong>Check Status</strong>. In Intune, read the notes under <strong>Lock</strong> and <strong>Wipe</strong>. Press neither: nobody has lost anything.',
+      'you know who does what before it is urgent.', 'Compliant. Lock is the Service Desk’s; Wipe is Security Operations’ only.', 'Compliant',
+      () => hd6d('phone-cp-checked', (a) => a.compliance === 'Compliant')),
+    hd6Step('ticket', '#hd-note-input, .hd-comments, #hd-resolution-code', 'Write It Up and Resolve the Phone Ticket',
+      'Write a <strong>work note</strong> with Reported:, Tried: and Result:, naming the screen lock, updates, scan and backup. Post a <strong>customer note</strong> to Emeka in plain words. Resolve with Resolution code <strong>Solution provided</strong>.',
+      'he is on the road tomorrow, and the note is all the next technician has.', 'the ticket is Resolved, with both notes.', 'Part D Closed',
+      () => hd6Closed(HD6_D, 'PIN|screen lock', 'updat', 'scan', 'backup')),
+  ];
 
   MODULE_COACHES.push({
     id: 'hd-m06', module: 8, name: 'Guided Lab: an identity morning', role: 'Tier 1 Help Desk Technician',
     summary: 'Noah Williams in Sales keeps getting locked out. Find out why and fix the cause, then unlock him once. After that, Sam Rivera walks up with a new work phone: set up his sign-in approvals, enroll the phone, set up Outlook and OneDrive, pair his headset, and give him Send as on the support mailbox. Feedback only, no score.',
     completionToken: 'hd-m06', home: '#/helpdesk/tickets',
     resetState: () => {
-      if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-guided');
+      if (typeof hdUseTicketSet === 'function') hdUseTicketSet(HD6_KEY);
       // HD-2196 starts open: the ticket view shows a ticket before one is
       // opened, and lookups count only for an opened ticket (step 1 waits).
       if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD6_A; hdState.openedTicketId = HD6_A; }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/active-directory',
       '#/helpdesk/directory', '#/helpdesk/credential-manager', '#/helpdesk/file-server', '#/helpdesk/knowledge-base', '#/helpdesk/m365-admin',
-      '#/helpdesk/entra-admin', '#/helpdesk/intune', '#/helpdesk/phone'],
+      '#/helpdesk/entra-admin', '#/helpdesk/intune', '#/helpdesk/phone',
+      ...(HD6_PARTS ? ['#/helpdesk/outlook-app', '#/helpdesk/onedrive', '#/helpdesk/teams-app', '#/helpdesk/shared-files'] : [])],
     steps: [
       /* ---- Part A: HD-2196, Noah Williams, "Locked out AGAIN" ---- */
       {
@@ -1938,6 +2075,7 @@
         check: () => hd2Rule(HD6_B, { attached: 'KB-0065' }) && hd2Rule(HD6_B, { note: true }) && hd2Rule(HD6_B, { comment: true }) && hd2Rule(HD6_B, { status: 'Resolved' })
           && hd2Rule(HD6_R, { note: true }) && hd6RequestClosed(),
       },
+      ...HD6_MORE_STEPS,
       {
         title: 'Finish the Lab',
         instruction: 'Check worked. Press <strong>Finish</strong> to send your work to your course page.',

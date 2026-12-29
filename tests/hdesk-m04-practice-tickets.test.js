@@ -608,7 +608,8 @@ function testOlderTicketsGetNoNewControls() {
   old.run(`hdPrinterSet('${DESK}', '${BADGE}', 'duplex', 'Off')`);
   assert.equal(old.machine(DESK).printQueues[BADGE].duplex, undefined);
   // No other ticket's data turns a new control on (older modules included).
-  const on = old.run(`HD_TICKET_TEMPLATES.filter((t) => !/^HD-230/.test(t.id)
+  // HD-2348 (Module 8, added 2026-12-29) turns OneDrive folder backup on.
+  const on = old.run(`HD_TICKET_TEMPLATES.filter((t) => !/^HD-230/.test(t.id) && t.id !== 'HD-2348'
     && Object.values((t.console || {}).machines || {}).some((m) => m.statusPage || (m.oneDrive || {}).backup
       || Object.values(m.printQueues || {}).some((q) => ['orientation', 'duplex', 'tray', 'quality', 'finishing', 'testPageFrom'].some((k) => k in q)))).map((t) => t.id)`);
   assert.deepEqual(plain(on), []);

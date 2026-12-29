@@ -1000,7 +1000,9 @@ const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2276', 'HD-227
   'HD-2288', 'HD-2289', 'HD-2290', 'HD-2300',
   // Module 4's 4-E to 4-J (HD_ITS02_NEW_PRACTICE, declared further down).
   'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
-  'SEC-2336', 'SEC-2337', 'SEC-2338'];
+  'SEC-2336', 'SEC-2337', 'SEC-2338',
+  // Module 8's Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
+  'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -4980,6 +4982,75 @@ const HD_TICKET_TEMPLATES = [
         ], good:'The fix was on the phone: the update is installed, Company Portal shows Compliant and his mail loads.', fix:'The fix is on the phone: install the update on Wi-Fi while charging, then use Check status in Company Portal. Critical (feedback only): removing him from the policy or deleting the device; suggesting a personal mail app.' },
         { area:'Documentation', checks:[{ notePattern:'below minimum|OS version', missing:'Name the failing rule (OS version below minimum) in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0105', missing:'Attach KB-0105 to the ticket.' }, { comment:true, missing:'Write a customer note for Omar in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names the failing rule.', fix:'Name the failing rule (OS version below minimum) in a Reported / Tried / Result note, attach KB-0105 and resolve the ticket. A customer note could say: "Hi Omar, your phone is getting work email again. It had fallen behind on a required update, so it was blocked from company mail until the update was in. Now that it’s updated, everything’s back. Updates like this keep company data safe on your phone, so it’s worth installing them when they pop up. We’re closing your ticket now; call us if anything stops working. – Riley"' },
       ],
+    } }),
+  // Guided Lab Parts C and D (added 2026-12-29, coach hd-m06 with parts=2),
+  // each on its own clock. Part C: a new starter's cloud tools.
+  hdM08Ticket({ id:'HD-2348', number:'INC0010617', requester:'Saoirse Brennan', department:'Marketing', createdAt:'2026-08-20T09:05:00Z', shortDescription:'First day: no email and no Teams',
+    description:'Hi, it’s my first day! They gave me this laptop and I can sign in to it, but I have no email and no Teams. My manager Rosa says the booking sheet and the show slides are waiting for me. We have a planning call at 11.',
+    expectedResolution:'Reported: first day; signs in to NS-LT-0480 but has no email or Teams; planning call at 11:00. Tried: verified in person (badge photo, employee ID). Get-ADUser: enabled, created today 8:50. Not in Entra at 9:05 (last sync 8:45); there at 9:16. Added to GG-M365-E3-License from HR-8897; E3 active at 9:31. Set up Outlook; test mail received. OneDrive signed in with the work account, backup on for Desktop, Documents and Pictures, Events Archive (148 GB) left online only. Teams: headset and camera set, test call fine, chat sent. Opened the booking workbook and the checklist; R. Delgado changed the deck’s link to Can edit. Result: mail, files, chat, calls and all three shared files work.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['sbrennan', 'NS-LT-0480', 'NS-LT-0481', 'Exchange Online'], preset:{ contactType:'Walk-in' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), with a call at 11 (Urgency 2).' },
+      verification:{ prompt:'Saoirse is new, so nobody at the desk knows her face. How do you verify her? (KB-0024)', options:[
+        { id:'name', text:'Accept it: she says it’s her first day and names her manager', feedback:'Not verification. Anyone can learn a name and a manager (KB-0024).' },
+        { id:'laptop', text:'Accept it: she is signed in to the company laptop', feedback:'Not verification. A signed-in laptop proves nothing about who is holding it (KB-0024).' },
+        { id:'badge', text:'Match her badge photo to the directory photo, and ask for her employee ID', pass:true, feedback:'Verified in person. Her badge matches the directory photo, and her employee ID is E-71161.', history:'Identity verified per KB-0024, in person: badge matched the directory photo; employee ID E-71161 confirmed.' },
+      ] },
+      evidence:[{ id:'HR-8897', title:'HR-8897 · New starter', rows:[
+        { label:'Employee', value:'Saoirse Brennan (sbrennan)' },
+        { label:'Role', value:'Events Coordinator, Marketing' },
+        { label:'Start date', value:'Today' },
+        { label:'Microsoft 365 E3', value:'Yes' },
+        { label:'Approval', value:'Human Resources' },
+      ] }],
+      accountActions:{ 'u-1161':{ groups:{ record:'HR-8897', add:['GG-M365-E3-License'], after:'HR-8897', afterText:'Open HR-8897 first: a new starter is set up from the HR record.' } } },
+      criticalActions:[{ action:'m365-license-direct', text:'Northstar gives licenses through the group, so that nobody is missed.' }],
+      cloud:{
+        m365:{ licenseGroups:{ 'GG-M365-E3-License':{ waitMinutes:15 } } },
+        entra:{ sync:{ last:'2026-08-20T08:45:00Z', every:30, wait:true, create:'She would have two accounts. Look at the last sync time.' }, users:{ 'u-1161':{ created:'2026-08-20T08:50:00Z', methods:[], sspr:'Not registered', signIns:[] } } },
+      },
+      machines:{ 'NS-LT-0480':{
+        outlookApp:{ address:'saoirse.brennan@northstar.example', typePassword:'She types it. You never know a user’s password.' },
+        teamsApp:{ devices:{ microphones:['Laptop microphone', 'HS-200 headset'], speakers:['Laptop speakers', 'HS-200 headset'], cameras:['Laptop camera'] }, microphone:'Laptop microphone', speaker:'Laptop speakers', camera:'Laptop camera', chat:{ with:'Rosa Delgado', text:'I’m online. See you at 11.', reply:'👍' } },
+        sharedFiles:[
+          { id:'booking', name:'Trade Show Booking', app:'Excel', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'edit', people:['Rosa Delgado'], rows:[['Time', 'Booth visitor slot'], ['10:00', 'R. Delgado'], ['10:30', '']], newRow:['11:30', 'S. Brennan'] },
+          { id:'deck', name:'Fall Show Deck', app:'PowerPoint', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'view', ownerCanChange:true, copy:{ label:'Email Her a Copy of the Deck', text:'Now there are two decks. Change the link.' } },
+          { id:'checklist', name:'Booth Checklist', app:'Word', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'edit', lines:['Banner stands', 'Badge printer', 'Giveaway boxes'] },
+        ],
+        oneDrive:{ root:'C:\\Users\\sbrennan\\OneDrive - Northstar', linked:false, signIn:{ typePassword:'She types it. You never know a user’s password.' }, freeGb:171,
+          backup:[{ folder:'Desktop' }, { folder:'Documents' }, { folder:'Pictures' }],
+          folders:[{ name:'Events Archive', gb:148, deleteText:'That deletes it for the whole team. Untick it instead.' }] },
+      } },
+      notes:hdM08Notes(['KB-0106', 'KB-0160', 'HR-8897', 'GG-M365-E3-License', 'sbrennan', 'NS-LT-0480', 'Active Directory']),
+    } }),
+  // Part D: a new company phone, set up safely.
+  hdM08Ticket({ id:'HD-2349', number:'INC0010618', requester:'Emeka Obiora', department:'Logistics', createdAt:'2026-08-20T13:30:00Z', shortDescription:'Set up my new company phone',
+    description:'This is my new company phone. I’m at the depots from tomorrow, so I need it set up properly today. I wear gloves a lot. And honestly, I lose things.',
+    expectedResolution:'Reported: new company phone to be set up before depot visits from tomorrow; wears gloves; worried about losing it. Tried: verified in person (badge photo, employee ID). Enrolled NS-PH-0005 (Corporate). Profile "Northstar Field Phone" applied. Screen lock changed from Swipe to a PIN he chose; fingerprint and face added. Encryption on. OS updated on Wi-Fi. Three apps updated, automatic over Wi-Fi. Scan: 0 threats. Web filter tested: blocked. Backup on, Wi-Fi only, first copy done. Locate works. Told him what the company can see, and to call at once if he loses it. Result: NS-PH-0005 is compliant.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['eobiora', 'NS-PH-0005', 'NS-PH-0006', 'Exchange Online'], preset:{ contactType:'Walk-in' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), and he leaves tomorrow (Urgency 2).' },
+      verification:{ prompt:'Emeka is at the desk with a new phone. How do you verify him? (KB-0024)', options:[
+        { id:'name', text:'Accept it: he gives his name and team', feedback:'Not verification. Anyone can learn a name and a team (KB-0024).' },
+        { id:'phone', text:'Accept it: he is holding a company phone', feedback:'Not verification. A phone set up for the wrong person opens the wrong mailbox (KB-0024).' },
+        { id:'badge', text:'Match his badge photo, and ask for his employee ID', pass:true, feedback:'Verified in person. His badge matches the directory photo, and his employee ID is E-71162.', history:'Identity verified per KB-0024, in person: badge matched the directory photo; employee ID E-71162 confirmed.' },
+      ] },
+      cloud:{
+        phones:{ 'NS-PH-0005':{ label:'NS-PH-0005', user:'u-1162', company:true, os:'17.6', update:{ version:'17.7', needsPower:true }, pin:false, encrypted:true, unknownApps:false, charging:false,
+          status:{ wifi:false, cellular:'5G' }, screenLock:{ type:'Swipe', refused:['Swipe', 'Pattern'] }, autoUpdate:false,
+          apps:[{ name:'Outlook', version:'4.0', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'4.1' } }, { name:'Teams', version:'2.3', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'2.4' } }, { name:'Northstar Delivery', version:'5.0', publisher:'Northstar Trading Group', source:'Managed store', update:{ version:'5.1' } }],
+          protection:{ webFilter:false, testPage:'webfilter-test.northstar.example' }, backup:{ on:false, wifiOnly:false }, battery:{ level:64 },
+          intune:{ configuration:{ name:'Northstar Field Phone', rules:[['PIN', '6 digits or more'], ['Pattern and swipe', 'Not allowed'], ['Failed attempts', 'Wait after 5, erase after 10'], ['Install unknown apps', 'Blocked'], ['Wi-Fi', 'Northstar-Corp']] },
+            locate:{ place:'Head office' }, lock:{ after:'never', afterText:'Read it only. Nobody has lost anything.' }, lockNote:'Service Desk, for a lost company phone (KB-0099).', wipe:true, wipeNote:'Security Operations only.' },
+        } },
+      },
+      actions:[
+        { id:'card-pattern', text:'Ask for an exception so he can use a pattern', wrong:true, feedback:'The profile belongs to the security team. Explain the reason and move on.' },
+      ],
+      caller:{ name:'Emeka Obiora', questions:[
+        { id:'privacy', text:'Tell him what the company can see, and that you look only if a phone is reported lost.', reply:'Good to know. "We look only if you report it lost." I can live with that.' },
+      ] },
+      notes:hdM08Notes(['KB-0161', 'KB-0099', 'NS-PH-0005', 'eobiora', 'MDM', 'Conditional Access']),
     } }),
   // Tickets 8-E to 8-L (added 2026-12-29). Only a parts=2 launch lists them.
   // Ticket 8-E: four app symptoms, one full phone. The clips are checked first.
