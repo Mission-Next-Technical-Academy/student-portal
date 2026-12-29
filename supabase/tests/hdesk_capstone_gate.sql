@@ -6,6 +6,8 @@
 --   - Module 1's A+ items (20261227191237, added 2026-12-27) and Module 5's
 --     (20261228024538, added 2026-12-27): a student missing one is told by its
 --     label, and no other module's row changed;
+--   - Module 4's A+ items (20261228230500, added 2026-12-28): its nine new rows
+--     and new lab numbers;
 --   - a student missing one item of each kind sees exactly that item;
 --   - a Prove It waiting for the instructor, and one sent back, say so;
 --   - a complete student has an empty list;
@@ -119,8 +121,8 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- ------------------------------------------------------------ the list
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 55, '55 readings');
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 25, '25 checks');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 62, '62 readings');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 27, '27 checks');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'lab') = 24, '24 guided labs and practice sets');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'prove') = 11, '11 Prove Its');
 select pg_temp.check((select count(distinct module_key) from public.hdesk_capstone_gate_items) = 11, 'Modules 1 to 11 only');
@@ -187,22 +189,24 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
 -- The other nine modules (not Module 1 or 5) keep the rows the seed gave them;
 -- Module 2 (its-10) gained its four A+ rows (2026-12-28).
 -- Module 3 (its-11) gained its three A+ rows (2026-12-28).
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 87, 'no other module gained or lost a row');
+-- Module 4 (its-02) gained its nine A+ rows (2026-12-28).
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 96, 'no other module gained or lost a row');
 select pg_temp.check((select array_agg(module_key || ':' || n order by module_number) from (
     select module_key, module_number, count(*) as n from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03') group by 1, 2) c)
-  = array['its-10:11', 'its-11:10', 'its-02:12', 'its-07:7', 'its-05:10', 'its-06:9', 'its-04:10', 'its-08:8', 'its-09:10'],
+  = array['its-10:11', 'its-11:10', 'its-02:21', 'its-07:7', 'its-05:10', 'its-06:9', 'its-04:10', 'its-08:8', 'its-09:10'],
   'each of the other modules has its own row count');
 -- Their labels, actions and links keep the seed's forms, and each check its own words.
 select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i where i.module_key not in ('its-01', 'its-03') and (
     i.link <> '#/program/it-support/module/' || i.module_number
     or (i.kind = 'reading' and (i.label <> 'Reading ' || regexp_replace(i.item_key, '^.*-reading-', '') or i.action <> 'Mark as done'))
-    or (i.kind = 'lab' and (i.action <> 'Submit' or (i.module_key not in ('its-10', 'its-11') and i.label !~ ('^Lab ' || i.module_number || '[.][1-4] · '))))
+    or (i.kind = 'lab' and (i.action <> 'Submit' or (i.module_key not in ('its-10', 'its-11') and i.label !~ ('^Lab ' || i.module_number || '[.][0-9]+ · '))))
     or (i.kind = 'prove' and (i.label <> 'Prove It' or i.action is not null)))), 'their readings, labs and Prove Its are as seeded');
 select pg_temp.check((select array_agg(module_key || '|' || item_key || '|' || label || '|' || action order by module_number, sort)
   from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03') and kind = 'check') = array[
     'its-10|checkCompleted|Knowledge check|Pass at 70%', 'its-10|aplusCore2CheckCompleted|A+ check|Pass at 70%',
     'its-11|checkCompleted|Knowledge check|Pass at 70%', 'its-11|aplusCore2CheckCompleted|A+ check|Pass at 70%',
-    'its-02|buildCheckCompleted|Lesson 4.2 check|Complete', 'its-02|hardwareCheckCompleted|Hardware check|Pass at 70%', 'its-02|aplusCheckCompleted|A+ check|Pass at 70%',
+    'its-02|buildCheckCompleted|Virtual machines check|Pass at 70%', 'its-02|hardwareCheckCompleted|Hardware check|Pass at 70%', 'its-02|aplusCheckCompleted|A+ check: Core 1 review|Pass at 70%',
+    'its-02|aplusSetupCheckCompleted|A+ check: OS setup and safety|Pass at 70%', 'its-02|aplusHardwareCheckCompleted|A+ check: Hardware and printers|Pass at 70%',
     'its-07|checkCompleted|Knowledge check|Pass at 70%',
     'its-05|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-05|aplusCheckCompleted|A+ check|Pass at 70%',
     'its-06|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-06|aplusCheckCompleted|A+ check|Pass at 70%',
@@ -299,7 +303,7 @@ select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with 
 
 -- ------------------------------------------------------------ an admin override
 select pg_temp.build(pg_temp.uid(7), null, 'its-02');
-select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 12, 'Module 4 with nothing done lists its 4 readings, 3 checks, 4 labs and Prove It');
+select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 21, 'Module 4 with nothing done lists its 11 readings, 5 checks, 4 labs and Prove It');
 select pg_temp.act_as(10);
 select public.admin_set_module_override(pg_temp.uid(7), 'HDESK', 'its-02', true, 'test');
 select pg_temp.act_clear();
@@ -314,7 +318,7 @@ select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(p
 select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing_for(pg_temp.uid(2))$$, '42501', 'no API role can call the unchecked list');
 select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'lab', 'x', 'x', '#', 1)$$, '42501', 'a student cannot add an item');
 select pg_temp.expect_error($$update public.hdesk_capstone_gate_items set label = 'x'$$, '42501', 'a student cannot change an item');
-select pg_temp.check((select count(*) = 115 from public.hdesk_capstone_gate_items), 'a student can read the 115 items');
+select pg_temp.check((select count(*) = 124 from public.hdesk_capstone_gate_items), 'a student can read the 124 items');
 select pg_temp.act_clear();
 select pg_temp.act_as(8);
 select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'the Help Desk instructor can ask about a Help Desk student');

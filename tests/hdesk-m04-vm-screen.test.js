@@ -493,7 +493,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
     assert.equal(typeof coach.collectWork, 'function', `${id} collects work`);
     assert.equal(coach.resumeAcrossLaunches, true, `${id} resumes`);
   });
-  // Lab 4.9's coach: no tickets, and the VM summary when its lab runs.
+  // Lab 4.18's coach: no tickets, and the VM summary when its lab runs.
   const work = plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m02-vm').collectWork()"));
   assert.deepEqual(work.tickets, []);
   if (tab.run('HD_VM') && tab.run('HD_VM.lab.coaches.includes("hd-m02-vm")')) assert.ok(work.vm && Array.isArray(work.vm.vms));
@@ -501,7 +501,7 @@ function testTheCoachHookupCoversTheVmCoaches() {
   assert.equal(plain(tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m01').collectWork()")).vm, undefined);
 }
 
-// Lab 4.10: lower-case names still get the lab's Internal addresses, so the
+// Lab 4.19: lower-case names still get the lab's Internal addresses, so the
 // "Ping both ways" step can pass.
 function testLowerCaseNamesGetTheInternalAddresses() {
   const tab = sim();
@@ -543,6 +543,8 @@ function make(tab) {
   tab.run('hdVmCreate()');
 }
 const finishWait = (tab) => { tab.advance(5000); tab.flush(); };
+// The course page's own "is this lab done" rule, on the work a coach sends.
+const pageCounts = (id, work) => prun(`ITS02_LAB_DONE['${id}'](itsCleanCoachWork(${JSON.stringify(work)}, '${id}'))`);
 
 function testWithoutPartsBothLabsAreAsBefore() {
   const first = labTab('hd-m02-vm', { parts: false });
@@ -626,6 +628,8 @@ function testWindowsSetupInTheClientVm() {
   tab.do('install-update');
   assert.equal(tab.stop(), 'Leave it for now. Lab 4.19 takes a snapshot first.');
   assert.equal(tab.vm('NS-TEST-W11').version, '23H2');
+  // The course page counts this finished VM as done.
+  assert.equal(pageCounts('hd-m02-vm', { version: 1, tickets: [], vm: plain(tab.run('hdVmSummary()')) }), true);
 }
 
 function testUpgradeAndRepairInTheClientVm() {
@@ -691,6 +695,13 @@ function testUpgradeAndRepairInTheClientVm() {
   assert.equal(focused({ name: 'hd-vm-partition' }), 'input[name="hd-vm-partition"]:checked');
   assert.equal(focused({ 'data-hd-vm-do': 'edition:Home' }), '[data-hd-vm-do="edition:Home"]');
   assert.equal(focused({ id: 'hd-vm-device-name' }), '#hd-vm-device-name');
+
+  // The course page counts the upgraded and repaired client as done (the
+  // server, pings and ticket are filled in here; other tests walk them).
+  const sent = plain(tab.run('hdVmSummary()'));
+  const client = { ...sent.vms[0], restored: 1, pings: [{ to: '10.0.5.10', ok: true, mode: 'Internal' }] };
+  const server = { name: 'NS-TEST-SRV', image: 'winsrv', installed: true, pings: [{ to: '10.0.5.20', ok: true, mode: 'Internal' }] };
+  assert.equal(pageCounts('hd-m02-server', { version: 1, tickets: [{ id: 'HD-2173', status: 'Resolved' }], vm: { ...sent, vms: [client, server] } }), true);
 
   tab.run("hdVmRestore('NS-TEST-W11', 1)");
   assert.equal(tab.vm('NS-TEST-W11').version, '23H2', 'the Before-24H2 snapshot');

@@ -2,8 +2,8 @@
 // on the shared Help Desk Learn It engine (it-support-learn-engine.js), as
 // Modules 2 and 5:
 //
-//   - The catalogue: the four filed lessons unchanged; Lab 4.11 25 min and
-//     Lab 4.12 15 min and a 20-minute Prove It, all ITHD-101.4; the two VM labs
+//   - The catalogue: the four filed lessons unchanged; Lab 4.20 25 min and
+//     Lab 4.21 15 min and a 20-minute Prove It, all ITHD-101.4; the two VM labs
 //     stay 90 + 90 under ITHD-101.3. 480 + 180 = 660 minutes in all.
 //   - Module Home: shown as Module 4 in week 2; five lessons (4.1 to 4.5) from
 //     four filed lesson keys, three Knowledge Checks (4.6 to 4.8), four labs
@@ -105,7 +105,7 @@ function allPages() {
     panels: ['0', '1', '2'], replace: '5', symptoms: ['0', '1', '2', '3', '4', '5', '6'], 'symptoms-current': '1', printers: ['0', '1', '2'],
   };
   run(`M4.ui = ${JSON.stringify(open)}`);
-  const html = ['1', '1b', '2', '2b', '3'].flatMap((reading) => run(`ITS02_PLAYER['${reading}']`).map((_, i) => {
+  const html = ['1', '1b', '2', '2b', '3', '4', '5', '6', '7', '8', '9', '10'].flatMap((reading) => run(`ITS02_PLAYER['${reading}']`).map((_, i) => {
     run(`M4.player = { reading: ${isNaN(reading) ? JSON.stringify(reading) : reading}, page: ${i} }`);
     return run('M4.playerHtml')(HD);
   })).join('');
@@ -143,8 +143,8 @@ function testCatalogue() {
   assert.deepEqual(labs.map((l) => l.title), [
     'Build Your Windows Client VM',
     'Snapshot, Recover & Connect Client to Server',
-    'Lab 4.11 · Guided Lab: printers and peripherals',
-    'Lab 4.12 · Practice tickets (not graded)',
+    'Lab 4.20 · Guided Lab: printers and peripherals',
+    'Lab 4.21 · Practice tickets (not graded)',
     'Module 4 · Prove It: Independent Ticket',
   ], 'the two VM labs keep their filed titles; the others carry their step numbers');
   assert.deepEqual(labs.map((l) => l.phase || null), ['practice', 'practice', 'practice', 'practice', null]);
@@ -189,7 +189,7 @@ function testPageContent() {
   assert.ok(order[0] > 0 && order[0] < order[1], 'Your First Commands, then the table');
   ['ping 10.0.5.10', 'Get-Service Spooler', 'Get-PrintJob -PrinterName NS-HR-MFP01', 'Stop-Service Spooler', 'Start-Service Spooler', 'Get-Printer -Name NS-HR-LABEL01 | Format-List Name, PortName, DriverName', 'Test-NetConnection 10.20.70.20 -Port 9100']
     .forEach((cmd) => assert.ok(all.includes(`<code class="hdl-code">${esc(cmd)}</code>`), `the table shows ${cmd} as a command`));
-  assert.ok(all.includes(esc('Commands are a job skill, and a head start on A+ Core 2. Core 1 tests what they reveal (ports, drivers, connectivity), not the commands themselves.')));
+  assert.ok(all.includes(esc('Commands are a job skill, and A+ Core 2 tests them. You type its Windows commands in Module 5. Core 1 tests what commands reveal (ports, drivers, connectivity), not the commands themselves.')));
   assert.ok(all.includes('<strong>Power off, don’t charge</strong>'), 'the symptoms table keeps its bold text');
   assert.doesNotMatch(words(all), /`/, 'no stray backticks');
   // The card sort sits in Lesson 4.1; the checks are their own screens.
@@ -251,18 +251,20 @@ function testLabCards() {
   const user = hdUser();
   fresh(user);
   const html = page().view(user, HD);
-  assert.match(section(html, 'its02-lab-2-1'), /\?coach=hd-m02-vm&amp;restart=1&amp;student=/, 'Lab 4.9 launches the hd-m02-vm coach');
-  assert.match(section(html, 'its02-lab-2-1'), /Lab 4\.9 · Guided Lab: build a Windows client VM \(checked, not graded\)/);
-  assert.match(section(html, 'its02-lab-2-2'), /\?coach=hd-m02-server&amp;restart=1&amp;student=/, 'Lab 4.10 launches the hd-m02-server coach');
-  assert.match(section(html, 'its02-lab-2-2'), /Lab 4\.10 · Guided Lab: snapshot, server and a virtual desktop \(checked, not graded\)/);
-  assert.match(section(html, 'its02-lab-2-3'), /\?coach=hd-m02&amp;restart=1&amp;student=/, 'Lab 4.11 launches the hd-m02 coach');
-  assert.match(section(html, 'its02-lab-2-3'), /Lab 4\.11 · Guided Lab: printers and peripherals/);
+  // Each launch link asks the simulator for the Module 4 parts.
+  const launch = (coach) => new RegExp(`\\?coach=${coach}&amp;restart=1&amp;student=[^"]*&amp;parts=2`);
+  assert.match(section(html, 'its02-lab-2-1'), launch('hd-m02-vm'), 'Lab 4.18 launches the hd-m02-vm coach');
+  assert.match(section(html, 'its02-lab-2-1'), /Lab 4\.18 · Guided Lab: build a Windows client VM \(checked, not graded\)/);
+  assert.match(section(html, 'its02-lab-2-2'), launch('hd-m02-server'), 'Lab 4.19 launches the hd-m02-server coach');
+  assert.match(section(html, 'its02-lab-2-2'), /Lab 4\.19 · Guided Lab: snapshot, server and a virtual desktop \(checked, not graded\)/);
+  assert.match(section(html, 'its02-lab-2-3'), launch('hd-m02'), 'Lab 4.20 launches the hd-m02 coach');
+  assert.match(section(html, 'its02-lab-2-3'), /Lab 4\.20 · Guided Lab: printers and peripherals/);
   assert.match(section(html, 'its02-lab-2-3'), /Feedback only, no score/);
   const practice = section(html, 'its02-lab-2-4');
-  assert.match(practice, /\?practice=its-02&amp;student=/, 'Lab 4.12 opens practice set its-02');
-  assert.match(practice, /Lab 4\.12 · Practice tickets/);
+  assert.match(practice, /\?practice=its-02&amp;student=[^"]*&amp;parts=2/, 'Lab 4.21 opens practice set its-02');
+  assert.match(practice, /Lab 4\.21 · Practice tickets/);
   assert.match(practice, /Practice: not graded/);
-  assert.doesNotMatch(html, /Lab 4\.[1-4]\b(?!\d)/, 'no old lab number on the page');
+  assert.doesNotMatch(html, /Lab 4\.([1-9]|1[0-2])\b/, 'no old lab number on the page');
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress/, 'one lab count only: from the step list');
 }
 
@@ -274,33 +276,30 @@ function testHome() {
   let html = page().view(user, HD);
   // The counts come from the step list, not typed numbers.
   const steps = copy(run('ITS02_STEPS'));
-  assert.deepEqual(steps.map((s) => s.num), ['4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8', '4.9', '4.10', '4.11', '4.12', '4.13']);
-  assert.equal(steps.filter((s) => s.reading !== undefined).length, 5, 'five lessons');
-  assert.equal(steps.filter((s) => s.check !== undefined).length, 3, 'three Knowledge Checks');
+  assert.deepEqual(steps.map((s) => s.num), Array.from({ length: 22 }, (_, i) => `4.${i + 1}`));
+  assert.equal(steps.filter((s) => s.reading !== undefined).length, 12, 'twelve lessons');
+  assert.equal(steps.filter((s) => s.check !== undefined).length, 5, 'five checks');
   const count = (name) => steps.filter((s) => s.section === name).length;
-  assert.deepEqual([count('learn'), count('practice'), count('prove')], [8, 4, 1]);
+  assert.deepEqual([count('learn'), count('practice'), count('prove')], [17, 4, 1]);
   assert.match(html, new RegExp(`0/${count('learn')} Done[\\s\\S]*0/${count('practice')} Done[\\s\\S]*0/${count('prove')} Passed`), 'the header boxes count Learn It, Practice It and Prove It');
-  assert.match(html, /0 of 13 steps done/);
+  assert.match(html, /0 of 22 steps done/);
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its02-reading-1').look, 'next');
-  ['its02-reading-1b', 'its02-reading-2', 'its02-reading-2b', 'its02-reading-3', 'its02-check-build', 'its02-check-hardware', 'its02-check-aplus'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo', target));
-  assert.match(homeRow(html, 'its02-reading-1b').text, /4\.2 · Before You Build/);
-  assert.match(homeRow(html, 'its02-reading-2b').text, /4\.4 · Inside the Computer/);
-  assert.match(homeRow(html, 'its02-check-build').text, /4\.6 · Knowledge Check: Virtual Machines/);
-  assert.match(homeRow(html, 'its02-check-hardware').text, /4\.7 · Knowledge Check: Hardware/);
-  assert.match(homeRow(html, 'its02-check-aplus').text, /4\.8 · Knowledge Check: A\+/);
-  assert.match(homeRow(html, 'its02-lab-2-1').text, /4\.9 · Guided Lab/);
-  assert.match(homeRow(html, 'its02-lab-2-3').text, /4\.11 · Guided Lab/);
-  assert.match(homeRow(html, 'its02-lab-2-4').text, /4\.12 · Practice Tickets/);
-  assert.match(homeRow(html, 'its02-prove-it').text, /4\.13 · Assessment Lab/);
+  steps.filter((s) => s.section === 'learn').slice(1).forEach((s) => assert.equal(homeRow(html, s.target).look, 'todo', s.target));
+  [['its02-reading-1b', /4\.2 · Before You Build/], ['its02-reading-2b', /4\.4 · Inside the Computer/], ['its02-reading-4', /4\.6 · Virtual Machines and the Cloud/],
+    ['its02-reading-10', /4\.12 · Printers: Setup, Care and Symptoms/], ['its02-check-build', /4\.13 · Knowledge Check: Virtual Machines/], ['its02-check-hardware', /4\.14 · Knowledge Check: Hardware/],
+    ['its02-check-aplus', /4\.15 · A\+ Check: Core 1 Review/], ['its02-check-aplus-setup', /4\.16 · A\+ Check: Operating System Setup and Safety/],
+    ['its02-check-aplus-hardware', /4\.17 · A\+ Check: Hardware and Printers/], ['its02-lab-2-1', /4\.18 · Guided Lab/], ['its02-lab-2-3', /4\.20 · Guided Lab/],
+    ['its02-lab-2-4', /4\.21 · Practice Tickets/], ['its02-prove-it', /4\.22 · Assessment Lab/]]
+    .forEach(([target, text]) => assert.match(homeRow(html, target).text, text, target));
 
   // Each reading's done mark counts on its own: 4.3 and 4.4 share a filed lesson, not a mark.
   const state = run('itsReadingsState')(user, 'its-02');
   LabRuntime.saveCaseState('its-02-readings-v1', 'its-02', user, { ...state, readings: { 'its-02-reading-1': '2026-12-17T12:00:00Z', 'its-02-reading-1b': '2026-12-17T12:10:00Z', 'its-02-reading-2b': '2026-12-17T12:30:00Z' } });
   html = page().view(user, HD);
   assert.deepEqual(['its02-reading-1', 'its02-reading-1b', 'its02-reading-2', 'its02-reading-2b', 'its02-reading-3'].map((target) => homeRow(html, target).look), ['done', 'done', 'next', 'done', 'todo']);
-  assert.match(html, /3\/8 Done/);
+  assert.match(html, /3\/17 Done/);
 
   // Prove It: waiting is not passed; returned shows Returned; only an approval passes.
   const proveRow = (attempt) => {
@@ -316,7 +315,7 @@ function testHome() {
   // The Prove It waits for all four labs (owner decision, 2026-12-26).
   const lockedRow = homeRow(page().view(hdUser(), HD), 'its02-prove-it');
   assert.equal(lockedRow.look, 'locked');
-  assert.match(lockedRow.text, /Finish Lab 4\.9, Lab 4\.10, Lab 4\.11, and Lab 4\.12 to unlock your Prove It\./);
+  assert.match(lockedRow.text, /Finish Lab 4\.18, Lab 4\.19, Lab 4\.20, and Lab 4\.21 to unlock your Prove It\./);
 }
 
 /* ------------------------------------------------------ Prove It screen */
@@ -327,7 +326,7 @@ function testProveScreen() {
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its02-prove-it');
-  assert.match(html, /<li><a href="#\/program\/it-support\/module\/4">Module 4<\/a><\/li>\s*<li><span aria-current="page">4\.13<\/span>/, 'breadcrumb … › Module 4 › 4.13');
+  assert.match(html, /<li><a href="#\/program\/it-support\/module\/4">Module 4<\/a><\/li>\s*<li><span aria-current="page">4\.22<\/span>/, 'breadcrumb … › Module 4 › 4.22');
   assert.match(card, /Prove It · Graded by Your Instructor/);
   assert.match(card, />Module 4 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS02_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
@@ -359,16 +358,23 @@ function testProveScreen() {
   assert.match(returned, /Returned for revision/);
 }
 
-/* ------------------------------------------------ Knowledge Checks 4.6-4.8 */
+/* ---------------------------------------------------------- checks 4.13-4.17 */
 
-const CHECKS = { build: ['4.6', 3, 4, 'Virtual Machines'], hardware: ['4.7', 6, 8, 'Hardware'], aplus: ['4.8', 5, 7, 'A+'] };
+// id: [step number, questions, title, the Home row's target]
+const CHECKS = {
+  build: ['4.13', 4, 'Knowledge Check: Virtual Machines', 'its02-check-build'],
+  hardware: ['4.14', 8, 'Knowledge Check: Hardware', 'its02-check-hardware'],
+  aplus: ['4.15', 12, 'A+ Check: Core 1 Review', 'its02-check-aplus'],
+  aplusSetup: ['4.16', 12, 'A+ Check: Operating System Setup and Safety', 'its02-check-aplus-setup'],
+  aplusHardware: ['4.17', 12, 'A+ Check: Hardware and Printers', 'its02-check-aplus-hardware'],
+};
 
 function testKnowledgeCheckData() {
   const checks = copy(run('ITS02_CHECKS'));
   assert.equal(run('ITS02_CHECK_PASS_TENTHS'), 7, 'the pass mark is 70%');
-  Object.entries(CHECKS).forEach(([id, [, , total, name]]) => {
+  Object.entries(CHECKS).forEach(([id, [, total, title]]) => {
     const check = checks[id];
-    assert.equal(check.title, `Knowledge Check: ${name}`);
+    assert.equal(check.title, title);
     assert.equal(check.intro, undefined, `${id}: the old intro is gone`);
     assert.equal(check.questions.length, total);
     check.questions.forEach((q, i) => {
@@ -393,7 +399,8 @@ function testKnowledgeCheckData() {
 }
 
 async function testKnowledgeChecks() {
-  for (const [id, [num, need, total, name]] of Object.entries(CHECKS)) {
+  for (const [id, [num, total, title, target]] of Object.entries(CHECKS)) {
+    const need = Math.ceil((total * 7) / 10);
     const user = hdUser({}, `m04check${id}`);
     fresh(user);
     const check = copy(run('ITS02_CHECKS'))[id];
@@ -401,13 +408,12 @@ async function testKnowledgeChecks() {
     const wrong = (i) => (right[i] + 1) % 4;
     const act = run('M4.checkAction');
     const screen = () => onScreen(user, id);
-    const fields = { build: ['buildCheckCompleted', 'buildCheckCompletedAt'], hardware: ['hardwareCheckCompleted', 'hardwareCheckCompletedAt'], aplus: ['aplusCheckCompleted', 'aplusCheckCompletedAt'] }[id];
-    const target = `its02-check-${id}`;
+    const fields = [`${id}CheckCompleted`, `${id}CheckCompletedAt`];
 
     // Intro: the title, the AI box and Start, nothing else.
     let html = screen();
     assert.match(html, new RegExp(`<span aria-current="page">${num.replace('.', '\\.')}</span>`));
-    assert.match(html, new RegExp(`>${num.replace('.', '\\.')} · Knowledge Check: ${name.replace('+', '\\+')}</h1>`));
+    assert.ok(html.includes(`>${num} · ${esc(title)}</h1>`), `${id}: the screen's heading`);
     assert.match(html, /Answer without the assistance of AI\. No AI tools for knowledge checks\./);
     assert.match(html, /data-hdl-quiz="start"[^>]*>Start</);
     assert.doesNotMatch(html, /not graded|first answer/i);
@@ -463,14 +469,14 @@ async function testKnowledgeChecks() {
     assert.equal(LabRuntime.load(STATE_ID, user, {})[fields[0]], true);
     assert.equal(homeRow(page().view(user, HD), target).ticked, true);
   }
-  // 4.6 to 4.8 lead on: build to hardware to A+ to the first lab.
+  // The checks lead on: the first goes to the second.
   const user = hdUser({}, 'm04next');
   fresh(user);
   page().view(user, HD);
   const build = copy(run('ITS02_CHECKS')).build.questions.map((q) => q.answer);
   sitCheck('build', build);
   await flushSaves();
-  assert.match(onScreen(user, 'build'), /Next: 4\.7 · Knowledge Check: Hardware/);
+  assert.match(onScreen(user, 'build'), /Next: 4\.14 · Knowledge Check: Hardware/);
 }
 
 // The build check was once ungraded (complete after four first answers), and
@@ -504,7 +510,7 @@ async function testCheckSaveThatFails() {
     await quiet(flushSaves);
     const html = onScreen(user, 'aplus');
     assert.equal(LabRuntime.load(STATE_ID, user, {}).aplusCheckCompleted, false, 'a refused save takes the tick off');
-    assert.match(html, /Your result didn’t save, so 4\.8 is not marked done yet/);
+    assert.match(html, /Your result didn’t save, so 4\.15 is not marked done yet/);
     assert.match(html, /data-hdl-quiz="retry"/);
     assert.match(html, />100%</, 'the results stay on screen');
     assert.equal(homeRow(page().view(user, HD), 'its02-check-aplus').ticked, false);
@@ -514,7 +520,7 @@ async function testCheckSaveThatFails() {
   run('M4.checkAction')('retry', 'aplus');
   await flushSaves();
   assert.equal(LabRuntime.load(STATE_ID, user, {}).aplusCheckCompleted, true);
-  assert.match(onScreen(user, 'aplus'), /Saved\. 4\.8 counts as done/);
+  assert.match(onScreen(user, 'aplus'), /Saved\. 4\.15 counts as done/);
 }
 
 /* ------------------------------------------------------------ card sort */
@@ -543,7 +549,8 @@ async function testCardSort() {
   const saved = LabRuntime.load(STATE_ID, user, {});
   assert.equal(saved.cardSortCompleted, true);
   assert.ok(saved.cardSortCompletedAt);
-  assert.deepEqual(Object.keys(saved).filter((k) => /pick|answer|sort(?!Completed)/i.test(k) && !/cardSortCompleted/.test(k)), [], 'no picks saved');
+  // The two newer A+ checks have an empty picks field from the start; the sort fills none.
+  assert.deepEqual(Object.keys(saved).filter((k) => saved[k] != null && /pick|answer|sort(?!Completed)/i.test(k) && !/cardSortCompleted/.test(k)), [], 'no picks saved');
   assert.equal(inserts().length, 0, 'the card sort saves no attempt');
   // A key that is not a sort card changes nothing.
   changed('modes', '1', { modes: ['1'] });
@@ -611,12 +618,16 @@ async function testSecondStudentStartsFresh() {
 function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-12-17T15:00:00Z' };
+  // The desk visit has no diagnosis or step checklist, so neither is asked of it.
+  const visit = sheet.render({ ...base, id: 'm04g-2', lab_key: LAB43, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [{ id: 'HD-2300', status: 'Resolved', diagnosisCorrect: null, console: { kbOpened: ['KB-0130', 'KB-0136'], chatAsked: [], noteMissing: [], lastCommentJargon: [] } }] } } });
+  assert.match(visit, /Lab work · HD-2300/);
+  assert.doesNotMatch(visit, /Troubleshooting path · HD-2300/);
   const practice = sheet.render({ ...base, id: 'm04p-1', lab_key: LAB44, result: { source: 'mnt-practice-complete', practiceSet: 'its-02', tickets: ['HD-2169', 'HD-2170', 'HD-2171', 'HD-2172'] } });
-  assert.match(practice, /Module 4 · Lab 4\.12 · Practice tickets/);
+  assert.match(practice, /Module 4 · Lab 4\.21 · Practice tickets/);
   const guided = sheet.render({ ...base, id: 'm04g-1', lab_key: LAB43, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 4 · Lab 4\.11 · Guided Lab: printers and peripherals/);
-  assert.match(sheet.render({ ...base, id: 'm04v-1', lab_key: LAB41, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.9 · Guided Lab: build a Windows client VM/);
-  assert.match(sheet.render({ ...base, id: 'm04v-2', lab_key: LAB42, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.10 · Guided Lab: snapshot, server and a virtual desktop/);
+  assert.match(guided, /Module 4 · Lab 4\.20 · Guided Lab: printers and peripherals/);
+  assert.match(sheet.render({ ...base, id: 'm04v-1', lab_key: LAB41, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.18 · Guided Lab: build a Windows client VM/);
+  assert.match(sheet.render({ ...base, id: 'm04v-2', lab_key: LAB42, result: { source: 'mnt-coach-complete', work: { version: 1, vm: { vms: [] } } } }), /Module 4 · Lab 4\.19 · Guided Lab: snapshot, server and a virtual desktop/);
 }
 
 function testCiRunsThisFile() {
