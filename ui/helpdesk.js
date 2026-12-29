@@ -6363,11 +6363,12 @@ VIEWS['helpdesk/settings-network'] = () => {
  * explorer-options[:view], time-language[:language], accessibility,
  * sound-panel[:recording], devices-printers, system-config[:boot | :startup].
  * shortcut: a graded shift's submitted summary (hdProveWindowsSummary) does not
- * carry these settings yet; add the ones a graded shift turns on. */
+ * carry these settings, browser settings, extension on/off or Outlook add-ins
+ * yet; add the ones a graded shift turns on. */
 function hdWinObject(machine, key) { const value = machine && machine[key]; return value && typeof value === 'object' && !Array.isArray(value) ? value : null; }
 // render() replaces the page: put keyboard focus back where it was.
 function hdKeepFocus(change) {
-  const controls = () => [...document.querySelectorAll('.hd-settings-view button, .hd-settings-view input, .hd-settings-view select, [data-hd-keep-focus] button, [data-hd-keep-focus] select')];
+  const controls = () => [...document.querySelectorAll('.hd-settings-view button, .hd-settings-view input, .hd-settings-view select, [data-hd-keep-focus] button, [data-hd-keep-focus] input, [data-hd-keep-focus] select')];
   const at = controls().indexOf(document.activeElement);
   change();
   if (at >= 0 && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { const list = controls(); const el = list[Math.min(at, list.length - 1)]; if (el) el.focus(); });
@@ -8572,7 +8573,7 @@ function hdWinDefenderCommand(command, normalized, machine, computerName) {
 /* ---------- Browser Settings, a web page and notifications (Module 6 A+, key its-07) ----------
  * The switches are listed above HD_WIN_SCREENS. Every page of Settings shows
  * once any setting key is there, so the pages shown point at nothing. */
-const HD_BROWSER_KEYS = ['account', 'browsingData', 'popups', 'siteNotifications', 'secureDns', 'searchEngine', 'savePasswords', 'update'];
+const HD_BROWSER_KEYS = ['account', 'browsingData', 'popups', 'siteNotifications', 'secureDns', 'searchEngine', 'savePasswords', 'update', 'leftData'];
 const HD_CLEAR_RANGES = ['Last hour', 'Last 24 hours', 'Last 7 days', 'Last 4 weeks', 'All time'];
 const HD_CLEAR_BOXES = [['history', 'Browsing history'], ['cookies', 'Cookies and other site data'], ['cache', 'Cached images and files']];
 const HD_POPUP_CHOICES = [['allow', 'Sites can send pop-ups and use redirects'], ['block', 'Don’t allow sites to send pop-ups or use redirects']];
@@ -8747,7 +8748,7 @@ VIEWS['helpdesk/browser-page'] = () => {
   if (!sites || !sites.length) return hdMachineMissing('Browser');
   const { computer, machine } = found; const n = `'${hdJsArg(computer.name)}'`;
   const view = hdMachineView(); const index = sites[Number(view.site)] ? Number(view.site) : -1;
-  const bar = `<div style="display:flex;flex-wrap:wrap;gap:6px">${sites.map((site, i) => `<button type="button" class="btn ${i === index ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-visit="${i}" onclick="hdBrowserVisit(${n},${i})">${hdEsc(site.title || site.url)}</button>`).join('')}</div>`;
+  const bar = `<div style="display:flex;flex-wrap:wrap;gap:6px">${sites.map((site, i) => `<button type="button" class="btn ${i === index ? 'btn-primary' : 'btn-secondary'} btn-sm" data-hd-visit="${i}" aria-pressed="${i === index}" onclick="hdBrowserVisit(${n},${i})">${hdEsc(site.title || site.url)}</button>`).join('')}</div>`;
   let page = '<p class="muted">Choose a bookmark to open a page.</p>';
   if (index >= 0) {
     const site = sites[index];
@@ -8760,7 +8761,7 @@ VIEWS['helpdesk/browser-page'] = () => {
     if (step === 'info') panel = next('connection', valid ? 'Connection is secure' : 'Connection is not secure', 'info');
     else if (step === 'connection') panel = next('certificate', valid ? 'Certificate is valid' : 'Certificate is not valid', 'connection');
     else if (step === 'certificate') panel = `<dl class="hd-dl" data-hd-certificate="${valid ? 'valid' : 'invalid'}">${[['Issued to', cert.issuedTo], ['Issued by', cert.issuedBy], ['Valid from', cert.validFrom], ['Valid to', cert.validTo]].map(([k, v]) => `<dt>${k}</dt><dd>${hdEsc(v || '')}</dd>`).join('')}</dl>${next('', 'Close', 'certificate')}`;
-    page = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn btn-ghost btn-sm" aria-expanded="${!!step}" aria-label="View site information" data-hd-cert-step="icon" onclick="hdBrowserCert(${n},'${step ? '' : 'info'}')">${valid ? 'ⓘ' : '⚠ Not secure'}</button><code data-hd-address>https://${hdEsc(site.url)}</code></div>${panel ? `<div class="callout info" data-hd-site-info>${panel}</div>` : ''}${valid ? `<h3>${hdEsc(site.title || site.url)}</h3>${site.text ? `<p>${hdEsc(site.text)}</p>` : ''}` : '<div class="callout warn" data-hd-not-private><strong>Your connection is not private</strong></div>'}`;
+    page = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn btn-ghost btn-sm" aria-expanded="${!!step}" aria-label="${valid ? 'View site information' : 'Not secure: view site information'}" data-hd-cert-step="icon" onclick="hdBrowserCert(${n},'${step ? '' : 'info'}')">${valid ? 'ⓘ' : '⚠ Not secure'}</button><code data-hd-address>https://${hdEsc(site.url)}</code></div>${panel ? `<div class="callout info" data-hd-site-info>${panel}</div>` : ''}${valid ? `<h3>${hdEsc(site.title || site.url)}</h3>${site.text ? `<p>${hdEsc(site.text)}</p>` : ''}` : '<div class="callout warn" data-hd-not-private><strong>Your connection is not private</strong></div>'}`;
   }
   return hdSettingPage((hdWinObject(machine, 'browser') || {}).name || 'Browser', computer, `<div data-hd-browser-page>${hdSettingCard(bar, page)}</div>`);
 };
@@ -8778,11 +8779,11 @@ window.hdBrowserSync=hdBrowserSync; window.hdBrowserSignOut=hdBrowserSignOut; wi
 
 // An extension's on/off switch, where Browser › Settings is on.
 function hdBrowserSwitch(computerName, name, on) {
-  hdMachineChange(computerName, machine => {
+  hdKeepFocus(() => hdMachineChange(computerName, machine => {
     const item = hdWinList(machine, 'extensions').find(entry => entry.name === name); if (!item || (item.enabled !== false) === !!on) return false;
     item.enabled = !!on;
     hdMachineAction(computerName, on ? 'extension-enabled' : 'extension-disabled', `turned ${on ? 'on' : 'off'} the browser extension ${item.name}`, { extension:String(item.name) });
-  });
+  }));
 }
 window.hdBrowserSwitch=hdBrowserSwitch;
 
