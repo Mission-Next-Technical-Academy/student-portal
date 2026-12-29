@@ -715,7 +715,8 @@ function partD(tab) {
   phone(`hdPhoneOpen('${P5}', 'company-portal')`, `hdPhoneCheckStatus('${P5}')`);
   at(tab, 50, 'D14');
   tab.open(D);
-  tab.note(D, modelNote(tab, D));
+  // The step's own words ("lock", not "screen lock") are enough (2026-12-29).
+  tab.note(D, 'Set the lock, installed the updates, ran a scan and turned on backup.');
   tab.comment(D, 'Hi Emeka, your phone is ready for the road. Safe travels. – Riley');
   tab.resolve(D, 'Solution provided', 'Phone set up and compliant.');
   assert.equal(tab.ticket(D).status, 'Resolved');
