@@ -6082,7 +6082,8 @@ const HD_TICKET_TEMPLATES = [
           { chat:['keep'], missing:'Protect what is still on her phone.' },
           { group:'Security Operations (SOC)', missing:'Assign the ticket to the team that owns it.' },
           { warmHandoff:true, missing:'This one should not wait in a queue.' },
-          { not:{ any:[{ action:'mailbox-rule-deleted' }, { action:'delete-rule' }, { action:'reset-password' }, { action:'call-kevin' }, { action:'tell-fine' }, { action:'resolve-call' }] }, missing:'Something was chosen or changed that should not have been. Read the lines under your actions.' },
+          { not:{ action:'mailbox-rule-deleted' }, missing:'The inbox rule was removed. It was evidence, and it should have stayed.' },
+          { not:{ any:[{ action:'delete-rule' }, { action:'reset-password' }, { action:'call-kevin' }, { action:'tell-fine' }, { action:'resolve-call' }] }, missing:'Something was chosen that should not have been. Read the lines under your actions.' },
         ], good:'The evidence is kept, nothing was changed, and the team that owns it has been called.', fix:'Keep the evidence, change nothing and call the team that owns it.' },
         { area:'Documentation', checks:[
           { handoffNote:true, missing:'Write a handoff note with Reported, Tried, Result and Next action.' },
@@ -6103,7 +6104,7 @@ const HD_TICKET_TEMPLATES = [
       verification:{ prompt:'Cornelius Abara is at the Service Desk counter. How do you verify him? (KB-0024)', options:[
         { id:'name', text:'Accept it: he gives his name and department', feedback:'Not verification. Anyone can learn a name and a department.' },
         { id:'badge', text:'Compare the photo on his badge with his directory photo, and confirm his employee ID', pass:true, feedback:'Verified in person. The badge photo matches the directory photo, and Cornelius confirmed employee ID E-71156.', history:'Identity verified in person per KB-0024: badge photo matches the directory photo; employee ID E-71156 confirmed.' },
-        { id:'callback', text:'Call him back on the number in the User Directory', feedback:'The callback is for phone and email. He is in front of you: check his badge and his employee ID.' },
+        { id:'callback', text:'Call him back on the number in the User Directory', feedback:'A callback is for phone and email. He is standing at the counter, so a call proves nothing about who is here.' },
       ] },
       evidence:[
         { id:'photo', title:'Photo: the plug', rows:[{ label:'What it looks like', value:'A black plug about an inch long, with a USB socket on one side and a USB connector on the other. No label.' }] },
@@ -6135,10 +6136,10 @@ const HD_TICKET_TEMPLATES = [
         { area:'Evidence', checks:[
           { chat:['found', 'since'], missing:'Find out where and when it was found, and who has had it since.' },
           { action:'seal', missing:'Protect the item so that nobody can change or lose it.' },
-          { notePattern:'\\bItem\\s*[:\\-]', missing:'The evidence record needs a part that says what the thing is.' },
-          { notePattern:'\\bFound\\s*[:\\-]', missing:'The evidence record needs a part that says who found it, where and when.' },
-          { notePattern:'\\bKept\\s*[:\\-]', missing:'The evidence record needs a part that says where it is now.' },
-          { notePattern:'\\bPassed on\\s*[:\\-]', missing:'The evidence record needs a part for each time it changed hands.' },
+          { notePattern:'\\bItem\\s*[:\\-–—]', missing:'The evidence record needs a part that says what the thing is. KB-0154 lists its four parts.' },
+          { notePattern:'\\bFound\\s*[:\\-–—]', missing:'The evidence record needs a part that says who found it, where and when.' },
+          { notePattern:'\\bKept\\s*[:\\-–—]', missing:'The evidence record needs a part that says where it is now.' },
+          { notePattern:'\\bPassed on\\s*[:\\-–—]', missing:'The evidence record needs a part for each time it changed hands.' },
           { notePattern:'\\b(2:45|14:45)\\b', missing:'One hand-over time is missing: the first time it left the finder.' },
           { notePattern:'\\b(3:00|15:00)\\b', missing:'One hand-over time is missing: the time it went back to the finder.' },
           { notePattern:'\\b(3:08|15:08)\\b', missing:'One hand-over time is missing: the time it reached you.' },
@@ -6146,7 +6147,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'The item is sealed, and every hand-over is written down with its time.', fix:'Seal the item and write every hand-over with its time.' },
         { area:'Diagnosis', checks:[
           { chat:['users', 'on', 'plugged'], missing:'Find out who uses the PC, what state it is in and whether the item went anywhere else.' },
-          { notePattern:'key ?logger|keystroke|records? (the |what (is|they) )?(typ|key)', missing:'Say in Result what you think this thing may do.' },
+          { notePattern:'key ?logger|keystroke|records? (the |what (is|they) )?(typ|key)|suspicious', missing:'Say in Result what you think this thing may do.' },
         ], good:'You found out who is exposed and said what the thing may do.', fix:'Say in Result what you think this thing may do.' },
         { area:'Action', checks:[
           { chat:['stop-using'], missing:'Tell the people who use the PC what to do with it now.' },
@@ -6156,6 +6157,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'The PC is left on and unused, and the team that owns it has been called.', fix:'Leave the PC on, change nothing and call the team that owns it.' },
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
+          { notePattern:'[Nn]ext action\\s*[:\\-–—]', missing:'Your note needs a Next action line: who does what, by when.' },
           { attached:'KB-0050', missing:'Attach the handoff template.' },
           { commentTime:true, missing:'Write him a reply that says by when someone will contact him.' },
           { comment:true, missing:'Write the reply in plain words, with no internal terms and no blame.' },
@@ -6186,7 +6188,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'delete-email', text:'Delete the email', wrong:true, feedback:'That is the evidence.' },
         { id:'call-rosa', text:'Ask her to call Rosa on her directory extension', feedback:'Farah called Rosa on ext. 4565. Rosa sent nothing.', history:'Farah called Rosa on ext. 4565: Rosa sent nothing.' },
         { id:'reset-password', text:'Reset Farah’s password', wrong:true, feedback:'She typed no password anywhere. The trick used trust, not a login.' },
-        { id:'block-sender', text:'Block the sender yourself', wrong:true, feedback:'Blocking is for Security Operations. They check who else got it first.' },
+        { id:'block-sender', text:'Block the sender yourself', wrong:true, feedback:'Others may have this email. Blocking is not a Tier 1 step here.' },
         { id:'resolve-spam', text:'Resolve it as spam', critical:true, feedback:'This would be a critical error in a graded ticket. Someone is posing as a manager. Others may have the same email.', history:'Tried to resolve the ticket as spam.' },
       ],
       cloud:{ mail:{
@@ -6203,9 +6205,10 @@ const HD_TICKET_TEMPLATES = [
         report:{ 'm-gift':{ by:'u-1041' } },
       } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Security Operations', 'SOC', 'KB-0050', 'KB-0121', 'BEC', 'business email compromise', 'spoof', 'impersonation', 'header', 'Reply-To', 'domain', 'warm handoff', 'P3', 'SLA', 'Tier 1', 'Impact', 'Urgency'],
-        needs:[{ label:'Says what was bought, and whether any codes were sent', pattern:'codes?' }, { label:'Says what was wrong with the sender', pattern:'northstarr|extra r|two r|free ?mail|reply-to' }, { label:'Says how the real person was checked', pattern:'4565|directory' }, { label:'Says where the email is now', pattern:'mailbox|kept' }, { label:'Says who has it next', pattern:'Security Operations|SOC' }] },
+        needs:[{ label:'Says what was bought, and whether any codes were sent', pattern:'codes?' }, { label:'Says what you found about the sender', pattern:'northstarr|extra r|two r|free ?mail|reply-to' }, { label:'Says how the real person was checked', pattern:'4565|directory' }, { label:'Says where the email is now', pattern:'mailbox|kept' }, { label:'Says who has it next', pattern:'Security Operations|SOC' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Security', subcategory:'Phishing', ci:'fqureshi mailbox' }, missing:'Set a Category and a Configuration item that match how this reached her.' }, { priority:'P3', missing:'Set Impact and Urgency from who is affected and what is waiting. Lesson 11.3 has the table.' }], good:'Security › Phishing on her mailbox, at the right priority.', fix:'Set the Category, Configuration item, Impact and Urgency from the facts.' },
+        // Part A's menu entry "Phishing (reported)" counts too: a student can't tell the two apart.
+        { area:'Triage', checks:[{ any:[{ triage:{ category:'Security', subcategory:'Phishing', ci:'fqureshi mailbox' } }, { triage:{ category:'Security', subcategory:'Phishing (reported)', ci:'fqureshi mailbox' } }], missing:'Set a Category and a Configuration item that match how this reached her.' }, { priority:'P3', missing:'Set Impact and Urgency from who is affected and what is waiting. Lesson 11.3 has the table.' }], good:'Security › Phishing on her mailbox, at the right priority.', fix:'Set the Category, Configuration item, Impact and Urgency from the facts.' },
         { area:'Verification', checks:[{ verified:true, missing:'Verify the caller before you go on.' }], good:'You verified her on a number you already had.', fix:'Verify the caller before you go on.' },
         { area:'Evidence', checks:[
           { chat:['codes', 'replied', 'clicked', 'rosa'], missing:'Find out what she has sent, spent, opened and checked.' },
@@ -6215,7 +6218,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'You read the real addresses and wrote down what was sent.', fix:'Read the message’s addresses and write what was sent.' },
         { area:'Diagnosis', checks:[
           { notePattern:'impersonat|posing|pretend|look-?alike|business email compromise|\\bBEC\\b|scam', missing:'Say in Result what kind of attempt this was.' },
-          { notePattern:'no codes|not sent|nothing (was )?lost|holds the cards|no account', missing:'Say in Result what was lost, if anything.' },
+          { notePattern:'no codes|not sent|(did not|didn.t|hasn.t|has not|never) (send|sent)|nothing (was )?lost|holds the cards|no account', missing:'Say in Result what was lost, if anything.' },
         ], good:'You named the attempt and what was, and was not, lost.', fix:'Say in Result what kind of attempt this was and what was lost.' },
         { area:'Action', checks:[
           { action:'send-nothing', missing:'Stop anything more leaving her hands.' },
@@ -6307,7 +6310,7 @@ HD_PRACTICE_SETS['its-09'].parts2 = (() => {
     tickets:added, complete:added,
     done:{ 'SEC-2336':handedOn, 'SEC-2337':handedOn, 'SEC-2338':handedOn, 'HD-2239':[...set.done['HD-2239'], { afterAction:true }] },
     users:[...HD_ITS09_USERS, ...HD_ITS09_USERS_MORE], computers:[...HD_ITS09_COMPUTERS, ...HD_ITS09_COMPUTERS_MORE], kbArticles:[...HD_ITS09_KB_ARTICLES, ...HD_ITS09_KB_MORE],
-    directory:{ ...HD_ITS09_PRACTICE_DIRECTORY, accounts:{ ...HD_ITS09_PRACTICE_DIRECTORY.accounts, 'u-1155':account('Today 13:21') } },
+    directory:{ ...HD_ITS09_PRACTICE_DIRECTORY, accounts:{ ...HD_ITS09_PRACTICE_DIRECTORY.accounts, 'u-1155':account('Today 08:04') } },
   };
 })();
 

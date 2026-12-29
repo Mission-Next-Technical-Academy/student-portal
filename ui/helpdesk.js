@@ -201,8 +201,11 @@ function hdPracticeClosed() {
 function hdPracticeReport() {
   if (!hdPracticeClosed() || hdState.practiceSaved === true || hdPracticeSending) return;
   const sent = hdPracticeNeeded().slice();
+  const afterAction = hdAfterActionSent();
   const done = reply => {
     hdPracticeSending = false;
+    // The notice claims the review went only when this message carried it.
+    if (reply && reply.saved === true && afterAction) hdState.practiceReviewSent = true;
     if (reply && reply.saved === true) { hdState.practiceSaved = true; hdState.practiceReason = ''; if (HD_PRACTICE_SET.parts) hdState.practiceSavedTickets = [...new Set([...(hdState.practiceSavedTickets || []), ...HD_PARTS.done, ...sent])]; }
     else hdState.practiceReason = (reply && reply.reason) || 'unconfirmed';
     hdSave(); render();
@@ -222,14 +225,13 @@ function hdPracticeReport() {
   timer = setTimeout(() => { window.removeEventListener('message', onReply); done({ reason:'unconfirmed' }); }, HD_PRACTICE_REPLY_MS);
   hdPracticeSending = true;
   render();
-  const afterAction = hdAfterActionSent();
   opener.postMessage({ type:'mnt-practice-complete', id:HD_PRACTICE_SET.key, nonce, student:HD_PRACTICE_SET.student, tickets:sent.slice(), ...(afterAction ? { afterAction } : {}) }, origin);
 }
 function hdPracticeNotice() {
   if (!HD_PRACTICE_SET || !hdState) return '';
   const total = (Array.isArray(HD_PRACTICE_SET.set.complete) ? HD_PRACTICE_SET.set.complete : HD_PRACTICE_SET.set.tickets).length;
   const required = total < HD_PRACTICE_SET.set.tickets.length ? 'required ' : '';
-  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ` Your course page saved that you finished this set. ${hdAfterActionSent() ? 'No score was sent. Your after-action review was sent to your course page.' : 'No score and no answers were sent.'} ` + hdBackToModuleLink() + '</div>';
+  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ` Your course page saved that you finished this set. ${hdState.practiceReviewSent ? 'No score was sent. Your after-action review was sent to your course page.' : 'No score and no answers were sent.'} ` + hdBackToModuleLink() + '</div>';
   if (!hdPracticeClosed()) return '';
   if (hdPracticeSending) return '<div class="callout info" role="status" data-hd-practice-notice="sending">You’ve finished every ticket. Saving your completion to your course page…</div>';
   const reason = HD_PRACTICE_REASONS[hdState.practiceReason] || HD_PRACTICE_RETRY;
@@ -5019,7 +5021,7 @@ function hdAfterActionCard(ticket) {
   if (!saved && !hdAfterActionReady(ticket)) return '';
   const body = saved
     ? `${config.prompts.map(prompt => `<div><strong>${hdEsc(prompt.label)}</strong><div class="hd-field-grid"><div><span>Your answer</span><p>${hdEsc(saved.answers[prompt.id])}</p></div><div><span>Model answer</span><p>${hdEsc(prompt.model)}</p></div></div></div>`).join('')}<p class="muted">${hdEsc(config.coach)}</p>`
-    : `<p>${hdEsc(config.intro)}</p>${config.prompts.map(prompt => `<label>${hdEsc(prompt.label)}<textarea id="hd-after-${prompt.id}" class="ipt hd-note-input" rows="3" maxlength="${HD_AFTER_ACTION_MAX}" oninput="hdKeepDraft('${ticket.id}','tool:after-${prompt.id}',this.value)">${hdEsc(hdDraft(ticket, `tool:after-${prompt.id}`))}</textarea></label>`).join('')}<button type="button" class="btn btn-primary" onclick="hdAfterActionSave('${ticket.id}')">Save Review</button>`;
+    : `<p>${hdEsc(config.intro)}</p><p class="muted">${hdEsc(config.coach)}</p>${config.prompts.map(prompt => `<label>${hdEsc(prompt.label)}<textarea id="hd-after-${prompt.id}" class="ipt hd-note-input" rows="3" maxlength="${HD_AFTER_ACTION_MAX}" oninput="hdKeepDraft('${ticket.id}','tool:after-${prompt.id}',this.value)">${hdEsc(hdDraft(ticket, `tool:after-${prompt.id}`))}</textarea></label>`).join('')}<button type="button" class="btn btn-primary" onclick="hdAfterActionSave('${ticket.id}')">Save Review</button>`;
   return `<div class="card hd-after-action" data-hd-after-action="${saved ? 'saved' : 'open'}"><div class="card-header" ${HD_CONSOLE_HEADER}><strong>After-action review</strong><span class="muted">Not graded.</span></div><div class="card-body" style="display:grid;gap:12px">${body}</div></div>`;
 }
 function hdAfterActionSave(id) {

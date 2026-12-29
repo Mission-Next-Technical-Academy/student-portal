@@ -941,7 +941,7 @@ function work11G(tab, skip) {
 }
 function work11H(tab, skip) {
   tab.open(H);
-  tab.triage(H, 'Security', 'Phishing', 'fqureshi mailbox', '2', '2');
+  tab.triage(H, 'Security', 'Phishing', 'fqureshi mailbox', '3', '1');
   tab.run(`hdVerify('${H}', 'callback')`);
   tab.ask(H, 'codes', 'replied', 'clicked', 'rosa');
   tab.run("hdMailOpen('m-gift')");
@@ -1089,10 +1089,14 @@ function testFinishedShiftGainsSecondPart() {
   assert.match(card(tab, D), /data-hd-after-action="open"/);
   work11F(tab); work11G(tab); work11H(tab);
   assert.equal(tab.opener.sent.length, 0);
+  // The course page's reply, so the notice says what really happened.
+  let reply;
+  tab.ctx.addEventListener = (type, listener) => { if (type === 'message') reply = listener; };
   saveReview(tab);
-  assert.equal(tab.opener.sent.at(-1).tickets.length, 7);
-  assert.deepEqual(tab.opener.sent.at(-1).afterAction.answers, ANSWERS);
-  tab.run('hdState.practiceSaved = true');
+  const sent = tab.opener.sent.at(-1);
+  assert.equal(sent.tickets.length, 7);
+  assert.deepEqual(sent.afterAction.answers, ANSWERS);
+  reply({ source: tab.opener, origin: tab.run('hdPortalOrigin()'), data: { type: 'mnt-practice-received', id: 'its-09', nonce: sent.nonce, saved: true } });
   const notice = tab.run('hdPracticeNotice()');
   assert.match(notice, /Your after-action review was sent to your course page\./);
   assert.doesNotMatch(notice, /no answers/);
@@ -1114,7 +1118,25 @@ function testOlderEvidenceCardsUnchanged() {
   assert.ok(cards().filter((c) => c.after === 'arrive').every((c) => c.shown));
 }
 
-const tests = [testEvidenceRecordInWorkingOrder, testFinishedShiftGainsSecondPart, testSecondPartArticles, testOlderEvidenceCardsUnchanged, testSetShape,testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
+// Wordings the checks take besides the model note's, and the two they must name.
+function testPlainWordingsCount() {
+  const tab = sim(PARTS_URL);
+  tab.open(G);
+  tab.note(G, 'Item – plug. Found – Cornelius. Kept – envelope. Passed on – 2:45, 3:00, 3:08, 3:30. Result: a suspicious plug.');
+  assert.match(area(tab.feedback(G), 'Documentation').text, /Next action line/);
+  assert.equal(area(tab.feedback(G), 'Evidence').text.includes('KB-0154'), false, 'dashes count as labels');
+  assert.doesNotMatch(area(tab.feedback(G), 'Diagnosis').text, /what this thing may do/);
+  tab.open(H);
+  tab.triage(H, 'Security', 'Phishing (reported)', 'fqureshi mailbox', '3', '1');
+  tab.note(H, 'Result: she did not send any codes.');
+  assert.equal(area(tab.feedback(H), 'Triage').ok, true, area(tab.feedback(H), 'Triage').text);
+  assert.doesNotMatch(area(tab.feedback(H), 'Diagnosis').text, /what was lost/);
+  tab.open(F);
+  tab.run("hdMailDeleteRule('u-1155', 'r-auto')");
+  assert.match(area(tab.feedback(F), 'Action').text, /The inbox rule was removed\./);
+}
+
+const tests = [testPlainWordingsCount, testEvidenceRecordInWorkingOrder,testFinishedShiftGainsSecondPart, testSecondPartArticles, testOlderEvidenceCardsUnchanged, testSetShape,testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) {
