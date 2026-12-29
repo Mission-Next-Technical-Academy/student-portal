@@ -107,8 +107,9 @@ function testNoLiveDataTurnsAScreenOn() {
   // Nothing in the shipped data has a new key, but for the tickets the content
   // part added on 2026-12-27 (HD-2256, HD-2258 to HD-2265).
   // Module 5's graded shift turns on Time & language (2026-12-28,
-  // tests/hdesk-m05-prove.test.js).
-  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
+  // tests/hdesk-m05-prove.test.js), and Module 10's HD-2372 does on its own
+  // laptop (2026-12-29, tests/hdesk-m10-practice-tickets.test.js).
+  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id) && t.id !== 'HD-2372').map((t) => (t.console || {}).machines),
     ...Object.entries(HD_PROVE_SHIFTS).filter(([key]) => key !== 'its-03').map(([, s]) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) {
