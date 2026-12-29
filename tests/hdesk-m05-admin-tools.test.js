@@ -135,8 +135,9 @@ function testNoLiveDataTurnsAToolOn() {
   // Only the tickets the content part added on 2026-12-27 (HD-2256, HD-2258 to
   // HD-2265) turn a tool on.
   // Module 5's graded shift turns its own on (2026-12-28,
-  // tests/hdesk-m05-prove.test.js).
-  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
+  // tests/hdesk-m05-prove.test.js). Module 6's HD-2312 to HD-2319 reuse the
+  // tools on their own computers (2026-12-29).
+  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id) && !/^HD-231[2-9]$/.test(t.id)).map((t) => (t.console || {}).machines),
     ...Object.entries(HD_PROVE_SHIFTS).filter(([key]) => key !== 'its-03').map(([, s]) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) for (const key of NEW_KEYS) assert.equal(machine[key], undefined, key);
