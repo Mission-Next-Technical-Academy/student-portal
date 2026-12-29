@@ -15177,7 +15177,7 @@ function hdConnLine(text, where) {
       if (!/^train-lnx01$/i.test(host)) return `ssh: Could not resolve hostname ${host}: No such host is known.`;
       if (account.toLowerCase() !== 'trainee') return `${account}@${host}: Permission denied.`;
       Object.assign(ui, { where:'ssh-confirm', card:false, compared:false });
-      return `The authenticity of host 'train-lnx01' can't be established.\nED25519 key fingerprint is ${HD_PRACTICE_CONN.fingerprint}.\nAre you sure you want to continue connecting (yes/no)?`;
+      return `The authenticity of host 'train-lnx01' can’t be established.\nED25519 key fingerprint is ${HD_PRACTICE_CONN.fingerprint}.\nAre you sure you want to continue connecting (yes/no)?`;
     }
     if (name === 'scp') {
       if (!/^scp\s+trainee@train-lnx01:\/var\/log\/kiosk\.log\s+\.[\\/]?$/i.test(text)) return 'Copy it like this: scp account@computer:/folder/file .';
@@ -15319,7 +15319,7 @@ function hdConnVmTool(ui) {
   return hdConnWindow('Virtual Machine Viewer', `<p>Virtual machines on this host</p>${hdConnButton(`${ui.vmPicked ? '✓ ' : ''}TRAIN-VM01`, `data-hd-pc-vm aria-pressed="${ui.vmPicked}" onclick="hdConnVmPick()"`)}<div ${HD_CONN_ROW}>${hdConnCheckbox('Use TLS', ui.tls, 'hdConnTls')}${hdConnButton('Connect', 'data-hd-pc-vm-connect onclick="hdConnVmConnect()"', 'primary')}</div>`);
 }
 // The tools on TRAIN-ADMIN01.
-const HD_CONN_TOOLS =[['cmd', 'Command Window', hdConnCommandTool], ['rdp', 'Remote Desktop Connection', hdConnRdpTool], ['vnc', 'VNC Viewer', hdConnVncTool], ['vmm', 'Virtual Machine Viewer', hdConnVmTool]];
+const HD_CONN_TOOLS = [['cmd', 'Command Window', hdConnCommandTool], ['rdp', 'Remote Desktop Connection', hdConnRdpTool], ['vnc', 'VNC Viewer', hdConnVncTool], ['vmm', 'Virtual Machine Viewer', hdConnVmTool]];
 function hdConnMachine(ui) {
   const tabs = HD_CONN_TOOLS.map(([id, label]) => hdConnButton(label, `role="tab" aria-selected="${ui.tool === id}" data-hd-pc-tool="${id}" onclick="hdConnToolOpen('${id}')"`, ui.tool === id ? 'primary' : 'secondary')).join('');
   // The message sits under the tools: higher up, the lab guide covers it.
