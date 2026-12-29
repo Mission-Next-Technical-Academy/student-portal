@@ -138,7 +138,9 @@ function testExistingTicketsTurnNothingOn() {
   // shared shift then (ownSet); their templates still have no console settings.
   // HD-2101 stays in the shared shift as before: only Module 8's extension set
   // works it differently (ticketOverrides), so it is still checked below.
-  const MODULE_8 = ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201', 'SR-2107', 'HD-2118'];
+  const MODULE_8 = ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201', 'SR-2107', 'HD-2118',
+    // Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
+    'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
   for (const id of ['SR-2107', 'HD-2118']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
   // Module 9's (key its-04) tickets, the same way (tests/hdesk-m09-guided-lab.test.js
   // and tests/hdesk-m09-practice-tickets.test.js). HD-2104, HD-2105 and HD-2113
@@ -149,7 +151,8 @@ function testExistingTicketsTurnNothingOn() {
   // and tests/hdesk-m10-practice-tickets.test.js). HD-2110 is rewritten as Lab
   // 10.1 Part B; HD-2111 left the shared shift then (ownSet) and its template
   // still has no console settings.
-  const MODULE_10 = ['HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2111'];
+  // HD-2372 to HD-2374 (tests/hdesk-m10-practice-tickets.test.js) added 2026-12-29.
+  const MODULE_10 = ['HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2111', 'HD-2372', 'HD-2373', 'HD-2374'];
   assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2111').console"), undefined, 'HD-2111 has no console settings');
   // Module 11's (key its-09) tickets, the same way (tests/hdesk-m11-guided-lab.test.js
   // and tests/hdesk-m11-practice-tickets.test.js). SEC-2114 and SEC-2115 left the

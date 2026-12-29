@@ -348,10 +348,12 @@ function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   // Module 5's HD-2256 and HD-2258 to HD-2265 use them too (added 2026-12-27).
   // Module 4's HD-2300 and 4-E to 4-J too (added 2026-12-28).
-  // Module 6's own HD-2312 to HD-2319 (added 2026-12-29).
+  // Module 6's own HD-2312 to HD-2319, and Module 10's HD-2374 (added 2026-12-29).
   const mine = ['HD-2176', ...IDS, ...MODULE_7, 'HD-2256', 'HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
     'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
-    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319', 'HD-2374',
+    // Module 8's Parts C and D and 8-E to 8-L (added 2026-12-29).
+    'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !${JSON.stringify(mine)}.includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.any || r.attached || r.requestItem || r.machine || r.appInstalled || r.synced)`));
   assert.deepEqual(kinds, []);
@@ -380,7 +382,7 @@ function work6D(tab) {
   tab.kb(id, 'install', 'KB-0145');
   tab.ask(id, 'workstation');
   tab.act(id, 'explain-hardware');
-  finish(tab, id, note('the PC has no dedicated graphics card, and the one license key is on another machine.'), "Hi Evander, I can't install RenderForge 3D on your PC yet, and I want to save you a wasted afternoon. The app needs a separate graphics card and a USB license key, and your PC has neither. The Marketing design workstation has both, so please book it for Thursday's render. If you will need RenderForge often, ask your manager to send us a hardware request and our desktop team will take it from there. – Riley, Northstar Service Desk");
+  finish(tab, id, note('the PC has no dedicated graphics card, and the one license key is on another machine.'), "Hi Evander, I can't install RenderForge 3D on your PC yet, and I want to save you a wasted afternoon. The app needs a separate graphics card and a USB license key, and your PC has neither. The Marketing design workstation has both, so please book it for Monday's render. If you will need RenderForge often, ask your manager to send us a hardware request and our desktop team will take it from there. – Riley, Northstar Service Desk");
   good(tab, id);
 }
 function work6E(tab) {
@@ -536,11 +538,46 @@ function testStopsOnNewTickets() {
   assert.equal(tab.rule('HD-2314', absent), true, 'uninstalled');
 }
 
+// Added 2026-12-29: 6-D's shift is Thursday, so its deadline is Monday, and a
+// wrong move's feedback doesn't name the right one.
+function testDeadlineAndHints() {
+  const tab = sim({ parts: true });
+  const template = (id) => tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${id}'))`);
+  assert.doesNotMatch(template('HD-2314'), /Thursday/);
+  assert.match(template('HD-2314'), /render for a customer on Monday\./);
+  const feedback = (id, action) => tab.run(`hdConsole(hdTicketById('${id}')).actions.find((a) => a.id === '${action}').feedback`);
+  assert.equal(feedback('HD-2316', 'all-notifications-off'), 'That hides the real alerts too. Look for a smaller change.');
+  assert.equal(feedback('HD-2319', 'uninstall-meetpoint'), 'He needs it. Look for a smaller change.');
+}
+
+// Added 2026-12-29: a long team name wraps inside the Warm handoff button,
+// which .btn alone would keep on one line.
+function testWarmHandoffLabelWraps() {
+  const tab = sim({ parts: true });
+  const id = 'HD-2317';
+  const button = () => tab.open(id).match(/<div data-hd-warm="\d+">(<button[^>]*>)([^<]*)<\/button>/);
+  const wraps = (tag, label) => {
+    assert.equal(tag.match(/ style="/g).length, 1, `${label}: one style attribute`);
+    assert.match(tag, /style="[^"]*white-space:normal;height:auto/, label);
+  };
+  const [, off, offLabel] = button();
+  assert.match(off, / disabled aria-describedby="hd-warm-why" /);
+  wraps(off, offLabel);
+  const teams = plain(tab.run('HD_ASSIGNMENT_GROUPS.filter((g) => g !== HD_SERVICE_DESK)'));
+  for (const team of teams) {
+    tab.input('hd-assignment-group', team); tab.run(`hdApplyGroup('${id}')`);
+    const [, on, label] = button();
+    assert.equal(label, `Warm handoff: call ${team.replace(/&/g, '&amp;')}`);
+    assert.doesNotMatch(on, / disabled/);
+    wraps(on, label);
+  }
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m06-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testSavedRunGainsTheSharedLaptopScreens, testDoneTicketsAreNotAskedAgain, testStopsOnNewTickets, testFollowUpsWaitForTheFix, testNewArticlesListTheirSteps, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testSavedRunGainsTheSharedLaptopScreens, testDoneTicketsAreNotAskedAgain, testStopsOnNewTickets, testFollowUpsWaitForTheFix, testNewArticlesListTheirSteps, testDeadlineAndHints, testWarmHandoffLabelWraps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

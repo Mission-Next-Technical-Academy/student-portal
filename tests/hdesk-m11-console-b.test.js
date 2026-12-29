@@ -124,6 +124,8 @@ if (process.argv.includes('--print-pins')) {
 // practice:its-06 and coached:its-09-guided re-pinned 2026-12-28: the Intune
 // device page gained a fourth rule (Install unknown apps). With that one "Pass"
 // line removed, every earlier pin matched; no other pin moved.
+// practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
+// 2026-12-29: only the Warm handoff button's style moved (it now wraps).
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

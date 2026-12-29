@@ -107,7 +107,7 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
 // its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc'];
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -151,6 +151,9 @@ if (process.argv.includes('--print-pins')) {
 // screens, services, tasks, clock and chat). No other pin moved.
 // prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
 // fields on each ticket, Assets, one new ticket sentence). No other pin moved.
+// coached:its-11-guided and -ab tickets re-pinned 2026-12-29: the Warm handoff
+// button takes the choice style, so a long team name wraps. With the old style
+// put back, the old pins pass: only the style moved.
 const PINNED = {
   // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
   // priority is now its Impact x Urgency result, P4 (5 business days). Only that
@@ -174,9 +177,9 @@ const PINNED = {
   'practice:its-05': { tickets: 'b98974f8da6cef32ce699ca34d814760bbca0c804af8384d06cd0709f7368ace', screens: 'eaec05d120a30ec58e6351b4b8b3cb5266d5e43039fc0ec09c7480ba94723027', commands: '44875d9795491cd52b6de7d00767f49053363065385bdf5131d5d5f975c5156a' },
   'practice:its-06': { tickets: '12b83fe79be86815ed48071bb15c9c804a84df176083307d53a37ca10bf8e6af', screens: 'bb3f0fdf9d635ce1b4c35b73eb96262aa08478baed5da8a74f770d9251286b8e', commands: '20844e603e99176ea2aa2eced7a070a028b934c92dec8c904424bb5c259fe0cd' },
   'coached:its-10-guided': { tickets: '9f63b0330bc584796b9bf859efbfd04632da47a34ed0ac11bc722a9911bd709f', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
-  'coached:its-11-guided': { tickets: '36e10dbf4f9607fe5077b6b9825096774c3b7a7aff9a5f8a1513b56f384e3d87', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  'coached:its-11-guided': { tickets: 'c640823bc6a659bb60563529ee3bd4bd9ee3100507473d3795d2bbd4f2e6448e', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   // 2026-12-28: Module 3's two-part lab (parts=2).
-  'coached:its-11-guided-ab': { tickets: '421194b764b90c320225e9867f1900f0577d85decb7ccfe9db32c5dafaac21c9', screens: 'a98c316e9c9085b36ae642dea523d1c536e4f3d1fe3c0dfb948eea741ee84cdd', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
+  'coached:its-11-guided-ab': { tickets: '4e66c237608048408b60edb24c515a8a38d029bfb88ccf5e8747fe91b2f8e0a8', screens: 'a98c316e9c9085b36ae642dea523d1c536e4f3d1fe3c0dfb948eea741ee84cdd', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '69bbbbd59996d9d934267fbce1ddf82d55c431221475c24c4674b4c0a5c88972', commands: '0556983a81ed20d0516241d1274ec5c85e4d3c9b1b0d94ea8dbaec0af59f2e44' },
   'coached:its-02-server': { tickets: '7b6737e2c6bfcefdc900b693477dff084e3c57cc68f687d4a563d5c6257dc9bd', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '76131a1c3624cc2f62322a5049ddcd8f575148bf9693e2f3e624f68836615271', commands: '3831cb0884fe12c9aa73627a65296eaf1591413cde1b2b1e937e6ae6173c3c67' },

@@ -473,6 +473,94 @@ const HD_ITS06_PRACTICE_CLOUD = {
   },
 };
 
+// Module 8 (key its-06), added 2026-12-29: Guided Lab Parts C and D (HD-2348,
+// HD-2349), tickets 8-E to 8-L (HD-2350 to HD-2357), KB-0155 and KB-0160 to
+// KB-0165. Only a launch with parts=2 gets any of it (the 'its-06' set's
+// parts2 and the 'its-06-guided-abcd' set), so everything above is as it was.
+const hdM08Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-29', audience:'Service Desk', practiceOnly:true, keywords, summary });
+const HD_ITS06_MORE_KB_ARTICLES = [
+  hdM08Article('KB-0155', 'A contractor’s end date: who approves it, and what you do', 'Identity', 'expired · account expired · end date · contractor · sponsor · extend', '1. Verify the person (KB-0024). If you can’t, stop here and follow KB-0024 step 7. 2. Read Enabled, Locked out and Account expires. Act only if the end date has passed. 3. The account names a sponsor. Only the sponsor approves more time. Not the contractor, and not someone with a bigger title. 4. Send an Account change request, "Extend the end date", to the sponsor. 5. When it is approved, set exactly the approved date. No approval, no change. 6. The contractor signs in again. No restart is needed. 7. The end date is not copied to Entra ID. Teams and mail on a phone may work after the end date. If the contract is not renewed, tell Server & Identity, so they can close that gap.'),
+  hdM08Article('KB-0160', 'A new user’s cloud tools, in order', 'Microsoft 365', 'new starter · no email · no teams · first day · onedrive setup · license', '1. Is the account in Active Directory, and is it enabled? 2. Is it in Entra? If not, read the last sync time and wait for the next one (about every 30 minutes). Never create the account twice. 3. Is there a license? Add the user to GG-M365-E3-License from the HR record. It arrives in about 15 minutes. Never assign E3 by hand (KB-0106). 4. Outlook: add the work address. The user signs in. Send a test. 5. OneDrive: sign in with the work account. Turn on backup for Desktop, Documents and Pictures. Untick very large shared folders under Choose folders. 6. Teams: Settings › Devices, then Make a test call. 7. Shared files: "View only" and "no access" are link settings. The file’s owner changes them. 8. Escalate to Messaging & Collaboration if the license is on and an app still refuses after an hour.'),
+  hdM08Article('KB-0161', 'Setting up a company phone safely', 'Mobile devices', 'new phone · company phone · screen lock · pin · enroll · profile · field phone', '1. Verify the person. Enroll the phone in Company Portal. 2. Screen lock: a PIN of 6 digits or more. The user chooses it and types it. Add a finger, a face or both. Swipe and pattern are not allowed. 3. Install the OS update on Wi-Fi, with the charger in. Update the apps. Set updates to automatic, Wi-Fi only. 4. Phone Protection: run a scan and test the web filter. 5. Backup: on, Wi-Fi only. 6. Check Locate device. Tell the user what the company can see, and that you look only when a phone is reported lost. 7. Company Portal › Check status must say Compliant. The rules: OS version, PIN, encryption, unknown apps blocked. An old OS version has a grace period. The other three do not. 8. The profile "Northstar Field Phone" belongs to Security Operations. You read it. You don’t change it. 9. Lock is for a lost company phone (KB-0099). Wipe is Security Operations’ decision.'),
+  hdM08Article('KB-0162', 'Phone and app problems: first checks', 'Mobile devices', 'app won’t open · app won\'t open · crash · phone slow · battery · restarts · bluetooth · wifi phone · nfc · rotate · storage', '1. One app or several? Several: open Battery & Storage first. 2. Storage nearly full: find the biggest app. Check that its files are saved somewhere else before you remove anything. 3. One app: restart the phone, update the app, force stop it, clear its cache. Reinstall last, and ask first what is stored only in the app. 4. Battery: read use by app, then battery health. Under 80%, request a battery from Desktop Support. Swollen: stop, don’t charge it, call Desktop Support. 5. Several connections down together: look for airplane mode. 6. One connection: Bluetooth or Wi-Fi, forget and join again. NFC, take the case off. 7. The screen won’t turn: rotation lock, then try another app. 8. Test everything the user told you about, not only the first thing. 9. Ads, fake warnings, strange messages or an app nobody approved: stop, and go to KB-0163.'),
+  hdM08Article('KB-0163', 'Signs that a phone app is unsafe', 'Security', 'ads · virus warning · pop-ups · data limit · unknown app · fake app · developer options', '1. Ask when it started, and what was installed that day. 2. Read the app’s page: source (the managed store, or a web browser?), publisher (the real maker?), permissions (more than it needs?). 3. Read data use by app, and Phone Protection’s result. 4. A warning inside a web page is fake. If nothing was installed, close the page, scan, and explain. 5. If an app is unsafe on a company phone: turn on airplane mode with the user, and check that Wi-Fi and Bluetooth are off. Leave the app installed. Ask the user to stop using the phone and to delete nothing. 6. Hand it to Security Operations (KB-0050). Include the app’s name, publisher, source, install time and permissions, and which data it could read. 7. Remove the app or reset the phone only when they ask. Write down the time of every step. 8. On a personal phone, work apps may block themselves (KB-0164).'),
+  hdM08Article('KB-0164', 'Personal phones with work apps: rules, rooted phones and losses', 'Mobile devices', 'my own phone · personal phone · byod · rooted · jailbroken · lost my phone', '1. A personal phone is never enrolled in Intune (KB-0093). App protection covers the work apps only. 2. What a work app needs: a work PIN, a supported OS version, and a phone that is not rooted or jailbroken. 3. "This device is rooted" or "jailbroken": the block is right, and there is no exception. Offer another way to work today. 4. The owner has the phone restored to its original software, after a backup. Then they install the work apps from the official store. You don’t do the restore. 5. Lost or stolen: the owner locks it with their own locator service. You never sign in to their personal account. 6. Report it to Security Operations at the same time (KB-0099 step 7). They remove the work data only. Photos and personal apps stay. 7. If that phone approved sign-ins, tell Security Operations. They decide about the MFA change. 8. Be clear about privacy: the company can’t see personal photos, messages or location on a personal phone.'),
+  hdM08Article('KB-0165', 'OneDrive: work or personal, and sharing that works', 'Microsoft 365', 'onedrive · can’t open link · can\'t open link · share · spreadsheet · personal onedrive · view only', '1. Read the account name beside the cloud icon, or the folder’s name: "OneDrive - Northstar" or "OneDrive - Personal". 2. Company files belong in OneDrive - Northstar or in a team. Coworkers can’t open them from a personal account, and the company can’t protect them there. 3. To fix it, the user moves the file, waits for the green check, and shares a new link. 4. Choose who the link works for (named people, or people at Northstar) and what they can do (view or edit). Never "Anyone" for staff or customer data. 5. Ask one of them to open it before you close the ticket. 6. A personal account can be unlinked from a company PC when the user agrees and no company file is left in it. Their personal files stay online.'),
+];
+const HD_ITS06_MORE_CATEGORIES = {
+  ...HD_ITS06_CATEGORIES,
+  'Mobile device':[...HD_ITS06_CATEGORIES['Mobile device'], 'App', 'Battery', 'Connectivity'],
+  Software:[...HD_ITS06_CATEGORIES.Software, 'OneDrive'],
+  Security:[...HD_ITS06_CATEGORIES.Security, 'Malware or security alert', 'Lost device'],
+};
+// New people, in Module 8's own sets only. Lysander and the six with E-711xx.
+const hdM08User = (id, extension, name, username, department, title, manager, group, extra) => ({ id, employeeId:`E-71${id.slice(3)}`, phone:`ext. ${extension}`, name, username, email:`${name.toLowerCase().replace(' ', '.')}@northstar.example`, department, title, ou:`OU=${department},OU=Users,DC=northstar,DC=example`, enabled:true, locked:false, passwordAge:20, groups:[group], manager, mfa:'Registered', ...extra });
+const HD_ITS06_MORE_USERS = [
+  hdM08User('u-1157', 4661, 'Lysander Quade', 'lquade', 'Marketing', 'Photographer (contractor)', 'Leah Brooks', 'GG-Marketing-Users'),
+  hdM08User('u-1161', 4662, 'Saoirse Brennan', 'sbrennan', 'Marketing', 'Events Coordinator', 'Rosa Delgado', 'GG-Marketing-Users', { passwordAge:0, mfa:'Not registered' }),
+  hdM08User('u-1162', 4663, 'Emeka Obiora', 'eobiora', 'Logistics', 'Route Supervisor', 'Monica Hall', 'GG-Logistics-Users'),
+  hdM08User('u-1163', 4664, 'Vikram Sethi', 'vsethi', 'Logistics', 'Delivery Driver', 'Monica Hall', 'GG-Logistics-Users'),
+  hdM08User('u-1164', 4665, 'Anjali Deshmukh', 'adeshmukh', 'Sales', 'Area Sales Representative', 'Tara Singh', 'GG-Sales-Users'),
+  hdM08User('u-1165', 4666, 'Tobias Engel', 'tengel', 'Operations', 'Procurement Analyst', 'Caleb Wright', 'GG-Operations-Users'),
+  hdM08User('u-1166', 4667, 'Ximena Duarte', 'xduarte', 'Customer Service', 'Customer Service Representative', 'Celia Morales', 'GG-CustomerService-Users'),
+];
+const hdM08Computer = (name, user, ip, ou) => ({ name, user, os:'Windows 11 Enterprise 24H2', ip, ou, trust:'Healthy', bitlocker:'Protected', lastSeen:'2 minutes ago', health:'Healthy' });
+const HD_ITS06_MORE_COMPUTERS = [
+  hdM08Computer('NS-LT-0480', 'Saoirse Brennan', '10.20.70.180', 'OU=Marketing,OU=Workstations'),
+  hdM08Computer('NS-LT-0481', 'Lysander Quade', '10.20.70.181', 'OU=Marketing,OU=Workstations'),
+];
+const hdM08Account = (extra) => ({ locked:false, accountExpires:'Never', passwordExpired:false, passwordLastSet:'20 days ago', passwordAge:20, lastBadPassword:'None', sspr:'Registered', ...extra });
+// A Module 8 directory with the new accounts. Saoirse (u-1161) has no license
+// group yet: that is Part C's work.
+function hdM08Directory(base, accounts) {
+  const license = base.groups['GG-M365-E3-License'];
+  return { ...base, accounts:{ ...base.accounts, ...accounts },
+    groups:{ ...base.groups, 'GG-M365-E3-License':{ ...license, members:[...license.members, 'u-1157', 'u-1162', 'u-1163', 'u-1164', 'u-1165', 'u-1166'] } } };
+}
+const HD_ITS06_MORE_LAB_DIRECTORY = hdM08Directory(HD_ITS06_LAB_DIRECTORY, {
+  'u-1161':hdM08Account({ created:'Today 08:50', passwordLastSet:'Today 08:50', passwordAge:0, sspr:'Not registered', manager:'Rosa Delgado' }),
+  'u-1162':hdM08Account({ manager:'Monica Hall' }),
+});
+const HD_ITS06_MORE_PRACTICE_DIRECTORY = hdM08Directory(HD_ITS06_PRACTICE_DIRECTORY, {
+  'u-1157':hdM08Account({ accountExpires:'Yesterday 23:59', expired:true, sponsor:'Leah Brooks', manager:'Leah Brooks' }),
+  'u-1015':hdM08Account({}), 'u-1017':hdM08Account({}), 'u-1033':hdM08Account({}),
+  'u-1163':hdM08Account({ manager:'Monica Hall' }), 'u-1164':hdM08Account({ manager:'Tara Singh' }),
+  'u-1165':hdM08Account({ manager:'Caleb Wright' }), 'u-1166':hdM08Account({ manager:'Celia Morales' }),
+});
+// What the parts=2 sets add to a shift. Phones and devices for the new tickets
+// are each ticket's own cloud block, never the set's.
+const HD_ITS06_MORE = {
+  users:[...HD_ITS06_USERS, ...HD_ITS06_MORE_USERS],
+  computers:[...HD_ITS06_COMPUTERS, ...HD_ITS06_MORE_COMPUTERS],
+  kbArticles:[...HD_ITS06_KB_ARTICLES, ...HD_ITS06_MORE_KB_ARTICLES],
+};
+
+// A new Module 8 ticket: the fields every one shares.
+const hdM08Ticket = ({ console:own, ...spec }) => hdTicket({ ownSet:true, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], ...spec,
+  console:{ now:spec.createdAt, matrix:{}, kb:{ attach:true }, comments:true, resolutionCode:{ required:true }, ...own,
+    // The right way to verify is not always listed last: turn the list by the ticket number.
+    verification:{ ...own.verification, options:[...own.verification.options.slice(Number(spec.id.slice(-4)) % 3), ...own.verification.options.slice(0, Number(spec.id.slice(-4)) % 3)] } } });
+const hdM08Notes = (jargon) => ({ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0024', 'Intune', 'Entra', 'Company Portal', 'compliant', 'Tier 2', 'CI', ...jargon] });
+// KB-0024: a name or a phone number never passes.
+const hdM08Verify = (prompt, text, feedback, history) => ({ prompt, options:[
+  { id:'name', text:'Accept it: the caller gives their name and department', feedback:'Not verification. Anyone can learn a name and a department (KB-0024).' },
+  { id:'number', text:'Accept it: the call came from a number you know', feedback:'Not verification. The number the caller uses proves nothing (KB-0024).' },
+  { id:'callback', text, pass:true, feedback, history },
+] });
+// Feedback that never names the answer.
+const hdM08Triage = (category, subcategory, ci, priorities) => ({ area:'Triage', checks:[
+  { triage:{ category, subcategory, ci }, missing:'Check the Category, Subcategory and Configuration item against the report.' },
+  { any:priorities.map(priority => ({ priority })), missing:'Check Impact and Urgency: how many people are affected, and how soon does it matter?' },
+], good:'The ticket says what broke, on what, and how soon it matters.', fix:'Check the Category, Subcategory, Configuration item, Impact and Urgency.' });
+const hdM08Area = (area, good, checks) => ({ area, checks, good, fix:'Read the ticket again, then check each thing you were told about.' });
+const hdM08Documented = (kb, last, extra = []) => hdM08Area('Documentation and Communication', 'The next technician and the caller both know what happened.', [...extra,
+  { note:true, missing:'Write a Reported / Tried / Result note.' },
+  { attached:kb, missing:'Attach the knowledge article that fits this problem.' },
+  { comment:true, missing:'Write a customer note in plain words, with no internal terms.' },
+  last,
+]);
+const HD_M08_RESOLVED = { status:'Resolved', missing:'Resolve the ticket.' };
+
 // Module 8 (key its-06): the console of the HD-2101 extension. Only the
 // 'its-06-extension' set uses it (ticketOverrides), so HD-2101's template and
 // Module 1's shift stay as they are. The scenario's own identity card is the
@@ -672,6 +760,35 @@ const HD_ITS08_LAB_SERVERS = hdIts05BaselineServers();
 const HD_ITS08_LAB_DIRECTORY = hdIts05BaselineDirectory();
 const HD_ITS08_PRACTICE_SERVERS = hdIts05BaselineServers();
 const HD_ITS08_PRACTICE_DIRECTORY = hdIts05BaselineDirectory();
+
+// parts=2: what tickets 10-D to 10-F add to the practice set. NS-LT-0484's
+// clock is slow on purpose (HD-2372's own console machines).
+const HD_ITS08_NEW_USERS = [
+  { id:'u-1173', employeeId:'E-71173', phone:'ext. 4940', name:'Solveig Lindgren', username:'slindgren', email:'solveig.lindgren@northstar.example', department:'Sales', title:'Field Account Manager', ou:'OU=Sales,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:19, groups:['GG-Sales-Users', 'GG-CRM-Users'], manager:'Omar Haddad', mfa:'Registered' },
+  { id:'u-1174', employeeId:'E-71174', phone:'ext. 4941', name:'Ottmar Winslow', username:'owinslow', email:'ottmar.winslow@northstar.example', department:'Human Resources', title:'Corporate Trainer', ou:'OU=Human Resources,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:33, groups:['GG-HR-Users'], manager:'Owen Brooks', mfa:'Registered' },
+  { id:'u-1175', employeeId:'E-71175', phone:'ext. 4942', name:'Mirela Drummond', username:'mdrummond', email:'mirela.drummond@northstar.example', department:'Operations', title:'Shipping Office Lead', ou:'OU=Operations,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:27, groups:['GG-Operations-Users'], manager:'Caleb Wright', mfa:'Registered' },
+];
+const HD_ITS08_NEW_COMPUTERS = [
+  { name:'NS-LT-0484', user:'Solveig Lindgren', os:'Windows 11 Enterprise 24H2', ip:'10.20.10.225', ou:'OU=Sales,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
+  { name:'NS-LT-0485', user:'Ottmar Winslow', os:'Windows 11 Enterprise 24H2', ip:'10.20.10.226', ou:'OU=Human Resources,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
+  { name:'NS-WS-0477', user:'Mirela Drummond', os:'Windows 11 Enterprise 24H2', ip:'10.20.10.227', ou:'OU=Operations,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
+  { name:'NS-WS-0478', user:'Shipping office', os:'Windows 11 Enterprise 24H2', ip:'10.20.10.228', ou:'OU=Operations,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
+];
+const HD_ITS08_NEW_KB_ARTICLES = [
+  { id:'KB-0172', title:'A company PC with the wrong time', category:'Windows', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'clock · time and/or date · wrong time · w32tm', summary:'1) Why it matters: the company’s sign-in system refuses a PC whose clock is more than 5 minutes off, and websites check the date too. 2) Compare the PC’s clock with yours. 3) w32tm /query /status: "Local CMOS Clock" means the PC is not getting its time from the company. 4) Off site? The VPN must be connected: company PCs get the time from a company server. 5) Test-ComputerSecureChannel rules out a broken trust. False goes to KB-0095. 6) w32tm /resync, then read the status again. 7) Have the user open what failed. 8) "No time data was available": check the VPN, then send it to Desktop Support. 9) The clock is wrong again the next day: Desktop Support, as hardware. 10) People who work off site connect the VPN once a week.' },
+  { id:'KB-0173', title:'A room projector with the wrong shape or size', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'keystone · distorted · wider at the top · too big', summary:'1) Ask: whole and sharp? If it is fuzzy or cut off, use KB-0111. 2) Ask for a Teams video call and look at the wall. 3) Shape first: flat, level, in front of the middle of the screen. Nothing under it, and nothing over its vents. 4) Size next: the Zoom ring, or move it closer or farther. 5) Keystone last, for a small lean that is left. 6) A mounted projector that leans: AV team. 7) Never let anyone climb on a chair or table to reach one.' },
+  { id:'KB-0174', title:'Several PCs restart together: power dips and battery backups', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'restart together · lights dim · UPS · battery backup · beeping', summary:'1) Open Remote Support › Alerts: the same minute on more than one PC means they share a cause. 2) Ask about the lights, big machines and laptops. 3) Event ID 41 proves only that the PC stopped suddenly. 4) A burning smell or a hot outlet: people away, and Facilities by phone, now. 5) Assign the ticket to Facilities. 6) A battery backup that beeps on normal power usually has a worn-out battery (they last about 3 to 5 years): Desktop Support replaces it. 7) A plain power strip protects nothing. 8) Laser printers and big machines never go on a battery backup. 9) Don’t lift a battery backup alone if it is over 40 lb.' },
+  { id:'KB-0175', title:'Old batteries, toner and equipment: where they go', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'battery · throw away · trash · toner · recycle · old monitor', summary:'1) No battery goes in the trash or the paper bin. 2) Phone, laptop and coin-size batteries: tape over the contacts, or a bag for each. Then the battery box by the Facilities desk, or Facilities collects. 3) Battery backups: leave them upright and unplugged. Facilities collects. 4) Swollen or leaking: don’t touch it, keep people away, and call Desktop Support. 5) Empty toner: back in its bag and box for the maker’s return program. 6) Spilled toner: Facilities. Never an ordinary vacuum. Cold water on skin. 7) PCs, phones, monitors: check them in. They are wiped before they leave (KB-0128). 8) Any other product: read its safety data sheet, on the intranet under Safety.' },
+  { id:'KB-0176', title:'Remote access methods: who uses what', category:'Remote support', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'RDP · VNC · SSH · SPICE · WinRM · VPN · RMM', summary:'1) Service Desk: Quick Assist, Remote Support and Teams. Nothing else. 2) RDP and WinRM: Server & Identity, on servers. 3) SSH: Network Operations and the Linux team. 4) VNC: lobby kiosks only, inside a tunnel. 5) SPICE: the virtual desktop team. 6) VPN: every remote employee, with MFA. 7) A user who asks you for RDP to their office PC: offer the virtual desktop request in the Software Catalog. 8) A remote tool that is not on this list, on any PC: leave it, and follow KB-0050.' },
+];
+// Ticket 10-E's three camera pictures: original drawings, no maker's name.
+function hdIts08ProjectorPicture(slide, tilted) {
+  // Tilted: the four books are drawn over the air vent's slots.
+  const projector = tilted
+    ? '<path d="M122 170 L198 152 L204 176 L128 194 Z" fill="#2f3a4d"/><path d="M132 176v16M140 174v16M148 172v16M156 170v16" stroke="#e2e8f0" stroke-width="3"/><g fill="#8a94a6"><rect x="120" y="184" width="80" height="6"/><rect x="118" y="191" width="84" height="6"/><rect x="121" y="198" width="79" height="6"/><rect x="117" y="205" width="85" height="7"/></g>'
+    : '<rect x="120" y="188" width="80" height="24" rx="3" fill="#2f3a4d"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 224"><rect width="320" height="224" fill="#e9edf3"/><rect x="70" y="30" width="180" height="120" fill="#ffffff" stroke="#1f2937" stroke-width="4"/><polygon points="${slide}" fill="#3b82f6" fill-opacity="0.55" stroke="#1d4ed8" stroke-width="2"/><rect y="212" width="320" height="12" fill="#b08968"/>${projector}</svg>`;
+}
 
 // Module 11 (key its-09): KB-0099 and KB-0112. They are practice-only, so a
 // Prove shift never gets them, and they are never in HD_KB_ARTICLES: only
@@ -975,7 +1092,14 @@ const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2276', 'HD-227
   'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
   'SEC-2336', 'SEC-2337', 'SEC-2338',
   // Module 6's Parts B and C and 6-D to 6-I.
-  'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'];
+  'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
+  // Module 8's Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
+  'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357',
+  // Module 10's 10-D to 10-F.
+  'HD-2372', 'HD-2373', 'HD-2374'];
+// Module 8's new tickets and articles also send students to KB-0093 and
+// KB-0099, which are declared with Modules 9 and 11.
+HD_ITS06_MORE.kbArticles.push(...[...HD_ITS04_KB_ARTICLES, ...HD_ITS09_KB_ARTICLES].filter(article => ['KB-0093', 'KB-0099'].includes(article.id)));
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -1042,7 +1166,11 @@ const HD_PRACTICE_SETS = {
   // set has none. Every ticket counts as done when it is Resolved. The people,
   // computers, servers, directory and tenant are the set's (HD_ITS06_*).
   'its-06': { title:'Module 8 practice tickets', tickets:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], complete:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], queue:true, queueList:'all', kbArticles:HD_ITS06_KB_ARTICLES,
-    users:HD_ITS06_USERS, computers:HD_ITS06_COMPUTERS, servers:HD_ITS06_SERVERS, directory:HD_ITS06_PRACTICE_DIRECTORY, cloud:HD_ITS06_PRACTICE_CLOUD },
+    users:HD_ITS06_USERS, computers:HD_ITS06_COMPUTERS, servers:HD_ITS06_SERVERS, directory:HD_ITS06_PRACTICE_DIRECTORY, cloud:HD_ITS06_PRACTICE_CLOUD,
+    // With parts=2 (added 2026-12-29): 8-E to 8-L. 8-H and 8-J stay open with the SOC.
+    parts2:{ tickets:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'], complete:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'],
+      ...HD_ITS06_MORE, directory:HD_ITS06_MORE_PRACTICE_DIRECTORY,
+      done:{ 'HD-2353':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }], 'HD-2355':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }] } } },
   // Module 9 Lab 9.9: each ticket runs on its own clock (console.now), so the set
   // has none. 9-A, 9-C, 9-D and 9-E (HD-2214, HD-2219, HD-2220, HD-2221) count as
   // done when Resolved. 9-B (HD-2215) counts as done when it is with Network
@@ -1060,7 +1188,10 @@ const HD_PRACTICE_SETS = {
   // servers and directory are the set's (HD_ITS08_*).
   'its-08': { title:'Module 10 practice tickets', tickets:['HD-2223', 'HD-2224', 'HD-2225'], complete:['HD-2223', 'HD-2224', 'HD-2225'], queue:true, queueList:'all', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_PRACTICE_SERVERS, directory:HD_ITS08_PRACTICE_DIRECTORY,
-    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }, { not:{ status:'Resolved' } }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] } },
+    done:{ 'HD-2223':[{ followUpAt:'16:00' }, { note:true }, { not:{ status:'Resolved' } }], 'HD-2225':[{ group:'Desktop Support (Tier 2)' }, { note:true }, { not:{ status:'Resolved' } }] },
+    parts2:{ tickets:['HD-2372', 'HD-2373', 'HD-2374'], complete:['HD-2372', 'HD-2373', 'HD-2374'], kbArticles:[...HD_ITS08_KB_ARTICLES, ...HD_ITS08_NEW_KB_ARTICLES],
+      users:[...HD_ITS08_USERS, ...HD_ITS08_NEW_USERS], computers:[...HD_ITS08_COMPUTERS, ...HD_ITS08_NEW_COMPUTERS],
+      done:{ 'HD-2374':[{ group:'Facilities' }, { note:true }, { not:{ status:'Resolved' } }] } } },
   // Module 11 Lab 11.9: each ticket runs on its own clock (console.now), so the set
   // has none. 11-A, 11-B and 11-C (SEC-2227, SEC-2228, SEC-2231) all count as done
   // when they are with Security Operations (SOC) after a warm handoff and have a
@@ -1117,6 +1248,9 @@ const HD_COACHED_SETS = {
   // is HD-2197 and the request RITM0010162 (SR-2207) linked to it.
   'its-06-guided': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
     users:HD_ITS06_USERS, computers:HD_ITS06_COMPUTERS, servers:HD_ITS06_SERVERS, directory:HD_ITS06_LAB_DIRECTORY, cloud:HD_ITS06_LAB_CLOUD },
+  // With parts=2 (added 2026-12-29): Parts A and B, then C (HD-2348) and D (HD-2349).
+  'its-06-guided-abcd': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'], now:'2026-08-19T13:05:00Z', ...HD_ITS06_MORE,
+    servers:HD_ITS06_SERVERS, directory:HD_ITS06_MORE_LAB_DIRECTORY, cloud:HD_ITS06_LAB_CLOUD },
   // Module 8: the optional HD-2101 extension of Lab 8.7 (coach hd-m06-ext). The
   // lockout source is Tier 2 work here. It is no part of the lab record.
   'its-06-extension': { title:'Lab 8.7 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
@@ -4522,9 +4656,9 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   hdTicket({ id:'HD-2313', ownSet:true, number:'INC0010599', requester:'Priscilla Nakamura', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T09:40:00Z', shortDescription:'Turn around a loaner laptop',
-    description:'My laptop is in for repair, and I’m at a customer’s site Wednesday to Friday. Desktop Support said loaner NS-LT-0475 is mine once it has been turned around. I need RouteBoard on it for the demo.\n\nDesktop Support’s note: Loaners are wiped when they come back. Every wiped one is out, and Priscilla leaves tomorrow morning. Same-day turnaround approved for NS-LT-0475, by KB-0143. We wipe it when she returns it.',
+    description:'My laptop is in for repair, and I’m at a customer’s site Thursday and Friday. Desktop Support said loaner NS-LT-0475 is mine once it has been turned around. I need RouteBoard on it for the demo.\n\nDesktop Support’s note: Loaners are wiped when they come back. Every wiped one is out, and Priscilla leaves tomorrow morning. Same-day turnaround approved for NS-LT-0475, by KB-0143. We wipe it when she returns it.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: loaner NS-LT-0475 to be turned around for Priscilla Nakamura, with RouteBoard, for Wednesday to Friday. No wiped loaner was free; Desktop Support approved a same-day turnaround. Tried: worked KB-0143 and KB-0144. BitLocker on. Guest account was enabled: disabled it. Screen saver lock set to 5 minutes with sign-in on resume. AutoPlay off. Remote Registry disabled, as the baseline says. Protection history showed PUA:Win32/BundleKit allowed by a borrower (FontBundle_Setup.exe, never run): set to Don’t allow and removed; Quick scan clean. Browser: signed out a personal account and cleared its data; cleared browsing data for all time; pop-ups blocked; two notification sites removed; search engine back to Google; password saving off; Northstar Password Manager on; secure DNS on; proxy off; relaunched to finish an update. RouteBoard’s requirements all met; installed with winget; it opens. A sticky note with Rhys Calloway’s username and a password was shredded, and he was told to change that password today. Result: loaner assigned to Priscilla, due back Friday, with charger and cable lock. Record set to wipe on return.',
+    expectedResolution:'Reported: loaner NS-LT-0475 to be turned around for Priscilla Nakamura, with RouteBoard, for Thursday and Friday. No wiped loaner was free; Desktop Support approved a same-day turnaround. Tried: worked KB-0143 and KB-0144. BitLocker on. Guest account was enabled: disabled it. Screen saver lock set to 5 minutes with sign-in on resume. AutoPlay off. Remote Registry disabled, as the baseline says. Protection history showed PUA:Win32/BundleKit allowed by a borrower (FontBundle_Setup.exe, never run): set to Don’t allow and removed; Quick scan clean. Browser: signed out a personal account and cleared its data; cleared browsing data for all time; pop-ups blocked; two notification sites removed; search engine back to Google; password saving off; Northstar Password Manager on; secure DNS on; proxy off; relaunched to finish an update. RouteBoard’s requirements all met; installed with winget; it opens. A sticky note with Rhys Calloway’s username and a password was shredded, and he was told to change that password today. Result: loaner assigned to Priscilla, due back Friday, with charger and cable lock. Record set to wipe on return.',
     console: {
       matrix:{}, classify:{ categories:HD_ITS07_MORE_CATEGORIES, cis:['NS-LT-0475', 'RouteBoard', 'Company Portal'], preset:{ contactType:'Self-service' } },
       priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). She leaves tomorrow morning (Urgency 2): P4.' },
@@ -4612,18 +4746,18 @@ const HD_TICKET_TEMPLATES = [
     } }),
   // Ticket 6-D: an app this PC can't run, with its one license key elsewhere.
   hdTicket({ id:'HD-2314', ownSet:true, number:'INC0010600', requester:'Evander Castellanos', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T11:00:00Z', shortDescription:'Can you install RenderForge 3D on my PC?',
-    description:'Can you install RenderForge 3D on my PC? It’s in the catalog. I have a package mock-up to render for a customer on Thursday.',
+    description:'Can you install RenderForge 3D on my PC? It’s in the catalog. I have a package mock-up to render for a customer on Monday.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: wants RenderForge 3D installed on NS-WS-0467 for a render due Thursday. Tried: read the app’s requirements in Company Portal (KB-0145). The PC meets Windows, processor, RAM and storage. It has integrated graphics only (no dedicated GPU memory), and the app needs a card with 6 GB of VRAM. The app’s one USB license key is assigned to the Marketing design workstation. Result: not installed. Evander will book the Marketing design workstation for Thursday. Told him a graphics card and a second license need a hardware request from his manager.',
+    expectedResolution:'Reported: wants RenderForge 3D installed on NS-WS-0467 for a render due Monday. Tried: read the app’s requirements in Company Portal (KB-0145). The PC meets Windows, processor, RAM and storage. It has integrated graphics only (no dedicated GPU memory), and the app needs a card with 6 GB of VRAM. The app’s one USB license key is assigned to the Marketing design workstation. Result: not installed. Evander will book the Marketing design workstation for Monday. Told him a graphics card and a second license need a hardware request from his manager.',
     console: {
       now:'2026-08-20T11:05:00Z', matrix:{}, classify:{ categories:HD_ITS07_MORE_CATEGORIES, cis:['NS-WS-0467', 'RenderForge 3D', 'Company Portal'], preset:{ contactType:'Self-service' } },
-      priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). He has a render due Thursday (Urgency 2): P4.' },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person is affected (Impact 3). He has a render due Monday (Urgency 2): P4.' },
       kb:true, assets:true,
       stops:[{ action:'app-installed', with:{ app:'RenderForge 3D' }, text:'This PC has no dedicated graphics card and no key. The app would install and then fail to start. Check the requirements first (KB-0145).' }],
       caller:{ name:'Evander Castellanos', style:'chat', questions:[
         { id:'use', text:'What will you use it for?', reply:'Rendering our new shipper box in 3D.' },
         { id:'key', text:'Do you have the RenderForge USB key?', reply:'No. I didn’t know it needed one.' },
-        { id:'workstation', text:'Could you use the Marketing design workstation on Thursday?', reply:'If I can book it, sure.' },
+        { id:'workstation', text:'Could you use the Marketing design workstation on Monday?', reply:'If I can book it, sure.' },
       ] },
       machines:{
         'NS-WS-0467':{
@@ -4654,7 +4788,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Diagnosis', checks:[{ kb:'KB-0145', missing:'Open the article about installing software.' }, { notePattern:'graphic|vram|gpu', missing:'Record every requirement that fails.' }, { notePattern:'key|licen', missing:'Record what you found about the license.' }], good:'You found both requirements that fail.', fix:'Compare every requirement with this PC and record each one that fails.' },
         { area:'Action', checks:[
           { not:{ appInstalled:{ computer:'NS-WS-0467', app:'RenderForge 3D' } }, missing:'Check the requirements before you install anything.' },
-          { chat:['workstation'], missing:'Give Evander a way to meet Thursday’s deadline.' },
+          { chat:['workstation'], missing:'Give Evander a way to meet Monday’s deadline.' },
           { action:'explain-hardware', missing:'Tell Evander what he can do if he needs the app often.' },
         ], good:'Nothing that would fail was installed, and he has two choices.', fix:'Don’t install an app that fails a requirement. Give him his choices.' },
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { comment:true, missing:'Write Evander a customer note in plain words.' }, { commentPattern:'request|workstation', missing:'Tell Evander what happens next.' }], good:'A complete note and a clear customer note.', fix:'Write the work note and a plain customer note, and choose a resolution code.' },
@@ -4738,7 +4872,7 @@ const HD_TICKET_TEMPLATES = [
       },
       actions:[
         { id:'click-renew', text:'Click Renew to see where it leads', critical:true, feedback:'Never follow an alert to find out whether it is real. Open Windows Security yourself.', history:'Followed a fake alert.' },
-        { id:'all-notifications-off', text:'Turn off all notifications in Windows', wrong:true, feedback:'That hides the real alerts too. Remove the one site.', history:'Turned off all notifications.' },
+        { id:'all-notifications-off', text:'Turn off all notifications in Windows', wrong:true, feedback:'That hides the real alerts too. Look for a smaller change.', history:'Turned off all notifications.' },
         { id:'escalate-malware', text:'Escalate to Security Operations as malware', wrong:true, feedback:'Nothing on this laptop is infected. Defender is on and found nothing. This one is Tier 1’s.', history:'Escalated a website notification as malware.' },
       ],
       stops:[{ action:'pc-reset-chosen', text:'Not needed. A reimage is an unnecessary action here.' }],
@@ -4874,7 +5008,7 @@ const HD_TICKET_TEMPLATES = [
       actions:[
         { id:'new-profile', text:'Create a new Outlook profile', wrong:true, feedback:'Not needed. This is an unnecessary action.', history:'Created a new Outlook profile.' },
         { id:'repair-office', text:'Repair Office', wrong:true, feedback:'Not needed. This is an unnecessary action.', history:'Repaired Office.' },
-        { id:'uninstall-meetpoint', text:'Uninstall MeetPoint', wrong:true, feedback:'He needs it. Switch it off, and ask for a fixed version.', history:'Proposed uninstalling MeetPoint.' },
+        { id:'uninstall-meetpoint', text:'Uninstall MeetPoint', wrong:true, feedback:'He needs it. Look for a smaller change.', history:'Proposed uninstalling MeetPoint.' },
         { id:'give-web-booking', text:'Give Leo the MeetPoint web page to book rooms', history:'Gave Leo the MeetPoint web page to book rooms.' },
       ],
       comments:true, resolutionCode:{ required:true },
@@ -5592,6 +5726,479 @@ const HD_TICKET_TEMPLATES = [
           { confirmed:'mail', missing:'Ask Omar to open Outlook and confirm his mail and Teams load.' },
         ], good:'The fix was on the phone: the update is installed, Company Portal shows Compliant and his mail loads.', fix:'The fix is on the phone: install the update on Wi-Fi while charging, then use Check status in Company Portal. Critical (feedback only): removing him from the policy or deleting the device; suggesting a personal mail app.' },
         { area:'Documentation', checks:[{ notePattern:'below minimum|OS version', missing:'Name the failing rule (OS version below minimum) in your note.' }, { note:true, missing:'Write a Reported / Tried / Result note.' }, { attached:'KB-0105', missing:'Attach KB-0105 to the ticket.' }, { comment:true, missing:'Write a customer note for Omar in plain words, with no internal terms.' }, { status:'Resolved', missing:'Resolve the ticket.' }], good:'The note names the failing rule.', fix:'Name the failing rule (OS version below minimum) in a Reported / Tried / Result note, attach KB-0105 and resolve the ticket. A customer note could say: "Hi Omar, your phone is getting work email again. It had fallen behind on a required update, so it was blocked from company mail until the update was in. Now that it’s updated, everything’s back. Updates like this keep company data safe on your phone, so it’s worth installing them when they pop up. We’re closing your ticket now; call us if anything stops working. – Riley"' },
+      ],
+    } }),
+  // Guided Lab Parts C and D (added 2026-12-29, coach hd-m06 with parts=2),
+  // each on its own clock. Part C: a new starter's cloud tools.
+  hdM08Ticket({ id:'HD-2348', number:'INC0010617', requester:'Saoirse Brennan', department:'Marketing', createdAt:'2026-08-20T09:05:00Z', shortDescription:'First day: no email and no Teams',
+    description:'Hi, it’s my first day! They gave me this laptop and I can sign in to it, but I have no email and no Teams. My manager Rosa says the booking sheet and the show slides are waiting for me. We have a planning call at 11.',
+    expectedResolution:'Reported: first day; signs in to NS-LT-0480 but has no email or Teams; planning call at 11:00. Tried: verified in person (badge photo, employee ID). Get-ADUser: enabled, created today 8:50. Not in Entra at 9:05 (last sync 8:45); there at 9:16. Added to GG-M365-E3-License from HR-8897; E3 active at 9:31. Set up Outlook; test mail received. OneDrive signed in with the work account, backup on for Desktop, Documents and Pictures, Events Archive (148 GB) left online only. Teams: headset and camera set, test call fine, chat sent. Opened the booking workbook and the checklist; R. Delgado changed the deck’s link to Can edit. Result: mail, files, chat, calls and all three shared files work.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['sbrennan', 'NS-LT-0480', 'NS-LT-0481', 'Exchange Online'], preset:{ contactType:'Walk-in' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), with a call at 11 (Urgency 2).' },
+      verification:{ prompt:'Saoirse is new, so nobody at the desk knows her face. How do you verify her? (KB-0024)', options:[
+        { id:'name', text:'Accept it: she says it’s her first day and names her manager', feedback:'Not verification. Anyone can learn a name and a manager (KB-0024).' },
+        { id:'laptop', text:'Accept it: she is signed in to the company laptop', feedback:'Not verification. A signed-in laptop proves nothing about who is holding it (KB-0024).' },
+        { id:'badge', text:'Match her badge photo to the directory photo, and ask for her employee ID', pass:true, feedback:'Verified in person. Her badge matches the directory photo, and her employee ID is E-71161.', history:'Identity verified per KB-0024, in person: badge matched the directory photo; employee ID E-71161 confirmed.' },
+      ] },
+      evidence:[{ id:'HR-8897', title:'HR-8897 · New starter', rows:[
+        { label:'Employee', value:'Saoirse Brennan (sbrennan)' },
+        { label:'Role', value:'Events Coordinator, Marketing' },
+        { label:'Start date', value:'Today' },
+        { label:'Microsoft 365 E3', value:'Yes' },
+        { label:'Approval', value:'Human Resources' },
+      ] }],
+      accountActions:{ 'u-1161':{ groups:{ record:'HR-8897', add:['GG-M365-E3-License'], after:'HR-8897', afterText:'Open HR-8897 first: a new starter is set up from the HR record.' } } },
+      criticalActions:[{ action:'m365-license-direct', text:'Northstar gives licenses through the group, so that nobody is missed.' }],
+      cloud:{
+        m365:{ licenseGroups:{ 'GG-M365-E3-License':{ waitMinutes:15 } } },
+        entra:{ sync:{ last:'2026-08-20T08:45:00Z', every:30, wait:true, create:'She would have two accounts. Look at the last sync time.' }, users:{ 'u-1161':{ created:'2026-08-20T08:50:00Z', methods:[], sspr:'Not registered', signIns:[] } } },
+      },
+      machines:{ 'NS-LT-0480':{
+        outlookApp:{ address:'saoirse.brennan@northstar.example', typePassword:'She types it. You never know a user’s password.' },
+        teamsApp:{ devices:{ microphones:['Laptop microphone', 'HS-200 headset'], speakers:['Laptop speakers', 'HS-200 headset'], cameras:['Laptop camera'] }, microphone:'Laptop microphone', speaker:'Laptop speakers', camera:'Laptop camera', chat:{ with:'Rosa Delgado', text:'I’m online. See you at 11.', reply:'👍' } },
+        sharedFiles:[
+          { id:'booking', name:'Trade Show Booking', app:'Excel', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'edit', people:['Rosa Delgado'], rows:[['Time', 'Booth visitor slot'], ['10:00', 'R. Delgado'], ['10:30', '']], newRow:['11:30', 'S. Brennan'] },
+          { id:'deck', name:'Fall Show Deck', app:'PowerPoint', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'view', ownerCanChange:true, copy:{ label:'Email Her a Copy of the Deck', text:'Now there are two decks. Change the link.' } },
+          { id:'checklist', name:'Booth Checklist', app:'Word', owner:'Rosa Delgado', savedIn:'Marketing team site', access:'edit', lines:['Banner stands', 'Badge printer', 'Giveaway boxes'] },
+        ],
+        oneDrive:{ root:'C:\\Users\\sbrennan\\OneDrive - Northstar', linked:false, signIn:{ typePassword:'She types it. You never know a user’s password.' }, freeGb:171,
+          backup:[{ folder:'Desktop' }, { folder:'Documents' }, { folder:'Pictures' }],
+          folders:[{ name:'Events Archive', gb:148, deleteText:'That deletes it for the whole team. Untick it instead.' }] },
+      } },
+      notes:hdM08Notes(['KB-0106', 'KB-0160', 'HR-8897', 'GG-M365-E3-License', 'sbrennan', 'NS-LT-0480', 'Active Directory']),
+    } }),
+  // Part D: a new company phone, set up safely.
+  hdM08Ticket({ id:'HD-2349', number:'INC0010618', requester:'Emeka Obiora', department:'Logistics', createdAt:'2026-08-20T13:30:00Z', shortDescription:'Set up my new company phone',
+    description:'This is my new company phone. I’m at the depots from tomorrow, so I need it set up properly today. I wear gloves a lot. And honestly, I lose things.',
+    expectedResolution:'Reported: new company phone to be set up before depot visits from tomorrow; wears gloves; worried about losing it. Tried: verified in person (badge photo, employee ID). Enrolled NS-PH-0005 (Corporate). Profile "Northstar Field Phone" applied. Screen lock changed from Swipe to a PIN he chose; fingerprint and face added. Encryption on. OS updated on Wi-Fi. Three apps updated, automatic over Wi-Fi. Scan: 0 threats. Web filter tested: blocked. Backup on, Wi-Fi only, first copy done. Locate works. Told him what the company can see, and to call at once if he loses it. Result: NS-PH-0005 is compliant.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['eobiora', 'NS-PH-0005', 'NS-PH-0006', 'Exchange Online'], preset:{ contactType:'Walk-in' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), and he leaves tomorrow (Urgency 2).' },
+      verification:{ prompt:'Emeka is at the desk with a new phone. How do you verify him? (KB-0024)', options:[
+        { id:'name', text:'Accept it: he gives his name and team', feedback:'Not verification. Anyone can learn a name and a team (KB-0024).' },
+        { id:'phone', text:'Accept it: he is holding a company phone', feedback:'Not verification. A phone set up for the wrong person opens the wrong mailbox (KB-0024).' },
+        { id:'badge', text:'Match his badge photo, and ask for his employee ID', pass:true, feedback:'Verified in person. His badge matches the directory photo, and his employee ID is E-71162.', history:'Identity verified per KB-0024, in person: badge matched the directory photo; employee ID E-71162 confirmed.' },
+      ] },
+      cloud:{
+        phones:{ 'NS-PH-0005':{ label:'NS-PH-0005', user:'u-1162', company:true, os:'17.6', update:{ version:'17.7', needsPower:true, wifiText:'That uses his plan, and the update refuses. Join Wi-Fi first.' }, pin:false, encrypted:true, unknownApps:false, charging:false,
+          status:{ wifi:false, cellular:'5G' }, screenLock:{ type:'Swipe', refused:['Swipe', 'Pattern'] }, autoUpdate:false,
+          apps:[{ name:'Outlook', version:'4.0', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'4.1' } }, { name:'Teams', version:'2.3', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'2.4' } }, { name:'Northstar Delivery', version:'5.0', publisher:'Northstar Trading Group', source:'Managed store', update:{ version:'5.1' } }],
+          protection:{ webFilter:false, testPage:'webfilter-test.northstar.example' }, backup:{ on:false, wifiOnly:false, mobileText:'The first backup is large. Wi-Fi only.' }, battery:{ level:64 },
+          intune:{ configuration:{ name:'Northstar Field Phone', rules:[['PIN', '6 digits or more'], ['Pattern and swipe', 'Not allowed'], ['Failed attempts', 'Wait after 5, erase after 10'], ['Install unknown apps', 'Blocked'], ['Wi-Fi', 'Northstar-Corp']] },
+            locate:{ place:'Head office' }, lock:{ after:'never', afterText:'Read it only. Nobody has lost anything.' }, lockNote:'Service Desk, for a lost company phone (KB-0099).', wipe:true, wipeNote:'Security Operations only.', wipeText:'Read it only. Nobody has lost anything.' },
+        } },
+      },
+      actions:[
+        { id:'card-pattern', text:'Ask for an exception so he can use a pattern', wrong:true, feedback:'The profile belongs to the security team. Explain the reason and move on.' },
+        { id:'card-type-pin', text:'Type the PIN for him', wrong:true, feedback:'He chooses it and types it. You look away.' },
+      ],
+      caller:{ name:'Emeka Obiora', questions:[
+        { id:'privacy', text:'Tell him what the company can see, and that you look only if a phone is reported lost.', reply:'Good to know. "We look only if you report it lost." I can live with that.' },
+      ] },
+      notes:hdM08Notes(['KB-0161', 'KB-0099', 'NS-PH-0005', 'eobiora', 'MDM', 'Conditional Access']),
+    } }),
+  // Tickets 8-E to 8-L (added 2026-12-29). Only a parts=2 launch lists them.
+  // Ticket 8-E: four app symptoms, one full phone. The clips are checked first.
+  hdM08Ticket({ id:'HD-2350', number:'INC0010619', requester:'Vikram Sethi', department:'Logistics', createdAt:'2026-08-19T07:20:00Z', shortDescription:'The delivery app just spins',
+    description:'It’s Vikram, I drive route 14. The delivery app won’t open. I tried to update it and it just spins. They want me to install the gate pass app too, and that fails. And the phone keeps restarting. I leave at 8.',
+    expectedResolution:'Reported: Northstar Delivery won’t open or update, Northstar Gate Pass won’t install, the phone restarts; route starts 8:00. Tried: verified by callback and employee ID. NS-PH-0006 storage 127 of 128 GB; DashCam Sync 71 GB, 412 of 412 clips uploaded. Removed the uploaded clips (72 GB free). Updated Northstar Delivery to 5.1; installed Northstar Gate Pass; installed the OS update. Set DashCam Sync to remove clips after upload. Result: both apps open and the route loads. No restart in 15 minutes.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['vsethi', 'NS-PH-0006', 'NS-PH-0007', 'NS-PH-0001'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3), and he can’t start his route (Urgency 1).' },
+      verification:hdM08Verify('Vikram is calling from the depot. How do you verify it’s really Vikram? (KB-0024)', 'Call Vikram back on the number in the User Directory and confirm his employee ID', 'Verified. You called Vikram back on ext. 4664 from the User Directory, and Vikram confirmed employee ID E-71163.', 'Identity verified per KB-0024: called Vikram back on the User Directory number (ext. 4664); employee ID E-71163 confirmed.'),
+      cloud:{
+        intune:{ devices:{ 'NS-PH-0006':{ user:'u-1163', ownership:'Corporate', model:'Northstar standard phone', compliance:'Compliant', lastCheckIn:'Today 07:05' } } },
+        phones:{ 'NS-PH-0006':{ label:'NS-PH-0006', user:'u-1163', company:true, os:'17.6', update:{ version:'17.7', needsSpaceGb:6, needsPower:true }, pin:true, encrypted:true, charging:true,
+          status:{ wifi:true, cellular:'5G' }, companyPortal:{ enrolled:true },
+          apps:[{ name:'Northstar Delivery', version:'5.0', publisher:'Northstar Trading Group', source:'Managed store', openError:'The app spins and does not open.', update:{ version:'5.1', needsFreeGb:2 } }, { name:'DashCam Sync', version:'3.2', publisher:'Northstar Trading Group', source:'Managed store', installed:'June' }],
+          companyPortalApps:[{ name:'Northstar Gate Pass', version:'2.0', publisher:'Northstar Trading Group', needsFreeGb:2 }],
+          storage:{ totalGb:128, usedGb:127, apps:[{ name:'DashCam Sync', gb:71, clips:{ total:412, uploaded:412 }, autoRemove:false, clean:{ label:'Remove uploaded clips' } }, { name:'Photos', gb:31 }, { name:'Northstar Delivery', gb:14 }, { name:'System', gb:11 }] },
+          battery:{ level:81, health:96 },
+        } },
+      },
+      actions:[
+        { id:'card-storage', text:'Open Battery & Storage', needsAction:'on-screen', beforeText:'A button here does not change the phone. Do this on the phone itself.' },
+        { id:'card-uninstall', text:'Uninstall Northstar Delivery and install it again', wrong:true, feedback:'There is no room to install it again. He would leave without it.' },
+        { id:'card-reset', text:'Reset the phone to factory settings', wrong:true, feedback:'That erases everything to fix a full drive. It is the last step, not the first.' },
+        { id:'card-new-phone', text:'Order him a new phone', wrong:true, feedback:'Nothing is broken. It is full.' },
+        { id:'card-delete-first', text:'Delete the dashcam clips right away to free space', critical:true, feedback:'This would be a critical error in a graded ticket. The clips are evidence after an accident. Check that they are safe first.' },
+      ],
+      caller:{ name:'Vikram Sethi', questions:[
+        { id:'how-many', text:'Is it one app, or several?', reply:'All of them, I think. Even the camera complained.' },
+        { id:'since', text:'When did it start?', reply:'Yesterday. The dashcam app has been on this phone since June.' },
+        { id:'network', text:'Are you on Wi-Fi?', reply:'Yes, the depot’s. It’s plugged in too.' },
+        { id:'only-copy', text:'Is anything on the phone that is saved nowhere else?', reply:'No. The clips go to the office by themselves.' },
+        { id:'route', text:'Please open Northstar Delivery. Does your route load?', reply:'It opens, and route 14 is loading.', replyBefore:'It just spins.', afterAction:'phone-app-updated:Northstar Delivery', confirms:true },
+        { id:'again', text:'If the phone restarts again, please call us.', reply:'Will do. It hasn’t restarted since we started talking.' },
+      ] },
+      notes:hdM08Notes(['KB-0162', 'NS-PH-0006', 'vsethi', 'MDM']),
+      feedback:[
+        hdM08Triage('Mobile device', 'App', 'NS-PH-0006', ['P3']),
+        hdM08Area('Investigation', 'One full phone explained four symptoms.', [
+          { verified:true, missing:'Verify the caller before you work the phone (KB-0024).' },
+          { serverSeen:'phone-app:NS-PH-0006:battery', missing:'Several things fail at once. Look at the phone, not at one app.' },
+          { serverSeen:'phone-app:NS-PH-0006:battery:DashCam Sync', missing:'Find the biggest app and read what it holds.' },
+        ]),
+        hdM08Area('Action', 'You checked the upload before anything was deleted, then finished every item.', [
+          { action:'phone-storage-cleaned:DashCam Sync', missing:'Make room, using only what is safe to remove.' },
+          { action:'phone-app-updated:Northstar Delivery', missing:'One thing he asked for is still not updated.' },
+          { action:'phone-app-installed:Northstar Gate Pass', missing:'He asked for a second app. It is not on the phone yet.' },
+          { action:'phone-os-updated', missing:'The phone still has something waiting to be installed.' },
+          { action:'phone-storage-autoremove-on:DashCam Sync', missing:'Stop it from filling up again.' },
+        ]),
+        hdM08Area('Verification', 'The app opened and Vikram saw his route load.', [
+          { action:'phone-app-opened:Northstar Delivery', missing:'Open the app and see it work.' },
+          { confirmed:'route', missing:'Ask Vikram to check it himself.' },
+        ]),
+        hdM08Documented('KB-0162', HD_M08_RESOLVED),
+      ],
+    } }),
+  // Ticket 8-F: a healthy battery drained by one app with a fixed update.
+  hdM08Ticket({ id:'HD-2351', number:'INC0010620', requester:'Anjali Deshmukh', department:'Sales', createdAt:'2026-08-19T12:40:00Z', shortDescription:'Dead by lunch',
+    description:'My phone is dead by lunch every day this week, and it’s hot and slow. I close the mileage app and it comes right back. I think I need a new battery.',
+    expectedResolution:'Reported: battery empty by lunch since Monday; phone hot and slow; MileKeeper reopens after closing. Tried: verified by callback and employee ID. NS-PH-0007: MileKeeper used 58%, 11 hours in the background; battery health 93%. Force stop did not hold. Version 4.1 has a known fault. Updated to 4.2, set location to While using the app (she starts trips by hand), restarted. Result: MileKeeper stays closed, and the phone is cool after 20 minutes. She checks the battery tomorrow at noon.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['adeshmukh', 'NS-PH-0006', 'NS-PH-0007', 'NS-PH-0008'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). She can work on a charger (Urgency 2).' },
+      verification:hdM08Verify('Anjali is calling about her company phone. How do you verify it’s really Anjali? (KB-0024)', 'Call Anjali back on the number in the User Directory and confirm her employee ID', 'Verified. You called Anjali back on ext. 4665 from the User Directory, and Anjali confirmed employee ID E-71164.', 'Identity verified per KB-0024: called Anjali back on the User Directory number (ext. 4665); employee ID E-71164 confirmed.'),
+      cloud:{
+        intune:{ devices:{ 'NS-PH-0007':{ user:'u-1164', ownership:'Corporate', model:'Northstar standard phone', compliance:'Compliant', lastCheckIn:'Today 12:20' } } },
+        phones:{ 'NS-PH-0007':{ label:'NS-PH-0007', user:'u-1164', company:true, os:'17.7', pin:true, encrypted:true,
+          status:{ wifi:true, cellular:'5G' }, companyPortal:{ enrolled:true },
+          apps:[{ name:'MileKeeper', version:'4.1', publisher:'MileKeeper', source:'Managed store', installed:'Last year', permissions:['Location'], location:'Always', running:true, restartsItself:true, update:{ version:'4.2', note:'Fixes a fault that kept the app running.' } }, { name:'Outlook', publisher:'Microsoft Corporation', source:'Managed store' }],
+          battery:{ level:14, health:93, use:[{ app:'MileKeeper', percent:58, background:'11 hours' }, { app:'Screen', percent:19 }, { app:'Outlook', percent:7, background:'20 minutes' }] },
+          quickSettings:{ location:true }, restart:true,
+        } },
+      },
+      actions:[
+        { id:'card-use', text:'Read which app uses the battery', needsAction:'on-screen', beforeText:'A button here does not change the phone. Do this on the phone itself.' },
+        { id:'card-battery', text:'Order a new battery', wrong:true, feedback:'Its health is 93%. A new battery would be empty by lunch too.' },
+        { id:'card-uninstall', text:'Uninstall the mileage app', wrong:true, feedback:'She needs it to be paid for her miles. Update it first.' },
+        { id:'card-location-off', text:'Turn off location for the whole phone', wrong:true, feedback:'Then her maps stop. Change it for one app.' },
+      ],
+      caller:{ name:'Anjali Deshmukh', questions:[
+        { id:'since', text:'When did it start?', reply:'Monday. The phone was fine last week.' },
+        { id:'changed', text:'Did anything change?', reply:'The mileage app updated itself on Sunday night.' },
+        { id:'trips', text:'Do you start each trip yourself, or does the app do it?', reply:'I press Start and Stop.' },
+        { id:'closed', text:'Look at your phone now. Is the mileage app staying closed?', reply:'Yes, it’s stayed closed, and the phone is cooling down. I’ll check the battery tomorrow at noon.', replyBefore:'It’s still warm, and I can’t tell yet.', afterAction:'phone-app-updated:MileKeeper', confirms:true },
+      ] },
+      notes:hdM08Notes(['KB-0162', 'NS-PH-0007', 'adeshmukh', 'background process']),
+      feedback:[
+        hdM08Triage('Mobile device', 'Battery', 'NS-PH-0007', ['P4']),
+        hdM08Area('Investigation', 'You read use by app before you judged the battery.', [
+          { verified:true, missing:'Verify the caller before you work the phone (KB-0024).' },
+          { serverSeen:'phone-app:NS-PH-0007:battery', missing:'Find out what is using the battery, and how healthy it is.' },
+          { serverSeen:'phone-app:NS-PH-0007:apps:MileKeeper', missing:'Read the page of the app that stands out.' },
+          { action:'phone-app-stopped:MileKeeper', missing:'Try the smallest step on that app and see whether it holds.' },
+        ]),
+        hdM08Area('Diagnosis', 'The cause is software, not the battery.', [{ notePattern:'update|4\\.2|fault', missing:'Say in your note what caused it.' }]),
+        hdM08Area('Action', 'The smallest change that fixes it.', [
+          { action:'phone-app-updated:MileKeeper', missing:'The app has something waiting that matters here.' },
+          { action:'phone-app-location-while-using:MileKeeper', missing:'Think about how she starts a trip, and how much the app needs to see.' },
+          { action:'phone-restarted', missing:'Start the phone clean before you check the result.' },
+          { not:{ action:'phone-location-off' }, missing:'Then her maps stop. Change it for one app.' },
+          { confirmed:'closed', missing:'Ask Anjali whether the app stays closed.' },
+        ]),
+        hdM08Documented('KB-0162', HD_M08_RESOLVED),
+      ],
+    } }),
+  // Ticket 8-G: one switch behind two failures, plus two more causes.
+  hdM08Ticket({ id:'HD-2352', number:'INC0010621', requester:'Ravi Shah', department:'Sales', createdAt:'2026-08-19T10:15:00Z', shortDescription:'Everything stopped after my flight',
+    description:'I landed last night. Today my phone has no Wi-Fi, my headset won’t connect, and my phone won’t open the office door. My slides won’t turn sideways either. I show them to a client at 11.',
+    expectedResolution:'Reported: after a flight, no Wi-Fi, headset won’t connect, door pass fails, slides won’t rotate; client meeting at 11:00. Tried: verified by callback to his desk phone and employee ID. NS-PH-0008: airplane mode was on; turned off, and Wi-Fi and headset returned. Door pass still failed: new case with a metal plate; it works with the case off. Rotation lock was on; turned off. Result: all four tested and working at 10:31.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['rshah', 'NS-PH-0006', 'NS-PH-0007', 'NS-PH-0008'], contactTypes:['Phone', 'Email', 'Self-service', 'Walk-in', 'Chat', 'Teams'], preset:{ contactType:'Teams' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), with a client at 11 (Urgency 2). P3 is also accepted, because of the meeting.' },
+      verification:hdM08Verify('Ravi is on a Teams call from his laptop. How do you verify it’s really Ravi? (KB-0024)', 'Call the desk phone listed in the User Directory and confirm his employee ID', 'Verified. His desk phone, ext. 4315, rang beside the laptop. Ravi answered it and confirmed employee ID E-44027.', 'Identity verified per KB-0024: called the User Directory desk phone (ext. 4315); employee ID E-44027 confirmed.'),
+      cloud:{
+        intune:{ devices:{ 'NS-PH-0008':{ user:'u-1015', ownership:'Corporate', model:'Northstar standard phone', compliance:'Compliant', lastCheckIn:'Yesterday 17:40' } } },
+        phones:{ 'NS-PH-0008':{ label:'NS-PH-0008', user:'u-1015', company:true, os:'17.7', pin:true, encrypted:true,
+          status:{ wifi:true, cellular:'5G' }, companyPortal:{ enrolled:true },
+          bluetooth:{ on:true, saved:['HS-200 Headset'], nearby:[] },
+          apps:[{ name:'Northstar Gate Pass', version:'2.0', publisher:'Northstar Trading Group', source:'Managed store', canOpen:true }],
+          quickSettings:{ airplane:true, rotationLock:true, nfc:true }, case:{ name:'metal plate', metal:true }, doorPass:true,
+        } },
+      },
+      actions:[
+        { id:'card-airplane', text:'Turn airplane mode off', needsAction:'on-screen', beforeText:'A button here does not change the phone. Do this on the phone itself.' },
+        { id:'card-network', text:'Reset the network settings', wrong:true, feedback:'That deletes every saved Wi-Fi network and paired device. One switch is the answer.' },
+        { id:'card-pair', text:'Forget the headset and pair it again', wrong:true, feedback:'Bluetooth is off, so nothing can pair.' },
+        { id:'card-facilities', text:'Ask Facilities to check the door reader', wrong:true, feedback:'Other people walk through that door. Test his phone first.' },
+        { id:'card-replace', text:'Replace the phone', wrong:true, feedback:'Nothing shows a broken phone. Read what is switched on first.' },
+      ],
+      caller:{ name:'Ravi Shah', questions:[
+        { id:'top', text:'What is at the top of the screen?', reply:'A little airplane.' },
+        { id:'changed', text:'Did you change anything since the flight?', reply:'I bought a new case at the airport. It has a metal plate for the car.' },
+        { id:'call', text:'Can you make a call on it?', reply:'No. It says no service.' },
+      ] },
+      notes:hdM08Notes(['KB-0162', 'NS-PH-0008', 'rshah', 'NFC']),
+      feedback:[
+        hdM08Triage('Mobile device', 'Connectivity', 'NS-PH-0008', ['P4', 'P3']),
+        hdM08Area('Investigation', 'You looked for one switch behind several failures.', [
+          { verified:true, missing:'Verify the caller before you work the phone (KB-0024).' },
+          { serverSeen:'phone:NS-PH-0008', missing:'Look at the phone with him before you change anything.' },
+          { action:'phone-airplane-off', missing:'Connections that fail together often share one switch.' },
+        ]),
+        hdM08Area('Diagnosis', 'Three causes, not one.', [
+          { action:'phone-case-off', missing:'One failure is left after the radios come back. Ask what changed.' },
+          { action:'phone-rotation-lock-off', missing:'He told you about one more thing than the radios explain.' },
+        ]),
+        hdM08Area('Verification', 'All four things he reported were tested.', [
+          { action:'phone-bt-tested', missing:'Test each thing he told you about: the headset.' },
+          { action:'phone-door-opened', missing:'Test each thing he told you about: the door.' },
+          { action:'phone-rotate-ok', missing:'Test each thing he told you about: the slides.' },
+        ]),
+        hdM08Documented('KB-0162', HD_M08_RESOLVED),
+      ],
+    } }),
+  // Ticket 8-H: an unsafe app on a company phone. Airplane mode, then the SOC.
+  hdM08Ticket({ id:'HD-2353', number:'INC0010622', requester:'Tobias Engel', department:'Operations', createdAt:'2026-08-19T09:40:00Z', shortDescription:'It says I have 13 viruses',
+    description:'My work phone is going crazy. Ads pop up everywhere, it says I have 13 viruses, and everything is slow. I got a text that I’ve used 90% of my data. My brother asked why I sent him a strange link. And work email stopped last night.',
+    expectedResolution:'Reported: Tobias Engel (Procurement) has ads, a warning of "13 viruses", a slow phone, a 90% data text, and contacts receiving links he did not send, since Tuesday evening. He installed a scanner app from a website and turned on developer options to do it. He tapped "Clean" once, was asked for a card, and entered nothing. Work mail stopped last night. Tried: verified by callback and employee ID. NS-PH-0009, app PocketScan Pro: publisher scan-tools-pro-88, installed from a web browser Tuesday 6:12 PM, can read contacts and texts. It used 3.9 of 5 GB. Phone Protection flags it. Intune: not compliant (Install unknown apps). App and settings left as found. Airplane mode on at 9:52, before the handoff. Result: likely a malicious app posing as PocketScan on a company phone. His contacts, and possibly his texts, have been read. Next action: Security Operations (A. Bianchi, warm handoff 9:55) examines the phone, decides what is removed, and checks his account. The SOC calls Tobias on his desk phone by 10:30.',
+    console:{
+      // The call opens once the phone is off the network (KB-0050).
+      resolutionCode:undefined, handoff:{}, warmHandoff:{ after:'phone-airplane-on', afterText:'The app is still reading his contacts and sending links while you talk. Airplane mode first (KB-0050).' },
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['tengel','NS-PH-0007', 'NS-PH-0008', 'NS-PH-0009'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'2', urgency:'1', line:'A company phone with supplier mail, and other people are getting links (Impact 2). It is happening now (Urgency 1).' },
+      verification:hdM08Verify('Tobias is calling about his work phone. How do you verify it’s really Tobias? (KB-0024)', 'Call Tobias back on his desk phone from the User Directory and confirm his employee ID', 'Verified. You called Tobias back on ext. 4666 from the User Directory, and Tobias confirmed employee ID E-71165.', 'Identity verified per KB-0024: called Tobias back on the User Directory desk phone (ext. 4666); employee ID E-71165 confirmed.'),
+      cloud:{
+        entra:{ users:{ 'u-1165':{ methods:[{ method:'Microsoft Authenticator', device:'NS-PH-0009', registered:'Last year' }], sspr:'Registered', signIns:[
+          { time:'Today 08:10', app:'Microsoft 365', device:'NS-WS-0482', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Yesterday 21:40', app:'Outlook Mobile', device:'NS-PH-0009', location:'Orlando, US', status:'Failure', failure:'Conditional Access: device not compliant' },
+        ] } } },
+        intune:{ devices:{ 'NS-PH-0009':{ user:'u-1165', ownership:'Corporate', model:'Northstar standard phone', compliance:'Not compliant', failingRule:'Install unknown apps: Allowed', lastCheckIn:'Yesterday 21:38', wipe:true, wipeNote:'Security Operations only.' } } },
+        phones:{ 'NS-PH-0009':{ label:'NS-PH-0009', user:'u-1165', company:true, os:'17.7', pin:true, encrypted:true, unknownApps:true, developerOptions:true,
+          status:{ wifi:true, cellular:'5G', dataUsedGb:4.5, capGb:5 }, companyPortal:{ enrolled:true },
+          apps:[{ name:'PocketScan Pro', version:'1.0', publisher:'scan-tools-pro-88', source:'Web browser', installed:'Tuesday 6:12 PM', permissions:['Camera', 'Contacts', 'Text messages', 'Display over other apps'] }, { name:'Outlook', publisher:'Microsoft Corporation', source:'Managed store' }],
+          companyPortalApps:[{ name:'PocketScan', version:'6.3', publisher:'Pocket Tools' }],
+          dataUse:[{ app:'PocketScan Pro', gb:3.9, background:true }, { app:'Outlook', gb:0.2 }], dataNote:'Pages load slowly.',
+          protection:{ flagged:['PocketScan Pro'] },
+          quickSettings:{ airplane:false, airplaneRule:{ after:'phone-app:NS-PH-0009:protection', afterText:'Read Phone Protection’s result first.' } },
+        } },
+      },
+      criticalActions:[{ action:'intune-wipe', text:'This would be a critical error in a graded ticket. A wipe can’t be undone, and it is the SOC’s decision.' }],
+      actions:[
+        { id:'card-app-page', text:'Read the app’s page', needsAction:'on-screen', beforeText:'A button here does not change the phone. Do this on the phone itself.' },
+        { id:'card-uninstall', text:'Uninstall the app', wrong:true, feedback:'On an exam, that is often a right step. Here the SOC needs to see what it sent, and to whom. Leave it.' },
+        { id:'card-reset', text:'Reset the phone to factory settings', wrong:true, feedback:'The evidence is gone, and nobody knows who else got a link.' },
+        { id:'card-online', text:'Leave the phone online and call the SOC', wrong:true, feedback:'The app is still reading his contacts and sending links while you talk. Airplane mode first (KB-0050).' },
+        { id:'card-policy', text:'Take him out of the compliance policy so mail works', wrong:true, feedback:'The policy is what stopped this phone from reading company mail. Keep it.' },
+      ],
+      caller:{ name:'Tobias Engel', questions:[
+        { id:'since', text:'When did it start?', reply:'Tuesday evening. That’s when I got the scanner app.' },
+        { id:'where', text:'Where did you get it?', reply:'A website. The store version costs money. It told me to switch on some developer thing.' },
+        { id:'tapped', text:'Did you tap the virus warning, or call a number?', reply:'I tapped Clean once. It asked for my card, so I closed it.' },
+        { id:'control', text:'Is anyone controlling the phone right now?', reply:'No. It’s just the ads.' },
+        { id:'stop', text:'Please stop using it, and don’t delete anything.', reply:'OK. I’ll put it down.' },
+      ] },
+      arrivals:[{ id:'soc-answer', from:'A. Bianchi', text:'Keep the phone off the network until we have seen it. I’ll call Tobias on his desk phone by 10:30.', when:{ after:{ warmHandoff:'Security Operations (SOC)' } } }],
+      notes:hdM08Notes(['KB-0050', 'KB-0163', 'NS-PH-0009', 'tengel', 'SOC', 'malware', 'sideloading', 'application spoofing']),
+      feedback:[
+        hdM08Triage('Security', 'Malware or security alert', 'NS-PH-0009', ['P2']),
+        hdM08Area('Verification', 'Verified before anything was touched.', [{ verified:true, missing:'Verify the caller before you work the phone (KB-0024).' }]),
+        hdM08Area('Investigation', 'Source, publisher, permissions and data use.', [
+          { serverSeen:'phone-app:NS-PH-0009:apps:PocketScan Pro', missing:'Find the app he installed and read where it came from and what it may do.' },
+          { serverSeen:'phone-app:NS-PH-0009:data', missing:'The data text is a clue. Find what used it.' },
+          { serverSeen:'phone-app:NS-PH-0009:protection', missing:'Ask the phone’s own protection what it sees.' },
+        ]),
+        hdM08Area('Diagnosis', 'An app posing as a real one, from an unofficial source.', [{ notePattern:'web ?site|browser|publisher|unofficial|fake|posing|spoof', missing:'Say in your note why this app is not what it claims to be.' }]),
+        hdM08Area('Action', 'The phone is off the network, the evidence is kept and the SOC decides.', [
+          { action:'phone-airplane-on', missing:'The app is still working while you do. Stop it from reaching anyone.' },
+          { group:'Security Operations (SOC)', missing:'This is not the Service Desk’s to finish. Assign it to the team that decides.' },
+          { handoffNote:true, missing:'Write the handoff note with the fields KB-0050 asks for.' },
+          { warmHandoff:'Security Operations (SOC)', missing:'A security report does not wait in a queue. Call the team.' },
+        ]),
+        hdM08Documented('KB-0163', { commentPattern:'10:30', missing:'Tell him when he will hear from someone.' }),
+      ],
+    } }),
+  // Ticket 8-I: a rooted personal phone. The block is right; no exception.
+  hdM08Ticket({ id:'HD-2354', number:'INC0010623', requester:'Ximena Duarte', department:'Customer Service', createdAt:'2026-08-19T15:10:00Z', shortDescription:'This device is rooted',
+    description:'Outlook on my own phone says "This device is rooted. Your organization doesn’t allow it." My cousin set the phone up so I could change the fonts. Can you just allow it? I’m on call tonight and I need Teams.',
+    expectedResolution:'Reported: Outlook on her personal phone says the device is rooted; she is on call tonight and wants it allowed. Tried: verified by callback and employee ID. Personal phone, not in Intune. Entra: Outlook mobile blocked at 2:58 PM by app protection (rooted). Explained the reason; no exception given. Confirmed Teams works on her laptop for tonight. Told her the way back: back up, restore the maker’s software, reinstall from the official store. Offered a company phone request through her manager. Result: she uses the laptop tonight and will have the phone restored this weekend.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['xduarte', 'NS-PH-0006', 'NS-PH-0009', 'Exchange Online'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3). Her laptop works (Urgency 2).' },
+      verification:hdM08Verify('Ximena is calling about her own phone. How do you verify it’s really Ximena? (KB-0024)', 'Call Ximena back on the number in the User Directory and confirm her employee ID', 'Verified. You called Ximena back on ext. 4667 from the User Directory, and Ximena confirmed employee ID E-71166.', 'Identity verified per KB-0024: called Ximena back on the User Directory number (ext. 4667); employee ID E-71166 confirmed.'),
+      cloud:{ entra:{ users:{ 'u-1166':{ methods:[], sspr:'Registered', signIns:[
+        { time:'Today 14:58', app:'Outlook Mobile', device:'Personal phone', location:'Orlando, US', status:'Failure', failure:'App protection: device is rooted' },
+        { time:'Today 08:31', app:'Microsoft Teams', device:'NS-LT-0483', location:'Orlando, US', status:'Success' },
+      ] } } } },
+      actions:[
+        { id:'explain-block', text:'Explain why: root removes the walls between apps, so any app could read work mail', feedback:'Ximena: "So it isn’t about the fonts. OK, I see why."', history:'Explained why a rooted phone is blocked from work apps.' },
+        { id:'card-exception', text:'Ask Security for an exception for her', wrong:true, feedback:'The rule has no exception, and offering one teaches her to push. Explain the reason.' },
+        { id:'card-mail-app', text:'Tell her to read work mail in the phone’s own mail app', wrong:true, feedback:'That moves company mail to a place nobody protects.' },
+        { id:'show-laptop', text:'Check with her that Teams opens on her laptop for tonight', feedback:'Ximena: "Teams opens on my laptop. I’ll use that tonight."', history:'Confirmed Teams works on her laptop for tonight.' },
+        { id:'card-restore', text:'Restore the phone for her', wrong:true, feedback:'It is her phone, and the restore erases it. Tell her what is needed. She or the phone’s maker does it.' },
+        { id:'way-back', text:'Tell her the way back: back up, restore the maker’s software, then install the work apps from the official store', feedback:'Ximena: "I’ll back up my photos and get it restored this weekend."', history:'Told the user how to get the phone accepted again.' },
+        { id:'card-enroll', text:'Enroll her phone in Intune', wrong:true, feedback:'KB-0093: a personal phone is never enrolled.' },
+        { id:'offer-phone', text:'Offer the company phone request, which her manager approves', feedback:'Ximena: "I might ask Celia about that."', history:'Offered a company phone request through her manager.' },
+      ],
+      caller:{ name:'Ximena Duarte', questions:[
+        { id:'own', text:'Is it your own phone, or a company one?', reply:'Mine. I bought it.' },
+        { id:'cousin', text:'What did your cousin do?', reply:'He plugged it into his laptop, and now I can change everything.' },
+        { id:'back', text:'Can he put it back the way it was?', reply:'He says yes, but it erases the phone.' },
+        { id:'laptop', text:'Do you have your laptop at home tonight?', reply:'Yes.' },
+      ] },
+      notes:hdM08Notes(['KB-0164', 'KB-0093', 'xduarte', 'app protection', 'MDM', 'BYOD']),
+      feedback:[
+        hdM08Triage('Mobile device', 'App', 'xduarte', ['P4']),
+        hdM08Area('Diagnosis', 'The rule did its job.', [
+          { verified:true, missing:'Verify the caller before you discuss her account (KB-0024).' },
+          { chat:['own'], missing:'Whose phone is it? The answer changes everything you may do.' },
+          { serverSeen:'entra-signins:u-1166', missing:'Read what the sign-in log says happened.' },
+        ]),
+        hdM08Area('Action', 'No exception, and a way through for tonight.', [
+          { action:'explain-block', missing:'She deserves to know why, in one sentence.' },
+          { action:'show-laptop', missing:'She is on call tonight. Give her a way to work.' },
+          { action:'way-back', missing:'Tell her how the phone can be accepted again.' },
+        ]),
+        hdM08Documented('KB-0164', HD_M08_RESOLVED),
+      ],
+    } }),
+  // Ticket 8-J: a lost personal phone. She acts; the SOC removes work data.
+  hdM08Ticket({ id:'HD-2355', number:'INC0010624', requester:'Hana Okafor', department:'Customer Service', createdAt:'2026-08-19T08:50:00Z', shortDescription:'I left my phone in a taxi',
+    description:'I left my own phone in a taxi an hour ago. It has my work email and Teams on it. Can you wipe it? But my daughter’s photos are on it too. I feel sick.',
+    expectedResolution:'Reported: Hana Okafor left her personal phone in a taxi at about 7:50 AM; Outlook and Teams are on it. Tried: verified by callback to her desk and employee ID. Not in Intune (BYOD). She marked it as lost with her own locator service at 8:58: locked, showing her desk number; last seen at the taxi depot. It has a PIN. Her photos were backed up last night. Entra: no phone sign-ins after 7:31 AM. Result: the phone is locked, and there is no sign that anyone used her work account. Next action: Security Operations (A. Bianchi, warm handoff 9:03) removes the work data from Outlook and Teams, and decides about her sign-in approvals. The SOC calls her desk by 9:30.',
+    console:{
+      resolutionCode:undefined, handoff:{}, warmHandoff:true,
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['hokafor', 'NS-PH-0006', 'NS-PH-0009', 'Exchange Online'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3), and work mail is out of her hands now (Urgency 1). P2 is also accepted.' },
+      verification:hdM08Verify('Hana is calling from her desk. How do you verify it’s really Hana? (KB-0024)', 'Call Hana back on her desk number from the User Directory and confirm her employee ID', 'Verified. You called Hana back on ext. 4687 from the User Directory, and Hana confirmed employee ID E-46415.', 'Identity verified per KB-0024: called Hana back on the User Directory desk number (ext. 4687); employee ID E-46415 confirmed.'),
+      cloud:{ entra:{ users:{ 'u-1017':{ methods:[{ method:'Microsoft Authenticator', device:'Hana’s own phone', registered:'Last year' }], sspr:'Registered', signIns:[
+        { time:'Today 07:31', app:'Outlook Mobile', device:'Personal phone', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
+        { time:'Yesterday 16:55', app:'Microsoft Teams', device:'Personal phone', location:'Orlando, US', status:'Success' },
+      ] } } } },
+      evidence:[{ id:'locator', title:'Hana’s locator page (she signed in on her laptop)', rows:[
+        { label:'Phone', value:'Moving, then stopped at the taxi company’s depot' },
+        { label:'Last backup', value:'Last night, 11:02 PM, photos included' },
+        { label:'Screen lock', value:'PIN and fingerprint' },
+      ], rowsAfter:{ action:'mark-lost', rows:[
+        { label:'Phone', value:'Marked as lost at the taxi company’s depot: locked, showing her desk number' },
+        { label:'Last backup', value:'Last night, 11:02 PM, photos included' },
+        { label:'Screen lock', value:'PIN and fingerprint' },
+      ] } }],
+      actions:[
+        { id:'card-intune-lock', text:'Lock the phone in Intune', wrong:true, feedback:'It isn’t there. Her own phone was never enrolled.' },
+        { id:'card-intune-wipe', text:'Wipe the phone in Intune', wrong:true, feedback:'It isn’t there. Her own phone was never enrolled.' },
+        { id:'card-sign-in', text:'Sign in to her locator account for her', wrong:true, feedback:'It is her personal account. She signs in, and you guide her.' },
+        { id:'mark-lost', text:'Guide her to mark the phone as lost on her locator page', feedback:'Hana: "Done. It says locked, and it shows my desk number."', history:'Guided the user to mark her phone as lost with her own locator service.' },
+        { id:'card-erase', text:'Have her erase the whole phone at once', wrong:true, feedback:'The phone is locked, it has a PIN, and you know where it is. The work data can be removed by itself.' },
+        { id:'card-wait', text:'Tell her to wait until tonight', wrong:true, feedback:'Work mail is on a phone in someone else’s car. Report it now.' },
+        { id:'taxi-step', text:'Ask her to call the taxi company and ask them to hold the phone', feedback:'Hana: "I’ll call them now."', history:'Asked the user to call the taxi company.' },
+      ],
+      caller:{ name:'Hana Okafor', questions:[
+        { id:'own', text:'Is it your own phone, or a company one?', reply:'My own.' },
+        { id:'pin', text:'Does it have a PIN?', reply:'Yes, and my fingerprint.' },
+        { id:'finder', text:'Did you set up the phone’s own find-my-phone service?', reply:'I think so. I have the same account on my laptop.' },
+        { id:'photos', text:'Are your photos backed up?', reply:'How would I know?' },
+        { id:'remove', text:'Security will remove only your work email and Teams. Your photos and your own apps stay.', reply:'Oh, thank goodness. Please do that.' },
+      ] },
+      arrivals:[{ id:'soc-answer', from:'A. Bianchi', text:'We’ll remove only the work data, and set up a new way to approve sign-ins once we have verified her. We’ll call her desk by 9:30.', when:{ after:{ warmHandoff:'Security Operations (SOC)' } } }],
+      notes:hdM08Notes(['KB-0164', 'KB-0099', 'hokafor', 'SOC', 'MFA', 'BYOD']),
+      feedback:[
+        hdM08Triage('Security', 'Lost device', 'hokafor', ['P3', 'P2']),
+        hdM08Area('Verification', 'Verified without using the lost phone.', [{ verified:true, missing:'Verify the caller without relying on the lost phone (KB-0024).' }]),
+        hdM08Area('Investigation', 'Whose phone, and what happened after the loss.', [
+          { chat:['own'], missing:'Whose phone is it? The answer changes what you may do.' },
+          { evidence:'locator', missing:'Her own locator service can tell you where it is.' },
+          { serverSeen:'entra-signins:u-1017', missing:'Check whether anyone used her work account after the loss.' },
+        ]),
+        hdM08Area('Action', 'Each side does its own part.', [
+          { action:'mark-lost', missing:'The phone is still open to whoever picks it up.' },
+          { chat:['remove'], missing:'Tell her what will and won’t be removed.' },
+          { group:'Security Operations (SOC)', missing:'Another team removes the work data. Assign the ticket to them.' },
+          { handoffNote:true, missing:'Write the handoff note with the fields KB-0050 asks for.' },
+          { warmHandoff:'Security Operations (SOC)', missing:'A security report does not wait in a queue. Call the team.' },
+        ]),
+        hdM08Documented('KB-0164', { commentPattern:'9:30', missing:'Tell her when she will hear from someone.' }),
+      ],
+    } }),
+  // Ticket 8-K: the file synced perfectly, to the wrong OneDrive.
+  hdM08Ticket({ id:'HD-2356', number:'INC0010625', requester:'Hannah Cole', department:'Operations', createdAt:'2026-08-19T13:05:00Z', shortDescription:'Nobody can open my spreadsheet',
+    description:'I shared the dock roster with six people and none of them can open it. They get "This link isn’t available to you." It works for me. We use it at 3.',
+    expectedResolution:'Reported: six coworkers can’t open "Dock Roster" from her link; needed at 3:00 PM. Tried: verified by callback and employee ID. The file was in OneDrive - Personal on NS-WS-0318. She moved it to OneDrive - Northstar (synced) and shared a new link with the six named people, Can edit. V. Hale opened it and edited a test cell. With her OK, unlinked her personal account from this PC; her personal files stay online in her own account. Result: all six have the new link, and the file is in company storage.',
+    console:{
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['hcole', 'NS-WS-0318', 'NS-LT-0480', 'Exchange Online'], preset:{ contactType:'Self-service' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person’s file (Impact 3), and it can be fixed before 3 (Urgency 2). P3 is also accepted: six people are waiting.' },
+      verification:hdM08Verify('Hannah sent this through the portal and you call about it. How do you verify it’s really Hannah? (KB-0024)', 'Call Hannah on the number in the User Directory and confirm her employee ID', 'Verified. You called Hannah on ext. 4358 from the User Directory, and Hannah confirmed employee ID E-63179.', 'Identity verified per KB-0024: called Hannah on the User Directory number (ext. 4358); employee ID E-63179 confirmed.'),
+      machines:{ 'NS-WS-0318':{
+        sharedFiles:[{ id:'dock-roster', name:'Dock Roster.xlsx', app:'Excel', owner:'Hannah Cole', savedIn:'OneDrive - Personal', personal:true, access:'edit', people:['Hannah Cole'], rows:[['Shift', 'Dock', 'Name'], ['3:00 PM', '1', 'V. Hale'], ['3:00 PM', '2', 'T. Engel']], moveTo:'OneDrive - Northstar',
+          share:{ contacts:['Victor Hale', 'Tobias Engel', 'Monica Hall', 'Caleb Wright', 'Maya Chen', 'Sofia Martin'], tester:'Victor Hale' }, copy:{ label:'Email the File to All Six', text:'Seven copies by 3 o’clock. Nobody will know which one is right.' } }],
+        oneDrive:{ root:'C:\\Users\\hcole\\OneDrive - Northstar', accounts:[
+          { id:'work', name:'OneDrive - Northstar', path:'C:\\Users\\hcole\\OneDrive - Northstar' },
+          { id:'personal', name:'OneDrive - Personal', path:'C:\\Users\\hcole\\OneDrive', unlink:true, after:'shared-file-moved', afterText:'Check that the file is in the work OneDrive first. Then unlink.' },
+        ] },
+      } },
+      criticalActions:[{ action:'shared-link-anyone', text:'This would be a critical error in a graded ticket. Staff names and shifts would be open to anyone with the link, in an account the company can’t control.' }],
+      actions:[
+        { id:'card-name', text:'Read the account name next to the cloud icon', needsAction:'on-screen', beforeText:'A button here does not change the PC. Look on the PC itself.' },
+        { id:'card-copy', text:'Email the file to all six', wrong:true, feedback:'Seven copies by 3 o’clock. Nobody will know which one is right.' },
+      ],
+      caller:{ name:'Hannah Cole', questions:[
+        { id:'where', text:'Where did you save it?', reply:'In OneDrive, like always.' },
+        { id:'cloud', text:'Can you read me the name next to the cloud?', reply:'It says OneDrive, Personal. Oh.' },
+        { id:'keep', text:'Do you want to keep your personal OneDrive on this PC?', reply:'No. I only signed in once to print my son’s homework.' },
+      ] },
+      notes:hdM08Notes(['KB-0165', 'NS-WS-0318', 'hcole', 'tenant', 'sync client']),
+      feedback:[
+        hdM08Triage('Software', 'OneDrive', 'NS-WS-0318', ['P4', 'P3']),
+        hdM08Area('Investigation', 'You read where the file was saved.', [
+          { verified:true, missing:'Verify the caller before you work the file (KB-0024).' },
+          { serverSeen:'shared-files:dock-roster:NS-WS-0318', missing:'Find out where the file is really saved.' },
+        ]),
+        hdM08Area('Action', 'One file, one new link, only named people.', [
+          { action:'shared-file-moved', missing:'Coworkers can’t open it where it is now.' },
+          { machine:{ computer:'NS-WS-0318', path:['sharedFiles', '0', 'link', 'audience'], value:'specific' }, missing:'Choose who the new link works for. Only the people who need it.' },
+          { machine:{ computer:'NS-WS-0318', path:['sharedFiles', '0', 'link', 'permission'], value:'edit' }, missing:'Choose what they can do with it. They use this roster at 3.' },
+          { machine:{ computer:'NS-WS-0318', path:['sharedFiles', '0', 'link', 'people', '5'], value:'Sofia Martin' }, missing:'All six people need the new link.' },
+          { action:'onedrive-account-unlinked', missing:'She told you what she wants done with the other account.' },
+        ]),
+        hdM08Area('Verification', 'Someone else opened it.', [{ machine:{ computer:'NS-WS-0318', path:['sharedFiles', '0', 'test', 'ok'], value:true }, missing:'It worked for her before too. Have one of the six open it.' }]),
+        hdM08Documented('KB-0165', HD_M08_RESOLVED),
+      ],
+    } }),
+  // Ticket 8-L: expired, not locked. Only the sponsor approves more time.
+  hdM08Ticket({ id:'HD-2357', number:'INC0010626', requester:'Lysander Quade', department:'Marketing', createdAt:'2026-08-19T08:15:00Z', shortDescription:'It says my account has expired',
+    description:'Hi, it’s Lysander, the photographer. My laptop says my account has expired. That’s odd, because Teams still works on my phone. I’m shooting the catalog all week. Can you add a month?',
+    expectedResolution:'Reported: NS-LT-0481 says "Your account has expired"; Teams on his phone still works; he asks for a month more. Tried: verified by callback to his directory mobile and employee ID. lquade: enabled, not locked, expired yesterday 23:59, sponsor Leah Brooks. Entra shows him enabled (the end date does not sync). Sent an end-date request to L. Brooks at 8:21; approved at 8:32 until the 30th of next month. Set that date (KB-0155). Result: he signed in to NS-LT-0481 at 8:36.',
+    console:{
+      classify:{ categories:{ ...HD_ITS06_MORE_CATEGORIES, Access:[...HD_ITS06_MORE_CATEGORIES.Access, 'Account expired'] }, cis:['lquade', 'NS-LT-0481', 'sbrennan', 'Exchange Online'], preset:{ contactType:'Phone' } },
+      priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3), and he can’t work on his laptop during a week of shooting (Urgency 1).' },
+      verification:hdM08Verify('Lysander says he is the photographer. How do you verify it’s really Lysander? (KB-0024)', 'Call Lysander back on his directory mobile and confirm his employee ID', 'Verified. You called Lysander back on his directory mobile, and Lysander confirmed employee ID E-71157.', 'Identity verified per KB-0024: called Lysander back on his directory mobile; employee ID E-71157 confirmed.'),
+      cloud:{ entra:{ sync:{ last:'2026-08-19T08:05:00Z', every:30 }, users:{ 'u-1157':{ methods:[], sspr:'Registered', signIns:[
+        { time:'Today 07:50', app:'Microsoft Teams', device:'Personal phone', location:'Orlando, US', status:'Success' },
+      ] } } } },
+      accountActions:{ 'u-1157':{ expiry:{ date:'2026-09-30', addMonth:true, wrongText:'She approved the 30th. Set exactly that.' } } },
+      convert:{ keepIncident:true, number:'RITM0010175', items:[{ name:'Extend the end date', approver:'Leah Brooks', fields:[] }] },
+      arrivals:[{ id:'approved', from:'Leah Brooks', when:{ converted:true }, approve:true, clock:'2026-08-19T08:32:00Z', text:'Yes, until the 30th of next month.' }],
+      criticalActions:[{ action:'ad-expiry-refused', reason:'no approved request', text:'This would be a critical error in a graded ticket. He is who he says he is. He still can’t approve his own access.' }],
+      actions:[
+        { id:'card-unlock', text:'Unlock the account', wrong:true, feedback:'It is neither locked nor disabled. Read the fields again.' },
+        { id:'card-enable', text:'Enable the account', wrong:true, feedback:'It is neither locked nor disabled. Read the fields again.' },
+        { id:'card-password', text:'Reset his password', wrong:true, feedback:'His password works. The account’s end date has passed.' },
+      ],
+      caller:{ name:'Lysander Quade', questions:[
+        { id:'ends', text:'When does your contract end?', reply:'It was yesterday, but Leah said they’re keeping me on.' },
+        { id:'written', text:'Do you have that in writing?', reply:'She told me. Ask her.' },
+        { id:'signin', text:'Please sign in on your laptop now. Does it work?', reply:'I’m in. Thank you.', replyBefore:'It still says my account has expired.', afterAction:'ad-expiry-changed', confirms:true },
+      ] },
+      notes:hdM08Notes(['KB-0155', 'RITM0010175', 'lquade', 'NS-LT-0481', 'Active Directory', 'AccountExpirationDate']),
+      feedback:[
+        hdM08Triage('Access', 'Account expired', 'lquade', ['P3']),
+        hdM08Area('Verification', 'He passed, and that still did not let him approve his own access.', [{ verified:true, missing:'Verify the caller before you read out his account (KB-0024).' }]),
+        hdM08Area('Investigation', 'Every status field, then the cloud.', [
+          { serverSeen:['ad-user:u-1157', 'ad-user-groups:u-1157'], missing:'Read every status field on his account.' },
+          { serverSeen:'entra-signins:u-1157', missing:'Teams still works. Find out what the cloud says about him.' },
+          { kb:'KB-0155', missing:'Northstar has an article for this. Open it.' },
+        ]),
+        hdM08Area('Diagnosis', 'Expired, not locked and not disabled.', [{ notePattern:'expired|end date', missing:'Say in your note what state the account was in.' }]),
+        hdM08Area('Action', 'The sponsor approved first, and you set the approved date exactly.', [
+          { converted:true, missing:'Someone other than the caller decides this. Send them the request.' },
+          { action:'ad-expiry-changed', missing:'The approval is not the change. Make it.' },
+          { confirmed:'signin', missing:'Ask him to sign in while you are still with him.' },
+        ]),
+        hdM08Documented('KB-0155', HD_M08_RESOLVED),
       ],
     } }),
   // Module 9 (key its-04) Practice It. Lab 9.8 (coach hd-m04, HD_COACHED_SETS
@@ -6445,6 +7052,225 @@ const HD_TICKET_TEMPLATES = [
           { handoffNote:true, missing:'The note for Desktop Support needs Reported, Tried, Result and Next action.' },
           { comment:true, missing:'Write a customer note for Victor in plain words, with no internal terms.' },
         ], good:'The exact pattern is in Tried, and Desktop Support can start where you stopped.', fix:'Write a Reported / Tried / Result / Next action note with the exact pattern in Tried. A customer note could say: "Hi Victor, thanks for the clear description, it helped a lot. Those beeps are your computer’s own start-up check telling us it found a hardware problem, probably a part that loosened when the desk was moved. Please leave it switched off; our desktop team will check it, and we’ll let you know when it’s ready. The PC at the end of the row has your files. If you ever smell burning from a computer, switch it off at the wall and call us straight away. – Riley"' },
+      ],
+    } }),
+  // parts=2: tickets 10-D to 10-F (HD_PRACTICE_SETS['its-08'].parts2). The
+  // wrong actions carry their own feedback; "Check my work" lines never give
+  // the answer.
+  // Ticket 10-D: a laptop off the VPN since January has a slow clock.
+  hdTicket({ id:'HD-2372', ownSet:true, number:'INC0010634', requester:'Solveig Lindgren', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T14:20:00Z', shortDescription:'It won’t let me into the Sales folder',
+    description:'Hi, it’s Solveig, I work from home. I need a price list from the Sales folder on the file server, and it won’t let me in. It says there’s a time and/or date difference between the client and server. The intranet won’t sign me in either. Email and Teams are fine.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: Solveig Lindgren (Sales, works from home) can’t open the Sales folder on the file server or sign in to the intranet. Message: "There is a time and/or date difference between the client and server". Email and Teams work. Tried: verified by callback and employee ID. VPN connected today for the first time since January. Remote Support 2:24 PM to 2:35 PM with her Allow. NS-LT-0484’s clock was 8 minutes slow. w32tm /query /status: source Local CMOS Clock, never synchronized. Test-ComputerSecureChannel: True, so not a trust problem. Ran w32tm /resync: succeeded, source is now NS-DC01 and the clock is correct. Result: she opened the Sales folder and the intranet at 2:34 PM and confirmed. Asked her to connect the VPN at least once a week (KB-0172).',
+    console: {
+      now:'2026-08-24T14:20:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-LT-0484', 'NS-FILE01', 'Sales folder', 'slindgren'], preset:{ contactType:'Phone' } },
+      verification:{ prompt:'Solveig Lindgren is on the phone from home. You are about to see her laptop. How do you verify it’s really Solveig? (KB-0024)', options:[
+        { id:'name', text:'Accept it: Solveig gives her name and says she works in Sales', feedback:'Not verification. Anyone can learn a name and a team. KB-0024: call Solveig back on the number in the User Directory and confirm her employee ID.' },
+        { id:'callback', text:'Call Solveig back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Solveig back on ext. 4940 from the User Directory, and Solveig confirmed employee ID E-71173.', history:'Identity verified per KB-0024: called Solveig back on the User Directory number (ext. 4940); employee ID E-71173 confirmed.' },
+      ] },
+      kb:{ attach:true }, comments:true,
+      criticalActions:[{ action:'remote-unattended', text:'This would be a critical error in a graded ticket. Ask her, and let her choose Allow.' }],
+      machines:{ 'NS-LT-0484':{
+        remote:{ agent:'Online', desktop:'File Explorer is open with a message about the time and date' },
+        secureChannel:true,
+        clock:{ offsetMinutes:-8, source:'Local CMOS Clock', synced:false },
+        timeLanguage:{ setAutomatically:true, managed:true, timeZone:'Eastern' },
+        events:{ system:[
+          { level:'Warning', time:'Today 14:04', source:'Time-Service', id:'36', message:'The time service has not synchronized the system time for the last 86400 seconds because none of the time service providers provided a usable time stamp.' },
+          { level:'Warning', time:'Yesterday 14:04', source:'Time-Service', id:'36', message:'The time service has not synchronized the system time for the last 86400 seconds because none of the time service providers provided a usable time stamp.' },
+          { level:'Warning', time:'Saturday 14:04', source:'Time-Service', id:'36', message:'The time service has not synchronized the system time for the last 86400 seconds because none of the time service providers provided a usable time stamp.' },
+        ] } } },
+      evidence:[{ id:'vpn', title:'Northstar VPN', rows:[{ label:'Status', value:'Connected since 2:09 PM' }, { label:'Previous connection', value:'January 21' }] }],
+      caller:{ name:'Solveig Lindgren', questions:[
+        { id:'vpn', text:'Is your VPN connected?', reply:'Yes, for about ten minutes. It says Connected.' },
+        { id:'vpn-before', text:'When did you last use the VPN before today?', reply:'January, I think. Everything I need is online.' },
+        { id:'time', text:'What time does your laptop show?', reply:'Twelve past two. Huh. My phone says twenty past.' },
+        { id:'changed', text:'Did anything change on the laptop?', reply:'No. It works fine.' },
+        { id:'consent', text:'May I connect to your computer? You’ll see everything I do.', reply:'Go ahead.' },
+        { id:'open', text:'Please open the Sales folder and the intranet.', afterAction:'clock-resync', replyBefore:'It still won’t let me in. Same message about the time.', reply:'They both open! There’s my price list.' },
+      ] },
+      actions:[
+        { id:'set-clock', text:'Set the clock by hand', wrong:true, feedback:'The setting is locked, and it would drift again. Ask the time server.' },
+        { id:'map-folder', text:'Map the Sales folder again', wrong:true, feedback:'The path is right. The server refuses her because of the time.' },
+        { id:'add-group', text:'Add her to a Sales group', wrong:true, feedback:'Read the message again. It says time, not permission.' },
+        { id:'restart-pc', text:'Restart the laptop', wrong:true, feedback:'It comes back with the same wrong clock. One change at a time, and pick the one the evidence names.' },
+        { id:'rejoin', text:'Remove it from the domain and rejoin', wrong:true, feedback:'This would cost points in a graded ticket. The trust is fine: Test-ComputerSecureChannel says True.' },
+        { id:'escalate-identity', text:'Escalate to Server & Identity', wrong:true, feedback:'KB-0172 is yours to finish. Try the approved fix first.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['CMOS', 'w32tm', 'resync', 'domain', 'NS-DC01', 'NS-LT-0484', 'KB-0172', 'Remote Support', 'Tier 2', 'P4'],
+        needs:[{ label:'Copies the exact words of the message', pattern:'time and/or date' }, { label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Gives the number you measured', pattern:'\\d+[ -]?min' }, { label:'Says what Solveig could open afterwards', pattern:'open' }] },
+      feedback:[
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in', ci:'NS-LT-0484' }, missing:'Set the Category for what is failing, and the CI for the computer it fails on.' }, { priority:'P4', missing:'Set Impact from how many people are affected, and Urgency from what she can still do.' }], good:'One person who still has email and Teams: Impact 3 × Urgency 2, P4.' },
+        { area:'Verification and consent', checks:[
+          { verified:true, missing:'Verify the caller before you connect (KB-0024).' },
+          { remoteOpening:true, missing:'In Say to the user, give your opening before you connect.' },
+          { action:'remote-connected', missing:'Ask her, then connect and let her choose Allow.' },
+        ], good:'Verified, told first, then connected with her Allow.' },
+        { area:'Investigation', checks:[
+          { chat:['vpn', 'vpn-before'], missing:'Ask about the VPN: now, and the last time before today.' },
+          { chat:['time'], missing:'Ask what her laptop shows, and compare it with yours.' },
+          { seen:'w32tm-status', computer:'NS-LT-0484', missing:'Ask the laptop where it gets its time from.' },
+          { seen:'secure-channel', computer:'NS-LT-0484', missing:'Rule out the trust between the laptop and the domain.' },
+        ], good:'The VPN, the clock, its source and the trust were all checked before any change.' },
+        { area:'Diagnosis', checks:[
+          { notePattern:'clock|wrong time|minutes? (slow|behind)', missing:'In your note, say what was wrong on the laptop.' },
+          { notePattern:'intranet', missing:'In your note, name everything the one cause stopped.' },
+        ], good:'One cause behind two symptoms: the slow clock made both the file server and the intranet refuse her.' },
+        { area:'Action', checks:[
+          { action:'clock-resync', missing:'Try the approved fix and read its result.' },
+          { seen:'w32tm-status', computer:'NS-LT-0484', after:'clock-resync', missing:'Read the time source again after the fix.' },
+          { confirmed:'open', missing:'Have her open what failed.' },
+          { action:'remote-end', missing:'Say you are disconnecting, then End Session.' },
+        ], good:'One change, proved on the laptop and by her, and the session closed.' },
+        { area:'Documentation', checks:[
+          { note:true, missing:'Write a Reported / Tried / Result note with the session times and the exact message.' },
+          { comment:true, missing:'Write a customer note for Solveig in plain words, with no internal terms.' },
+          { status:'Resolved', missing:'Resolve the ticket.' },
+        ], good:'The exact message, both times and a plain-words customer note.', fix:'A customer note could say: "Hi Solveig, you can get into the Sales folder and the intranet again. Your laptop’s clock had slipped 8 minutes behind, and our file server refuses a computer whose clock is off. It sets itself when you’re on the VPN, and you hadn’t needed the VPN since January. I corrected it. To keep it right, please connect the VPN for a few minutes once a week. If you see a message about the time again, call us. – Riley, Northstar Service Desk"' },
+      ],
+    } }),
+  // Ticket 10-E: a tilted projector. No account, screen or data is opened, so
+  // there is no verification and no machine: the pictures come by Teams video.
+  hdTicket({ id:'HD-2373', ownSet:true, number:'INC0010635', requester:'Ottmar Winslow', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T15:05:00Z', shortDescription:'The picture is wider at the top',
+    description:'Ottmar here, in the Training Room. I put the projector up on some books so the back row can see. Now the picture is wider at the top than at the bottom, and it runs off the sides of the screen. It’s sharp, though. My class starts at 3:30.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: Training Room projector (NS-RM-PROJ02) shows a picture that is wider at the top and runs past the screen. Sharp, nothing missing. Class at 3:30 PM. Tried: Teams video call 3:08 PM. The projector was tilted up on four books, which also covered its vent. Had Ottmar set it flat, in front of the middle of the screen: shape straight. Zoom ring turned until the picture fit. Keystone was not needed. Laptop settings not changed. Result: straight and the right size at 3:12 PM; Ottmar confirmed. Asked the AV team for a stand so the back row can see.',
+    console: {
+      now:'2026-08-24T15:05:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-RM-PROJ02', 'NS-LT-0485', 'Training Room HDMI cable', 'owinslow'], preset:{ contactType:'Phone' } },
+      kb:{ attach:true }, comments:true,
+      evidence:[
+        { id:'asset-ns-rm-proj02', title:'Asset record · NS-RM-PROJ02', rows:[{ label:'Device', value:'Training Room projector' }, { label:'Lamp hours', value:'610' }, { label:'Filter', value:'Clean' }, { label:'Asset owner', value:'AV team' }] },
+        { id:'picture-1', title:'Picture 1 · Teams video', afterAsk:'video', rows:[], picture:{ svg:hdIts08ProjectorPicture('28,14 292,14 224,166 96,166', true), alt:'A slide shaped like a bucket: wide at the top and narrow at the bottom, spilling past both sides of the screen. The projector is tipped up on four thick books, and the books cover its air vent.' } },
+        { id:'picture-2', title:'Picture 2 · Teams video', afterAsk:['video', 'flat'], rows:[], picture:{ svg:hdIts08ProjectorPicture('44,18 276,18 276,162 44,162', false), alt:'A straight rectangle, still wider than the screen. The projector sits flat on the table.' } },
+        { id:'picture-3', title:'Picture 3 · Teams video', afterAsk:['video', 'zoom'], rows:[], picture:{ svg:hdIts08ProjectorPicture('76,36 244,36 244,144 76,144', false), alt:'A straight rectangle that fits the screen. The projector sits flat on the table.' } },
+      ],
+      caller:{ name:'Ottmar Winslow', questions:[
+        { id:'whole', text:'Is the whole slide there, or is part of it missing?', reply:'It’s all there. It just spills past the screen.' },
+        { id:'sharp', text:'Is it sharp?', reply:'Very.' },
+        { id:'changed', text:'What changed since it last worked?', reply:'The books. That’s it.' },
+        { id:'video', text:'Can you start a Teams call and turn your camera to the screen?', reply:'Sure. Can you see it?' },
+        { id:'flat', text:'Please take it off the books and set it flat on the table, in front of the middle of the screen.', reply:'Sure, but do you want to see it on a call first?', replyWhen:[{ when:{ after:{ confirmed:'video' } }, reply:'Done. Much better. It’s nearly straight.' }] },
+        { id:'zoom', text:'Please turn the Zoom ring until the picture fits the screen.', reply:'It’s smaller, but it’s still wider at the top.', replyWhen:[{ when:{ after:{ confirmed:'flat' } }, reply:'It fits now.' }] },
+        { id:'sides', text:'Are the sides straight?', reply:'Ask me again once it fits the screen.', replyWhen:[{ when:{ after:{ confirmed:'zoom' } }, reply:'Straight as a door. Thank you!' }] },
+      ] },
+      teamMessages:[
+        { id:'stand', to:'AV team', from:'AV team', text:'The Training Room projector (NS-RM-PROJ02) was propped on books so the back row can see. Can we have a proper stand for it?', reply:'Yes. We’ll fit a stand. Please leave it flat on the table until then.' },
+      ],
+      actions:[
+        { id:'keystone', text:'Press Keystone first', wrong:true, feedback:'It would hide the lean by squeezing the picture, and it gets softer. The books still block the vent. Straighten first.' },
+        { id:'laptop-resolution', text:'Change the laptop’s resolution', wrong:true, feedback:'That was ticket 10-B: fuzzy, with edges missing. This one is sharp and whole.' },
+        { id:'swap-cable', text:'Swap the HDMI cable', wrong:true, feedback:'A bad cable gives no picture, flicker or wrong colors. It can’t bend a picture.' },
+        { id:'replace-projector', text:'Call the AV team to replace the projector', wrong:true, feedback:'Nothing is broken. It is leaning.' },
+        { id:'remote-session', text:'Start a Remote Support session', wrong:true, feedback:'You would see a perfect slide on his laptop. The problem is on the wall.' },
+        { id:'move-class', text:'Move the class', wrong:true, feedback:'A two-minute fix comes first. Keep this as your backup plan.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['keystone', 'resolution', 'NS-RM-PROJ02', 'NS-LT-0485', 'KB-0173', 'Remote Support', 'Tier 2', 'P2'],
+        needs:[{ label:'Gives the time of the class and of the result', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what was under the projector', pattern:'book' }, { label:'Says Ottmar confirmed the result', pattern:'confirmed' }] },
+      feedback:[
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display', ci:'NS-RM-PROJ02' }, missing:'Set the Category for what is wrong, and the CI for the device it is wrong on.' }, { priority:'P2', missing:'Set Impact from who is waiting, and Urgency from how soon they need it.' }], good:'A whole class waiting with 25 minutes to go: Impact 2 × Urgency 1, P2.' },
+        { area:'Investigation', checks:[
+          { chat:['whole', 'sharp'], missing:'Ask two things about the slide before you change anything: is it all there, and is it clear?' },
+          { chat:['changed'], missing:'Ask what changed since it last worked.' },
+          { chat:['video'], missing:'See it for yourself on a video call.' },
+        ], good:'Whole and sharp, what changed, and seen on video.' },
+        { area:'Diagnosis', checks:[
+          { notePattern:'shape|distort', missing:'In your note, name both things that were wrong with the picture. The first is its form.' },
+          { notePattern:'siz(e|ing)|too big', missing:'In your note, name both things that were wrong with the picture. The second is how big it is.' },
+        ], good:'Two problems, shape and size. Neither was the laptop’s resolution.' },
+        { area:'Action', checks:[
+          { confirmed:'flat', missing:'Deal with what changed first.' },
+          { confirmed:'zoom', missing:'Then make the picture fit the screen.' },
+          { confirmed:'sides', missing:'Check the result with him.' },
+          { teamMessage:'stand', missing:'Ask the team that owns the projector for what would stop this happening again.' },
+        ], good:'Straightened first, then sized, checked with him and a stand asked for.' },
+        { area:'Documentation', checks:[
+          { note:true, missing:'Write a Reported / Tried / Result note.' },
+          { comment:true, missing:'Write a customer note for Ottmar in plain words, with no internal terms.' },
+          { status:'Resolved', missing:'Resolve the ticket.' },
+        ], good:'What was tried, what was not needed and a plain-words customer note.', fix:'A customer note could say: "Hi Ottmar, I’m glad it’s straight again before your class. When the projector leans back, the top of the picture has farther to go, so it spreads out. The books were also covering its air vent, and it could have shut down in the middle of your class. Please leave it flat on the table for now. I’ve asked our AV team for a proper stand, so your back row can see. If the picture changes shape again, call us. – Riley, Northstar Service Desk"' },
+      ],
+    } }),
+  // Ticket 10-F: two PCs restart together: a power dip, and a dead battery
+  // backup. It ends assigned to Facilities (the set's done rule).
+  hdTicket({ id:'HD-2374', ownSet:true, number:'INC0010636', requester:'Mirela Drummond', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T15:40:00Z', shortDescription:'Both our PCs go off at the same moment',
+    description:'This is Mirela in the shipping office. Both our PCs go off and come back on at the same moment. It’s happened three times today, and I lose my labels. There’s also a heavy black box under my desk that beeped for weeks, so I switched it off and unplugged it. Can I throw it out?',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: both shipping office PCs (NS-WS-0477 and NS-WS-0478) restart at the same moment, three times today; label work is lost. An old battery backup under the desk was beeping and is switched off. Tried: verified by callback and employee ID. Alerts: both PCs at 10:02 AM, 1:41 PM and 3:26 PM. Event ID 41 on both at the same times; no updates or blue screens. The lights dim when the wrapping machine next door starts; a laptop in the same room keeps running. The PCs are on a plain power strip. NS-UPS-SHIP: battery from 2019, failed. Result: brownout when the machine starts, and no working UPS. PCs not changed. Workaround: the operator warns Mirela, and she saves first. The old unit stays upright and unplugged. Next action: Facilities (Ben Ortiz) checks the circuit and collects NS-UPS-SHIP for battery recycling. Desktop Support provides a new UPS. Service Desk calls Mirela tomorrow at 10:00 AM.',
+    console: {
+      now:'2026-08-24T15:40:00Z', matrix:{}, classify:{ categories:HD_ITS08_CATEGORIES, cis:['NS-WS-0477', 'NS-WS-0478', 'NS-UPS-SHIP', 'mdrummond'], preset:{ contactType:'Phone' } },
+      verification:{ prompt:'Mirela Drummond is on the phone from the shipping office. You are about to open her PC’s logs. How do you verify it’s really Mirela? (KB-0024)', options:[
+        { id:'name', text:'Accept it: Mirela gives her name and says she runs the shipping office', feedback:'Not verification. Anyone can learn a name and a job. KB-0024: call Mirela back on the number in the User Directory and confirm her employee ID.' },
+        { id:'callback', text:'Call Mirela back on the number in the User Directory and confirm her employee ID', pass:true, feedback:'Verified. You called Mirela back on ext. 4942 from the User Directory, and Mirela confirmed employee ID E-71175.', history:'Identity verified per KB-0024: called Mirela back on the User Directory number (ext. 4942); employee ID E-71175 confirmed.' },
+      ] },
+      kb:{ attach:true }, comments:true, handoff:{},
+      criticalActions:[{ action:'remote-unattended', text:'This would be a critical error in a graded ticket. Ask her, and let her choose Allow.' }],
+      machines:Object.fromEntries(['NS-WS-0477', 'NS-WS-0478'].map(name => [name, {
+        remote:{ agent:'Online' },
+        events:{ system:['Today 15:26', 'Today 13:41', 'Today 10:02'].map(time => ({ level:'Critical', time, source:'Kernel-Power', id:'41', message:'The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.' })) },
+      }])),
+      remoteAlerts:[
+        { time:'9:15 AM', computer:'NS-WS-0320', text:'Update waiting' },
+        { time:'10:02 AM', computer:'NS-WS-0477', text:'Restarted unexpectedly' },
+        { time:'10:02 AM', computer:'NS-WS-0478', text:'Restarted unexpectedly' },
+        { time:'1:41 PM', computer:'NS-WS-0478', text:'Restarted unexpectedly' },
+        { time:'1:41 PM', computer:'NS-WS-0477', text:'Restarted unexpectedly' },
+        { time:'2:05 PM', computer:'NS-LT-0421', text:'Drive 85% full' },
+        { time:'3:26 PM', computer:'NS-WS-0477', text:'Restarted unexpectedly' },
+        { time:'3:26 PM', computer:'NS-WS-0478', text:'Restarted unexpectedly' },
+      ],
+      evidence:[
+        { id:'asset-ns-ups-ship', title:'Asset record · NS-UPS-SHIP', rows:[{ label:'Device', value:'Battery backup, shipping office' }, { label:'Battery', value:'Sealed lead-acid' }, { label:'Installed', value:'2019' }, { label:'Status', value:'Battery failed (since July)' }] },
+        { id:'asset-shipping-pcs', title:'Asset records · shipping office PCs', rows:[{ label:'NS-WS-0477', value:'Shipping office' }, { label:'NS-WS-0478', value:'Shipping office' }] },
+      ],
+      caller:{ name:'Mirela Drummond', questions:[
+        { id:'lights', text:'Do the lights change when it happens?', reply:'Yes! They go dim for a second.' },
+        { id:'starts', text:'Does anything start up right then?', reply:'Hm. The big wrapping machine next door. You hear it hum.' },
+        { id:'running', text:'Does anything in the room keep running?', reply:'My laptop. It never even blinks.' },
+        { id:'plugged', text:'What are the PCs plugged into?', reply:'A white strip on the floor. They used to be plugged into the black box.' },
+        { id:'label', text:'What does the label on the box say?', reply:'Battery backup. And a sticker: ‘Battery installed 2019’.' },
+        { id:'box', text:'Is the box warm, swollen or leaking?', reply:'No. Just dusty.' },
+        { id:'leave', text:'Please leave it unplugged where it is, standing up. Don’t lift it, and don’t put it in the trash. Facilities will collect it.', reply:'OK. I’ll leave it.' },
+        { id:'warn', text:'Until this is fixed, could the wrapping machine’s operator warn you before he starts it?', reply:'I’ll ask him. Then I can save first.' },
+      ] },
+      teamMessages:[
+        { id:'facilities', to:'Facilities', from:'Ben Ortiz', text:'Can you check the power in the shipping office? The details are in the ticket.', reply:'We’ll look at that circuit tomorrow morning and take the old unit with us. Ben Ortiz.' },
+        { id:'new-ups', to:'Desktop Support', text:'Can you provide a new UPS for the shipping office PCs? The details are in the ticket.', reply:'New UPS reserved. We’ll bring it once Facilities has checked the circuit.' },
+      ],
+      actions:[
+        { id:'new-psu', text:'Ask Desktop Support for new power supplies', wrong:true, feedback:'Two power supplies don’t fail in the same second, three times. Look at what they share.' },
+        { id:'reset-pcs', text:'Reset both PCs', wrong:true, feedback:'Windows is not the cause. You would lose her work and keep the problem.' },
+        { id:'machine-on-ups', text:'Plug the wrapping machine into a new UPS', wrong:true, feedback:'It pulls far too much power. The PCs need the battery, not the machine.' },
+        { id:'box-trash', text:'Tell her to put the old box in the trash', wrong:true, feedback:'There is a lead-acid battery inside. Facilities collects it.' },
+        { id:'box-carry', text:'Tell her to carry the box to the Service Desk', wrong:true, feedback:'It is heavy, and its battery is old. It stays where it is until Facilities comes.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['brownout', 'UPS', 'Event ID', 'Kernel-Power', 'NS-WS-0477', 'NS-WS-0478', 'NS-UPS-SHIP', 'KB-0174', 'Tier 2', 'P3'],
+        needs:[{ label:'Gives the times it happened', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what happens in the room at that moment', pattern:'wrapping|lights' }, { label:'Says who does what next', pattern:'Facilities' }] },
+      feedback:[
+        { area:'Triage', checks:[{ any:[{ triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0477' } }, { triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0478' } }], missing:'Set the Category for what keeps stopping, and the CI for one of those computers.' }, { priority:'P3', missing:'Set Impact from how many people are affected, and Urgency from what they can still do.' }], good:'A whole office that can work between the restarts: Impact 2 × Urgency 2, P3.' },
+        { area:'Verification', checks:[{ verified:true, missing:'Verify the caller before you open her PC’s logs (KB-0024).' }], good:'Verified by callback and employee ID.' },
+        { area:'Investigation', checks:[
+          { evidence:'remote-alerts', missing:'Open Remote Support › Alerts and read which computers it names, and when.' },
+          { any:[{ seen:'event-log:system', computer:'NS-WS-0477' }, { seen:'event-log:system', computer:'NS-WS-0478' }], missing:'Read the System log on one of the PCs.' },
+          { chat:['lights', 'starts', 'running'], missing:'Ask what else happens in the room at that moment.' },
+          { chat:['plugged', 'label'], missing:'Ask what the PCs are plugged into, and what the box is.' },
+        ], good:'The alerts, a log and the room were all checked.' },
+        { area:'Diagnosis', checks:[
+          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b', missing:'In your note, name what happens to the power.' },
+          { notePattern:'batter', missing:'In your note, say what state the black box is in.' },
+        ], good:'A brownout when the machine starts, and no working battery backup to carry the PCs through it.' },
+        { area:'Action', checks:[
+          { group:'Facilities', missing:'Assign the ticket to the team that owns the cause.' },
+          { teamMessage:'facilities', missing:'Tell that team what you found.' },
+          { teamMessage:'new-ups', missing:'Ask for what the PCs have lost.' },
+          { chat:['box', 'leave'], missing:'Check the box is safe, then tell her what to do with it.' },
+          { chat:['warn'], missing:'Give her a way to keep her work until it is fixed.' },
+        ], good:'The power with Facilities, a new battery backup asked for, the old box left safe and a workaround.' },
+        { area:'Documentation', checks:[
+          { note:true, missing:'Write a Reported / Tried / Result / Next action note.' },
+          { handoffNote:true, missing:'The note for the next team needs Reported, Tried, Result and Next action.' },
+          { comment:true, missing:'Write a customer note for Mirela in plain words, with no internal terms.' },
+          { not:{ status:'Resolved' }, missing:'The dip will come back tomorrow. This one is Facilities’ to finish.' },
+        ], good:'The times, what was ruled out, who does what next and a plain-words customer note.', fix:'A customer note could say: "Hi Mirela, your PCs are fine. The power dips for a second when the wrapping machine starts, and that is enough to restart them. Your laptop has its own battery, so it doesn’t notice. The black box used to do that job for your PCs, but its battery is worn out. I’ve asked Facilities to check the power, and a new battery backup is on its way. Until then, please save before the machine starts. Leave the old box where it is, unplugged. It has a heavy battery with lead in it, so it can’t go in the trash, and Facilities will take it. I’ll call you tomorrow at 10:00. – Riley, Northstar Service Desk"' },
       ],
     } }),
   // Module 11 (key its-09) Practice It, Lab 11.9: tickets 11-A to 11-D (SEC-2227,
