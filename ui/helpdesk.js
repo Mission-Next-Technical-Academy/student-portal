@@ -4713,6 +4713,9 @@ function hdWarmHandoff(id) {
   const group = ticket.assignmentGroup || HD_SERVICE_DESK;
   if (group === HD_SERVICE_DESK) { toast('Assign the ticket to the other team first, then call them.'); return; }
   const state = hdConsoleState(ticket);
+  // A warmHandoff with `after` waits for that action on the ticket.
+  const { after, afterText } = hdConsole(ticket).warmHandoff;
+  if (after && !state.actions.some(action => action.id === after)) { toast(afterText); return; }
   state.warmHandoffs = Array.isArray(state.warmHandoffs) ? state.warmHandoffs : [];
   const at = hdShiftIso(ticket);
   state.warmHandoffs.push({ group, at });
@@ -14710,7 +14713,7 @@ function hdIntuneWipe(name) {
   if (hdProveLocked()) return 'locked';
   const cloud = hdCloud(); const device = cloud && hdIntuneDevice(name, cloud);
   if (!device || !device.wipe) return '';
-  return hdCloudRefuse('intune-wipe', HD_SECURITY_ONLY_TEXT, { phone:name, user:device.user, source:name });
+  return hdCloudRefuse('intune-wipe', device.wipeText || HD_SECURITY_ONLY_TEXT, { phone:name, user:device.user, source:name });
 }
 // The alert list for this shift: each alert's `shifts` flag, plus alerts a report raised.
 function hdSecurityAlerts() {
@@ -15247,7 +15250,7 @@ function hdPhoneUpdate(name) {
   const update = hdServerObject(found.phone.update);
   if (!update || !hdVersionLess(found.phone.os, update.version)) return;
   if (!found.phone.status.wifi) {
-    if (hdPhoneAct(name, 'phone-os-update-no-wifi', `tried to install update ${update.version} without Wi-Fi`)) { if (typeof toast === 'function') toast('Connect to Wi-Fi to download this update.'); hdCloudFinish(); }
+    if (hdPhoneAct(name, 'phone-os-update-no-wifi', `tried to install update ${update.version} without Wi-Fi`)) { if (typeof toast === 'function') toast(update.wifiText || 'Connect to Wi-Fi to download this update.'); hdCloudFinish(); }
     return;
   }
   if (hdPhoneNoSpace(found.phone, update.needsSpaceGb)) {
@@ -15544,6 +15547,8 @@ function hdPhoneBackupPage(phone) {
 function hdPhoneBackup(name, key) {
   const found = hdPhoneGet(name); if (!found || !found.phone.backup || !['on', 'wifiOnly'].includes(key)) return;
   const value = !found.phone.backup[key]; const state = value ? 'on' : 'off';
+  // A phone with a mobileText line refuses to start its backup over mobile data.
+  if (key === 'on' && value && !found.phone.status.wifi && found.phone.backup.mobileText) { if (typeof toast === 'function') toast(found.phone.backup.mobileText); return; }
   hdPhoneDo(name, key === 'on' ? `phone-backup-${state}` : `phone-backup-wifi-only-${state}`, key === 'on' ? `turned backup ${state}` : `turned backup over Wi-Fi only ${state}`, hdPhoneBackupPatch(found.phone, { [key]:value }));
 }
 

@@ -537,7 +537,9 @@ const HD_ITS06_MORE = {
 
 // A new Module 8 ticket: the fields every one shares.
 const hdM08Ticket = ({ console:own, ...spec }) => hdTicket({ ownSet:true, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], ...spec,
-  console:{ now:spec.createdAt, matrix:{}, kb:{ attach:true }, comments:true, resolutionCode:{ required:true }, ...own } });
+  console:{ now:spec.createdAt, matrix:{}, kb:{ attach:true }, comments:true, resolutionCode:{ required:true }, ...own,
+    // The right way to verify is not always listed last: turn the list by the ticket number.
+    verification:{ ...own.verification, options:[...own.verification.options.slice(Number(spec.id.slice(-4)) % 3), ...own.verification.options.slice(0, Number(spec.id.slice(-4)) % 3)] } } });
 const hdM08Notes = (jargon) => ({ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['KB-0024', 'Intune', 'Entra', 'Company Portal', 'compliant', 'Tier 2', 'CI', ...jargon] });
 // KB-0024: a name or a phone number never passes.
 const hdM08Verify = (prompt, text, feedback, history) => ({ prompt, options:[
@@ -1003,6 +1005,9 @@ const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2276', 'HD-227
   'SEC-2336', 'SEC-2337', 'SEC-2338',
   // Module 8's Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
   'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
+// Module 8's new tickets and articles also send students to KB-0093 and
+// KB-0099, which are declared with Modules 9 and 11.
+HD_ITS06_MORE.kbArticles.push(...[...HD_ITS04_KB_ARTICLES, ...HD_ITS09_KB_ARTICLES].filter(article => ['KB-0093', 'KB-0099'].includes(article.id)));
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -5036,16 +5041,17 @@ const HD_TICKET_TEMPLATES = [
         { id:'badge', text:'Match his badge photo, and ask for his employee ID', pass:true, feedback:'Verified in person. His badge matches the directory photo, and his employee ID is E-71162.', history:'Identity verified per KB-0024, in person: badge matched the directory photo; employee ID E-71162 confirmed.' },
       ] },
       cloud:{
-        phones:{ 'NS-PH-0005':{ label:'NS-PH-0005', user:'u-1162', company:true, os:'17.6', update:{ version:'17.7', needsPower:true }, pin:false, encrypted:true, unknownApps:false, charging:false,
+        phones:{ 'NS-PH-0005':{ label:'NS-PH-0005', user:'u-1162', company:true, os:'17.6', update:{ version:'17.7', needsPower:true, wifiText:'That uses his plan, and the update refuses. Join Wi-Fi first.' }, pin:false, encrypted:true, unknownApps:false, charging:false,
           status:{ wifi:false, cellular:'5G' }, screenLock:{ type:'Swipe', refused:['Swipe', 'Pattern'] }, autoUpdate:false,
           apps:[{ name:'Outlook', version:'4.0', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'4.1' } }, { name:'Teams', version:'2.3', publisher:'Microsoft Corporation', source:'Managed store', update:{ version:'2.4' } }, { name:'Northstar Delivery', version:'5.0', publisher:'Northstar Trading Group', source:'Managed store', update:{ version:'5.1' } }],
-          protection:{ webFilter:false, testPage:'webfilter-test.northstar.example' }, backup:{ on:false, wifiOnly:false }, battery:{ level:64 },
+          protection:{ webFilter:false, testPage:'webfilter-test.northstar.example' }, backup:{ on:false, wifiOnly:false, mobileText:'The first backup is large. Wi-Fi only.' }, battery:{ level:64 },
           intune:{ configuration:{ name:'Northstar Field Phone', rules:[['PIN', '6 digits or more'], ['Pattern and swipe', 'Not allowed'], ['Failed attempts', 'Wait after 5, erase after 10'], ['Install unknown apps', 'Blocked'], ['Wi-Fi', 'Northstar-Corp']] },
-            locate:{ place:'Head office' }, lock:{ after:'never', afterText:'Read it only. Nobody has lost anything.' }, lockNote:'Service Desk, for a lost company phone (KB-0099).', wipe:true, wipeNote:'Security Operations only.' },
+            locate:{ place:'Head office' }, lock:{ after:'never', afterText:'Read it only. Nobody has lost anything.' }, lockNote:'Service Desk, for a lost company phone (KB-0099).', wipe:true, wipeNote:'Security Operations only.', wipeText:'Read it only. Nobody has lost anything.' },
         } },
       },
       actions:[
         { id:'card-pattern', text:'Ask for an exception so he can use a pattern', wrong:true, feedback:'The profile belongs to the security team. Explain the reason and move on.' },
+        { id:'card-type-pin', text:'Type the PIN for him', wrong:true, feedback:'He chooses it and types it. You look away.' },
       ],
       caller:{ name:'Emeka Obiora', questions:[
         { id:'privacy', text:'Tell him what the company can see, and that you look only if a phone is reported lost.', reply:'Good to know. "We look only if you report it lost." I can live with that.' },
@@ -5135,7 +5141,7 @@ const HD_TICKET_TEMPLATES = [
         { id:'since', text:'When did it start?', reply:'Monday. The phone was fine last week.' },
         { id:'changed', text:'Did anything change?', reply:'The mileage app updated itself on Sunday night.' },
         { id:'trips', text:'Do you start each trip yourself, or does the app do it?', reply:'I press Start and Stop.' },
-        { id:'closed', text:'Look at your phone now. Is the mileage app staying closed?', reply:'Yes, it’s stayed closed, and the phone is cooling down. I’ll check the battery tomorrow at noon.', replyBefore:'It’s still warm, and I can’t tell yet.', afterAction:'phone-restarted', confirms:true },
+        { id:'closed', text:'Look at your phone now. Is the mileage app staying closed?', reply:'Yes, it’s stayed closed, and the phone is cooling down. I’ll check the battery tomorrow at noon.', replyBefore:'It’s still warm, and I can’t tell yet.', afterAction:'phone-app-updated:MileKeeper', confirms:true },
       ] },
       notes:hdM08Notes(['KB-0162', 'NS-PH-0007', 'adeshmukh', 'background process']),
       feedback:[
@@ -5211,13 +5217,14 @@ const HD_TICKET_TEMPLATES = [
     description:'My work phone is going crazy. Ads pop up everywhere, it says I have 13 viruses, and everything is slow. I got a text that I’ve used 90% of my data. My brother asked why I sent him a strange link. And work email stopped last night.',
     expectedResolution:'Reported: Tobias Engel (Procurement) has ads, a warning of "13 viruses", a slow phone, a 90% data text, and contacts receiving links he did not send, since Tuesday evening. He installed a scanner app from a website and turned on developer options to do it. He tapped "Clean" once, was asked for a card, and entered nothing. Work mail stopped last night. Tried: verified by callback and employee ID. NS-PH-0009, app PocketScan Pro: publisher scan-tools-pro-88, installed from a web browser Tuesday 6:12 PM, can read contacts and texts. It used 3.9 of 5 GB. Phone Protection flags it. Intune: not compliant (Install unknown apps). App and settings left as found. Airplane mode on at 9:52, before the handoff. Result: likely a malicious app posing as PocketScan on a company phone. His contacts, and possibly his texts, have been read. Next action: Security Operations (A. Bianchi, warm handoff 9:55) examines the phone, decides what is removed, and checks his account. The SOC calls Tobias on his desk phone by 10:30.',
     console:{
-      resolutionCode:undefined, handoff:{}, warmHandoff:true,
-      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['tengel', 'NS-PH-0007', 'NS-PH-0008', 'NS-PH-0009'], preset:{ contactType:'Phone' } },
+      // The call opens once the phone is off the network (KB-0050).
+      resolutionCode:undefined, handoff:{}, warmHandoff:{ after:'phone-airplane-on', afterText:'The app is still reading his contacts and sending links while you talk. Airplane mode first (KB-0050).' },
+      classify:{ categories:HD_ITS06_MORE_CATEGORIES, cis:['tengel','NS-PH-0007', 'NS-PH-0008', 'NS-PH-0009'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'2', urgency:'1', line:'A company phone with supplier mail, and other people are getting links (Impact 2). It is happening now (Urgency 1).' },
       verification:hdM08Verify('Tobias is calling about his work phone. How do you verify it’s really Tobias? (KB-0024)', 'Call Tobias back on his desk phone from the User Directory and confirm his employee ID', 'Verified. You called Tobias back on ext. 4666 from the User Directory, and Tobias confirmed employee ID E-71165.', 'Identity verified per KB-0024: called Tobias back on the User Directory desk phone (ext. 4666); employee ID E-71165 confirmed.'),
       cloud:{
         entra:{ users:{ 'u-1165':{ methods:[{ method:'Microsoft Authenticator', device:'NS-PH-0009', registered:'Last year' }], sspr:'Registered', signIns:[
-          { time:'Today 08:10', app:'Microsoft 365', device:'NS-WS-0277', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
+          { time:'Today 08:10', app:'Microsoft 365', device:'NS-WS-0482', location:'Orlando, US', status:'Success', mfa:'Microsoft Authenticator' },
           { time:'Yesterday 21:40', app:'Outlook Mobile', device:'NS-PH-0009', location:'Orlando, US', status:'Failure', failure:'Conditional Access: device not compliant' },
         ] } } },
         intune:{ devices:{ 'NS-PH-0009':{ user:'u-1165', ownership:'Corporate', model:'Northstar standard phone', compliance:'Not compliant', failingRule:'Install unknown apps: Allowed', lastCheckIn:'Yesterday 21:38', wipe:true, wipeNote:'Security Operations only.' } } },
@@ -5275,7 +5282,7 @@ const HD_TICKET_TEMPLATES = [
       verification:hdM08Verify('Ximena is calling about her own phone. How do you verify it’s really Ximena? (KB-0024)', 'Call Ximena back on the number in the User Directory and confirm her employee ID', 'Verified. You called Ximena back on ext. 4667 from the User Directory, and Ximena confirmed employee ID E-71166.', 'Identity verified per KB-0024: called Ximena back on the User Directory number (ext. 4667); employee ID E-71166 confirmed.'),
       cloud:{ entra:{ users:{ 'u-1166':{ methods:[], sspr:'Registered', signIns:[
         { time:'Today 14:58', app:'Outlook Mobile', device:'Personal phone', location:'Orlando, US', status:'Failure', failure:'App protection: device is rooted' },
-        { time:'Today 08:31', app:'Microsoft Teams', device:'NS-LT-0291', location:'Orlando, US', status:'Success' },
+        { time:'Today 08:31', app:'Microsoft Teams', device:'NS-LT-0483', location:'Orlando, US', status:'Success' },
       ] } } } },
       actions:[
         { id:'explain-block', text:'Explain why: root removes the walls between apps, so any app could read work mail', feedback:'Ximena: "So it isn’t about the fonts. OK, I see why."', history:'Explained why a rooted phone is blocked from work apps.' },

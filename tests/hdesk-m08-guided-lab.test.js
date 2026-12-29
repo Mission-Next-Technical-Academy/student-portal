@@ -685,8 +685,10 @@ function partD(tab) {
   // D6 and D7 pass together: the device pane was read at D3.
   at(tab, 43, 'D6 and D7');
   phone(`hdPhoneOpen('${P5}', 'update')`, `hdPhoneUpdate('${P5}')`);
-  assert.match(tab.toasts.slice(-1)[0], /Connect to Wi-Fi/, 'mobile data refuses the update');
-  phone(`hdPhoneWifi('${P5}')`, `hdPhonePlugIn('${P5}')`, `hdPhoneUpdate('${P5}')`);
+  assert.match(tab.toasts.slice(-1)[0], /Join Wi-Fi first/, 'mobile data refuses the update');
+  phone(`hdPhoneBackup('${P5}', 'on')`);
+  assert.match(tab.toasts.slice(-1)[0], /The first backup is large/, 'mobile data refuses the backup');
+  phone(`hdPhoneWifi('${P5}')`,`hdPhonePlugIn('${P5}')`, `hdPhoneUpdate('${P5}')`);
   at(tab, 44, 'D8');
   phone(`hdPhoneOpen('${P5}', 'apps')`, `hdPhoneAppUpdate('${P5}', 'Outlook')`, `hdPhoneAppUpdate('${P5}', 'Teams')`, `hdPhoneAppUpdate('${P5}', 'Northstar Delivery')`, `hdPhoneAutoUpdate('${P5}')`);
   at(tab, 45, 'D9');
@@ -703,6 +705,11 @@ function partD(tab) {
   at(tab, 49, 'D13');
   phone(`hdIntuneOpen('${P5}')`, `hdIntuneLock('${P5}')`);
   assert.match(tab.toasts.slice(-1)[0], /Nobody has lost anything/, 'Lock is read only');
+  phone(`hdIntuneWipe('${P5}')`);
+  assert.match(tab.toasts.slice(-1)[0], /Nobody has lost anything/, 'Wipe is read only');
+  // Sam's phone from Part B never counts for Emeka.
+  phone("hdPhoneOpen('NS-PH-0001', 'company-portal')", "hdPhoneCheckStatus('NS-PH-0001')");
+  at(tab, 49, 'D14 waits for Emeka’s phone');
   phone(`hdPhoneOpen('${P5}', 'company-portal')`, `hdPhoneCheckStatus('${P5}')`);
   at(tab, 50, 'D14');
   tab.open(D);
@@ -725,6 +732,11 @@ function testPartsLab() {
     assert.ok(allow.includes(step.route), `step ${i + 1} route ${step.route}`);
     assert.match(step.body, /Why: [\s\S]*Success looks like/, `step ${i + 1}`);
   });
+  // Enrolling starts on the ticket, so the student opens Emeka's phone and not
+  // Part B's; the two look-at-it steps wait for I've Read It.
+  assert.equal(steps[38].route, '#/helpdesk/ticket');
+  assert.match(steps[38].target, /phone:NS-PH-0005/);
+  assert.deepEqual([steps[42].ack, steps[49].ack], [true, true]);
   partAToA6(tab);
   partAFromA7(tab);
   partB(tab);

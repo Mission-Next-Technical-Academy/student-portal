@@ -459,11 +459,10 @@ function test8D() {
 }
 
 /* ------------------------------------------------------------ wording */
-// Module 8's Practice text holds nothing from the graded ticket. The one
-// exception (2026-12-29) is ticket 8-L (HD-2357) and its article KB-0155: an
-// expired account whose caller passes verification. The refused words are kept
-// as hashes (as tests/hdesk-m02-guided-lab.test.js keeps its graded words), so
-// this public file doesn't print them.
+// Module 8's Practice text holds nothing from the graded ticket. The refused
+// words are kept as hashes (as tests/hdesk-m02-guided-lab.test.js keeps its
+// graded words), so this public file doesn't print them. Ticket 8-L (HD-2357)
+// and article KB-0155 are exempt by name (2026-12-29).
 const REFUSED_WORDS = new Set(['4f7ad241ce34a901']);
 const REFUSED_PAIRS = new Set(['2e145908d618fac9', '5b113a72ff6d00dd']);
 const hash16 = (value) => crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
@@ -490,7 +489,7 @@ function testNothingFromTheGradedTicket() {
     assert.ok(!Object.values(t.console.accountActions || {}).some((rule) => rule.expiry), `${t.id}: no expiry`);
   });
   assertNothingRefused(JSON.stringify(plain(tab.run("HD_ITS06_MORE_KB_ARTICLES.filter((a) => a.id !== 'KB-0155')"))), 'new KB articles');
-  // No ticket offers an end date to a caller who can't be verified (SR-2129 is the graded one).
+  // Among Practice tickets only HD-2357 changes an end date, and its caller can pass.
   const all = plain(tab.run("HD_TICKET_TEMPLATES.filter((t) => t.console && t.console.accountActions && t.id !== 'SR-2129')"));
   all.filter((t) => Object.values(t.console.accountActions).some((rule) => rule.expiry)).forEach((t) => {
     assert.equal(t.id, 'HD-2357', 'the one expiry ticket');
@@ -691,6 +690,18 @@ function testNewWrongSteps() {
   early.run("hdOpenUser('u-1157'); hdAcctExpiryFrom('u-1157')");
   assert.match(early.feedback('HD-2357').critical[0], /can’t approve his own access/);
   assert.equal(early.run("hdFileUser('u-1157').expired"), true, 'nothing changed');
+  // 8-H: the call to Security Operations waits until the phone is off the network.
+  const call = two(); call.open('HD-2353');
+  call.run("hdMatrixAssignGroup('HD-2353', 'Security Operations (SOC)'); hdWarmHandoff('HD-2353')");
+  const calls = () => call.run("(hdConsoleState(hdTicketById('HD-2353')).warmHandoffs || []).length");
+  assert.equal(calls(), 0);
+  assert.match(call.toasts.slice(-1)[0], /Airplane mode first/);
+  // The right way to verify is not always listed last.
+  const ids = plain(call.run(`HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify(MORE)}.includes(t.id)).map((t) => t.console.verification.options.findIndex((o) => o.pass))`));
+  assert.ok(new Set(ids).size === 3, `the pass option sits in three places, not one: ${ids}`);
+  // Articles the new tickets send students to open in the parts=2 set.
+  const articles = plain(call.run("HD_PRACTICE_SETS['its-06'].parts2.kbArticles.map((a) => a.id)"));
+  assert.ok(articles.includes('KB-0093') && articles.includes('KB-0099'));
 }
 
 function testAllTwelveComplete() {
