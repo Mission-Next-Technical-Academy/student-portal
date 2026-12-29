@@ -161,7 +161,7 @@ function sim(bodyClass) {
   const popupAddedText = text(popup);
 
   // A later message the way toast() does it: textContent swaps in a new text node.
-  popup.childNodes.length = 0;
+  popup.childNodes.pop().parentNode = null;
   const message = popup.appendChild(new FakeText(POPUP_TEXT));
   observerCallback([{ type: 'childList', addedNodes: [message] }]);
   const popupReplacedText = text(popup);
