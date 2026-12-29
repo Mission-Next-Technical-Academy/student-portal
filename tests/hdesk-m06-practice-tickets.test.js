@@ -351,7 +351,9 @@ function testOlderTicketsUseNoNewRule() {
   // Module 6's own HD-2312 to HD-2319, and Module 10's HD-2374 (added 2026-12-29).
   const mine = ['HD-2176', ...IDS, ...MODULE_7, 'HD-2256', 'HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
     'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
-    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319', 'HD-2374'];
+    'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319', 'HD-2374',
+    // Module 8's Parts C and D and 8-E to 8-L (added 2026-12-29).
+    'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
   const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !${JSON.stringify(mine)}.includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.any || r.attached || r.requestItem || r.machine || r.appInstalled || r.synced)`));
   assert.deepEqual(kinds, []);

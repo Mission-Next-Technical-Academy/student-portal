@@ -646,7 +646,8 @@ async function testGuidedLabSave() {
 // records the page checks for.
 function testCoachSendsWhatThePageNeeds() {
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m06': \['HD-2196', 'HD-2197', 'SR-2207'\]/);
+  // The three the page checks for today stay first; parts=2 adds two more (2026-12-29).
+  assert.match(coaches, /'hd-m06': [^\n]*\['HD-2196', 'HD-2197', 'SR-2207'\] :/);
 }
 
 /* ---------------------------------------------------------- Lab 8.8 save */
