@@ -135,6 +135,7 @@ const STEPS = [
     tab.open('settings-network');
     tab.run(`hdNetPanel('${PC}', 'hardware', 'Ethernet')`);
     assert.match(tab.view('helpdesk/settings-network'), /10\.20\.10\.236/);
+    assert.match(tab.view('helpdesk/settings-network'), /IPv4 subnet mask.{1,80}255\.255\.255\.0/);
   },
   (tab) => {
     ticket(tab);
@@ -168,9 +169,7 @@ const STEPS = [
   (tab) => {
     tab.run(`hdNetJoin('${PC}', 'Wi-Fi', 'Harborview-Visitors'); hdNetConnectionSet('${PC}', 'Wi-Fi', 'Harborview-Visitors', 'profile', 'Private')`);
     assert.ok(tab.toasts.includes('Strangers share this network. Which profile hides her laptop?'), 'the profile stop');
-    tab.run(`hdNetConnectionSet('${PC}', 'Wi-Fi', 'Harborview-Visitors', 'profile', 'Public'); hdNetPanel('${PC}', 'page', 'Wi-Fi')`);
-    tab.run(`hdState.machineView = { computer:'${PC}', panel:'page', adapter:'Wi-Fi', ssid:'Harborview-Visitors' }`);
-    tab.open('settings-network');
+    tab.run(`hdNetConnectionSet('${PC}', 'Wi-Fi', 'Harborview-Visitors', 'profile', 'Public')`);
   },
   (tab) => {
     tab.open('settings-proxy');
