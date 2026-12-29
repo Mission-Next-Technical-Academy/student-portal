@@ -70,6 +70,9 @@ function proveScreen(key, number, user) {
 
 /* -------------------------------------------------- A. the tasks-left box */
 
+// Module 2 with all six lessons done.
+const M2_READINGS = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`its-10-reading-${n}`, 'x']));
+
 function testCounts() {
   fresh();
   const user = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true } });
@@ -81,7 +84,7 @@ function testCounts() {
   assert.equal(box(list, 'its-01'), null, 'a passed module shows no box');
   assert.doesNotMatch(list, /aria-describedby="its10-tasks-its-01"/);
   // Started (the module open): its real steps.
-  assert.equal(box(list, 'its-10'), '6 Tasks to Complete: Learn It · 3 left Practice It · 2 left Prove It · 1 left');
+  assert.equal(box(list, 'its-10'), '10 Tasks to Complete: Learn It · 7 left Practice It · 2 left Prove It · 1 left');
   assert.match(list, /<a class="hdl-mod is-current" href="#\/program\/it-support\/module\/2" aria-current="page" aria-describedby="its10-tasks-its-10">/);
   // Not started and locked (Module 3): every step, and the row takes keyboard focus.
   const m3 = stepsOf('its-11');
@@ -97,11 +100,11 @@ function testCounts() {
 
 function testOneTaskAndDone() {
   fresh();
-  // Module 2: every lesson and the check done, both labs submitted; only the Prove It left.
+  // Module 2: every lesson and both checks done, both labs submitted; only the Prove It left.
   const user = withAttempts(practiceKeys('its-10').map((key) => [key, sent()]), { remoteVerifiedModuleProgress: { 'its-01': true } });
   user.remoteCaseState = { 'its-10': {
-    'its-10-readings-v1': { readings: { 'its-10-reading-1': 'x', 'its-10-reading-2': 'x', 'its-10-reading-3': 'x' } },
-    [run('ITS10_STATE_ID')]: { checkCompleted: true },
+    'its-10-readings-v1': { readings: M2_READINGS },
+    [run('ITS10_STATE_ID')]: { checkCompleted: true, aplusCore2CheckCompleted: true },
   } };
   // Counted from another module's page: a read-only copy of Module 2's saved state.
   const list = engine('its-02').moduleList(user, HD);
@@ -182,10 +185,10 @@ function testSecondStudent() {
   const first = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true } });
   first.remoteCaseState = { 'its-10': { 'its-10-readings-v1': { readings: { 'its-10-reading-1': 'x', 'its-10-reading-2': 'x' } } } };
   page(2).view(first, HD);
-  assert.match(box(engine('its-10').moduleList(first, HD), 'its-10'), /Learn It · 2 left/);
+  assert.match(box(engine('its-10').moduleList(first, HD), 'its-10'), /Learn It · 6 left/);
   const second = hdUser({ userId: 'user-tasks-left-2', email: 'tasks-left-2@test.invalid', remoteVerifiedModuleProgress: { 'its-01': true } });
   page(2).view(second, HD);
-  assert.match(box(engine('its-10').moduleList(second, HD), 'its-10'), /Learn It · 4 left/);
+  assert.match(box(engine('its-10').moduleList(second, HD), 'its-10'), /Learn It · 8 left/);
 }
 
 /* ---------------------------------------------------- B. the Prove It lock */
@@ -196,14 +199,14 @@ function testNoLabDone() {
   const home = page(2).view(user, HD);
   const row = homeRow(home, 'its10-prove-it');
   assert.equal(row.look, 'locked');
-  assert.equal(row.text, '2.7 · Assessment Lab Finish Lab 2.5 and Lab 2.6 to unlock your Prove It. Locked');
-  assert.match(home, /title="Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."><a class="hdl-node-link" href="[^"]*" data-hdl-go="its10-prove-it" aria-label="Step 2\.7, Prove It: Assessment Lab, Locked\. Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\."><span class="hdl-circle" aria-hidden="true"><i class="ri-lock-line"><\/i><\/span>/);
+  assert.equal(row.text, '2.11 · Assessment Lab Finish Lab 2.9 and Lab 2.10 to unlock your Prove It. Locked');
+  assert.match(home, /title="Finish Lab 2\.9 and Lab 2\.10 to unlock your Prove It\."><a class="hdl-node-link" href="[^"]*" data-hdl-go="its10-prove-it" aria-label="Step 2\.11, Prove It: Assessment Lab, Locked\. Finish Lab 2\.9 and Lab 2\.10 to unlock your Prove It\."><span class="hdl-circle" aria-hidden="true"><i class="ri-lock-line"><\/i><\/span>/);
   // The screen and its Start button stay closed, even from a direct link or saved place.
   const screen = proveScreen('its-10', 2, user);
   assert.equal(screen.open, false);
   assert.doesNotMatch(screen.html, /\?prove=its-10/, 'no Start link anywhere');
   // Asked for: Module Home says why, with a way to the first open lab.
-  assert.match(screen.html, /<section class="hdl-card hdl-lock" data-hdl-lock tabindex="-1" role="alert">[\s\S]*Finish Lab 2\.5 and Lab 2\.6 to unlock your Prove It\.[\s\S]*data-hdl-go="its10-lab-2-1">Go to 2\.5 · Guided Lab<\/a>/);
+  assert.match(screen.html, /<section class="hdl-card hdl-lock" data-hdl-lock tabindex="-1" role="alert">[\s\S]*Finish Lab 2\.9 and Lab 2\.10 to unlock your Prove It\.[\s\S]*data-hdl-go="its10-lab-2-1">Go to 2\.9 · Guided Lab<\/a>/);
   // The notice speaks once: the next draw has no alert.
   assert.doesNotMatch(page(2).view(user, HD), /data-hdl-lock/);
 }
@@ -213,19 +216,19 @@ function testOneLabLeftAndUpNext() {
   const [guided, practice] = practiceKeys('its-10');
   const user = withAttempts([[guided, sent()]], { remoteVerifiedModuleProgress: { 'its-01': true } });
   user.remoteCaseState = { 'its-10': {
-    'its-10-readings-v1': { readings: { 'its-10-reading-1': 'x', 'its-10-reading-2': 'x', 'its-10-reading-3': 'x' } },
-    [run('ITS10_STATE_ID')]: { checkCompleted: true },
+    'its-10-readings-v1': { readings: M2_READINGS },
+    [run('ITS10_STATE_ID')]: { checkCompleted: true, aplusCore2CheckCompleted: true },
   } };
   const home = page(2).view(user, HD);
-  assert.match(homeRow(home, 'its10-prove-it').text, /Finish Lab 2\.6 to unlock your Prove It\./);
-  // Up Next is Lab 2.6, and says the Prove It waits for it.
-  assert.match(home, /<h3>2\.6 · Practice Tickets<\/h3>[\s\S]*?<p class="hdl-next-lock"><i class="ri-lock-line" aria-hidden="true"><\/i> 2\.7 · Assessment Lab: Locked\. Finish Lab 2\.6 to unlock your Prove It\.<\/p>/);
+  assert.match(homeRow(home, 'its10-prove-it').text, /Finish Lab 2\.10 to unlock your Prove It\./);
+  // Up Next is Lab 2.10, and says the Prove It waits for it.
+  assert.match(home, /<h3>2\.10 · Practice Tickets<\/h3>[\s\S]*?<p class="hdl-next-lock"><i class="ri-lock-line" aria-hidden="true"><\/i> 2\.11 · Assessment Lab: Locked\. Finish Lab 2\.10 to unlock your Prove It\.<\/p>/);
   assert.equal(proveScreen('its-10', 2, user).open, false);
   user.latestLabAttemptByKey[practice] = sent();
   const open = page(2).view(user, HD);
   assert.notEqual(homeRow(open, 'its10-prove-it').look, 'locked');
   assert.doesNotMatch(open, /unlock your Prove It/);
-  assert.match(open, /data-hdl-go="its10-prove-it" aria-label="[^"]*"><span class="hdl-circle" aria-hidden="true">2\.7<\/span>/, 'the open Prove It shows its number again');
+  assert.match(open, /data-hdl-go="its10-prove-it" aria-label="[^"]*"><span class="hdl-circle" aria-hidden="true">2\.11<\/span>/, 'the open Prove It shows its number again');
 }
 
 function testAllLabsDone() {

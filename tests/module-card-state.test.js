@@ -530,9 +530,16 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m1, /8 Lessons &amp; Checks<\/span>/);
   assert.match(m1, /3 Labs<\/span>/);
   assert.match(m1, /1 Flashcard Deck<\/span>/);
+  // Module 3: five lessons and two checks, and its deck (2026-12-28).
+  const m3 = hdCard('its-11');
+  assert.match(m3, /7 Lessons &amp; Checks<\/span>/);
+  assert.match(m3, /3 Labs<\/span>/);
+  assert.match(m3, /1 Flashcard Deck<\/span>/);
+  assert.match(m3, /3 Hours 30 Minutes<\/span>/);
   const m4 = hdCard('its-02');
-  assert.doesNotMatch(m4, /Flashcard/);
-  assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
+  // Module 4: twelve lessons and five checks, and its deck (added 2026-12-28).
+  assert.match(m4, /1 Flashcard Deck<\/span>/);
+  assert.match(m4, /17 Lessons &amp; Checks<\/span>/);
   assert.match(m4, /5 Labs<\/span>/);
   assert.match(m4, /11 Hours<\/span>/);
   assert.match(m4, />Building Your Lab Environment and Supporting Hardware, Devices, and Peripherals<\/h3>/, "the card title matches the Module Home title, serial comma included");
