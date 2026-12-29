@@ -5732,9 +5732,9 @@ function hdMachineAction(computerName, id, label, extra) {
   // Module 6 (console B): a Practice ticket's criticalActions:[{ action, text }]
   // records that machine action as a critical error, whichever route took it
   // (a screen or a typed line). A Prove ticket has no console, so its key
-  // decides instead.
+  // decides instead. when?:rule (Module 9) limits it, as on a stop.
   const rules = ticket ? hdConsole(ticket).criticalActions : null;
-  if (Array.isArray(rules)) rules.filter(rule => rule && rule.action === id).forEach(rule => hdConsoleCritical(ticket, `machine:${id}`, rule.text || label));
+  if (Array.isArray(rules)) rules.filter(rule => rule && rule.action === id && (!rule.when || hdConsoleRule(ticket, rule.when))).forEach(rule => hdConsoleCritical(ticket, `machine:${id}`, rule.text || label));
   // Module 6 A+: a Practice ticket's stops:[{ action, with?:{ key:value },
   // when?:rule, text }] say at once why that move is the wrong one. The move
   // stays recorded and the student carries on.

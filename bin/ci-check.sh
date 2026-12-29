@@ -124,7 +124,7 @@ node tests/hdesk-m09-console-b.test.js
 node tests/hdesk-m09-network-screens.test.js
 node tests/hdesk-m09-guided-lab.test.js
 node tests/hdesk-m09-training-router.test.js
-node tests/hdesk-m09-lakeland-laptop.test.js
+node tests/hdesk-m09-content.test.js
 node tests/hdesk-m09-practice-tickets.test.js
 node tests/hdesk-m08-console-b.test.js
 node tests/hdesk-m08-console-c.test.js

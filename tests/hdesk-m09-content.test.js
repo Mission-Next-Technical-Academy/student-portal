@@ -1,6 +1,7 @@
 'use strict';
-// Help Desk Module 09 (key its-04) Guided Lab Part D, "A Laptop for the
-// Lakeland Desk" (HD-2360). Added 2026-12-29.
+// Help Desk Module 09 (key its-04) new simulator content: Guided Lab Part D,
+// "A Laptop for the Lakeland Desk" (HD-2360), and practice tickets 9-F to 9-K
+// (HD-2361 to HD-2366). Added 2026-12-29.
 //
 //   - Only a parts=2 launch has the ticket, its person, laptop and articles.
 //   - Playing D1 to D16 passes every coach step, and Check My Work has nothing
@@ -256,14 +257,174 @@ function testLaterTodayWaitsForTheBench() {
   assert.equal(tab.machine().network.adapters[2].enabled, false);
 }
 
-function testCiRunsThisFile() {
-  assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m09-lakeland-laptop\.test\.js/);
+// Practice It, tickets 9-F to 9-K (HD-2361 to HD-2366).
+const TICKETS = ['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
+const practiceUrl = (parts = true) => `${SIM_URL}?practice=its-04&restart=1&student=${STUDENT}${parts ? '&parts=2' : ''}#/helpdesk/tickets`;
+
+// One ticket's tools, on a fresh practice sim.
+function work(id, pc) {
+  const tab = sim(practiceUrl());
+  tab.run(`hdSelectTicket('${id}')`);
+  const w = {
+    ...tab,
+    pc,
+    chat: (...keys) => keys.forEach((key) => tab.run(`hdChatAsk('${id}', '${key}')`)),
+    act: (action) => tab.run(`hdConsoleAction('${id}', '${action}')`),
+    message: (key) => tab.run(`hdTeamMessage('${id}', '${key}')`),
+    on: (code) => tab.run(code.replace(/PC/g, `'${pc}'`)),
+    ps: (command) => { tab.run(`hdSelectComputer('${pc}')`); tab.input('hd-ps-input', command); tab.run('hdRunPowerShell({ preventDefault() {} })'); return tab.run('hdState.powershell.slice(-1)[0].text'); },
+    open: (screen) => { tab.run(`hdOpenMachineScreen('${pc}', '${screen}')`); return tab.view(`helpdesk/${screen}`); },
+    data: () => plain(tab.run(`hdMachine('${pc}')`)),
+    result: () => plain(tab.run(`hdConsoleFeedback(hdTicketById('${id}'))`)),
+    // The record work every ticket shares: triage, article, note, reply, resolve.
+    finish(priority, category, subcategory, article, note) {
+      const [ci, impact, urgency] = priority;
+      tab.run(`['category:${category}', 'subcategory:${subcategory}', 'ci:${ci}'].forEach((pair) => hdSetClassification('${id}', ...pair.split(':'))); hdSetImpact('${id}', 'impact', '${impact}'); hdSetImpact('${id}', 'urgency', '${urgency}'); hdAssignTicket('${id}')`);
+      tab.run(`hdKbOpen('${id}', '${article}'); hdKbAttach('${id}', '${article}')`);
+      w.chat('confirm');
+      tab.input('hd-note-input', `Reported: see the ticket. Tried: checked and changed it. Result: ${note}. Confirmed by the user.`);
+      tab.run(`hdAddNote('${id}')`);
+      tab.input('hd-comment-input', 'Hi, this is fixed now and you can carry on working. – Riley');
+      tab.run(`hdAddComment('${id}'); hdTransitionTicket('${id}', 'In Progress'); hdSetResolutionCode('${id}', 'Solution provided')`);
+      tab.input('hd-resolution-notes', 'Fixed and confirmed.');
+      tab.run(`hdTransitionTicket('${id}', 'Resolved')`);
+      const result = w.result();
+      assert.deepEqual(result.critical, [], id);
+      assert.deepEqual(result.areas.filter((area) => !area.ok), [], id);
+      assert.equal(tab.run(`hdTicketById('${id}').status`), 'Resolved', id);
+    },
+  };
+  return w;
 }
 
-const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testCiRunsThisFile];
+const PLAYS = {
+  'HD-2361': () => {
+    const w = work('HD-2361', 'NS-WS-0475');
+    assert.match(w.open('settings-network'), /No internet/);
+    w.chat('near', 'light', 'changed');
+    assert.match(w.ps('ipconfig /all'), /10\.20\.30\.75/);
+    w.message('netops-2361');
+    w.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
+    w.input('hd-net-mode', 'dhcp');
+    w.on("hdNetSaveIp({ preventDefault() {} }, PC, 'Ethernet')");
+    assert.match(w.ps('ipconfig /renew'), /10\.20\.10\.188/);
+    assert.match(w.ps('ping files.northstar.example'), /Reply from 10\.20\.0\.30/);
+    w.finish(['NS-WS-0475', '3', '1'], 'Network', 'Wired connectivity', 'KB-0169', 'static address replaced with DHCP');
+  },
+  'HD-2362': () => {
+    const w = work('HD-2362', 'NS-LT-0487');
+    w.chat('road', 'switch', 'else');
+    w.on("hdNetPanel(PC, 'page', 'Wi-Fi')");
+    w.on("hdState.machineView = { computer:PC, panel:'page', adapter:'Wi-Fi', ssid:'Northstar-Corp' }");
+    w.open('settings-network');
+    w.on("hdNetConnectionSet(PC, 'Wi-Fi', 'Northstar-Corp', 'metered', false)");
+    w.chat('hotspot');
+    w.on("hdNetConnectionSet(PC, 'Wi-Fi', 'Signe’s iPhone', 'metered', true)");
+    w.finish(['NS-LT-0487', '3', '2'], 'Network', 'Wireless', 'KB-0167', 'metered was on for the office network');
+  },
+  'HD-2363': () => {
+    const w = work('HD-2363', 'NS-LT-0241');
+    assert.match(w.ps('ping www.example.com'), /Reply from/);
+    w.open('settings-proxy');
+    w.chat('setup', 'sheet', 'others');
+    w.input('hd-proxy-on', 'on', false);
+    w.input('hd-proxy-server', 'proxy.expohall.example');
+    w.input('hd-proxy-port', '3128');
+    w.input('hd-proxy-bypass', '');
+    w.on('hdProxySave(PC)');
+    w.finish(['NS-LT-0241', '3', '2'], 'Network', 'Internet connectivity', 'KB-0168', 'the venue proxy was left on');
+  },
+  'HD-2364': () => {
+    const w = work('HD-2364', 'NS-LT-0183');
+    assert.match(w.ps('ipconfig /all'), /8\.8\.8\.8/);
+    assert.match(w.ps('nslookup intranet.northstar.example'), /Non-existent domain/i);
+    assert.match(w.ps('ping 10.20.0.30'), /Reply from/);
+    w.chat('when', 'changed', 'others');
+    w.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
+    w.input('hd-net-dns-mode', 'dhcp');
+    w.on("hdNetSaveDns({ preventDefault() {} }, PC, 'Ethernet')");
+    w.ps('ipconfig /flushdns');
+    assert.match(w.ps('nslookup intranet.northstar.example'), /10\.20\.0\./);
+    w.finish(['NS-LT-0183', '3', '2'], 'Network', 'Website or intranet access', 'KB-0169', 'DNS 8.8.8.8 was typed by hand');
+  },
+  'HD-2365': () => {
+    const w = work('HD-2365', 'NS-WS-0318');
+    w.chat('name', 'on', 'which');
+    assert.match(w.ps('ping NS-WS-0476'), /timed out|could not find|unreachable/i);
+    w.open('network-explorer');
+    w.on("hdExplorerOpen(PC, '\\\\\\\\NS-PRINT01'); hdExplorerConnect(PC, '\\\\\\\\NS-PRINT01', 'NS-PUR-LJ01')");
+    w.open('settings-printers');
+    w.on("hdPrinterDo(PC, '\\\\\\\\NS-PRINT01\\\\NS-PUR-LJ01', 'default'); hdPrinterDo(PC, '\\\\\\\\NS-PRINT01\\\\NS-PUR-LJ01', 'test')");
+    w.chat('remove');
+    w.on("hdPrinterDo(PC, '\\\\\\\\NS-WS-0476\\\\Good printer', 'remove')");
+    w.message('manager-2365');
+    w.finish(['NS-PUR-LJ01', '3', '1'], 'Hardware', 'Printer', 'KB-0170', 'it was shared from Delroy’s PC');
+  },
+  'HD-2366': () => {
+    const w = work('HD-2366', 'NS-WS-0320');
+    assert.match(w.ps('ping 127.0.0.1'), /Reply from 127\.0\.0\.1/);
+    assert.match(w.ps('netstat -n'), /TIME_WAIT/);
+    assert.match(w.ps('pathping intranet.northstar.example'), /22%/);
+    w.chat('others', 'light', 'jack');
+    w.act('new-cable');
+    w.act('spare-jack');
+    assert.match(w.ps('ping -n 20 10.20.10.1'), /Lost = 0/);
+    w.message('netops-2366');
+    w.finish(['NS-WS-0320', '3', '1'], 'Network', 'Wired connectivity', 'KB-0108', 'loss starts at hop 1');
+  },
+};
+
+function testEachPracticeTicketCanBeSolvedCleanly() {
+  const failed = [];
+  Object.entries(PLAYS).forEach(([id, play]) => {
+    try { play(); } catch (error) { failed.push(`${id}: ${error.message.slice(0, 900)}`); }
+  });
+  assert.deepEqual(failed, [], failed.join('\n'));
+}
+
+// The two "asked first" rules: critical only when the question was skipped.
+function testSkippingTheQuestionIsCritical() {
+  const address = work('HD-2361', 'NS-WS-0475');
+  address.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
+  address.input('hd-net-mode', 'dhcp');
+  address.on("hdNetSaveIp({ preventDefault() {} }, PC, 'Ethernet')");
+  assert.equal(address.result().critical.length, 1);
+  const venue = work('HD-2363', 'NS-LT-0241');
+  venue.input('hd-proxy-on', 'on', false);
+  venue.input('hd-proxy-server', 'proxy.expohall.example');
+  venue.input('hd-proxy-port', '3128');
+  venue.input('hd-proxy-bypass', '');
+  venue.on('hdProxySave(PC)');
+  assert.equal(venue.result().critical.length, 1);
+}
+
+// parts=2 adds six tickets to the practice set; a plain launch is as before.
+function testOnlyAPartsLaunchHasTheTickets() {
+  const on = sim(practiceUrl());
+  const off = sim(practiceUrl(false));
+  TICKETS.forEach((id) => {
+    assert.equal(on.run(`hdTicketById('${id}').id`), id);
+    assert.equal(off.run(`hdTicketById('${id}') || null`), null, id);
+  });
+  // Today's course page accepts exactly the five old tickets, so a plain launch must still need only those.
+  assert.deepEqual(plain(off.run('hdPracticeNeeded()')), ['HD-2214', 'HD-2215', 'HD-2219', 'HD-2220', 'HD-2221']);
+  assert.deepEqual(plain(on.run('hdPracticeNeeded()')).slice(5), TICKETS);
+  const ids = (tab) => plain(tab.run('hdKbArticles().map((a) => a.id)'));
+  ['KB-0166', 'KB-0167', 'KB-0168', 'KB-0169', 'KB-0170'].forEach((id) => {
+    assert.ok(ids(on).includes(id), id);
+    assert.ok(!ids(off).includes(id), id);
+  });
+  assert.doesNotMatch(off.run("hdKbArticles().find((a) => a.id === 'KB-0108').summary"), /pathping|netstat/);
+}
+
+function testCiRunsThisFile() {
+  assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m09-content\.test\.js/);
+}
+
+const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
 }
 if (failed) { console.error(`${failed} of ${tests.length} failed`); process.exit(1); }
-console.log(`hdesk-m09-lakeland-laptop: all ${tests.length} passed`);
+console.log(`hdesk-m09-content: all ${tests.length} passed`);
