@@ -188,6 +188,9 @@ function testCleanup() {
   scan(tab, 'full');
   assert.match(security(tab), /1 threat found\. Remediation incomplete\. The file is in use\./);
   assert.equal(last(tab).id, 'full-scan');
+  assert.match(security(tab, 'home'), /Virus &amp; threat protection<\/dt><dd>Threats found\./);
+  security(tab); // back to the page the offline scan is started from
+  assert.ok(!JSON.stringify(tab.json("hdTicketById('HD-9972').troubleshootingHistory")).includes('..'), 'no double period in the log');
   assert.match(tab.run("hdRemoteConsoleOutput('Get-MpThreatDetection', 'TEST-LT-81')"), /ActionSuccess\s*: False/);
   tab.run("hdWinThreatSet('TEST-LT-81', 't1', 'remove')");
   assert.equal(last(tab).id, 'threat-remove-failed');
