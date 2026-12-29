@@ -23,7 +23,7 @@
 //   - Lab 11.8: the coach's Finish saves an attempt only when SEC-2135 and
 //     SEC-2226 are handed over with a note and HD-2232 is Resolved.
 //   - Lab 11.9: the practice set's message saves one completion record, and
-//     only for the five tickets the simulator's set reports.
+//     only for the four tickets the simulator's set reports.
 //   - The instructor sheets: the lab labels and the Lab 11.9 sheet.
 //
 // The portal runs in tests/portal-vm.js. Synthetic data only.
@@ -58,7 +58,7 @@ const STATE_ID = 'its09-page-v1';
 const GUIDED = 'lab-its-09-security-incidents';
 const PRACTICE = 'lab-its-09-practice-tickets';
 const PROVE = 'lab-its-09-prove-it';
-const TICKETS = ['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239', 'HD-2245'];
+const TICKETS = ['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239'];
 const LAB1_TICKETS = ['SEC-2135', 'SEC-2226', 'HD-2232'];
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const PAGE_FILE = path.join(ROOT, 'portal/it-support-module-09.js');
@@ -357,9 +357,10 @@ function testLabCards() {
   assert.match(practice, /\?practice=its-09&amp;student=/, 'Lab 11.9 opens practice set its-09');
   assert.match(practice, /Practice: not graded/);
   assert.match(practice, /records that you completed Lab 11\.9\./);
-  assert.match(practice, /11-A, [\s\S]*11-B, [\s\S]*11-C, [\s\S]*11-D, [\s\S]*11-E, /);
+  assert.match(practice, /11-A, [\s\S]*11-B, [\s\S]*11-C, [\s\S]*11-D, /);
+  assert.doesNotMatch(practice, /11-E|VPN/, '11-E was removed on 2026-12-28');
   assert.match(practice, /“Check my work” feedback and no score/);
-  assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: work each to its handoff and give it your work note.');
+  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: work each to its handoff and give it your work note.');
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map(labTitle), [
     'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', 'Lab 11.9 · Practice tickets (not graded)', 'Module 11 · Prove It: Independent Ticket',
   ]);
@@ -840,9 +841,9 @@ async function testPracticeSave() {
 
   // Refused: wrong tickets, another student, signed out.
   for (const [name, fields, reason, setup] of [
-    ['four of the five', { tickets: TICKETS.slice(0, 4) }, 'incomplete'],
-    ['two of the five', { tickets: TICKETS.slice(0, 2) }, 'incomplete'],
-    ['an extra ticket', { tickets: [...TICKETS, 'HD-2246'] }, 'incomplete'],
+    ['three of the four', { tickets: TICKETS.slice(0, 3) }, 'incomplete'],
+    ['two of the four', { tickets: TICKETS.slice(0, 2) }, 'incomplete'],
+    ['an extra ticket', { tickets: [...TICKETS, 'HD-2240'] }, 'incomplete'],
     ['one repeated', { tickets: ['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239', 'HD-2239'] }, 'incomplete'],
     ['a set ticket that is not a parent', { tickets: ['SEC-2227', 'SEC-2228', 'SEC-2231', 'HD-2239', 'HD-2240'] }, 'incomplete'],
     ['Lab 11.8’s tickets instead', { tickets: LAB1_TICKETS }, 'incomplete'],
@@ -955,7 +956,7 @@ function testInstructorSheets() {
   // Lab 11.9 is registered as a completion record only.
   const html = sheet.render({ ...base, id: 'm11p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-09', tickets: TICKETS } });
   assert.match(html, /Module 11 · Lab 11\.9 · Practice tickets \(not graded\)/);
-  assert.match(html, /SEC-2227, SEC-2228, SEC-2231, HD-2239, HD-2245/);
+  assert.match(html, /SEC-2227, SEC-2228, SEC-2231, HD-2239/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 11.9 is never in the review queue');

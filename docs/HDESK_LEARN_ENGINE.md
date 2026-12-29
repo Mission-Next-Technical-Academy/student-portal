@@ -35,7 +35,7 @@ const its10Learn = HdeskLearn.register({
   steps: ITS10_STEPS,           // Module Home rows, in order
   objective: '…',               // the header's one line
   checks: { check: { data: ITS10_CHECK, saved: ['checkCompleted', 'checkCompletedAt', 'checkPicks'], passTenths: 7 } },
-  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.5', summary: '…', nextModule: 3 },
+  prove: { labKey, prepLabKey, prepLabName: 'Lab 2.9', summary: '…', nextModule: 3 },  // 2026-12-28
   state: { id: 'its10-page-v1', load: its10Load, save: its10Save, get: () => its10State },
   // Optional: sources, gates, lock, sections, idPrefix (below).
 });
@@ -158,7 +158,7 @@ Again sends the same pass again.
 
 ## Checks
 
-`checks: { <id>: { data, saved, passTenths, isDone? } }`. One to three checks.
+`checks: { <id>: { data, saved, passTenths, isDone? } }`. One or more checks (Module 4 has five, 2026-12-28).
 
 - `data`: `{ title, questions: [{ q, choices, answer, why, ifWrong }] }`. `ifWrong` has `null` on the right answer.
 - `saved`: the fields the check writes, `[doneField, atField, picksField?]`. A list of these sets writes each set. The check is done when every set's done field is true, or when `isDone(state)` says so.
@@ -329,5 +329,7 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 - `hub(key, heading, groups)`: groups `{ name, owns, row, col, hub?, label? }` on a three-column grid. One column on a phone. The detail reads "Owns: …"; `label` changes the word, and `label: ''` drops it. `owns` takes `**bold**` and `` `code` ``.
 - `explorer(key, table, hint, noun, samples?)`: cells take `**bold**` and `` `code` `` (2026-12-17). An empty cell is left out of the detail.
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
+- `rowFinder(blocks, at, key, prompt, finds)` (2026-12-28, moved from Module 5): the tables `blocks[at]` with a button for each `[label, row's first cell]`. A click highlights that row. Count the clicks with `kit.seen(key)`.
+- `pickLines(key, heading, lines)` (2026-12-28, moved from Module 5): lines answered one at a time, each with its own buttons, `[line, [choice, ...], right choice, why]`. A pick says Right or Not quite. The choices show in the order given, so don't list the right one first every time.
 
 Part memory lives only in the page. It is not saved.
