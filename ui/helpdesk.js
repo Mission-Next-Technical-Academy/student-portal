@@ -4670,10 +4670,11 @@ function hdEvidenceMark(ticket, id) {
   if (state.evidenceOpened.length > 60) state.evidenceOpened.splice(0, state.evidenceOpened.length - 60);
 }
 // after: '<action id>': the card appears once that action is taken.
-// afterAsk: '<question id>': it appears once the caller has been asked that.
+// afterAsk: '<question id>' | [ids]: it appears once the caller has done what
+// each asked: an answer given while the reply was still waiting doesn't count.
 function hdEvidenceShown(ticket, card) {
   return (!card.after || hdConsoleState(ticket).actions.some(entry => entry.id === card.after))
-    && (!card.afterAsk || hdConsoleState(ticket).chat.some(entry => entry.id === card.afterAsk && !entry.refused));
+    && [].concat(card.afterAsk || []).every(ask => hdConsoleState(ticket).chat.some(entry => entry.id === ask && !entry.refused && !entry.whileLocked));
 }
 
 // The handoff note: the labels the latest note still needs once the ticket
