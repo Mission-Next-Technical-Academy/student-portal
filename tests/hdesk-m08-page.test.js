@@ -708,7 +708,7 @@ async function testPracticeSave() {
   user = hdUser();
   fresh(user);
   const other = replyCatcher();
-  await page().onMessage(practiceMessage(other.source, { id: 'its-05', tickets: ['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195'] }));
+  await page().onMessage(practiceMessage(other.source, { id: 'its-05', tickets: ['HD-2191', 'HD-2192', 'HD-2194', 'HD-2195'] }));
   await page().onMessage(practiceMessage(other.source, { origin: 'https://elsewhere.test' }));
   assert.equal(inserts().length, 0);
   assert.equal(other.replies.length, 0, 'another set or origin gets no reply from this page');

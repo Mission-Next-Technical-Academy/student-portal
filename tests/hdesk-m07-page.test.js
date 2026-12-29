@@ -56,7 +56,7 @@ const STATE_ID = 'its05-page-v1';
 const GUIDED = 'lab-its-05-server-ad';
 const PRACTICE = 'lab-its-05-practice-tickets';
 const PROVE = 'lab-its-05-prove-it';
-const TICKETS = ['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195'];
+const TICKETS = ['HD-2191', 'HD-2192', 'HD-2194', 'HD-2195'];
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const PAGE_FILE = path.join(ROOT, 'portal/it-support-module-05.js');
 
@@ -282,8 +282,8 @@ function testLabCards() {
   assert.match(practice, /Lab 7\.9 · Practice tickets \(not graded\)/);
   assert.match(practice, /\?practice=its-05&amp;student=/, 'Lab 7.9 opens practice set its-05');
   assert.match(practice, /Practice: not graded/);
-  assert.match(practice, /\(7-A\)[\s\S]*\(7-B\)[\s\S]*\(7-C\)[\s\S]*\(7-D\)[\s\S]*\(7-E\)/);
-  assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: resolve each one, assign it to the team that owns it, or convert it to its request.');
+  assert.match(practice, /\(7-A\)[\s\S]*\(7-B\)[\s\S]*\(7-D\)[\s\S]*\(7-E\)/);
+  assert.equal(statusLine(html, PRACTICE), 'Finish all four tickets: resolve each one, assign it to the team that owns it, or convert it to its request.');
   // One lab count only: from the step list, never itsLabCounterText's line.
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress|Practice Labs/);
   // The lab cards show the split minutes.
@@ -649,9 +649,10 @@ async function testPracticeSave() {
 
   // Refused: wrong tickets, another student, signed out.
   for (const [name, fields, reason, setup] of [
-    ['four tickets', { tickets: TICKETS.slice(0, 4) }, 'incomplete'],
+    ['three tickets', { tickets: TICKETS.slice(0, 3) }, 'incomplete'],
     ['an extra ticket', { tickets: [...TICKETS, 'HD-2202'] }, 'incomplete'],
-    ['a related record instead', { tickets: ['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2202'] }, 'incomplete'],
+    ['the removed ticket with the rest', { tickets: [...TICKETS, 'HD-2193'] }, 'incomplete'],
+    ['a related record instead', { tickets: ['HD-2191', 'HD-2192', 'HD-2194', 'HD-2202'] }, 'incomplete'],
     ['another student', { student: 'student-someoneelse' }, 'other-student'],
     ['signed out', {}, 'signed-out', () => { signedIn = null; }],
   ]) {
@@ -689,7 +690,8 @@ function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
   assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 7.9 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-25T15:00:00Z' };
-  const html = sheet.render({ ...base, id: 'm07p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-05', tickets: TICKETS } });
+  // A record saved before ticket 7-C was removed still reads with its five ids.
+  const html = sheet.render({ ...base, id: 'm07p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-05', tickets: ['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195'] } });
   assert.match(html, /Module 7 · Lab 7\.9 · Practice tickets \(not graded\)/);
   assert.match(html, /HD-2191, HD-2192, HD-2193, HD-2194, HD-2195/);
   assert.match(html, /No: Practice It, no score and no answers saved/);
