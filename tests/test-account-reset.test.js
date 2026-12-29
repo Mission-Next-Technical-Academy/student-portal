@@ -3,6 +3,8 @@
 // after an admin reset. SQL rules are covered by
 // supabase/tests/test_account_progress_reset.sql.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { loadPortal } = require('./portal-vm');
 
@@ -34,6 +36,9 @@ async function main() {
     local[`mnt-portal.lab-state.v1.its01-ticket-v1.${anon}`] = '{}';
     local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${anon}`] = '{}';
     local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`] = '{}';
+    // Module 1's old "Lesson 1.1 closed" memory, per student (user id, not the anonymous id).
+    local['its01-lesson-closed:u-test'] = '1';
+    local['its01-lesson-closed:u-other'] = '1';
     // Simulator keys as ui/helpdesk.js names them: <prefix>.<module or set>.<student id from the launch>.
     local[`defender-lab.helpdesk.prove.v1.its-01.${anon}`] = '{}';
     local[`defender-lab.helpdesk.prove.v1.its-02.${anon}`] = '{}';
@@ -60,6 +65,7 @@ async function main() {
   seed(local, session);
   ctx.clearLocalProgressForReset(user, ['its-02']);
   assert.ok(local[`mnt-portal.lab-state.v1.its01-ticket-v1.${anon}`], 'its-01 lab state kept');
+  assert.ok(local['its01-lesson-closed:u-test'], 'a reset of another module keeps Module 1’s closed-lesson memory');
   assert.equal(local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${anon}`], undefined, 'its-02 lab state cleared');
   assert.ok(local[`mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`], "another account's lab state on this browser is kept");
   assert.ok(local[`defender-lab.helpdesk.prove.v1.its-01.${anon}`], 'its-01 Prove It state kept');
@@ -84,8 +90,34 @@ async function main() {
     `defender-lab.helpdesk.practice.v1.its-01.${otherAnon}`,
     `defender-lab.helpdesk.prove.v1.its-02.${otherAnon}`,
     `mnt-portal.lab-state.v1.its02-vm-build-v1.${otherAnon}`,
+    'its01-lesson-closed:u-other',
   ].sort(), "erase all clears this account's browser progress and shared state, and keeps only the other student's own");
   assert.deepEqual(Object.keys(session), [`defender-lab.helpdesk.prove.v1.its-02.${otherAnon}`]);
+  // A Module 1 reset clears this student's old closed-lesson memory, and only theirs.
+  ({ local, session } = freshStores(ctx));
+  seed(local, session);
+  ctx.clearLocalProgressForReset(user, ['its-01']);
+  assert.equal(local['its01-lesson-closed:u-test'], undefined, 'Module 1 reset clears the closed-lesson memory');
+  assert.ok(local['its01-lesson-closed:u-other'], "another student's closed-lesson memory is kept");
+
+  // SOC lab ids drop the program prefix (soc-01 -> m01-…): a SOC Module 1 reset
+  // must clear them and their unsynced marker, or the next load uploads the
+  // old work again (Guided Lab complete, Prove It prefilled after a reset).
+  const soc = { userId: 'u-soc', trackCode: 'SOCAN', username: '9900000031-SOCAN', email: 'soc@x.local' };
+  const socAnon = vm.runInContext('LabRuntime', ctx).anonymousStudentId(soc);
+  ({ local, session } = freshStores(ctx));
+  local[`mnt-portal.lab-state.v1.m01-first-soc-alert-v2.${socAnon}`] = '{"completed":true}';
+  local[`mnt-portal.lab-state.v1.m01-first-soc-alert-v2.${socAnon}.unsynced`] = '2026-12-01T00:00:00Z';
+  local[`mnt-portal.lab-state.v1.m02-trust-path-review-v1.${socAnon}`] = '{}';
+  local[`mnt-portal.lab-state.v1.m01-first-soc-alert-v2.${otherAnon}`] = '{}';
+  ctx.clearLocalProgressForReset(soc, ['soc-01']);
+  const labStateKeys = () => Object.keys(local).filter((k) => k.startsWith('mnt-portal.lab-state.v1.')).sort();
+  assert.deepEqual(labStateKeys(), [
+    `mnt-portal.lab-state.v1.m01-first-soc-alert-v2.${otherAnon}`,
+    `mnt-portal.lab-state.v1.m02-trust-path-review-v1.${socAnon}`,
+  ].sort(), 'SOC Module 1 reset clears its lab state and marker, keeps Module 2 and the other student');
+  ctx.clearLocalProgressForReset(soc, null);
+  assert.deepEqual(labStateKeys(), [`mnt-portal.lab-state.v1.m01-first-soc-alert-v2.${otherAnon}`], 'erase all clears every SOC lab');
 
   // The coach resume record is cleared only when it is this account's or names no one.
   ({ local, session } = freshStores(ctx));
@@ -134,10 +166,16 @@ async function main() {
   assert.equal(local['mnt-portal.progress-reset-seen.v1.u-other'], undefined);
 
   // ------------------------------------------------ roster flag merge
-  const rows = [{ student_id: '9900000022-HDESK' }, { student_id: '9900000023-HDESK' }];
-  ctx.supabaseResponder = () => ({ data: [{ student_id: '9900000022-HDESK', is_test_account: true }, { student_id: '9900000023-HDESK', is_test_account: false }], error: null });
+  const rows = [{ student_id: '9900000022-HDESK' }, { student_id: '9900000023-HDESK' }, { student_id: '9900000024-HDINST' }, { student_id: '9900000025-ADMIN' }];
+  ctx.supabaseResponder = () => ({ data: [
+    { student_id: '9900000022-HDESK', is_test_account: true, is_admin: false, is_instructor: false },
+    { student_id: '9900000023-HDESK', is_test_account: false, is_admin: false, is_instructor: false },
+    { student_id: '9900000024-HDINST', is_test_account: false, is_admin: false, is_instructor: true },
+    { student_id: '9900000025-ADMIN', is_test_account: false, is_admin: true, is_instructor: false },
+  ], error: null });
   await ctx.mergeTestAccountFlags(rows);
-  assert.deepEqual(rows.map((r) => r.is_test_account), [true, false]);
+  assert.deepEqual(rows.map((r) => r.is_test_account), [true, false, false, false]);
+  assert.deepEqual(rows.map((r) => r.is_staff_account), [false, false, true, true], 'admin and instructor rows are staff');
   assert.equal(vm.runInContext('TEST_ACCOUNTS.available', ctx), true);
 
   // ------------------------------------------------ RPC arguments
@@ -191,8 +229,10 @@ async function main() {
   assert.equal(evidence.error.message, 'denied');
   assert.equal(
     ctx.testResetSummaryText({ deleted: { lab_attempts: 1 }, evidence }),
-    'Erased 1 lab attempts, 100 evidence files. Could not delete 50 uploaded evidence files (denied); run Reset Progress again to retry.',
+    'Erased 1 lab attempt, 100 evidence files. Could not delete 50 uploaded evidence files (denied); run Reset Progress again to retry.',
   );
+  assert.equal(ctx.testResetSummaryText({ deleted: { module_progress: 1, capstone_reviews: 1, sim_state: 2 } }),
+    'Erased 1 module record, 1 capstone review, 2 saved lab environments.', 'one of a kind is singular');
   assert.equal(
     ctx.testResetSummaryText({ deleted: { lab_attempts: 2 }, evidence: { found: 1, removed: 1, error: null } }),
     'Erased 2 lab attempts, 1 evidence file.',
@@ -210,6 +250,24 @@ async function main() {
   assert.doesNotMatch(modalSource, /downloadStudentSnapshot|buildStudentSnapshotRecord|downloadJsonFile/,
     'the reset no longer downloads a progress file');
   assert.match(modalSource, /TEST_RESET_WARNING/, 'the dialog shows the shared warning');
+  assert.doesNotMatch(modalSource, /<input type="radio" name="scope"[^>]*checked/, 'no scope is preselected: the admin must choose');
+  assert.match(modalSource, /hasTarget = scope\(\) === 'all' \|\| \(scope\(\) === 'modules' &&/, 'Erase stays disabled until a scope is chosen');
+  // Signed out (the Reset Progress button left the page) while the module read ran: no dialog.
+  const realDocument = ctx.document;
+  let dialogsBuilt = 0;
+  ctx.document = { getElementById: () => null, querySelectorAll: () => [], body: realDocument.body,
+    createElement: () => { dialogsBuilt += 1; return realDocument.createElement('div'); } };
+  ctx.supabaseResponder = () => ({ data: [], error: null });
+  const resetTarget = { student_id: '9900000022-HDESK', user_id: 'u-test', track_code: 'HDESK', program_slug: slug };
+  try {
+    await ctx.openTestResetModal(resetTarget, { isConnected: false, focus() {} }, null);
+    assert.equal(dialogsBuilt, 0, 'a roster that went away during the read opens no dialog');
+    // The stub page can't finish drawing the dialog; it only has to start.
+    await ctx.openTestResetModal(resetTarget, { isConnected: true, focus() {} }, null).catch(() => {});
+    assert.equal(dialogsBuilt, 1, 'a roster still on the page opens the dialog');
+  } finally {
+    ctx.document = realDocument;
+  }
   assert.equal(vm.runInContext('TEST_RESET_WARNING', ctx),
     "This can't be undone. To keep a copy first, use Save Progress File on the roster. Uploaded evidence screenshots are deleted too. Progress saved in the student's own browser is cleared the next time they open the portal.");
 
@@ -234,9 +292,54 @@ async function main() {
   assert.doesNotMatch(realHtml, /data-admin-test-account="9900000023-HDESK" checked/);
   assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000022-HDESK', is_test_account: true }, true), '',
     'instructor dashboard: no test-account controls');
+  // The database refuses the flag on staff accounts, so their rows show no checkbox.
+  assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000024-HDINST', track_code: 'HDINST', is_staff_account: true }, false), '',
+    'instructor row: no test-account controls');
+  assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000025-ADMIN', is_staff_account: true }, false), '',
+    'admin row (flag only): no test-account controls');
+  ['ADMIN', 'SOCANINST', 'HDINST'].forEach((track) => assert.equal(ctx.testAccountRosterControlsHtml({ student_id: `9900000026-${track}`, track_code: track }, false), '',
+    `${track} row (track code only): no test-account controls`));
+  assert.match(ctx.testAccountRosterControlsHtml({ student_id: '9900000027-SOCAN', track_code: 'SOCAN', is_staff_account: false }, false), /data-admin-test-account="9900000027-SOCAN"/,
+    'a SOC student row keeps the checkbox');
   vm.runInContext('TEST_ACCOUNTS.available = false', ctx);
   assert.equal(ctx.testAccountRosterControlsHtml({ student_id: '9900000022-HDESK', is_test_account: true }, false), '',
     'database without the migration: no test-account controls');
+
+  // ------------------------------------------------ ticking "Test account" asks first
+  // Runs the real roster change handler from app.js with stubs.
+  const appSource = fs.readFileSync(path.join(__dirname, '..', 'portal', 'app.js'), 'utf8');
+  const toggleStart = appSource.indexOf("    tableBody.addEventListener('change', async (event) => {\n      const testToggle");
+  const toggleEnd = appSource.indexOf("    tableBody.addEventListener('change', async (event) => {\n      const toggle = event.target.closest('[data-admin-enrollment]')");
+  assert.ok(toggleStart !== -1 && toggleEnd > toggleStart, 'test-account handler found');
+  async function tick({ checked, answer }) {
+    const local = loadPortal();
+    const studentRow = { student_id: '9900000022-HDESK', is_test_account: !checked };
+    const calls = { confirm: [], remote: [], focused: false };
+    let handler;
+    local.tableBody = { addEventListener: (_type, fn) => { handler = fn; }, querySelector: () => null };
+    local.dashboardRows = [studentRow];
+    local.confirm = (text) => { calls.confirm.push(text); return answer; };
+    local.setTestAccountRemote = async (id, value) => { calls.remote.push(value); return null; };
+    local.document = { getElementById: () => null };
+    local.CSS = { escape: (s) => s };
+    vm.runInContext(appSource.slice(toggleStart, toggleEnd), local);
+    const toggle = { checked, disabled: false, getAttribute: () => studentRow.student_id, focus() { calls.focused = true; }, closest: () => null };
+    await handler({ target: { closest: (sel) => (sel === '[data-admin-test-account]' ? toggle : null) } });
+    return { calls, toggle, studentRow };
+  }
+  const cancelled = await tick({ checked: true, answer: false });
+  assert.equal(cancelled.calls.confirm.length, 1, 'ticking asks for confirmation');
+  assert.match(cancelled.calls.confirm[0], /9900000022-HDESK/, 'the question names the student');
+  assert.equal(cancelled.toggle.checked, false, 'cancel unticks the box');
+  assert.equal(cancelled.calls.focused, true, 'focus goes back to the checkbox');
+  assert.deepEqual(cancelled.calls.remote, [], 'cancel saves nothing');
+  assert.equal(cancelled.studentRow.is_test_account, false);
+  const accepted = await tick({ checked: true, answer: true });
+  assert.deepEqual(accepted.calls.remote, [true], 'OK saves the flag');
+  assert.equal(accepted.studentRow.is_test_account, true);
+  const unticked = await tick({ checked: false, answer: false });
+  assert.equal(unticked.calls.confirm.length, 0, 'unticking stays one click');
+  assert.deepEqual(unticked.calls.remote, [false]);
 
   // ------------------------- sign-in through the login form also clears
   // signIn() builds the user itself (no page reload), so it must run the

@@ -86,7 +86,10 @@ const proveUrl = (key) => `https://academy.test/sim/?prove=${key}&student=studen
 const PIN_COMMANDS = ['Get-ADComputer', 'Get-ADComputer -Filter *', 'Add-Computer -DomainName northstar.example', 'Add-Computer -DomainName northstar.example -OUPath "OU=Sales,OU=Workstations"'];
 // Module 10's sets (its-08, its-08-guided) are newer and have their own tests
 // (tests/hdesk-m10-guided-lab.test.js, tests/hdesk-m10-practice-tickets.test.js).
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12'];
+// its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
+// its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
+// its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -132,6 +135,8 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
 const PINNED = {
   // Re-pinned 2026-11-26 by Module 09's sim part: HD-2104, HD-2105 and HD-2113
   // left the shared shift (ownSet), and the other tickets' seeded created times move.
@@ -149,6 +154,8 @@ const PINNED = {
   'practice:its-06': { screens: '83fca3ffa2dd04459caeabfb4d62ebdd0feab85bf5c86a0a01c9be7a04177892', commands: '478f3a894aed682f0f335205c54b0ed02505ef80b63e4fda2edcb9424eb0762e' },
   'coached:its-10-guided': { screens: 'f979da86b0a9d4e9ee97d450c18ef7c09efb175da28ae55c1696e429afc2fa03', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
   'coached:its-11-guided': { screens: '10a1bedb3d5d73a9c2be0ea0f4707ee0e0e51c25a91e4851151916be113246a9', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
+  // 2026-12-28: Module 3's two-part lab (parts=2).
+  'coached:its-11-guided-ab': { screens: '46e8eddcd2c69457e24781ed5f91c8d30d1ba3e5d98aaeefc644dc3e8f35726f', commands: 'f606832f582aea75fd1465b65f49f596a79b8f2fbf0bcea9b7087820dd1ffe0a' },
   'coached:its-02-guided': { screens: '238e4b68a2b76ad93f5ecd1fdc835d0373afcf9f3e5758f456feacd3ff38af4d', commands: '7aa3fdcfdc70af7d8eae42f11e47d67ffdba9c6eb818fb26a02f8087814e8b8b' },
   'coached:its-02-server': { screens: '10a1bedb3d5d73a9c2be0ea0f4707ee0e0e51c25a91e4851151916be113246a9', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
   'coached:its-03-guided': { screens: '3ac9e85476a372154a6ef494fc5d9b072bdf12aeaf2d23cf6260bce2a90ecd0f', commands: '3d7de878129c7ae369f1159fb7536c1ab32278b57e29e39bc32112e4f311960a' },
@@ -160,7 +167,7 @@ const PINNED = {
   'prove:its-10': { screens: '68d0ae74a409b8ffaeca65675667138b8c25f07ac588955d93dadad071dd11b6', commands: '7547fadb891464b8f4b14682791a47bfa2e733fccf294e12aef14edf901cf312' },
   'prove:its-11': { screens: 'deae72fb615706f299220b78314daee042b72cefeb3abbf42c564972e846c12c', commands: 'f8ff5da18d7befbe0b1eea6e83d2f8dba25688e3c06fb59f2fcde39b2151c66d' },
   'prove:its-02': { screens: '90113273076fe1b9c5dafd70df5f64b956ebfa275fac9ee78b23e137d1ed5072', commands: '478c8b183e6c7c454779304acdefa089f440ec68ac315e898fa33732a96c322f' },
-  'prove:its-03': { screens: 'f7d3bd96ce564bfb0b5682be9005e8e7b22e3a2c579f7056ee05be84860a1b51', commands: 'd78b8aae4fb5acd6cc2cbe88b3958e0bc019978a0127bbc48eec31f7803a33a7' },
+  'prove:its-03': { screens: 'f7d3bd96ce564bfb0b5682be9005e8e7b22e3a2c579f7056ee05be84860a1b51', commands: '0f6dcefdeef1c3edacb7a24e035828a0cf170029824a31e2a8f453b40a8106b9' },
   'prove:its-07': { screens: '8244617407dd642f11506357eed946ca2ebb0006c41f9cb1cb9797486b5071cd', commands: '66d8d95684beb7aa77934c0f270953c8842996a06eb75d63155d6eefb581362d' },
   'prove:its-05': { screens: 'a3cf584f1dff8289e453dda26d4f4ed5aee5b60c8d1297747a327c6164a2445c', commands: '6e5e9768636bd55501e7026a6c142c9ac02524dcc5c7560f3ef5b1f948056464' },
   'prove:its-06': { screens: '167534d7fab9fbe318a5cc8597d37df13288a738195e051b561d6e9ce4486c01', commands: '6e5e9768636bd55501e7026a6c142c9ac02524dcc5c7560f3ef5b1f948056464' },

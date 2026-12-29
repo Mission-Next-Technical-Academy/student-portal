@@ -48,10 +48,12 @@
   if (typeof viewPortal === 'function') {
     viewPortal = function viewPortalWithDiscovery(user) {
       const enrolledCount = user.enrollments.filter((e) => e.status === 'active').length;
+      // Instructor replies and the dashboard message form (app.js). Staff get no Message Instructor, so no panel.
+      const messagesPanel = user.isAdmin || user.isInstructor ? '' : studentMessagesPanel(user.studentMessages || []);
 
       return `
       ${header(user)}
-      <main class="pt-16">
+      <main>
         <section class="relative py-16 px-8 overflow-hidden"
                  style="background: linear-gradient(150deg, #0c1e32 0%, var(--mn-mission-blue-dark) 50%, #162d4a 100%)">
           <div class="mnt-stars"></div>
@@ -107,6 +109,7 @@
             </p>
           </div>
         </section>
+        ${messagesPanel}
       </main>
       ${footer()}`;
     };

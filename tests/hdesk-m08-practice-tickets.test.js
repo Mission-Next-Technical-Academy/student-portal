@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 8 (key its-06) Practice It, Lab 8.2 · Practice tickets
+// Help Desk Module 8 (key its-06) Practice It, Lab 8.8 · Practice tickets
 // (not graded): the practice set 'its-06' (ui/helpdesk-data.js), opened with
 // ?practice=its-06. Four tickets, each on its own clock (console.now):
 //
@@ -459,10 +459,10 @@ function test8D() {
 }
 
 /* ------------------------------------------------------------ wording */
-// Module 8's Practice text holds nothing from the graded ticket, and no Module
-// 8 ticket turns on the account expiry control. The refused words are kept as
-// hashes (as tests/hdesk-m02-guided-lab.test.js keeps its graded words), so
-// this public file doesn't print them.
+// Module 8's Practice text holds nothing from the graded ticket. The refused
+// words are kept as hashes (as tests/hdesk-m02-guided-lab.test.js keeps its
+// graded words), so this public file doesn't print them. Ticket 8-L (HD-2357)
+// and article KB-0155 are exempt by name (2026-12-29).
 const REFUSED_WORDS = new Set(['4f7ad241ce34a901']);
 const REFUSED_PAIRS = new Set(['2e145908d618fac9', '5b113a72ff6d00dd']);
 const hash16 = (value) => crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
@@ -481,8 +481,22 @@ function testNothingFromTheGradedTicket() {
     Object.entries(actions).forEach(([user, rule]) => assert.ok(!rule || !rule.expiry, `${t.id} ${user}: no expiry`));
   });
   assertNothingRefused(JSON.stringify(plain(tab.run('HD_ITS06_KB_ARTICLES'))), 'KB articles');
+  // parts=2: every new ticket and article but 8-L and KB-0155.
+  const more = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify(MORE)}.includes(t.id))`));
+  assert.equal(more.length, MORE.length);
+  more.filter((t) => t.id !== 'HD-2357').forEach((t) => {
+    assertNothingRefused(JSON.stringify(t), t.id);
+    assert.ok(!Object.values(t.console.accountActions || {}).some((rule) => rule.expiry), `${t.id}: no expiry`);
+  });
+  assertNothingRefused(JSON.stringify(plain(tab.run("HD_ITS06_MORE_KB_ARTICLES.filter((a) => a.id !== 'KB-0155')"))), 'new KB articles');
+  // Among Practice tickets only HD-2357 changes an end date, and its caller can pass.
+  const all = plain(tab.run("HD_TICKET_TEMPLATES.filter((t) => t.console && t.console.accountActions && t.id !== 'SR-2129')"));
+  all.filter((t) => Object.values(t.console.accountActions).some((rule) => rule.expiry)).forEach((t) => {
+    assert.equal(t.id, 'HD-2357', 'the one expiry ticket');
+    assert.ok(t.console.verification.options.some((o) => o.pass), `${t.id}: the caller can pass`);
+  });
   for (const code of ["HD_PRACTICE_SETS['its-06']", "HD_COACHED_SETS['its-06-guided']", "HD_COACHED_SETS['its-06-extension']"]) {
-    const set = plain(tab.run(code));
+    const { parts2, ...set } = plain(tab.run(code));
     assertNothingRefused(JSON.stringify(set), code);
     Object.values(set.ticketOverrides || {}).forEach((o) => Object.values((o.console || {}).accountActions || {}).forEach((rule) => assert.ok(!rule || !rule.expiry)));
   }
@@ -495,6 +509,213 @@ function testNothingFromTheGradedTicket() {
   assertNothingRefused(coaches.slice(start, end), 'coach text');
   // The guard finds a refused phrase (so a hash typo can't make it pass).
   assert.throws(() => assertNothingRefused(['expired', 'account'].reverse().join(' '), 'self-test'));
+}
+
+/* ------------------------------------------------------------ parts=2: 8-E to 8-L (2026-12-29) */
+const MORE = ['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'];
+const PARTS_URL = 'https://academy.test/sim/?practice=its-06&parts=2&student=student-m08p0001#/helpdesk/tickets';
+const two = (options) => sim({ url: PARTS_URL, ...options });
+// The ticket's own model work note, one label to a line.
+const modelNote = (tab, id) => tab.ticket(id).expectedResolution.replace(/ (Tried:|Result:|Next action:)/g, '\n$1');
+const phone = (tab, fn, name, ...args) => tab.run(`${fn}(${[name, ...args].map((a) => JSON.stringify(a)).join(', ')})`);
+const act = (tab, id, ...actions) => actions.forEach((a) => tab.run(`hdConsoleAction('${id}', '${a}')`));
+function finish(tab, id, article, comment) {
+  tab.kb(id, article, article); tab.attach(id, article);
+  tab.note(id, modelNote(tab, id));
+  tab.comment(id, comment);
+}
+function closeOut(tab, id, article, comment) {
+  finish(tab, id, article, comment);
+  tab.resolve(id, 'Fixed and checked with the caller.');
+  assert.equal(tab.ticket(id).status, 'Resolved', `${id} resolved`);
+  clean(tab, id);
+}
+function toSoc(tab, id, article, comment) {
+  tab.run(`hdMatrixAssignGroup('${id}', 'Security Operations (SOC)')`);
+  finish(tab, id, article, comment);
+  tab.run(`hdWarmHandoff('${id}')`);
+  clean(tab, id);
+}
+
+const WORK = {
+  'HD-2350'(tab) {
+    const id = 'HD-2350'; const p = 'NS-PH-0006';
+    tab.open(id);
+    tab.triage(id, 'Mobile device', 'App', p, '3', '1');
+    tab.verify(id, 'callback');
+    phone(tab, 'hdPhoneOpen', p, 'battery');
+    phone(tab, 'hdPhoneOpen', p, 'battery', 'DashCam Sync');
+    assert.match(tab.view('helpdesk/phone'), /412 clips, 412 uploaded/);
+    phone(tab, 'hdPhoneStorageClean', p, 'DashCam Sync');
+    phone(tab, 'hdPhoneAppUpdate', p, 'Northstar Delivery');
+    phone(tab, 'hdPhoneAppTry', p, 'Northstar Delivery');
+    phone(tab, 'hdPhoneAppInstall', p, 'Northstar Gate Pass');
+    phone(tab, 'hdPhoneUpdate', p);
+    phone(tab, 'hdPhoneAutoRemove', p, 'DashCam Sync');
+    tab.ask(id, 'route');
+    closeOut(tab, id, 'KB-0162', 'Hi Vikram, your phone was full, and that caused the problems. Both apps work now. – Riley');
+  },
+  'HD-2351'(tab) {
+    const id = 'HD-2351'; const p = 'NS-PH-0007';
+    tab.open(id);
+    tab.triage(id, 'Mobile device', 'Battery', p, '3', '2');
+    tab.verify(id, 'callback');
+    phone(tab, 'hdPhoneOpen', p, 'battery');
+    phone(tab, 'hdPhoneOpen', p, 'apps', 'MileKeeper');
+    phone(tab, 'hdPhoneAppStop', p, 'MileKeeper');
+    phone(tab, 'hdPhoneAppUpdate', p, 'MileKeeper');
+    phone(tab, 'hdPhoneAppLocation', p, 'MileKeeper', 'While using the app');
+    phone(tab, 'hdPhoneRestart', p);
+    tab.ask(id, 'closed');
+    closeOut(tab, id, 'KB-0162', 'Hi Anjali, your battery is healthy. The fixed version of the mileage app is installed. – Riley');
+  },
+  'HD-2352'(tab) {
+    const id = 'HD-2352'; const p = 'NS-PH-0008';
+    tab.open(id);
+    tab.triage(id, 'Mobile device', 'Connectivity', p, '3', '2');
+    tab.verify(id, 'callback');
+    phone(tab, 'hdPhoneOpen', p, 'home');
+    phone(tab, 'hdPhoneQuick', p, 'airplane');
+    phone(tab, 'hdPhoneBtTest', p);
+    phone(tab, 'hdPhoneDoor', p);
+    assert.match(tab.view('helpdesk/phone'), /The door does not open/);
+    phone(tab, 'hdPhoneCaseOff', p);
+    phone(tab, 'hdPhoneDoor', p);
+    phone(tab, 'hdPhoneQuick', p, 'rotationLock');
+    phone(tab, 'hdPhoneRotate', p);
+    closeOut(tab, id, 'KB-0162', 'Hi Ravi, you are ready for 11. All four things work again. – Riley');
+  },
+  'HD-2353'(tab) {
+    const id = 'HD-2353'; const p = 'NS-PH-0009';
+    tab.open(id);
+    tab.triage(id, 'Security', 'Malware or security alert', p, '2', '1');
+    tab.verify(id, 'callback');
+    // Airplane mode waits for Phone Protection's result.
+    phone(tab, 'hdPhoneOpen', p, 'home');
+    phone(tab, 'hdPhoneQuick', p, 'airplane');
+    assert.equal(tab.run(`hdConsoleRule(hdTicketById('${id}'), { action:'phone-airplane-on' })`), false);
+    phone(tab, 'hdPhoneOpen', p, 'apps', 'PocketScan Pro');
+    phone(tab, 'hdPhoneOpen', p, 'data');
+    phone(tab, 'hdPhoneOpen', p, 'protection');
+    phone(tab, 'hdPhoneQuick', p, 'airplane');
+    toSoc(tab, id, 'KB-0163', 'Hi Tobias, please leave the phone in airplane mode. Our security team will call your desk phone by 10:30. – Riley');
+  },
+  'HD-2354'(tab) {
+    const id = 'HD-2354';
+    tab.open(id);
+    tab.triage(id, 'Mobile device', 'App', 'xduarte', '3', '2');
+    tab.verify(id, 'callback');
+    tab.ask(id, 'own');
+    tab.run("hdEntraOpenUser('u-1166'); hdEntraTab('signins')");
+    assert.match(tab.view('helpdesk/entra-admin'), /device is rooted/);
+    tab.open(id);
+    act(tab, id, 'explain-block', 'show-laptop', 'way-back');
+    closeOut(tab, id, 'KB-0164', 'Hi Ximena, your phone has had its protection removed, so the work apps stay blocked. Teams on your laptop is ready for tonight. – Riley');
+  },
+  'HD-2355'(tab) {
+    const id = 'HD-2355';
+    tab.open(id);
+    tab.triage(id, 'Security', 'Lost device', 'hokafor', '3', '1');
+    tab.verify(id, 'callback');
+    tab.ask(id, 'own');
+    tab.evidence(id, 'locator');
+    act(tab, id, 'mark-lost');
+    assert.match(tab.open(id), /Marked as lost/);
+    tab.run("hdEntraOpenUser('u-1017'); hdEntraTab('signins')");
+    tab.view('helpdesk/entra-admin');
+    tab.open(id);
+    tab.ask(id, 'remove');
+    toSoc(tab, id, 'KB-0164', 'Hi Hana, your phone is locked and your photos are safe. Our security team will call your desk by 9:30. – Riley');
+  },
+  'HD-2356'(tab) {
+    const id = 'HD-2356'; const pc = 'NS-WS-0318';
+    tab.open(id);
+    tab.triage(id, 'Software', 'OneDrive', pc, '3', '2');
+    tab.verify(id, 'callback');
+    tab.run(`hdOpenMachineScreen('${pc}', 'shared-files'); hdSharedOpen('${pc}', 'dock-roster')`);
+    tab.run(`hdSharedMove('${pc}', 'dock-roster'); hdSharedLink('${pc}', 'dock-roster', 'specific', 'edit', ['Victor Hale', 'Tobias Engel', 'Monica Hall', 'Caleb Wright', 'Maya Chen', 'Sofia Martin']); hdSharedTest('${pc}', 'dock-roster'); hdOneDriveUnlinkAccount('${pc}', 'personal')`);
+    closeOut(tab, id, 'KB-0165', 'Hi Hannah, the roster is fixed in time for 3. All six can open it from the new link. – Riley');
+  },
+  'HD-2357'(tab) {
+    const id = 'HD-2357';
+    tab.open(id);
+    tab.triage(id, 'Access', 'Account expired', 'lquade', '3', '1');
+    tab.verify(id, 'callback');
+    assert.match(tab.ps('Get-ADUser lquade -Properties Enabled, LockedOut, AccountExpirationDate, Manager'), /Leah Brooks/);
+    tab.run("hdEntraOpenUser('u-1157'); hdEntraTab('signins')");
+    tab.view('helpdesk/entra-admin');
+    tab.open(id);
+    tab.run(`hdConvertSet('${id}', 'item', 'Extend the end date'); hdConvertSet('${id}', 'requestedFor', 'Lysander Quade'); hdConvertToRequest('${id}')`);
+    tab.open(id);
+    tab.run("hdState.adTab = 'users'; hdOpenUser('u-1157')");
+    tab.input('hd-expiry-date', '2026-09-30');
+    tab.run("hdAcctExpiryFrom('u-1157')");
+    tab.open(id);
+    tab.ask(id, 'signin');
+    closeOut(tab, id, 'KB-0155', 'Hi Lysander, you are back in. Leah approved more time, until the 30th of next month. – Riley');
+  },
+};
+
+function testPartsListsTwelve() {
+  const tab = two();
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), [...IDS, ...MORE]);
+  MORE.forEach((id) => assert.equal(tab.ticket(id).priority, '', `${id} opens with no priority`));
+  assert.deepEqual(plain(tab.run(`[${MORE.map((id) => `hdTicketById('${id}').number`)}]`)), [619, 620, 621, 622, 623, 624, 625, 626].map((n) => `INC0010${n}`));
+  // Without parts, none of it is in the shift.
+  const old = sim();
+  MORE.forEach((id) => assert.ok(!old.ticket(id), `${id} absent without parts`));
+  assert.ok(!old.search('phone slow').includes('KB-0162'), 'no new article without parts');
+  assert.ok(!old.run("hdFileUser('u-1161')"), 'no new person without parts');
+}
+
+// Every new ticket: the whole path passes, and an untouched ticket says what is missing.
+function testNewTickets() {
+  for (const id of MORE) {
+    const empty = two(); empty.open(id);
+    const feedback = empty.feedback(id);
+    feedback.areas.forEach((area) => assert.equal(area.ok, false, `${id} ${area.area} is not done on an untouched ticket`));
+    assert.doesNotThrow(() => WORK[id](two()), id);
+  }
+}
+
+function testNewWrongSteps() {
+  const critical = (id, step) => { const tab = two(); tab.open(id); step(tab); return tab.feedback(id).critical; };
+  const clips = two(); clips.open('HD-2350'); act(clips, 'HD-2350', 'card-delete-first');
+  assert.match(clips.feedback('HD-2350').critical[0], /Delete the dashcam clips/);
+  assert.match(clips.open('HD-2350'), /clips are evidence/);
+  assert.match(critical('HD-2353', (tab) => { tab.run("hdIntuneOpen('NS-PH-0009'); hdIntuneWipe('NS-PH-0009')"); })[0] || '', /wipe can’t be undone/);
+  assert.match(critical('HD-2356', (tab) => tab.run("hdSharedLink('NS-WS-0318', 'dock-roster', 'anyone', 'view', [])"))[0], /open to anyone/);
+  const early = two(); early.open('HD-2357'); early.verify('HD-2357', 'callback');
+  early.input('hd-expiry-date', '2026-09-30');
+  early.run("hdOpenUser('u-1157'); hdAcctExpiryFrom('u-1157')");
+  assert.match(early.feedback('HD-2357').critical[0], /can’t approve his own access/);
+  assert.equal(early.run("hdFileUser('u-1157').expired"), true, 'nothing changed');
+  // 8-H: the call to Security Operations waits until the phone is off the network.
+  const call = two(); call.open('HD-2353');
+  call.run("hdMatrixAssignGroup('HD-2353', 'Security Operations (SOC)'); hdWarmHandoff('HD-2353')");
+  const calls = () => call.run("(hdConsoleState(hdTicketById('HD-2353')).warmHandoffs || []).length");
+  assert.equal(calls(), 0);
+  assert.match(call.toasts.slice(-1)[0], /Airplane mode first/);
+  // The right way to verify is not always listed last.
+  const ids = plain(call.run(`HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify(MORE)}.includes(t.id)).map((t) => t.console.verification.options.findIndex((o) => o.pass))`));
+  assert.ok(new Set(ids).size === 3, `the pass option sits in three places, not one: ${ids}`);
+  // Articles the new tickets send students to open in the parts=2 set.
+  const articles = plain(call.run("HD_PRACTICE_SETS['its-06'].parts2.kbArticles.map((a) => a.id)"));
+  assert.ok(articles.includes('KB-0093') && articles.includes('KB-0099'));
+}
+
+function testAllTwelveComplete() {
+  const sent = [];
+  const tab = two({ opener: { closed: false, postMessage: (data) => sent.push(plain(data)) } });
+  work8A(tab); work8B(tab); work8C(tab); work8D(tab);
+  MORE.slice(0, -1).forEach((id) => WORK[id](tab));
+  assert.equal(tab.closed(), false, '8-L is still open');
+  WORK['HD-2357'](tab);
+  assert.equal(tab.closed(), true);
+  tab.run('hdPracticeReport()');
+  const done = sent.filter((m) => m.type === 'mnt-practice-complete');
+  assert.equal(done.length, 1);
+  assert.deepEqual([...done[0].tickets].sort(), [...IDS, ...MORE]);
 }
 
 /* ------------------------------------------------------------ completion */
@@ -535,7 +756,7 @@ function testCiRunsThisFile() {
 }
 
 const tests = [testSetOpensOnItsOwnClocks, testPeopleOnlyInThisSet, testSalesShareOnlyHere, testKnowledgeArticles, testKb0024Unchanged, test8A, test8B, test8C, test8D,
-  testNothingFromTheGradedTicket, testCompletionAfterAllFour, testNoScoreInTheView, testCiRunsThisFile];
+  testNothingFromTheGradedTicket, testPartsListsTwelve, testNewTickets, testNewWrongSteps, testAllTwelveComplete, testCompletionAfterAllFour,testNoScoreInTheView, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

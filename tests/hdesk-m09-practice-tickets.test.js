@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 09 (key its-04) Practice It, Lab 9.2 · Practice tickets (not
+// Help Desk Module 09 (key its-04) Practice It, Lab 9.9 · Practice tickets (not
 // graded): practice set its-04 on lab-its-04-practice-tickets.
 //
 //   - 9-A HD-2214: Wi-Fi drops on calls; the adapter prefers 2.4 GHz.
@@ -308,7 +308,7 @@ function test9E(tab = sim()) {
   assertAllAreasOk(tab, id);
 }
 
-// All five worked in one shift: the set counts as complete (Lab 9.2's record).
+// All five worked in one shift: the set counts as complete (Lab 9.9's record).
 function testWholeSetCompletes() {
   const tab = sim();
   assert.equal(tab.run('hdPracticeClosed()'), false, 'not complete at the start');

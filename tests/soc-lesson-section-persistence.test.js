@@ -24,6 +24,7 @@ const m05Context = vm.createContext({
   esc, moduleFiveState: m05State, MODULE_FIVE_LESSON_LOOPS: [lesson], moduleFiveSave() {},
   document: { getElementById: () => m05Root },
 });
+vm.runInContext(`${read('soc-knowledge-check.js')}\nglobalThis.SocKnowledgeCheck = SocKnowledgeCheck;`, m05Context);
 vm.runInContext(`${m05Markup}\n${m05Wire}`, m05Context);
 vm.runInContext('wireModuleFiveLessons()', m05Context);
 let replacedMarkup = '';
@@ -51,7 +52,9 @@ const m06Context = vm.createContext({
     { number: 2, title: 'Second', questions: [], task: 'Task two', scenario: 'Scenario', theory: 'Theory' },
   ],
   moduleSixLessonWork: () => ({}), moduleSixLessonComplete: () => false,
+  moduleSixResetBar: () => '', // Reset behavior has its own focused test.
 });
+vm.runInContext(`${read('soc-knowledge-check.js')}\nglobalThis.SocKnowledgeCheck = SocKnowledgeCheck;`, m06Context);
 vm.runInContext(m06Markup, m06Context);
 const m06Html = vm.runInContext('moduleSixLessonLoops(2)', m06Context);
 assert.match(m06Html, /<details[^>]*open[^>]*data-m06-lesson="2"/, 'M06 opens the active lesson after its answer is saved');
@@ -60,8 +63,8 @@ assert.match(m06Context.m06Replaced, /<details[^>]*open[^>]*data-m06-lesson="2"/
   'M06 replaces the lesson list while preserving the active section');
 assert.match(m06Source, /moduleSixReplaceLessonLoops\(shell\.querySelector\('#m06-lessons'\), number\)/,
   'M06 answer and completion handlers render the lesson that received the action');
-assert.equal((m06Source.match(/moduleSixReplaceLessonLoops\(shell\.querySelector\('#m06-lessons'\), number\)/g) || []).length, 2,
-  'both M06 answer and task completion preserve their active lesson');
+assert.equal((m06Source.match(/moduleSixReplaceLessonLoops\(shell\.querySelector\('#m06-lessons'\), number\)/g) || []).length, 3,
+  'M06 answer, Try again and task completion all preserve their active lesson');
 
 // U26: the M07 email pack re-renders after evidence/review actions. Open raw
 // header and artifact sections are restored on their corresponding message.

@@ -109,7 +109,17 @@ if (process.argv.includes('--print-pins')) {
   console.log(JSON.stringify(allPins(), null, 1));
   process.exit(0);
 }
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat). No other pin moved.
+// prove:its-10 re-pinned 2026-12-28: Module 2's graded queue, version 2 (two
+// fields on each ticket, Assets, one new ticket sentence). No other pin moved.
+// coached:its-11-guided tickets re-pinned 2026-12-29: the Warm handoff
+// button takes the choice style, so a long team name wraps. With the old style
+// put back, the old pins pass: only the style moved.
 const PINNED = {
+  // tickets re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
+  // priority is now its Impact x Urgency result, P4 (5 business days). Only that
+  // ticket moved; every other hash is unchanged.
   // tickets re-pinned 2026-12-04: older tickets now show the Northstar SLA target
   // and countdown. Only the rendered SLA text moved; screen and command hashes are unchanged.
   // Re-pinned by the sim part (2026-11-26), tickets only: SR-2107 and HD-2118
@@ -123,8 +133,10 @@ const PINNED = {
   // tickets re-pinned 2026-11-27 by Module 10's sim part (shared and
   // practice:its-01): HD-2110 and HD-2111 left the shared shift (ownSet), and
   // five new templates move the seeded created times. Screens are unchanged.
-  shared: { tickets: '5a13813b6164d449ddd262c0be95747ce40c86fa6d68462a72931f15effeae3e', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-01': { tickets: '8d867e3b27af13ff4e5d308758d74741c390be8919ff9efddb60f18bdb69d375', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  shared: { tickets: '8fdccae1a9a2fed193e633788149a1c43e13af34106e01012636de0c66470930', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  // tickets re-pinned 2026-12-28: Module 11's ticket 11-E left the data, so this
+  // shift's ticket order and ages moved. Screens are unchanged.
+  'practice:its-01': { tickets: 'ed4240b0ec8cc1b698f3f7ee357a88b9baf587e38b87a19495782d4bf4fc1321', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-10': { tickets: 'cfb717c183811a9377dd2c90e825bdc5f255da4f9532c98d88a9319eeae8f11d', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-11': { tickets: 'bfcbb75c11cbabf5ad088fd4e080a60245c2151a678662de49be11309a1fe0a6', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
@@ -132,7 +144,7 @@ const PINNED = {
   'practice:its-07': { tickets: 'd84d3edde5409313811224febbebb75a3bd8b9b61afb2e19d2dc547d674981cb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-05': { tickets: 'cef3efd8e97f90ff8cf378e096bf236ba58fcc57297bc7499ffe4dbb52120290', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   'coached:its-10-guided': { tickets: 'd73041d4c430615d58e1f1c6838ea9f07f463798cfb296a0c81de69c876e1637', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'coached:its-11-guided': { tickets: '626e402ef6efc5f85baae3821adff621ed9e537fd0a522f1fe945b322ed4c230', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
+  'coached:its-11-guided': { tickets: '5a5f9fe3a377388e517ea5b5480d3f9c1910f725306cd4859c5362f7af6519bf', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
   'coached:its-02-server': { tickets: '7b6737e2c6bfcefdc900b693477dff084e3c57cc68f687d4a563d5c6257dc9bd', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-03-guided': { tickets: 'a4df00113fce6cb3b6e1975762ff122648c467778e19a28227f2bd84cc519a7a', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
@@ -141,10 +153,12 @@ const PINNED = {
   // tickets re-pinned 2026-12-08 for prove: shifts only: the decision choices
   // moved into the Close the ticket card. Screen and command hashes unchanged.
   'prove:its-01': { tickets: '17e601e7613d307380929a76a57c242b6d6fb4fc7f1068c6d193df8dd095f88d', screens: '278c2d22b0ce58ac8ce43db106bcf90cbbf17f34a90046e700ed14c498747daf' },
-  'prove:its-10': { tickets: 'ed3b94606918673378b27186e96573d882cdc991ac7983667a32427d16398e26', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
-  'prove:its-11': { tickets: '6be7d006cb96f2b62dd6d32ae946c081cca04da51860710dd9ff58e3e2232441', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
-  'prove:its-02': { tickets: '74773e2327e30ed223c5af6933cbdd834e168c046ee7be4eb0cda14ee20ce3b2', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
-  'prove:its-03': { tickets: '45ef365a4e95b07c97b6448e52487373a971057ad32b85ce112ec8c469bcbc5e', screens: '7ed5c0ab668efbfa8ce0bd463b2b67fda7a109b76139496d747df34d609e9746' },
+  'prove:its-10': { tickets: 'd4b1d62f4de209017d297409cd53510663c2be1cb98faa4ea599db6bb4ff2a73', screens: '086ecc58da451f54a8631e546826bdfa3046d942a2fb8ead7532361d6dcbe0eb' },
+  // prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2.
+  'prove:its-11': { tickets: 'b4da8151aa032379363ba572290baa7248bafe7bcc399d7eda5312ffd2ced1c6', screens: 'fe0b2020cd9d124dde0948aadc7b628c9ab1f128f5a61b8cc6733c56d7dc65f4' },
+  // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
+  'prove:its-02': { tickets: 'aed297a77d2ebd3865fa69ba855c24df12d9836e6f029d264c49ebc17ed4689b', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
+  'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
   'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
   'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
@@ -526,7 +540,7 @@ function testProveShift() {
   tab.run("hdM365OpenUser('u-1020')");
   const licence = tab.view('helpdesk/m365-admin');
   assert.match(licence, /Assigned via group \(read-only\)/);
-  assert.doesNotMatch(licence, /change the group's membership|data-hd-license-assign/);
+  assert.doesNotMatch(licence, /change the group.s membership|data-hd-license-assign/);
   tab.run("hdPhoneOpen('test-own', 'company-portal')");
   assert.match(tab.view('helpdesk/phone'), /data-hd-phone-personal>Not enrolled\.</);
   assert.ok(tab.run("hdState.prove.opened.includes('phone-app:test-own:company-portal')"));

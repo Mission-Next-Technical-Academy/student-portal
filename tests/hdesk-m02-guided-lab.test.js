@@ -16,12 +16,11 @@
 //   - The portal keeps the queue work, the rewrite and the knowledge draft;
 //     the sheet shows them in full. An older P1-note attempt keeps its sheet.
 //   - A run saved under the old four-step coach starts fresh.
-//   - No graded Prove It ticket, requester or story is in any Module 2 file.
+//   - The graded Prove It tickets stay in their own block and in no Practice set.
 //
 // The simulator runs in a Node vm with a small fake DOM; the portal runs in
 // tests/portal-vm.js. Synthetic data only.
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -105,7 +104,9 @@ function sim(url, { local = store(), session = store(), opener = null } = {}) {
     ticket: (id) => run(`hdTicketById(${j(id)})`),
     open: (id) => { run(`hdState.selectedTicketId = ${j(id)}`); return run("VIEWS['helpdesk/ticket']()"); },
     view: (route) => run(`VIEWS[${j(route)}]()`),
-    triage: (id, category, subcategory, ci, impact, urgency) => run(`hdSetClassification(${j(id)}, 'category', ${j(category)}); hdSetClassification(${j(id)}, 'subcategory', ${j(subcategory)}); hdSetClassification(${j(id)}, 'ci', ${j(ci)}); hdSetImpact(${j(id)}, 'impact', ${j(impact)}); hdSetImpact(${j(id)}, 'urgency', ${j(urgency)})`),
+    assign: (id) => run(`hdAssignTicket(${j(id)})`),
+    // Assign to Me first, as step 2 tells the student, then the four fields.
+    triage: (id, category, subcategory, ci, impact, urgency) => run(`hdAssignTicket(${j(id)}); hdSetClassification(${j(id)}, 'category', ${j(category)}); hdSetClassification(${j(id)}, 'subcategory', ${j(subcategory)}); hdSetClassification(${j(id)}, 'ci', ${j(ci)}); hdSetImpact(${j(id)}, 'impact', ${j(impact)}); hdSetImpact(${j(id)}, 'urgency', ${j(urgency)})`),
     impact: (id, impact, urgency) => run(`hdSetImpact(${j(id)}, 'impact', ${j(impact)}); hdSetImpact(${j(id)}, 'urgency', ${j(urgency)})`),
     state: (id, status, extra = {}) => { Object.entries(extra).forEach(([k, v]) => input(k, v)); run(`hdTransitionTicket(${j(id)}, ${j(status)})`); },
     note: (id, text) => { input('hd-note-input', text); return run(`hdAddNote(${j(id)})`); },
@@ -173,6 +174,101 @@ function stepsSevenToTen(tab) {
   tab.input('hd-kb-draft-text', '1. Ask if the mouse is wireless. 2. Replace the batteries. 3. Confirm the pointer no longer freezes.');
   tab.run("hdKbCreateDraft('HD-2162')");
   tab.advance();
+}
+
+/* ------------------------------- Part B: HD-2276, a new starter (2026-12-28) */
+
+const PART_B_NOTE = 'Reported: new starter Jada Whitcomb (Customer Service) starts Monday and needs a laptop, a headset, a docking station and the phone app at desk 4-17. Approved by Celia Morales.\nTried: followed KB-0124. Issued NS-LT-0468 from stock and assigned it to Jada in Assets (warranty ends June 2029; NS-LT-0467 was not issued because its warranty has ended). Issued one USB headset (stock 3 to 2). No docking station in stock, so raised a purchase request for one; Celia is the approver. Assigned a Customer Service phone app seat (38 of 40 in use). Added a task for Desktop Support to set up the laptop and install the phone app by KB-0125, with the server, site code and queue group filled in.\nResult: laptop and headset are ready. Checklist: "Laptop issued from stock and assigned" ticked; "Accessories and app licenses issued" left open, dock on order.\nNext action: Desktop Support sets up NS-LT-0468 by Friday. Service Desk issues the dock when it arrives and meets Jada on Monday for her first sign-in.';
+const PART_B_COMMENT = 'Hi Celia, Jada\'s equipment is in hand. Her laptop and headset are set aside for her, and her phone app seat is assigned. We have no docking stations in stock, so I have raised a purchase request for one. It needs your approval in the portal. Our desktop team will set up her laptop by Friday, and we will meet Jada on Monday morning for her first sign-in. – Riley, Northstar Service Desk';
+const assetSave = (tab, id, assignedTo, status, location) => {
+  tab.run(`hdAssetOpen('${id}')`);
+  tab.input('hd-asset-user', assignedTo); tab.input('hd-asset-status', status); tab.input('hd-asset-location', location);
+  tab.run(`hdAssetSave('${id}')`);
+};
+const tool = (tab, key, value) => tab.input(`hd-tool-${key}`, value);
+const PART_B = [
+  (tab) => tab.run("hdSelectTicket('HD-2276'); hdChecklistToggle('HD-2276')"),
+  () => {}, // B2 is read only
+  (tab) => tab.run("hdKbOpen('HD-2276', 'KB-0124')"),
+  (tab) => tab.run("hdAssetOpen('NS-LT-0467'); hdAssetOpen('NS-LT-0468')"),
+  (tab) => assetSave(tab, 'NS-LT-0468', 'Jada Whitcomb', 'In use', 'Customer Service, floor 4'),
+  (tab) => tab.run("hdCiPick('HD-2276', 'NS-LT-0468')"),
+  (tab) => tab.run("hdStockMove('USB headset', -1)"),
+  (tab) => {
+    Object.entries({ catalog: 'Hardware purchase', item: 'docking station', quantity: '1', reason: 'new starter Jada Whitcomb, none in stock', approver: 'Celia Morales' }).forEach(([k, v]) => tool(tab, `purchase.${k}`, v));
+    tab.run("hdPurchaseRaise('HD-2276')");
+  },
+  (tab) => { tab.input('hd-license-user-0', 'Jada Whitcomb'); tab.run("hdLicenseMove(0, 'assign')"); },
+  (tab) => {
+    Object.entries({ group: 'Desktop Support (Tier 2)', text: 'Set up NS-LT-0468.', kb: 'KB-0125', 'field.server': 'phones.northstar.example', 'field.site': 'HQ-01', 'field.queue': 'Customer Service - General' }).forEach(([k, v]) => tool(tab, `task.${k}`, v));
+    tab.run("hdTaskAdd('HD-2276')");
+  },
+  (tab) => { tab.run("hdChecklistTick('HD-2276', 'laptop')"); tool(tab, 'row.accessories', 'Dock on order.'); tab.run("hdChecklistNote('HD-2276', 'accessories')"); },
+  (tab) => { tab.note('HD-2276', PART_B_NOTE); tab.comment('HD-2276', PART_B_COMMENT); },
+];
+function partB(tab, assertSteps = true) {
+  PART_B.forEach((work, i) => {
+    work(tab);
+    tab.advance();
+    // B2 has nothing to do, so the Continue button that passes B1 takes it too.
+    if (assertSteps) assert.ok(tab.coachStep() >= 11 + i, `Part B step ${i + 1} passed`);
+  });
+}
+
+function testPartBJoinsAfterPartA() {
+  const tab = sim(launchUrl());
+  assert.equal(tab.ticket('HD-2276'), undefined, 'not in the queue yet');
+  firstSix(tab);
+  assert.equal(tab.ticket('HD-2276'), undefined);
+  stepsSevenToTen(tab);
+  assert.equal(tab.ticket('HD-2276').number, 'RITM0010166');
+  assert.equal(tab.ticket('HD-2276').status, 'New');
+  assert.equal(tab.run("hdSlaState(hdTicketById('HD-2276')).label"), 'No SLA');
+  assert.deepEqual(plain(tab.run('hdActiveSet().workOrder.tickets')).sort(), QUEUE.slice().sort(), 'not part of Part A\'s work order');
+  assert.equal(tab.coachStep(), 10, 'at Part B step 1');
+  // A guided shift saved before Part B existed picks the request up on load.
+  tab.run("hdState.tickets = hdState.tickets.filter((t) => t.id !== 'HD-2276'); hdSave()");
+  const again = sim(launchUrl(false), { local: tab.local, session: tab.session });
+  assert.ok(again.ticket('HD-2276'), 'joins a saved shift whose Part A is done');
+}
+
+function testPartBStopsAndChecks() {
+  const tab = sim(launchUrl());
+  firstSix(tab); stepsSevenToTen(tab);
+  const stopped = () => tab.run("hdConsoleState(hdTicketById('HD-2276')).refused.text");
+  tab.run("hdSelectTicket('HD-2276')");
+  assetSave(tab, 'NS-LT-0467', 'Jada Whitcomb', 'In use', 'Customer Service, floor 4');
+  assert.equal(stopped(), 'Its warranty has ended. KB-0124 asks for 12 months or more.');
+  [1, -1].forEach((step) => {
+    tab.run(`hdStockMove('Docking station', ${step})`);
+    assert.equal(stopped(), 'Stock shows 0. Nothing can be issued. Raise a purchase request.');
+  });
+  tab.run("hdChecklistTick('HD-2276', 'setup')");
+  assert.equal(stopped(), 'That row belongs to another team. Tick only what you did.');
+  tab.run("hdChecklistTick('HD-2276', 'accessories')");
+  assert.equal(stopped(), 'One item in this row is still waiting. Leave it open with a note.');
+  tab.run("hdMatrixAssignToMe(hdTicketById('HD-2276'))");
+  tab.state('HD-2276', 'Resolved');
+  assert.equal(stopped(), 'The dock and the laptop setup are still open. Leave the request open with a Next action.');
+  assert.notEqual(tab.ticket('HD-2276').status, 'Resolved');
+  tab.run("hdChecklistTick('HD-2276', 'signin')");
+  assert.equal(stopped(), 'Jada starts Monday. Leave this row open until her first sign-in.');
+  tab.state('HD-2276', 'Canceled');
+  assert.equal(stopped(), 'This work is still needed, so the ticket can’t be canceled.');
+}
+
+function testPartBPassesAndChecksAgainAtTheEnd() {
+  const tab = sim(launchUrl());
+  firstSix(tab); stepsSevenToTen(tab);
+  partB(tab);
+  assert.equal(tab.coachStep(), 22, 'at Finish');
+  const fb = plain(tab.run("hdConsoleFeedback(hdTicketById('HD-2276'))"));
+  fb.areas.forEach((a) => assert.equal(a.ok, true, `${a.area}: ${a.text}`));
+  // The last work step rechecks every result: undoing any one holds it.
+  const last = () => tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m10').steps[21].check()");
+  assert.equal(last(), true);
+  tab.input('hd-license-user-0', 'Jada Whitcomb'); tab.run("hdLicenseMove(0, 'release')");
+  assert.equal(last(), false);
 }
 
 /* ------------------------------------------------------------ the shift */
@@ -247,8 +343,8 @@ function testWalkthroughEndToEnd() {
   const opener = fakeOpener();
   const tab = sim(launchUrl(), { opener });
   const coach = tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m10')");
-  assert.equal(coach.steps.length, 11, 'ten steps, then Finish');
-  coach.steps.slice(0, 10).forEach((s, i) => {
+  assert.equal(coach.steps.length, 23, 'ten steps of Part A, twelve of Part B, then Finish');
+  coach.steps.slice(0, 22).forEach((s, i) => {
     assert.match(s.body, /^Why: [\s\S]*Success looks like:/, `step ${i + 1} says why and what success looks like`);
     assert.doesNotMatch(`${s.instruction} ${s.body}`, /\b(HD|SR|SEC)-21\d\d\b|Module 10|shift pilot|\d+\s*points?\b/i, `step ${i + 1} text`);
   });
@@ -271,7 +367,9 @@ function testWalkthroughEndToEnd() {
   wrong.run('hdWorkOrderSubmit()');
   assert.match(wrong.run('hdState.workOrderResult'), /^INC00101\d\d is out of place/);
   stepsSevenToTen(fresh);
-  assert.equal(fresh.coachStep(), 10, 'at Finish');
+  assert.equal(fresh.coachStep(), 10, 'at Part B');
+  partB(fresh);
+  assert.equal(fresh.coachStep(), 22, 'at Finish');
   // Priya's reply came after step 9 and took the ticket off hold.
   assert.match(fresh.open('HD-2162'), /data-hd-arrival="priya-reply"/);
   assert.equal(fresh.ticket('HD-2162').status, 'Resolved');
@@ -280,7 +378,7 @@ function testWalkthroughEndToEnd() {
   const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
   assert.ok(done, 'Finish sends the work');
   const work = done.data.work;
-  assert.deepEqual(work.tickets.map((t) => t.id).sort(), QUEUE.slice().sort());
+  assert.deepEqual(work.tickets.map((t) => t.id).sort(), [...QUEUE, 'HD-2276'].sort());
   assert.deepEqual(work.workOrder, ['HD-2158', 'SEC-2163', 'HD-2159', 'HD-2160', 'HD-2162', 'SR-2161']);
   assert.equal(work.workOrderResult, 'ok');
   const luis = work.tickets.find((t) => t.id === 'HD-2160');
@@ -343,7 +441,13 @@ const LAB21 = 'lab-its-10-priority-queue';
 function testPortalAndSheet(work) {
   const clean = prun('itsCleanCoachWork')(work);
   assert.ok(clean, 'the work is kept');
-  assert.equal(clean.tickets.length, 6);
+  assert.equal(clean.tickets.length, 7);
+  // Part B's work survives the cleaner, and the course page accepts it as done.
+  const starter = clean.tickets.find((t) => t.id === 'HD-2276');
+  assert.deepEqual([starter.console.checklist.ticked, starter.console.purchase.number, starter.console.tasks[0].kb], [['laptop'], 'RITM0010168', 'KB-0125']);
+  assert.equal(starter.notes.length, 1);
+  assert.ok(!clean.tickets.filter((t) => t !== starter).some((t) => ['assets', 'checklist', 'purchase', 'tasks'].some((key) => key in t.console)), 'no asset keys on Part A work');
+  assert.equal(prun('its10Lab1Complete')(clean), true);
   assert.deepEqual(clean.workOrder, work.workOrder);
   const luis = clean.tickets.find((t) => t.id === 'HD-2160');
   assert.deepEqual([luis.number, luis.console.parent, luis.console.matrix.priority], ['INC0010160', 'HD-2159', 'P2']);
@@ -364,9 +468,11 @@ function testPortalAndSheet(work) {
   const row = { id: 'm02g-1', lab_key: LAB21, track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-19T15:00:00Z', result: { source: 'mnt-coach-complete', work: clean } };
   const built = sheet.evaluate(row);
   const ids = plain(built.sections.map((s) => s.id));
-  assert.deepEqual(ids, ['queue-work-order', ...['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161'].map((id) => `queue-${id.toLowerCase()}`)]);
-  built.sections.forEach((s) => assert.equal(s.status, 'pass', s.id));
+  assert.deepEqual(ids, ['queue-work-order', ...['HD-2158', 'HD-2159', 'HD-2160', 'SEC-2163', 'HD-2162', 'SR-2161', 'HD-2276'].map((id) => `queue-${id.toLowerCase()}`)]);
+  // Part B's section has no checks: it only shows what was recorded.
+  built.sections.filter((s) => s.id !== 'queue-hd-2276').forEach((s) => assert.equal(s.status, 'pass', s.id));
   const html = sheet.render(row);
+  assert.match(html, /NS-LT-0468 · Jada Whitcomb/);
   [REWRITE_DESC, 'Wireless mouse pointer freezes: replace the batteries first', 'told the Service Desk lead at 08:37', 'Our collaboration team is working on it'].forEach((text) => assert.ok(html.includes(text.replace(/"/g, '&quot;')) || html.includes(text), `the sheet shows: ${text}`));
   assert.match(html, /1\. INC0010158/);
   assert.doesNotMatch(html, /Priority decision|Priority justification/);
@@ -394,9 +500,12 @@ function testPortalAndSheet(work) {
 
 // The graded Prove It queue lives only in HD_PROVE_SHIFTS['its-10'] (built
 // 2026-11-20), the last block of ui/helpdesk-data.js. Its ticket numbers are
-// a range; its requesters and story words are kept here only as short hashes,
-// so this file names none of them. The scan skips that one block and checks
-// that the graded tickets are there.
+// a range, so this file names none of its requesters or story words (not even
+// as hashes: a short hash of a word can be reversed). The scan skips that one
+// block and checks that the graded tickets are there and in no Practice set.
+// It no longer scans Practice text for graded words or names: that was the
+// price of removing the hashes, so keep graded story text out of Practice
+// content in review.
 const PROVE_QUEUE_START = "\n  'its-10': {";
 function outsideProveQueue(file, source) {
   if (file !== 'ui/helpdesk-data.js') return source;
@@ -408,9 +517,6 @@ function outsideProveQueue(file, source) {
 }
 const GRADED_NUMBERS = [];
 for (let n = 2137; n <= 2142; n += 1) ['HD', 'SR', 'SEC'].forEach((p) => GRADED_NUMBERS.push(`${p}-${n}`, `INC00${10000 + n}`));
-const GRADED_WORDS = new Set(['60f91a742458ae60', 'db729480ba4a55cb', 'f9bfd1cc6928630f', '3e04da76d7473719', 'ae1fd358c7612a02', '6105d8625ada3c9b', '438287bf455f1f46', 'ed07e8161bc6033f']);
-const GRADED_NAMES = new Set(['3d66495ece1b67f5', '7c07936279e0eebd', 'e9c41562630501f6', 'ef5a7f81895e893f', 'a27be2f427605a22', '21ce0b884ab19281']);
-const hash = (value) => crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
 
 function testNothingFromTheGradedQueue() {
   // Every file this part writes, and every committed Help Desk file.
@@ -427,75 +533,15 @@ function testNothingFromTheGradedQueue() {
   assert.equal(proveIds.length, 6, 'the queue Prove shift has six tickets');
   proveIds.forEach((id) => assert.ok(GRADED_NUMBERS.includes(id), 'each queue Prove ticket is a graded ticket'));
   assert.ok(!JSON.stringify(tab.run('JSON.stringify(HD_TICKET_TEMPLATES.map((t) => t.id))')).match(/-21(3[7-9]|4[0-2])\b/), 'no graded ticket is a Practice ticket');
-  // Module 5's ticket 5-D (HD-2186) keeps its approved text, "the payroll
-  // export" (Module 5 spec, decision 4). That one word is allowed on that one
-  // ticket; every other graded word stays refused there too.
-  const fiveD = tab.run("JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2186'))").toLowerCase();
-  fiveD.split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => word !== 'payroll')
-    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), 'no other graded story word in ticket 5-D'));
-  // Module 7's (key its-05) HD-2189 and ticket 7-E (HD-2195) keep their
-  // approved text: the Warehouse DHCP scope (a merged fixture name) and the
-  // warehouse time clock that payroll reads (Module 7 spec, decision 5). Those
-  // two words are allowed on those two tickets; every other graded word stays
-  // refused there too.
-  const MODULE_7 = ['HD-2189', 'HD-2195'];
-  MODULE_7.forEach((id) => tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${id}'))`).toLowerCase()
-    .split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => !['warehouse', 'payroll'].includes(word))
-    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), `no other graded story word in ${id}`)));
-  // Module 8's (key its-06) HD-2197 names the Entra control "Require re-register
-  // multifactor authentication" (Module 8 spec, section 8.2, Part B step 4). That one
-  // word is allowed on that one ticket; every other graded word stays refused.
-  // SR-2107 and HD-2118 left the queue then (ownSet) with their older text
-  // unchanged: they are no later module's content, so they are not read here.
-  // Module 9's (key its-04) ticket 9-B (HD-2215) keeps its approved text: "the
-  // warehouse system ... fine" (Module 9 spec, section 8.4). That one word is
-  // allowed on that one ticket, the same way. Module 10's (key its-08) Lab
-  // Part B (HD-2110, "Sofia on the warehouse floor") and ticket 10-C (HD-2225,
-  // "Victor in the warehouse office") keep their approved text (Module 10
-  // spec, sections 8.2 and 8.4), the same way.
-  // Module 11's (key its-09) tickets 11-B and its two related reports (SEC-2228
-  // to SEC-2230) keep their approved text: a "payroll update required" phish and
-  // a Payroll Accountant (Module 11 spec, section 8.4). That one word is allowed
-  // on those three tickets, the same way.
-  const MODULE_8 = { 'HD-2197': ['re-register'], 'HD-2215': ['warehouse'], 'HD-2110': ['warehouse'], 'HD-2225': ['warehouse'], 'SEC-2228': ['payroll'], 'SEC-2229': ['payroll'], 'SEC-2230': ['payroll'] };
-  Object.entries(MODULE_8).forEach(([id, allowed]) => tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.find((t) => t.id === '${id}'))`).toLowerCase()
-    .split(/[^a-z0-9-]+/).filter(Boolean).filter((word) => !allowed.includes(word))
-    .forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), `no other graded story word in ${id}`)));
-  // Module 9 (key its-04) hid HD-2104, HD-2105 and HD-2113 the same way, and
-  // Module 10 (key its-08) HD-2111.
-  const HIDDEN_OLDER = ['SR-2107', 'HD-2118', 'HD-2104', 'HD-2105', 'HD-2113', 'HD-2111', 'SEC-2114', 'SEC-2115'];
-  const content = tab.run(`JSON.stringify({
-    tickets: HD_TICKET_TEMPLATES.filter((t) => t.ownSet && t.id !== 'HD-2186' && !${JSON.stringify([...MODULE_7, ...Object.keys(MODULE_8), ...HIDDEN_OLDER])}.includes(t.id)),
-    kb: HD_KB_ARTICLES.filter((a) => ['KB-0062', 'KB-0063'].includes(a.id)),
-    coach: MODULE_COACHES.find((c) => c.id === 'hd-m10').steps.map((s) => [s.title, s.instruction, s.body]),
-  })`).toLowerCase();
-  const words = content.split(/[^a-z0-9-]+/).filter(Boolean);
-  words.forEach((word) => assert.ok(!GRADED_WORDS.has(hash(word)), 'no graded story word in Module 2 content'));
-  // Module 2's own tickets name no graded requester at all. A later module's
-  // own-set ticket may name a directory user its spec chose as a requester:
-  // Module 4's call 5 (ticket 4-A), and Module 5's call 15 and decision 15
-  // (tickets 5-C and 5-D), and Module 7's spec section 8.2 step 10 (HD-2189
-  // reads Jordan Bell's account) and section 8.4 (ticket 7-E's caller, Monica
-  // Hall). Every other graded name stays refused.
-  const module2 = new Set([...JSON.parse(tab.run("JSON.stringify(HD_COACHED_SETS['its-10-guided'].tickets)")), ...JSON.parse(tab.run("JSON.stringify(HD_PRACTICE_SETS['its-10'].tickets)"))]);
-  const REUSED_BY_LATER_MODULES = new Set([...GRADED_NAMES].filter((h) => [hash('grace kim'), hash('dina foster'), hash('evan parker')].includes(h)));
-  assert.equal(REUSED_BY_LATER_MODULES.size, 3, 'each reused name is a graded name');
-  // Module 7's two names are allowed on their own ticket only.
-  // Module 9's spec section 8.2 Part C names Monica Hall as the requester and
-  // approver of RITM0010164 (SR-2222), on that record only.
-  const REUSED_ON_ONE_TICKET = { 'HD-2189': hash('jordan bell'), 'HD-2195': hash('monica hall'), 'SR-2222': hash('monica hall') };
-  Object.values(REUSED_ON_ONE_TICKET).forEach((h) => assert.ok(GRADED_NAMES.has(h), 'each reused name is a graded name'));
-  const pairs = (text) => { const list = text.split(/[^a-z0-9-]+/).filter(Boolean); return list.slice(1).map((w, i) => hash(`${list[i]} ${w}`)); };
-  const own = JSON.parse(tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.filter((t) => t.ownSet && !${JSON.stringify(HIDDEN_OLDER)}.includes(t.id)))`));
-  own.forEach((ticket) => pairs(JSON.stringify(ticket).toLowerCase()).forEach((h) => {
-    const allowed = !module2.has(ticket.id) && (REUSED_BY_LATER_MODULES.has(h) || REUSED_ON_ONE_TICKET[ticket.id] === h);
-    assert.ok(allowed || !GRADED_NAMES.has(h), `no graded requester in ${ticket.id}`);
-  }));
-  const rest = tab.run(`JSON.stringify({
-    kb: HD_KB_ARTICLES.filter((a) => ['KB-0062', 'KB-0063'].includes(a.id)),
-    coach: MODULE_COACHES.find((c) => c.id === 'hd-m10').steps.map((s) => [s.title, s.instruction, s.body]),
-  })`).toLowerCase();
-  pairs(rest).forEach((h) => assert.ok(!GRADED_NAMES.has(h), 'no graded requester in Module 2 content'));
+  // Structural guard in place of the word and name hashes: no graded ticket id
+  // is in any coached set, Practice set or ticket template, so a graded ticket
+  // can never be shown or coached outside the Prove It shift. (The id range
+  // check above and the file scan at the top cover the other direction.)
+  const sets = JSON.parse(tab.run('JSON.stringify([...Object.values(HD_COACHED_SETS), ...Object.values(HD_PRACTICE_SETS)].map((s) => s.tickets))'));
+  assert.ok(sets.length > 0, 'the coached and Practice sets were read');
+  sets.flat().forEach((id) => assert.ok(!proveIds.includes(id), `${id} is a graded ticket in a coached or Practice set`));
+  const templateIds = JSON.parse(tab.run('JSON.stringify(HD_TICKET_TEMPLATES.map((t) => t.id))'));
+  proveIds.forEach((id) => assert.ok(!templateIds.includes(id), `${id} is a graded ticket in the shared templates`));
 }
 
 /* ------------------------------------------- coach hints and wording fixes */
@@ -519,14 +565,21 @@ function testStepTwoSaysWhatIsMissing() {
   assert.match(step.instruction, /Assign to Me/);
   assert.match(step.target, /data-hd-field="ci"/, 'the Configuration item field is boxed like the others');
   assert.equal(stepCheck(tab, 1), false);
-  assert.equal(hint(), 'Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency (and 5 more tickets).');
+  assert.equal(hint(), 'Still missing: INC0010161 needs Assign to Me, Category, Configuration item, Impact and Urgency (and 5 more tickets).');
   tab.triage('HD-2158', 'Network', 'Wi-Fi', 'NS-LT-0188', '1', '1');
   stepCheck(tab, 1);
   assert.doesNotMatch(hint(), /INC0010158/);
-  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency \(and 4 more tickets\)\.$/);
+  assert.match(hint(), /^Still missing: INC0010161 needs Assign to Me, Category, Configuration item, Impact and Urgency \(and 4 more tickets\)\.$/);
   [['HD-2159', 'Floor 3 Wi-Fi'], ['HD-2160', 'NS-LT-0154'], ['HD-2162', 'NS-LT-0094'], ['SEC-2163', 'NS-LT-0042']].forEach(([id, ci]) => tab.triage(id, 'Network', 'Wi-Fi', ci, '3', '3'));
   assert.equal(stepCheck(tab, 1), false, 'the request is the one still missing');
-  assert.match(hint(), /^Still missing: INC0010161 needs Category, Configuration item, Impact and Urgency\.$/);
+  assert.match(hint(), /^Still missing: INC0010161 needs Assign to Me, Category, Configuration item, Impact and Urgency\.$/);
+  // Assigned and rated, but never given to the technician: only Assign to Me is missing.
+  tab.run("hdSetClassification('SR-2161', 'category', 'Request'); hdSetClassification('SR-2161', 'subcategory', 'Hardware'); hdSetClassification('SR-2161', 'ci', 'NS-LT-0145'); hdSetImpact('SR-2161', 'impact', '3'); hdSetImpact('SR-2161', 'urgency', '3')");
+  assert.equal(stepCheck(tab, 1), false, 'fields alone do not pass the step');
+  assert.match(hint(), /^Still missing: INC0010161 needs Assign to Me\.$/);
+  tab.assign('SR-2161');
+  assert.equal(stepCheck(tab, 1), true, 'Assign to Me was the last thing missing');
+  tab.run("hdTicketById('SR-2161').assignedTechnician = 'Unassigned'");
   // A request that is already converted counts, even if it were missing a part.
   tab.run("const t = hdTicketById('SR-2161'); t.cancelReason = 'Converted'; t.request = { number: 'RITM0010161' };");
   assert.equal(stepCheck(tab, 1), true);
@@ -573,8 +626,18 @@ function testStepSixSaysWhatIsMissingAndNoteComesFirst() {
   other.run("hdMatrixAssignGroup('SEC-2163', 'Security Operations (SOC)')");
   assert.equal(stepCheck(other, 5), false, 'no note yet');
   assert.match(other.run("hdQueueListTickets('all').map((t) => t.id).join()"), /SEC-2163/, 'All incidents still lists it');
-  other.note('SEC-2163', SEC_NOTE);
-  assert.equal(stepCheck(other, 5), true);
+  // Any note used to pass. A vague one now names what it lacks.
+  const hintOther = fakeBar(other);
+  other.note('SEC-2163', 'Looks suspicious, please check.');
+  assert.equal(stepCheck(other, 5), false, 'a vague note does not pass');
+  assert.match(hintOther(), /^Still missing: the work note needs the sender’s address, the attachment name \(Invoice_8841\), what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
+  // Reworded and split across two notes: the indicators still count.
+  other.note('SEC-2163', 'Maya got a mail from accounts@brightfield-supply.example with Invoice_8841.');
+  assert.equal(stepCheck(other, 5), false);
+  assert.match(hintOther(), /^Still missing: the work note needs what Maya clicked \(Enable content\), when Maya clicked it and which laptop \(NS-LT-0042\)\.$/);
+  other.note('SEC-2163', 'She clicked ENABLE CONTENT at 8.20 on NS-LT-0042.');
+  assert.equal(stepCheck(other, 5), true, 'reworded, split notes pass');
+  assert.equal(hintOther(), '');
 }
 
 function testSlaBadgeNamesTheTarget() {
@@ -658,6 +721,7 @@ const tests = [
   testStepsPassOutOfOrder, testOldWalkthroughStartsFresh, testNothingFromTheGradedQueue,
   testStepTwoSaysWhatIsMissing, testConvertedRequestKeepsItsTriageAndNote, testEveryTicketShowsItsContactType, testStepSixSaysWhatIsMissingAndNoteComesFirst,
   testSlaBadgeNamesTheTarget, testLab22HasAnIntro, testStepFourNeedsAllEightParts, testOlderFiveCheckRewriteDoesNotPass,
+  testPartBJoinsAfterPartA, testPartBStopsAndChecks, testPartBPassesAndChecksAgainAtTheEnd,
 ];
 let failed = 0;
 for (const test of tests) {

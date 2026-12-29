@@ -48,7 +48,7 @@ function answerAll(reading) {
 }
 
 function testCoverage() {
-  [1, 2, 3].forEach((reading) => {
+  [1, 2, 3, 4, 5, 6].forEach((reading) => {
     const { blocks } = run('M2.reading')(reading);
     assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
     const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
@@ -59,13 +59,15 @@ function testCoverage() {
       questionsOf(page).forEach((check) => assert.ok(check.options[check.answer], 'the answer is an option'));
     });
   });
-  assert.equal([1, 2, 3].map((n) => player[n].length).join(), '4,7,5');
-  assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '2321,2232112,23212');
+  assert.equal([1, 2, 3, 4, 5, 6].map((n) => player[n].length).join(), '4,7,5,3,4,4');
+  assert.equal([1, 2, 3, 4, 5, 6].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '2321,2232112,23212,332,3333,3333');
+  // Lessons 2.4 to 2.6 open with one warm-up each.
+  assert.equal([1, 2, 3, 4, 5, 6].map((n) => player[n].filter((page) => page.warm).length).join(), '0,0,0,1,1,1');
 }
 
 function testEveryPageDraws() {
   fresh(user('draw'));
-  [1, 2, 3].forEach((reading) => player[reading].forEach((page, i) => {
+  [1, 2, 3, 4, 5, 6].forEach((reading) => player[reading].forEach((page, i) => {
     open(reading, i);
     const html = view(user('draw'));
     assert.match(html, new RegExp(`Page ${i + 1} of ${player[reading].length}`));
@@ -142,7 +144,7 @@ async function testFailedSave() {
   run('M2.save')(3);
   await flush();
   assert.match(dateOf(u, 3), /^\d{4}-/);
-  assert.match(view(u), /Next: 2\.4 · Knowledge Check/);
+  assert.match(view(u), /Next: 2\.4 · Tickets in the Exam’s Words/);
 }
 
 // Picks belong to one student.

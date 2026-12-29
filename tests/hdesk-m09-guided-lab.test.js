@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 09 (key its-04) Practice It, Lab 9.1 (ui/helpdesk-coaches.js
+// Help Desk Module 09 (key its-04) Practice It, Lab 9.8 (ui/helpdesk-coaches.js
 // "hd-m04"): the connectivity checklist, coached set its-04-guided.
 //
 //   - Part A on HD-2212 (INC0010523): Jonah Pryce's wall jack 2F-14 is not
@@ -362,7 +362,7 @@ function testLabOpensOnItsSet() {
   assert.equal(tab.ticket(R).request.number, 'RITM0010164');
   assert.equal(tab.ticket(R).request.item, 'New starter laptop setup');
   assert.equal(tab.ticket(R).request.approval, 'Approved');
-  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 9.1 starts with HD-2212 open');
+  assert.equal(tab.run('hdState.openedTicketId'), A, 'Lab 9.8 starts with HD-2212 open');
 }
 
 function testLab91() {
@@ -682,7 +682,7 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 9.1 to the three records; an older attempt
+// The instructor sheet maps Lab 9.8 to the three records; an older attempt
 // keeps HD-2104 and HD-2105 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');

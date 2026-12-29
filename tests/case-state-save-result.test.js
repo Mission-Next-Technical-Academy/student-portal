@@ -1,6 +1,8 @@
 // The case-state save reports its result (portal/app.js persistModuleCaseState,
-// portal/lab-runtime.js saveCaseState's optional onResult), and Help Desk
-// Module 1's checks take their tick off when the account says the save failed.
+// portal/lab-runtime.js saveCaseState's optional onResult). Module 1's checks,
+// which take their tick off when the account says the save failed, are tested
+// in tests/hdesk-m01-orientation.test.js and tests/hdesk-m01-checks.test.js
+// (2026-12-17: Module 1 moved to the engine).
 //
 //   - persistModuleCaseState resolves to true once the row holds the state,
 //     and to false on bad arguments, a failed read, a failed write, a throw,
@@ -55,7 +57,6 @@ function fresh(responder = () => ({ data: null, error: null })) {
   ctx.supabaseCalls.length = 0;
   ctx.supabaseResponder = responder;
   ctx.localStorage.clear();
-  run("['orientation', 'learn', 'aplus'].forEach((k) => { its01CheckAnswers[k] = {}; its01CheckPicks[k] = {}; its01CheckSaveFailed[k] = false; })");
 }
 async function flush() {
   LabRuntime.flushAllCaseStateWrites();
@@ -157,111 +158,24 @@ async function testSaveCaseStateResult() {
   assert.deepEqual(both, [['first', true], ['third', true]]);
 }
 
-/* ------------------------------------------------------- Module 1 checks */
+/* ------------------------------------------------------------- The rail */
 
-const questions = (key) => plain(run(`ITS01_CHECKS.${key}.questions`));
-async function passLearn(u) {
-  questions('learn').forEach((question, i) => run('its01Answer')('learn', i, question.answer));
-}
-const footer = (html, key) => {
-  const start = html.indexOf(`data-its01-check-footer="${key}"`);
-  assert.ok(start >= 0, `footer ${key}`);
-  return html.slice(start, html.indexOf('</span></div>', start));
-};
+// Module 1's own check saves (failed save, Try Again, an unknown result) moved
+// to the shared Learn It engine with Start Here (the two tests named at the top).
 function railRow(html, scrollId) {
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>([\\s\\S]*?)</a>`).exec(html);
   assert.ok(match, `a rail row for ${scrollId}`);
   return { cls: match[1], text: text(match[2]).trim() };
 }
 
-async function testFailedSaveUnticksTheCheck() {
-  const u = user();
-  const failing = (call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: null, error: { message: 'write failed' } });
-  fresh(failing);
-  page().view(u, HD);
-  await passLearn(u);
-  assert.equal(run('its01State.learnCheckCompleted'), true, 'ticked at once');
-  assert.match(railRow(page().view(u, HD), 'its01-check-learn').text, /Learn It knowledge check Complete/);
-  await quiet(flush);
-  assert.notEqual(run('its01State.learnCheckCompleted'), true, 'unticked after the failed save');
-  assert.equal(run('its01CheckSaveFailed.learn'), true);
-  assert.notEqual(plain(LabRuntime.load(STATE_ID, u, {})).learnCheckCompleted, true, 'this browser\'s copy is unticked');
-  assert.notEqual(plain(u.remoteCaseState['its-01'][STATE_ID]).learnCheckCompleted, true, 'the session copy is unticked');
-  let html = page().view(u, HD);
-  assert.match(text(footer(html, 'learn')), /Your result didn’t save\. Try again\./);
-  assert.match(footer(html, 'learn'), /data-its01-check-retry="learn"[^>]*>.*Try again/);
-  assert.doesNotMatch(railRow(html, 'its01-check-learn').cls, /mnav-chip-complete/);
-  assert.doesNotMatch(railRow(html, 'its01-check-learn').text, /Complete/);
-
-  // Try again, and this time the save lands.
-  ctx.supabaseResponder = existingRow;
-  run('its01RetryCheckSave')('learn');
-  assert.equal(run('its01State.learnCheckCompleted'), true);
-  await flush();
-  assert.equal(run('its01State.learnCheckCompleted'), true, 'still ticked');
-  assert.equal(run('its01CheckSaveFailed.learn'), false);
-  html = page().view(u, HD);
-  assert.doesNotMatch(html, /didn’t save/);
-  assert.match(text(footer(html, 'learn')), /Learn It knowledge check complete \(/);
-  const saved = ctx.supabaseCalls.filter((c) => c.op === 'update').pop();
-  assert.equal(plain(saved.payload.case_state[STATE_ID]).learnCheckCompleted, true);
-}
-
-// Start again while the save is pending is refused (the pass would be lost if
-// the save then failed). The save fails: the tick comes off and Try again shows.
-// Start again works again once the save has settled.
-async function testStartAgainDuringAFailedSave() {
-  const u = user();
-  fresh((call) => (call.op === 'select' ? { data: { case_state: {} }, error: null } : { data: null, error: { message: 'write failed' } }));
-  page().view(u, HD);
-  await passLearn(u);
-  assert.equal(run('its01CheckSaving.learn'), true, 'save pending');
-  assert.match(footer(page().view(u, HD), 'learn'), /data-its01-check-reset="learn" disabled/);
-  run('its01ResetCheck')('learn');
-  assert.ok(Object.keys(run('its01CheckAnswers.learn')).length > 0, 'answers kept while saving');
-  await quiet(flush);
-  assert.notEqual(run('its01State.learnCheckCompleted'), true, 'unticked');
-  assert.equal(run('its01CheckSaving.learn'), false, 'save settled');
-  let html = page().view(u, HD);
-  assert.match(footer(html, 'learn'), /data-its01-check-retry="learn"/);
-  assert.doesNotMatch(footer(html, 'learn'), /data-its01-check-reset="learn" disabled/);
-  // Start again now, then a retake below 70% asks for a retake, not a save.
-  run('its01ResetCheck')('learn');
-  assert.equal(Object.keys(run('its01CheckAnswers.learn')).length, 0, 'answers cleared after the save settled');
-  const qs = questions('learn');
-  qs.forEach((question, i) => run('its01Answer')('learn', i, i < 3 ? question.answer : (question.answer + 1) % question.choices.length));
-  html = page().view(u, HD);
-  assert.match(text(footer(html, 'learn')), /\d of 8 first answers right; you need 6\./);
-  assert.doesNotMatch(footer(html, 'learn'), /didn’t save/);
-}
-
-async function testUnknownResultKeepsTheTick() {
-  const u = user();
-  fresh(existingRow);
-  page().view(u, HD);
-  // An old cached app.js: the save resolves with no result.
-  const original = ctx.persistModuleCaseState;
-  ctx.persistModuleCaseState = async () => undefined;
-  try {
-    await passLearn(u);
-    await flush();
-  } finally {
-    ctx.persistModuleCaseState = original;
-  }
-  assert.equal(run('persistModuleCaseState'), original, 'restored');
-  assert.equal(run('its01State.learnCheckCompleted'), true);
-  assert.equal(run('its01CheckSaveFailed.learn'), false);
-}
-
-/* ------------------------------------------------------------- The rail */
 
 function testRailLabels() {
   const nav = run('moduleUnifiedNav');
   // Help Desk: rows that set doneLabel show it next to the tick.
   const hd = nav([
-    { id: 'a', title: 'Lab 1.1 · Guided Lab', type: 'lab', phase: 'practice', isComplete: true, doneLabel: 'Complete', scrollId: 'row-a' },
+    { id: 'a', title: 'Lab 1.5 · Guided Lab', type: 'lab', phase: 'practice', isComplete: true, doneLabel: 'Complete', scrollId: 'row-a' },
     { id: 'b', title: 'Assessment Lab', navTitle: 'Prove It', type: 'review', isComplete: true, doneLabel: 'Passed', scrollId: 'row-b' },
-    { id: 'c', title: 'Lab 1.2', type: 'lab', phase: 'practice', isComplete: false, doneLabel: 'Complete', reviewState: 'review', scrollId: 'row-c' },
+    { id: 'c', title: 'Lab 1.6', type: 'lab', phase: 'practice', isComplete: false, doneLabel: 'Complete', reviewState: 'review', scrollId: 'row-c' },
   ], { moduleKey: 'its01' });
   assert.match(railRow(hd, 'row-a').text, /Complete$/);
   assert.match(railRow(hd, 'row-b').text, /Passed$/);
@@ -293,17 +207,10 @@ function testRailLabels() {
   assert.deepEqual([passed.isComplete, passed.doneLabel], [true, 'Passed']);
   const returned = rail(withAttempt(proveKey, { ...done, redoRequested: true }), [proveKey]);
   assert.deepEqual([returned.isComplete, returned.doneLabel, returned.reviewState], [false, undefined, 'returned']);
-
-  // Module 1: a passed check's rail row says Complete.
-  fresh(existingRow);
-  const u = user();
-  page().view(u, HD);
-  run("its01State.aplusCheckCompleted = true; its01Save()");
-  assert.match(railRow(page().view(u, HD), 'its01-check-aplus').text, /A\+ check Complete$/);
 }
 
 (async () => {
-  const tests = [testPersistReportsItsResult, testSaveCaseStateResult, testFailedSaveUnticksTheCheck, testStartAgainDuringAFailedSave, testUnknownResultKeepsTheTick, testRailLabels];
+  const tests = [testPersistReportsItsResult, testSaveCaseStateResult, testRailLabels];
   let failed = 0;
   for (const test of tests) {
     try { await test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.log(`FAIL ${test.name}`); console.log(error); }

@@ -37,7 +37,7 @@ for (const f of ['01', '02-environment', '03-environment', '04', '05', '06', '07
   assert.ok(!src.includes("attempt?.reviewedAt && !attempt.redoRequested ? 'graded'"), `M${f} has no inline graded check`);
 }
 assert.match(read('soc-analyst-module-11.js'), /notPassed/, 'M11 inline panel handles not-passed');
-assert.match(read('soc-analyst-module-02-environment.js'), /!== 'not-passed' \? '<button[^']*restart-practice/, 'M02 hides Restart while not passed');
+assert.doesNotMatch(read('soc-analyst-module-02-environment.js'), /data-m02e-restart-practice/, 'M02 cannot restart a submitted assessment while it awaits review');
 
 // app.js carries the pass verdict (not the score) into latestLabAttemptByKey.
 const app = read('app.js');
@@ -45,3 +45,44 @@ assert.match(app, /select\('id, lab_key, completed_at, reviewed_at, redo_request
 assert.match(app, /belowPass: typeof row\.score === 'number' && row\.score < \(row\.pass_threshold \?\? 70\)/);
 assert.ok(!/latestLabAttemptByKey\[labKey\] = \{[^}]*score:/.test(app), 'score itself is not exposed to the module views');
 console.log('below-pass review state tests passed');
+
+// Exercise the real M02 ticket renderer and the redo reopen path. Expose only
+// these closure-local functions in the test VM; production exports do not change.
+const m02src = read('soc-analyst-module-02-environment.js').replace(
+  '  registerModuleLab({ program:',
+  '  globalThis.__m02ReviewTest = { set(s, u) { state = s; user = u; }, pane: practiceTicketPane, reopen: applyRedoReopen };\n  registerModuleLab({ program:'
+);
+vm.runInContext(m02src, ctx, { filename: 'soc-analyst-module-02-environment.js' });
+const m02 = ctx.__m02ReviewTest;
+const makeState = () => ({ practice: { caseRecord: { status: '', affectedUser: '', affectedDevice: '', severity: '', disposition: '', escalation: '', escalateTo: '', notes: 'kept response', findings: {}, actionHistory: [], submitted: true }, complete: true, showMissing: false }, completed: true });
+const pendingUser = { latestLabAttemptByKey: { 'lab-identity-investigation': { reviewedAt: null } } };
+let state = makeState();
+m02.set(state, pendingUser);
+let ticket = m02.pane();
+assert.match(ticket, /Submitted for faculty review/);
+assert.doesNotMatch(ticket, /Restart Assessment Lab|data-m02e-restart-practice/);
+assert.doesNotMatch(ticket, /Check your answers first/);
+assert.equal(state.practice.caseRecord.notes, 'kept response');
+state = makeState();
+const redoUser = { latestLabAttemptByKey: { 'lab-identity-investigation': { reviewedAt: 'now', redoRequested: true } }, openLabRedosByModuleKey: { 'soc-02': { labKey: 'lab-identity-investigation', feedback: [] } } };
+const runtime = vm.runInContext('LabRuntime', ctx);
+const saved = runtime.saveCaseState;
+runtime.saveCaseState = () => Promise.resolve(true);
+m02.set(state, redoUser);
+m02.reopen();
+assert.equal(state.practice.caseRecord.submitted, false, 'returned case is editable');
+assert.equal(state.practice.caseRecord.notes, 'kept response', 'redo retains previous work');
+ticket = m02.pane();
+assert.match(ticket, /Check your answers first/);
+assert.match(ticket, /Returned for remediation/);
+runtime.saveCaseState = saved;
+
+// The opt-in is absent from shared callers (including Help Desk and practice).
+assert.doesNotMatch(actions({ submitted: false }), /Check your answers first/);
+assert.match(actions({ submitted: false, beforeSubmitNote: 'Check the ticket' }), /Check the ticket/);
+assert.doesNotMatch(actions({ submitted: true, beforeSubmitNote: 'Check the ticket' }), /Check the ticket/);
+for (const n of ['02-environment', '03-environment', '04', '05', '06', '07', '08', '09', '10', '12']) {
+  assert.match(read(`soc-analyst-module-${n}.js`), /beforeSubmitNote:/, `M${n} assessment enables the warning`);
+}
+assert.match(read('soc-analyst-module-11.js'), /Check your work before submitting/);
+console.log('SOC Prove It submission guidance tests passed');

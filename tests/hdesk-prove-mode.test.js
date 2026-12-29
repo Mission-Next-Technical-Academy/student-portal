@@ -269,12 +269,14 @@ function testOnlyMeaningfulEventsAndThePackage() {
   assert.deepEqual([...tab.hd().prove.steps], [stepB]);
 
   const pkg = tab.run('hdProvePackage()');
-  assert.deepEqual([...Object.keys(pkg)], ['version', 'kind', 'moduleKey', 'labKey', 'rubricVersion', 'ticketId', 'startedAt', 'fields', 'diagnosis',
+  assert.deepEqual([...Object.keys(pkg)], ['version', 'kind', 'moduleKey', 'labKey', 'rubricVersion', 'ticketId', 'ticketNumber', 'startedAt', 'fields', 'diagnosis',
     'steps', 'stepTexts', 'decision', 'resolutionNote', 'userReply', 'noteIsResolution', 'workNotes', 'assignedTo', 'ticketState', 'resolutionCode',
     'commands', 'events', 'machine', 'passwordTyped', 'passwordWritten', 'freshFor']);
   // freshFor: the returned attempt this log was cleared for (none here); the
   // course page reads it and never saves it.
   assert.equal(pkg.freshFor, '');
+  // Module 1's Prove It ticket has no INC number, so the sheet shows its id.
+  assert.equal(pkg.ticketNumber, undefined);
   // Assigning and closing are recorded as ticket state, not as events.
   assert.equal(pkg.noteIsResolution, true);
   assert.equal(pkg.assignedTo, 'Unassigned');
@@ -449,7 +451,7 @@ function testSettingsAddDeviceAddsThePrinter() {
   tab.run("hdState.selectedComputer = 'NS-LT-0188'");
   assert.doesNotMatch(tab.view('helpdesk/windows'), /settings-printers/, 'NS-LT-0188 has no Settings in Prove It');
   assert.deepEqual([...tab.run("hdSettingsPrinterPaths('NS-LT-0188')")], []);
-  // Lab 1.2's printer article (KB-0059, practiceOnly) is never in a Prove It
+  // Lab 1.6's printer article (KB-0059, practiceOnly) is never in a Prove It
   // search: it would hand over the fix. Practice still finds it.
   for (const query of ['printer', 'add printer', 'admin rights', 'printer missing', 'KB-0059']) {
     const ids = [...tab.run(`hdKbSearchArticles(${JSON.stringify(query)}, hdKbArticles()).map((a) => a.id)`)];
@@ -464,7 +466,8 @@ function testSettingsAddDeviceAddsThePrinter() {
 // server's note check (prove_note_missing) uses the same rule, so
 // "Reported - …" counts there too.
 function testProveNeverRunsThePracticeNoteCheck() {
-  const DASH_NOTE = 'Reported - wants admin rights to add the Finance printer. Tried - added NS-FIN-PRN01 from Settings. Result - user printed a test page.';
+  // Made up, and about no Prove It ticket: only its dash labels matter here.
+  const DASH_NOTE = 'Reported - the lobby clock app shows the wrong week. Tried - refreshed the view and signed in again. Result - the clock app shows this week.';
   const tab = sim(proveUrl('student-notedash01', '#/helpdesk/ticket'));
   tab.run('globalThis.noteChecks = 0; const realCheck = hdNoteMissingParts; hdNoteMissingParts = function () { globalThis.noteChecks += 1; return realCheck.apply(this, arguments); }');
   // The one Work notes box (sent as resolutionNote).
@@ -507,6 +510,28 @@ function testOnlyTheKbSearchInProve() {
   assert.equal(JSON.stringify(tab.hd()), before);
 }
 
+// Module 2's queue (key its-10): a parent link never makes a loop, at any
+// depth, when set or when a returned attempt's links come back. Structure only.
+function testQueueParentLinksNeverLoop() {
+  const tab = sim(`${SIM_URL}?prove=its-10&student=student-loop01#/helpdesk/tickets`);
+  const [a, b, c] = tab.run('hdState.tickets.slice(0, 3).map((t) => t.id + "|" + t.number)').map((s) => s.split('|'));
+  const parent = (t) => tab.run(`hdTicketById('${t[0]}').parentId`);
+  tab.run(`hdProveQueueSet('${a[1]}', 'parent', '${b[1]}'); hdProveQueueSet('${b[1]}', 'parent', '${c[1]}')`);
+  assert.equal(parent(a), b[0]);
+  assert.equal(parent(b), c[0]);
+  tab.run(`hdProveQueueSet('${c[1]}', 'parent', '${a[1]}')`);
+  assert.equal(parent(c), '', 'a three-ticket loop is refused');
+  // A returned attempt whose links make a three-ticket loop loses the closing link.
+  const order = tab.run('hdState.prove.order.slice()');
+  const tickets = Object.fromEntries(tab.run('hdState.tickets.map((t) => t.id)').map((id) => [id, { parentId: '' }]));
+  tickets[a[0]].parentId = b[0]; tickets[b[0]].parentId = c[0]; tickets[c[0]].parentId = a[0];
+  const work = { shape: 'queue', completedAt: '2026-12-01T10:00:00Z', tickets, order: [...order] };
+  tab.run(`delete hdState.prove.editedAt; hdProveQueuePrefill(${JSON.stringify(work)})`);
+  const links = [a, b, c].map(parent);
+  assert.equal(links.filter(Boolean).length, 2, `one link is dropped: ${links}`);
+  [a, b, c].forEach((t) => assert.equal(tab.run(`hdIsAncestorOf('${t[0]}', hdTicketById('${t[0]}'))`), false, 'no ticket is its own ancestor'));
+}
+
 // A draft saved before this version (no rubric version, v1 steps and fields)
 // starts from the current ticket and keeps the student's writing.
 function testV1DraftStartsFromTheCurrentTicket() {
@@ -537,7 +562,7 @@ function testV1DraftStartsFromTheCurrentTicket() {
 }
 
 const tests = [
-  testPresetFieldsAreReadOnly, testSettingsAddDeviceAddsThePrinter, testProveNeverRunsThePracticeNoteCheck, testOnlyTheKbSearchInProve, testV1DraftStartsFromTheCurrentTicket,
+  testPresetFieldsAreReadOnly, testSettingsAddDeviceAddsThePrinter, testProveNeverRunsThePracticeNoteCheck, testOnlyTheKbSearchInProve, testQueueParentLinksNeverLoop, testV1DraftStartsFromTheCurrentTicket,
   testSelectedChoiceIsNeutral,
   testLaunchWithoutStudentOpensNothing,
   testPracticeNeverGetsProveMaterial, testProveLaunchOpensOnlyItsTicketWithNoCoach, testProveTicketViewRevealsNothing,
