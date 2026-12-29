@@ -15,8 +15,9 @@ const code = [
   src.slice(src.indexOf('const esc = '), src.indexOf('function chip(')),
   grab('function standardModuleStageId'), grab('function normalizeModuleStages'),
   grab('function moduleNavStatuses'), grab('function moduleNavLockAttrs'), grab('function moduleUnifiedNav'),
+  grab('function applyAcademyProveItReviewState'),
 ].join('\n');
-const ctx = vm.createContext({});
+const ctx = vm.createContext({ window: { addEventListener() {} }, document: { addEventListener() {} } });
 vm.runInContext(code, ctx, { filename: 'app.js(slice)' });
 const nav = (sections) => vm.runInContext('moduleUnifiedNav', ctx)(sections, { moduleKey: 'm99' });
 

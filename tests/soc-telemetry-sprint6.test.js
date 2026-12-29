@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Sprint 6 telemetry: M12 capstone scale + course-wide progression. */
 const fs = require('fs');
+const { isIPv4 } = require('node:net');
 const vm = require('vm');
 const path = require('path');
 const assert = require('assert');
@@ -21,6 +22,7 @@ const { Schema, M12, Data } = context;
 const s = local(M12.scenario);
 const truth = local(M12.expectedTruth);
 const events = local(Data.events);
+const sourceIps = new Map(M12.telemetry.map((row) => [row.EventId, row.SourceIp]));
 
 /* ---------- M12 schema and uniqueness ---------- */
 const result = Schema.validateEvents(events, { start: s.start, end: s.end, label: 'M12 assessment' });
@@ -60,7 +62,9 @@ events.forEach((e) => {
   if (e.Host) assert.strictEqual(e.Host, e.Host.toLowerCase(), `${e.EventId} Host is lower-case like the device ids`);
   if (e.DeviceId) assert.strictEqual(e.DeviceId, e.DeviceId.toLowerCase(), `${e.EventId} DeviceId is lower-case`);
   if (e.DeviceId && e.Host) assert.strictEqual(e.Host, e.DeviceId, `${e.EventId} Host equals DeviceId`);
-  if (e.SourceIp) assert.ok(/^\d{1,3}(\.\d{1,3}){3}$/.test(e.SourceIp), `${e.EventId} SourceIp is an IPv4`);
+  const sourceIp = sourceIps.get(e.EventId) ?? M12.evidenceFields[e.EventId]?.SourceIp;
+  assert.strictEqual(e.SourceIp, sourceIp ?? '—', `${e.EventId} keeps the original address or the missing-value marker`);
+  if (sourceIp != null) assert.ok(isIPv4(e.SourceIp), `${e.EventId} SourceIp is an IPv4`);
 });
 
 /* ---------- coverage caveats are bounded by source and time ---------- */
