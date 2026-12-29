@@ -818,8 +818,9 @@ function capstoneGateListHtml(items, { links = true } = {}) {
 }
 
 /* Help Desk unlock rule (owner decision 2026-12-13): submitting a module's
- * Prove It opens the next module; a returned one locks every other module until
- * it is resubmitted. The capstone keeps its own gate. Completion is unchanged. */
+ * Prove It opens the next module. A returned one locks only the modules after
+ * it until it is resubmitted (Megan, 2026-12-17). The capstone keeps its own
+ * gate. Completion is unchanged. */
 function helpDeskProveStates(program, moduleKey, user) {
   return moduleRequiredLabKeys(program, moduleKey, user).map((labKey) => {
     const attempt = (user.latestLabAttemptByKey || {})[labKey];
@@ -849,8 +850,15 @@ function helpDeskFailedModules(program, user) {
     .sort((a, b) => a.number - b.number);
 }
 
-function helpDeskResubmitText(failed) {
-  return `Resubmit your Module ${failed.map((module) => module.number).join(' and ')} work to open your other modules.`;
+// The returned module that locks this one: the lowest-numbered returned module,
+// when this module comes after it (display numbers, never keys). Otherwise null.
+function helpDeskLockingModule(program, user, module) {
+  const lowest = helpDeskFailedModules(program, user)[0];
+  return lowest && module && module.number > lowest.number ? lowest : null;
+}
+
+function helpDeskResubmitText(locking) {
+  return `Resubmit your Module ${locking.number} Prove It to continue. The modules after it stay locked until you do.`;
 }
 
 function hasModuleAccess(user, slug, moduleKey) {
@@ -860,8 +868,7 @@ function hasModuleAccess(user, slug, moduleKey) {
   if (!program || !program.modules) return true;
   const module = program.modules[moduleKey];
   if (!module) return true;
-  const failed = helpDeskFailedModules(program, user);
-  if (failed.length) return failed.some((item) => item.key === moduleKey);
+  if (helpDeskLockingModule(program, user, module)) return false;
   if (module.number <= 1) return true;
   // Help Desk capstone: the server's list decides (it covers every earlier
   // module and counts an admin override as met).
@@ -5041,6 +5048,9 @@ function markModuleLabComplete(user, programSlug, moduleKey, labKey, completed =
 // insert is still in flight; proveItLatchIsStale() reads this so it never
 // reopens a case whose attempt is on its way or already landed.
 const labAttemptSaves = new Map();
+// `${userId}:${labKey}` -> the database's own words for the one refusal a student
+// can act on, Help Desk's Prove It lock (20261227182503).
+const labAttemptRefusals = new Map();
 
 function recordLabAttempt(user, labKey, {
   id = null, state, score = null, result = {}, submittedAt = null,
@@ -5055,8 +5065,10 @@ function recordLabAttempt(user, labKey, {
   if (labAttemptSaves.get(saveKey) !== 'saved') labAttemptSaves.set(saveKey, 'pending');
   const notifySaveFailure = (error) => {
     if (labAttemptSaves.get(saveKey) === 'pending') labAttemptSaves.delete(saveKey);
+    const refusal = error && error.hint === 'prove_labs_left' ? error.message : '';
+    if (refusal) labAttemptRefusals.set(saveKey, refusal);
     window.dispatchEvent(new CustomEvent('mnt:lab-attempt-save-failed', {
-      detail: { labKey, code: error && error.code || '', message: error && error.message || '' },
+      detail: { labKey, code: error && error.code || '', message: error && error.message || '', ...(refusal ? { refusal } : {}) },
     }));
   };
   return Promise.resolve()
@@ -5360,7 +5372,7 @@ function truthfulLabStatusPanel(card, { capstone = false } = {}) {
         ? { box: 'border-green-200 bg-green-50', text: 'text-green-800', icon: 'ri-checkbox-circle-line' }
         : { box: 'border-[var(--mn-light-slate)] bg-[var(--mn-mist)]', text: 'text-[var(--mn-ink)]', icon: 'ri-flask-line' };
   const footer = card.state === 'needs_redo'
-    ? 'See your marked lab for your instructor’s notes on each section, then open the module to resubmit. Your other modules stay locked until you do.'
+    ? `See your marked lab for your instructor’s notes on each section, then open the module to resubmit.${capstone ? '' : ' The modules after it stay locked until you do.'}`
     : card.submitted < card.required
       ? 'The next module unlocks once every required lab is submitted.'
       : card.waiting
@@ -5566,10 +5578,18 @@ async function setAccountName(userId, firstName, lastName) {
 
 Object.assign(window, { accountNameText, accountNameHtml, accountLabelText, loadAccountNames, setAccountName });
 
-window.addEventListener('mnt:lab-attempt-save-failed', () => {
-  if (document.getElementById('mnt-lab-attempt-save-failed')) return;
-  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc('Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.')}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
-});
+// A refusal with its own words is not a connection problem, so it replaces the advice.
+function labSaveFailedText(detail) {
+  return (detail && detail.refusal) || 'Your submission did not reach your instructor. Nothing was lost on this page: check your connection and submit again. If it keeps happening, use Message Instructor.';
+}
+
+function showLabSaveFailed(event) {
+  // One banner at a time, showing the newest failure's words.
+  const shown = document.querySelector('#mnt-lab-attempt-save-failed p');
+  if (shown) { shown.textContent = labSaveFailedText(event.detail); return; }
+  document.body.insertAdjacentHTML('afterbegin', `<div id="mnt-lab-attempt-save-failed" role="alert" style="z-index:1000" class="fixed top-0 inset-x-0 bg-red-50 border-b border-red-200 text-red-900 px-4 py-3 shadow-sm"><div class="max-w-7xl mx-auto flex items-start justify-between gap-4"><p class="text-sm font-medium">${esc(labSaveFailedText(event.detail))}</p><button type="button" data-dismiss-lab-save-failed aria-label="Dismiss submission error" class="shrink-0 rounded px-2 py-1 text-red-800 hover:bg-red-100">Dismiss</button></div></div>`);
+}
+window.addEventListener('mnt:lab-attempt-save-failed', showLabSaveFailed);
 document.addEventListener('click', (event) => {
   if (event.target.closest('[data-dismiss-lab-save-failed]')) document.getElementById('mnt-lab-attempt-save-failed')?.remove();
 });
@@ -7040,7 +7060,7 @@ function moduleCard(program, key, user) {
   const title = home ? home.title : m.title;
   // Locked is DERIVED here, never stored. PLATFORM_ARCHITECTURE.md §4.3.
   const unlocked = hasModuleAccess(user, program.slug, key);
-  const failedToResubmit = helpDeskFailedModules(program, user);
+  const lockingModule = helpDeskLockingModule(program, user, m);
   const completion = moduleCompletion(program, key, user);
   const openRedo = (user.openLabRedosByModuleKey || {})[key];
   const labs = programLabs(program).filter((lab) => lab.module === key && lab.optional !== true);
@@ -7098,6 +7118,7 @@ function moduleCard(program, key, user) {
           ${home
             ? `<span><i class="ri-book-open-line"></i> ${home.lessons} ${home.lessons === 1 ? 'Lesson or Check' : 'Lessons &amp; Checks'}</span>
           <span><i class="ri-flask-line"></i> ${home.labs} Lab${home.labs === 1 ? '' : 's'}</span>
+          ${home.decks ? `<span><i class="ri-stack-line"></i> ${home.decks} Flashcard Deck</span>` : ''}
           ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatInstructionalMinutes(m.durationMinutes)}</span>` : ''}`
             : `${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
           ${curriculumItems.length ? `<span><i class="ri-book-open-line"></i> ${curriculumItems.length} Curriculum Block${curriculumItems.length === 1 ? '' : 's'}</span>` : ''}
@@ -7207,8 +7228,8 @@ function moduleCard(program, key, user) {
                               : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
                           </div>`
                      : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
-                       ? (failedToResubmit.length
-                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">${esc(helpDeskResubmitText(failedToResubmit))}</p>`
+                       ? (lockingModule
+                          ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">${esc(helpDeskResubmitText(lockingModule))}</p>`
                           : `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">Submit the previous module’s Prove It to unlock this one.</p>`)
                      : isModuleEntitled(user, program.slug, key)
                        ? `<p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">Complete the previous module to unlock this one.</p>
@@ -7548,7 +7569,7 @@ function viewInDevelopment(user, program) {
 
 function viewNoAccess(user, program, reason = 'not_enrolled', moduleKey = null) {
   const moduleLocked = reason === 'module_locked';
-  const failed = moduleLocked ? helpDeskFailedModules(program, user) : [];
+  const locking = moduleLocked && program ? helpDeskLockingModule(program, user, (program.modules || {})[moduleKey]) : null;
   const helpDesk = !!program && program.slug === 'it-support';
   const capstone = moduleLocked && helpDesk && isCapstoneGateModule(program.slug, (program.modules || {})[moduleKey]);
   return `
@@ -7559,11 +7580,11 @@ function viewNoAccess(user, program, reason = 'not_enrolled', moduleKey = null) 
         <div class="w-12 h-12 mx-auto flex items-center justify-center rounded-xl bg-[#1F4E79]/8 mb-6">
           <i class="ri-lock-line text-2xl text-[var(--mn-mission-blue-dark)]"></i>
         </div>
-        <h1 class="text-[2rem] leading-tight font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You Are Not Enrolled in This Program' : failed.length ? 'Resubmit First' : capstone ? 'Finish Modules 1 to 11 First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the Previous Module First'}</h1>
+        <h1 class="text-[2rem] leading-tight font-bold text-[var(--mn-mission-blue-dark)] mb-4">${!moduleLocked ? 'You Are Not Enrolled in This Program' : locking ? 'Resubmit First' : capstone ? 'Finish Modules 1 to 11 First' : helpDesk ? 'Submit the Previous Module First' : 'Complete the Previous Module First'}</h1>
         <div class="w-12 h-1 bg-[#f97316] rounded-full mx-auto mb-6"></div>
         <p class="text-[var(--mn-muted)] text-base mb-8">
-          ${failed.length
-            ? esc(helpDeskResubmitText(failed))
+          ${locking
+            ? esc(helpDeskResubmitText(locking))
             : capstone
             ? 'You’ll be able to open the capstone once every part of Modules 1 to 11 is complete: lessons, checks, guided labs, practice labs, and Prove Its.'
             : moduleLocked && helpDesk

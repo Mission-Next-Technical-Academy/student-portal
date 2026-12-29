@@ -30,6 +30,19 @@ async function main() {
   assert.equal(await ctx.recordLabAttempt(user, 'lab-soc-escalation', { state: 'complete', score: 40 }), false);
   assert.deepEqual({ ...event.detail }, { labKey: 'lab-soc-escalation', code: 'NETWORK', message: 'offline' });
 
+  // The banner for a SOC failure: the same words as before, one at a time (2026-12-27).
+  const realDocument = ctx.document;
+  const added = [];
+  let shown = null;
+  ctx.document = { querySelector: () => shown, body: { insertAdjacentHTML: (_, html) => added.push(html) } };
+  ctx.showLabSaveFailed(event);
+  assert.match(added[0], /Your submission did not reach your instructor\. Nothing was lost on this page: check your connection and submit again\./);
+  shown = { textContent: '' };
+  ctx.showLabSaveFailed(event);
+  assert.equal(added.length, 1, 'no second banner');
+  assert.match(shown.textContent, /check your connection/);
+  ctx.document = realDocument;
+
   // Load-time unstick: only when the sign-in read of lab_attempts succeeded.
   const loaded = (id, attempts = {}) => ({ userId: id, trackCode: 'SOCAN', labAttemptsLoaded: true, latestLabAttemptByKey: attempts });
   const state = { lab2: { submitted: true, completed: true, submittedAt: 'stale' } };

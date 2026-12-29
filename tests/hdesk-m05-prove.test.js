@@ -1,4 +1,4 @@
-// Module 5 (key its-03) Prove It: one ticket on Module 3's one-ticket form,
+// Module 5 (key its-03) Prove It, version 2 (2026-12-28): one ticket on Module 3's one-ticket form,
 // worked on one laptop with Module 5's Windows tool screens (ui/helpdesk.js,
 // HD_PROVE_SHIFTS['its-03']), and the course page's side of it
 // (portal/it-support-shared.js: the cleaner, the prefill, the review panel;
@@ -134,7 +134,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-03-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-03-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 20);
   assert.equal(SHIFT.machineTools, true);
   assert.equal(SHIFT.windowsSummary, true);
@@ -145,9 +145,9 @@ function testFreshShift() {
   assert.ok(!words(html).includes(SPEC.id), 'the ticket never shows the internal id');
   ['Check my work', 'Your note needs', 'Hint', 'hd-coach', 'Show me the command'].forEach((text) => assert.ok(!html.includes(text), `no ${text}`));
   assert.equal(tab.coachPanel(), '', 'no coach panel');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
-  assert.equal(SPEC.pathPool.length, 13);
-  assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, 13, 'step ids are unique');
+  assert.equal(SPEC.diagnosisOptions.length, 5);
+  assert.equal(SPEC.pathPool.length, 21);
+  assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, 21, 'step ids are unique');
   assert.match(tab.run('hdProveLabels().resolutionHint'), /Next action$/, 'the note hint names all four parts');
   // Every card opens on its own and is recorded once.
   SPEC.evidence.forEach((card) => tab.ctx.hdProveOpenCard('card', card.id));
@@ -156,7 +156,7 @@ function testFreshShift() {
   // The laptop shows Module 5's tool screens and Restart; Get-Help lists no case commands.
   tab.run(`hdSelectComputer(${j(MAIN)})`);
   const desktop = tab.view('helpdesk/windows');
-  ['pc-task-manager', 'settings-storage', 'settings-update', 'settings-apps', 'software-catalog', 'settings-recovery']
+  ['pc-task-manager', 'settings-storage', 'settings-update', 'settings-apps', 'software-catalog', 'settings-recovery', 'pc-services', 'time-language', 'task-scheduler']
     .forEach((screen) => assert.match(desktop, new RegExp(`data-hd-tools="${screen}"`), screen));
   assert.match(desktop, /data-hd-restart-bar/);
   assert.doesNotMatch(tab.ps(MAIN, 'Get-Help'), /Windows: |Repair: /);
@@ -233,11 +233,11 @@ function testPackageCarriesASmallSummary() {
   same(tab.run('hdProveMissing()').slice(), [], 'the fill is complete');
   assert.equal(tab.submitState().enabled, true);
   const first = plain(tab.run('hdProvePackage()'));
-  same(Object.keys(first.machine).sort(), ['bootSeconds', 'installed', 'restarts', 'startup', 'uptimeDays'], 'only the Windows summary');
+  same(Object.keys(first.machine).sort(), ['bootSeconds', 'clockState', 'installed', 'restarts', 'serviceState', 'startup', 'taskState', 'uptimeDays'], 'only the Windows summary');
   same(first.machine.installed, FIXTURE.installedApps.map((app) => app.name), 'every installed app by name');
   same(first.machine.startup, Object.fromEntries(FIXTURE.startupApps.map((app) => [app.name, app.status])));
   assert.equal(first.machine.restarts, 0);
-  assert.ok(JSON.stringify(first.machine).length < 1024, 'far inside the 4 KB machine limit');
+  assert.ok(JSON.stringify(first.machine).length < 2048, 'far inside the 4 KB machine limit');
   // Changed: every startup app off, one app uninstalled, two restarts.
   FIXTURE.startupApps.forEach((app) => tab.run(`hdWinStartupSet(${j(MAIN)}, ${j(app.name)}, 'Disabled')`));
   tab.run(`hdWinUninstall(${j(MAIN)}, ${j(FIXTURE.installedApps[0].name)}); hdWinRestart(${j(MAIN)}); hdWinRestart(${j(MAIN)})`);
@@ -249,8 +249,8 @@ function testPackageCarriesASmallSummary() {
   assert.equal(work.machine.bootSeconds, FIXTURE.bootSecondsAfterFix);
   assert.ok(work.events.some((e) => e.type === 'action_taken' && e.value === 'app-uninstalled' && e.computer === MAIN));
   assert.ok(work.events.some((e) => e.type === 'action_taken' && e.value === 'startup-disabled' && e.computer === MAIN));
-  // Module 4's package is unchanged: the print-queue summary.
-  same(Object.keys(plain(sim('its-02', 'stu-m4').run('hdProvePackage()')).machine), ['printQueues'], 'Module 4: the queue summary');
+  // Module 4 sends its own summary: the label printer and the print queues.
+  same(Object.keys(plain(sim('its-02', 'stu-m4').run('hdProvePackage()')).machine), ['labelPrinter', 'printQueues'], 'Module 4: the printer and queue summary');
   return work;
 }
 
@@ -338,7 +338,7 @@ function testReviewPanel(saved) {
   assert.doesNotMatch(m4Html, /data-its-prove-windows|The laptop at submit/);
   // The rubric: five competencies, 100 points.
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-03-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-03-prove-v2');
   same(rubric.competencies.map((c) => c.points), [11, 28, 28, 22, 11]);
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
 }
@@ -383,8 +383,10 @@ async function send(data) {
   return replies;
 }
 
-// The Prove It instructions screen (step 5.7), drawn by the shared engine.
+// The Prove It instructions screen (step 5.16), drawn by the shared engine.
 function proveScreen(user) {
+  // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+  prun("HdeskLearn.get('its-03').config.steps").filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
   page().view(user, HD);
   prun("HdeskLearn.get('its-03').screen = 'prove'");
   const html = page().view(user, HD);
@@ -431,6 +433,94 @@ async function testModuleFivePageSubmit(work) {
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 
+/* ------------------------------------- version 2: services, tasks and clock */
+// Makes every stopped service startable and starts it, as the screen does.
+function startStopped(tab) {
+  FIXTURE.services.filter((s) => s.status !== 'Running').forEach((s) => {
+    tab.byId.set('startup-type', { id: 'startup-type', value: 'Manual' });
+    tab.run(`hdPcServiceStartupSet(${j(MAIN)}, ${j(s.name)}, 'startup-type')`);
+    tab.run(`hdPcServiceStart(${j(MAIN)}, ${j(s.name)}, 'services')`);
+  });
+}
+const clockSeen = (tab) => tab.prove().opened.includes(`clock-after-sync:${MAIN}`);
+
+function testClockCountsOnlyWhenLookedAtAfterASync() {
+  const tab = sim('its-03', 'stu-clock');
+  tab.screen(MAIN, 'time-language');
+  tab.ps(MAIN, 'Get-Date');
+  assert.ok(!clockSeen(tab), 'a look before any sync');
+  startStopped(tab);
+  tab.run(`hdTimeSync(${j(MAIN)})`);
+  assert.ok(!clockSeen(tab), 'the sync alone is not a look');
+  tab.screen(MAIN, 'time-language');
+  assert.ok(clockSeen(tab), 'the screen opened again');
+  ['Get-Date', 'w32tm /query /status'].forEach((command, i) => {
+    const typed = sim('its-03', `stu-clock-${i}`);
+    startStopped(typed);
+    typed.ps(MAIN, 'w32tm /resync');
+    assert.ok(!clockSeen(typed), 'the resync alone is not a look');
+    typed.ps(MAIN, command);
+    assert.ok(clockSeen(typed), command);
+  });
+}
+
+function testTypedBootLogReadIsRecorded() {
+  const tab = sim('its-03', 'stu-typed-log');
+  const read = "Get-WinEvent -LogName 'Microsoft-Windows-Diagnostics-Performance/Operational' -MaxEvents 5";
+  tab.ps(MAIN, read);
+  assert.ok(sources(tab).includes(`event-log:${MAIN}:diagnostics-performance`));
+  assert.ok(!sources(tab).some((s) => s.endsWith(':after-restart')));
+  tab.run(`hdWinRestart(${j(MAIN)})`);
+  tab.ps(MAIN, read);
+  assert.ok(sources(tab).includes(`event-log:${MAIN}:diagnostics-performance:after-restart`));
+}
+
+function testReturnedAttemptPutsServicesTasksAndClockBack() {
+  const tab = sim('its-03', 'stu-v2');
+  fill(tab);
+  SPEC.pathPool.forEach((step) => tab.ctx.hdProveToggleStep(step.id, true));
+  startStopped(tab);
+  FIXTURE.scheduledTasks.forEach((task) => tab.run(`hdWinTaskDo(${j(MAIN)}, ${j(task.name)}, 'disable')`));
+  tab.run(`hdTimeSync(${j(MAIN)})`);
+  const work = plain(tab.run('hdProvePackage()'));
+  assert.ok(JSON.stringify(work.machine).length < 4096, 'inside the course page\'s machine limit');
+  assert.equal(work.machine.clockState.offsetMinutes, 0);
+  assert.ok(Object.values(work.machine.taskState).every((state) => state === 'Disabled'));
+  const { work: saved, reason } = clean(work, 'its-03', LAB);
+  assert.equal(reason, undefined, 'every step in the pool can be sent at once');
+  same(saved.machine, work.machine);
+  const row = { completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...saved } };
+  const back = sim('its-03', 'stu-v2-back');
+  assert.equal(back.run('hdProvePrefill')(plain(prun('itsProvePrefillWork')(row))), true);
+  same(plain(back.run('hdProvePackage()')).machine, saved.machine, 'a resubmission sends the same summary');
+  const html = prun('itsProveReviewPanel')({ id: 'att-m05-2', lab_key: LAB, student_id: '9900000005-HDESK', completed_at: row.completed_at, pass_threshold: 70, result: saved });
+  ['Services: ', 'Scheduled tasks: ', 'Clock: correct'].forEach((line) => assert.ok(html.includes(line), line));
+  // Work from version 1 has no services in it: its laptop isn't put back, and
+  // neither is its closed ticket.
+  const old = plain(prun('itsProvePrefillWork')(row));
+  old.machine = { startup: { [WAITS_FOR]: 'Disabled' }, installed: ['A name version 1 used'], restarts: 1 };
+  Object.assign(old, { assignedTo: 'Riley Morgan', decision: 'Resolve', ticketState: 'Resolved', resolutionCode: tab.run('HD_PROVE_RESOLUTION_CODES[0]') });
+  const fresh = sim('its-03', 'stu-v1-back');
+  assert.equal(fresh.run('hdProvePrefill')(old), true);
+  assert.equal(fresh.ticket().status, 'In Progress', 'the student closes it again');
+  same(fresh.machine(MAIN).installedApps.map((app) => app.name), FIXTURE.installedApps.map((app) => app.name));
+  same(fresh.machine(MAIN).startupApps.map((app) => app.status), FIXTURE.startupApps.map((app) => app.status));
+}
+
+// A shift left open in the browser while version 2 deploys.
+function testHalfFinishedVersionOneShiftGetsTheCurrentLaptop() {
+  const local = store();
+  const before = sim('its-03', 'stu-old-draft', local);
+  fill(before);
+  before.run(`hdState.prove.rubricVersion = 'hdesk-its-03-prove-v1'; hdState.machines[${j(MAIN)}] = { installedApps: [{ name: 'A name version 1 used' }] }; hdSave()`);
+  const after = sim('its-03', 'stu-old-draft', local);
+  assert.equal(after.prove().rubricVersion, SHIFT.rubricVersion);
+  same(after.machine(MAIN).installedApps.map((app) => app.name), FIXTURE.installedApps.map((app) => app.name), 'the current laptop');
+  same(after.machine(MAIN).services, FIXTURE.services);
+  assert.equal(after.prove().resolutionNote, WRITING.resolutionNote, 'the writing stays');
+  same(after.prove().steps, [], 'steps are chosen again');
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m05-prove\.test\.js$/m);
 }
@@ -441,7 +531,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testCiRunsThisFile]) {
+  for (const test of [testFreshShift, testScreensAndCommandsRecordTheirComputer, testBootTimeWaitsForTheStartupApp, testClockCountsOnlyWhenLookedAtAfterASync, testTypedBootLogReadIsRecorded, testReturnedAttemptPutsServicesTasksAndClockBack, testHalfFinishedVersionOneShiftGetsTheCurrentLaptop, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;

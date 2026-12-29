@@ -18,7 +18,7 @@ assert.equal(ctx.adminStateLabel('complete'), 'Complete', 'module rows and recor
 // (its-03 is Module 5), not as the raw key or under "Other labs".
 assert.equal(ctx.adminLabLabel('its-03-assessment-module', 'HDESK'), 'Module 5 · Assessment Lab');
 assert.equal(ctx.adminLabLabel('its-03-assessment-module'), 'Assessment Lab');
-assert.equal(ctx.adminLabLabel('lab-its-10-practice-tickets', 'HDESK'), 'Lab 2.6 · Practice Tickets');
+assert.equal(ctx.adminLabLabel('lab-its-10-practice-tickets', 'HDESK'), 'Lab 2.10 · Practice Tickets');
 const meta = ctx.adminGradingLabMeta({ lab_key: 'its-03-assessment-module', track_code: 'HDESK' });
 assert.equal(meta.itemName, 'Module 5 · Assessment Lab');
 assert.match(meta.moduleLabel, /^Module 5 · /);
@@ -51,7 +51,7 @@ assert.doesNotMatch(labTable, />Completed<\/th>/);
 assert.doesNotMatch(labTable, /#22c55e/, 'no green without an official pass');
 assert.doesNotMatch(labTable, />Not Started</);
 assert.doesNotMatch(labTable, /its-03-assessment-module/);
-const order = ['Lab 2.5', 'Build Your Windows Client VM', 'Module 5 · Assessment Lab'].map((t) => labTable.indexOf(t));
+const order = ['Lab 2.9', 'Build Your Windows Client VM', 'Module 5 · Assessment Lab'].map((t) => labTable.indexOf(t));
 assert.ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], `labs listed by module number: ${order}`);
 
 // Only Help Desk turns a finished lab without an official grade into

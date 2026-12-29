@@ -1,6 +1,6 @@
 # Staging automation: what keeps staging in step with master
 
-Updated 2026-12-17 (per-branch staging previews).
+Updated 2026-12-22 (what the root site and previews share in the browser).
 
 After every merge to `master`, staging catches up on its own, in this order:
 the staging database's migrations, then the `staging` branch, then the staging
@@ -328,10 +328,13 @@ is newer than its old closed pull request. If GitHub can't be read, the
 preview is kept.
 
 **Shared browser storage.** The root site and every preview share one web
-address, so a browser signed in on one is signed in on all of them, and
-clearing site data clears them all. Test each branch in its own browser
-profile. The Playwright browser tool runs with `--isolated`, so each Claude
-Code session has its own.
+address, so they share browser storage. Sign-in is kept per tab:
+`portal/supabase-config.js` keeps it in `sessionStorage`, so moving between
+the root site and a preview in the same tab carries the sign-in, but a new
+tab may not be signed in. Lab data in `localStorage` is shared by every tab
+in the same browser profile. Clearing site data clears them all. Test each
+branch in its own browser profile. The Playwright browser tool runs with
+`--isolated`, so each Claude Code session has its own.
 
 **Rollback.** Revert the Deploy staging site change in
 student-portal-staging. A root deploy then replaces the whole site, as

@@ -217,10 +217,10 @@ function testChat() {
   ask(locked, QUESTIONS[1].id);
   assert.equal(locked.prove().events.filter((e) => e.type === 'caller_question').length, 0);
   assert.ok(!ticketView(locked).includes('hdChatAsk('), 'no question buttons after submit');
-  // An older Prove It still has no chat.
-  const m5 = sim('its-03', 'stu-m5-chat');
-  assert.doesNotMatch(ticketView(m5), /class="card hd-chat"/, 'Module 5\'s Prove It: no chat');
-  assert.equal(plain(m5.run('hdConsole(hdState.tickets[0])')).caller, undefined);
+  // An older Prove It still has no chat. (Module 5's has its own since 2026-12-28.)
+  const m1 = sim('its-01', 'stu-m1-chat');
+  assert.doesNotMatch(ticketView(m1), /class="card hd-chat"/, 'Module 1\'s Prove It: no chat');
+  assert.equal(plain(m1.run('hdConsole(hdState.tickets[0])')).caller, undefined);
 }
 
 function testScreensAndCommandsRecordTheirComputer() {
@@ -350,8 +350,9 @@ function testPackageCarriesASmallSummary() {
   assert.ok(!work.machine.running.includes(CAUSE.name));
   assert.ok(JSON.stringify(work.machine).length < 4096, 'the fullest summary is inside the 4 KB machine limit');
   same(work.events.filter((e) => e.type === 'caller_question').map((e) => e.value), [QUESTIONS[0].id, QUESTIONS[3].id]);
-  // Module 5's package is unchanged: its summary only.
-  same(Object.keys(plain(sim('its-03', 'stu-m5').run('hdProvePackage()')).machine).sort(), ['bootSeconds', 'installed', 'restarts', 'startup', 'uptimeDays'], 'Module 5: the same summary as before');
+  // Module 5's package has its own summary and none of Module 6's (services,
+  // tasks and clock added 2026-12-28).
+  same(Object.keys(plain(sim('its-03', 'stu-m5').run('hdProvePackage()')).machine).sort(), ['bootSeconds', 'clockState', 'installed', 'restarts', 'serviceState', 'startup', 'taskState', 'uptimeDays'], 'Module 5: only its own summary');
 }
 
 /* ------------------------------------------------------------------ portal */
@@ -510,6 +511,8 @@ async function send(data) {
 
 // The Prove It instructions screen (step 6.7), drawn by the shared engine.
 function proveScreen(user) {
+  // The Prove It opens once every Practice It lab is submitted (2026-12-26).
+  prun("HdeskLearn.get('its-07').config.steps").filter((s) => s.section === 'practice').forEach((s) => { user.latestLabAttemptByKey[s.labKey] = { completedAt: '2026-12-26T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null }; });
   page().view(user, HD);
   prun("HdeskLearn.get('its-07').screen = 'prove'");
   const html = page().view(user, HD);
