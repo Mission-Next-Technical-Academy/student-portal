@@ -101,8 +101,11 @@ function sim(address, { local = store(), session = store(), opener = null } = {}
   return tab;
 }
 
+const closePartC = (tab) => tab.run("hdTicketById('SR-2222').request.state = 'Closed Complete'");
+
 function startRouter(options) {
   const tab = sim(url(), options);
+  closePartC(tab);
   tab.run('hdRouterStart()');
   return tab;
 }
@@ -211,6 +214,10 @@ function testPartsLaunchAddsPartE() {
   assert.ok(tab.coach().allow.includes(`#/${ROUTE}`));
   assert.ok(tab.run("hdKbArticles().some((a) => a.id === 'KB-0171')"), 'the setup sheet is in the knowledge base');
   assert.equal(tab.inMenu(), false, 'not in the menu before Part C is done');
+  assert.match(tab.view(), /The router opens from Part E/, 'a typed address does not open it early');
+  assert.doesNotMatch(tab.view(), /Start the Practice Router/);
+  assert.equal(tab.run('hdState.trainRouter'), undefined, 'and makes no router state');
+  closePartC(tab);
   assert.match(tab.view(), /This is a practice router\. On tickets, routers, switches, access points and firewalls belong to Network Operations, and a customer’s home router belongs to the customer\./);
   assert.match(tab.view(), /Start the Practice Router/);
 }
