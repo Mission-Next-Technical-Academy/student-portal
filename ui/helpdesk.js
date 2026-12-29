@@ -5203,7 +5203,7 @@ function hdWarmHandoffControl(ticket) {
   if (!hdConsole(ticket).warmHandoff || !hdCommsOpen(ticket)) return '';
   const calls = hdConsoleState(ticket).warmHandoffs || [];
   const away = (ticket.assignmentGroup || HD_SERVICE_DESK) !== HD_SERVICE_DESK;
-  return `<div data-hd-warm="${calls.length}"><button type="button" class="btn btn-secondary" ${away ? '' : 'disabled aria-describedby="hd-warm-why" style="opacity:.55;cursor:not-allowed"'} onclick="hdWarmHandoff('${ticket.id}')">Warm handoff: call ${hdEsc(away ? ticket.assignmentGroup : 'the team')}</button>${away ? '' : '<small id="hd-warm-why" class="muted"> Assign it to the other team first.</small>'}${calls.length ? `<small class="muted"> Called ${hdEsc(hdShiftTimeText(calls[calls.length - 1].at))}</small>` : ''}</div>`;
+  return `<div data-hd-warm="${calls.length}"><button type="button" class="btn btn-secondary" ${away ? '' : 'disabled aria-describedby="hd-warm-why"'} ${HD_CONSOLE_CHOICE} onclick="hdWarmHandoff('${ticket.id}')">Warm handoff: call ${hdEsc(away ? ticket.assignmentGroup : 'the team')}</button>${away ? '' : '<small id="hd-warm-why" class="muted"> Assign it to the other team first.</small>'}${calls.length ? `<small class="muted"> Called ${hdEsc(hdShiftTimeText(calls[calls.length - 1].at))}</small>` : ''}</div>`;
 }
 function hdFollowUpControl(ticket) {
   const config = hdConsole(ticket).followUp; if (!config) return '';
