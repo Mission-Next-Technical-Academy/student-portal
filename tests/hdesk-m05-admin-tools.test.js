@@ -134,16 +134,19 @@ function testNoLiveDataTurnsAToolOn() {
   const tab = sim({ url: 'https://academy.test/sim/#/helpdesk/tickets' });
   // Only the tickets the content part added on 2026-12-27 (HD-2256, HD-2258 to
   // HD-2265) turn a tool on.
-  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id)).map((t) => (t.console || {}).machines),
-    ...Object.values(HD_PROVE_SHIFTS).map((s) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
+  // Module 5's graded shift turns its own on (2026-12-28,
+  // tests/hdesk-m05-prove.test.js). Module 6's HD-2312 to HD-2319 reuse the
+  // tools on their own computers (2026-12-29).
+  const machines = json(tab, `[...HD_TICKET_TEMPLATES.filter((t) => !/^HD-96/.test(t.id) && !/^HD-22(56|5[89]|6[0-5])$/.test(t.id) && !/^HD-231[2-9]$/.test(t.id)).map((t) => (t.console || {}).machines),
+    ...Object.entries(HD_PROVE_SHIFTS).filter(([key]) => key !== 'its-03').map(([, s]) => s.machines), HD_PRACTICE_MACHINES]`).filter(Boolean).flatMap((m) => Object.values(m));
   assert.ok(machines.length > 20);
   for (const machine of machines) for (const key of NEW_KEYS) assert.equal(machine[key], undefined, key);
   for (const name of tab.run('HD_COMPUTERS.map((c) => c.name)')) assert.doesNotMatch(tab.desktop(name), NEW_BUTTONS, name);
 }
 
 function testGradedShiftsUnchanged() {
-  // Modules 5 (its-03) and 10 (its-08).
-  for (const key of ['its-03', 'its-08']) {
+  // Module 10 (its-08).
+  for (const key of ['its-08']) {
     const tab = sim({ url: `https://academy.test/sim/?prove=${key}&student=stu-9#/helpdesk/tickets` });
     const names = tab.run('Object.keys(HD_PROVE.shift.machines || {})');
     assert.ok(names.length, `${key} has computers`);
@@ -255,6 +258,8 @@ function testDiskManagement() {
   const page = tab.screen(LT, 'disk-management');
   assert.match(page, /no drive letter/);
   assert.doesNotMatch(page, /data-hd-letter-set="0"/, 'the system volume keeps its letter');
+  // The disk card and rows the VM screen shares: a ticket's disk reads as before.
+  assert.match(page, /data-hd-disk-number="1"[\s\S]*Removable · 57 GB[\s\S]*Change Drive Letter and Paths[\s\S]*TESTUSB \(E:\)<\/td><td>FAT32<\/td><td>57 GB<\/td><td>Healthy<\/td>/);
   tab.form({ 'hd-letter-2-0': 'D' });
   tab.run(`hdDiskLetterSet(${j(LT)}, 2, 0)`);
   assert.equal(tab.machine(LT).disks[2].volumes[0].letter, 'D');

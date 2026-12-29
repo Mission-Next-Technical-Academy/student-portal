@@ -136,6 +136,13 @@ if (process.argv.includes('--print-pins')) {
 // views re-pinned 2026-12-17 (shared and practice:its-01): HD-2152's pre-set
 // priority is now its Impact x Urgency result, P4 (5 business days). Only that
 // ticket moved; every other hash is unchanged.
+// prove:its-11 re-pinned 2026-12-28: Module 3's graded ticket, version 2 (two
+// questions to ask, more steps and the Follow-up).
+// prove:its-03 re-pinned 2026-12-28: Module 5's graded ticket, version 2 (its own
+// screens, services, tasks, clock and chat).
+// prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
+// practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
+// 2026-12-29: only the Warm handoff button's style moved (it now wraps).
 const PINNED = require('./hdesk-m11-console-a.pins.json');
 
 // Every older shift looks and answers exactly as on master, with every new key absent.
