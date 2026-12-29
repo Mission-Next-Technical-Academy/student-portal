@@ -12874,7 +12874,8 @@ function hdNetSaveDns(event, computerName, adapterName) {
       ip.dnsManual = true; ip.dnsServers = servers;
     } else return false;
     const to = ip.dnsManual === true ? 'Manual' : 'Automatic (DHCP)';
-    hdMachineAction(computerName, 'dns-settings', `changed DNS server assignment on ${adapter.name} from ${from} to ${to}`, { adapter:adapter.name, from, to, dnsServers:ip.dnsServers.slice() });
+    // The servers are in the text, so an instructor reads what was typed.
+    hdMachineAction(computerName, 'dns-settings', `changed DNS server assignment on ${adapter.name} from ${from} to ${to}${to === 'Manual' ? ` (${ip.dnsServers.join(', ')})` : ''}`, { adapter:adapter.name, from, to, dnsServers:ip.dnsServers.slice() });
     return true;
   });
 }
@@ -12992,7 +12993,7 @@ function hdExplorerOpen(computerName, path) {
   const machine = hdFeatureMachine(computerName); if (!hdWinObject(machine, 'explorer')) return;
   if (!String(path || '').trim()) { hdExplorerView(computerName, {}); return; }
   const found = hdExplorerFind(machine, path);
-  if (!found.error) hdWinSeen(machine, `share:${found.key}`);
+  if (!found.error) { hdWinSeen(machine, `share:${found.key}`); hdProveOpened(`share:${computerName}:${found.key}`, `File Explorer › ${found.path} · ${computerName}`); }
   hdExplorerView(computerName, found.error ? { typed:String(path).slice(0, 200), error:found.error } : { path:found.path });
 }
 function hdExplorerGo(event, computerName) {
@@ -13019,6 +13020,8 @@ function hdExplorerDisconnect(computerName, letter) {
   hdMachineChange(computerName, machine => {
     const drives = hdNetDrives(machine); if (!drives.some(drive => drive.letter === letter)) return false;
     machine.netDrives = drives.filter(drive => drive.letter !== letter);
+    // A prompt on that drive goes home, as after net use /delete.
+    if (String((hdWinObject(machine, 'shell') || {}).cwd || '').toUpperCase().startsWith(`${letter}:`)) hdCmdShell(machine).cwd = '';
     hdMachineAction(computerName, 'drive-removed', `disconnected drive ${letter}:`, { letter });
     return true;
   });
@@ -13070,27 +13073,33 @@ function hdPrinterDo(computerName, name, what) {
   if (what === 'remove' && typeof confirm === 'function' && !confirm(`Remove ${name}?`)) return;
   hdKeepFocus(() => hdMachineChange(computerName, machine => {
     if (machine.printerControls !== true || !(machine.printers || []).includes(name)) return false;
+    // Devices and Printers shows the same default.
+    const devices = hdWinObject(machine, 'devicesPrinters');
     if (what === 'default') {
-      if (machine.defaultPrinter === name) return false;
+      if (hdPrinterDefault(machine) === name) return false;
       machine.defaultPrinter = name;
+      if (devices) devices.default = name;
       hdMachineAction(computerName, 'default-printer-set', `set ${name} as the default printer`, { printer:name });
     } else if (what === 'test') {
-      const printed = (machine.printerStatus || {})[name] !== 'Offline';
+      const queued = hdPrintQueues(machine) && hdPrintQueues(machine)[name];
+      const printed = (machine.printerStatus || {})[name] !== 'Offline' && machine.spooler !== 'Stopped' && !(queued && ['Offline', 'Paused', 'Error'].includes(hdQueueStatus(machine, name)));
       hdMachineAction(computerName, 'test-page', `printed a test page to ${name}${printed ? '' : ' (it did not print)'}`, { printer:name, printed });
-      if (typeof toast === 'function') toast(printed ? `Test page sent to ${name}.` : `The test page didn’t print. ${name} is offline.`);
+      if (typeof toast === 'function') toast(printed ? `Test page sent to ${name}.` : `The test page didn’t print on ${name}.`);
     } else if (what === 'remove') {
       machine.printers = machine.printers.filter(item => item !== name);
       if (machine.defaultPrinter === name) delete machine.defaultPrinter;
+      if (devices && devices.default === name) devices.default = '';
       hdMachineAction(computerName, 'printer-removed', `removed the printer ${name}`, { printer:name });
     } else return false;
     return true;
   }));
 }
+function hdPrinterDefault(machine) { return (hdWinObject(machine, 'devicesPrinters') || {}).default || machine.defaultPrinter || ''; }
 function hdPrinterControlRows(computerName, machine, installed) {
   const n = `'${hdJsArg(computerName)}'`; const locked = hdProveLocked() ? 'disabled' : '';
   return `<ul class="hd-list" data-hd-settings-installed data-hd-keep-focus>${installed.map(name => {
     const button = (label, what) => `<button type="button" class="btn btn-secondary btn-sm" ${locked} data-hd-printer-${what} aria-label="${label}: ${hdEsc(name)}" onclick="hdPrinterDo(${n},'${hdJsArg(name)}','${what}')">${label}</button>`;
-    return `<li data-hd-printer="${hdEsc(name)}"><strong>${hdEsc(name)}</strong> <span class="muted">${hdEsc((machine.printerStatus || {})[name] || 'Ready')}</span> ${machine.defaultPrinter === name ? hdBadge('✓ Default', 'ok') : button('Set as Default', 'default')} ${button('Print Test Page', 'test')} ${button('Remove', 'remove')}</li>`;
+    return `<li data-hd-printer="${hdEsc(name)}"><strong>${hdEsc(name)}</strong> <span class="muted">${hdEsc((machine.printerStatus || {})[name] || 'Ready')}</span> ${hdPrinterDefault(machine) === name ? hdBadge('✓ Default', 'ok') : button('Set as Default', 'default')} ${button('Print Test Page', 'test')} ${button('Remove', 'remove')}</li>`;
   }).join('')}</ul>`;
 }
 

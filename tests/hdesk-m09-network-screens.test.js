@@ -493,6 +493,23 @@ function testRenderedButtons() {
   assert.match(tab.view('helpdesk/settings-network'), /data-hd-net-page="TEST user(&#39;|')s iPhone"/);
 }
 
+// The new screens agree with the prompt, Devices and Printers and the queue.
+function testSharedState() {
+  const tab = onTicket('HD-9981');
+  tab.screen(LT, 'network-explorer');
+  tab.fill({ 'hd-map-letter': 'R', 'hd-map-path': '\\\\NS-FILE01\\Operations', 'hd-map-reconnect': true }, `hdExplorerMap(null, '${LT}')`);
+  tab.run(`hdCmdShell(hdFeatureMachine('${LT}')).cwd = 'R:\\\\Returns'`);
+  tab.run(`hdExplorerDisconnect('${LT}', 'R')`);
+  assert.equal(machine(tab, LT).shell.cwd, '');
+  const old = 'TEST Old printer';
+  tab.run(`Object.assign(hdFeatureMachine('${LT}'), { devicesPrinters:{ printers:['${old}'], default:'' }, printerStatus:{}, printQueues:{ '${old}':{ paused:true, jobs:[] } } })`);
+  tab.run(`hdPrinterDo('${LT}', '${old}', 'test')`);
+  assert.match(tab.toasts.join(' '), /didn’t print/);
+  tab.run(`hdFeatureMachine('${LT}').defaultPrinter = ''; hdPrinterDo('${LT}', '${old}', 'default')`);
+  assert.equal(machine(tab, LT).devicesPrinters.default, old);
+  assert.match(tab.view('helpdesk/settings-printers'), /✓ Default/);
+}
+
 // A student who maps the folder without browsing there has connected to it.
 function testMapConnects() {
   const tab = onTicket('HD-9981');
@@ -510,6 +527,10 @@ function testProveShift() {
   for (const screen of ['settings-cellular', 'network-explorer']) assert.match(home, new RegExp(`data-hd-tools="${screen}"`), screen);
   tab.run(`hdNetPanel('${LT}', 'page', 'Ethernet')`);
   assert.match(tab.view('helpdesk/settings-network'), /Network profile type/);
+  // Opening a shared folder is recorded for the instructor.
+  tab.screen(LT, 'network-explorer');
+  tab.fill({ 'hd-explorer-path': '\\\\NS-FILE01\\Operations' }, `hdExplorerGo(null, '${LT}')`);
+  assert.match(tab.run('JSON.stringify(hdState.prove)'), /share:TEST-LT-91:/);
   // A second computer of the shift, with none of the keys, offers the same
   // buttons and commands, so neither points at the case.
   tab.run(`HD_PROVE.shift.machines['TEST-WS-95'] = hdState.machines['TEST-WS-95'] = ${JSON.stringify({ commandLine: true, network: { adapters: [wired()] } })};
@@ -543,6 +564,7 @@ function run() {
   testOwnAddressAndOneCable();
   testRenderedButtons();
   testMapConnects();
+  testSharedState();
   testProveShift();
   console.log('hdesk-m09-network-screens: ok');
 }
