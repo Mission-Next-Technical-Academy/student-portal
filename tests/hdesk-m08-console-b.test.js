@@ -535,7 +535,7 @@ function testProveShift() {
   tab.run("hdM365OpenUser('u-1020')");
   const licence = tab.view('helpdesk/m365-admin');
   assert.match(licence, /Assigned via group \(read-only\)/);
-  assert.doesNotMatch(licence, /change the group's membership|data-hd-license-assign/);
+  assert.doesNotMatch(licence, /change the group.s membership|data-hd-license-assign/);
   tab.run("hdPhoneOpen('test-own', 'company-portal')");
   assert.match(tab.view('helpdesk/phone'), /data-hd-phone-personal>Not enrolled\.</);
   assert.ok(tab.run("hdState.prove.opened.includes('phone-app:test-own:company-portal')"));
