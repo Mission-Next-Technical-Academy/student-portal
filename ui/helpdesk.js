@@ -126,7 +126,8 @@ function hdWithParts(set) {
 // unguided practice tickets, not graded. Only its tickets, no coach, and its
 // own saved state per student, so it never replaces the shift a coached lab
 // is using in the same browser. The only thing sent to the portal is that
-// every ticket is closed (hdPracticeReport): no answers, no score.
+// every ticket is closed (hdPracticeReport): no score, and no answers but a
+// saved after-action review (Module 11's parts=2).
 const HD_PRACTICE_SET = (() => {
   if (HD_PROVE || typeof HD_PRACTICE_SETS === 'undefined') return null;
   const params = new URLSearchParams(location.search);
@@ -228,7 +229,7 @@ function hdPracticeNotice() {
   if (!HD_PRACTICE_SET || !hdState) return '';
   const total = (Array.isArray(HD_PRACTICE_SET.set.complete) ? HD_PRACTICE_SET.set.complete : HD_PRACTICE_SET.set.tickets).length;
   const required = total < HD_PRACTICE_SET.set.tickets.length ? 'required ' : '';
-  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ' Your course page saved that you finished this set. No score and no answers were sent. ' + hdBackToModuleLink() + '</div>';
+  if (hdState.practiceSaved === true) return '<div class="callout info" role="status" data-hd-practice-notice="saved"><strong>Practice complete (not graded).</strong> ' + `${total} of ${total} ${required}tickets done.` + ` Your course page saved that you finished this set. ${hdAfterActionSent() ? 'No score was sent. Your after-action review was sent to your course page.' : 'No score and no answers were sent.'} ` + hdBackToModuleLink() + '</div>';
   if (!hdPracticeClosed()) return '';
   if (hdPracticeSending) return '<div class="callout info" role="status" data-hd-practice-notice="sending">You’ve finished every ticket. Saving your completion to your course page…</div>';
   const reason = HD_PRACTICE_REASONS[hdState.practiceReason] || HD_PRACTICE_RETRY;

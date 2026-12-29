@@ -768,9 +768,9 @@ function testPublicRepoGuard() {
   const guided = tab.run("JSON.stringify(HD_COACHED_SETS['its-09-guided'])");
   const practice = tab.run("JSON.stringify(HD_PRACTICE_SETS['its-09'])");
   const guidedIds = plain(tab.run("HD_COACHED_SETS['its-09-guided'].tickets"));
-  const tickets = tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify([...guidedIds, ...ALL])}.includes(t.id)))`);
-  const kb = tab.run("JSON.stringify([HD_KB_ARTICLES.find((a) => a.id === 'KB-0050'), HD_ITS09_KB_ARTICLES])");
-  const consts = tab.run('JSON.stringify([HD_ITS09_CATEGORIES, HD_ITS09_USERS, HD_ITS09_COMPUTERS, HD_ITS09_PRACTICE_CHANGES, HD_ITS09_PRACTICE_DIRECTORY, HD_ITS09_PRACTICE_SERVERS, HD_ITS09_LAB_SERVERS, HD_ITS09_LAB_DIRECTORY])');
+  const tickets = tab.run(`JSON.stringify(HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify([...guidedIds, ...ALL, ...MORE])}.includes(t.id)))`);
+  const kb = tab.run("JSON.stringify([HD_KB_ARTICLES.find((a) => a.id === 'KB-0050'), HD_ITS09_KB_ARTICLES, HD_ITS09_KB_MORE])");
+  const consts = tab.run('JSON.stringify([HD_ITS09_CATEGORIES, HD_ITS09_MORE_CATEGORIES, HD_ITS09_USERS, HD_ITS09_USERS_MORE, HD_ITS09_COMPUTERS, HD_ITS09_COMPUTERS_MORE, HD_ITS09_PRACTICE_CHANGES, HD_ITS09_PRACTICE_DIRECTORY, HD_ITS09_PRACTICE_SERVERS, HD_ITS09_LAB_SERVERS, HD_ITS09_LAB_DIRECTORY])');
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   for (const [name, text] of [['guided set', guided], ['practice set', practice], ['tickets', tickets], ['KB', kb], ['shared consts', consts], ['coach file', coaches]]) assert.ok(!text.includes(prove), `${name} never names the Prove It ticket`);
   // Every Module 11 test file too (this one builds the id from parts).
@@ -784,7 +784,7 @@ function testPublicRepoGuard() {
   assert.ok(proveStart > 0 && proveEnd > proveStart, 'the Prove shift block is marked');
   assert.ok(!(data.slice(0, proveStart) + data.slice(proveEnd)).includes(prove), 'the data file never names the Prove It ticket outside its own Prove shift block');
   // No answer key: a Practice ticket has no hidden root cause, no correct path and no answer list.
-  for (const id of ALL) {
+  for (const id of [...ALL, ...MORE]) {
     const t = plain(tab.template(id));
     assert.deepEqual(t.correctPath, [], `${id} has no correct path`);
     assert.deepEqual(t.plausibleCauses, [], `${id} has no plausible causes`);
@@ -803,10 +803,10 @@ function testPublicRepoGuard() {
 // ------------------------------- 6. Jargon, and the two buttons that do nothing
 function testJargonFlagsEveryList() {
   const tab = sim();
-  for (const id of ALL) {
+  for (const id of [...ALL, ...MORE]) {
     const words = plain(tab.template(id).console.notes.jargon);
     assert.ok(words.length >= 6, `${id} has a jargon list`);
-    const each = sim();
+    const each = sim(MORE.includes(id) ? PARTS_URL : SET_URL);
     each.open(id);
     for (const word of words) {
       each.comment(id, `Hi, we are looking at the ${word} today.`);
@@ -893,7 +893,7 @@ function testNoPlanIds() {
   // Priorities (P1 to P4) are the only letter-and-digit words allowed.
   const own = [...new Set(fs.readFileSync(__filename, 'utf8').match(lab) || [])].filter((word) => !/^([PQ][1-4]|I219)$/.test(word));
   assert.deepEqual(own, [], 'no plan id in this test');
-  const data = tab0().run(`JSON.stringify([HD_PRACTICE_SETS['its-09'], HD_ITS09_KB_ARTICLES, HD_ITS09_CATEGORIES, HD_ITS09_PRACTICE_CHANGES, HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify(ALL)}.includes(t.id))])`);
+  const data = tab0().run(`JSON.stringify([HD_PRACTICE_SETS['its-09'], HD_ITS09_KB_ARTICLES, HD_ITS09_KB_MORE, HD_ITS09_CATEGORIES, HD_ITS09_PRACTICE_CHANGES, HD_TICKET_TEMPLATES.filter((t) => ${JSON.stringify([...ALL, ...MORE])}.includes(t.id))])`);
   const dataHits = [...new Set(data.match(lab) || [])].filter((word) => !/^([PQ][1-4]|I219)$/.test(word)); // I219 is the Ethernet adapter's model name
   assert.deepEqual(dataHits, [], 'no plan id in the Module 11 practice content');
 }
@@ -1060,7 +1060,61 @@ function testEvidenceAfterRule() {
   assert.equal(tab.run(`hdEvidenceShown(${ticket}, { after:{ warmHandoff:'${SOC}' } })`), false);
 }
 
-const tests = [testSetShape, testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
+// The envelope is signed for after the handoff, so the last hand-over is a
+// second, short note, written then.
+function testEvidenceRecordInWorkingOrder() {
+  const tab = sim(PARTS_URL);
+  const full = model(tab, G);
+  const early = full.replace('; Riley to A. Bianchi (SOC) 3:30 PM', '');
+  assert.notEqual(early, full);
+  work11G(tab, { note: false });
+  tab.open(G);
+  tab.note(G, early);
+  assert.match(area(tab.feedback(G), 'Evidence').text, /when the item leaves the Service Desk/);
+  assert.match(card(tab, G), /Envelope signed for/);
+  tab.note(G, 'Reported: the plug. Tried: handed to the SOC. Result: signed for. Passed on: Riley to A. Bianchi (SOC) 3:30 PM. Next action: Security Operations examines it.');
+  allOk(tab, G);
+  [{ group: SOC }, { warmHandoff: SOC }, { note: true }].forEach((rule) => assert.equal(tab.rule(G, rule), true, JSON.stringify(rule)));
+}
+// The same browser finished the four-ticket set, then opens the parts=2 link.
+function testFinishedShiftGainsSecondPart() {
+  const first = sim();
+  workAll(first);
+  first.run('hdState.practiceSaved = true; hdSave()');
+  assert.match(first.run('hdPracticeNotice()'), /No score and no answers were sent\./);
+  const tab = sim(PARTS_URL, first.ctx.localStorage);
+  MORE.forEach((id) => assert.ok(tab.ticket(id), `${id} is added`));
+  assert.ok(tab.history(B).length > 1, 'earlier work is kept');
+  assert.equal(tab.run('hdState.practiceSaved'), false);
+  assert.match(card(tab, D), /data-hd-after-action="open"/);
+  work11F(tab); work11G(tab); work11H(tab);
+  assert.equal(tab.opener.sent.length, 0);
+  saveReview(tab);
+  assert.equal(tab.opener.sent.at(-1).tickets.length, 7);
+  assert.deepEqual(tab.opener.sent.at(-1).afterAction.answers, ANSWERS);
+  tab.run('hdState.practiceSaved = true');
+  const notice = tab.run('hdPracticeNotice()');
+  assert.match(notice, /Your after-action review was sent to your course page\./);
+  assert.doesNotMatch(notice, /no answers/);
+}
+function testSecondPartArticles() {
+  const tab = sim(PARTS_URL);
+  for (const article of plain(tab.run('HD_ITS09_KB_MORE'))) for (const keyword of article.keywords.split(' · ')) assert.ok(tab.search(keyword).includes(article.id), `${article.id} found by "${keyword}"`);
+}
+// An older ticket's cards: no `after` shows at once, a string waits for its action.
+function testOlderEvidenceCardsUnchanged() {
+  const tab = sim('https://academy.test/sim/#/helpdesk/tickets');
+  assert.equal(tab.run("hdUseTicketSet('its-11-guided-ab')"), true);
+  const cards = () => plain(tab.run("hdConsole(hdTicketById('HD-2288')).evidence.map((c) => ({ after: c.after || '', shown: hdEvidenceShown(hdTicketById('HD-2288'), c) }))"));
+  const before = cards();
+  assert.ok(before.some((c) => c.after === 'arrive' && !c.shown), JSON.stringify(before));
+  assert.ok(before.every((c) => typeof c.after === 'string' && c.shown === !c.after), JSON.stringify(before));
+  // Arriving has its own preconditions; only the record of it matters here.
+  tab.run("hdConsoleState(hdTicketById('HD-2288')).actions.push({ id: 'arrive' })");
+  assert.ok(cards().filter((c) => c.after === 'arrive').every((c) => c.shown));
+}
+
+const tests = [testEvidenceRecordInWorkingOrder, testFinishedShiftGainsSecondPart, testSecondPartArticles, testOlderEvidenceCardsUnchanged, testSetShape,testKbArticles, testTriageLists, testGroups, testTicketA, testTicketB, testTicketC, testTicketD, testSavedShiftDropsRemovedTickets, testPerfectPathsAndEmptyTickets, testCriticalLines, testPracticeClosedRules, testDecision8NoMfaApprovalAndNoInboxRules, testPublicRepoGuard, testJargonFlagsEveryList, testRevokeAndWipeDoNothing, testSecondPartSet, testSecondPartPerfectAndEmpty, testSecondPartWrongActions, testSecondPartCompletes, testSecondPartReviewWaits, testSecondPartOneRule, testEvidenceAfterRule, testNoPlanIds, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) {
