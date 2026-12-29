@@ -8770,7 +8770,7 @@ function hdUacAsk(computerName, request) {
   return true;
 }
 function hdUacAnswer(computerName, yes) {
-  const request = hdMachineView().uac; if (!request || !hdOwn(HD_UAC_PROGRAMS, request.what)) return;
+  const request = hdMachineView().uac; if (!request || hdMachineView().computer !== computerName || !hdOwn(HD_UAC_PROGRAMS, request.what)) return;
   hdMachineChange(computerName, machine => {
     hdState.machineView = { ...hdMachineView(), computer:computerName, uac:null, elevated:yes ? request.what : '' };
     hdMachineAction(computerName, yes ? 'uac-approved' : 'uac-declined', `${yes ? 'approved' : 'declined'} the User Account Control prompt for ${HD_UAC_PROGRAMS[request.what]}`, { what:request.what });
@@ -9095,7 +9095,7 @@ VIEWS['helpdesk/file-history'] = () => {
 };
 window.hdUacAnswer=hdUacAnswer; window.hdSecretTyped=hdSecretTyped; window.hdFirewallAppSet=hdFirewallAppSet; window.hdFirewallProfileSet=hdFirewallProfileSet; window.hdSignInAsk=hdSignInAsk;
 window.hdBitlockerManage=hdBitlockerManage; window.hdBitlockerStep=hdBitlockerStep; window.hdBitlockerKey=hdBitlockerKey;
-window.hdPcFileDraft=hdPcFileDraft; window.hdFileHistoryPick=hdFileHistoryPick; window.hdPcFileView=hdPcFileView;window.hdPcFileOpen=hdPcFileOpen; window.hdPcFileProperties=hdPcFileProperties; window.hdPcFileAdvanced=hdPcFileAdvanced; window.hdPcFileOk=hdPcFileOk; window.hdPcFileEncryptOk=hdPcFileEncryptOk;
+window.hdPcFileDraft=hdPcFileDraft; window.hdFileHistoryPick=hdFileHistoryPick; window.hdPcFileView=hdPcFileView; window.hdPcFileOpen=hdPcFileOpen; window.hdPcFileProperties=hdPcFileProperties; window.hdPcFileAdvanced=hdPcFileAdvanced; window.hdPcFileOk=hdPcFileOk; window.hdPcFileEncryptOk=hdPcFileEncryptOk;
 window.hdFileHistoryRun=hdFileHistoryRun; window.hdFileRestore=hdFileRestore; window.hdFileHistoryOpen=hdFileHistoryOpen;
 
 /* ---------- Windows client tools, console B (added for Module 5, key its-03) ----------
