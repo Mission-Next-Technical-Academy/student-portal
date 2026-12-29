@@ -329,6 +329,11 @@ function partB(tab) {
   at(tab, start + 3, 'B verified');
   tab.ask(B, 'usb');
   at(tab, start + 4, 'B contained');
+  // The other two stops: a reimage, and the network before the release.
+  tab.run(`hdWinResetPc('${B_PC}')`);
+  assert.match(tab.lastToast(), /^A reimage is Desktop Support's work/);
+  tab.screen(B_PC, 'settings-update'); tab.run(`hdWinCheckWindowsUpdate('${B_PC}')`);
+  assert.equal(tab.lastToast(), 'The laptop is still isolated. Ask the SOC to release it first.');
   // A restore point now could hold the Trojan: the coach says so.
   tab.screen(B_PC, 'system-protection'); tab.run(`hdProtectionPanel('${B_PC}', 'create')`);
   tab.input('hd-restore-name', 'Too early'); tab.run(`hdRestoreCreate('${B_PC}')`);
@@ -377,6 +382,8 @@ function partC(tab) {
   at(tab, start + 1, 'C triage');
   tab.screen(C_PC, 'device-encryption');
   at(tab, start + 2, 'C encryption');
+  tab.run(`hdWinResetPc('${C_PC}')`);
+  assert.match(tab.lastToast(), /^A wipe is Desktop Support's work/);
   tab.run(`hdLocalUserDisabled('${C_PC}', 'Guest', true)`);
   at(tab, start + 3, 'C guest');
   tab.screen(C_PC, 'screen-saver');
@@ -604,7 +611,12 @@ function testScreenStepsStartOnTheDesktop() {
 // Every step route is allowed and has a view; every step says why and what
 // success looks like; no step names a ticket id, points or a key.
 function testEveryStepRouteAndText() {
-  const tab = sim(`${SIM_URL}#/helpdesk/tickets`);
+  // Both launches: today's lab, and parts=2 with Parts B and C (2026-12-29).
+  stepsAreSound(`${SIM_URL}#/helpdesk/tickets`);
+  stepsAreSound(`${SIM_URL}?parts=2#/helpdesk/tickets`);
+}
+function stepsAreSound(url) {
+  const tab = sim(url);
   const coach = tab.coach('hd-m07');
   coach.steps.forEach((step, i) => {
     if (step.route) {
@@ -618,7 +630,7 @@ function testEveryStepRouteAndText() {
       assert.match(step.body, /Why:[\s\S]*Success looks like:/, `step ${i} says why and what success looks like`);
       assert.equal(typeof step.check, 'function', `step ${i} is gated on real state`);
     }
-    assert.doesNotMatch(`${step.title} ${step.instruction} ${step.body}`, /\b(HD|SR|SEC)-21\d\d\b|\d+\s*points?\b|\bscore\b(?! *\.)|its-0\d|Module 7|lab VM|CompTIA/i, `step ${i} text`);
+    assert.doesNotMatch(`${step.title} ${step.instruction} ${step.body}`, /\b(HD|SR|SEC)-2[13]\d\d\b|\d+\s*points?\b|\bscore\b(?! *\.)|its-0\d|Module 7|lab VM|CompTIA/i, `step ${i} text`);
   });
   coach.allow.forEach((route) => assert.ok(tab.run(`${JSON.stringify(route.replace(/^#\//, ''))} in VIEWS`), `allow ${route} has a view`));
 }

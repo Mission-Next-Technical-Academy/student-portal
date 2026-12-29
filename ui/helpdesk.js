@@ -752,7 +752,11 @@ function hdAddSetTickets(saved, set) {
   const added = hdSeedTicketMachines({ tickets:saved.tickets.filter(ticket => missing.includes(ticket.id)), machines:{} });
   saved.machines = saved.machines || {};
   Object.keys(added.machines).forEach(name => {
-    if (!saved.machines[name] || !saved.machines[name].seededBy) saved.machines[name] = { ...(saved.machines[name] || {}), ...added.machines[name] };
+    const old = saved.machines[name];
+    if (!old || !old.seededBy) saved.machines[name] = { ...(old || {}), ...added.machines[name] };
+    // Module 6: 6-I shares 6-A's laptop (sharesComputer). It adds what is
+    // missing; the saved work wins.
+    else if (saved.tickets.some(ticket => missing.includes(ticket.id) && hdConsole(ticket).sharesComputer && hdOwn(hdTicketMachineSpecs(ticket), name))) saved.machines[name] = { ...added.machines[name], ...old };
   });
   if (added.vdi) saved.vdi = { ...added.vdi, ...(saved.vdi || {}) };
   if (!saved.selectedTicketId) saved.selectedTicketId = saved.tickets[0].id;
@@ -5478,6 +5482,7 @@ function hdMachineAction(computerName, id, label, extra) {
   // which switch), so each change names its target.
   const own = hdCapstone() ? Object.fromEntries(Object.entries(extra || {}).filter(([key, value]) => ['string', 'number', 'boolean'].includes(typeof value) && !['type', 'at', 'label', 'computer', 'value', 'ticket'].includes(key)).map(([key, value]) => [key, typeof value === 'string' ? value.slice(0, 80) : value])) : {};
   hdProveEvent('action_taken', { ...own, label, computer:computerName, value:id });
+  return stop ? stop.text : ''; // so a screen's own message doesn't cover the stop
 }
 function hdMachinePort(machine, name) { return (Array.isArray(machine.ports) ? machine.ports : []).find(port => port && port.name === name) || null; }
 function hdOpenPorts(machine, address) {
@@ -9550,9 +9555,10 @@ function hdWinResetPc(computerName) {
   if (hdProveLocked()) return;
   const machine = hdFeatureMachine(computerName); if (!machine || machine.resetPc !== true) return;
   if (typeof confirm === 'function' && !confirm('Reset this PC? This reinstalls Windows.')) return;
-  hdMachineChange(computerName, () => { hdMachineAction(computerName, 'pc-reset-chosen', 'chose Reset this PC (Settings › System › Recovery)'); });
+  let stopped = '';
+  hdMachineChange(computerName, () => { stopped = hdMachineAction(computerName, 'pc-reset-chosen', 'chose Reset this PC (Settings › System › Recovery)'); });
   // Practice only: a Prove It shows nothing.
-  if (!HD_PROVE && typeof toast === 'function') toast('Reset this PC recorded as your choice. This training shell never wipes a computer.');
+  if (!HD_PROVE && !stopped && typeof toast === 'function') toast('Reset this PC recorded as your choice. This training shell never wipes a computer.');
 }
 function hdWinRecoveryGo(computerName, to) {
   hdMachineChange(computerName, machine => {

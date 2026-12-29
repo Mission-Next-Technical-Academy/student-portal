@@ -32,15 +32,15 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null, parts = false } = {}) {
-  const u = new URL(`https://academy.test/sim/?practice=its-07&student=student-m06p0001${parts ? '&parts=2' : ''}#/helpdesk/tickets`);
+function sim({ opener = null, parts = false, local = store(), done = '' } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=its-07&student=student-m06p0001${parts ? '&parts=2' : ''}${done ? `&done=${done}` : ''}#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
     console, URL, URLSearchParams, JSON, Math, Date,
     location: { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash },
     document: { readyState: 'complete', activeElement: null, getElementById: (id) => byId.get(id) || null, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
-    localStorage: store(), sessionStorage: store(), opener,
+    localStorage: local, sessionStorage: store(), opener,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     addEventListener() {}, removeEventListener() {}, confirm: () => true,
     toast: (text) => toasts.push(text), render: () => {}, navigate: (hash) => { ctx.location.hash = hash; },
@@ -462,6 +462,31 @@ function testMoreTicketsAndCompletion() {
   assert.equal(done.length, 1);
   assert.deepEqual([...done[0].tickets].sort(), [...IDS, ...MORE]);
 }
+// done= lists what the course page already saved: only the rest is needed.
+function testDoneTicketsAreNotAskedAgain() {
+  const sent = [];
+  const opener = { closed: false, postMessage: (data) => sent.push(plain(data)) };
+  const tab = sim({ opener, parts: true, done: IDS.join(',') });
+  work6D(tab); work6E(tab); work6F(tab); work6G(tab); work6H(tab); work6I(tab);
+  assert.equal(tab.closed(), true, 'the six new tickets finish the set');
+  tab.run('hdPracticeReport()');
+  assert.deepEqual([...sent.find((m) => m.type === 'mnt-practice-complete').tickets].sort(), MORE);
+}
+
+// A run saved before &parts=2 keeps 6-A's work, and 6-I's screens join the
+// laptop the two tickets share.
+function testSavedRunGainsTheSharedLaptopScreens() {
+  const local = store();
+  const old = sim({ local });
+  old.open('HD-2177'); old.select('NS-LT-0252');
+  old.run("hdWinOneDriveRename('NS-LT-0252', 0, 'file', 'Renamed before.xlsx')");
+  const tab = sim({ local, parts: true });
+  assert.equal(tab.run('hdState.tickets.length'), 9);
+  assert.equal(tab.machine('NS-LT-0252').oneDrive.files[0].name, 'Renamed before.xlsx', '6-A’s work is kept');
+  work6I(tab);
+  assert.match(JSON.stringify(tab.machine('NS-LT-0252').reliability), /MeetPoint 5\.2 installed/);
+}
+
 // A move KB-0143 or KB-0145 rules out is stopped or refused out loud.
 function testStopsOnNewTickets() {
   const tab = sim({ parts: true });
@@ -473,13 +498,18 @@ function testStopsOnNewTickets() {
   tab.open('HD-2314'); tab.select('NS-WS-0467');
   tab.run("hdWinPortalInstall('NS-WS-0467', 'RenderForge 3D')");
   assert.match(tab.lastToast(), /no dedicated graphics card/);
+  // Never stranded: the app can be uninstalled again and the check passes.
+  const absent = { not: { appInstalled: { computer: 'NS-WS-0467', app: 'RenderForge 3D' } } };
+  assert.equal(tab.rule('HD-2314', absent), false);
+  tab.run("hdWinUninstall('NS-WS-0467', 'RenderForge 3D')");
+  assert.equal(tab.rule('HD-2314', absent), true, 'uninstalled');
 }
 
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m06-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testStopsOnNewTickets, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, test6A, test6B, test6C, testCompletionAfterAllThree, testNoScoreInTheView, testEarlyQuestionsCanBeAskedAgain, testOlderTicketsUseNoNewRule, testMoreTicketsAndCompletion, testSavedRunGainsTheSharedLaptopScreens, testDoneTicketsAreNotAskedAgain,testStopsOnNewTickets,testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
