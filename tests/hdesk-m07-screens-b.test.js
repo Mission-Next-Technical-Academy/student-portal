@@ -106,7 +106,8 @@ if (pinArg) {
 const PINNED = {
   'prove:its-05': '5383800abc91b81a9208e8df3008db8554ae22959bc89802a71d80393c84f520',
   'coached:its-05-guided': '7097f7442271b15b2704a214506c4b770b22372611401e087ec4c40b890f81e0',
-  'practice:its-05': '79bca181d9717c9cd03da378e563c140e8a482379dd5a66f25c159ef7008c573',
+  // re-pinned 2026-12-29: ticket 7-C was removed from the set.
+  'practice:its-05': '55e04918b18ae15c2693325dde7515b034820c9681a86dcc02218efc68d2b531',
 };
 function testOldShiftsUnchanged() {
   for (const name of PIN_SHIFTS) assert.equal(pinsOf(name), PINNED[name], `${name} unchanged`);
