@@ -431,7 +431,9 @@ function testOlderTicketsUseNoNewRule() {
     'HD-2256','HD-2258', 'HD-2259', 'HD-2260', 'HD-2261', 'HD-2262', 'HD-2263', 'HD-2264', 'HD-2265',
     'HD-2276', 'HD-2277', 'HD-2279', 'HD-2289', 'HD-2290',
     // Module 4's HD-2300 and 4-E to 4-J (added 2026-12-28).
-    'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306'].includes(t.id))
+    'HD-2300', 'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
+    // Module 10's 10-D to 10-F (added 2026-12-29).
+    'HD-2372', 'HD-2373', 'HD-2374'].includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.seen || r.typed || r.actionsAfter || r.triage)`));
   assert.deepEqual(kinds, []);
 }

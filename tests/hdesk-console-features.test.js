@@ -149,7 +149,8 @@ function testExistingTicketsTurnNothingOn() {
   // and tests/hdesk-m10-practice-tickets.test.js). HD-2110 is rewritten as Lab
   // 10.1 Part B; HD-2111 left the shared shift then (ownSet) and its template
   // still has no console settings.
-  const MODULE_10 = ['HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2111'];
+  // HD-2372 to HD-2374 (tests/hdesk-m10-practice-tickets.test.js) added 2026-12-29.
+  const MODULE_10 = ['HD-2255', 'HD-2110', 'HD-2223', 'HD-2224', 'HD-2225', 'HD-2111', 'HD-2372', 'HD-2373', 'HD-2374'];
   assert.equal(tab.run("HD_TICKET_TEMPLATES.find((t) => t.id === 'HD-2111').console"), undefined, 'HD-2111 has no console settings');
   // Module 11's (key its-09) tickets, the same way (tests/hdesk-m11-guided-lab.test.js
   // and tests/hdesk-m11-practice-tickets.test.js). SEC-2114 and SEC-2115 left the

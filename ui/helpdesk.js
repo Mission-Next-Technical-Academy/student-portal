@@ -4867,11 +4867,12 @@ function hdEvidenceMark(ticket, id) {
 }
 // after: '<action id>': the card appears once that action is taken. after: a
 // rule object (e.g. { warmHandoff }) shows it once that rule holds.
-// afterAsk: '<question id>': it appears once the caller has been asked that.
+// afterAsk: '<question id>' | [ids]: it appears once the caller has done what
+// each asked: an answer given while the reply was still waiting doesn't count.
 function hdEvidenceShown(ticket, card) {
   const state = hdConsoleState(ticket);
   const afterMet = !card.after || (typeof card.after === 'object' ? hdConsoleRule(ticket, card.after) : state.actions.some(entry => entry.id === card.after));
-  return afterMet && (!card.afterAsk || state.chat.some(entry => entry.id === card.afterAsk && !entry.refused));
+  return afterMet && [].concat(card.afterAsk || []).every(ask => state.chat.some(entry => entry.id === ask && !entry.refused && !entry.whileLocked));
 }
 
 // The handoff note: the labels the latest note still needs once the ticket
