@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 5 (key its-03) Practice It, Lab 5.5 (ui/helpdesk-coaches.js
+// Help Desk Module 5 (key its-03) Practice It, Lab 5.14 (ui/helpdesk-coaches.js
 // "hd-m03"): the slow-computer sequence and system repair on HD-2180
 // (INC0010480), coached set its-03-guided, on NS-WS-0277.
 //
@@ -512,7 +512,10 @@ async function testPortalKeepsTheWork(work) {
   const SIM = new URL(prun('SIM_ORIGIN')).origin;
   const replies = [];
   page.view(user, HD);
-  await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m03', nonce: 'n-m05', student, work }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
+  // The page needs Part B too (2026-12-27). It is played for real in
+  // hdesk-m05-sim.test.js; here only its resolved ticket is added.
+  const both = { ...work, tickets: [...work.tickets, { id: 'HD-2256', number: 'INC0010576', status: 'Resolved' }] };
+  await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m03', nonce: 'n-m05', student, work: both }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
   await new Promise((resolve) => setTimeout(resolve, 0));
   const inserts = portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
   assert.equal(inserts.length, 1, 'one attempt saved');
@@ -520,8 +523,11 @@ async function testPortalKeepsTheWork(work) {
   assert.equal(attempt.lab_key, 'lab-its-03-blank-desktop');
   assert.ok(replies.some((r) => r.type === 'mnt-coach-received' && r.saved === true), 'the simulator hears it saved');
   const saved = attempt.result.work.tickets;
-  assert.deepEqual(saved.map((t) => t.id), [NOAH]);
+  assert.deepEqual(saved.map((t) => t.id), [NOAH, 'HD-2256']);
+  assert.deepEqual(plain(attempt.result.parts), [NOAH, 'HD-2256']);
   assert.equal(saved[0].status, 'Resolved');
+  // The sheet checks below are about Part A's work.
+  attempt.result.work.tickets = saved.filter((t) => t.id === NOAH);
   assert.ok(saved[0].notes.some((n) => /Event ID 2013/.test(n.text)), 'the work note travels');
   assert.ok(saved[0].customerComments.some((c) => /your PC should feel normal again/.test(c.text)), 'the comment travels');
   assert.ok(saved[0].console.kbOpened.includes('KB-0084') && saved[0].console.chatAsked.includes('apps'), 'the console work travels');

@@ -191,7 +191,7 @@ const HdeskLearn = (() => {
     return readings && typeof readings === 'object' && !Array.isArray(readings) ? readings : {};
   }
 
-  // "Lab 2.5 and Lab 2.6"; three or more take the serial comma.
+  // "Lab 2.9 and Lab 2.10"; three or more take the serial comma.
   function andList(items) {
     return items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
   }
@@ -485,7 +485,7 @@ const HdeskLearn = (() => {
 
     /* ---------------------------------------------------- Module Home */
 
-    // A locked Prove It's line, "Finish Lab 2.5 and Lab 2.6 to unlock your Prove It." ('' otherwise).
+    // A locked Prove It's line, "Finish Lab 2.9 and Lab 2.10 to unlock your Prove It." ('' otherwise).
     const lockNote = (step) => step.note || '';
 
     function stepLink(step, className, inner, aria) {
@@ -501,23 +501,30 @@ const HdeskLearn = (() => {
       }).join('');
     }
 
+    // More than 13 steps don't fit one row (their labels touch), so the path
+    // takes two rows of equal columns (2026-12-27, Module 5's 16 steps).
     function path(list) {
+      const cols = list.length > 13 ? Math.ceil(list.length / 2) : list.length;
+      return pathRow(list, list.slice(0, cols), cols) + (list.length > cols ? pathRow(list, list.slice(cols), cols) : '');
+    }
+
+    function pathRow(all, row, cols) {
       const heads = sections.map((section) => {
-        const own = list.filter((step) => step.section === section.id);
+        const own = row.filter((step) => step.section === section.id);
         if (!own.length) return '';
-        const done = own.every((step) => step.state === 'done');
+        const done = all.filter((step) => step.section === section.id).every((step) => step.state === 'done');
         return `<span class="hdl-path-head is-${section.id}${done ? ' is-done' : ''}" style="--hdl-span:${own.length}" aria-hidden="true">${section.title}</span>`;
       }).join('');
-      const nodes = list.map((step, i) => {
+      const nodes = row.map((step, i) => {
         const section = sections.find((entry) => entry.id === step.section);
-        const first = i > 0 && list[i - 1].section !== step.section;
+        const first = i > 0 && row[i - 1].section !== step.section;
         // step.circle: an icon class for a step whose number is a word (Start Here).
         // A locked Prove It (it has a lock note) shows a lock, so phones without a tooltip see it too (2026-12-27).
         const note = lockNote(step);
         const inner = `<span class="hdl-circle" aria-hidden="true">${step.state === 'done' ? '<i class="ri-check-line"></i>' : note ? '<i class="ri-lock-line"></i>' : step.circle ? `<i class="${step.circle}"></i>` : step.num}</span><span class="hdl-node-label" aria-hidden="true">${esc(step.short)}</span>`;
         return `<li class="hdl-node is-${step.look}${first ? ' is-first' : ''}"${note ? ` title="${esc(note)}"` : ''}>${stepLink(step, 'hdl-node-link', inner, `Step ${step.num}, ${section.title}: ${step.short}, ${step.label}${note ? `. ${note}` : ''}`)}</li>`;
       }).join('');
-      return `<div class="hdl-path-heads" style="--hdl-cols:${list.length}">${heads}</div><ol class="hdl-nodes" style="--hdl-cols:${list.length}">${nodes}</ol>`;
+      return `<div class="hdl-path-heads" style="--hdl-cols:${cols}">${heads}</div><ol class="hdl-nodes" style="--hdl-cols:${cols}">${nodes}</ol>`;
     }
 
     function upNext(list) {
@@ -1121,6 +1128,22 @@ const HdeskLearn = (() => {
     <p class="hdl-count">${found.length} of ${names.length} found</p>`;
     }
 
+    // The tables in `at`, with a button per line that highlights its row.
+    // finds: [button label, the row's first cell].
+    function rowFinder(filed, at, key, prompt, finds) {
+      const current = ui(`${key}-current`);
+      const lit = current === undefined ? null : finds[Number(current)];
+      const found = seen(key);
+      const cells = (row, tag) => row.map((cell) => `<${tag}${tag === 'th' ? ' scope="col"' : ''}>${text(cell)}</${tag}>`).join('');
+      return `${at.map((i) => {
+        const t = filed[i].table;
+        return `<div class="its10-table-wrap" tabindex="0" role="region" aria-label="${esc(t.caption)}"><table class="its10-table"><caption>${esc(t.caption)}</caption><thead><tr>${cells(t.head, 'th')}</tr></thead><tbody>${t.rows.map((row) => `<tr${lit && row[0] === lit[1] ? ' class="is-lit"' : ''}>${cells(row, 'td')}</tr>`).join('')}</tbody></table></div>`;
+      }).join('')}
+    <div class="hdl-part"><p class="hdl-part-label">${esc(prompt)} Each button highlights the matching table row.</p>
+    <div class="hdl-finds">${finds.map(([name], i) => partButton('add', key, i, current === String(i), `hdl-find${found.includes(String(i)) ? ' is-seen' : ''}`, `${found.includes(String(i)) ? '<i class="ri-check-line" aria-hidden="true"></i> ' : ''}${esc(name)}`)).join('')}</div>
+    <p class="hdl-count" data-live="${key}" aria-live="polite">${lit ? `${esc(lit[0])}${/[.?!]$/.test(lit[0]) ? '' : ':'} ${text(lit[1])}` : ''}</p></div>`;
+    }
+
     function ticket(tone, rows, foot = '') {
       return `<div class="hdl-ticket is-${tone}" data-live="ticket" aria-live="polite"><dl>${rows.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>${foot}</div>`;
     }
@@ -1132,6 +1155,17 @@ const HdeskLearn = (() => {
         const picked = ui(`${key}${i}`);
         return `<div class="hdl-sortline"><p>${esc(line)}</p>${toggle(`${key}${i}`, choices, picked)}
         <p class="hdl-verdict" data-live="${key}${i}" aria-live="polite">${picked === undefined ? '' : `<strong>${picked === answer ? 'Right.' : 'Not quite.'}</strong> ${esc(why)}`}</p></div>`;
+      }).join('')}</div>`;
+    }
+
+    // Lines the student answers one at a time, each with its own choices; a pick
+    // says Right or Not quite, and why when there is a reason.
+    // lines: [text, [choice, ...], the right choice, why].
+    function pickLines(key, heading, lines) {
+      return `<div class="hdl-part"><p class="hdl-part-label">${text(heading)}</p>${lines.map(([line, choices, answer, why], i) => {
+        const picked = ui(`${key}${i}`);
+        return `<div class="hdl-sortline"><p>${text(line)}</p><div class="hdl-switch" role="group">${choices.map((choice) => partButton('set', `${key}${i}`, choice, picked === choice, 'hdl-switch-option', text(choice))).join('')}</div>
+      <p class="hdl-verdict" data-live="${key}${i}" aria-live="polite">${picked === undefined ? '' : `<strong>${picked === answer ? 'Right.' : 'Not quite.'}</strong>${why ? ` ${text(why)}` : ''}`}</p></div>`;
       }).join('')}</div>`;
     }
 
@@ -1199,7 +1233,7 @@ const HdeskLearn = (() => {
     const ticked = (key) => seen(key).length;
 
     // What a module's own parts draw with.
-    const kit = { ui, seen, button: partButton, toggle, cards, explorer, finder, ticket, sorter, walk, pipeline, verifyFlow, hub, checklist, ticked, text, table, blocks };
+    const kit = { ui, seen, button: partButton, toggle, cards, explorer, finder, rowFinder, ticket, sorter, pickLines, walk, pipeline, verifyFlow, hub, checklist, ticked, text, table, blocks };
 
     /* ------------------------------------------------------ Lesson page */
 

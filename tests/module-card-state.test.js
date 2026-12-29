@@ -364,7 +364,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
-  // Module 4's older labs, Module 5's Lab 5.5 and Module 6's Lab 6.5 are
+  // Module 4's older labs, Module 5's Lab 5.14 and Module 6's Lab 6.5 are
   // Practice It since their Prove Its moved the gate.
   assert.equal(meta('lab-its-02-vm-build').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-03-blank-desktop').kind, 'PRACTICE IT');
@@ -530,9 +530,16 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m1, /8 Lessons &amp; Checks<\/span>/);
   assert.match(m1, /3 Labs<\/span>/);
   assert.match(m1, /1 Flashcard Deck<\/span>/);
+  // Module 3: five lessons and two checks, and its deck (2026-12-28).
+  const m3 = hdCard('its-11');
+  assert.match(m3, /7 Lessons &amp; Checks<\/span>/);
+  assert.match(m3, /3 Labs<\/span>/);
+  assert.match(m3, /1 Flashcard Deck<\/span>/);
+  assert.match(m3, /3 Hours 30 Minutes<\/span>/);
   const m4 = hdCard('its-02');
-  assert.doesNotMatch(m4, /Flashcard/);
-  assert.match(m4, /8 Lessons &amp; Checks<\/span>/);
+  // Module 4: twelve lessons and five checks, and its deck (added 2026-12-28).
+  assert.match(m4, /1 Flashcard Deck<\/span>/);
+  assert.match(m4, /17 Lessons &amp; Checks<\/span>/);
   assert.match(m4, /5 Labs<\/span>/);
   assert.match(m4, /11 Hours<\/span>/);
   assert.match(m4, />Building Your Lab Environment and Supporting Hardware, Devices, and Peripherals<\/h3>/, "the card title matches the Module Home title, serial comma included");

@@ -6,7 +6,7 @@
 //   - Every check has 3 or more options; Next waits until each one is right.
 //   - The last right check saves the reading's existing done date, once; a
 //     failed save keeps the answers and says so. "Coming up" shows on the
-//     Done card of the last lesson of each filed lesson (5.1 and 5.3).
+//     Done card of the last lesson of each filed lesson (5.7 and 5.10).
 //   - The interactive parts show all the text they cover, after clicks.
 //   - New example names never collide with the simulator or other modules,
 //     and nothing here rehearses the Prove It ticket.
@@ -52,13 +52,20 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => {
+    open(reading, i);
+    if (page.warm) run('M5.pickWarm')(page.warm.answer);
+    questionsOf(page).forEach((check, q) => pick(check.answer, q));
+  });
 }
 
+const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 function testCoverage() {
-  // The saved reading keys stay its-03-reading-1..3.
-  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 2, 3]);
-  [1, 2, 3].forEach((reading) => {
+  // The saved reading keys stay its-03-reading-N. Readings 6 and 7 are filed
+  // in lesson-01, so the order in the source is not the step order.
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 6, 7, 2, 3, 4, 5, 8, 9, 10]);
+  READINGS.forEach((reading) => {
     const { blocks } = run('M5.reading')(reading);
     assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
     const shown = player[reading].flatMap((page) => [...(page.h === undefined ? [] : [page.h]), ...page.at]);
@@ -67,7 +74,9 @@ function testCoverage() {
       assert.ok(page.title || blocks[page.h].h5, 'a page title');
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
       [...Object.values(page.swap || {}), ...Object.values(page.after || {})].forEach((name) => assert.equal(typeof run(`ITS03_PARTS.${name}`), 'function', `part ${name}`));
-      questionsOf(page).forEach((check) => {
+      // Lessons 5.5 to 5.10 each open with one warm-up from an earlier lesson.
+      assert.equal(Boolean(page.warm), reading >= 5 && page === player[reading][0], `reading ${reading}: warm-up on page 1 only`);
+      [...questionsOf(page), ...(page.warm ? [page.warm] : [])].forEach((check) => {
         assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
         assert.ok(check.options[check.answer], 'the answer is an option');
         check.options.forEach(([, line]) => assert.ok(line, 'every option has a feedback line'));
@@ -75,19 +84,28 @@ function testCoverage() {
     });
   });
   // Pages and questions per page, as the plan lists them.
-  assert.equal([1, 2, 3].map((n) => player[n].length).join(), '3,4,3');
+  assert.equal(READINGS.map((n) => player[n].length).join(), '3,4,3,4,2,3,4,4,4,4');
   assert.equal([1, 2, 3].map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '221,2123,213');
   // The page titles students see.
   const titles = (n) => copy(player[n].map((page) => page.title || run("M5.reading")(n).blocks[page.h].h5));
   assert.deepEqual(titles(1), ['The Windows Support Tools', 'Account or Profile?', 'On a Mac']);
   assert.deepEqual(titles(2), ['“Everything is slow”: Check in This Order', 'One App or the Whole System', 'The Repair Ladder, Lightest First', 'Blue Screens, Boot Errors and Overheating']);
   assert.deepEqual(titles(3), ['Free Up Space Safely', 'Updates and Restarts', 'BitLocker Recovery']);
+  assert.deepEqual([4, 5, 6, 7, 8, 9, 10].map(titles), [
+    ['What Runs on What', 'File Systems', 'Windows Editions', 'Life Cycle and Upgrades'],
+    ['Five More Windows Symptoms', 'Drive Trouble You Can See and Hear'],
+    ['Task Manager, Tab by Tab', 'MMC and Its Snap-Ins', 'Six More Tools'],
+    ['Control Panel: The Twelve Applets', 'File Explorer Options', 'Power Options', 'The Settings App'],
+    ['Find Your Way and Ask for Help', 'Folders and Copies', 'Network Commands', 'Disk and System Commands'],
+    ['Install and Remove Apps', 'System Settings and Apple ID', 'Everyday Features', 'Fix and Protect'],
+    ['Look Around and Read', 'Files, Owners and Permissions', 'The System Under the Hood', 'Network and Configuration Files'],
+  ]);
 }
 
 function testEveryPageDraws() {
   const u = user('draw');
   fresh(u);
-  [1, 2, 3].forEach((reading) => player[reading].forEach((page, i) => {
+  READINGS.forEach((reading) => player[reading].forEach((page, i) => {
     open(reading, i);
     const html = view(u);
     assert.match(html, new RegExp(`Page ${i + 1} of ${player[reading].length}`));
@@ -95,10 +113,14 @@ function testEveryPageDraws() {
     assert.match(html, /Check Your Understanding/);
     const text = html.replace(/<[^>]+>/g, ' ');
     assert.doesNotMatch(text, /undefined|\[object|\*\*|`|Reading \d/, `reading ${reading} page ${i + 1}`);
-    // What You'll Learn: lesson-01's list on 5.1 page 1, lesson-02's on 5.2 page 1, never on 5.3.
+    // What You'll Learn: lesson-01's list on 5.1 page 1, lesson-02's on 5.2
+    // page 1, never on 5.3, and each later lesson's own list on its page 1.
     const learn = html.includes('What You’ll Learn');
     assert.equal(learn, i === 0 && reading !== 3, `reading ${reading} page ${i + 1}: What You’ll Learn`);
-    if (learn) lessons[reading - 1].learn.forEach((line) => assert.ok(html.includes(esc(line)), line));
+    if (learn) {
+      const { head } = run('M5.reading')(reading);
+      (head.learn || lessons[reading - 1].learn).forEach((line) => assert.ok(html.includes(esc(line)) || words(html).includes(plain(line).trim()), line));
+    }
   }));
   // Commands in a check show as code.
   open(1, 0);
@@ -129,25 +151,23 @@ async function testGatingAndSave() {
   assert.match(dateOf(u, 1), /^\d{4}-/);
   html = view(u);
   assert.match(html, /5\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 5 checks answered/);
-  assert.ok(html.includes(esc(lessons[0].comingUp)), '5.1’s Done card shows lesson-01’s Coming up');
+  assert.doesNotMatch(html, /Coming up in your lab/, 'lesson-01 goes on in 5.6');
   assert.match(html, /Next: 5\.2 · Slow Machines, Blue Screens, and the Repair Ladder/);
 
-  // 5.2 ends inside the filed lesson its-03-lesson-02: no Coming up yet.
-  answerAll(2);
-  await flush();
-  html = view(u);
-  assert.match(html, /5\.2 · Done/);
-  assert.doesNotMatch(html, /Coming up in your lab/);
-  assert.match(html, /Next: 5\.3 · Storage, Updates, and BitLocker Recovery/);
-  // 5.3 ends it: lesson-02's Coming up, then the Knowledge Check.
-  answerAll(3);
-  await flush();
-  html = view(u);
-  assert.match(html, /5\.3 · Done/);
-  assert.ok(html.includes(esc(lessons[1].comingUp)));
-  assert.match(html, /Next: 5\.4 · Knowledge Check/);
+  // Every later lesson in step order. Only 5.7 and 5.10 end a filed lesson.
+  const next = { 2: '5.3', 3: '5.4', 4: '5.5', 5: '5.6', 6: '5.7', 7: '5.8', 8: '5.9', 9: '5.10', 10: '5.11 · Knowledge Check' };
+  for (const n of READINGS.slice(1)) {
+    answerAll(n);
+    await flush();
+    html = view(u);
+    assert.match(html, new RegExp(`5\\.${n} · Done`));
+    assert.ok(html.includes(`Next: ${next[n]}`), `5.${n}: next is ${next[n]}`);
+    const comingUp = { 7: lessons[0].comingUp, 10: lessons[1].comingUp }[n];
+    if (comingUp) assert.ok(html.includes(esc(comingUp)), `5.${n}’s Done card shows Coming up`);
+    else assert.doesNotMatch(html, /Coming up in your lab/, `5.${n}`);
+  }
   // Each reading has its own saved date.
-  [1, 2, 3].forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-03-reading-${n}`));
+  READINGS.forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-03-reading-${n}`));
 }
 
 async function testFailedSave() {
@@ -258,7 +278,7 @@ function addedText() {
 }
 
 function testNamesDontCollide() {
-  const names = ['Farid', 'Delphine', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
+  const names = ['Farid', 'Dahlia', 'Dmitri', 'Eszter', 'Ferran', 'Elodie', 'Fiona', 'Esme'];
   const added = addedText();
   names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
   const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
@@ -279,11 +299,35 @@ function testProveItSafety() {
   const said = JSON.stringify(checks) + JSON.stringify(copy(run('ITS03_CHECK')).questions[4]);
   assert.doesNotMatch(said, /startup|start-up|Software Catalog|uninstall|replace(ment)? app|boot time|slow start|Event ID 100\b|Event ID 1000|\bHR\b/i);
   // The parts' own lines too (the reading text they show is as written).
+  // Lessons 5.1 to 5.3 only: since 2026-12-27 the later lessons teach the
+  // Windows tools first and the Prove It asks a different case (spec addendum,
+  // "Practice first"), so Lesson 5.6 does name the Startup apps tab.
   const parts = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-03-player.js'), 'utf8');
-  const partsCode = parts.slice(parts.indexOf('/* ---------------------------------------------------- Interactive parts */'));
+  const [from, later, again] = ['/* ---------------------------------------------------- Interactive parts */', '/* Lessons 5.4 to 5.10', '  account() {'].map((mark) => parts.indexOf(mark));
+  assert.ok(from > 0 && later > from && again > later, 'the three marks are in the file');
+  const partsCode = parts.slice(from, later) + parts.slice(again);
   assert.doesNotMatch(partsCode, /startup|Software Catalog|uninstall|boot time|Event ID 100\b|Event ID 1000|\bHR\b/i);
   // The two pages that name startup apps have no part (5.1 page 1, 5.2 pages 1 and 2).
   [[1, 0], [2, 0], [2, 1]].forEach(([n, i]) => assert.ok(!player[n][i].swap && !player[n][i].after, `5.${n} page ${i + 1} has no interactive part`));
+}
+
+// Content recheck (2026-12-28): a failing drive, Command Prompt and a switched-off TPM.
+function testRecheckWording() {
+  const u = user('recheck');
+  fresh(u);
+  const source = ['', '-player', '-cards'].map((part) => fs.readFileSync(path.join(ROOT, `portal/it-support-module-03${part}.js`), 'utf8')).join('\n');
+  [/Run `chkdsk`, then restore/, /These commands work in both/, /`\/\?` is always there/, /Every command shows its help/, /hardware check stays/]
+    .forEach((old) => assert.doesNotMatch(source, old));
+  assert.match(source, /Don’t run a `chkdsk` repair \(`\/f` or `\/r`\) on a drive that may be failing/);
+  assert.match(source, /No `chkdsk` repair on a failing drive\./);
+  assert.match(pageWords(u, 8, 0), /Open Command Prompt \(Lesson 5\.1\) for this lesson\./);
+  pick(2, 1);
+  assert.match(pageWords(u, 8, 0), /In Command Prompt, \/\? after a command shows its help\./);
+  assert.match(pageWords(u, 4, 1), /The exam may spell the names out/);
+  assert.match(pageWords(u, 4, 2), /Click a feature[\s\S]*Encryption on Home\./);
+  const upgrade = pageWords(u, 4, 3);
+  assert.match(upgrade, /Every OS version has a life cycle[\s\S]*Missing, or only switched off\?[\s\S]*It also needs a supported/);
+  assert.equal(upgrade.split('Have the UEFI settings checked').length - 1, 2, 'both No boxes');
 }
 
 function testCiRunsThisFile() {
@@ -298,6 +342,7 @@ function testCiRunsThisFile() {
   testParts();
   testNamesDontCollide();
   testProveItSafety();
+  testRecheckWording();
   testCiRunsThisFile();
   console.log('hdesk-m05-player tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -174,7 +174,7 @@ function testFirstLaunchStartsFreshAndCleansAddress() {
   // A previous coach's leftover tickets and a note in the shared save.
   const before = sim(launchUrl('hd-m01'), { local });
   assert.equal(before.screenTickets().length, 4, 'Module 1 page shows its four tickets');
-  assert.deepEqual(sim(launchUrl('hd-m02'), { local: store() }).screenTickets().sort(), ['HD-2134'], 'Module 4 Lab 4.11 shows its one ticket');
+  assert.deepEqual(sim(launchUrl('hd-m02'), { local: store() }).screenTickets().sort(), ['HD-2134'], 'Module 4 Lab 4.20 shows its one ticket');
   before.run(`hdState.tickets[0].notes.push({ author: 'x', time: 't', text: 'old note' }); hdSave();`);
 
   const tab = sim(launchUrl('hd-m08'), { local });
@@ -242,6 +242,24 @@ function testHdM01OldStepOrderResumesOnAValidStep() {
   tab.run(`sessionStorage.setItem('mnt.coach.state', ${JSON.stringify(JSON.stringify({ id: 'hd-m01', step: 3, student: STUDENT_A }))})`);
   tabLocal.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m01', step: 3, student: STUDENT_A }));
   assert.equal(tab.reload().coachState().step, 2);
+}
+
+// Module 4's two VM labs gained steps (2026-12-28). A step saved before then
+// moves once per browser, so an unfinished lab lands on a step that makes sense.
+function testHdM02OldStepsResumeWithTheNewParts() {
+  const oldUrl = (coach) => `${SIM_URL}?coach=${coach}&restart=1&student=${STUDENT_A}#/helpdesk/vm-manager`;
+  const url = (coach) => oldUrl(coach).replace('#', '&parts=2#');
+  for (const [coach, old, want] of [['hd-m02-vm', 1, 1], ['hd-m02-vm', 7, 12], ['hd-m02-server', 1, 1], ['hd-m02-server', 6, 2]]) {
+    const local = store();
+    sim(oldUrl(coach), { local }); // the lab as it was: its saved work exists
+    local.setItem('mnt.coach.resume', JSON.stringify({ id: coach, step: old, student: STUDENT_A }));
+    assert.equal(sim(url(coach), { local }).coachState().step, want, `${coach}: old step ${old} resumes at ${want}`);
+  }
+  // A step saved after the move is never moved again.
+  const local = store();
+  sim(url('hd-m02-vm'), { local });
+  local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m02-vm', step: 7, student: STUDENT_A }));
+  assert.equal(sim(url('hd-m02-vm'), { local }).coachState().step, 7);
 }
 
 function testRelaunchDifferentStudentStartsFresh() {
@@ -619,6 +637,7 @@ const tests = [
   testFinishOtherStudentKeepsWork,
   testOlderCoursePageResumesAfterReload,
   testHdM01OldStepOrderResumesOnAValidStep,
+  testHdM02OldStepsResumeWithTheNewParts,
   testSocM01LaunchStillStartsFresh,
   testSocM01ReloadKeepsFilterAndStep,
   testSocM01FinishUnchanged,
