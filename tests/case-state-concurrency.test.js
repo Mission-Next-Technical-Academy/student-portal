@@ -115,6 +115,29 @@ assert.deepEqual(plain(merge({ readings: R(1) }, { readings: {} }, { readings: R
     assert.deepEqual(plain(server['lab-a']), { done: true });
   }
 
+  // After a refresh shows the other session's reading, undoing it sticks. A
+  // lab with unconfirmed work keeps its old base, so nothing remote is lost.
+  for (const unsynced of [false, true]) {
+    const u = user();
+    seed(u, 'its-01', { 'lab-a': { readings: R(1) } });
+    const server = { 'lab-a': { readings: R(1, 3) } };
+    let rev = 7;
+    setup((name, args) => {
+      if (args.p_expected_rev !== rev) return { data: { conflict: true, rev, case_state: plain(server) }, error: null };
+      server[args.p_lab_id] = plain(args.p_state);
+      return { data: { ok: true, rev: ++rev }, error: null };
+    });
+    assert.equal(await persist(u, 'its-01', 'lab-a', { readings: R(1, 4) }), true);
+    assert.deepEqual(plain(server['lab-a']), { readings: R(1, 3, 4) });
+    u.remoteCaseState = { 'its-01': plain(server) };
+    const runtime = run('LabRuntime');
+    const original = runtime.isCaseStateUnsynced;
+    runtime.isCaseStateUnsynced = () => unsynced;
+    try { run('adoptRefreshedCaseStateBases')(u); } finally { runtime.isCaseStateUnsynced = original; }
+    assert.equal(await persist(u, 'its-01', 'lab-a', { readings: R(1, 4) }), true);
+    assert.deepEqual(plain(server['lab-a']), { readings: unsynced ? R(1, 3, 4) : R(1, 4) });
+  }
+
   // Never settles: gives up after four attempts and reports false.
   {
     const u = user();

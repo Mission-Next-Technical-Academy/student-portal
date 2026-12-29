@@ -4861,7 +4861,8 @@ function mergeCaseLabState(base, mine, theirs) {
 
 /* Last server copy this browser saw, per module row: the revision and, per
  * lab, the state it last saved or first loaded (the merge base). Seeded when
- * the account's rows load (fetchUserDetails); never overwritten there. */
+ * the account's rows load (fetchUserDetails); never overwritten there, only
+ * once a refresh is on screen (adoptRefreshedCaseStateBases). */
 const caseStateBases = new Map();
 const CASE_RPC_UNAVAILABLE = Symbol('case-state-rpc-unavailable');
 const CASE_SAVE_ATTEMPTS = 4;
@@ -4874,6 +4875,21 @@ function seedCaseStateBases(userId, trackCode, progressRows) {
     const labs = caseStateIsPlain(row.case_state) ? row.case_state : {};
     Object.keys(labs).forEach((labId) => { if (!(labId in entry.labs)) entry.labs[labId] = caseStateClone(labs[labId]); });
     caseStateBases.set(key, entry);
+  });
+}
+
+/* The learner now sees the refreshed rows, so they become the merge base:
+ * undoing another session's reading must count as an undo. A lab whose last
+ * save is unconfirmed keeps its old base, because that work is sent again. */
+function adoptRefreshedCaseStateBases(user) {
+  Object.entries(user.remoteCaseState || {}).forEach(([moduleKey, labs]) => {
+    const entry = caseStateBases.get(`${user.userId}:${user.trackCode}:${moduleKey}`);
+    if (!entry || !caseStateIsPlain(labs)) return;
+    new Set([...Object.keys(entry.labs), ...Object.keys(labs)]).forEach((labId) => {
+      if (LabRuntime.isCaseStateUnsynced(labId, user)) return;
+      if (labId in labs) entry.labs[labId] = caseStateClone(labs[labId]);
+      else delete entry.labs[labId];
+    });
   });
 }
 
@@ -9091,6 +9107,7 @@ async function render(options = {}) {
     const refreshedDetails = await fetchUserDetails(user.userId, user.trackCode);
     if (!isCurrentRouteRender(renderGeneration)) return;
     Object.assign(user, refreshedDetails);
+    adoptRefreshedCaseStateBases(user);
     _cachedUser = user;
   }
 
