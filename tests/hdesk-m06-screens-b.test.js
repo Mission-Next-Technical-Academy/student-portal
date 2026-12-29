@@ -188,6 +188,7 @@ function testCleanup() {
   scan(tab, 'full');
   assert.match(security(tab), /1 threat found\. Remediation incomplete\. The file is in use\./);
   assert.equal(last(tab).id, 'full-scan');
+  assert.match(tab.run("hdRemoteConsoleOutput('Get-MpThreatDetection', 'TEST-LT-81')"), /ActionSuccess\s*: False/);
   tab.run("hdWinThreatSet('TEST-LT-81', 't1', 'remove')");
   assert.equal(last(tab).id, 'threat-remove-failed');
   tab.run("hdWinScanNow('TEST-LT-81')");
@@ -208,7 +209,7 @@ function testCleanup() {
   assert.match(page, /Offline scan finished\. 1 threat removed\./);
   assert.match(page, /data-hd-current-threats>No current threats\./);
 
-  // Offline alone is not the clean Quick scan the SOC asked for.
+  // The offline scan alone does not meet this test message's condition.
   message(tab, 'release');
   assert.equal(machine(tab, 'TEST-LT-81').isolated, true);
   tab.run("hdWinScanNow('TEST-LT-81')");
@@ -237,13 +238,13 @@ function testCleanup() {
   assert.deepEqual(ids(tab).slice(-2), ['windows-update-checked', 'windows-update-installed']);
   assert.match(shell('winget install --id Test.Tool -e'), /Successfully installed/);
 
-  // Line 9: protection back on and a first clean restore point.
+  // Protection back on allows a new restore point.
   tab.form({ 'hd-protection-on': true }, "hdProtectionApply('TEST-LT-81')");
-  tab.form({ 'hd-restore-name': 'Clean after removal' }, "hdRestoreCreate('TEST-LT-81')");
+  tab.form({ 'hd-restore-name': 'TEST clean point' }, "hdRestoreCreate('TEST-LT-81')");
   assert.equal(last(tab).id, 'restore-point-created');
   assert.equal(last(tab).threatActive, false);
   tab.screen('TEST-LT-81', 'system-protection');
-  assert.match(tab.view('helpdesk/system-protection'), /<td>Clean after removal<\/td><td>today, \d\d:\d\d<\/td>/);
+  assert.match(tab.view('helpdesk/system-protection'), /<td>TEST clean point<\/td><td>today, \d\d:\d\d<\/td>/);
 }
 
 // A restore point made while the threat is still there is possible and marked.
@@ -268,6 +269,7 @@ function testHardening() {
   assert.deepEqual(actions(tab).slice(-2).map((a) => [a.id, a.saver, a.wait, a.resume, a.locked]), [['screen-saver-set', 'Blank', 5, true, undefined], ['screen-saver-previewed', undefined, undefined, undefined, true]]);
   tab.form({ 'hd-saver-name': 'Blank', 'hd-saver-wait': '0', 'hd-saver-resume': true }, "hdScreenSaverSave('TEST-LT-82', false)");
   assert.equal(machine(tab, 'TEST-LT-82').screenSaver.waitMinutes, 5);
+  assert.match(tab.toasts.at(-1), /whole number of minutes/);
 
   tab.screen('TEST-LT-82', 'autoplay');
   assert.match(tab.view('helpdesk/autoplay'), /data-hd-autoplay-state>On</);

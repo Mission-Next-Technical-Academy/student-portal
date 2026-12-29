@@ -6957,9 +6957,10 @@ function hdScreenSaverSave(computerName, preview) {
   const name = hdFormValue('hd-saver-name');
   const wait = Number(hdFormValue('hd-saver-wait'));
   const resume = hdFormTicked('hd-saver-resume');
+  // A bad wait returns before the redraw, so the other choices stay.
+  if (!Number.isInteger(wait) || wait < 1 || wait > 9999) { if (!HD_PROVE && typeof toast === 'function') toast('Type the wait as a whole number of minutes.'); return; }
   hdSettingChange(computerName, 'screenSaver', saver => {
     if (!HD_SCREEN_SAVERS.includes(name)) return false;
-    if (!Number.isInteger(wait) || wait < 1 || wait > 9999) { if (!HD_PROVE && typeof toast === 'function') toast('Type the wait as a whole number of minutes.'); return false; }
     const changed = (saver.name || '(None)') !== name || Number(saver.waitMinutes) !== wait || !!saver.resumeLogon !== !!resume;
     saver.name = name; saver.waitMinutes = wait; saver.resumeLogon = !!resume;
     saver.preview = preview ? (name === '(None)' ? 'none' : resume ? 'locked' : 'open') : '';
@@ -8791,7 +8792,7 @@ function hdWinDefenderCommand(command, normalized, machine, computerName) {
     if (!/^get-mpthreatdetection(\s*\|.*)?$/.test(normalized)) return null;
     const rows = hdWinList(protection, 'history');
     hdLastCommandResult = `Get-MpThreatDetection: ${rows.length} item${rows.length === 1 ? '' : 's'}`;
-    return rows.map(item => hdFormatList([['ActionSuccess', 'True'], ['InitialDetectionTime', item.date || ''], ['ThreatID', item.id || ''], ['ThreatName', item.name || ''], ['SeverityLevel', item.severity || ''], ['ThreatStatus', item.status || '']])).join('\n\n');
+    return rows.map(item => hdFormatList([['ActionSuccess', item.status === 'Remediation incomplete' ? 'False' : 'True'],['InitialDetectionTime', item.date || ''], ['ThreatID', item.id || ''], ['ThreatName', item.name || ''], ['SeverityLevel', item.severity || ''], ['ThreatStatus', item.status || '']])).join('\n\n');
   }
   if (verb === 'set-mppreference') {
     const realtime = /^set-mppreference\s+-disablerealtimemonitoring(?::|\s+)\$?(true|false|1|0)$/.exec(normalized);
