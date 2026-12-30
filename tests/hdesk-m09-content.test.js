@@ -376,7 +376,7 @@ function testNoOtherTicketUsesTheNewOptions() {
 }
 
 // Practice It, tickets 9-F to 9-K (HD-2361 to HD-2366).
-const TICKETS =['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
+const TICKETS = ['HD-2361','HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
 const practiceUrl = (parts = true) => `${SIM_URL}?practice=its-04&restart=1&student=${STUDENT}${parts ? '&parts=2' : ''}#/helpdesk/tickets`;
 
 // One ticket's tools, on a fresh practice sim.
