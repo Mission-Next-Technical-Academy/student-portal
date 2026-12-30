@@ -370,7 +370,7 @@ function testNamesDontCollide() {
   // Not listed: Marguerite and Cornelius. The lesson text is the approved wording,
   // and Modules 7 and 11 have a person with that first name.
   const names = ['Hamish', 'Isolde', 'Gulliver', 'Hyacinth', 'Ignatius', 'Giovanni', 'Hollis', 'Gwendolyn', 'Audacity',
-    'Barnaby', 'Clementine', 'Fergus', 'Winifred', 'Leopold', 'Rosalind', 'Ezekiel', 'Henrietta', 'Lucius'];
+    'Barnaby', 'Clementine', 'Fergus', 'Winifred', 'Gideon', 'Rosalind', 'Ezekiel', 'Henrietta', 'Lucius'];
   const added = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-07-player.js'), 'utf8');
   names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
   const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');

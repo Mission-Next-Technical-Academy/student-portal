@@ -345,7 +345,9 @@ const MODULE_7 = ['HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2194', 'HD-219
   // Its second part (added 2026-12-28).
   'SEC-2336', 'SEC-2337', 'SEC-2338',
   // Module 7's Parts B and C and 7-F to 7-K (added 2026-12-29).
-  'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'];
+  'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331',
+  // Module 9's Guided Lab Part D and 9-F to 9-K (added 2026-12-29).
+  'HD-2360', 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
   // Module 5's HD-2256 and HD-2258 to HD-2265 use them too (added 2026-12-27).

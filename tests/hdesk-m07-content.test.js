@@ -263,7 +263,7 @@ function testArticleStepsAreALIst() {
 // needsRule is off unless a ticket turns it on.
 function testNeedsRuleIsOffElsewhere() {
   const tab = sim();
-  assert.deepEqual(plain(tab.run('HD_TICKET_TEMPLATES.filter((t) => t.console && (t.console.actions || []).some((a) => a.needsRule)).map((t) => t.id)')), ['HD-2328']);
+  assert.deepEqual(plain(tab.run('HD_TICKET_TEMPLATES.filter((t) => t.console && (t.console.actions || []).some((a) => a.needsRule)).map((t) => t.id)')), ['HD-2328', 'HD-2360']); // HD-2360: Module 9's Later Today (2026-12-29)
 }
 
 // No student text still counts or names the removed disk space ticket.

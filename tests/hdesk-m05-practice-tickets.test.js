@@ -437,7 +437,9 @@ function testOlderTicketsUseNoNewRule() {
     // Module 10's 10-D to 10-F (added 2026-12-29).
     'HD-2372', 'HD-2373', 'HD-2374',
     // Module 7's Parts B and C and 7-F to 7-K (added 2026-12-29).
-    'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'].includes(t.id))
+    'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331',
+    // Module 9's Guided Lab Part D and 9-F to 9-K (added 2026-12-29).
+    'HD-2360', 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'].includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.seen || r.typed || r.actionsAfter || r.triage)`));
   assert.deepEqual(kinds, []);
 }
