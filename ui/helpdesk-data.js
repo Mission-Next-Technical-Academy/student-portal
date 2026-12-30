@@ -7439,7 +7439,8 @@ const HD_TICKET_TEMPLATES = [
     console:{ now:'2026-08-27T10:10:00Z', matrix:{ impact:'3', urgency:'2' }, comments:true } }),
   // Module 10 (key its-08) Practice It. Lab 10.10 (coach hd-m08, HD_COACHED_SETS
   // 'its-08-guided') is HD-2255 (Part A) and HD-2110 (Part B, above). Lab 10.11
-  // (HD_PRACTICE_SETS 'its-08') is tickets 10-A to 10-C (HD-2223 to HD-2225). The
+  // (HD_PRACTICE_SETS 'its-08') is tickets 10-A to 10-C (HD-2223 to HD-2225), and
+  // 10-D to 10-F with parts=2. The
   // people and computers are the set's (HD_ITS08_*). expectedResolution holds the
   // model work note. Practice feedback only, never points: critical errors are
   // feedback here, never a score.

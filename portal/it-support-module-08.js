@@ -975,14 +975,14 @@ const ITS08_OBJECTIVE = 'By the end of this module you can run a remote session 
 const ITS08_SOURCES = [
   { title: 'Use Quick Assist to help users', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows/client-management/client-tools/quick-assist', note: 'How Quick Assist works from both sides: the helper’s code, the user’s Allow, and what each person can see.' },
   { title: 'Windows Time service tools and settings', org: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings', note: 'How Windows keeps a PC’s clock in step with its time source, and what the w32tm tool shows.' },
-  { title: 'CompTIA A+ certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'The exam’s own page, with the list of objectives that the A+ check’s questions are written in the style of.' },
+  { title: 'CompTIA A+ certification', org: 'CompTIA', url: 'https://www.comptia.org/certifications/a', note: 'The exam’s own page, with the list of objectives that the A+ Checks’ questions are written in the style of.' },
 ];
 
 /* ----------------------------------------------------------- Page state */
 
 // Saved to the student's account (module_progress.case_state): each check's
-// "complete" and its time, and whether the walkthrough was started. Never
-// answers or a score.
+// "complete" and its time (the A+ Check on remote access also keeps the picked
+// choices), and whether the walkthrough was started. Never a score.
 const ITS08_STATE_ID = 'its08-page-v1';
 // Students see the guided lab as Lab 10.10 and the practice tickets as Lab 10.11
 // (their step numbers on Module Home); the keys are older than that numbering
@@ -1026,8 +1026,8 @@ function its08Save(onResult) {
   if (user && its08State) LabRuntime.saveCaseState(ITS08_STATE_ID, 'its-08', user, its08State, onResult ? { onResult } : {});
 }
 
-// A check is complete when a submitted result is 70% or more (5 of 6, and 6 of
-// 8): only then is it saved to the account. Not graded: no lab attempt, no score
+// A check is complete when a submitted result is 70% or more (5 of 6, and 9 of
+// 12): only then is it saved to the account. Not graded: no lab attempt, no score
 // saved, gates nothing. A lower retake saves nothing, so a saved pass stays. A
 // pass saved before these became screens of their own still counts.
 const ITS08_CHECK_PASS_TENTHS = 7;
@@ -1189,7 +1189,8 @@ async function its08ReceiveCoachCompletion(event) {
 
   const work = itsCleanCoachWork(event.data.work, ITS08_COACH_ID);
   const coachKey = `${user.userId}|${ITS08_COACH_ID}`;
-  if (!its08Lab1Complete(work)) {
+  // A lab already recorded is never told it wasn't saved (a tab opened before Part C).
+  if (!its08Lab1Complete(work) && !itsLabSubmitted(user, ITS08_LAB1_KEY)) {
     itsIncompleteWalkthroughs.add(coachKey);
     itsRefreshWalkthroughNotice(user, ITS08_COACH_ID, [ITS08_LAB1_KEY], ITS08_LAB1_START, ITS08_LAB1_INCOMPLETE);
     itsConfirmCoachReceipt(event, false, 'incomplete');

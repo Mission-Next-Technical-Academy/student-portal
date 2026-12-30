@@ -390,8 +390,8 @@ const PROGRAMS = [
             objective: 'Decline an admin-rights request and route it the approved way, tell an unwanted app from malware, and fix the cause of a OneDrive sync error.' }),
         ],
         skills: ['Software Management', 'Least Privilege', 'Endpoint Hygiene', 'OneDrive Sync'] },
-      // Lessons 10.2 and 10.3 share its-08-lesson-02 on the page; both share
-      // that lesson's filed minutes (it-support-module-08.js).
+      // Lessons 10.1 and 10.4 share its-08-lesson-01 on the page, and 10.2, 10.3,
+      // 10.5 and 10.6 share its-08-lesson-02 and its filed minutes (it-support-module-08.js).
       'its-08': { number: 10, week: 5, title: 'Troubleshooting Methodology & Diagnostics', hours: '2 Hours', durationMinutes: 120, creditMinutes: 120, lessons: 2, labs: 3,
         status: 'authored',
         summary: 'Connect to a user\'s machine responsibly with the right remote tool, apply a consistent method to any problem you haven\'t seen before, and handle power, heat and display tickets at Tier 1.',

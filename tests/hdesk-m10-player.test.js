@@ -398,12 +398,11 @@ function testNamesDontCollide() {
   examples.forEach((q) => assert.ok(!sim.includes(q), `"${q.slice(0, 40)}…" is not in ui/helpdesk-data.js`));
 }
 
-// The Prove It turns on what a PC's clock, its battery, a time message,
-// certificates and a broken domain trust point at: no check or part practices
-// them. The reading text about them shows as written.
+// No check or part practices these topics. The reading text about them shows as
+// written.
 function testProveItSafety() {
   const trap = /clock|CMOS|battery|w32tm|time and\/or date|time or date|certificate|secure ?channel|trust relationship|Kerberos|time ?sync|machine account/i;
-  // Lessons 10.5 and 10.6, their activities and the 10.9 check may say "battery".
+  // Lessons 10.5 and 10.6, their activities and the 10.9 check use a shorter list.
   const besideBattery = new RegExp(trap.source.replace('battery|', ''), 'i');
   const filterFor = (n) => (n >= 5 ? besideBattery : trap);
   READINGS.forEach((n) => player[n].forEach((page, i) => {

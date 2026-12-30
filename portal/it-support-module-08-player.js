@@ -10,12 +10,9 @@
  * shared parts (its08Kit). `warm` is a lesson's opening question from an
  * earlier lesson.
  *
- * Prove It safety: no question or part here uses the clock, the CMOS battery,
- * a time or date message, a certificate warning or a broken domain trust.
- * Two exceptions (2026-12-30): Lesson 10.4's warm-up, and the word "battery"
- * in Lessons 10.5 and 10.6, where it means a power supply's battery.
- * Tables 4 and 7 and the reading text about them show as written, with no
- * practice on them.
+ * Some topics get no question or part here; tests/hdesk-m10-player.test.js
+ * holds the rule. Tables 4 and 7 and the reading text about them show as
+ * written, with no practice on them.
  *
  * Saved to the account: only the reading's done date (itsReadingSet), once every
  * question is right. An unfinished reading's page and picks are also kept in

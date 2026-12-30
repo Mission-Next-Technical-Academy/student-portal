@@ -597,6 +597,11 @@ async function testGuidedLabSave() {
   assert.doesNotMatch(line, /waiting for instructor review/);
   await page().onMessage(coachMessage(replyCatcher().source, labWork()));
   assert.equal(inserts().length, 1, 'finishing again sends nothing new');
+  // An old tab, without Part C, after the lab is recorded: not told it wasn't saved.
+  catcher = replyCatcher();
+  await page().onMessage(coachMessage(catcher.source, labWork([ticket('HD-2255'), ticket('HD-2110', 'Escalated', [note])], [])));
+  assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
+  assert.equal(inserts().length, 1);
 
   // The save fails: not received, nothing shows submitted.
   user = hdUser();
