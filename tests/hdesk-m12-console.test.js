@@ -121,6 +121,7 @@ if (process.argv.includes('--print-pins')) {
 // moved only in ticket order and age, because a shift shuffles the whole list.
 // practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
 // 2026-12-29: only the Warm handoff button's style moved (it now wraps).
+// prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
 const PINNED = require('./hdesk-m12-console.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;

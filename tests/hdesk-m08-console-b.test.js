@@ -160,7 +160,8 @@ const PINNED = {
   // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
   'prove:its-02': { tickets: 'aed297a77d2ebd3865fa69ba855c24df12d9836e6f029d264c49ebc17ed4689b', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
   'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
-  'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': { tickets: '317e23cae975bc7ba7f208ad4640df6a99835c41746e291f964309797cb937c9', screens: '257b1a5bd4858874faa0a36ef220129d4ac39e9140200588139bb6faa4002a55' },
   'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];

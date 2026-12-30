@@ -114,7 +114,8 @@ if (pinArg) {
 }
 const PINNED = {
   'prove:its-05': '77c812335776c384f7c4a35e216d992e02fa5ef5e5ee7c1d08e40d7039d2dbd6',
-  'prove:its-07': '238990ffbd2c56fd32621d71966b448ff397ea7e7b3116896fc29ddfc79d1d1d',
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': 'b1bd1024a6d147bd9752fdf01690aae7fd164ea9e9b970e16ee307bb044e2e62',
   'coached:its-03-guided': '76c501fc65becdacc5cb5e906aa5ea50653e6e10834ef4dfe33cc661989edd33',
   'coached:its-07-guided': 'ce4ce39c2901aa6b1d0a812b5a747153a27310bc01c3ec4fa29dab92e76c5369',
 };
