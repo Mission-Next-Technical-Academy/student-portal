@@ -132,7 +132,7 @@ function walk(tab) {
   tab.view('helpdesk/exchange-admin');
   tab.run(`hdSelectComputer(${j(PC)})`);
   tab.ps('Get-ADUser nwilliams -Properties LastLogonDate, LockedOut, Enabled');
-  ['v1', 'q1', 'q2', 'q5', 'm1', 'm2'].forEach((id) => ask(tab, id));
+  QUESTIONS.forEach((q) => ask(tab, q.id));
   tab.run(`hdProveOpenCard('card', ${j(SPEC.evidence[0].id)})`);
   tab.run('hdProveWarmHandoff()');
 }
@@ -189,7 +189,7 @@ function testScreenshotCard() {
   const tab = sim('its-09', 'stu-card');
   const listed = () => ticketView(tab).includes(`data-hd-prove-open="${source}"`);
   assert.ok(!listed(), 'not listed on a fresh ticket');
-  ask(tab, 'q5');
+  ask(tab, 'q1');
   tab.run(`hdProveOpenCard('card', ${j(card.id)})`);
   assert.ok(!listed() && !sources(tab).includes(source), 'another question neither lists nor opens it');
   ask(tab, 'm2');
@@ -298,8 +298,8 @@ function testWarmHandoff() {
 }
 
 function testNothingRehearsesTheCause() {
-  // The cause (an approved prompt he didn't start, then an inbox rule) is
-  // taught in Reading 3 only: no Practice set or coached set has it.
+  // No Practice set or coached set repeats this shift's sign-in rows, alert or
+  // mailbox rule.
   const src = SOURCES.find(([name]) => name === 'helpdesk-data.js')[1];
   const start = src.indexOf('BEGIN Module 11 Prove It shift');
   const end = src.indexOf('END Module 11 Prove It shift');
@@ -352,7 +352,7 @@ function testPortalKeepsTheWork(work) {
   same(saved.commands.map((c) => [c.command, c.at]), work.commands.map((c) => [c.command, c.at]), 'every command with its time');
   same(saved.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), work.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), 'every screen opened');
   same(saved.events.filter((e) => e.type === 'warm_handoff').map((e) => e.value), work.events.filter((e) => e.type === 'warm_handoff').map((e) => e.value), 'the handoff');
-  assert.ok(['q5', 'm2'].every((id) => saved.events.some((e) => e.type === 'caller_question' && e.value === id)), 'the new lines');
+  assert.ok(QUESTIONS.every((q) => saved.events.some((e) => e.type === 'caller_question' && e.value === q.id)), 'every line said');
   assert.ok(saved.events.some((e) => e.type === 'evidence_opened' && e.source === `card:${SPEC.evidence[0].id}`), 'the card');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-09', LAB).reason, 'invalid', 'the key finding is required');
   assert.equal(clean({ ...work, labKey: 'lab-its-08-prove-it', rubricVersion: 'hdesk-its-08-prove-v1' }, 'its-09', LAB).reason, 'invalid', 'refused under another lab key');
