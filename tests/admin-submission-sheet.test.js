@@ -364,15 +364,43 @@ test('teacher notes are per section: editable, sent, and on the student sheet', 
   assert.match(decided, /data-sheet-sent-feedback[\s\S]*<strong>Overall:<\/strong> Good effort\./);
   assert.doesNotMatch(decided, /data-feedback-label/);
 
+  // Instructor guidance shows beside its section only, open and decided.
+  [open, decided, Sheet.render(row, { readOnly: true })].forEach((html) => {
+    assert.match(html, /data-sheet-section="sev"[\s\S]*aria-label="Instructor guidance"[^>]*><strong>Instructor guidance<\/strong><p>Ask why\.<\/p>[\s\S]*data-sheet-section="notes"/);
+    assert.equal(html.match(/ass-instructor-prompt/g).length, 1, 'a section with no guidance shows no box');
+  });
+
   // Student: own answers, a chip per section, the note beside it; no key.
   const student = Sheet.renderStudent({ ...row, reviewed_at: '2026-10-17T12:00:00Z', redo_requested: true }, { feedback: sent });
   assert.match(student, /Returned for revision/);
   assert.match(student, /data-sheet-section="sev"[\s\S]*Needs work[\s\S]*Your instructor’s note[\s\S]*High, because &lt;b&gt;exec&lt;\/b&gt;/);
   assert.match(student, /Notes from your instructor[\s\S]*Good effort\./);
   assert.match(student, /Nothing &lt;b&gt;here&lt;\/b&gt;\./, 'student text escaped');
-  assert.doesNotMatch(student, /What the key expects|Ask why|ass-sweep|data-sheet-debug/);
+  assert.doesNotMatch(student, /What the key expects|Ask why|Instructor guidance|ass-instructor-prompt|ass-sweep|data-sheet-debug/);
   assert.equal(Sheet.renderStudent({ lab_key: 'no-such-lab' }), '');
   run("AdminSubmissionSheet._registry.delete('notes-sheet')");
+});
+
+test('instructor guidance is escaped and changes no status, verdict or prefilled note', () => {
+  run(`[['guided-sheet', 'Ask <b>why</b> & "how".'], ['plain-sheet', undefined]].forEach(([key, instructorPrompt]) => AdminSubmissionSheet.register([key], {
+    title: 'Guidance sheet',
+    sections: [
+      { id: 'sev', title: 'Severity', instructorPrompt, checks: [{ label: 'High', test: (r) => r.sev === 'High', fix: 'Set Severity to High.' }] },
+      { id: 'judge', title: 'Judge', instructorPrompt, answer: () => [['Thing', 'value']] },
+    ],
+  }));`);
+  const row = (lab_key) => ({ id: 'g', lab_key, score: 50, pass_threshold: 70, result: { sev: 'Low' } });
+  const outcome = (key) => {
+    const sheet = Sheet.evaluate(row(key));
+    return clone({ kind: sheet.verdict.kind, statuses: sheet.sections.map((s) => s.status), notes: sheet.sections.map((s) => s.notes), feedback: Sheet.suggestedFeedback(row(key)) });
+  };
+  eq(outcome('guided-sheet'), outcome('plain-sheet'));
+  const html = Sheet.render(row('guided-sheet'));
+  assert.ok(html.includes('<p>Ask &lt;b&gt;why&lt;/b&gt; &amp; &quot;how&quot;.</p>'), 'guidance is escaped');
+  assert.doesNotMatch(html, /<b>why/);
+  assert.doesNotMatch(Sheet.render(row('plain-sheet')), /Instructor guidance|ass-instructor-prompt/);
+  assert.doesNotMatch(Sheet.renderStudent(row('guided-sheet')), /Instructor guidance|ass-instructor-prompt|why/);
+  run("['guided-sheet', 'plain-sheet'].forEach((key) => AdminSubmissionSheet._registry.delete(key))");
 });
 
 // ---------------------------------------------------------- module cases
@@ -381,6 +409,7 @@ const casesDir = path.join(__dirname, 'admin-sheets');
 const caseFiles = fs.existsSync(casesDir) ? fs.readdirSync(casesDir).filter((file) => file.endsWith('.cases.js')).sort() : [];
 const env = { run, AdminSubmissionSheet: Sheet, clone };
 let caseCount = 0;
+let guidedCases = 0;
 const DEBUG_MARK = 'data-sheet-debug';
 
 for (const file of caseFiles) {
@@ -423,6 +452,15 @@ for (const file of caseFiles) {
       assert.doesNotMatch(student, /ass-sweep|Instructor guidance|data-sheet-debug|Answer key|data-feedback-label|<script|<img/i, 'student sheet hides instructor-only parts');
       assert.doesNotMatch(student, /<dt>[^<]*(\bkey\b|expect|scenario reference)/i, 'no answer-key rows');
       suggested.forEach((item) => assert.ok(student.includes(esc(item.comment).split('\n')[0]), `${item.item_label} note is beside its section`));
+      // One guidance box per section that has guidance; none of its text reaches the student.
+      const guided = sheet.sections.filter((s) => s.instructorPrompt);
+      if (guided.length) guidedCases += 1;
+      assert.equal((above.match(/class="ass-instructor-prompt"/g) || []).length, guided.length, 'one guidance box per guided section');
+      assert.doesNotMatch(student, /ass-instructor-prompt/);
+      guided.forEach((s) => {
+        assert.ok(above.includes(esc(s.instructorPrompt)), `${s.id} guidance shows to the instructor`);
+        assert.ok(!student.includes(s.instructorPrompt) && !student.includes(esc(s.instructorPrompt)), `${s.id} guidance is hidden from the student`);
+      });
 
       // Case expectations.
       if (expect.verdict) assert.equal(sheet.verdict.kind, expect.verdict, `${file} · ${entry.name} verdict`);
@@ -444,6 +482,7 @@ for (const file of caseFiles) {
 }
 
 assert.ok(caseCount > 0, 'at least one module case file was discovered');
+assert.ok(guidedCases > 0, 'the guidance checks ran on real sheets');
 Promise.all(pending).then(() => {
   console.log(`admin-submission-sheet: ${passed} checks passed (${caseCount} module cases from ${caseFiles.length} file${caseFiles.length === 1 ? '' : 's'})`);
 }, (error) => { console.error(error); process.exit(1); });

@@ -1,3 +1,9 @@
+**2026-12-30 (Megan; branch `shared/instructor-guidance-on-grading-page`, PR "Grading page: show instructor guidance beside each section"; shared `portal/admin-submission-sheet.js`, `tests/admin-submission-sheet.test.js` — please review):**
+Sections of a grading sheet that set `instructorPrompt` now show the "Instructor guidance" box. The box was never appearing, because `evaluateSection()` dropped the field.
+- **SOC sheets:** no change. No SOC sheet sets `instructorPrompt`. If you add one, it shows to instructors beside that section.
+- **Students:** the marked lab does not show guidance. Scoring, statuses, verdicts and prefilled notes do not change.
+- **No migration.**
+
 **2026-12-27 (Megan; branch `shared/automatic-version-tags`, PR #340 "The deploy writes the version tags, so pull requests stop conflicting on them"; shared `portal/index.html`, `ui/index.html`, `.github/workflows/pages.yml`, `bin/ci-check.sh`, `bin/stamp-asset-tags.py` (new), `tests/stamp-asset-tags.test.js` (new), `tests/modal-overlays.test.js` — please review those):**
 Nobody edits `?v=` tags on the portal page or the simulator page by hand anymore. Both pages say `?v=auto`, and the deploy writes a hash of each file, so a tag changes only when its file does.
 - **If your open PR conflicts on `portal/index.html` or `ui/index.html`:** merge `master` into your branch. In the conflict, keep `?v=auto` on every `.js` and `.css` tag, and keep any other line your PR changes. Then run `bash bin/ci-check.sh`.
