@@ -424,11 +424,79 @@ async function testCapstoneOpensAfterAllSix() {
   M.screen = null;
 }
 
+// The capstone review sheet's objectives table (added 2026-12-30).
+const OBJECTIVES = copy(run('HDESK_OBJECTIVES'));
+// Guided Lab parts that arrive with the open pull requests for Modules 7 to 10
+// (each checked on its branch, 2026-12-30), as module number then part letter.
+const PENDING_PARTS = ['7B', '7C', '7D', '8C', '8D', '9D', '9E', '10C'];
+
+function testObjectiveRows() {
+  assert.equal(OBJECTIVES.core1.length, 27);
+  assert.equal(OBJECTIVES.core2.length, 36);
+  [['core1', 0], ['core2', 1]].forEach(([core, index]) => {
+    const codes = OBJECTIVES[core].map((row) => row[0]);
+    assert.deepEqual([...codes].sort(), questionsOf(CHECKS[index]).map((q) => q.tag).sort(), `${core}: one row for each objective the check asks about`);
+    OBJECTIVES[core].forEach((row) => assert.ok(row.length === 3 && row.every((cell) => cell.trim() && !/[<>&]/.test(cell)), `${core} ${row[0]} is plain text`));
+  });
+}
+
+function testObjectiveNamesExist() {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const pageOf = (number) => {
+    const key = Object.keys(HD.modules).find((k) => HD.modules[k].number === number);
+    return read(`portal/it-support-module-${key.slice(4)}.js`);
+  };
+  const tickets = read('ui/helpdesk-data.js');
+  // "4-C to 4-J" names every letter between, in the table and in the sources.
+  const expand = (value) => value.replace(/\b(\d+)-([A-L]) to \1-([A-L])\b/g, (all, module, from, to) => (
+    Array.from({ length: to.charCodeAt(0) - from.charCodeAt(0) + 1 }, (_, i) => `${module}-${String.fromCharCode(from.charCodeAt(0) + i)}`).join(', ')));
+  const sources = expand(tickets + read('ui/helpdesk-coaches.js') + Array.from({ length: 11 }, (_, i) => pageOf(i + 1)).join('\n'));
+  const absentParts = [];
+  [...OBJECTIVES.core1, ...OBJECTIVES.core2].forEach(([code, , performed]) => {
+    (performed.match(/\b(?:HD|SEC|SR)-\d{4}\b/g) || []).forEach((id) => assert.ok(tickets.includes(id), `${code}: ${id} is a ticket`));
+    (expand(performed).match(/\b\d+-[A-L]\b/g) || []).forEach((name) => assert.match(sources, new RegExp(`\\b${name}\\b`), `${code}: ticket ${name} exists`));
+    // "Module 4, Parts A and D": each part is on that module's page.
+    performed.split(';').forEach((clause) => {
+      const module = Number((clause.match(/Module (\d+)/) || [])[1]);
+      if (!module) return;
+      (clause.match(/Parts? [A-E](?: and (?:Part )?[A-E])*/g) || []).forEach((named) => {
+        (named.match(/\b[A-E]\b/g) || []).forEach((letter) => {
+          // Module 4's page writes "Part B" and on, and leaves Part A unnamed.
+          const written = letter === 'A' ? '(?:[A-E](?:, | and ))*[AB]' : `(?:[A-E](?:, | and ))*${letter}`;
+          if (!new RegExp(`Parts? ${written}\\b`).test(pageOf(module))) absentParts.push(`${module}${letter}`);
+        });
+      });
+    });
+  });
+  const absent = [...new Set(absentParts)];
+  const unknown = absent.filter((part) => !PENDING_PARTS.includes(part));
+  assert.ok(!unknown.length, `every part named is on its module page (missing: ${unknown.join(', ')})`);
+  if (absent.length) console.log(`     PARTS NOT ON THIS BRANCH YET (module and letter): ${absent.join(', ')}`);
+}
+
+function testObjectivesAreStaffOnly() {
+  const row = {
+    id: 'attempt-m12', lab_key: LAB, track_code: 'HDESK', student_id: 'synthetic-hdesk', score: 74, pass_threshold: 70,
+    completed_at: '2026-12-30T10:00:00Z', result: { kind: 'hdesk-prove' },
+  };
+  const Sheet = run('AdminSubmissionSheet');
+  const staff = Sheet.render(row);
+  assert.match(staff, /<details class="ass-reference" data-capstone-objectives><summary>A\+ objectives/, 'folded: no open attribute');
+  assert.equal((staff.match(/<th scope="row">/g) || []).length, 63);
+  assert.ok(staff.includes('<th scope="row">Core 1 2.3</th><td>Module 7 · Lesson 7.1</td><td>Module 7, server tickets</td><td>Readiness Check: Core 1, question 1</td>'));
+  assert.ok(staff.includes('Readiness Check: Core 2, question 36'));
+  assert.doesNotMatch(staff, /In the capstone/);
+  const student = Sheet.renderStudent({ ...row, reviewed_at: '2026-12-30T11:00:00Z' });
+  assert.ok(student.includes('Your marked lab'));
+  assert.doesNotMatch(student, /data-capstone-objectives|Reviewed by|Readiness Check/);
+}
+
 (async () => {
   const tests = [
     testCatalogue, testHome, testLessons, testTodaysLessonIsPageFive, testActivity,
     testCheckContent, testLessonLinksExist, testResultsNameTopicAndLesson, testShufflesEveryAttempt, testPassMarksAndOwnFlags,
     testSaveThatFailsTakesTheTickOff, testTodaysSavedMarksStay, testCapstoneOpensAfterAllSix,
+    testObjectiveRows, testObjectiveNamesExist, testObjectivesAreStaffOnly,
   ];
   let failed = 0;
   for (const test of tests) {

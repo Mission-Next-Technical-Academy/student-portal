@@ -34,6 +34,7 @@
  *     rubric: { labels, max, criticalLabels } | (result, ctx) => rows,
  *     displayOptions: { 'Affected user': (result, ctx) => [{ id, text }] }, // optional: maps ids in older case_display rows to labels
  *     serverRecommendation: true,                    // optional: a slot for the database's staff-only recommendation
+ *     staffReference: (ctx) => html,                 // optional: reference material under the staff sheet only, never in the student's view
  *     sections: [{
  *       id, title,
  *       instructorPrompt: 'Instructor-only guidance beside the section',
@@ -778,6 +779,7 @@ const AdminSubmissionSheet = (() => {
       ${rubricHtml(sheet)}
       ${serverRecommendationSlotHtml(sheet)}
       ${options.readOnly ? sentFeedbackHtml(options.sentFeedback, sent ? sent.overall : []) : (editable ? `<section class="ass-notes" data-sheet-notes aria-label="Decision"><h4 class="text-sm font-semibold text-[#1e3a5f]">Your decision</h4><p class="mt-0.5 mb-2 text-xs text-gray-500">The teacher note beside each section goes to the student with that section. Sections that need work are prefilled; edit or clear them before you decide. Add an overall note here if you want one.</p>${options.notesHtml}</section>` : '')}
+      ${safe(sheet.definition.staffReference, [sheet.ctx], '') || ''}
       ${debugHtml(row)}
     </section>`;
   }
