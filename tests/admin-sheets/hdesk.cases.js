@@ -298,12 +298,13 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m05-lab51', 'lab-its-03-blank-desktop', [savedTicket('HD-2180', { worked: true, priority: 'P4' }), savedTicket('HD-2256', { worked: true, priority: 'P4' })]),
     expect: { html: ['data-sheet-section="scenario-hd-2180"', 'data-sheet-section="lab-work-hd-2256"', 'data-sheet-section="customer-comment-hd-2256"'], notHtml: ['data-sheet-section="troubleshooting-hd-2256"'] },
   },
-  // Module 6 from 2026-11-24: Lab 6.5 grades HD-2176; older attempts keep
+  // Module 6 from 2026-11-24: Lab 6.13 grades HD-2176; older attempts keep
   // HD-2119 ('Module 6 (its-07) older attempt grades only HD-2119', above).
+  // An attempt saved before 2026-12-29 has no HD-2312 or HD-2313 rows.
   {
-    name: 'Lab 6.5 new attempt grades HD-2176',
+    name: 'Lab 6.13 attempt with Part A alone grades HD-2176',
     row: coachRow('hdesk-m07-lab61', 'lab-its-07-app-cert', [savedTicket('HD-2176', { worked: true, priority: 'P4' })]),
-    expect: { html: ['data-sheet-section="scenario-hd-2176"', 'data-sheet-section="lab-work-hd-2176"'], notHtml: ['data-sheet-section="scenario-hd-2119"', 'data-sheet-section="troubleshooting-hd-2176"', 'data-sheet-section="customer-comment-hd-2176"'] },
+    expect: { html: ['data-sheet-section="scenario-hd-2176"', 'data-sheet-section="lab-work-hd-2176"'], notHtml: ['data-sheet-section="scenario-hd-2312"', 'data-sheet-section="scenario-hd-2313"', 'data-sheet-section="scenario-hd-2119"','data-sheet-section="troubleshooting-hd-2176"', 'data-sheet-section="customer-comment-hd-2176"'] },
   },
   // Module 7 from 2026-11-25: Lab 7.8 grades HD-2189 and the incident the
   // student raised, HD-2190, whose writing and triage show in full.

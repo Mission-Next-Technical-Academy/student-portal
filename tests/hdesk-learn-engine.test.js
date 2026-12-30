@@ -448,6 +448,43 @@ function testParts() {
   M.ui = {};
 }
 
+// Put in Order (kit.order, 2026-12-29): Move Up and Move Down, then Check Order.
+function testOrder() {
+  const u = user('order');
+  fresh(u, { startDone: true });
+  const lines = ['Know', 'Contain', 'Clean', 'Teach'];
+  const draw = () => M.kit.order('sort', 'Put these in order.', lines, { after: ['A', 'B', 'C', 'D'] });
+  const act = (value) => {
+    const button = { dataset: { hdlOrder: 'sort', value } };
+    M.player = { reading: '2b', page: 0 };
+    M.playerClick({ target: { closest: (selector) => (selector === '[data-hdl-order]' ? button : null) } });
+  };
+  const shown = () => [...draw().matchAll(/<li><span>(.*?)<\/span>/g)].map((m) => m[1]);
+  M.ui = {};
+  // The test's random source keeps every shuffle in order, so the kit rotates it.
+  assert.deepEqual(shown(), ['Contain', 'Clean', 'Teach', 'Know'], 'never starts solved');
+  let html = draw();
+  assert.match(html, /data-value="up:1" data-k="sort:up:1" aria-label="Move Up: Contain" disabled/, 'the top tile cannot move up');
+  assert.match(html, /data-value="down:0" data-k="sort:down:0" aria-label="Move Down: Know" disabled/, 'the bottom tile cannot move down');
+  act('up:1');
+  assert.deepEqual(shown(), ['Contain', 'Clean', 'Teach', 'Know'], 'a move off the end does nothing');
+  act('check');
+  assert.match(draw(), /<strong>Not quite\.<\/strong> 0 of 4 lines are in the right place\./, 'a count, never which');
+  assert.doesNotMatch(draw(), /<strong>A<\/strong>/, 'no label before the right order');
+  ['up:0', 'up:0', 'up:0'].forEach(act);
+  assert.deepEqual(shown(), lines);
+  assert.match(draw(), /Now line 1 of 4\./, 'each move is announced');
+  act('check');
+  html = draw();
+  assert.match(html, /<strong>Right\.<\/strong> All 4 lines are in order\./);
+  assert.match(html, /Know<\/span> <strong>A<\/strong><\/li>/, 'each line’s label shows');
+  assert.doesNotMatch(html, /data-hdl-order=/, 'the list is locked');
+  act('down:0');
+  assert.deepEqual(shown(), lines);
+  M.ui = {};
+  M.player = null;
+}
+
 // page.parts: a practice page that shows no block of the reading draws its parts.
 // A page with blocks draws them first, then its parts.
 function testPageParts() {
@@ -967,6 +1004,7 @@ async function testFlipCardAnnouncements() {
   await testLock();
   testNoMinutes();
   testParts();
+  testOrder();
   testPageParts();
   testInlineCode();
   testLastReading();
