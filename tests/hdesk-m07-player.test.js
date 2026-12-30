@@ -320,8 +320,7 @@ function testNamesDontCollide() {
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b/);
 }
 
-// The Prove It ticket's cause is a change to a share's permission layers:
-// no check or part practices it.
+// Prove It safety: no check or part in any lesson may match these phrases.
 function testProveItSafety() {
   const checks = READINGS.flatMap((n) => player[n].flatMap((page) => [...questionsOf(page), ...(page.warm ? [page.warm] : [])]));
   const said = JSON.stringify(checks);
