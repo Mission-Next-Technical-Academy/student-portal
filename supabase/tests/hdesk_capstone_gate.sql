@@ -2,7 +2,8 @@
 -- opens only when every part of Modules 1 to 11 is complete. Neutral values
 -- only: no answer key. Rolls everything back.
 --
---   - the list: 50 readings, 23 checks, 24 labs, 11 Prove Its, one row each;
+--   - the list: 73 readings, 31 checks, 24 labs, 11 Prove Its, one row each
+--     (counts dated 2026-12-30);
 --   - Module 1's A+ items (20261227191237, added 2026-12-27) and Module 5's
 --     (20261228024538, added 2026-12-27): a student missing one is told by its
 --     label, and no other module's row changed;
