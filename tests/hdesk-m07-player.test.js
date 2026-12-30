@@ -56,6 +56,12 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   run('itsReadingsSaving.clear(); itsReadingsFailed.clear(); M7.reset(); M7.ui = {}');
   view(u);
 }
+// Lesson 7.10's two reworded questions keep their right answers (2026-12-30).
+{
+  const skipped = player[10].flatMap(questionsOf).find((check) => check.q.includes('Which check was skipped?'));
+  assert.equal(skipped.answer, 1);
+  assert.equal(skipped.options[1][0], 'End-user acceptance');
+}
 function answerAll(reading) {
   player[reading].forEach((page, i) => {
     open(reading, i);

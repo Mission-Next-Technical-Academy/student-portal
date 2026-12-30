@@ -185,6 +185,11 @@ function screenSteps(tab) {
   tab.run("hdChangeLogOpen('CHG-7801')");
   assert.match(tab.view('helpdesk/change-log'), /CHG-7801[\s\S]*Add DNS A record for timeclock-02[\s\S]*J\. Keller[\s\S]*Completed/);
   at(tab, 6, '6 done');
+  // Its Plan tab, and Lesson 7.10's copy of the same record (2026-12-30).
+  tab.run("hdChangeTab('plan')");
+  assert.match(tab.view('helpdesk/change-log'), /data-hd-change-plan><dt>Risk level<\/dt><dd>Low<\/dd><dt>Rollback plan<\/dt><dd>Delete the timeclock-02 A record<\/dd>/);
+  const lesson = require('node:fs').readFileSync(require('node:path').join(__dirname, '../portal/it-support-module-05-player.js'), 'utf8');
+  for (const [label, value] of JSON.parse(tab.run("JSON.stringify(HD_ITS05_LAB_CHANGES[0].plan)"))) assert.ok(lesson.includes(`['${label}', '${value}']`), `${label} matches Lesson 7.10`);
   // 7 and 8: the HR share's two layers, then Priya Shah's effective access.
   tab.server('NS-FILE01', '#/helpdesk/file-server');
   tab.run("hdFileSet({ share:'HR', tab:'share' })");

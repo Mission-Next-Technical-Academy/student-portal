@@ -105,7 +105,8 @@ if (pinArg) {
 }
 const PINNED = {
   'prove:its-05': '5383800abc91b81a9208e8df3008db8554ae22959bc89802a71d80393c84f520',
-  'coached:its-05-guided': '7097f7442271b15b2704a214506c4b770b22372611401e087ec4c40b890f81e0',
+  // re-pinned 2026-12-30: CHG-7801 gained a Plan tab (risk level, rollback plan).
+  'coached:its-05-guided': 'd08a72d89d372e768b505fd78ae7ecddffa895130762d31c9157bec04ba1455d',
   // re-pinned 2026-12-29: ticket 7-C was removed from the set.
   'practice:its-05': '55e04918b18ae15c2693325dde7515b034820c9681a86dcc02218efc68d2b531',
 };
