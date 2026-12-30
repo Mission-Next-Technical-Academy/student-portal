@@ -255,7 +255,7 @@ if (program) {
     const practiceIds = new Set(sim.HD_TICKET_TEMPLATES.map((ticket) => ticket.id));
     const practiceComputers = new Set(sim.HD_COMPUTERS.map((computer) => computer.name));
     const practiceKb = new Set(sim.HD_KB_ARTICLES.map((article) => article.id));
-    const practiceFiles = ['ui/helpdesk-coaches.js', 'portal/it-support-module-12.js']
+    const practiceFiles = ['ui/helpdesk-coaches.js', 'portal/it-support-module-12.js', 'portal/it-support-module-12-player.js']
       .map((relative) => [relative, fs.readFileSync(path.join(ROOT, relative), 'utf8')]);
     Object.entries(sim.HD_PROVE_SHIFTS).forEach(([moduleKey, shift]) => {
       (shift.tickets || []).forEach((ticket) => {

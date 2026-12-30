@@ -21,6 +21,11 @@
 -- Modules 6 to 11 are on production. The page that saves each ID must be live
 -- first, or students are told about items they cannot finish.
 --
+-- An account that finished a lab before its parts existed now has those parts
+-- and tickets left, and a finished lab takes no new attempt: reset the account
+-- or mark the module complete. This includes an account whose capstone is
+-- already submitted or returned. There are no real students yet (2026-12-29).
+--
 -- Rollback, in this order:
 --   delete from public.hdesk_capstone_gate_items where kind in ('part', 'ticket')
 --     or (module_key = 'its-02' and item_key = 'its-02-reading-1b');
