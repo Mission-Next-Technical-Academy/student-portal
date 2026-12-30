@@ -1184,6 +1184,19 @@ function testNoOldLabNumberIsLeft() {
   });
 }
 
+// Lessons 9.1 to 9.5 are as they were before the A+ lessons joined them: the
+// fingerprint of master's blocks on 2026-12-30, their "Coming up" lines (which
+// name the lab numbers) left out. A later, intended lesson edit updates it.
+const OLD_LESSONS_PRINT = 'd7e00b1aaaeeff8d24d3da24cac6a9e5017ba5f7cc12d842b63712115f444e30';
+function oldLessonsPrint(lessons) {
+  const old = lessons.flatMap((lesson) => lesson.readings).filter((reading) => reading.number <= 5).sort((a, b) => a.number - b.number)
+    .map((reading) => [reading.number, reading.heading, reading.learn, reading.blocks]);
+  return require('node:crypto').createHash('sha256').update(JSON.stringify(old)).digest('hex');
+}
+function testOldLessonsUnchanged() {
+  assert.equal(oldLessonsPrint(copy(run('ITS04_LESSONS'))), OLD_LESSONS_PRINT, 'the text of Lessons 9.1 to 9.5 changed');
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m09-page\.test\.js$/m);
 }
@@ -1194,7 +1207,7 @@ function testCiRunsThisFile() {
   const tests = [testCatalogue, testPageContent, testReferencesSayWhere, testLessonTwoTopicStaysInLessonTwo, testDiagramsFit, testPhoneWidthAndNote, testLabCards, testHome, testProveScreen, testCardSort,
     testCheckContent, () => testKnowledgeCheck('learn', '9.10', '9.11 · A+ Check: Core 1 Networking', 6, 5), () => testKnowledgeCheck('aplus', '9.11', '9.12 · A+ Check: Speeds, Distances and Power', 12, 9),
     () => testKnowledgeCheck('aplusSpeeds', '9.12', '9.13 · A+ Check: Windows Networking and Network Security', 12, 9), () => testKnowledgeCheck('aplusWindowsNet', '9.13', '9.14 · Guided Lab', 12, 9),
-    testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testFlashcards, testNoOldLabNumberIsLeft, testCiRunsThisFile];
+    testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testFlashcards, testNoOldLabNumberIsLeft, testOldLessonsUnchanged, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m09-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
