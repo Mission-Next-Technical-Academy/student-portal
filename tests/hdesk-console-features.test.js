@@ -147,7 +147,8 @@ function testExistingTicketsTurnNothingOn() {
   // Module 9's (key its-04) tickets, the same way (tests/hdesk-m09-guided-lab.test.js
   // and tests/hdesk-m09-practice-tickets.test.js). HD-2104, HD-2105 and HD-2113
   // left the shared shift then (ownSet); their templates still have no console settings.
-  const MODULE_9 = ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221', 'HD-2104', 'HD-2105', 'HD-2113'];
+  // HD-2360 to HD-2366 (tests/hdesk-m09-content.test.js) added 2026-12-29.
+  const MODULE_9 = ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221', 'HD-2104', 'HD-2105', 'HD-2113', 'HD-2360', 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
   for (const id of ['HD-2104', 'HD-2105', 'HD-2113']) assert.equal(tab.run(`HD_TICKET_TEMPLATES.find((t) => t.id === '${id}').console`), undefined, `${id} has no console settings`);
   // Module 10's (key its-08) tickets, the same way (tests/hdesk-m10-guided-lab.test.js
   // and tests/hdesk-m10-practice-tickets.test.js). HD-2110 is rewritten as Lab
