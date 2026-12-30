@@ -806,10 +806,14 @@ function testCheckContent() {
   // The facts the addendum wants in a check as well as on a page.
   const asked = JSON.stringify([...Object.values(all).map((check) => check.questions), READINGS.map((n) => PLAYER[n])]);
   const taught = READINGS.flatMap((n) => PLAYER[n].map((_, i) => lessonPage(n, i))).join('') + JSON.stringify(copy(run('ITS04_ENGINE_LESSONS')));
-  [/127\.0\.0\.1/, /Cat 5/, /Cat 7/, /Cat 8/, /55 m/, /802\.11a\b/, /802\.11b\b/, /802\.11g\b/, /\d W\b/, /Thunderbolt/].forEach((fact) => {
+  const both = [/127\.0\.0\.1/, /Cat 5\b/, /Cat 7\b/, /Cat 8\b/, /55 m/, /802\.11a\b/, /802\.11b\b/, /802\.11g\b/, /15\.4 W/, /30 W/, /60 W/, /90 W/, /Thunderbolt 2/, /Thunderbolt 3/, /Thunderbolt 4/, /Thunderbolt 5/];
+  both.forEach((fact) => {
     assert.match(taught, fact, `${fact} is on a lesson page`);
     assert.match(asked, fact, `${fact} is in a check`);
   });
+  // Thunderbolt 1 is taught, and the approved wording gives it no question
+  // (reported 2026-12-30; Thunderbolt 5 and 90 W appear only as wrong choices).
+  assert.match(taught, /Thunderbolt 1\b|<td>1<\/td>|\["1",/, 'Thunderbolt 1 is on a lesson page');
 }
 
 async function testKnowledgeCheck(id, num, nextText, total, pass) {
@@ -1179,8 +1183,12 @@ function testFlashcards() {
 function testNoOldLabNumberIsLeft() {
   const files = ['portal', 'portal/admin-sheets', 'ui'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => /\.(js|html)$/.test(f)).map((f) => `${dir}/${f}`));
   files.forEach((file) => {
-    const old = /.{0,50}\bLab 9\.([1-9]|1[0-3])(?!\d).{0,30}/.exec(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const old = /.{0,50}\bLab 9\.([1-9]|1[0-3])(?!\d).{0,30}/.exec(text);
     assert.equal(old && `${file}: ${old[0]}`, null, 'an old Module 9 lab number');
+    // The old step numbers, in the words that named them before 2026-12-30.
+    const step = /.{0,40}([Ss]teps 9\.6 and 9\.7|\(step 9\.10\)|\b(learn \(9\.6\)|aplus \(9\.7\))|num: '9\.([67]', section: 'learn', icon: 'ri-question|8', section: 'practice|9', section: 'practice|10', section: 'prove)).{0,30}/.exec(text);
+    assert.equal(step && `${file}: ${step[0]}`, null, 'an old Module 9 step number');
   });
 }
 
