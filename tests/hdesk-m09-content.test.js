@@ -225,6 +225,7 @@ function testPlainLaunchHasNoneOfIt() {
   assert.equal(tab.run(`hdTicketById('${T}') || null`), null);
   assert.equal(tab.run(`hdComputerByName('${PC}') || null`), null);
   assert.ok(!tab.run("hdKbArticles().some((a) => a.id === 'KB-0166')"));
+  assert.ok(!tab.run("MODULE_COACHES.find((c) => c.id === 'hd-m04').steps.some((s) => /^Part [DE]:/.test(s.title))"), 'no Part D or E step');
   assert.doesNotMatch(tab.run("hdKbArticles().find((a) => a.id === 'KB-0108').summary"), /pathping|netstat|127\.0\.0\.1/);
 }
 
@@ -257,8 +258,115 @@ function testLaterTodayWaitsForTheBench() {
   assert.equal(tab.machine().network.adapters[2].enabled, false);
 }
 
+// The fixes from the content's review (added 2026-12-29).
+const coachText = (tab, n) => tab.run(`MODULE_COACHES.find((c) => c.id === 'hd-m04').steps[${FIRST + n - 1}].instruction`);
+
+function testStepNineUsesTheScreensOwnLabels() {
+  const tab = sim(url());
+  const text = coachText(tab, 9);
+  assert.doesNotMatch(text, /Allow an app or feature/);
+  assert.equal(text.split('(the exam’s name: Windows Defender Firewall)').length, 2, text);
+  assert.equal(text.split('Windows Defender Firewall').length, 2, 'the exam’s name, once');
+  const screen = () => tab.view('helpdesk/firewall');
+  STEPS.slice(0, 8).forEach((play) => play(tab));
+  tab.open('firewall');
+  ['Firewall &amp; network protection', 'Allowed apps'].forEach((label) => {
+    assert.ok(text.includes(`<strong>${label}</strong>`), label);
+    assert.ok(screen().includes(label), `the screen says ${label}`);
+  });
+}
+
+function testStepEightHidesThePingCommand() {
+  const text = coachText(sim(url()), 8);
+  assert.ok(text.includes('<details><summary>Show me the command</summary><code>ping 192.168.50.20</code></details>'), text);
+  assert.doesNotMatch(text.replace(/<details>.*?<\/details>/g, ''), /ping|192\.168\.50\.20/);
+}
+
+function testLaterTodayNamesStepsEightAndNine() {
+  const PRINTER = 'the label printer setup';
+  const FIREWALL = 'the firewall check';
+  const held = (tab, left) => {
+    const message = `Finish the bench work before the laptop leaves. Still to do: ${left}.`;
+    ticket(tab);
+    const clock = tab.run(`hdConsoleTime(hdTicketById('${T}'))`);
+    tab.act('later-today');
+    assert.equal(tab.toasts.at(-1), message);
+    assert.equal(tab.run(`hdConsoleTime(hdTicketById('${T}'))`), clock);
+    assert.equal(tab.machine().network.adapters[2].enabled, false);
+    assert.ok(tab.run(`hdConsoleActionsCard(hdTicketById('${T}'))`).includes(message), 'the card says the same');
+  };
+  const bench = () => { const tab = sim(url()); STEPS.slice(0, 7).forEach((play) => play(tab)); return tab; };
+  const moved = (tab) => { ticket(tab); tab.act('later-today'); assert.equal(tab.machine().network.adapters[2].enabled, true, tab.toasts.at(-1)); };
+
+  const tab = bench();
+  held(tab, `${PRINTER} and ${FIREWALL}`);
+  STEPS[8](tab); // the firewall first
+  held(tab, PRINTER);
+  ticket(tab);
+  tab.act('plug-label');
+  saveIp(tab, 'Ethernet 3', { ip: '192.168.50.10', mask: '255.255.255.0' });
+  held(tab, PRINTER); // set but not tested
+  tab.ps('ping 192.168.50.20');
+  ticket(tab);
+  assert.doesNotMatch(tab.run(`hdConsoleActionsCard(hdTicketById('${T}'))`), /Still to do/, 'the old message goes once the work is done');
+  moved(tab);
+
+  const other = bench();
+  STEPS[7](other);
+  held(other, FIREWALL);
+}
+
+// 9-F: a work note typed with the old address counts, posted or not.
+function testNoteNotYetAddedStillCountsAsRecorded() {
+  const OLD = 'Old values: 10.20.30.75, gateway 10.20.30.1.';
+  const play = ({ asked = true, note = '' }) => {
+    const w = work('HD-2361', 'NS-WS-0475');
+    if (asked) w.message('netops-2361');
+    if (note) {
+      w.input('hd-note-input', note);
+      w.run(`hdKeepDraft('HD-2361', 'note', ${JSON.stringify(note)})`);
+      assert.equal(w.run("hdPostNote('HD-2361')"), false, 'a note with parts missing asks first');
+      assert.equal(w.run("hdTicketById('HD-2361').notes.length"), 0);
+    }
+    w.on("hdNetPanel(PC, 'hardware', 'Ethernet')");
+    w.input('hd-net-mode', 'dhcp');
+    w.on("hdNetSaveIp({ preventDefault() {} }, PC, 'Ethernet')");
+    return w.result();
+  };
+  const counted = play({ note: OLD });
+  assert.deepEqual(counted.critical, []);
+  assert.ok(counted.areas.find((area) => area.area === 'Action').text.includes('Write down what the PC had'), 'only a saved note meets Check My Work');
+  assert.equal(play({}).critical.length, 1, 'nothing written');
+  assert.equal(play({ note: 'No network since the move.' }).critical.length, 1, 'no old address');
+  assert.equal(play({ asked: false, note: OLD }).critical.length, 1, 'nobody asked');
+}
+
+// 9-G and 9-H: the user's own words don't pass Diagnosis without the screen.
+function testTheUsersOwnWordsAloneDoNotPassDiagnosis() {
+  const cases = [
+    ['HD-2362', 'NS-LT-0487', 'Windows says my updates are waiting and it’s on a metered connection.', (w) => w.on("hdNetPanel(PC, 'wifi', 'Wi-Fi')")],
+    ['HD-2363', 'NS-LT-0241', 'something about the proxy server not responding', (w) => w.open('settings-proxy')],
+  ];
+  cases.forEach(([id, pc, words, look]) => {
+    const w = work(id, pc);
+    const diagnosis = () => w.result().areas.find((area) => area.area === 'Diagnosis');
+    w.input('hd-note-input', words);
+    w.run(`hdAddNote('${id}')`);
+    assert.equal(diagnosis().ok, false, id);
+    assert.equal(diagnosis().text, 'Open the screen that shows the fault before you name the cause.', id);
+    look(w);
+    assert.equal(diagnosis().ok, true, `${id}: ${diagnosis().text}`);
+  });
+}
+
+// The two new ticket options are used by these two tickets alone.
+function testNoOtherTicketUsesTheNewOptions() {
+  const tab = sim(url());
+  assert.deepEqual(plain(tab.run("HD_TICKET_TEMPLATES.filter((t) => /\"(orDraft|needsAll)\"/.test(JSON.stringify(t.console || {}))).map((t) => t.id)")), ['HD-2360', 'HD-2361']);
+}
+
 // Practice It, tickets 9-F to 9-K (HD-2361 to HD-2366).
-const TICKETS = ['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
+const TICKETS =['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
 const practiceUrl = (parts = true) => `${SIM_URL}?practice=its-04&restart=1&student=${STUDENT}${parts ? '&parts=2' : ''}#/helpdesk/tickets`;
 
 // One ticket's tools, on a fresh practice sim.
@@ -438,7 +546,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m09-content\.test\.js/);
 }
 
-const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testWrongMovesAreCaught, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
+const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testStepNineUsesTheScreensOwnLabels, testStepEightHidesThePingCommand, testLaterTodayNamesStepsEightAndNine, testNoteNotYetAddedStillCountsAsRecorded, testTheUsersOwnWordsAloneDoNotPassDiagnosis, testNoOtherTicketUsesTheNewOptions,testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testWrongMovesAreCaught, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

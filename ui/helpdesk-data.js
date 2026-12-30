@@ -6999,7 +6999,17 @@ const HD_TICKET_TEMPLATES = [
         { id:'plug-bench', text:'Plug in the bench cable', feedback:'The bench cable is in.', link:{ computer:'NS-LT-0482', adapter:'Ethernet', renew:true } },
         { id:'plug-label', text:'Connect the label printer to the USB network adapter', feedback:'The label printer is on its own cable to the laptop (Ethernet 3).', link:{ computer:'NS-LT-0482', adapter:'Ethernet 3' } },
         { id:'later-today', text:'Later Today', clock:'2026-08-20T14:00:00Z', needsAction:'plug-bench', needsRule:{ seen:'net-adapter:Ethernet', computer:'NS-LT-0482' }, beforeText:'Finish the bench work before the laptop leaves.',
-          history:'Later Today, 14:00: Calista calls from Lakeland.', feedback:'14:00. Calista calls from Lakeland. From now on she reads out her screen and clicks what you ask.',
+          // Steps 8 and 9 too (2026-12-29), by the same rules as their coach steps.
+          needsAll:[
+            { missing:'the label printer setup', rules:[{ action:'plug-label' },
+              ...[[['address'], '192.168.50.10'], [['mask'], '255.255.255.0'], [['gateway'], ''], [['dnsServers', 'length'], 0]].map(([key, value]) => ({ machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', ...key], value } })),
+              { seen:'ping:192.168.50.20', computer:'NS-LT-0482', after:'ip-settings' }] },
+            { missing:'the firewall check', rules:[
+              { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'public'], value:false } },
+              { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'private'], value:true } },
+              ...['domain', 'private', 'public'].map(profile => ({ machine:{ computer:'NS-LT-0482', path:['firewall', 'profiles', profile], value:true } }))] },
+          ],
+          history:'Later Today, 14:00: Calista calls from Lakeland.',feedback:'14:00. Calista calls from Lakeland. From now on she reads out her screen and clicks what you ask.',
           machine:[
             { computer:'NS-LT-0482', path:['network', 'adapters', '0', 'media'], value:'Disconnected' },
             { computer:'NS-LT-0482', path:['network', 'adapters', '2', 'enabled'], value:true },
@@ -7072,7 +7082,7 @@ const HD_TICKET_TEMPLATES = [
           ip:{ dhcp:false, address:'10.20.30.75', mask:'255.255.255.0', gateway:'10.20.30.1', dnsServers:['10.20.0.10'] }, lease:hdIts04Lease('10.20.10.188') }],
         publicDns:{ 'www.example.com':'93.184.215.14' } } } },
       console:{ teamMessages:[{ id:'netops-2361', to:'Network Operations', from:'Network Operations', text:'Is 10.20.30.75 still needed for a label station?', reply:'No. That station was retired in May. You can release it.' }],
-        criticalActions:[{ action:'ip-settings', when:{ any:[{ not:{ teamMessage:'netops-2361' } }, { not:{ notePattern:'10\\.20\\.30\\.75' } }] }, text:'You changed the address before you wrote it down or asked who needs it.' }],
+        criticalActions:[{ action:'ip-settings', when:{ any:[{ not:{ teamMessage:'netops-2361' } }, { not:{ notePattern:'10\\.20\\.30\\.75', orDraft:true } }] }, text:'You changed the address before you wrote it down or asked who needs it.' }],
         actions:[
           { id:'type-static', text:'Type 10.20.10.75 by hand', wrong:true, feedback:'It may already belong to someone.' },
           { id:'move-jack', text:'Move him to another jack', wrong:true, feedback:'The link is up at 1 Gbps. The jack is fine.' },
@@ -7105,7 +7115,7 @@ const HD_TICKET_TEMPLATES = [
       ] },
       jargon:['KB-0167', 'Northstar-Corp', 'metered', 'SSID', 'Intune', 'NS-LT-0487'],
       investigation:[{ seen:'net-page:Northstar-Corp', computer:'NS-LT-0487', missing:'Open the page of the network she is on now.' }, { chat:['switch'], missing:'Ask what she changed.' }],
-      diagnosis:[{ notePattern:'metered', missing:'Say in your note which setting was on, and for which network.' }],
+      diagnosis:[{ seen:'net-page:Northstar-Corp', computer:'NS-LT-0487', missing:'Open the screen that shows the fault before you name the cause.' }, { notePattern:'metered', missing:'Say in your note which setting was on, and for which network.' }],
       action:[{ machine:{ computer:'NS-LT-0487', path:['network', 'adapters', '0', 'wifi', 'known', '0', 'metered'], value:false }, missing:'Windows is still holding the updates back.' }, { chat:['hotspot'], missing:'Check what she meant to save, and get her yes.' }, { machine:{ computer:'NS-LT-0487', path:['network', 'adapters', '0', 'wifi', 'known', '1', 'metered'], value:true }, missing:'Her phone plan isn’t protected yet.' },{ status:'Resolved', missing:'Resolve the ticket once it works.' }] },
     // 9-H: a venue's proxy left on.
     { id:'HD-2363', number:'INC0010630', requester:'Tom Becker', department:'Sales', createdAt:'2026-08-20T09:50:00Z', shortDescription:'Every website says the proxy isn’t responding',
@@ -7130,7 +7140,7 @@ const HD_TICKET_TEMPLATES = [
         ] },
       jargon:['KB-0168', 'proxy.expohall.example', 'port', 'ping', 'DNS', 'NS-LT-0241', '3128'],
       investigation:[{ typed:'^\\s*ping(\\.exe)?\\s+(?!127\\.)', computer:'NS-LT-0241', missing:'Find out what still works and what doesn’t.' }, { seen:'settings-proxy', computer:'NS-LT-0241', missing:'Read the setting his browser message points to.' }, { chat:['setup'], missing:'Ask who set it.' }],
-      diagnosis:[{ notePattern:'proxy', missing:'Say in your note what was left on.' }],
+      diagnosis:[{ seen:'settings-proxy', computer:'NS-LT-0241', missing:'Open the screen that shows the fault before you name the cause.' }, { notePattern:'proxy', missing:'Say in your note what was left on.' }],
       action:[{ notePattern:'expohall|3128', missing:'Write down what was there before you turn it off.' }, { machine:{ computer:'NS-LT-0241', path:['proxy', 'on'], value:false }, missing:'Websites still fail.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
     // 9-I: a public DNS server typed by hand.
     { id:'HD-2364', number:'INC0010631', requester:'Omar Haddad', department:'Sales', createdAt:'2026-08-20T10:00:00Z', shortDescription:'Websites are fine. Nothing at work is',
