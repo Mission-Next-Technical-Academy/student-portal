@@ -1,7 +1,8 @@
 /* The 63 A+ objectives for the capstone review sheet (added 2026-12-30):
  * where each one is taught and performed. Staff reference only; hdesk.js looks
  * up the readiness check question that reviews it from Module 12's checks.
- * Rows: [objective number, taught in, performed in]. */
+ * Rows: [objective number, taught in, performed in]. This file is public: it
+ * names no ticket number, so no graded ticket is given away. */
 const HDESK_OBJECTIVES = Object.freeze({
   core1: [
     ['1.1', 'Module 4 · Lesson 4.4', 'Module 4, Guided Lab Part C (C12 to C18) and 4-B. Biometrics and NFC: lesson only'],
@@ -55,7 +56,7 @@ const HDESK_OBJECTIVES = Object.freeze({
     ['2.9', 'Module 11 · Lesson 11.10', 'Activities and checks only (Tier 1 destroys nothing)'],
     ['2.10', 'Module 9 · Lesson 9.9', 'Module 9, Part E'],
     ['2.11', 'Module 6 · Lesson 6.9', 'Module 6, Part C, 6-F'],
-    ['3.1', 'Module 5 · Lesson 5.2', 'Module 5, 5-B to 5-I and HD-2126'],
+    ['3.1', 'Module 5 · Lesson 5.2', 'Module 5, 5-B to 5-I and the Prove It ticket'],
     ['3.2', 'Module 8 · Lesson 8.8', 'Module 8, 8-E to 8-G'],
     ['3.3', 'Module 8 · Lesson 8.9', 'Module 8, 8-H to 8-J'],
     ['3.4', 'Module 6 · Lesson 6.6', 'Module 6, Part B, 6-F, 6-G'],
@@ -64,7 +65,7 @@ const HDESK_OBJECTIVES = Object.freeze({
     ['4.3', 'Module 7 · Lesson 7.11', 'Module 7, 7-I'],
     ['4.4', 'Module 4 · Lesson 4.8', 'Module 4, Parts B and C'],
     ['4.5', 'Module 10 · Lesson 10.5', 'Module 10, 10-E and 10-F'],
-    ['4.6', 'Module 1 and 11 · Lesson 1.4', 'Module 11, 11-G and SEC-2132'],
+    ['4.6', 'Module 1 and 11 · Lesson 1.4', 'Module 11, 11-G and the Prove It ticket'],
     ['4.7', 'Module 3 · Lesson 3.5', 'Module 3, Parts A and B, 3-D, 3-E'],
     ['4.8', 'Module 7 · Lesson 7.12', 'Activities and checks only; Module 7 reads scripts'],
     ['4.9', 'Module 10 · Lesson 10.4', 'Module 10, Part C, 10-D to 10-F'],
