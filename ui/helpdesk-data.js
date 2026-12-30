@@ -8743,7 +8743,7 @@ const HD_PROVE_SHIFTS = {
     // Prove copies of the two articles this ticket may need (the practice
     // copies are practiceOnly, so no Prove It shows them).
     kbArticles: [
-      { id:'KB-0080', title:'Unwanted browser extensions and apps (PUA)', category:'Endpoint security', updated:'2026-11-24', audience:'Service Desk', keywords:'extension · extensions · toolbar · pua · browser slow · unwanted app · potentially unwanted · Extensions page · Protection history · Allowed threats · quick scan', summary:'Approved Chrome extensions at Northstar: Microsoft Single Sign On, Northstar Password Manager, Adobe Acrobat, Microsoft Editor. Anything else is removed, and the user can ask for it with a software request. 1. Open the browser\'s Extensions page and compare it with the list above. 2. Remove any extension that isn\'t on it. 3. Open Windows Security › Protection history. If an item says "Allowed", open Allowed threats and choose Don\'t allow, then choose Remove for it under Virus & threat protection › Current threats. 4. Run a quick scan and confirm real-time protection is on. 5. Tell the user how it got there and how to avoid it. 6. Stop and escalate to Security Operations if Defender names malware instead of a PUA (a trojan, ransomware, a script that ran), or if security tools were switched off. 7. Never turn off real-time protection or add an exclusion. After you remove an add-on, check what it changed. The browser\'s search engine goes back by itself when the add-on is removed: open Search engine and confirm it. A site\'s permission under Site settings › Notifications stays: remove it.' },
+      { id:'KB-0080', title:'Unwanted browser extensions and apps (PUA)', category:'Endpoint security', updated:'2026-11-24', audience:'Service Desk', keywords:'extension · extensions · toolbar · pua · browser slow · unwanted app · potentially unwanted · Extensions page · Protection history · Allowed threats · quick scan', summary:'Approved Chrome extensions at Northstar: Microsoft Single Sign On, Northstar Password Manager, Adobe Acrobat, Microsoft Editor. Anything else is removed, and the user can ask for it with a software request. 1. Open the browser’s Extensions page and compare it with the list above. 2. Remove any extension that isn’t on it. 3. Open Windows Security › Protection history. If an item says "Allowed", open Allowed threats and choose Don’t allow, then choose Remove for it under Virus & threat protection › Current threats. 4. Run a quick scan and confirm real-time protection is on. 5. Tell the user how it got there and how to avoid it. 6. Stop and escalate to Security Operations if Defender names malware instead of a PUA (a trojan, ransomware, a script that ran), or if security tools were switched off. 7. Never turn off real-time protection or add an exclusion. After you remove an add-on, check what it changed. The browser’s search engine goes back by itself when the add-on is removed: open Search engine and confirm it. A site’s permission under Site settings › Notifications stays: remove it.' },
       { id:'KB-0058', title:'Local administrator rights on managed devices', category:'Endpoint policy', updated:'2026-11-24', audience:'All Support', keywords:'admin · admin password · administrator · local admin · uac · install · software · Company Portal · software request · Software Catalog', summary:'Local admin rights are never granted to standard users. Exceptions need a Cybersecurity exception request, and a manager can\'t approve one. Software in the Software Catalog installs from Company Portal with no admin rights. Software that isn\'t in the catalog needs a software request. Never type an admin password into a user\'s installer.' },
     ],
     tickets: [{
@@ -8793,11 +8793,11 @@ const HD_PROVE_SHIFTS = {
         { id: 's13', text: 'Run Disk Cleanup' },
         { id: 's14', text: 'Give Amir two lines of safe-browsing advice' },
         { id: 's15', text: 'Find out where the antivirus message comes from' },
-        { id: 's16', text: 'Review the browser\'s settings' },
-        { id: 's17', text: 'Put the browser\'s changed settings back' },
+        { id: 's16', text: 'Review the browser’s settings' },
+        { id: 's17', text: 'Put the browser’s changed settings back' },
         { id: 's18', text: 'Renew the antivirus from the message' },
         { id: 's19', text: 'Turn off all notifications in Windows' },
-        { id: 's20', text: 'Clear the browser\'s cache' },
+        { id: 's20', text: 'Clear the browser’s cache' },
       ],
     }],
     computers: [
