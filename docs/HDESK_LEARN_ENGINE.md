@@ -243,6 +243,9 @@ below the row, it opens above the row instead (`is-up`, 2026-12-27).
   A `sources` lesson's `isDone(saved, user)` then gets that copy, so it must
   read the state it is given (Module 1's Start Here does).
 - Module 12 is on the engine (2026-12-30), so it counts like the others.
+- A locked capstone row is a button (2026-12-30): it opens the list of every
+  task left (`showCapstoneGateAlert` in `portal/app.js`), as the program card's
+  "Open Capstone" button does.
 - Tests: `tests/hdesk-tasks-left-prove-lock.test.js`.
 
 ## Sources

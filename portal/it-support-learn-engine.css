@@ -129,6 +129,9 @@
 .hdl-modlist-head span { color: var(--hdl-muted); font-size: 16px; }
 .hdl-mod { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; padding: 8px; border: 1px solid transparent; border-radius: 12px; background: #fff; }
 a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
+/* The locked capstone's row is a button: it opens the list of tasks left (2026-12-30). */
+button.hdl-mod { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.hdl-mod:hover { border-color: var(--hdl-rule); }
 .hdl-mod.is-current { background: var(--mn-light-slate); border-color: var(--hdl-rule); }
 .hdl-mod.is-passed { background: var(--hdl-green-wash); border-color: #86c99c; }
 .hdl-mod-num { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #eef1f4; color: var(--hdl-muted); font-size: 16px; font-weight: 700; }

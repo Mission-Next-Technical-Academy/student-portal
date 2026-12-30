@@ -817,6 +817,61 @@ function capstoneGateListHtml(items, { links = true } = {}) {
     </ul>`;
 }
 
+// What a student has left before the capstone opens: the database's list, or
+// that it could not be read. Used by the program card, the lock page and the alert.
+function capstoneGateLeftHtml(user) {
+  return user.capstoneGate && user.capstoneGate.loaded
+    ? capstoneGateListHtml(user.capstoneGate.items)
+    : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>';
+}
+
+// The capstone alert (2026-12-30) is for a student whose capstone is locked,
+// never for staff.
+function capstoneAlertApplies(user, slug, module) {
+  return !!user && !user.isAdmin && !user.isInstructor && isCapstoneGateModule(slug, module)
+    && isModuleEntitled(user, slug, module.key) && !capstoneGateIsOpen(user);
+}
+
+// Opening the locked capstone from the program card or "Your Modules" lists
+// every task left, each a link to its module.
+function showCapstoneGateAlert(user, trigger) {
+  document.getElementById('capstone-gate-dialog')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'capstone-gate-dialog';
+  backdrop.className = 'mnt-marked-lab-backdrop';
+  backdrop.innerHTML = `<div class="mnt-marked-lab-dialog" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
+      <button type="button" class="mnt-marked-lab-close" data-close-capstone-gate>Close</button>
+      <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Finish Modules 1 to 11 First</h2>
+      <p class="text-base text-[var(--mn-muted)]">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+      <div data-capstone-gate>${capstoneGateLeftHtml(user)}</div>
+    </div>`;
+  let layer = null;
+  const close = () => {
+    backdrop.remove();
+    window.removeEventListener('hashchange', close);
+    if (layer) layer.close(false);
+    if (trigger && trigger.isConnected) trigger.focus();
+  };
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop || event.target.closest('[data-close-capstone-gate], a[href]')) close();
+  });
+  window.addEventListener('hashchange', close);
+  document.body.appendChild(backdrop);
+  const closeButton = backdrop.querySelector('[data-close-capstone-gate]');
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: closeButton, restoreFocus: null });
+  else {
+    layer = plainEscapeLayer(backdrop, close);
+    closeButton.focus();
+  }
+}
+
+document.addEventListener('click', async (event) => {
+  const trigger = event.target.closest('[data-capstone-alert]');
+  if (!trigger) return;
+  const user = await currentUser();
+  if (user) showCapstoneGateAlert(user, trigger);
+});
+
 /* Help Desk unlock rule (owner decision 2026-12-13): submitting a module's
  * Prove It opens the next module. A returned one locks only the modules after
  * it until it is resubmitted (Megan, 2026-12-17). The capstone keeps its own
@@ -7123,6 +7178,9 @@ function moduleCard(program, key, user) {
         ? `<a href="#/program/${esc(program.slug)}/module/${m.number}"
              class="shrink-0 inline-flex items-center justify-center bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer"
              data-module-primary-action>${moduleActionLabel}</a>`
+        : m.status !== 'draft' && capstoneAlertApplies(user, program.slug, m)
+        ? `<button type="button" data-capstone-alert aria-haspopup="dialog"
+             class="shrink-0 inline-flex items-center justify-center gap-2 border border-[var(--mn-mission-blue)] text-[var(--mn-mission-blue)] font-semibold px-4 py-2.5 rounded-xl text-sm cursor-pointer"><i class="ri-lock-line" aria-hidden="true"></i> Open Capstone</button>`
         : ''}
     </div>
 
@@ -7204,9 +7262,7 @@ function moduleCard(program, key, user) {
                      ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
                        ? `<div data-capstone-gate>
                             <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
-                            ${user.capstoneGate && user.capstoneGate.loaded
-                              ? capstoneGateListHtml(user.capstoneGate.items)
-                              : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                            ${capstoneGateLeftHtml(user)}
                           </div>`
                      : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
                        ? (lockingModule
@@ -7575,6 +7631,9 @@ function viewNoAccess(user, program, reason = 'not_enrolled', moduleKey = null) 
             ? 'You’ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
         </p>
+        ${capstone && capstoneAlertApplies(user, program.slug, program.modules[moduleKey])
+          ? `<div class="text-left mb-8" data-capstone-gate>${capstoneGateLeftHtml(user)}</div>`
+          : ''}
         <a href="#/portal" class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5
                                   rounded-xl transition-all hover:-translate-y-0.5 cursor-pointer">Back to My Programs</a>
       </div>
@@ -8938,6 +8997,7 @@ async function render(options = {}) {
     if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
     document.getElementById('instructor-message-pane')?.remove();
     document.getElementById('marked-lab-dialog')?.remove();
+    document.getElementById('capstone-gate-dialog')?.remove();
     closeDiplomaCertificate();
     document.getElementById('test-reset-modal')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen

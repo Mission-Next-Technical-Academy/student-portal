@@ -481,7 +481,58 @@ function testLockPages() {
   assert.match(text(run('viewNoAccess')(hdUser(), soc, 'module_locked', 'soc-12')), /Complete the Previous Module First/);
 }
 
-const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
+// The alert (2026-12-30): opening the locked capstone from the program card or
+// "Your Modules", and the same list on the lock page.
+function testAlert() {
+  const items = [item()];
+  const left = hdUser({ loaded: true, items });
+  const failed = hdUser({ loaded: false, items: [] });
+  const open = hdUser({ loaded: true, items: [] });
+  const staff = [hdUser({ loaded: true, items }, { isAdmin: true }), hdUser({ loaded: true, items }, { isInstructor: true })];
+  const capstone = HD.modules['its-12'];
+  const applies = run('capstoneAlertApplies');
+  assert.equal(applies(left, 'it-support', capstone), true);
+  assert.equal(applies(failed, 'it-support', capstone), true, 'a failed read stays locked and says so');
+  assert.equal(applies(open, 'it-support', capstone), false);
+  staff.forEach((user) => assert.equal(applies(user, 'it-support', capstone), false, 'never for staff'));
+  assert.equal(applies(left, 'it-support', HD.modules['its-10']), false, 'only the capstone');
+  assert.equal(applies(left, 'soc-analyst', program('soc-analyst').modules['soc-12']), false, 'never on SOC');
+
+  // The card and the module list carry the trigger; an open gate links instead.
+  assert.match(cardFor(left), /<button type="button" data-capstone-alert aria-haspopup="dialog"/);
+  assert.doesNotMatch(cardFor(open), /data-capstone-alert/);
+  const list = (user) => run("HdeskLearn.get('its-10')").moduleList(user, HD);
+  assert.match(list(left), /<button type="button" class="hdl-mod" data-capstone-alert aria-haspopup="dialog" aria-describedby="its10-tasks-its-12">/);
+  assert.doesNotMatch(list(open), /data-capstone-alert/);
+  assert.match(list(open), /<a class="hdl-mod[^"]*" href="#\/program\/it-support\/module\/12"/);
+  staff.forEach((user) => assert.doesNotMatch(list(user), /data-capstone-alert/));
+
+  // A direct link or the breadcrumb lands on the lock page, which lists the same items.
+  const lockPage = (user) => run('viewNoAccess')(user, HD, 'module_locked', 'its-12');
+  assert.match(lockPage(left), /<a href="#\/program\/it-support\/module\/4"[^>]*>Module 4 · Lesson/);
+  assert.match(text(lockPage(failed)), /could not check what is left/i);
+  staff.forEach((user) => assert.doesNotMatch(lockPage(user), /data-capstone-gate/));
+
+  // The dialog: every item with its link, or that the list could not be read.
+  const realDocument = ctx.document;
+  const opened = [];
+  ctx.document = {
+    getElementById: () => null,
+    createElement: () => ({ addEventListener() {}, remove() {}, querySelector: () => ({ focus() {} }) }),
+    body: { appendChild: (el) => opened.push(el) },
+  };
+  run('MntModal.open = () => ({ close() {} })');
+  try {
+    run('showCapstoneGateAlert')(left);
+    run('showCapstoneGateAlert')(failed);
+  } finally { ctx.document = realDocument; }
+  assert.match(opened[0].innerHTML, /role="dialog" aria-modal="true"/);
+  assert.match(text(opened[0].innerHTML), /Finish Modules 1 to 11 First/);
+  assert.match(opened[0].innerHTML, /<a href="#\/program\/it-support\/module\/4"/);
+  assert.match(text(opened[1].innerHTML), /could not check what is left/i);
+}
+
+const tests = [testAlert, testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
   testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration, testModuleSixMigration];
 (async () => {
   for (const test of tests) {

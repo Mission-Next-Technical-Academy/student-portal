@@ -647,8 +647,11 @@ const HdeskLearn = (() => {
         const parts = done ? null : tasksOf(key, user);
         const boxId = `${P}-tasks-${key}`;
         const described = parts ? ` aria-describedby="${boxId}"` : '';
+        // A locked capstone opens the list of what is left (app.js, 2026-12-30).
+        const alerts = !open && typeof capstoneAlertApplies === 'function' && capstoneAlertApplies(user, prog.slug, module);
         const row = open ? `<a class="${cls}" href="#/program/${esc(prog.slug)}/module/${module.number}"${current ? ' aria-current="page"' : ''}${described}>${inner}</a>`
-          : `<span class="${cls}"${parts ? ` tabindex="0"${described}` : ''}>${inner}</span>`;
+          : alerts ? `<button type="button" class="${cls}" data-capstone-alert aria-haspopup="dialog"${described}>${inner}</button>`
+            : `<span class="${cls}"${parts ? ` tabindex="0"${described}` : ''}>${inner}</span>`;
         return `<li${parts ? ' class="hdl-mod-item" data-hdl-tasks' : ''}>${row}${parts ? `<div class="hdl-tasks" id="${boxId}">${tasksBox(parts)}</div>` : ''}</li>`;
       }).join('');
       return `<div class="hdl-modlist-head"><strong>Your Modules</strong><span>${keys.filter(passed).length} of ${keys.length} passed</span></div><ul>${items}</ul>`;
@@ -2190,7 +2193,7 @@ ${options.after ? options.after() : ''}
         const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
         // event.detail 0: Enter on a keyboard, which already showed the box by focus.
         if (!item || !touch || event.detail === 0) return;
-        const link = item.querySelector('a');
+        const link = item.querySelector('a, button');
         if (item.classList.contains('is-open') && link) return;
         const open = !item.classList.contains('is-open');
         list.querySelectorAll('.is-open').forEach((other) => other.classList.remove('is-open'));
