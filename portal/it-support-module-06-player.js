@@ -9,11 +9,9 @@
  * interactive parts below: `swap` replaces a block, `after` follows one. They
  * draw with the engine's shared parts (its06Kit).
  *
- * Prove It safety: Table 1, the account-status diagram and the expired-account
- * text show as written. In Lessons 8.1 to 8.4, no question or part is about an
- * expired account (its end date, its sponsor, or extending it); the card sort is
- * the lesson's own, kept as it was. Lesson 8.6 page 3 asks why the cloud does
- * not see an end date (the addendum's text, 2026-12-29).
+ * Table 1 and the account-status diagram show as written. Before changing a
+ * question or part about account statuses, check the module's assessment rules
+ * (the addendum, kept out of git). 2026-12-30.
  *
  * Saved to the account: only the reading's done date (itsReadingSet), once every
  * question is right. An unfinished reading's page and picks are also kept in
@@ -398,7 +396,7 @@ const ITS06_PLAYER = {
           ],
         },
         {
-          q: 'Which cloud word does Northstar’s price for each user, each month, not describe?',
+          q: 'Which cloud word does Northstar’s price for each user, each month, **not** describe?',
           answer: 0,
           options: [
             ['Metered utilization', 'Metered means paying by the amount used, such as hours or gigabytes.'],
@@ -593,7 +591,7 @@ const ITS06_PLAYER = {
     {
       title: 'When the Phone Is Gone', at: [11, 12, 13, 14, 15], after: { 15: 'whodoes' },
       check: {
-        q: 'A user lost her own phone. It has Outlook for work on it. She asks you to lock it in Intune. What do you tell her?',
+        q: 'A user lost her **own** phone. It has Outlook for work on it. She asks you to lock it in Intune. What do you tell her?',
         answer: 1,
         options: [
           ['You will lock it now', 'Her phone is not in Intune’s list.'],
@@ -1042,7 +1040,7 @@ const ITS06_PARTS = {
         ['PIN', 'They guess. After a few tries the phone makes them wait.'],
         ['Fingerprint or face', 'They are stopped. The phone asks for the PIN.'],
       ],
-    }, 'Pick a lock.', 'locks');
+    }, '', 'locks');
   },
   // Lesson 8.7, page 2.
   profile() {

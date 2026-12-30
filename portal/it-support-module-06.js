@@ -470,7 +470,7 @@ const ITS06_LESSONS = [
             'Update the app.',
             'Force stop it.',
             'Clear its **cache**. That is temporary data, and it is safe to clear.',
-            'Uninstall and install it again. **Ask first what is saved only in the app.** Clearing its *data*, or uninstalling, can erase that.',
+            'Uninstall and install it again. **Ask first what is saved only in the app.** Clearing its **data**, or uninstalling, can erase that.',
           ] },
           { note: { title: 'On the Exam', text: 'CompTIA writes “Application fails to launch”, “fails to close/crashes”, “fails to update” and “fails to install”. When a question gives you **several** failures at once and a full phone, choose the storage answer. An iPhone has no “Clear cache” button for most apps: offload the app, or reinstall it.' } },
           { p: '“My phone is dead by noon” sounds like a bad battery. Look before you order one. The phone keeps a list of what used the power.' },
@@ -1277,7 +1277,8 @@ const ITS06_SOURCES = [
 
 // Saved to the student's account (module_progress.case_state): each check's
 // and the card sort's "complete" and its time, and whether the walkthrough was
-// started. Never answers or a score.
+// started. Never a score. The A+ Checks for Lessons 8.12 and 8.13 also save the
+// picks of the last try, so their results show after a reload (2026-12-30).
 const ITS06_STATE_ID = 'its06-page-v1';
 // Students see the guided lab as Lab 8.14 and the practice tickets as Lab 8.15
 // (their steps on Module Home); the keys are older than that numbering. Since
