@@ -640,6 +640,10 @@ function testAllFourParts() {
   const tab = sim(PARTS_URL(), { opener });
   assert.equal(tab.run('hdState.ticketSet'), 'its-05-guided-abcd');
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id).sort()')), [CHECK, TRAVEL, CHANGE]);
+  // The three tickets load in a random order; step 1's ticket is the open one,
+  // also after a reload (added 2026-12-30).
+  assert.equal(tab.run('hdState.selectedTicketId'), CHECK, 'step 1 opens its own ticket');
+  assert.equal(sim(PARTS_URL(false), { local: tab.local, session: tab.session }).run('hdState.selectedTicketId'), CHECK, 'and keeps it');
   const coach = tab.coach('hd-m05');
   assert.equal(coach.steps.length, 60, '18 steps, 17 + 13 + 11, then Finish');
   const allow = plain(coach.allow);
