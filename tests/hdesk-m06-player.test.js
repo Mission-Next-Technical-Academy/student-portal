@@ -374,11 +374,16 @@ function testNamesDontCollide() {
   const added = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-07-player.js'), 'utf8');
   names.forEach((name) => assert.match(added, new RegExp(`\\b${name}\\b`), `${name} is used`));
   const sim = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
-  const others = ['ui/helpdesk.js', 'ui/helpdesk-coaches.js', ...fs.readdirSync(path.join(ROOT, 'portal')).filter((f) => /^it-support-module-\d+(-player)?\.js$/.test(f) && !/^it-support-module-07(-player)?\.js$/.test(f)).map((f) => `portal/${f}`)]
-    .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const read = (list) => list.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const others = read(['ui/helpdesk.js', 'ui/helpdesk-coaches.js', ...fs.readdirSync(path.join(ROOT, 'portal')).filter((f) => /^it-support-module-\d+(-player)?\.js$/.test(f) && !/^it-support-module-(07|09)(-player)?\.js$/.test(f)).map((f) => `portal/${f}`)]);
+  // Module 11's page (key its-09) has approved wording (2026-12-30) with three of
+  // these first names: only those three may appear there.
+  const module11 = read(['portal/it-support-module-09.js', 'portal/it-support-module-09-player.js']);
+  const inModule11 = ['Ignatius', 'Barnaby', 'Rosalind'];
   [...names, 'Rota week 6', 'Minutes \\| draft', 'Floor plan - final'].forEach((name) => {
     assert.doesNotMatch(sim, new RegExp(`\\b${name}\\b`), `${name} is not in ui/helpdesk-data.js`);
     assert.doesNotMatch(others, new RegExp(`\\b${name}\\b`), `${name} is not used by another module or the simulator`);
+    if (!inModule11.includes(name)) assert.doesNotMatch(module11, new RegExp(`\\b${name}\\b`), `${name} is not used on Module 11’s page`);
   });
   // No new ticket or article numbers.
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b/);

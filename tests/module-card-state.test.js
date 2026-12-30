@@ -361,7 +361,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 10's Lab 10.6 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-08-unfamiliar-problems').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-08-prove-it').kind, 'PROVE IT');
-  // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
+  // Module 11's Lab 11.15 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
   // Module 4's older labs, Module 5's Lab 5.14 and Module 6's Lab 6.13 are
@@ -548,6 +548,12 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m7, /3 Labs<\/span>/);
   assert.match(m7, /1 Flashcard Deck<\/span>/);
   assert.match(m7, /12 Hours<\/span>/);
+  // Module 11 (key its-09): ten lessons and four checks, and its deck (added 2026-12-30).
+  const m11 = hdCard('its-09');
+  assert.match(m11, /14 Lessons &amp; Checks<\/span>/);
+  assert.match(m11, /3 Labs<\/span>/);
+  assert.match(m11, /1 Flashcard Deck<\/span>/);
+  assert.match(m11, /2 Hours<\/span>/);
   const m4 = hdCard('its-02');
   // Module 4: twelve lessons and five checks, and its deck (added 2026-12-28).
   assert.match(m4, /1 Flashcard Deck<\/span>/);
