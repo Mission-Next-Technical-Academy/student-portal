@@ -364,8 +364,8 @@ const PROGRAMS = [
             objective: 'Explain how domains, OUs, groups and computer objects relate, read where a computer object lives, and use gpresult /r and gpupdate /force to show which policies reached a machine.' }),
         ],
         skills: ['Windows Server', 'Active Directory', 'File Share Permissions', 'DNS and DHCP', 'Escalation Judgment'] },
-      // Lesson 8.3 holds two readings on the page (it-support-module-06.js);
-      // both share its-06-lesson-03's filed minutes.
+      // Lessons 8.3 to 8.9 are Readings 3 to 9 on the page
+      // (it-support-module-06.js); all share its-06-lesson-03's filed minutes.
       'its-06': { number: 8, week: 4, title: 'Identity, Accounts & Access Management', hours: '6 Hours', durationMinutes: 360, creditMinutes: 360, lessons: 3, labs: 3,
         status: 'authored',
         summary: 'Read an account’s status before you touch it, fix a lockout at its source, change groups the least-privilege way, and support sign-in, mail and phones in Microsoft 365 and Entra ID.',
