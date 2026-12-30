@@ -424,6 +424,13 @@ span.hdl-mod[tabindex] { cursor: default; }
 
 /* A [label](jump:id) link in lesson text: reads as a link, acts as a button (2026-12-17). */
 .hdl-jump { display: inline; padding: 0; border: 0; background: none; color: var(--mn-mission-blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+/* A check result's topic and its lesson link; a quote block; the "new pages"
+   line under a lesson's title (2026-12-30). */
+.hdl-shell .hdl-result .hdl-result-topic { margin: 8px 0 0; font-weight: 700; }
+.hdl-result-lesson { min-height: 24px; padding: 0; border: 0; background: none; color: var(--mn-mission-blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.hdl-shell .hdl-quote { margin: 16px 0; padding: 8px 16px; border-left: 4px solid var(--mn-mission-blue); border-radius: 0 8px 8px 0; background: var(--mn-light-slate); }
+.hdl-shell .hdl-quote p { margin: 8px 0; }
+.hdl-shell .hdl-new-pages { margin: -24px 0 24px; color: var(--hdl-on-dark); font-size: 16px; font-weight: 700; }
 @media (max-width: 760px) {
   .hdl-hub { grid-template-columns: minmax(0, 1fr); }
   .hdl-hub-cell { grid-row: auto; grid-column: auto; }

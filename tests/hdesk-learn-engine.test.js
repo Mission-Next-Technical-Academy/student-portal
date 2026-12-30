@@ -903,6 +903,81 @@ function testModuleFourKeys() {
   assert.deepEqual(plain(run('HdeskLearn.svg.boxLines')({ text: 'Only words' }, 300, { pad: 12, title: 19, text: 18, lh: 24, charW: 0.56 })), [{ text: 'Only words', cls: 'its01-dg-text' }]);
 }
 
+// Module 12's options (2026-12-30), on an invented capstone module. Each is off
+// unless a module sets it: the older fixtures above have none of them.
+function testCapstoneOptions() {
+  run(`
+  var fixtureCState = {};
+  var fixtureC = HdeskLearn.register({
+    moduleKey: 'its-96', moduleNumber: 6, program: 'it-support', keepPrefix: 'its96-player-',
+    lessons: [{ title: 'Last', learn: [], blocks: [{ h: 'Reading 1 · Review' }, { quote: ['First **line**.', 'Second line.'] }] }],
+    player: { 1: [{ title: 'Review', at: [0] }] },
+    sections: [{ id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' }, { id: 'prove', title: 'Prove It', icon: 'ri-award-line', verb: 'Passed' }],
+    steps: [
+      { num: '6.1', section: 'learn', icon: 'ri-book-open-line', reading: 1, target: 'its96-reading-1', short: 'Review', title: 'Review' },
+      { num: '6.2', section: 'learn', icon: 'ri-question-line', check: 'one', target: 'its96-check-one', short: 'Check', title: 'Check' },
+      { num: '6.3', section: 'prove', icon: 'ri-award-line', labKey: 'lab-its-96-capstone', target: 'its96-capstone', short: 'Capstone', title: 'Capstone' },
+    ],
+    checks: { one: { data: { title: 'Readiness Check', questions: [
+      { q: 'Sky?', choices: ['Red', 'Blue'], answer: 1, why: 'Blue.', ifWrong: ['Look up.', null], topic: 'Colors of the sky', lesson: '6.1' },
+      { q: 'Leaf?', choices: ['Green', 'Gray'], answer: 0, why: 'Green.', ifWrong: [null, 'Look again.'] },
+    ] }, saved: ['oneDone', 'oneAt', 'onePicks'], passTenths: 7 } },
+    prove: { labKey: 'lab-its-96-capstone', name: 'Capstone', needsAll: true, facts: ['Time: 1 hr'], summary: 'One shift.' },
+    newPages: { 1: { before: '2026-01-01', text: 'This lesson has new pages.' } },
+    state: { id: 'its96-page-v1', load: () => fixtureCState, save: (done) => { if (done) done(true); }, get: () => fixtureCState },
+  });
+  `);
+  const C = run('fixtureC');
+  const prog = { slug: 'it-support', weekGroups: [], modules: { 'its-96': { number: 6, title: 'Fixture C', durationMinutes: 60 } } };
+  const u = user('capstone-options');
+  const reading = (date) => ({ 'its-96-readings-v1': { readings: { 'its-96-reading-1': date } } });
+  const fill = (date, checked) => {
+    u.remoteCaseState = { 'its-96': reading(date) };
+    ctx.localStorage.clear();
+    run(`fixtureCState = ${JSON.stringify({ oneDone: checked, oneAt: checked ? '2026-06-01T00:00:00Z' : null, onePicks: checked ? { 0: [1], 1: [0] } : null })}`);
+    C.loadedFor = null;
+    return C.view(u, prog);
+  };
+  let html = fill(undefined, false);
+  // The Prove It waits for every step before it, Learn It included.
+  const last = C.config.steps[2];
+  assert.equal(C.locked(last, u), true);
+  assert.match(html, /Finish Lesson 6\.1 and Check 6\.2 to unlock your capstone\./);
+  // A failed read of the lab attempts doesn't lift this lock.
+  assert.equal(C.locked(last, { ...u, labAttemptsLoaded: false }), true);
+  assert.equal(C.locked(last, { ...u, isAdmin: true }), false);
+  assert.doesNotMatch(html, /new pages/, 'no done mark, no line');
+
+  // Done before the cutoff: the line shows. Done on or after it: no line.
+  html = fill('2025-12-31T10:00:00Z', false);
+  assert.match(html, /<span class="hdl-row-note">This lesson has new pages\.<\/span>/);
+  assert.match(html, /Finish Check 6\.2 to unlock your capstone\./);
+  C.player = { reading: 1, page: 0 };
+  assert.match(C.playerHtml(prog), /<p class="hdl-new-pages">This lesson has new pages\.<\/p>/);
+  C.player = null;
+  assert.doesNotMatch(fill('2026-01-01T00:00:00Z', false), /new pages/);
+
+  // Every step done: the Prove It opens, and its screen uses the capstone words.
+  html = fill('2026-06-01T00:00:00Z', true);
+  assert.equal(C.locked(last, u), false);
+  C.screen = 'prove';
+  html = C.view(u, prog);
+  assert.match(html, /Start the Capstone<\/a>/);
+  assert.match(html, /<li>Time: 1 hr<\/li>/);
+  assert.doesNotMatch(html, /Start Prove It|Once you submit/);
+
+  // A result names its topic and links to its lesson; a question without one draws as before.
+  C.screen = 'one';
+  C.checkAction('start');
+  C.checkChoose(0); C.checkAction('next'); C.checkChoose(0); C.checkAction('submit');
+  html = C.view(u, prog);
+  assert.equal((html.match(/hdl-result-topic/g) || []).length, 1);
+  assert.match(html, /Colors of the sky · <button type="button" class="hdl-result-lesson" data-hdl-lesson="6\.1" data-k="lesson:0">Review Lesson 6\.1<\/button>/);
+  C.screen = null;
+
+  assert.match(C.kit.blocks([{ quote: ['First **line**.', 'Second line.'] }]), /^<blockquote class="hdl-quote"><p>First <strong>line<\/strong>\.<\/p><p>Second line\.<\/p><\/blockquote>$/);
+}
+
 // Flip cards and the pending announcement (2026-12-17). Each flip card has its
 // own live region, so opening one card never repeats another. A redraw of the
 // same page before the refill (a save landing) keeps the announcement on the
@@ -1016,6 +1091,7 @@ async function testFlipCardAnnouncements() {
   await testFlipCardAnnouncements();
   testNextModuleLine();
   testHomeRefreshKeepsFocus();
+  testCapstoneOptions();
   testModuleTwoUnchanged();
   console.log('hdesk-learn-engine tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });
