@@ -409,17 +409,37 @@ function testModuleSixMigration() {
   ['Lab 6.13 · Guided', 'Lab 6.14 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
 }
 
+// Module 11's A+ migration (2026-12-30): seven rows and two lab numbers,
+// Module 11 (key its-09) only. It deletes and renames nothing.
+function testModuleElevenMigration() {
+  const own = LATER.find(({ name }) => name.includes('_m11_aplus_'));
+  assert.ok(own, 'the Module 11 A+ gate migration');
+  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-09').map((row) => [row.kind, row.itemKey, row.stateId]), [
+    ...[6, 7, 8, 9, 10].map((n) => ['reading', `its-09-reading-${n}`, 'its-09-readings-v1']),
+    ['check', 'aplusMeasuresCheckCompleted', 'its09-page-v1'], ['check', 'aplusThreatsCheckCompleted', 'its09-page-v1'],
+  ]);
+  assert.equal([...own.sql.matchAll(/'its-\d\d'/g)].filter((m) => m[0] !== "'its-09'").length, 0, 'Module 11 only');
+  assert.doesNotMatch(own.sql, /\b(delete|drop|truncate|alter|create|begin|commit|rollback)\b/i);
+  const updates = own.sql.split(';').map((s) => s.trim()).filter((s) => /^update\b/i.test(s));
+  assert.equal(updates.length, 2);
+  updates.forEach((s) => {
+    assert.match(s, /^update public\.hdesk_capstone_gate_items set label = '[^']+'\s+where module_key = 'its-09' and kind = 'lab' and item_key = '[^']+'$/, s);
+  });
+  const data = fs.readFileSync(path.join(ROOT, 'portal/data.js'), 'utf8');
+  ['Lab 11.15 · Guided', 'Lab 11.16 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
+}
+
 function testReadingsOnEveryPage() {
   const seeded = seededReadings();
   assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
-  assert.equal(Object.values(seeded).flat().length, 68);
+  assert.equal(Object.values(seeded).flat().length, 73);
   Object.entries(seeded).forEach(([moduleKey, numbers]) => {
     const source = pageFile(moduleKey);
     // Every reading heading on the page is an item, and every item has a heading.
     const headings = [...source.matchAll(/\bh:\s*['"`]Reading (\d+[a-z]?)(?![A-Za-z0-9])/g)].map((m) => m[1]);
-    // Modules 2, 4, 5 and 6 file a later reading in an earlier lesson: compare by
-    // number (Module 4 has a Reading 2b, which stays after 2).
-    if (['its-02', 'its-03', 'its-07', 'its-10'].includes(moduleKey)) headings.sort((a, b) => parseFloat(a) - parseFloat(b));
+    // Modules 2, 4, 5, 6 and 11 file a later reading in an earlier lesson: compare
+    // by number (Module 4 has a Reading 2b, which stays after 2).
+    if (['its-02', 'its-03', 'its-07', 'its-09', 'its-10'].includes(moduleKey)) headings.sort((a, b) => parseFloat(a) - parseFloat(b));
     assert.deepEqual([...new Set(headings)], numbers, `${moduleKey}: the page's reading headings match the gate`);
     // The page registers the shared control (a heading with no control gates nothing).
     assert.ok(/itsReadingsRegister\(\s*['"]its-\d\d['"]/.test(source) || /itsBlocksWithReadings|itsReadingControlHtml/.test(source), `${moduleKey}: has Mark as done`);
@@ -429,7 +449,7 @@ function testReadingsOnEveryPage() {
 
 function testChecksAreWhatPagesSave() {
   const checks = seededChecks();
-  assert.equal(checks.length, 29);
+  assert.equal(checks.length, 31);
   checks.forEach(({ moduleKey, stateId, flag }) => {
     const source = pageFile(moduleKey);
     assert.ok(source.includes(`'${stateId}'`) || source.includes(`"${stateId}"`), `${moduleKey}: the page's state id is ${stateId}`);
@@ -482,7 +502,7 @@ function testLockPages() {
 }
 
 const tests = [testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
-  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration, testModuleSixMigration];
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration, testModuleSixMigration, testModuleElevenMigration];
 (async () => {
   for (const test of tests) {
     await test();
