@@ -360,7 +360,7 @@ function testProve() {
   assert.doesNotMatch(second.view('helpdesk/intune'), /data-hd-lock-status/);
 }
 
-// Lab 11.15 Part A (real data):Grace's Entra page shows Revoke sessions as
+// Lab 11.15 Part A (real data): Grace's Entra page shows Revoke sessions as
 // "Security Operations only", like Part B's, and pressing it changes and marks nothing.
 function testGraceRevokeSessions() {
   const t = sim({ withTest: false });
@@ -374,7 +374,7 @@ function testGraceRevokeSessions() {
   assert.deepEqual(json(t, "(hdTicketById('SEC-2135').consoleState || { critical: [] }).critical"), [], 'Part A scores nothing for the try');
 }
 
-// Lab 11.15 Part A (real data):the "no account was changed" note check takes
+// Lab 11.15 Part A (real data): the "no account was changed" note check takes
 // the wordings other tickets take, but not a change still to come; and the
 // reply checks name the internal words to leave out.
 function testPartANoteAndReplyChecks() {
