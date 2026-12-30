@@ -68,7 +68,7 @@ const knownTabs = new Set([
 const GUIDE = {
   M01: { file: 'portal/soc-analyst-module-01.js', start: 'const MODULE_ONE_GUIDED_STEPS = [', end: '\n];', key: 'title' },
   M03: { file: 'portal/soc-analyst-module-03-environment.js', start: 'const M03E_GUIDE_STEPS = [', end: '\n];', key: 'id' },
-  M04: { file: 'portal/soc-analyst-module-04.js', start: 'function moduleFourGuidedSteps', end: '\n}\n', key: 'title' },
+  M04: { file: 'portal/soc-analyst-module-04.js', start: 'const MODULE_FOUR_GUIDED_STEPS = [', end: '\n];', key: 'title' },
   M05: { file: 'portal/soc-analyst-module-05.js', start: 'function moduleFiveGuidedSteps', end: '\n}\n', key: 'title' },
   M06: { file: 'portal/soc-analyst-module-06.js', start: 'function moduleSixGuidedSteps', end: '\n}\n', key: 'title' },
   M07: { file: 'portal/soc-analyst-module-07.js', start: 'function moduleSevenGuidedSteps', end: '\n}\n', key: 'title' },
@@ -196,14 +196,15 @@ test('practice and prove homes exist in the module code', () => {
 
 test('M04 Practice It coaches saving a correlated rule and enabling its recurring schedule', () => {
   const steps = guideBlock('M04');
-  const start = steps.indexOf("title: 'Save and schedule the rule'");
-  assert.ok(start >= 0, 'M04 includes the save and schedule guided step');
-  const step = steps.slice(start, steps.indexOf('},', start));
-  assert.match(step, /tab: 'rules'/);
-  assert.match(step, /data-m04-rule-form/);
-  assert.match(step, /correlated sign-in query/);
-  assert.match(step, /save the rule/);
-  assert.match(step, /Enable it and save a recurring schedule/);
+  assert.match(read(GUIDE.M04.file), /function moduleFourGuidedSteps\(\)\s*\{\s*return MODULE_FOUR_GUIDED_STEPS;/);
+  const rule = steps.indexOf("id: 'rule', tab: 'rules'");
+  const schedule = steps.indexOf("id: 'schedule-run', tab: 'rules'");
+  assert.ok(rule >= 0 && schedule > rule, 'M04 builds the rule before scheduling it');
+  assert.match(steps.slice(0, rule), /distinct accounts by SourceIp in 5-minute bins/);
+  assert.match(steps.slice(rule, schedule), /Convert to rule draft.*Grouping field to SourceIp.*Save rule fields/);
+  const run = steps.slice(schedule, steps.indexOf('},', schedule));
+  assert.match(run, /data-m04-rule-run-now/);
+  assert.match(run, /recurring schedule.*Tick Enabled.*Save schedule.*Run now/);
 });
 
 test('M06 Practice It teaches evidence-backed and unsupported ATT&CK mappings', () => {
