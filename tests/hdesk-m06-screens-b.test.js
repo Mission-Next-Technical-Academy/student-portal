@@ -417,7 +417,8 @@ if (pinArg) {
   process.exit(0);
 }
 const PINNED = {
-  'prove:its-07': 'f59d2e5cb2bc310a',
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': '18aedba4c2685bbe',
   'coached:its-07-guided': 'ae1dbd5d1af163f6',
   'practice:its-07': 'd9e7010e6982d576',
   'coached:its-03-guided': 'd839895c00271c80',
