@@ -104,7 +104,8 @@ if (pinArg) {
   process.exit(0);
 }
 const PINNED = {
-  'prove:its-05': '5383800abc91b81a9208e8df3008db8554ae22959bc89802a71d80393c84f520',
+  // re-pinned 2026-12-30: the graded shift moved to version 2.
+  'prove:its-05': '40525095b5b9c47ca26fcba98a33feed6b54243231068573f9c42f8e86bc3c13',
   // re-pinned 2026-12-30: CHG-7801 gained a Plan tab (risk level, rollback plan).
   'coached:its-05-guided': 'd08a72d89d372e768b505fd78ae7ecddffa895130762d31c9157bec04ba1455d',
   // re-pinned 2026-12-29: ticket 7-C was removed from the set.

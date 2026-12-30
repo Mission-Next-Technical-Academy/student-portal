@@ -102,6 +102,22 @@ const REQUESTER = sim('its-05', 'probe2').run(`HD_USERS.find((u) => u.name === $
 const USERS = [REQUESTER, ...SHIFT.users.map((user) => user.id)];
 const GROUPS = Object.keys(SHIFT.directory.groups);
 const CHANGES = SHIFT.changes.map((change) => change.number);
+const SUBFOLDERS = SHIFT.servers[FILE_SERVER].shares.flatMap((share) => (share.folders || []).map((folder) => ({ share: share.name, folder: folder.name })));
+const PLANS = SHIFT.changes.filter((change) => change.plan).map((change) => change.number);
+// A subfolder's Advanced view, one user's effective access on it, and each
+// change's Plan tab.
+function openFoldersAndPlans(tab) {
+  SUBFOLDERS.forEach(({ share, folder }) => {
+    openShare(tab, share, 'folders');
+    tab.run(`hdFileSet({ folder:${j(folder)} }); hdFileSet({ advanced:true }); hdFileSet({ folderUser:${j(USERS[USERS.length - 1])} })`);
+    tab.view('helpdesk/file-server');
+  });
+  PLANS.forEach((number) => { tab.run(`hdChangeLogOpen(${j(number)}); hdChangeTab('plan')`); tab.view('helpdesk/change-log'); });
+}
+const FOLDER_SOURCES = [
+  ...SUBFOLDERS.flatMap(({ share, folder }) => [`file-share:${FILE_SERVER}:${share}/${folder}:security`, `effective-access:${FILE_SERVER}:${share}/${folder}:${USERS[USERS.length - 1]}`]),
+  ...PLANS.map((number) => `change-plan:${number}`),
+];
 const CLASSES = sim('its-05', 'probe3').run('HD_PROVE_CLASSES.slice()');
 const TEAMS = sim('its-05', 'probe4').run('HD_ASSIGNMENT_GROUPS.slice()');
 const ticketView = (tab) => { tab.run('hdState.selectedTicketId = hdState.tickets[0].id'); return tab.view('helpdesk/ticket'); };
@@ -132,7 +148,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-05-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-05-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 45, 'the coaching time box (decision 1)');
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
   assert.equal(tab.prove().keyFinding, '', 'the key-finding box starts empty');
@@ -143,7 +159,7 @@ function testFreshShift() {
   ['Check my work', 'Your note needs', 'Hint', 'hd-coach', 'Show me the command', 'data-hd-servers-card'].forEach((text) => assert.ok(!html.includes(text), `no ${text}`));
   assert.equal(tab.coachPanel(), '', 'no coach panel');
   assert.match(html, /data-hd-prove-writing="keyFinding"/, 'the key-finding box');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
+  assert.equal(SPEC.diagnosisOptions.length, 5);
   assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, SPEC.pathPool.length, 'step ids are unique');
   assert.ok(SPEC.pathPool.length >= 12, 'wrong-direction steps beside the checks');
   assert.ok(SPEC.pathPool.every((step) => !/CHG-|GG-|NS-/.test(step.text)), 'no step names a change, a group or a server');
@@ -200,7 +216,10 @@ function testScreensAndCommandsRecordTheSameSource() {
   CHANGES.forEach((number) => { screen.run(`hdChangeLogOpen(${j(number)})`); assert.match(screen.view('helpdesk/change-log'), new RegExp(`data-hd-change-detail="${number}"`)); });
   USERS.forEach((user) => { screen.run(`hdOpenUser(${j(user)})`); screen.view('helpdesk/active-directory'); });
   GROUPS.forEach((group) => { screen.run(`hdSetAdTab('groups'); hdAdGroupOpen(${j(group)})`); assert.match(screen.view('helpdesk/active-directory'), new RegExp(`data-hd-group-members="${group}"`)); });
+  assert.ok(SUBFOLDERS.length && PLANS.length, 'a subfolder and a change with a plan to read');
+  openFoldersAndPlans(screen);
   const opened = sources(screen);
+  FOLDER_SOURCES.forEach((source) => assert.ok(opened.includes(source), source));
   [`server:${FILE_SERVER}`, `services:${FILE_SERVER}`, 'change-log',
     ...SHARES.flatMap((share) => [`file-share:${FILE_SERVER}:${share}:share`, `file-share:${FILE_SERVER}:${share}:ntfs`]),
     ...USERS.flatMap((user) => [`effective-access:${FILE_SERVER}:${SHARES[SHARES.length - 1]}:${user}`, `ad-user:${user}`, `ad-user-groups:${user}`]),
@@ -234,6 +253,12 @@ function testNothingOnAServerChanges() {
   tab.run(`hdServerOpen(${j(FILE_SERVER)})`); pages.push(tab.view('helpdesk/server-manager'));
   tab.run(`hdServerOpen(${j(FILE_SERVER)}, '#/helpdesk/server-services')`); pages.push(tab.view('helpdesk/server-services'));
   SHARES.forEach((share) => ['share', 'ntfs', 'effective'].forEach((name) => pages.push(openShare(tab, share, name))));
+  SUBFOLDERS.forEach(({ share, folder }) => {
+    openShare(tab, share, 'folders');
+    tab.run(`hdFileSet({ folder:${j(folder)} })`); pages.push(tab.view('helpdesk/file-server'));
+    tab.run('hdFileSet({ advanced:true })'); pages.push(tab.view('helpdesk/file-server'));
+  });
+  PLANS.forEach((number) => { tab.run(`hdChangeLogOpen(${j(number)}); hdChangeTab('plan')`); pages.push(tab.view('helpdesk/change-log')); });
   pages.forEach((html, i) => assert.doesNotMatch(html, /data-hd-service-start|<button[^>]*>\s*((Grant|Revoke|Add|Edit|Remove|Apply|Save)\b|Change(?! Log))/, `page ${i}: no control changes anything`));
   const before = j(plain(tab.run(`hdServerState(${j(FILE_SERVER)}).shares`)));
   [`Grant-SmbShareAccess -Name ${SHARES[0]} -AccountName Made-Up-Group -AccessRight Full -Force`, `icacls D:\\Shares\\${SHARES[0]} /grant Made-Up-Group:M`].forEach((line) => {
@@ -276,6 +301,7 @@ function sampleWork() {
   tab.view('helpdesk/change-log');
   CHANGES.forEach((number) => { tab.run(`hdChangeLogOpen(${j(number)})`); tab.view('helpdesk/change-log'); });
   SHARES.forEach((share) => openShare(tab, share, 'share'));
+  openFoldersAndPlans(tab);
   tab.ps(`Test-NetConnection ${FILE_SERVER} -Port 445`);
   return plain(tab.run('hdProvePackage()'));
 }
@@ -289,6 +315,7 @@ function testPortalKeepsTheWork(work) {
   same(saved.events.filter((e) => e.type === 'caller_question').map((e) => [e.value, e.label]), [[QUESTIONS[1].id, QUESTIONS[1].text]], 'the question is kept');
   // Every recorded source survives the cleaner unchanged.
   same(saved.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), work.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), 'the sources are kept');
+  FOLDER_SOURCES.forEach((source) => assert.ok(saved.events.some((e) => e.source === source), `kept: ${source}`));
   assert.ok(saved.commands.some((c) => /^Test-NetConnection/.test(c.command)), 'the command is kept');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-05', LAB).reason, 'invalid', 'the key finding is required');
   assert.equal(clean({ ...work, keyFinding: 'x'.repeat(601) }, 'its-05', LAB).reason, 'too-large', 'and refused above 600, never cut');
@@ -320,7 +347,7 @@ function testReviewPanel(saved) {
   assert.match(prun('itsProveReviewPanel')(m4), /Print queues at submit/);
   // The rubric: five competencies, 100 points, the key finding required.
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-05-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-05-prove-v2');
   assert.equal(rubric.moduleKey, 'its-05');
   same(rubric.competencies.map((c) => c.points), [17, 28, 16, 28, 11]);
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
