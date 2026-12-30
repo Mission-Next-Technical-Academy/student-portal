@@ -64,7 +64,7 @@ function sim({ query = '', local = store(), fixtures = null } = {}) {
   };
 }
 
-/* ---------- Lab 10.6, Lab 10.7 and HD-2131 are exactly as on master ---------- */
+/* ---------- Lab 10.10, Lab 10.11 and HD-2131 are exactly as on master ---------- */
 // Every ticket screen, the Remote Support and Time & language screens, the menu
 // and the ticket shells, including the new lines typed there. Computed on
 // master at 1db961d with `node tests/hdesk-m10-screens.test.js --print-pins`.

@@ -62,7 +62,7 @@
     // sheet (portal/admin-sheets/hdesk.js).
     // With parts=2 Part B's HD-2312 and Part C's HD-2313 are sent too.
     'hd-m07': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2176'] : ['HD-2176', 'HD-2312', 'HD-2313'],
-    // Module 10 (key its-08) Lab 10.6. Older attempts keep HD-2110 and HD-2111
+    // Module 10 (key its-08) Lab 10.10. Older attempts keep HD-2110 and HD-2111
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m08': ['HD-2255', 'HD-2110'],
     // Module 11 (key its-09) Lab 11.8. Older attempts keep SEC-2114 and SEC-2115
@@ -2888,7 +2888,7 @@
   }
 
   /* ---------------------------------------------------------- hd-m08 ---- */
-  /* Module 10 (key its-08) Lab 10.6, two remote sessions (coached set
+  /* Module 10 (key its-08) Lab 10.10, two remote sessions (coached set
    * its-08-guided): Part A on HD-2255 (Marisol Vega, a headset that plays
    * nothing after docking, fixed over Quick Assist), Part B on HD-2110 (Sofia
    * Martin, a laptop that won’t sign in after a restore, reached with Remote

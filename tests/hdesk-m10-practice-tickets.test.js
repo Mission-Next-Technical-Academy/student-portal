@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 10 (key its-08) Practice It, Lab 10.7 (HD_PRACTICE_SETS
+// Help Desk Module 10 (key its-08) Practice It, Lab 10.11 (HD_PRACTICE_SETS
 // 'its-08', opened from the course page with ?practice=its-08): tickets 10-A
 // to 10-C, feedback only, never points.
 //
@@ -360,9 +360,10 @@ const modelNotes = (tab, id) => {
   tab.note(id, ticket.expectedResolution);
   tab.comment(id, /A customer note could say: "(.*)"$/.exec(ticket.console.feedback.find((a) => a.area === 'Documentation').fix)[1]);
 };
+// The three tickets a tab without parts=2 sends.
 const shipped = () => {
   const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-08.js'), 'utf8');
-  return JSON.parse(/const ITS08_PRACTICE_TICKETS = (\[.*?\]);/.exec(source)[1].replace(/'/g, '"'));
+  return JSON.parse(/const ITS08_OLD_PRACTICE_TICKETS = (\[.*?\]);/.exec(source)[1].replace(/'/g, '"'));
 };
 
 function work10D(tab) {
@@ -440,7 +441,8 @@ function work10F(tab) {
   assert.notEqual(tab.ticket(T10F).status, 'Resolved');
 }
 
-// Without parts=2 the set is the one the course page accepts today.
+// Without parts=2 the set is the three-ticket one (the course page says it
+// wasn't saved; hdesk-m10-page.test.js covers that).
 function testWithoutPartsTheSetIsUnchanged() {
   const tab = sim();
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), THREE);
