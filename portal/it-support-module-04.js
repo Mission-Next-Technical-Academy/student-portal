@@ -2001,7 +2001,7 @@ function wireItsModuleNinePage() {
         its04State.consoleStarted = true;
         its04Save();
       }
-      itsRefreshWalkthroughNotice(its04Learn.user, ITS04_COACH_ID, [ITS04_LAB1_KEY], ITS04_LAB1_START);
+      itsRefreshWalkthroughNotice(its04Learn.user, ITS04_COACH_ID, [ITS04_LAB1_KEY], ITS04_LAB1_START, ITS04_LAB1_INCOMPLETE);
     }
   });
 }
@@ -2041,7 +2041,7 @@ async function its04ReceiveCoachCompletion(event) {
   const coachKey = `${user.userId}|${ITS04_COACH_ID}`;
   if (!its04Lab1Complete(work)) {
     itsIncompleteWalkthroughs.add(coachKey);
-    itsRefreshWalkthroughNotice(user, ITS04_COACH_ID, [ITS04_LAB1_KEY], ITS04_LAB1_START);
+    itsRefreshWalkthroughNotice(user, ITS04_COACH_ID, [ITS04_LAB1_KEY], ITS04_LAB1_START, ITS04_LAB1_INCOMPLETE);
     itsConfirmCoachReceipt(event, false, 'incomplete');
     return;
   }

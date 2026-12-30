@@ -459,15 +459,14 @@ function testNamesDontCollide() {
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b|\bKB-\d{4}\b/);
 }
 
-// The Prove It's cause (a static address left from another network) is
-// taught in Lesson 9.2 as written; no check or part practices it.
+// The Prove It's topic is taught in Lesson 9.2 as written; no check or part
+// of Lessons 9.1 to 9.5 practices it (reworded 2026-12-30).
 function testProveItSafety() {
   const CAUSE = /static address|from another network|DHCP Enabled: No|192\.168\.0\.20|guest Wi-Fi|Edit IP settings/i;
   const checks = [1, 2, 3, 4, 5].flatMap((n) => player[n].flatMap(questionsOf));
   checks.forEach((check) => assert.doesNotMatch(JSON.stringify(check), CAUSE, `"${check.q}" never names the Prove It cause`));
   // Lessons 9.6 to 9.9 (2026-12-30) are the addendum's wording: a wrong choice
-  // may name a static address or the guest network, the question and its right
-  // answer never do, and none of them is the leftover-from-another-network case.
+  // may use one of these phrases; a question and its right answer never do.
   [6, 7, 8, 9].flatMap((n) => player[n].flatMap((page) => [page.warm, ...questionsOf(page)])).filter(Boolean).forEach((check) => {
     assert.doesNotMatch(JSON.stringify([check.q, check.options[check.answer]]), CAUSE, `"${check.q}" never names the Prove It cause`);
     assert.doesNotMatch(JSON.stringify(check), /from another network|DHCP Enabled: No|192\.168\.0\.20/i, `"${check.q}"`);

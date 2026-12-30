@@ -2504,7 +2504,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m04 ---- */
-  /* Module 9 (key its-04) Lab 9.14,the connectivity checklist (coached set
+  /* Module 9 (key its-04) Lab 9.14, the connectivity checklist (coached set
    * its-04-guided): Part A on HD-2212 (Jonah Pryce, a dead wall jack), Part B
    * on HD-2213 (Farah Qureshi, an intranet whose address moved), Part C on
    * the request SR-2222 (a new starter's laptop joined to the domain).

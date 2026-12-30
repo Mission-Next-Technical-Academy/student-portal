@@ -10,11 +10,9 @@
  * draw with the engine's shared parts (its04Kit). Every part shows all of the
  * text it covers, word for word, on the page or after clicks.
  *
- * Prove It safety: no question or part here teaches static addresses, DHCP
- * Enabled: No, Edit IP settings or a guest Wi-Fi fallback, and none names the
- * cause of the Prove It ticket. That reading text shows as written, with no
- * practice on it. This rule is about Lessons 9.1 to 9.5: Lesson 9.7 teaches
- * typed (static) settings on purpose (2026-12-30).
+ * Prove It safety: some reading text in Lessons 9.1 to 9.5 is shown as written,
+ * with no question or part on it (tests/hdesk-m09-player.test.js holds the
+ * rule; keep it that way). Lessons 9.6 to 9.9 (2026-12-30) are separate.
  *
  * Saved to the account: only the reading's done date (itsReadingSet), once every
  * question is right. An unfinished reading's page and picks are also kept in

@@ -534,7 +534,7 @@
     'HD-2212': { articles: [], questions: ['others', 'light', 'move'],
       prompt: 'Lab 9.14 Part A. Look in the ticket history and the note for the checklist order: one person (Hannah is fine), no link on Settings › Network & internet, the Floor 2 closet and Network Operations’ card for jack 2F-14, the cable moved to 2F-15, ipconfig and ipconfig /all (APIPA), /release and /renew, the gateway, files and tracert, ports 445 and 53, then the message to Network Operations and the code Workaround provided.' },
     'HD-2213': { articles: [], questions: ['reload'],
-      prompt: 'Lab 9.14 Part B.Look for: ipconfig /all on both adapters, the Wi-Fi network’s Properties, ping to intranet (10.20.0.45, timed out) and nslookup (10.20.0.50), CHG-7802 and the intranet DNS record, then ipconfig /flushdns, ping and port 443 again, and Farah confirming it opens. The customer note should have no internal terms.' },
+      prompt: 'Lab 9.14 Part B. Look for: ipconfig /all on both adapters, the Wi-Fi network’s Properties, ping to intranet (10.20.0.45, timed out) and nslookup (10.20.0.50), CHG-7802 and the intranet DNS record, then ipconfig /flushdns, ping and port 443 again, and Farah confirming it opens. The customer note should have no internal terms.' },
     'SR-2222': { articles: ['KB-0097'], questions: [], comment: false, requestState: 'Closed Complete',
       prompt: 'Lab 9.14 Part C, the request: a new starter’s laptop NS-LT-0416 for Kenji Watanabe, approved by Monica Hall. Look for: company DNS checked (ipconfig /all, nslookup northstar.example), the join with the provisioning account into OU=Logistics,OU=Workstations, the restart, gpupdate /force, the computer object read in Active Directory, a close note and the request closed.' },
     'HD-2360': { articles: ['KB-0166'], questions: ['drive'],
@@ -574,7 +574,7 @@
     const work = ticket && ticket.console ? ticket.console : null;
     const has = Boolean(work);
     const comments = has && Array.isArray(ticket.customerComments) ? ticket.customerComments.filter((comment) => comment && comment.text) : [];
-    // A ticket with no chat questions (Lab 9.14 Part C,Lab 10.6, the Lab 11.8
+    // A ticket with no chat questions (Lab 9.14 Part C, Lab 10.6, the Lab 11.8
     // children) shows no question row and no "0 of 0" check.
     const asks = spec.questions.length > 0;
     return [

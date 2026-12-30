@@ -443,7 +443,7 @@ function testLessonTwoTopicStaysInLessonTwo() {
     assert.doesNotMatch(said, CAUSE, `page check "${c.q}"`);
   })));
   // Their static-address question (which gateway fits a typed address) is the
-  // addendum's own; none of them is the leftover-from-another-network case.
+  // addendum's own; none of them is the Lesson 9.2 case.
   ['aplusSpeeds', 'aplusWindowsNet'].forEach((id) => assert.doesNotMatch(JSON.stringify(all[id]), /from another network|DHCP Enabled: No|192\.168\.0\.20/i, `${id} never names the Lesson 9.2 case`));
 }
 
