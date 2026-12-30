@@ -5,8 +5,8 @@
 -- lab's answer key. The engine cases below were written for Module 10's
 -- shape and test the same engine checks. Rolls everything back.
 --
---   - the migration: Lab 11.1 no longer gates Module 11, the Prove It gates it
---     and takes an official grade, Lab 11.2 has no row, and the backup table
+--   - the migration: Lab 11.15 no longer gates Module 11, the Prove It gates it
+--     and takes an official grade, Lab 11.16 has no row, and the backup table
 --     has no API access;
 --   - the engine on a package of that shape: let bindings that take the
 --     time of the session request and of an action, jsonpath checks that
@@ -30,13 +30,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion and module_key = 'its-09' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-09-security-incidents'),
-  'Lab 11.1 stays mapped but no longer gates Module 11');
+  'Lab 11.15 stays mapped but no longer gates Module 11');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-09' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-09-prove-it'),
   'the Prove It gates Module 11 and takes an official grade');
 select pg_temp.check((select array_agg(lab_key) from public.course_module_labs where track_code = 'HDESK' and module_key = 'its-09' and gates_completion) = array['lab-its-09-prove-it'],
   'Module 11 gates on its Prove It only');
 select pg_temp.check(not exists (select 1 from public.course_module_labs where lab_key = 'lab-its-09-practice-tickets'),
-  'Lab 11.2 (practice tickets) has no row: it never gates');
+  'Lab 11.16 (practice tickets) has no row: it never gates');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-09-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its09_gate_backup'::regclass),
