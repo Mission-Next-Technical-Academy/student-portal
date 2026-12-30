@@ -1517,7 +1517,7 @@ function viewItsModuleEightPage(user, program) {
   return its06Learn.view(user, program, {
     after: () => `${its06Lab1()}
       ${its06PracticeTickets()}
-
+      ${its06Learn.flashcards()}
       <section class="its01-section" id="its06-sources" aria-labelledby="its06-sources-title"><div class="its01-section-heading"><span><i class="ri-book-open-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its06-sources-title">Sources &amp; Further Reading</h2></div></div>${its06Sources()}</section>`,
   });
 }

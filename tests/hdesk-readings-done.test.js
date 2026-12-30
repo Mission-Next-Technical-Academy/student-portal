@@ -40,7 +40,7 @@ const PAGES = {
   'its-03': [5, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'its03-lessons'],
   'its-07': [6, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'its07-lessons'],
   'its-05': [7, [1, 2, 3, 4, 5], 'its05-lessons'],
-  'its-06': [8, [1, 2, 3, 4], 'its06-lessons'],
+  'its-06': [8, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'its06-lessons'],
   'its-04': [9, [1, 2, 3, 4, 5], 'its04-lessons'],
   'its-08': [10, [1, 2, 3], 'its08-lessons'],
   'its-09': [11, [1, 2, 3, 4, 5], 'its09-lessons'],
@@ -81,7 +81,7 @@ function railRow(html, scrollId) {
   const engine = /^(its01|its10|its11|its03|its07|its05|its02|its06|its04|its08|its09)-lessons$/.exec(scrollId);
   if (engine) {
     const rows = [...html.matchAll(new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="${engine[1]}-reading-${engine[1] === 'its02' ? '\\w+' : '\\d+'}">`, 'g'))];
-    assert.equal(rows.length, engine[1] === 'its02' ? 12 : engine[1] === 'its01' || engine[1] === 'its05' ||engine[1] === 'its04' || engine[1] === 'its09' || engine[1] === 'its11' ? 5 : engine[1] === 'its06' ? 4 : engine[1] === 'its03' ? 10 : engine[1] === 'its10' ? 6 : engine[1] === 'its07' ? 9 : 3, 'one row per reading');
+    assert.equal(rows.length, engine[1] === 'its02' ? 12 : engine[1] === 'its01' || engine[1] === 'its05' ||engine[1] === 'its04' || engine[1] === 'its09' || engine[1] === 'its11' ? 5 : engine[1] === 'its06' ? 9 :engine[1] === 'its03' ? 10 : engine[1] === 'its10' ? 6 : engine[1] === 'its07' ? 9 : 3, 'one row per reading');
     return { ticked: rows.every((m) => m[1] === 'done'), locked: false };
   }
   const match = new RegExp(`<a href="#${scrollId}" class="munified-row ([^"]*)"[^>]*>`).exec(html);
