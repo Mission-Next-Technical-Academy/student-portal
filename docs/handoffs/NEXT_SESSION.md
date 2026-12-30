@@ -1,4 +1,4 @@
-**2026-12-30 (Megan; branch `shared/instructor-guidance-on-grading-page`, PR "Grading page: show instructor guidance beside each section"; shared `portal/admin-submission-sheet.js`, `tests/admin-submission-sheet.test.js` — please review):**
+**2026-12-30 (Megan; branch `shared/instructor-guidance-on-grading-page`, PR #391 "Grading page: show instructor guidance beside each section"; shared `portal/admin-submission-sheet.js`, `tests/admin-submission-sheet.test.js` — please review):**
 Sections of a grading sheet that set `instructorPrompt` now show the "Instructor guidance" box. The box was never appearing, because `evaluateSection()` dropped the field.
 - **SOC sheets:** no change. No SOC sheet sets `instructorPrompt`. If you add one, it shows to instructors beside that section.
 - **Students:** the marked lab does not show guidance. Scoring, statuses, verdicts and prefilled notes do not change.
