@@ -780,6 +780,19 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m07-page\.test\.js$/m);
 }
 
+/* ------------------------------------------------------- the change request */
+
+// Part C's change request has 18 fields, typed ones up to 300 characters. The
+// saved work keeps all of them: attempts are never updated, so a cut is for good.
+function testChangeRequestIsKept() {
+  const fields = Array.from({ length: 18 }, (_, i) => ({ id: `f${i}`, label: `Field ${i}`, value: 'x'.repeat(300) }));
+  const approval = 'Pre-approved (standard change)';
+  const work = run('itsCleanCoachWork')({ version: 1, tickets: [{ id: 'HD-2325', console: { request: { item: 'Network device reservation', requestedFor: 'Ben Ortiz', approval, state: 'Closed Complete', fields } } }] });
+  const saved = copy(work.tickets[0].console.request);
+  assert.equal(saved.approval, approval);
+  assert.deepEqual(saved.fields, fields);
+}
+
 /* ------------------------------------------------------------- old labels */
 
 // Module 7's labs were numbered 8 and 9 and its A+ Check had the objective
@@ -808,7 +821,7 @@ function testNoOldLabelsLeft() {
 /* -------------------------------------------------------------------- run */
 
 (async () => {
-  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testPracticeSave, testInstructorSheets, testCiRunsThisFile, testNoOldLabelsLeft];
+  const tests = [testCatalogue, testPageContent, testDiagramsFit, testLabCards, testHome, testProveScreen, testKnowledgeCheckData, testKnowledgeChecks, testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testPracticeSave, testInstructorSheets, testChangeRequestIsKept, testCiRunsThisFile, testNoOldLabelsLeft];
   for (const test of tests) await test();
   console.log(`hdesk-m07-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

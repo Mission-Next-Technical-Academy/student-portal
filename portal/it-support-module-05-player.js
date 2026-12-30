@@ -9,10 +9,9 @@
  * follows one. They draw with the engine's shared parts (its05Kit), and each
  * shows all of the reading text it covers, after clicks.
  *
- * Prove It safety: in Lessons 7.1 to 7.5, no question or part is about the
- * Prove It ticket's cause (a change to a share's permission layers). The
- * reading text that teaches the two layers shows as written, with no practice
- * on it.
+ * Prove It safety: before adding a question or part to Lessons 7.1 to 7.5,
+ * check it against the Prove It. Some reading there is shown as written, with
+ * no practice on it, on purpose.
  *
  * Saved to the account: only the reading's done date (itsReadingSet), once every
  * question is right. An unfinished reading's page and picks are also kept in

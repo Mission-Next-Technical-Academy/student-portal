@@ -311,8 +311,9 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   {
     name: 'Lab 7.17 attempt with all four parts shows HD-2324, HD-2325 and the parts',
     row: coachRow('hdesk-m05-lab71', 'lab-its-05-server-ad', [], { result: { source: 'mnt-coach-complete', parts: ['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325', 'part-d'],
-      work: { version: 1, tickets: ['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'].map((id) => savedTicket(id, { worked: true })) } } }),
-    expect: { html: ['data-sheet-section="scenario-hd-2324"', 'data-sheet-section="scenario-hd-2325"', 'data-sheet-section="bench-parts"', 'HD-2189, HD-2190, HD-2324, HD-2325, part-d'] },
+      work: { version: 1, tickets: ['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'].map((id) => ({ ...savedTicket(id, { worked: true }),
+        ...(id === 'HD-2325' ? { console: { kbOpened: [], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [], request: { item: 'Network device reservation', requestedFor: 'Ben Ortiz', state: 'Closed Complete', fields: [{ id: 'rollback', label: 'Rollback plan', value: 'Synthetic rollback sentence' }] } } } : {}) })) } } }),
+    expect: { html: ['data-sheet-section="scenario-hd-2324"', 'data-sheet-section="scenario-hd-2325"', 'data-sheet-section="change-request-hd-2325"', 'Synthetic rollback sentence', 'data-sheet-section="bench-parts"', 'HD-2189, HD-2190, HD-2324, HD-2325, part-d'], notHtml: ['data-sheet-section="change-request-hd-2324"'] },
   },
   // Module 7 from 2026-11-25: Lab 7.17 grades HD-2189 and the incident the
   // student raised, HD-2190, whose writing and triage show in full.
