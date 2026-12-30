@@ -50,7 +50,7 @@
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     // With parts=2 (2026-12-29) Part D's laptop ticket is sent too.
     'hd-m04': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2212', 'HD-2213', 'SR-2222'] : ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360'],
-    // Module 7 (key its-05) Lab 7.8. Older attempts keep HD-2108 and HD-2117
+    // Module 7 (key its-05) Lab 7.17. Older attempts keep HD-2108 and HD-2117
     // on their sheet (portal/admin-sheets/hdesk.js).
     // With parts=2 Parts B and C's tickets are sent too. Part D has none.
     'hd-m05': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2189', 'HD-2190'] : ['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'],
@@ -1580,7 +1580,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m05 ---- */
-  /* Module 7 (key its-05) Lab 7.8, the morning server check on HD-2189 (coached
+  /* Module 7 (key its-05) Lab 7.17, the morning server check on HD-2189 (coached
    * set its-05-guided). Feedback only, no points. Every check reads saved state
    * (the shift's server and directory screens, the command history, the two
    * tickets), never a tick box, so a step done early passes when it comes up.
@@ -1822,7 +1822,12 @@
     completionToken: 'hd-m05', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet(HD7_PARTS ? 'its-05-guided-abcd' : 'its-05-guided');
-      if (typeof hdState !== 'undefined' && hdState) hdState.selectedTicketId = null;
+      if (typeof hdState !== 'undefined' && hdState) {
+        // With parts=2 the tickets load in a random order, so open the one
+        // step 1 names. Saved here, as a reload reads the save.
+        hdState.selectedTicketId = HD7_PARTS ? HD5_ID : null;
+        if (HD7_PARTS && typeof hdSave === 'function') hdSave();
+      }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/server-manager',
       '#/helpdesk/server-services', '#/helpdesk/server-events', '#/helpdesk/file-server', '#/helpdesk/change-log', '#/helpdesk/active-directory',
@@ -1875,7 +1880,7 @@
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail]',
         title: 'Read CHG-7801 in the Change Log',
         instruction: 'Open the <strong>Change Log</strong> (the button on Server Manager). Open <strong>CHG-7801</strong>.',
-        body: 'Why: a change that lines up with a symptom is the fastest evidence you’ll ever find. A change with no symptom is just as worth knowing. Success looks like: CHG-7801 was last night at 22:40, “Add DNS A record for timeclock-02”, by J. Keller, Completed. Nothing this morning relates to it.',
+        body: 'Why: a change that lines up with a symptom is the fastest evidence you’ll ever find. A change with no symptom is just as worth knowing. Success looks like: CHG-7801 was last night at 22:40, “Add DNS A record for timeclock-02”, by J. Keller, Completed. The <strong>Plan</strong> tab shows risk level Low and the rollback plan, “Delete the timeclock-02 A record”. Nothing this morning relates to it.',
         waitLabel: 'Next Step: CHG-7801 Opened',
         check: () => hd5Seen('change:CHG-7801'),
       },

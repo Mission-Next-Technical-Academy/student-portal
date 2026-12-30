@@ -395,7 +395,7 @@ async function testModuleSevenPageSubmit(work) {
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-05&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 7.8 is Practice It now.
+  // Lab 7.17 is Practice It now.
   const lab1 = html.slice(html.indexOf('id="its05-lab-7-8"'), html.indexOf('</section>', html.indexOf('id="its05-lab-7-8"')));
   assert.match(lab1, /Practice It · coached/);
   assert.match(lab1, /Practice: not graded/);
