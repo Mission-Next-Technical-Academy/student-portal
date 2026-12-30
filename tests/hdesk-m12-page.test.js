@@ -419,6 +419,7 @@ async function testCapstoneOpensAfterAllSix() {
   const html = M.view(user, HD);
   assert.match(html, /href="[^"]*\?prove=its-12[^"]*"[^>]*data-hdl-prove-launch|data-hdl-prove-launch[^>]*href="[^"]*\?prove=its-12/);
   assert.match(html, /Start the Capstone<\/a>/);
+  assert.match(html, />Capstone · Graded by Your Instructor</, 'the heading says Capstone, like the button');
   assert.ok(words(html).includes(`Time: ${run('formatInstructionalMinutes(210)')} (about 3½ hours)`));
   assert.match(words(html), /There are no coaches, no hints and no feedback before you submit\./);
   M.screen = null;

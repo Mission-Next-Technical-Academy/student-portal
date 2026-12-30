@@ -1605,7 +1605,7 @@ const HdeskLearn = (() => {
       </div>`;
       return `${crumbs(prog, step.num)}
     <section class="hdl-card hdl-prove" id="${step.target}" aria-labelledby="${step.target}-title">
-      <p class="hdl-page-eyebrow">Prove It · Graded by Your Instructor</p>
+      <p class="hdl-page-eyebrow">${proveName || 'Prove It'} · Graded by Your Instructor</p>
       <h1 id="${step.target}-title" tabindex="-1" data-hdl-quiz-focus>${esc(itsLabTitle(prove.labKey))}</h1>
       <p class="hdl-prove-summary">${esc(prove.summary)}</p>
       <ul class="hdl-prove-facts">${facts.map((fact) => `<li>${esc(fact)}</li>`).join('')}</ul>

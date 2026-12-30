@@ -188,8 +188,8 @@ to keep the written order.
 ## Prove It
 
 `prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText?, name?, needsAll?, facts? }`.
-`name` (2026-12-30, "Capstone") replaces the words "Prove It" on the lock line
-and the start button. `facts` adds lines under the summary. `needsAll: true`
+`name` (2026-12-30, "Capstone") replaces the words "Prove It" on the lock line,
+the screen's heading, the status line and the start button. `facts` adds lines under the summary. `needsAll: true`
 closes the step until every step before it is done, Learn It included; a failed
 read of the lab attempts does not lift that lock.
 The screen shows the summary and the steps to start. `pendingText`
