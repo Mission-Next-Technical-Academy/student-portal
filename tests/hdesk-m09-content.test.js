@@ -232,7 +232,8 @@ function testPartsArticles() {
   const tab = sim(url());
   const summary = (id) => tab.run(`hdKbArticles().find((a) => a.id === '${id}').summary`);
   assert.match(summary('KB-0108'), /ping 127\.0\.0\.1\. No reply.*3\) A valid address\?.*Loss that starts at hop 1.*5\) Names\?.*netstat -n lists.*7\) Before you change/);
-  assert.match(summary('KB-0150'), /Microsoft Teams\. Northstar Label Bridge: Private only\. 2\. Find the active profile/);
+  ['pathping', 'loss', 'drops'].forEach((word) => assert.ok(tab.run(`hdKbArticles().find((a) => a.id === 'KB-0108').keywords.includes('${word}')`), word));
+  assert.match(summary('KB-0150'),/Microsoft Teams\. Northstar Label Bridge: Private only\. 2\. Find the active profile/);
   assert.match(summary('KB-0166'), /^1\. At the bench/);
 }
 
@@ -351,7 +352,7 @@ const PLAYS = {
   'HD-2365': () => {
     const w = work('HD-2365', 'NS-WS-0318');
     w.chat('name', 'on', 'which');
-    assert.match(w.ps('ping NS-WS-0476'), /timed out|could not find|unreachable/i);
+    assert.match(w.ps('ping NS-WS-0476'), /Request timed out/);
     w.open('network-explorer');
     w.on("hdExplorerOpen(PC, '\\\\\\\\NS-PRINT01'); hdExplorerConnect(PC, '\\\\\\\\NS-PRINT01', 'NS-PUR-LJ01')");
     w.open('settings-printers');
@@ -371,7 +372,7 @@ const PLAYS = {
     w.act('spare-jack');
     assert.match(w.ps('ping -n 20 10.20.10.1'), /Lost = 0/);
     w.message('netops-2366');
-    w.finish(['NS-WS-0320', '3', '1'], 'Network', 'Wired connectivity', 'KB-0108', 'loss starts at hop 1');
+    w.finish(['NS-WS-0320', '3', '1'], 'Network', 'Wired connectivity', 'KB-0108', 'loss starts at hop 1. Next action: Network Operations replaces the module tonight');
   },
 };
 
