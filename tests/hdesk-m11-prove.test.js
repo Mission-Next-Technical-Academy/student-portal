@@ -201,6 +201,8 @@ function testScreenshotCard() {
   const html = ticketView(tab);
   assert.ok(!html.includes(openButton), 'open');
   assert.ok(html.includes(`<p><strong>${tab.run(`hdEsc(${j(card.lines[0])})`)}</strong></p>`), 'the words as text');
+  assert.ok(fs.existsSync(path.join(UI, card.image.src)), 'the picture is in the repository');
+  assert.ok(html.includes(`<img src="${card.image.src}" alt="${tab.run(`hdEsc(${j(card.image.alt)})`)}"`), 'picture and alt text');
 }
 
 // Module 3's graded cards name no question: all listed from the start.
