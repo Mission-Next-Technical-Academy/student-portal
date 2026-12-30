@@ -86,7 +86,7 @@ const ITS09_PLAYER = {
   ],
   7: [
     {
-      title: 'The Second Proof',at: [0, 1, 2, 3, 4, 5], after: { 5: 'stolenCode' },
+      title: 'The Second Proof', at: [0, 1, 2, 3, 4, 5], after: { 5: 'stolenCode' },
       warm: its09Q('Which of these is something you **are**?', 1, [
         ['A smart card', 'You carry it.'],
         ['A fingerprint', 'It is part of your body.'],

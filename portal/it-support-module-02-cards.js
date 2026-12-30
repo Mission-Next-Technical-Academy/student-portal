@@ -189,7 +189,7 @@ const ITS02_CARDS = (() => {
       ['Ingress', 'Data moving into the cloud.'],
       ['Egress', 'Data moving out of the cloud. Many providers charge for it.'],
       ['Elasticity', 'Capacity grows and shrinks with demand.', 'elasticity'],
-      ['Availability','The service stays up when a part fails.', 'availability'],
+      ['Availability', 'The service stays up when a part fails.', 'availability'],
       ['File synchronization', 'Files are kept the same on every device (OneDrive).'],
     ]],
     ['s20', 'Boot Methods', '4.7', [
