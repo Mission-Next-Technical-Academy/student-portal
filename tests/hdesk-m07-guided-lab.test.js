@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 7 (key its-05) Practice It, Lab 7.8 (ui/helpdesk-coaches.js
+// Help Desk Module 7 (key its-05) Practice It, Lab 7.17 (ui/helpdesk-coaches.js
 // "hd-m05"): the morning server check on HD-2189 (INC0010500), coached set
 // its-05-guided, and the incident the student raises from it, HD-2190
 // (INC0010501).
@@ -16,7 +16,8 @@
 //     the spec: one warning tile, Priya Shah's effective access is Read,
 //     GG-HR-Contributors has four members.
 //   - HD-2190 saves with the attempt (its writing, Impact, Urgency, priority
-//     and group), and the instructor sheet maps Lab 7.8 to HD-2189 and HD-2190.
+//     and group), and the instructor sheet maps Lab 7.17 to HD-2189, HD-2190,
+//     HD-2324 and HD-2325.
 //   - HD-2108 and HD-2117 are in no student queue; a saved run of the old
 //     hd-m05 starts fresh.
 //
@@ -439,11 +440,12 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 2, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 7.8 to HD-2189 and HD-2190; an older attempt
+// The instructor sheet maps Lab 7.17 to HD-2189, HD-2190 and, with Parts B and
+// C, HD-2324 and HD-2325; an older attempt
 // keeps HD-2108 and HD-2117 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
-  assert.match(source, /'lab-its-05-server-ad': \['HD-2189', 'HD-2190'\]/);
+  assert.match(source, /'lab-its-05-server-ad': \['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-05-server-ad': \['HD-2108', 'HD-2117'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   assert.match(coaches, /'hd-m05': [^\n]*\['HD-2189', 'HD-2190'\] : \['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'\]/);
