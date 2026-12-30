@@ -2027,14 +2027,15 @@ function hdConsoleCritical(ticket, id, text) {
 }
 // Why an action isn't done yet, or '' when nothing holds it back. needsAction:
 // an action id, or a list, taken first. needsRule: the same for a "Check my
-// work" rule. Both reply beforeText. needsAll (Module 9's Later Today) adds
-// the items still to do, by name.
+// work" rule. Both reply beforeText. needsAll (Module 9's Later Today) also
+// holds it, and adds the items still to do, by name.
 function hdActionHeld(ticket, action) {
   const taken = hdConsoleState(ticket).actions;
   const needed = [].concat(action.needsAction || []).filter(Boolean);
-  if (!needed.every(need => taken.some(entry => entry.id === need)) || (action.needsRule && !hdConsoleRule(ticket, action.needsRule))) return action.beforeText || 'Not yet.';
   const left = (action.needsAll || []).filter(item => !item.rules.every(rule => hdConsoleRule(ticket, rule))).map(item => item.missing);
-  return left.length ? `${action.beforeText} Still to do: ${hdJoinWords(left)}.` : '';
+  if (left.length) return `${action.beforeText} Still to do: ${hdJoinWords(left)}.`;
+  const early = !needed.every(need => taken.some(entry => entry.id === need)) || (action.needsRule && !hdConsoleRule(ticket, action.needsRule));
+  return early ? action.beforeText || 'Not yet.' : '';
 }
 function hdConsoleAction(id, actionId) {
   const ticket = hdTicketById(id); const actions = ticket && hdConsole(ticket).actions;

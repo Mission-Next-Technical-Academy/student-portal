@@ -254,7 +254,7 @@ function testLaterTodayWaitsForTheBench() {
   STEPS.slice(0, 2).forEach((play) => play(tab));
   ticket(tab);
   tab.act('later-today');
-  assert.equal(tab.toasts.at(-1), 'Finish the bench work before the laptop leaves.');
+  assert.equal(tab.toasts.at(-1), 'Finish the bench work before the laptop leaves. Still to do: the label printer (address and test) and the firewall (Label Bridge).');
   assert.equal(tab.machine().network.adapters[2].enabled, false);
 }
 
@@ -283,8 +283,8 @@ function testStepEightHidesThePingCommand() {
 }
 
 function testLaterTodayNamesStepsEightAndNine() {
-  const PRINTER = 'the label printer setup';
-  const FIREWALL = 'the firewall check';
+  const PRINTER = 'the label printer (address and test)';
+  const FIREWALL = 'the firewall (Label Bridge)';
   const held = (tab, left) => {
     const message = `Finish the bench work before the laptop leaves. Still to do: ${left}.`;
     ticket(tab);
@@ -314,6 +314,16 @@ function testLaterTodayNamesStepsEightAndNine() {
   const other = bench();
   STEPS[7](other);
   held(other, FIREWALL);
+
+  // A ping sent before the printer was plugged in got no reply: step 8 is not done.
+  const early = bench();
+  saveIp(early, 'Ethernet 3', { ip: '192.168.50.10', mask: '255.255.255.0' });
+  early.ps('ping 192.168.50.20');
+  ticket(early);
+  early.act('plug-label');
+  STEPS[8](early);
+  assert.equal(early.step(8), false);
+  held(early, PRINTER);
 }
 
 // 9-F: a work note typed with the old address counts, posted or not.
@@ -335,7 +345,7 @@ function testNoteNotYetAddedStillCountsAsRecorded() {
   };
   const counted = play({ note: OLD });
   assert.deepEqual(counted.critical, []);
-  assert.ok(counted.areas.find((area) => area.area === 'Action').text.includes('Write down what the PC had'), 'only a saved note meets Check My Work');
+  assert.ok(counted.areas.find((area) => area.area === 'Action').text.includes('A note you type but don’t add isn’t saved.'), 'only a saved note meets Check My Work');
   assert.equal(play({}).critical.length, 1, 'nothing written');
   assert.equal(play({ note: 'No network since the move.' }).critical.length, 1, 'no old address');
   assert.equal(play({ asked: false, note: OLD }).critical.length, 1, 'nobody asked');
@@ -344,16 +354,16 @@ function testNoteNotYetAddedStillCountsAsRecorded() {
 // 9-G and 9-H: the user's own words don't pass Diagnosis without the screen.
 function testTheUsersOwnWordsAloneDoNotPassDiagnosis() {
   const cases = [
-    ['HD-2362', 'NS-LT-0487', 'Windows says my updates are waiting and it’s on a metered connection.', (w) => w.on("hdNetPanel(PC, 'wifi', 'Wi-Fi')")],
-    ['HD-2363', 'NS-LT-0241', 'something about the proxy server not responding', (w) => w.open('settings-proxy')],
+    ['HD-2362', 'NS-LT-0487', 'Windows says my updates are waiting and it’s on a metered connection.', (w) => w.on("hdNetPanel(PC, 'wifi', 'Wi-Fi')"), 'Open the page of the network she is on before you name the cause.'],
+    ['HD-2363', 'NS-LT-0241', 'something about the proxy server not responding', (w) => w.open('settings-proxy'), 'Open the setting his browser message points to before you name the cause.'],
   ];
-  cases.forEach(([id, pc, words, look]) => {
+  cases.forEach(([id, pc, words, look, message]) => {
     const w = work(id, pc);
     const diagnosis = () => w.result().areas.find((area) => area.area === 'Diagnosis');
     w.input('hd-note-input', words);
     w.run(`hdAddNote('${id}')`);
     assert.equal(diagnosis().ok, false, id);
-    assert.equal(diagnosis().text, 'Open the screen that shows the fault before you name the cause.', id);
+    assert.equal(diagnosis().text, message, id);
     look(w);
     assert.equal(diagnosis().ok, true, `${id}: ${diagnosis().text}`);
   });
