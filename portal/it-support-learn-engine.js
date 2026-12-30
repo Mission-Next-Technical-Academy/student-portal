@@ -210,7 +210,9 @@ const HdeskLearn = (() => {
     if (!m) return null;
     const steps = m.config.steps;
     const lessons = steps.filter((step) => step.section === 'learn').length;
-    return { title: moduleTitle(module.title), description: text(m.config.objective), lessons, labs: steps.length - lessons, ...(m.config.flashcards ? { decks: 1 } : {}) };
+    // cfg.deckLabel (2026-12-30): words for the card in place of a deck count,
+    // for a module with no deck of its own (Module 12).
+    return { title: moduleTitle(module.title), description: text(m.config.objective), lessons, labs: steps.length - lessons, ...(m.config.flashcards ? { decks: 1 } : {}), ...(m.config.deckLabel ? { deckLabel: m.config.deckLabel } : {}) };
   }
 
   function createModule(cfg) {
@@ -601,8 +603,7 @@ const HdeskLearn = (() => {
       }).join('');
     }
 
-    // A module's parts with their tasks left: an engine module's steps, or
-    // Module 12's own page sections (its12TasksLeft). null when unknown.
+    // A module's parts with their tasks left, from its registered steps. null when unknown.
     function tasksOf(key, user) {
       const other = key === cfg.moduleKey ? m : get(key);
       return other ? other.tasksLeft(user) : null;
@@ -1492,6 +1493,12 @@ const HdeskLearn = (() => {
       return '';
     }
 
+    function reviewLesson(lesson, q) {
+      return steps.some((step) => step.num === lesson)
+        ? `<button type="button" class="hdl-result-lesson" data-hdl-lesson="${lesson}" data-k="lesson:${q}">Review Lesson ${lesson}</button>`
+        : `<a class="hdl-result-lesson" href="#/program/${cfg.program}/module/${lesson.split('.')[0]}" data-k="lesson:${q}">Review Lesson ${lesson}</a>`;
+    }
+
     function checkResults(id) {
       const c = m.checks[id];
       const questions = questionsOf(id);
@@ -1507,9 +1514,10 @@ const HdeskLearn = (() => {
         // A wrong answer shows only why that choice is wrong, never the right one.
         const why = ok ? question.why : question.ifWrong[answer];
         // topic and lesson (2026-12-30): what the question covers, and the step
-        // number of the lesson to reread.
+        // number of the lesson to reread. A lesson of this module opens here; one
+        // from another module is a link to that module's page.
         const about = question.topic ? `
-      <p class="hdl-result-topic">${text(question.topic)}${question.lesson ? ` · <button type="button" class="hdl-result-lesson" data-hdl-lesson="${question.lesson}" data-k="lesson:${q}">Review Lesson ${question.lesson}</button>` : ''}</p>` : '';
+      <p class="hdl-result-topic">${text(question.topic)}${question.lesson ? ` · ${reviewLesson(question.lesson, q)}` : ''}</p>` : '';
         return `<li class="hdl-result ${ok ? 'is-right' : 'is-wrong'}">
       <p class="hdl-page-eyebrow">Question ${i + 1}</p>
       <p class="hdl-result-q">${text(question.q)}</p>

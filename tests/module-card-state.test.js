@@ -554,10 +554,12 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m2, /3 Hours 30 Minutes<\/span>/);
   assert.ok(m2.includes(run('HdeskLearn.text(ITS10_OBJECTIVE)')), 'Module 2 card shows the Module Home description');
   const m12 = hdCard('its-12');
-  assert.match(m12, /3 Lessons &amp; Checks<\/span>/);
+  assert.match(m12, /6 Lessons &amp; Checks<\/span>/);
   assert.match(m12, /1 Lab<\/span>/);
+  assert.match(m12, /<\/i> Flashcards<\/span>/, 'Module 12 has no deck of its own, so no count');
+  assert.doesNotMatch(m12, /Flashcard Deck/);
   assert.match(m12, /4 Hours<\/span>/);
-  assert.ok(m12.includes(run('its12Text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
+  assert.ok(m12.includes(run('HdeskLearn.text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
   for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {
     const page = run('viewProgram')(makeUser(slug, trackCode, { name: 'Test Student' }), slug);
     assert.ok(page.includes(OLD_LEGEND), `${slug} keeps the old legend`);

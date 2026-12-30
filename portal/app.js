@@ -5610,10 +5610,7 @@ function formatHandsOnDuration(minutes) {
 // programs, which keep their card text.
 function helpDeskHomeFacts(program, key) {
   if (program.slug !== 'it-support') return null;
-  const module = program.modules[key];
-  const facts = typeof HdeskLearn !== 'undefined' ? HdeskLearn.homeFacts(key, module) : null;
-  if (facts) return facts;
-  return key === 'its-12' && typeof its12HomeFacts === 'function' ? its12HomeFacts(module) : null;
+  return typeof HdeskLearn !== 'undefined' ? HdeskLearn.homeFacts(key, program.modules[key]) : null;
 }
 
 function moduleParentRecords(program, module, labs) {
@@ -7102,7 +7099,7 @@ function moduleCard(program, key, user) {
           ${home
             ? `<span><i class="ri-book-open-line"></i> ${home.lessons} ${home.lessons === 1 ? 'Lesson or Check' : 'Lessons &amp; Checks'}</span>
           <span><i class="ri-flask-line"></i> ${home.labs} Lab${home.labs === 1 ? '' : 's'}</span>
-          ${home.decks ? `<span><i class="ri-stack-line"></i> ${home.decks} Flashcard Deck</span>` : ''}
+          ${home.decks ? `<span><i class="ri-stack-line"></i> ${home.decks} Flashcard Deck</span>` : ''}${home.deckLabel ? `<span><i class="ri-stack-line"></i> ${esc(home.deckLabel)}</span>` : ''}
           ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatInstructionalMinutes(m.durationMinutes)}</span>` : ''}`
             : `${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
           ${curriculumItems.length ? `<span><i class="ri-book-open-line"></i> ${curriculumItems.length} Curriculum Block${curriculumItems.length === 1 ? '' : 's'}</span>` : ''}

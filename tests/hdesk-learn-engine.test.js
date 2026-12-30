@@ -973,6 +973,9 @@ function testCapstoneOptions() {
   html = C.view(u, prog);
   assert.equal((html.match(/hdl-result-topic/g) || []).length, 1);
   assert.match(html, /Colors of the sky · <button type="button" class="hdl-result-lesson" data-hdl-lesson="6\.1" data-k="lesson:0">Review Lesson 6\.1<\/button>/);
+  // A lesson from another module is a link to that module's page.
+  C.config.checks.one.data.questions[0].lesson = '4.4';
+  assert.match(C.view(u, prog), /Colors of the sky · <a class="hdl-result-lesson" href="#\/program\/it-support\/module\/4" data-k="lesson:0">Review Lesson 4\.4<\/a>/);
   C.screen = null;
 
   assert.match(C.kit.blocks([{ quote: ['First **line**.', 'Second line.'] }]), /^<blockquote class="hdl-quote"><p>First <strong>line<\/strong>\.<\/p><p>Second line\.<\/p><\/blockquote>$/);
