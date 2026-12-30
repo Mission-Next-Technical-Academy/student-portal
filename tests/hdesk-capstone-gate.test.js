@@ -267,8 +267,8 @@ const MIGRATION = fs.readFileSync(path.join(MIGRATIONS, SEED_NAME), 'utf8');
 // _hdesk_capstone_gate.sql, in name order.
 const LATER = fs.readdirSync(MIGRATIONS).filter((name) => name.endsWith('_hdesk_capstone_gate.sql') && name !== SEED_NAME).sort()
   .map((name) => ({ name, sql: fs.readFileSync(path.join(MIGRATIONS, name), 'utf8').replace(/^\s*--.*$/gm, '') }));
-const laterRows = LATER.flatMap(({ sql }) => [...sql.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(reading|check|lab|prove)',\s*'([^']+)',\s*array\['([^']+)',[^\]]*\]/g)]
-  .map((m) => ({ moduleKey: m[1], kind: m[2], itemKey: m[3], stateId: m[4] })));
+const laterRows = LATER.flatMap(({ name, sql }) => [...sql.matchAll(/\('(its-\d\d)',\s*\d+,\s*'(reading|check|lab|prove)',\s*'([^']+)',\s*array\['([^']+)',[^\]]*\]/g)]
+  .map((m) => ({ file: name, moduleKey: m[1], kind: m[2], itemKey: m[3], stateId: m[4] })));
 const pageFile = (moduleKey) => fs.readFileSync(path.join(ROOT, 'portal', `it-support-module-${moduleKey.slice(4)}.js`), 'utf8');
 
 // Reading numbers per module from the seed's values list.
@@ -374,7 +374,7 @@ function testModuleThreeMigration() {
 function testModuleFourMigration() {
   const own = LATER.find(({ name }) => name.includes('_m04_aplus_'));
   assert.ok(own, 'the Module 4 A+ gate migration');
-  assert.deepEqual(laterRows.filter((row) => row.moduleKey === 'its-02').map((row) => [row.kind, row.itemKey, row.stateId]), [
+  assert.deepEqual(laterRows.filter((row) => row.file === own.name).map((row) => [row.kind, row.itemKey, row.stateId]), [
     ...[4, 5, 6, 7, 8, 9, 10].map((n) => ['reading', `its-02-reading-${n}`, 'its-02-readings-v1']),
     ['check', 'aplusSetupCheckCompleted', 'its02-lab-state-v1'], ['check', 'aplusHardwareCheckCompleted', 'its02-lab-state-v1'],
   ]);
@@ -409,18 +409,80 @@ function testModuleSixMigration() {
   ['Lab 6.13 · Guided', 'Lab 6.14 · Practice'].forEach((label) => assert.ok(own.sql.includes(label) && data.includes(label), label));
 }
 
+// The part and ticket rows (2026-12-30): module, number, kind, lab key, ID,
+// what students read, order. A page saves an ID in its attempt's result.parts.
+const M12_GATE = LATER.find(({ name }) => name.includes('_m12_aplus_'));
+const partRows = [...M12_GATE.sql.matchAll(/\('(its-\d\d)',\s*(\d+),\s*'(part|ticket)',\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*(\d+)\)/g)]
+  .map((m) => ({ moduleKey: m[1], number: Number(m[2]), kind: m[3], labKey: m[4], id: m[5], name: m[6], pos: Number(m[7]) }));
+// What each lab's page saves as result.parts, as page code. Modules 7 to 11
+// save theirs once their own page and gate migration are on the branch.
+const SAVED_PARTS = {
+  'lab-its-10-priority-queue': '[ITS10_LAB1_LAST_TICKET, ITS10_LAB1_PART_B]',
+  'lab-its-10-practice-tickets': 'ITS10_PRACTICE_TICKETS',
+  'lab-its-11-handoff-documentation': 'ITS11_LAB1_TICKETS',
+  'lab-its-11-practice-tickets': 'ITS11_PRACTICE_TICKETS',
+  'lab-its-02-vm-build': "its02LabParts('hd-m02-vm', {})",
+  'lab-its-02-vm-snapshot-server': "its02LabParts('hd-m02-server', {})",
+  'lab-its-02-device-manager': "its02LabParts('hd-m02', { parts: ['C', 'D'] })",
+  'lab-its-02-print-spooler': 'ITS02_PRACTICE_PARTS',
+  'lab-its-03-blank-desktop': 'ITS03_LAB1_TICKETS',
+  'lab-its-03-practice-tickets': 'ITS03_PRACTICE_TICKETS',
+  'lab-its-07-app-cert': 'ITS07_LAB1_TICKETS',
+  'lab-its-07-practice-tickets': 'ITS07_PRACTICE_TICKETS',
+  'lab-its-05-server-ad': "itsPartIds(ITS05_LAB1_TICKETS, ['D'], ['D'])",
+  'lab-its-05-practice-tickets': 'ITS05_PRACTICE_TICKETS',
+  'lab-its-06-identity-access': 'ITS06_LAB1_TICKETS',
+  'lab-its-06-practice-tickets': 'ITS06_PRACTICE_TICKETS',
+  'lab-its-04-connectivity': "itsPartIds(['HD-2360'], ITS04_LAB1_TICKETLESS, ITS04_LAB1_TICKETLESS)",
+  'lab-its-04-practice-tickets': 'ITS04_PRACTICE_TICKETS',
+  'lab-its-08-unfamiliar-problems': "itsPartIds(ITS08_LAB1_TICKETS, ['C'], ['C'])",
+  'lab-its-08-practice-tickets': 'ITS08_PRACTICE_TICKETS',
+  'lab-its-09-practice-tickets': 'ITS09_PRACTICE_TICKETS',
+};
+const PAGES_STILL_COMING = ['its-05', 'its-06', 'its-04', 'its-08', 'its-09'];
+
+function testModuleTwelveMigration() {
+  assert.equal(partRows.filter((row) => row.kind === 'part').length, 18);
+  assert.equal(partRows.filter((row) => row.kind === 'ticket').length, 54);
+  assert.equal(new Set(partRows.map((row) => `${row.labKey}:${row.id}`)).size, 72, 'no row twice');
+  assert.equal(new Set(partRows.map((row) => `${row.moduleKey}:${row.pos}`)).size, 72, 'every row has its own place');
+  const labs = seededLabs();
+  partRows.forEach((row) => {
+    assert.ok(labs.some((lab) => lab.moduleKey === row.moduleKey && lab.labKey === row.labKey), `${row.labKey} is a lab row of ${row.moduleKey}`);
+    assert.equal(HD.modules[row.moduleKey].number, row.number, `${row.moduleKey} is Module ${row.number}`);
+    assert.ok(row.kind === 'part' || row.name.includes(`(${row.id.replace('-v2', '')})`), `${row.id} is named in its label`);
+  });
+  assert.deepEqual(laterRows.filter((row) => row.file === M12_GATE.name).map((row) => [row.kind, row.itemKey, row.stateId]),
+    [['reading', 'its-02-reading-1b', 'its-02-readings-v1']]);
+  // It changes the kind rule and the list function, and removes nothing.
+  assert.deepEqual(M12_GATE.sql.match(/\bdrop\b[^;]*/gi), ['drop constraint if exists hdesk_capstone_gate_items_kind_check']);
+  assert.doesNotMatch(M12_GATE.sql, /\b(truncate|commit|rollback)\b|\bdelete from\b|\bupdate public\./i);
+  // A module is checked once its own gate migration is here (its page with it);
+  // until then its rows are listed, and the gate must not reach production.
+  const waiting = PAGES_STILL_COMING.filter((key) => !LATER.some(({ name }) => name.includes(`_m${String(HD.modules[key].number).padStart(2, '0')}_aplus_`)));
+  partRows.filter((row) => !waiting.includes(row.moduleKey)).forEach((row) => {
+    assert.ok(pageFile(row.moduleKey).includes(`'${row.labKey}'`), `${row.moduleKey}: the page saves ${row.labKey}`);
+    assert.ok(run(SAVED_PARTS[row.labKey]).includes(row.id), `${row.labKey}: the page saves ${row.id}`);
+  });
+  if (waiting.length) console.log(`     NOT CHECKED YET (their pages are in open pull requests): ${waiting.join(', ')}`);
+}
+
 function testReadingsOnEveryPage() {
   const seeded = seededReadings();
   assert.deepEqual(Object.keys(seeded).sort(), ['its-01', 'its-02', 'its-03', 'its-04', 'its-05', 'its-06', 'its-07', 'its-08', 'its-09', 'its-10', 'its-11']);
-  assert.equal(Object.values(seeded).flat().length, 68);
+  assert.equal(Object.values(seeded).flat().length, 69);
+  const byNumber = (a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b);
   Object.entries(seeded).forEach(([moduleKey, numbers]) => {
     const source = pageFile(moduleKey);
     // Every reading heading on the page is an item, and every item has a heading.
     const headings = [...source.matchAll(/\bh:\s*['"`]Reading (\d+[a-z]?)(?![A-Za-z0-9])/g)].map((m) => m[1]);
+    // A second reading of one lesson is named in headingReadings, not headed
+    // "Reading N" (Module 4's 1b).
+    headings.push(...[...source.matchAll(/headingReadings:\s*\{\s*'(\d+[a-z])'/g)].map((m) => m[1]));
     // Modules 2, 4, 5 and 6 file a later reading in an earlier lesson: compare by
     // number (Module 4 has a Reading 2b, which stays after 2).
-    if (['its-02', 'its-03', 'its-07', 'its-10'].includes(moduleKey)) headings.sort((a, b) => parseFloat(a) - parseFloat(b));
-    assert.deepEqual([...new Set(headings)], numbers, `${moduleKey}: the page's reading headings match the gate`);
+    const sorted = ['its-02', 'its-03', 'its-07', 'its-10'].includes(moduleKey);
+    assert.deepEqual([...new Set(sorted ? headings.sort(byNumber) : headings)], sorted ? [...numbers].sort(byNumber) : numbers, `${moduleKey}: the page's reading headings match the gate`);
     // The page registers the shared control (a heading with no control gates nothing).
     assert.ok(/itsReadingsRegister\(\s*['"]its-\d\d['"]/.test(source) || /itsBlocksWithReadings|itsReadingControlHtml/.test(source), `${moduleKey}: has Mark as done`);
     assert.ok(source.includes(`'${moduleKey}'`), `${moduleKey}: the page names its own key`);
@@ -533,7 +595,7 @@ function testAlert() {
 }
 
 const tests = [testAlert, testAccess, testUnlockOnSubmit, testReturnedLocksOnlyLaterModules, testReturnedLockMessages, testSocUnchanged, testLockPages, testLockedCard, testLockedCardFailsClosed, testReadyCard, testFetchReadsTheList, testAdminPanel,
-  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration, testModuleSixMigration];
+  testReadingsOnEveryPage, testChecksAreWhatPagesSave, testLabsAreSaveTargets, testModuleOneMigration, testModuleFiveMigration, testModuleTwoMigration, testModuleThreeMigration, testModuleFourMigration, testModuleSixMigration, testModuleTwelveMigration];
 (async () => {
   for (const test of tests) {
     await test();

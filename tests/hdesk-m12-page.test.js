@@ -453,7 +453,8 @@ function testObjectiveNamesExist() {
   const sources = expand(tickets + read('ui/helpdesk-coaches.js') + Array.from({ length: 11 }, (_, i) => pageOf(i + 1)).join('\n'));
   const absentParts = [];
   [...OBJECTIVES.core1, ...OBJECTIVES.core2].forEach(([code, , performed]) => {
-    (performed.match(/\b(?:HD|SEC|SR)-\d{4}\b/g) || []).forEach((id) => assert.ok(tickets.includes(id), `${code}: ${id} is a ticket`));
+    // Tickets go by their letter: a number here could be a graded ticket's.
+    assert.doesNotMatch(performed, /\b(?:HD|SEC|SR)-\d{4}\b/, `${code} names no ticket number`);
     (expand(performed).match(/\b\d+-[A-L]\b/g) || []).forEach((name) => assert.match(sources, new RegExp(`\\b${name}\\b`), `${code}: ticket ${name} exists`));
     // "Module 4, Parts A and D": each part is on that module's page.
     performed.split(';').forEach((clause) => {
@@ -462,7 +463,7 @@ function testObjectiveNamesExist() {
       (clause.match(/Parts? [A-E](?: and (?:Part )?[A-E])*/g) || []).forEach((named) => {
         (named.match(/\b[A-E]\b/g) || []).forEach((letter) => {
           // Module 4's page writes "Part B" and on, and leaves Part A unnamed.
-          const written = letter === 'A' ? '(?:[A-E](?:, | and ))*[AB]' : `(?:[A-E](?:, | and ))*${letter}`;
+          const written = module === 4 && letter === 'A' ? '(?:[A-E](?:, | and ))*[AB]' : `(?:[A-E](?:, | and ))*${letter}`;
           if (!new RegExp(`Parts? ${written}\\b`).test(pageOf(module))) absentParts.push(`${module}${letter}`);
         });
       });

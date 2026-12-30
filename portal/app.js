@@ -803,7 +803,8 @@ function capstoneGateLine(item) {
 
 // "What's left (n)": one line per item, in module order, each a link when asked.
 function capstoneGateListHtml(items, { links = true } = {}) {
-  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
+  // Two items can share a sort (Readings 1 and 1b): the item key settles it.
+  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort) || String(a.item_key).localeCompare(String(b.item_key)));
   return `<p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
     <ul class="text-base space-y-1" data-capstone-gate-list>
       ${rows.map((item, index) => {

@@ -2,7 +2,10 @@
 -- opens only when every part of Modules 1 to 11 is complete. Neutral values
 -- only: no answer key. Rolls everything back.
 --
---   - the list: 50 readings, 23 checks, 24 labs, 11 Prove Its, one row each;
+--   - the list: 69 readings, 29 checks, 24 labs, 11 Prove Its, 18 guided lab
+--     parts and 54 practice tickets, one row each;
+--   - the parts and tickets (20261230104517, added 2026-12-30): an attempt's
+--     result.parts is what counts, across any of the student's attempts;
 --   - Module 1's A+ items (20261227191237, added 2026-12-27) and Module 5's
 --     (20261228024538, added 2026-12-27): a student missing one is told by its
 --     label, and no other module's row changed;
@@ -36,16 +39,21 @@ insert into public.students (student_id, user_id, track_code, is_enrolled, is_ad
   ('9900100009-SOCANINST', 'c1000000-0000-0000-0000-000000000009', 'SOCANINST', true, false, true);
 insert into auth.users (id, instance_id, aud, role, email) values
   ('c1000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-10@test.local'),
-  ('c1000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-11@test.local');
+  ('c1000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-11@test.local'),
+  -- 12 misses one part and one ticket; 13 has an old attempt with no parts.
+  ('c1000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-12@test.local'),
+  ('c1000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'capgate-13@test.local');
 insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
   ('9900100010-ADMIN', 'c1000000-0000-0000-0000-000000000010', 'ADMIN', true, true, false),
-  ('9900100011-SOCAN', 'c1000000-0000-0000-0000-000000000011', 'SOCAN', true, false, false);
+  ('9900100011-SOCAN', 'c1000000-0000-0000-0000-000000000011', 'SOCAN', true, false, false),
+  ('9900100012-HDESK', 'c1000000-0000-0000-0000-000000000012', 'HDESK', true, false, false),
+  ('9900100013-HDESK', 'c1000000-0000-0000-0000-000000000013', 'HDESK', true, false, false);
 insert into public.faculty_course_assignments (user_id, track_code) values
   ('c1000000-0000-0000-0000-000000000008', 'HDESK'),
   ('c1000000-0000-0000-0000-000000000009', 'SOCAN');
 insert into public.site_sessions (user_id, auth_session_id)
   select ('c1000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, ('e2000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
-  from generate_series(1, 11) n;
+  from generate_series(1, 13) n;
 
 create function pg_temp.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -92,19 +100,24 @@ begin
   v_doc := jsonb_set(v_doc, p_path, p_val);
   update public.module_progress set case_state = v_doc where user_id = p_user and module_key = p_module;
 end $$;
--- Everything done for one student except the skipped item (p_skip is an item_key).
-create function pg_temp.build(p_user uuid, p_skip text, p_skip_module text default null) returns void language plpgsql as $$
+-- Everything done for one student except the skipped items (item_keys). A lab's
+-- one attempt lists every part and ticket of that lab in result.parts.
+create function pg_temp.build(p_user uuid, p_skip text, p_skip_module text default null, p_also_skip text default null) returns void language plpgsql as $$
 declare i record; v_attempt uuid;
 begin
   for i in select * from public.hdesk_capstone_gate_items
-    where item_key is distinct from p_skip and module_key is distinct from p_skip_module order by sort loop
+    where item_key is distinct from p_skip and item_key is distinct from p_also_skip
+      and module_key is distinct from p_skip_module and kind not in ('part', 'ticket') order by sort loop
     if i.kind = 'reading' then
       perform pg_temp.put(p_user, i.module_key, i.state_path, to_jsonb('2026-11-26T10:00:00.000Z'::text));
     elsif i.kind = 'check' then
       perform pg_temp.put(p_user, i.module_key, i.state_path, 'true'::jsonb);
     elsif i.kind = 'lab' then
       insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
-        values (p_user, 'HDESK', i.item_key, 'complete', '{}'::jsonb, now(), now());
+        values (p_user, 'HDESK', i.item_key, 'complete', jsonb_build_object('parts', (
+          select coalesce(jsonb_agg(split_part(p.item_key, ':', 2)), '[]'::jsonb) from public.hdesk_capstone_gate_items p
+          where p.kind in ('part', 'ticket') and split_part(p.item_key, ':', 1) = i.item_key
+            and p.item_key is distinct from p_skip and p.item_key is distinct from p_also_skip)), now(), now());
     else
       -- Approved by the instructor with an official score of 85.
       insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at, reviewed_at, reviewed_by, redo_requested)
@@ -121,7 +134,14 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- ------------------------------------------------------------ the list
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 68, '68 readings');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 69, '69 readings');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'part') = 18, '18 guided lab parts');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'ticket') = 54, '54 practice tickets');
+select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i where i.kind in ('part', 'ticket')
+  and not exists (select 1 from public.hdesk_capstone_gate_items l where l.kind = 'lab' and l.module_key = i.module_key
+    and l.item_key = split_part(i.item_key, ':', 1) and split_part(l.label, ' · ', 1) = split_part(i.label, ' · ', 1))),
+  'every part and ticket belongs to a lab row of its module and carries that lab''s number');
+select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'other', 'x', 'x', '#', 1)$$, '23514', 'an unknown kind is still refused');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 29, '29 checks');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'lab') = 24, '24 guided labs and practice sets');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'prove') = 11, '11 Prove Its');
@@ -147,14 +167,14 @@ select pg_temp.check(not exists (select 1 from public.course_module_labs c
 select pg_temp.build(pg_temp.uid(1), null);
 select pg_temp.build(pg_temp.uid(2), 'its-10-reading-2');
 select pg_temp.build(pg_temp.uid(3), 'hardwareCheckCompleted');
-select pg_temp.build(pg_temp.uid(4), 'lab-its-09-practice-tickets');
+select pg_temp.build(pg_temp.uid(4), 'lab-its-01-practice-tickets');
 select pg_temp.build(pg_temp.uid(5), 'lab-its-08-prove-it');
 select pg_temp.build(pg_temp.uid(6), 'lab-its-05-prove-it');
 
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'a complete student has nothing left');
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(2)) = array['its-10-reading-2'], 'missing one reading: that reading');
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(3)) = array['hardwareCheckCompleted'], 'missing one check: that check');
-select pg_temp.check(pg_temp.left_keys(pg_temp.uid(4)) = array['lab-its-09-practice-tickets'], 'missing one practice set: that set');
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(4)) = array['lab-its-01-practice-tickets'], 'missing one practice set: that set');
 
 -- A check flag that is not true, and a reading with an empty date, do not count.
 select pg_temp.put(pg_temp.uid(1), 'its-03', array['its03-page-v1', 'checkCompleted'], 'false'::jsonb);
@@ -191,16 +211,18 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
 -- Module 3 (its-11) gained its three A+ rows (2026-12-28).
 -- Module 4 (its-02) gained its nine A+ rows (2026-12-28).
 -- Module 6 (its-07) gained its eight A+ rows (2026-12-29).
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 104, 'no other module gained or lost a row');
+-- Every module but 1 gained its parts and tickets (2026-12-30).
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 168, 'no other module gained or lost a row');
 select pg_temp.check((select array_agg(module_key || ':' || n order by module_number) from (
     select module_key, module_number, count(*) as n from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03') group by 1, 2) c)
-  = array['its-10:11', 'its-11:10', 'its-02:21', 'its-07:15', 'its-05:10', 'its-06:9', 'its-04:10', 'its-08:8', 'its-09:10'],
+  = array['its-10:16', 'its-11:13', 'its-02:35', 'its-07:23', 'its-05:19', 'its-06:19', 'its-04:18', 'its-08:12', 'its-09:13'],
   'each of the other modules has its own row count');
 -- Their labels, actions and links keep the seed's forms, and each check its own words.
 select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i where i.module_key not in ('its-01', 'its-03') and (
     i.link <> '#/program/it-support/module/' || i.module_number
     or (i.kind = 'reading' and (i.label <> 'Reading ' || regexp_replace(i.item_key, '^.*-reading-', '') or i.action <> 'Mark as done'))
     or (i.kind = 'lab' and (i.action <> 'Submit' or (i.module_key not in ('its-10', 'its-11') and i.label !~ ('^Lab ' || i.module_number || '[.][0-9]+ · '))))
+    or (i.kind in ('part', 'ticket') and (i.action <> 'Finish' or i.label !~ ('^Lab ' || i.module_number || '[.][0-9]+ · ')))
     or (i.kind = 'prove' and (i.label <> 'Prove It' or i.action is not null)))), 'their readings, labs and Prove Its are as seeded');
 select pg_temp.check((select array_agg(module_key || '|' || item_key || '|' || label || '|' || action order by module_number, sort)
   from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03') and kind = 'check') = array[
@@ -242,8 +264,13 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
     'checkCompleted|Knowledge check|Pass at 70%', 'aplusWindowsCheckCompleted|A+ check: Windows|Pass at 70%',
     'aplusOsCheckCompleted|A+ check: Operating systems|Pass at 70%',
     'lab-its-03-blank-desktop|Lab 5.14 · Guided lab|Submit', 'lab-its-03-practice-tickets|Lab 5.15 · Practice tickets|Submit',
+    'lab-its-03-blank-desktop:HD-2256|Lab 5.14 · Part B|Finish',
+    'lab-its-03-practice-tickets:HD-2258|Lab 5.15 · Ticket 5-E (HD-2258)|Finish', 'lab-its-03-practice-tickets:HD-2259|Lab 5.15 · Ticket 5-F (HD-2259)|Finish',
+    'lab-its-03-practice-tickets:HD-2260|Lab 5.15 · Ticket 5-G (HD-2260)|Finish', 'lab-its-03-practice-tickets:HD-2261|Lab 5.15 · Ticket 5-H (HD-2261)|Finish',
+    'lab-its-03-practice-tickets:HD-2262|Lab 5.15 · Ticket 5-I (HD-2262)|Finish', 'lab-its-03-practice-tickets:HD-2263|Lab 5.15 · Ticket 5-J (HD-2263)|Finish',
+    'lab-its-03-practice-tickets:HD-2264|Lab 5.15 · Ticket 5-K (HD-2264)|Finish', 'lab-its-03-practice-tickets:HD-2265|Lab 5.15 · Ticket 5-L (HD-2265)|Finish',
     'lab-its-03-prove-it|Prove It|'
-  ], 'Module 5 has its sixteen items, correctly labeled');
+  ], 'Module 5 has its twenty-five items, correctly labeled');
 -- The complete student loses one new item at a time.
 do $$
 declare i record;
@@ -265,8 +292,11 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
     'its-10-reading-4|Reading 4|Mark as done', 'its-10-reading-5|Reading 5|Mark as done', 'its-10-reading-6|Reading 6|Mark as done',
     'checkCompleted|Knowledge check|Pass at 70%', 'aplusCore2CheckCompleted|A+ check|Pass at 70%',
     'lab-its-10-priority-queue|Lab 2.9 · Guided lab|Submit', 'lab-its-10-practice-tickets|Lab 2.10 · Practice tickets|Submit',
+    'lab-its-10-priority-queue:HD-2276|Lab 2.9 · Part B|Finish',
+    'lab-its-10-practice-tickets:HD-2277|Lab 2.10 · Ticket 2-D (HD-2277)|Finish', 'lab-its-10-practice-tickets:HD-2278|Lab 2.10 · Ticket 2-E (HD-2278)|Finish',
+    'lab-its-10-practice-tickets:HD-2279|Lab 2.10 · Ticket 2-F (HD-2279)|Finish', 'lab-its-10-practice-tickets:HD-2280|Lab 2.10 · Ticket 2-G (HD-2280)|Finish',
     'lab-its-10-prove-it|Prove It|'
-  ], 'Module 2 has its eleven items, correctly labeled');
+  ], 'Module 2 has its sixteen items, correctly labeled');
 -- The complete student loses one new item at a time.
 do $$
 declare i record;
@@ -288,8 +318,10 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
     'its-11-reading-4|Reading 4|Mark as done', 'its-11-reading-5|Reading 5|Mark as done',
     'checkCompleted|Knowledge check|Pass at 70%', 'aplusCore2CheckCompleted|A+ check|Pass at 70%',
     'lab-its-11-handoff-documentation|Lab 3.8 · Guided lab|Submit', 'lab-its-11-practice-tickets|Lab 3.9 · Practice tickets|Submit',
+    'lab-its-11-handoff-documentation:HD-2288|Lab 3.8 · Part B|Finish',
+    'lab-its-11-practice-tickets:HD-2289|Lab 3.9 · Ticket 3-D (HD-2289)|Finish', 'lab-its-11-practice-tickets:HD-2290|Lab 3.9 · Ticket 3-E (HD-2290)|Finish',
     'lab-its-11-prove-it|Prove It|'
-  ], 'Module 3 has its ten items, correctly labeled');
+  ], 'Module 3 has its thirteen items, correctly labeled');
 -- The complete student loses one new item at a time.
 do $$
 declare i record;
@@ -313,8 +345,12 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
     'checkCompleted|Knowledge check|Pass at 70%', 'aplusMalwareCheckCompleted|A+ check: Malware|Pass at 70%',
     'aplusSoftwareCheckCompleted|A+ check: Software and hardening|Pass at 70%',
     'lab-its-07-app-cert|Lab 6.13 · Guided lab|Submit', 'lab-its-07-practice-tickets|Lab 6.14 · Practice tickets|Submit',
+    'lab-its-07-app-cert:HD-2312|Lab 6.13 · Part B|Finish', 'lab-its-07-app-cert:HD-2313|Lab 6.13 · Part C|Finish',
+    'lab-its-07-practice-tickets:HD-2314|Lab 6.14 · Ticket 6-D (HD-2314)|Finish', 'lab-its-07-practice-tickets:HD-2315|Lab 6.14 · Ticket 6-E (HD-2315)|Finish',
+    'lab-its-07-practice-tickets:HD-2316|Lab 6.14 · Ticket 6-F (HD-2316)|Finish', 'lab-its-07-practice-tickets:HD-2317|Lab 6.14 · Ticket 6-G (HD-2317)|Finish',
+    'lab-its-07-practice-tickets:HD-2318|Lab 6.14 · Ticket 6-H (HD-2318)|Finish', 'lab-its-07-practice-tickets:HD-2319|Lab 6.14 · Ticket 6-I (HD-2319)|Finish',
     'lab-its-07-prove-it|Prove It|'
-  ], 'Module 6 has its fifteen items, correctly labeled');
+  ], 'Module 6 has its twenty-three items, correctly labeled');
 -- The complete student loses one new item at a time.
 do $$
 declare i record;
@@ -328,9 +364,28 @@ begin
 end $$;
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 6 item done, nothing is left');
 
+-- ------------------------------------------------------------ parts and tickets (2026-12-30)
+-- Lesson 4.2's reading lists right after Lesson 4.1's.
+select pg_temp.check((select array_agg(label order by sort, item_key) from public.hdesk_capstone_gate_items where module_key = 'its-02' and sort between 4001 and 4002)
+  = array['Reading 1', 'Reading 1b', 'Reading 2'], 'the 1b reading lists between readings 1 and 2');
+-- One part and one ticket missing: exactly those two, by the names students see.
+select pg_temp.build(pg_temp.uid(12), 'lab-its-02-device-manager:part-C', null, 'lab-its-10-practice-tickets:HD-2277');
+select pg_temp.check(pg_temp.missing_labels(pg_temp.uid(12)) = array['Lab 2.10 · Ticket 2-D (HD-2277)', 'Lab 4.20 · Part C'],
+  'missing one part and one ticket: those two and nothing else');
+-- A later attempt that lists the ticket counts, whatever the first one listed.
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(12), 'HDESK', 'lab-its-10-practice-tickets', 'submitted', '{"parts":["HD-2277"]}'::jsonb, now(), now());
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(12)) = array['lab-its-02-device-manager:part-C'], 'the ticket counts from any attempt');
+-- An attempt saved before parts existed meets the lab row and none of its tickets.
+insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+  values (pg_temp.uid(13), 'HDESK', 'lab-its-10-practice-tickets', 'complete', '{"tickets":["HD-2277"]}'::jsonb, now(), now());
+select pg_temp.check(not ('lab-its-10-practice-tickets' = any(pg_temp.left_keys(pg_temp.uid(13))))
+  and 'lab-its-10-practice-tickets:HD-2277' = any(pg_temp.left_keys(pg_temp.uid(13))),
+  'an attempt with no parts meets the practice set but not its tickets');
+
 -- ------------------------------------------------------------ an admin override
 select pg_temp.build(pg_temp.uid(7), null, 'its-02');
-select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 21, 'Module 4 with nothing done lists its 11 readings, 5 checks, 4 labs and Prove It');
+select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 35, 'Module 4 with nothing done lists its 12 readings, 5 checks, 4 labs, 13 parts and tickets and Prove It');
 select pg_temp.act_as(10);
 select public.admin_set_module_override(pg_temp.uid(7), 'HDESK', 'its-02', true, 'test');
 select pg_temp.act_clear();
@@ -345,7 +400,7 @@ select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(p
 select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing_for(pg_temp.uid(2))$$, '42501', 'no API role can call the unchecked list');
 select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'lab', 'x', 'x', '#', 1)$$, '42501', 'a student cannot add an item');
 select pg_temp.expect_error($$update public.hdesk_capstone_gate_items set label = 'x'$$, '42501', 'a student cannot change an item');
-select pg_temp.check((select count(*) = 132 from public.hdesk_capstone_gate_items), 'a student can read the 132 items');
+select pg_temp.check((select count(*) = 205 from public.hdesk_capstone_gate_items), 'a student can read the 205 items');
 select pg_temp.act_clear();
 select pg_temp.act_as(8);
 select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'the Help Desk instructor can ask about a Help Desk student');
@@ -381,6 +436,9 @@ select pg_temp.expect_error($$select pg_temp.try_capstone(5)$$, 'P0001', 'a stud
 select pg_temp.act_clear();
 select pg_temp.act_as(6);
 select pg_temp.expect_error($$select pg_temp.try_capstone(6)$$, 'P0001', 'a student whose Prove It was sent back cannot');
+select pg_temp.act_clear();
+select pg_temp.act_as(12);
+select pg_temp.expect_error($$select pg_temp.try_capstone(12)$$, 'P0001', 'a student missing a guided lab part cannot');
 select pg_temp.act_clear();
 select pg_temp.check(not exists (select 1 from public.lab_attempts where lab_key = 'lab-its-12-capstone'), 'no refused attempt was saved');
 select pg_temp.act_as(1);
