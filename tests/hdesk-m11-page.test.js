@@ -74,14 +74,14 @@ const PROVE_CASE = new RegExp(`(?:${PROVE_CASE_TERMS.join('|')})(?![0-9])`, 'i')
 const A_PLUS = new RegExp(['A\\+', 'Core [12]', 'Comp' + 'TIA'].join('|'), 'i');
 const BANNED = new RegExp(`${PROVE_CASE.source}|${A_PLUS.source}|Cybersecurity|lab VM|virtual machine`, 'i');
 // The page and its checks carry A+ wording since 2026-12-30; the catalogue doesn't.
-const PAGE_BANNED = new RegExp(`${PROVE_CASE.source}|Cybersecurity|lab VM`, 'i');
+const PAGE_BANNED = new RegExp(`${PROVE_CASE.source}|Cybersecurity|lab VM|virtual machine`, 'i');
 // The MFA-fatigue and inbox-rule causes: taught in Lesson 11.3 (and Tables 1, 3
 // and 5), never named in a lab or practice card.
 const MFA_CAUSE = /MFA fatigue|push bomb|approved|inbox rule|new rule|MFA prompt|approve sign-in/i;
 // The build plan's task ids never appear.
 const PLAN_ID = /\b(?:[A-KM-Z]\d{2}|TD-\d{3})\b/;
 // The labs were 11.1 and 11.2, then 11.8 and 11.9; the Prove It was step 11.10.
-const OLD_LAB_NUMBERS = /Lab 11\.(1|2|8|9|10)\b/;
+const OLD_LAB_NUMBERS = /Labs? 11\.(1|2|8|9|10)\b/;
 const OLD_STEP_NAMES = /11\.6 · Knowledge Check|11\.7 · Knowledge Check|11\.8 · Guided|11\.9 · Practice|11\.10 · Assessment/;
 const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -310,7 +310,7 @@ function testMfaAndInboxRuleCauseStaysInTheReadings() {
   assert.doesNotMatch(JSON.stringify(copy(run('LABS').filter((l) => l.module === 'its-09'))), MFA_CAUSE);
   // No Knowledge Check question or page check is about it.
   const all = checks();
-  const said = JSON.stringify([...all.security.questions, ...all.escalation.questions]);
+  const said = JSON.stringify(Object.values(all).flatMap((check) => check.questions));
   assert.doesNotMatch(said, /approve sign-in|already approved|approved one|approved by mistake|push bomb|MFA fatigue|inbox rule|new rule|unfamiliar sign-in|laptop was off|approval prompt/i);
   assert.doesNotMatch(`${all.security.intro} ${all.escalation.intro}`, /MFA fatigue|push bomb|inbox rule|approved|prompts you didn’t start|mailbox/i, 'the check intros do not name it');
 }
