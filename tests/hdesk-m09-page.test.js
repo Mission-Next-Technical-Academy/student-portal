@@ -65,13 +65,15 @@ const STATE_ID = 'its04-page-v1';
 const GUIDED = 'lab-its-04-connectivity';
 const PRACTICE = 'lab-its-04-practice-tickets';
 const PROVE = 'lab-its-04-prove-it';
-// The five tickets the simulator's practice set reports as done: 9-B's three
-// linked children (HD-2216 to HD-2218) are not part of it.
-const TICKETS = ['HD-2214', 'HD-2215', 'HD-2219', 'HD-2220', 'HD-2221'];
+// The tickets the simulator's practice set reports as done: 9-B's three linked
+// children (HD-2216 to HD-2218) are not part of it. A tab opened before
+// 2026-12-30 sends the first five only; with parts=2 it sends all eleven.
+const OLD_TICKETS = ['HD-2214', 'HD-2215', 'HD-2219', 'HD-2220', 'HD-2221'];
+const TICKETS = [...OLD_TICKETS, 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
 const DAY = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const PAGE_FILE = path.join(ROOT, 'portal/it-support-module-04.js');
 const PLAYER_FILE = path.join(ROOT, 'portal/it-support-module-04-player.js');
-const READINGS = [1, 2, 3, 4, 5];
+const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PLAYER = run('ITS04_PLAYER');
 // What a student must never see (and the catalogue must never say).
 // The Prove It card links ?prove=its-04 since its shift was built.
@@ -185,8 +187,8 @@ function testCatalogue() {
   // Since the Prove It moved the gate, Lab 9.8 is Practice It, like the
   // practice tickets. Each lab's number is its step number on Module Home.
   assert.deepEqual(labs.map((l) => [l.key, l.title, l.instructionalMinutes, l.phase || null, l.parentAllocations.map((a) => [a.code, a.minutes])]), [
-    [GUIDED, 'Lab 9.8 · Guided Lab: the connectivity checklist', 75, 'practice', [['ITHD-101.7', 75]]],
-    [PRACTICE, 'Lab 9.9 · Practice tickets (not graded)', 70, 'practice', [['ITHD-101.7', 70]]],
+    [GUIDED, 'Lab 9.14 · Guided Lab: the connectivity checklist', 75, 'practice', [['ITHD-101.7', 75]]],
+    [PRACTICE, 'Lab 9.15 · Practice tickets (not graded)', 70, 'practice', [['ITHD-101.7', 70]]],
     [PROVE, 'Module 9 · Prove It: Independent Ticket', 35, null, [['ITHD-101.7', 35]]],
   ]);
   const parent = labs.reduce((sum, l) => sum + l.parentAllocations.reduce((s, a) => s + a.minutes, 0), 0);
@@ -197,7 +199,7 @@ function testCatalogue() {
   assert.doesNotMatch(text, BANNED, 'no catalogue text names a banned word');
   assert.doesNotMatch(text, /comptia\.org|RFC|Windows Server 20\d\d/i);
   assert.doesNotMatch(text, CAUSE, 'no catalogue text names the Lesson 9.2 topic');
-  assert.doesNotMatch(text, /Lab 9\.[12]\b/, 'no old lab number');
+  assert.doesNotMatch(text, /Lab 9\.([1-9]|1[0-3])\b/, 'no old lab number');
 }
 
 /* ----------------------------------------------------------------- page */
@@ -223,11 +225,12 @@ function testPageContent() {
   assert.doesNotMatch(source, /Windows Server 20\d\d|comptia\.org|itsRegisterCoachModule|its06/i);
   // The objective, word for word, with its marks drawn.
   assert.ok(shown.includes('A+ Core 1: 2.1 TCP and UDP ports and protocols · 2.2 wireless networking technologies · 2.4 network configuration concepts (VPN) · 2.5 networking hardware · 2.6 SOHO network configuration and IP addressing · 2.7 internet connection types and network types · 2.8 networking tools · 3.2 cable types and connectors · 5.5 troubleshoot network issues.'));
+  assert.ok(shown.includes('A+ Core 2: 1.7 Windows networking on a client · 2.3 wireless security protocols and authentication · 2.10 SOHO network security.'));
   assert.doesNotMatch(shown, /Competencies:/, 'no internal mapping notes on the hero (2026-12-20)');
   assert.ok(shown.includes('trace a user’s connection from the desk to the internet, check the physical link first'));
   assert.doesNotMatch(shown, /`|(?<!\*)\*\*(?!\*)/, 'no stray marks on Home');
 
-  // Five lessons (9.1 to 9.5), each page headed "Learn It · Lesson 9.N"; students never see "Reading N".
+  // Nine lessons (9.1 to 9.9), each page headed "Learn It · Lesson 9.N"; students never see "Reading N".
   const all = allPages();
   READINGS.forEach((n) => assert.equal((all.match(new RegExp(`>Learn It · Lesson 9\\.${n}<`, 'g')) || []).length, PLAYER[n].length, `Lesson 9.${n} on each of its pages`));
   assert.doesNotMatch(words(all + html), /Reading \d|Module 0?4\b/, 'students see Lesson N.M, never Reading N');
@@ -247,14 +250,25 @@ function testPageContent() {
   });
   // Tables 1 to 14 in lesson order: the captions, exactly.
   const captions = copy(run('ITS04_ENGINE_LESSONS')).flatMap((lesson) => lesson.blocks.filter((b) => b.table).map((b) => b.table.caption));
-  assert.deepEqual(captions, [
+  assert.deepEqual(captions.filter((caption) => /^Table \d/.test(caption)), [
     'Table 1 · The boxes on the way out', 'Table 2 · Cables and connectors', 'Table 3 · Tools you’ll hear about', 'Table 4 · Internet connections', 'Table 5 · Network types',
     'Table 6 · Read an address', 'Table 7 · The connectivity checklist (KB-0108; in this order, every time)', 'Table 8 · Read the output', 'Table 9 · Ports you’ll meet (TCP unless marked)',
     'Table 10 · The commands in this module', 'Table 11 · Wi-Fi at Northstar: the three bands', 'Table 12 · Wi-Fi at Northstar: the standards', 'Table 13 · Wi-Fi at Northstar: the two networks', 'Table 14 · When a domain join fails',
   ], 'the captions run 1 to 14, in order, with no repeat');
-  // Each table is drawn on its page, as a table or as the part's label.
-  captions.forEach((caption) => assert.ok(all.includes(esc(caption)), `${caption} is on a page`));
-  assert.equal((all.match(/<caption>/g) || []).length, 7, 'seven tables stay plain tables (the rest are drawn by their part)');
+  // Each numbered table is drawn on its page, as a table or as the part's label.
+  captions.filter((caption) => /^Table \d/.test(caption)).forEach((caption) => assert.ok(all.includes(esc(caption)), `${caption} is on a page`));
+  // The tables of Lessons 9.6 to 9.9 carry a title and no number.
+  const unnumbered = captions.filter((caption) => !/^Table \d/.test(caption));
+  assert.deepEqual(unnumbered, [
+    'Copper cable categories', 'The two wire orders', 'Thunderbolt by version', 'Fiber: Two Kinds', 'The Older Ones', 'What You See Today', 'PoE standards', 'It Comes and Goes', 'It Is Slow or Uneven', 'It Half Works or Refuses',
+    'Protocols and encryption', 'Four ways to check',
+    'Domain joined or workgroup', 'What each setting does, and how it fails', 'Four ways to connect', 'Three network profiles',
+    'Lock the Router Itself', 'Control What Passes Through', 'Wireless settings', 'Firewall settings',
+  ]);
+  unnumbered.forEach((caption) => assert.ok(all.includes(esc(caption)), `${caption} is on a page`));
+  const plain = (readings) => readings.reduce((sum, n) => sum + PLAYER[n].reduce((s, _, i) => s + (lessonPage(n, i).match(/<caption>/g) || []).length, 0), 0);
+  assert.equal(plain([1, 2, 3, 4, 5]), 7, 'seven tables of Lessons 9.1 to 9.5 stay plain tables (the rest are drawn by their part)');
+  assert.equal(plain([6, 7, 8, 9]), 19, 'nineteen plain tables in Lessons 9.6 to 9.9');
   assert.doesNotMatch(all, /Priorities in this module|Priorities against/);
   ['Optional, earning the same credit as the screen:', 'Short-range radios:'].forEach((text) => assert.ok(words(all).includes(text), text));
   assert.ok(words(all).includes('TCP sets up a conversation and checks everything arrived'), 'the TCP and UDP line under Table 9');
@@ -281,7 +295,8 @@ function testPageContent() {
   assert.match(all, /<code class="hdl-code">TcpTestSucceeded : True<\/code>/);
   assert.doesNotMatch(words(all), /`|(?<!\*)\*\*(?!\*)/, 'no stray marks');
   // The file the curriculum check reads: four lessons with the filed titles,
-  // each its filed 75 minutes plus its 45-minute share of the lab.
+  // each its filed 75 minutes plus its 45-minute share of the lab. The new
+  // lessons are readings inside these four, so the pairs don't change.
   const pairs = [...source.matchAll(/title:\s*'((?:[^'\\]|\\.)*)',\s*minutes:\s*(\d+)/g)].map((m) => [m[1].replace(/\\'/g, "'"), Number(m[2])]);
   assert.deepEqual(pairs, [
     ['IP Addressing, Subnets & How Networks Talk', 120],
@@ -306,7 +321,8 @@ function testReferencesSayWhere() {
     const { blocks } = copy(run('M9.reading')(n));
     PLAYER[n].forEach((pageData, i) => pageData.at.forEach((at) => {
       const block = blocks[at];
-      if (block.table) tableAt[Number(/^Table (\d+)/.exec(block.table.caption)[1])] = { lesson: n, page: i + 1 };
+      const numbered = block.table && /^Table (\d+)/.exec(block.table.caption);
+      if (numbered) tableAt[Number(numbered[1])] = { lesson: n, page: i + 1 };
       if (block.diagram) diagramAt[block.diagram] = { lesson: n, page: i + 1 };
     }));
   });
@@ -325,7 +341,7 @@ function testReferencesSayWhere() {
   collect(run('ITS04_CARD_SORT'));
   collect(run('ITS04_CHECKS'));
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
-  assert.ok(coaches.includes('(Table 9 in Lesson 9.3)'), 'the Lab 9.8 coach step points at Table 9 in Lesson 9.3');
+  assert.ok(coaches.includes('(Table 9 in Lesson 9.3)'), 'the Lab 9.14 coach step points at Table 9 in Lesson 9.3');
   assert.doesNotMatch(coaches.slice(coaches.indexOf("'hd-m04'")), /\(Table 8\)/, 'the old number is gone from the hd-m04 coach');
   let mentions = 0;
   texts.forEach((text) => {
@@ -384,13 +400,15 @@ function testLessonTwoTopicStaysInLessonTwo() {
 
   // The learn lists and the Coming-up lines.
   const heads = copy(run('ITS04_ENGINE_LESSONS')).flatMap((lesson) => lesson.blocks.filter((b) => b.h));
-  assert.deepEqual(heads.map((h) => h.learn.length), [4, 3, 4, 4, 3], 'three or four items for each lesson');
+  // In filed-lesson order: 9.1, 9.2, 9.6, 9.3, 9.4, 9.8, 9.5, 9.7, 9.9.
+  assert.deepEqual(heads.map((h) => h.learn.length), [4, 3, 4, 4, 4, 3, 3, 4, 4], 'three or four items for each lesson');
   heads.forEach((h) => h.learn.forEach((item) => assert.doesNotMatch(item, CAUSE, `"${item}" never names the Lesson 9.2 topic`)));
-  assert.equal(heads.filter((h) => h.comingUp).length, 5, 'a Coming-up line for each lesson');
-  heads.forEach((h) => {
+  const comingUp = heads.filter((h) => h.comingUp);
+  assert.equal(comingUp.length, 5, 'a Coming-up line for each of Lessons 9.1 to 9.5');
+  comingUp.forEach((h) => {
     assert.doesNotMatch(h.comingUp, CAUSE, `"${h.comingUp}" never names the Lesson 9.2 topic`);
     assert.doesNotMatch(h.comingUp, PRACTICE_CAUSES, `"${h.comingUp}" never names a practice ticket’s cause`);
-    assert.match(h.comingUp, /Lab 9\.[89]/, 'the lab numbers match their steps');
+    assert.match(h.comingUp, /Lab 9\.1[45]\b/, 'the lab numbers match their steps');
   });
   // The objective, the card sort, the checks, the page checks and the lab cards.
   assert.doesNotMatch(run('ITS04_OBJECTIVE'), CAUSE);
@@ -400,7 +418,8 @@ function testLessonTwoTopicStaysInLessonTwo() {
   const proveScreen = words(onScreen(hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() }), 'prove'));
   assert.match(proveScreen, /Start Prove It/);
   assert.doesNotMatch(proveScreen, CAUSE, 'the Prove It screen never names it');
-  const labCards = words(html.slice(html.indexOf('id="its04-lab-9-1"'), html.indexOf('id="its04-sources"')));
+  // The two lab cards alone: the flashcard deck follows them since 2026-12-30.
+  const labCards = words(section(html, 'its04-lab-9-1') + section(html, 'its04-lab-9-2'));
   assert.doesNotMatch(labCards, /microwave|2\.4 GHz|fiber|cellular|guest|VPN|personal phone/i, 'the lab cards name no practice cause');
   const all = checks();
   all.learn.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CAUSE, `Learn It question ${i + 1} never names the Lesson 9.2 topic`));
@@ -416,7 +435,16 @@ function testLessonTwoTopicStaysInLessonTwo() {
     assert.doesNotMatch(JSON.stringify(q), CAUSE, `A+ question ${i + 1} never names the Lesson 9.2 topic`);
   });
   // The page checks and parts (hdesk-m09-player.test.js covers them in detail).
-  READINGS.forEach((n) => PLAYER[n].forEach((p) => [p.check, ...(p.more || [])].forEach((c) => assert.doesNotMatch(JSON.stringify(c), CAUSE, `page check "${c.q}"`))));
+  // Lessons 9.6 to 9.9 (2026-12-30) are the addendum's wording, and a wrong
+  // choice there may name a static address or the guest network (9.9 teaches
+  // one). Their questions and right answers still never do.
+  READINGS.forEach((n) => PLAYER[n].forEach((p) => [p.check, ...(p.more || [])].filter(Boolean).forEach((c) => {
+    const said = n <= 5 ? JSON.stringify(c) : JSON.stringify([c.q, c.options[c.answer]]);
+    assert.doesNotMatch(said, CAUSE, `page check "${c.q}"`);
+  })));
+  // Their static-address question (which gateway fits a typed address) is the
+  // addendum's own; none of them is the leftover-from-another-network case.
+  ['aplusSpeeds', 'aplusWindowsNet'].forEach((id) => assert.doesNotMatch(JSON.stringify(all[id]), /from another network|DHCP Enabled: No|192\.168\.0\.20/i, `${id} never names the Lesson 9.2 case`));
 }
 
 // No diagram line is wider than the drawing (0.56 em a character, the
@@ -489,16 +517,17 @@ function testLabCards() {
   fresh(user);
   const html = page().view(user, HD);
   const guided = section(html, 'its04-lab-9-1');
-  assert.match(guided, /Lab 9\.8 · Guided Lab: the connectivity checklist/);
-  assert.match(guided, /data-its04-console-launch href="[^"]*\?coach=hd-m04&amp;restart=1&amp;student=/, 'Lab 9.8 launches the hd-m04 coach');
-  assert.match(guided, /Start Lab 9\.8 walkthrough/);
-  assert.match(guided, /INC0010523[\s\S]*INC0010524[\s\S]*RITM0010164/);
-  assert.match(guided, /Part A[\s\S]*Part B[\s\S]*Part C/);
+  assert.match(guided, /Lab 9\.14 · Guided Lab: the connectivity checklist/);
+  assert.match(guided, /data-its04-console-launch href="[^"]*\?coach=hd-m04&amp;restart=1&amp;student=[^"]*&amp;parts=2#/, 'Lab 9.14 launches the hd-m04 coach with its new parts');
+  assert.match(guided, /Start Lab 9\.14 walkthrough/);
+  assert.match(guided, /INC0010523[\s\S]*INC0010524[\s\S]*RITM0010164[\s\S]*INC0010627/);
+  assert.match(guided, /Part A[\s\S]*Part B[\s\S]*Part C[\s\S]*Part D[\s\S]*Part E/);
   assert.match(guided, /Jonah Pryce[\s\S]*Farah Qureshi[\s\S]*Kenji Watanabe/);
+  assert.ok(words(guided).includes('The lab is complete when all five parts are done.'));
   assert.match(guided, /A coach guides you through each step\./, 'no step count');
   assert.match(guided, /Show me the command/);
   assert.ok(words(guided).includes('Practice: not graded. Feedback only, no score.'));
-  // Since the Prove It moved the gate, Lab 9.8 is Practice It.
+  // Since the Prove It moved the gate, Lab 9.14 is Practice It.
   assert.match(guided, /Practice It · coached/);
   assert.doesNotMatch(guided, /instructor reviews/i);
   // Module 9 has no optional extension.
@@ -507,28 +536,35 @@ function testLabCards() {
   assert.match(guided, /<code class="hdl-code">ping<\/code>/);
   assert.doesNotMatch(guided, /Time:/, 'no minutes on a lab card');
   const practice = section(html, 'its04-lab-9-2');
-  assert.match(practice, /Lab 9\.9 · Practice tickets \(not graded\)/);
-  assert.match(practice, /\?practice=its-04&amp;student=/, 'Lab 9.9 opens practice set its-04');
+  assert.match(practice, /Lab 9\.15 · Practice tickets \(not graded\)/);
+  assert.match(practice, /\?practice=its-04&amp;student=[^"]*&amp;parts=2#/, 'Lab 9.15 opens practice set its-04 with its new tickets');
+  assert.doesNotMatch(practice, /&amp;done=/, 'a new student has no finished tickets to carry');
   assert.match(practice, /Practice: not graded/);
-  assert.match(practice, /9-A, [\s\S]*9-B, [\s\S]*9-C, [\s\S]*9-D, [\s\S]*9-E, /);
+  assert.match(practice, /9-A, [\s\S]*9-B, [\s\S]*9-C, [\s\S]*9-D, [\s\S]*9-E, [\s\S]*9-F[\s\S]*9-G[\s\S]*9-H[\s\S]*9-I[\s\S]*9-J[\s\S]*9-K/);
   assert.match(practice, /it arrives with three more tickets about it/);
   assert.match(practice, /“Check my work” feedback and no score/);
-  assert.match(practice, /completed Lab 9\.9\./);
-  assert.equal(statusLine(html, PRACTICE), 'Finish all five tickets: work each to Resolved, or hand it to the right team, and give it your work note.');
+  assert.match(practice, /completed Lab 9\.15\./);
+  assert.equal(statusLine(html, PRACTICE), 'Finish all eleven tickets: work each to Resolved, or hand it to the right team, and give it your work note.');
+  // An account that finished the five old tickets shows as submitted, and its
+  // link carries them so the simulator opens them as done.
+  const finished = hdUser({ [PRACTICE]: submitted() });
+  fresh(finished);
+  assert.match(section(page().view(finished, HD), 'its04-lab-9-2'), new RegExp(`&amp;done=${OLD_TICKETS.join(',')}&amp;parts=2#`));
+  fresh(user);
   // The lab minutes: 75 / 70 / 35.
   assert.deepEqual([GUIDED, PRACTICE, PROVE].map((k) => run(`LABS.find((l) => l.key === '${k}').instructionalMinutes`)), [75, 70, 35]);
   // The page's own Prove It step, not the platform's generic box.
   assert.doesNotMatch(html, /standard-its-04-assessment-module/);
-  ['its04-checks', 'its04-checks-2', 'its04-lab-9-1', 'its04-lab-9-2', 'its04-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
+  ['its04-checks', 'its04-checks-2', 'its04-aplus-speeds', 'its04-aplus-windows', 'its04-lab-9-1', 'its04-lab-9-2', 'its04-prove-it'].forEach((target) => assert.ok(homeRow(html, target), `${target} is always a link`));
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress|3 labs/i, 'one lab count only, from the step list');
 
-  // Lab 9.8 is Practice It since the Prove It moved the gate: a saved
+  // Lab 9.14 is Practice It since the Prove It moved the gate: a saved
   // walkthrough is complete at once, with no instructor review.
   const saved = hdUser({ [GUIDED]: submitted() });
   fresh(saved);
   const savedHtml = page().view(saved, HD);
   const line = statusLine(savedHtml, GUIDED);
-  assert.match(line, /^Lab 9\.8: Complete · /);
+  assert.match(line, /^Lab 9\.14: Complete · /);
   assert.doesNotMatch(line, /waiting for instructor review/);
   assert.equal(homeRow(savedHtml, 'its04-lab-9-1').ticked, true);
 }
@@ -542,34 +578,40 @@ function testHome() {
   // The counts come from the step list and the lab keys, not typed numbers.
   // (The engine's Home replaced the old hero, which typed "2" and "1".)
   const steps = copy(run('ITS04_STEPS'));
-  assert.equal(steps.filter((s) => s.reading !== undefined).length, 5, 'five lessons');
-  assert.deepEqual(steps.map((s) => s.num), ['9.1', '9.2', '9.3', '9.4', '9.5', '9.6', '9.7', '9.8', '9.9', '9.10']);
+  assert.equal(steps.filter((s) => s.reading !== undefined).length, 9, 'nine lessons');
+  assert.deepEqual(steps.map((s) => s.num), Array.from({ length: 16 }, (_, i) => `9.${i + 1}`));
   const count = (name) => steps.filter((s) => s.section === name).length;
-  assert.deepEqual([count('learn'), count('practice'), count('prove')], [7, 2, 1]);
+  assert.deepEqual([count('learn'), count('practice'), count('prove')], [13, 2, 1]);
   const keys = copy(run('ITS04_LAB_KEYS'));
   const practiceLabs = keys.filter((k) => run('itsLabIsPractice')(k)).length;
   assert.deepEqual([practiceLabs, keys.length - practiceLabs], [count('practice'), count('prove')], 'the lab counts match the lab keys');
   assert.match(html, new RegExp(`0/${count('learn')} Done[\\s\\S]*0/${count('practice')} Done[\\s\\S]*0/${count('prove')} Passed`), 'the header boxes count Learn It, Practice It and Prove It');
-  assert.match(html, /0 of 10 steps done/, 'the progress line counts steps, in the tiles’ words');
+  assert.match(html, /0 of 16 steps done/, 'the progress line counts steps, in the tiles’ words');
   assert.doesNotMatch(html, /3 labs/i);
   assert.doesNotMatch(html, /about \d+ minutes|hours? left|minutes left/, 'no row shows minutes');
   assert.ok(steps.every((s) => s.about === undefined));
   assert.equal(homeRow(html, 'its04-reading-1').look, 'next');
   ['its04-reading-2', 'its04-reading-3', 'its04-checks', 'its04-checks-2'].forEach((target) => assert.equal(homeRow(html, target).look, 'todo'));
   assert.match(homeRow(html, 'its04-reading-3').text, /9\.3 · The Connectivity Checklist/);
-  assert.match(homeRow(html, 'its04-checks').text, /9\.6 · Knowledge Check/);
-  assert.match(homeRow(html, 'its04-checks-2').text, /9\.7 · Knowledge Check/);
-  assert.match(homeRow(html, 'its04-lab-9-1').text, /9\.8 · Guided Lab/);
-  assert.match(homeRow(html, 'its04-lab-9-2').text, /9\.9 · Practice Tickets/);
-  assert.match(homeRow(html, 'its04-prove-it').text, /9\.10 · Assessment Lab/);
+  assert.match(homeRow(html, 'its04-reading-6').text, /9\.6 · Speeds, Distances and Power/);
+  assert.match(homeRow(html, 'its04-reading-7').text, /9\.7 · /);
+  assert.match(homeRow(html, 'its04-reading-8').text, /9\.8 · /);
+  assert.match(homeRow(html, 'its04-reading-9').text, /9\.9 · /);
+  assert.match(homeRow(html, 'its04-checks').text, /9\.10 · Knowledge Check/);
+  assert.match(homeRow(html, 'its04-checks-2').text, /9\.11 · /);
+  assert.match(homeRow(html, 'its04-aplus-speeds').text, /9\.12 · /);
+  assert.match(homeRow(html, 'its04-aplus-windows').text, /9\.13 · /);
+  assert.match(homeRow(html, 'its04-lab-9-1').text, /9\.14 · Guided Lab/);
+  assert.match(homeRow(html, 'its04-lab-9-2').text, /9\.15 · Practice Tickets/);
+  assert.match(homeRow(html, 'its04-prove-it').text, /9\.16 · Assessment Lab/);
 
   // Each reading's done mark counts on its own: Lessons 9.1 and 9.2 share one
   // filed lesson, but 9.1 done does not make 9.2 done.
   const state = run('itsReadingsState')(user, 'its-04');
   LabRuntime.saveCaseState('its-04-readings-v1', 'its-04', user, { ...state, readings: { 'its-04-reading-1': '2026-12-17T12:00:00Z', 'its-04-reading-3': '2026-12-17T12:30:00Z' } });
   html = page().view(user, HD);
-  assert.deepEqual(READINGS.map((n) => homeRow(html, `its04-reading-${n}`).look), ['done', 'next', 'done', 'todo', 'todo']);
-  assert.match(html, /2\/7 Done/);
+  assert.deepEqual(READINGS.map((n) => homeRow(html, `its04-reading-${n}`).look), ['done', 'next', 'done', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo']);
+  assert.match(html, /2\/13 Done/);
 
   // Prove It: waiting is not passed; returned shows Returned; only an approval passes.
   const proveRow = (attempt) => {
@@ -584,7 +626,7 @@ function testHome() {
   assert.match(proveRow({ ...submitted(), reviewedAt: '2026-11-25T15:00:00Z' }).view, /1\/1 Passed/);
 }
 
-/* ------------------------------------------------ 9.10 Prove It screen */
+/* ------------------------------------------------ 9.16 Prove It screen */
 
 function testProveScreen() {
   // Both Practice It labs submitted: the Prove It opens (2026-12-26 lock).
@@ -592,7 +634,7 @@ function testProveScreen() {
   fresh(user);
   const html = onScreen(user, 'prove');
   const card = section(html, 'its04-prove-it');
-  assert.match(html, /<li><a href="#\/program\/it-support\/module\/9">Module 9<\/a><\/li>\s*<li><span aria-current="page">9\.10<\/span>/, 'breadcrumb … › Module 9 › 9.10');
+  assert.match(html, /<li><a href="#\/program\/it-support\/module\/9">Module 9<\/a><\/li>\s*<li><span aria-current="page">9\.16<\/span>/, 'breadcrumb … › Module 9 › 9.16');
   assert.match(card, /Prove It · Graded by Your Instructor/);
   assert.match(card, />Module 9 · Prove It: Independent Ticket<\/h1>/);
   assert.ok(card.includes(esc(run('ITS04_PROVE_SUMMARY'))), 'the old Prove It card text, word for word');
@@ -614,7 +656,7 @@ function testProveScreen() {
   // Drawing the screen starts nothing.
   assert.equal(inserts().length, 0);
 
-  // The old "Work Lab 9.8, the guided lab, first" line is gone (2026-12-26).
+  // The old "Work the guided lab first" line is gone (2026-12-26).
   assert.match(card, /Start Prove It/);
   assert.doesNotMatch(card, /the guided lab, first/);
   // Submitted: nothing left to open, no instructions, the status line.
@@ -686,7 +728,8 @@ async function testCardSort() {
   const state = LabRuntime.load(STATE_ID, user, {});
   assert.equal(state.cardSortCompleted, true);
   assert.ok(state.cardSortCompletedAt);
-  assert.deepEqual(Object.keys(state).filter((k) => /answer|pick|bucket/i.test(k)), [], 'no picks saved');
+  // (The two newer A+ Checks have a field for their own answers, still empty.)
+  assert.deepEqual(Object.keys(state).filter((k) => /answer|pick|bucket/i.test(k) && state[k] !== null), [], 'no picks saved');
   block = sortBlock(draw());
   assert.match(block, /Name it card sort complete/);
   assert.match(block, /data-its04-sort-reset/, 'Start again stays');
@@ -719,16 +762,16 @@ async function testCardSort() {
 
 function testCheckContent() {
   const all = checks();
-  assert.deepEqual(Object.keys(all), ['learn', 'aplus']);
+  assert.deepEqual(Object.keys(all), ['learn', 'aplus', 'aplusSpeeds', 'aplusWindowsNet']);
   assert.equal(all.learn.questions.length, 6, 'Learn It: six questions');
-  assert.equal(all.aplus.questions.length, 10, 'A+: ten questions');
-  ['learn', 'aplus'].forEach((id) => {
-    assert.equal(all[id].title, 'Knowledge Check', `${id}: the title students see`);
-    assert.equal(all[id].intro, undefined, `${id}: the old intro is gone`);
-  });
+  assert.equal(all.aplus.questions.length, 12, 'A+ Core 1 Networking: twelve questions');
+  assert.equal(all.aplusSpeeds.questions.length, 12, 'A+ Speeds: twelve questions');
+  assert.equal(all.aplusWindowsNet.questions.length, 12, 'A+ Windows Networking: twelve questions');
+  assert.deepEqual(Object.values(all).map((check) => check.title), ['Knowledge Check', 'A+ Check: Core 1 Networking', 'A+ Check: Speeds, Distances and Power', 'A+ Check: Windows Networking and Network Security']);
+  Object.entries(all).forEach(([id, check]) => assert.equal(check.intro, undefined, `${id}: no intro`));
   assert.equal(run('ITS04_CHECK_PASS_TENTHS'), 7, 'the pass mark stays 70%');
   // The right answers, by the choice's text. A+ question 10 is the new VPN question.
-  assert.deepEqual(all.aplus.questions.map((q) => q.choices[q.answer]), [
+  assert.deepEqual(all.aplus.questions.slice(0, 10).map((q) => q.choices[q.answer]), [
     'The PC couldn’t get an address from DHCP', 'DNS', '445', 'Connect on the 5 GHz band',
     'Power over Ethernet (a PoE switch or injector)', '172.20.4.10', 'WISP', 'A toner probe', 'Cat 6a', 'An encrypted VPN tunnel to the company',
   ]);
@@ -757,9 +800,16 @@ function testCheckContent() {
     });
     assert.doesNotMatch(JSON.stringify(check), BANNED, `${id}: no banned word`);
   }
-  // The steps: both checks follow the five lessons, then the labs.
+  // The steps: the four checks follow the nine lessons, then the labs.
   const steps = copy(run('ITS04_STEPS'));
-  assert.deepEqual(steps.filter((s) => s.check).map((s) => [s.num, s.check]), [['9.6', 'learn'], ['9.7', 'aplus']]);
+  assert.deepEqual(steps.filter((s) => s.check).map((s) => [s.num, s.check]), [['9.10', 'learn'], ['9.11', 'aplus'], ['9.12', 'aplusSpeeds'], ['9.13', 'aplusWindowsNet']]);
+  // The facts the addendum wants in a check as well as on a page.
+  const asked = JSON.stringify([...Object.values(all).map((check) => check.questions), READINGS.map((n) => PLAYER[n])]);
+  const taught = READINGS.flatMap((n) => PLAYER[n].map((_, i) => lessonPage(n, i))).join('') + JSON.stringify(copy(run('ITS04_ENGINE_LESSONS')));
+  [/127\.0\.0\.1/, /Cat 5/, /Cat 7/, /Cat 8/, /55 m/, /802\.11a\b/, /802\.11b\b/, /802\.11g\b/, /\d W\b/, /Thunderbolt/].forEach((fact) => {
+    assert.match(taught, fact, `${fact} is on a lesson page`);
+    assert.match(asked, fact, `${fact} is in a check`);
+  });
 }
 
 async function testKnowledgeCheck(id, num, nextText, total, pass) {
@@ -771,13 +821,13 @@ async function testKnowledgeCheck(id, num, nextText, total, pass) {
   const act = (action) => run('M9.checkAction')(action, id);
   const screen = () => onScreen(user, id);
   const doneKey = `${id}CheckCompleted`;
-  const row = () => homeRow(page().view(user, HD), id === 'learn' ? 'its04-checks' : 'its04-checks-2');
+  const row = () => homeRow(page().view(user, HD), { learn: 'its04-checks', aplus: 'its04-checks-2', aplusSpeeds: 'its04-aplus-speeds', aplusWindowsNet: 'its04-aplus-windows' }[id]);
   const percent = (n) => `${Math.round((n / total) * 100)}%`;
 
   // Intro: the title, the AI box and Start, nothing else.
   let html = screen();
   assert.match(html, new RegExp(`<span aria-current="page">${num.replace('.', '\\.')}</span>`));
-  assert.match(html, new RegExp(`>${num.replace('.', '\\.')} · Knowledge Check</h1>`));
+  assert.ok(html.includes(`>${num} · ${check.title}</h1>`), 'the check’s own title');
   assert.match(html, /Answer without the assistance of AI\. No AI tools for knowledge checks\./);
   assert.match(html, /data-hdl-quiz="start"[^>]*>Start</);
   assert.doesNotMatch(html, new RegExp(`not graded|first answer|Question 1 of ${total}`, 'i'));
@@ -825,7 +875,10 @@ async function testKnowledgeCheck(id, num, nextText, total, pass) {
   const saved = LabRuntime.load(STATE_ID, user, {});
   assert.equal(saved[doneKey], true);
   assert.ok(saved[`${id}CheckCompletedAt`]);
-  assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k)), [], 'no answers saved');
+  // The A+ Checks added 2026-12-30 keep a passing sitting's picks, as the newer
+  // modules' checks do; the older two save no answers.
+  const keepsPicks = id === 'aplusSpeeds' || id === 'aplusWindowsNet';
+  assert.deepEqual(Object.keys(saved).filter((k) => /answer|pick/i.test(k) && saved[k] !== null), keepsPicks ? [`${id}CheckPicks`] : [], keepsPicks ? 'the passing picks are saved' : 'no answers saved');
   assert.deepEqual([saved.score, saved.bestScore], [0, 0], 'no score saved');
   assert.equal(inserts().length, 0, 'the check saves no attempt');
   assert.equal(row().ticked, true);
@@ -872,7 +925,7 @@ async function testCheckSaveThatFails() {
     await quiet(flushSaves);
     const html = onScreen(user, 'learn');
     assert.equal(LabRuntime.load(STATE_ID, user, {}).learnCheckCompleted, false, 'a refused save takes the tick off');
-    assert.match(html, /Your result didn’t save, so 9\.6 is not marked done yet/);
+    assert.match(html, /Your result didn’t save, so 9\.10 is not marked done yet/);
     assert.match(html, /data-hdl-quiz="retry"/);
     assert.match(html, />100%</, 'the results stay on screen');
     assert.equal(homeRow(page().view(user, HD), 'its04-checks').ticked, false);
@@ -882,23 +935,27 @@ async function testCheckSaveThatFails() {
   run('M9.checkAction')('retry', 'learn');
   await flushSaves();
   assert.equal(LabRuntime.load(STATE_ID, user, {}).learnCheckCompleted, true);
-  assert.match(onScreen(user, 'learn'), /Saved\. 9\.6 counts as done/);
+  assert.match(onScreen(user, 'learn'), /Saved\. 9\.10 counts as done/);
 }
 
-/* ---------------------------------------------------------- Lab 9.8 save */
+/* --------------------------------------------------------- Lab 9.14 save */
 
 const ticket = (id, status = 'Resolved') => ({ id, status, console: { matrix: { impact: '3', urgency: '2', priority: 'P4' } } });
-const labWork = (tickets = [ticket('HD-2212'), ticket('HD-2213'), ticket('SR-2222', 'Open')]) => ({ version: 1, tickets });
+// All five parts: three records resolved, the request, and Part E (no ticket).
+const ALL_PARTS = [ticket('HD-2212'), ticket('HD-2213'), ticket('SR-2222', 'Open'), ticket('HD-2360')];
+const labWork = (tickets = ALL_PARTS, parts = ['E']) => ({ version: 1, tickets, parts });
 const coachMessage = (source, work, student = studentOf(signedIn), id = 'hd-m04') => ({ data: { type: 'mnt-coach-complete', id, nonce: 'c-1', student, work }, origin: SIM, source });
 
 async function testGuidedLabSave() {
   // Unfinished work: nothing saved and the simulator hears why.
   for (const work of [
-    labWork([ticket('HD-2212', 'In Progress'), ticket('HD-2213'), ticket('SR-2222', 'Open')]),
-    labWork([ticket('HD-2212'), ticket('HD-2213', 'In Progress'), ticket('SR-2222', 'Open')]),
-    labWork([ticket('HD-2212'), ticket('HD-2213')]),
-    labWork([ticket('HD-2212'), ticket('SR-2222', 'Open')]),
-    labWork([ticket('HD-2213'), ticket('SR-2222', 'Open')]),
+    ...['HD-2212', 'HD-2213', 'HD-2360'].map((id) => labWork(ALL_PARTS.map((t) => (t.id === id ? ticket(id, 'In Progress') : t)))),
+    ...ALL_PARTS.map((left) => labWork(ALL_PARTS.filter((t) => t !== left))),
+    // The three records of the lab before 2026-12-30: Parts D and E are missing.
+    labWork([ticket('HD-2212'), ticket('HD-2213'), ticket('SR-2222', 'Open')], []),
+    // Part E not done.
+    labWork(ALL_PARTS, []),
+    labWork(ALL_PARTS, ['A']),
     labWork([ticket('HD-2196'), ticket('HD-2197'), ticket('SR-2207', 'Open')]),
     labWork([]),
   ]) {
@@ -923,21 +980,22 @@ async function testGuidedLabSave() {
   assert.equal(inserts().length, 0, 'another origin or coach saves nothing');
   assert.equal(catcher.replies.length, 1, 'and gets no reply from this page');
 
-  // HD-2212 and HD-2213 resolved, with SR-2222: one Lab 9.8 attempt, complete
-  // at once (Practice It: no instructor review).
+  // All five parts: one Lab 9.14 attempt, complete at once (Practice It: no
+  // instructor review).
   user = hdUser();
   fresh(user);
   page().view(user, HD);
   catcher = replyCatcher();
   await page().onMessage(coachMessage(catcher.source, labWork()));
-  assert.equal(inserts().length, 1, 'only Lab 9.8');
+  assert.equal(inserts().length, 1, 'only Lab 9.14');
   const row = copy(inserts(GUIDED)[0].payload);
   assert.deepEqual([row.state, row.score, row.track_code], ['complete', null, 'HDESK']);
-  assert.deepEqual(row.result.work.tickets.map((t) => [t.id, t.status]), [['HD-2212', 'Resolved'], ['HD-2213', 'Resolved'], ['SR-2222', 'Open']]);
+  assert.deepEqual(row.result.work.tickets.map((t) => [t.id, t.status]), [['HD-2212', 'Resolved'], ['HD-2213', 'Resolved'], ['SR-2222', 'Open'], ['HD-2360', 'Resolved']]);
+  ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360', 'E'].forEach((part) => assert.ok(row.result.parts.some((id) => String(id).endsWith(part)), `result.parts names ${part}`));
   assert.deepEqual(catcher.replies.map((r) => r.data.saved), [true]);
   const html = page().view(user, HD);
   const line = statusLine(html, GUIDED);
-  assert.match(line, /^Lab 9\.8: Complete · /);
+  assert.match(line, /^Lab 9\.14: Complete · /);
   assert.doesNotMatch(line, /waiting for instructor review/);
   assert.equal(homeRow(html, 'its04-lab-9-1').ticked, true);
   assert.equal(run('M9.user').userId, user.userId, 'the engine page follows the student the message came from');
@@ -955,15 +1013,15 @@ async function testGuidedLabSave() {
   assert.doesNotMatch(statusLine(page().view(user, HD), GUIDED), /submitted/);
 }
 
-// The coach's own end: the simulator's Lab 9.8 coach sends the same three
-// records the page checks for.
+// The coach's own end: the simulator's Lab 9.14 coach sends the records the
+// page checks for.
 function testCoachSendsWhatThePageNeeds() {
   const coaches = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-coaches.js'), 'utf8');
   // With parts=2 the coach also sends Part D's HD-2360 (2026-12-29).
   assert.match(coaches, /'hd-m04': typeof HD_PARTS === 'undefined' \|\| !HD_PARTS\.on \? \['HD-2212', 'HD-2213', 'SR-2222'\]/);
 }
 
-/* ---------------------------------------------------------- Lab 9.9 save */
+/* --------------------------------------------------------- Lab 9.15 save */
 
 const practiceMessage = (source, { student = studentOf(signedIn), tickets = TICKETS, origin = SIM, nonce = 'p-1', id = 'its-04' } = {}) => ({
   data: { type: 'mnt-practice-complete', id, nonce, student, tickets }, origin, source,
@@ -971,11 +1029,12 @@ const practiceMessage = (source, { student = studentOf(signedIn), tickets = TICK
 
 async function testPracticeSave() {
   // The page saves exactly the tickets the simulator's set reports as done:
-  // five, not the eight tickets with 9-B's three linked children.
+  // eleven with parts=2, not 9-B's three linked children.
   const simData = fs.readFileSync(path.join(ROOT, 'ui/helpdesk-data.js'), 'utf8');
-  const complete = /'its-04': \{ title:'Module 9 practice tickets',[^}]*?complete:\[([^\]]*)\]/.exec(simData);
-  assert.ok(complete, 'the its-04 practice set');
-  assert.deepEqual(complete[1].match(/HD-\d+/g), TICKETS);
+  const set = /'its-04': \{ title:'Module 9 practice tickets',[\s\S]*?\n {4}parts2:\{ tickets:\[[^\]]*\], complete:\[([^\]]*)\]/.exec(simData);
+  assert.ok(set, 'the its-04 practice set and its parts=2 tickets');
+  const base = /complete:\[([^\]]*)\]/.exec(set[0])[1];
+  assert.deepEqual(`${base},${set[1]}`.match(/HD-\d+/g), TICKETS);
 
   let user = hdUser();
   fresh(user);
@@ -985,10 +1044,10 @@ async function testPracticeSave() {
   assert.equal(inserts().length, 1);
   const row = copy(inserts()[0].payload);
   assert.deepEqual([row.lab_key, row.state, row.score, row.track_code], [PRACTICE, 'complete', null, 'HDESK']);
-  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-04', tickets: TICKETS }, 'completion and ticket ids only');
+  assert.deepEqual(row.result, { source: 'mnt-practice-complete', practiceSet: 'its-04', tickets: TICKETS, parts: TICKETS }, 'completion and ticket ids only');
   assert.deepEqual(replies, [{ data: { type: 'mnt-practice-received', id: 'its-04', nonce: 'p-1', saved: true }, origin: SIM }]);
   const html = page().view(user, HD);
-  assert.equal(statusLine(html, PRACTICE), `Lab 9.9: Complete · ${DAY}`);
+  assert.equal(statusLine(html, PRACTICE), `Lab 9.15: Complete · ${DAY}`);
   assert.equal(homeRow(html, 'its04-lab-9-2').ticked, true);
   await page().onMessage(practiceMessage(source, { nonce: 'p-2' }));
   assert.equal(inserts().length, 1, 'again: answered as saved, nothing inserted');
@@ -1009,13 +1068,23 @@ async function testPracticeSave() {
   assert.equal(inserts().length, 0);
   assert.deepEqual(known.replies.map((r) => r.data.saved), [true]);
 
+  // An account already on record as finished sends the old five again: it is
+  // answered as saved and nothing more is inserted (no second-attempt saving).
+  user = hdUser({ [PRACTICE]: submitted() });
+  fresh(user);
+  const earlier = replyCatcher();
+  await page().onMessage(practiceMessage(earlier.source, { tickets: OLD_TICKETS }));
+  assert.equal(inserts().length, 0);
+  assert.deepEqual(earlier.replies.map((r) => r.data.saved), [true]);
+
   // Refused: wrong tickets, another student, signed out.
   for (const [name, fields, reason, setup] of [
-    ['four of the five', { tickets: TICKETS.slice(0, 4) }, 'incomplete'],
-    ['9-B’s children added (all eight)', { tickets: ['HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221'] }, 'incomplete'],
-    ['a child instead of 9-B', { tickets: ['HD-2214', 'HD-2216', 'HD-2219', 'HD-2220', 'HD-2221'] }, 'incomplete'],
+    ['an old tab’s five, not yet on record', { tickets: OLD_TICKETS }, 'incomplete'],
+    ['ten of the eleven', { tickets: TICKETS.slice(0, 10) }, 'incomplete'],
+    ['9-B’s children added', { tickets: [...TICKETS, 'HD-2216', 'HD-2217', 'HD-2218'] }, 'incomplete'],
+    ['a child instead of 9-B', { tickets: TICKETS.map((id) => (id === 'HD-2215' ? 'HD-2216' : id)) }, 'incomplete'],
     ['an extra ticket', { tickets: [...TICKETS, 'HD-2216'] }, 'incomplete'],
-    ['a lab ticket instead', { tickets: ['HD-2214', 'HD-2215', 'HD-2219', 'HD-2220', 'HD-2212'] }, 'incomplete'],
+    ['a lab ticket instead', { tickets: TICKETS.map((id) => (id === 'HD-2221' ? 'HD-2212' : id)) }, 'incomplete'],
     ['no tickets', { tickets: [] }, 'incomplete'],
     ['another student', { student: 'student-someoneelse' }, 'other-student'],
     ['signed out', {}, 'signed-out', () => { signedIn = null; }],
@@ -1074,18 +1143,45 @@ async function testProveMessagesIgnored() {
 
 function testInstructorSheets() {
   const sheet = run('AdminSubmissionSheet');
-  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 9.9 has a sheet');
+  assert.ok(sheet.has({ lab_key: PRACTICE }), 'Lab 9.15 has a sheet');
   const base = { track_code: 'HDESK', student_id: 'synthetic', score: null, pass_threshold: 70, completed_at: '2026-11-26T15:00:00Z' };
   const html = sheet.render({ ...base, id: 'm09p-1', lab_key: PRACTICE, result: { source: 'mnt-practice-complete', practiceSet: 'its-04', tickets: TICKETS } });
-  assert.match(html, /Module 9 · Lab 9\.9 · Practice tickets \(not graded\)/);
-  assert.match(html, /HD-2214, HD-2215, HD-2219, HD-2220, HD-2221/);
+  assert.match(html, /Module 9 · Lab 9\.15 · Practice tickets \(not graded\)/);
+  assert.ok(html.includes(TICKETS.join(', ')), 'the sheet lists the eleven tickets');
   assert.match(html, /No: Practice It, no score and no answers saved/);
   assert.equal(copy(run('adminGradingLabMeta')({ lab_key: PRACTICE, track_code: 'HDESK' })).kind, 'PRACTICE IT');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 9.9 is never in the review queue');
-  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 9.8, now the Prove It gates the module');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: PRACTICE, track_code: 'HDESK' }), false, 'Lab 9.15 is never in the review queue');
+  assert.equal(run('adminNeedsInstructorReview')({ lab_key: GUIDED, track_code: 'HDESK' }), false, 'nor is Lab 9.14, now the Prove It gates the module');
   assert.equal(run('adminNeedsInstructorReview')({ lab_key: PROVE, track_code: 'HDESK' }), true, 'the Prove It is');
   const guided = sheet.render({ ...base, id: 'm09g-1', lab_key: GUIDED, result: { source: 'mnt-coach-complete', work: { version: 1, tickets: [] } } });
-  assert.match(guided, /Module 9 · Lab 9\.8 · Guided Lab: the connectivity checklist/);
+  assert.match(guided, /Module 9 · Lab 9\.14 · Guided Lab: the connectivity checklist/);
+}
+
+// The deck on the shared viewer (added 2026-12-30).
+function testFlashcards() {
+  const { sets, cards } = copy(run('ITS04_CARDS'));
+  assert.equal(sets.length, 29, '29 sets');
+  assert.equal(cards.length, 204, '204 cards');
+  assert.equal(new Set(cards.map((card) => card.id)).size, 204, 'every card id is its own');
+  assert.ok(cards.every((card) => card.front && card.back), 'every card has two sides');
+  assert.ok(cards.some((card) => card.front === 'Metered switch: Wi-Fi or Ethernet'));
+  const user = hdUser();
+  fresh(user);
+  const home = page().view(user, HD);
+  assert.match(home, /id="its04-flashcards"/, 'Module Home offers the deck');
+  assert.ok(home.indexOf('id="its04-lab-9-2"') < home.indexOf('id="its04-flashcards"') && home.indexOf('id="its04-flashcards"') < home.indexOf('id="its04-sources"'), 'after the labs, before the sources');
+  const index = fs.readFileSync(path.join(ROOT, 'portal/index.html'), 'utf8');
+  assert.ok(index.indexOf('it-support-module-04-cards.js?v=auto') > 0 && index.indexOf('it-support-module-04-cards.js?v=auto') < index.indexOf('it-support-module-04.js?v='), 'the deck loads before the page');
+}
+
+// Labs 9.8 and 9.9 are 9.14 and 9.15 now: no old lab number is left anywhere a
+// student or an instructor reads.
+function testNoOldLabNumberIsLeft() {
+  const files = ['portal', 'portal/admin-sheets', 'ui'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => /\.(js|html)$/.test(f)).map((f) => `${dir}/${f}`));
+  files.forEach((file) => {
+    const old = /.{0,50}\bLab 9\.([1-9]|1[0-3])(?!\d).{0,30}/.exec(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    assert.equal(old && `${file}: ${old[0]}`, null, 'an old Module 9 lab number');
+  });
 }
 
 function testCiRunsThisFile() {
@@ -1096,8 +1192,9 @@ function testCiRunsThisFile() {
 
 (async () => {
   const tests = [testCatalogue, testPageContent, testReferencesSayWhere, testLessonTwoTopicStaysInLessonTwo, testDiagramsFit, testPhoneWidthAndNote, testLabCards, testHome, testProveScreen, testCardSort,
-    testCheckContent, () => testKnowledgeCheck('learn', '9.6', '9.7 · Knowledge Check', 6, 5), () => testKnowledgeCheck('aplus', '9.7', '9.8 · Guided Lab', 10, 7),
-    testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testCiRunsThisFile];
+    testCheckContent, () => testKnowledgeCheck('learn', '9.10', '9.11 · A+ Check: Core 1 Networking', 6, 5), () => testKnowledgeCheck('aplus', '9.11', '9.12 · A+ Check: Speeds, Distances and Power', 12, 9),
+    () => testKnowledgeCheck('aplusSpeeds', '9.12', '9.13 · A+ Check: Windows Networking and Network Security', 12, 9), () => testKnowledgeCheck('aplusWindowsNet', '9.13', '9.14 · Guided Lab', 12, 9),
+    testOlderPassStillCounts, testCheckSaveThatFails, testGuidedLabSave, testCoachSendsWhatThePageNeeds, testPracticeSave, testProveMessagesIgnored, testInstructorSheets, testFlashcards, testNoOldLabNumberIsLeft, testCiRunsThisFile];
   for (const test of tests) await test();
   console.log(`hdesk-m09-page: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

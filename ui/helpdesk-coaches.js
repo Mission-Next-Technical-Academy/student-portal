@@ -46,7 +46,7 @@
     // With parts=2 (HD_PARTS) Part B's HD-2256 is sent too, or alone when
     // Part A is already saved.
     'hd-m03': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2180'] : HD_PARTS.done.includes('HD-2180') ? ['HD-2256'] : ['HD-2180', 'HD-2256'],
-    // Module 9 (key its-04) Lab 9.8. Older attempts keep HD-2104 and HD-2105
+    // Module 9 (key its-04) Lab 9.14. Older attempts keep HD-2104 and HD-2105
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     // With parts=2 (2026-12-29) Part D's laptop ticket is sent too.
     'hd-m04': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2212', 'HD-2213', 'SR-2222'] : ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360'],
@@ -2504,7 +2504,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m04 ---- */
-  /* Module 9 (key its-04) Lab 9.8, the connectivity checklist (coached set
+  /* Module 9 (key its-04) Lab 9.14,the connectivity checklist (coached set
    * its-04-guided): Part A on HD-2212 (Jonah Pryce, a dead wall jack), Part B
    * on HD-2213 (Farah Qureshi, an intranet whose address moved), Part C on
    * the request SR-2222 (a new starter's laptop joined to the domain).
