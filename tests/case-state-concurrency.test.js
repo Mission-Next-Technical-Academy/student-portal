@@ -1,6 +1,6 @@
 // CR-172-5 (decision D1): two sessions of one student must not overwrite each
 // other's case_state (portal/app.js persistModuleCaseState,
-// mergeCaseLabState; supabase/migrations/20261229210000_*).
+// mergeCaseLabState; supabase/migrations/20261231051640_*).
 //
 //   - Three-way merge: different activities both survive; an undone reading
 //     stays undone (cf. itsReadingSet in it-support-shared.js, which deletes

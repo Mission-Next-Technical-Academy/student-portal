@@ -1,4 +1,4 @@
--- Regression test for 20261229210000_case_state_optimistic_concurrency.sql.
+-- Regression test for 20261231051640_case_state_optimistic_concurrency.sql.
 -- save_module_case_lab(): compare-and-swap on case_rev, one lab per write,
 -- own row only. Impersonates the API role and rolls everything back.
 --
