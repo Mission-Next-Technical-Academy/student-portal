@@ -105,6 +105,7 @@ function workOnly(row) {
     next.result[payloadKey] = without(payload, SCORE_KEYS);
     if (payload.intelligenceVerdicts) next.result[payloadKey].intelligenceVerdicts = payload.intelligenceVerdicts.map((verdict) => without(verdict, ['assessment', 'points', 'max', 'reasoningCredited', 'miss']));
   }
+  if (row.lab_key === 'lab-capstone') delete next.result[payloadKey]; // Module 12 sends the ticket and its state only
   next.score = null;
   next.scoring_engine_version = 'prove-engine-v1';
   delete next.reviewed_at;
@@ -121,8 +122,9 @@ for (const file of fs.readdirSync(path.join(__dirname, 'admin-sheets')).filter((
     const row = clone(entry.row);
     if (row.score === null || row.score === undefined || !row.result || !row.id) continue;
     // A damaged older attempt with its criterion ids stripped. The database always
-    // returns ids, so there is nothing to compare.
-    if (/neither criterion ids nor an evidence record/.test(entry.name)) continue;
+    // returns ids, so there is nothing to compare. The same for an older Module
+    // 12 attempt with its case record stripped: new ones always carry it.
+    if (/neither criterion ids nor an evidence record|only the review artifact/.test(entry.name)) continue;
     const rec = recommendationFor(row);
     if (!rec) continue;
     const options = { item: { lead: row, rows: [row], ids: [row.id] } };

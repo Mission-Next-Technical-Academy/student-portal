@@ -41,9 +41,18 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 | Sprint | Status | Notes |
 |---|---|---|
 | 1. Modules 1-11 submit work only | Built, 31 December 2026 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
-| 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 67 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
-| 3. Release rules and capstone | In progress | One migration |
-| 4. Clean older drafts | Not started | One migration |
+| 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 66 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
+| 3. Release rules and capstone | Built, 31 December 2026 | `*_soc_prove_release_and_capstone.sql`, `supabase/tests/soc_prove_release_and_capstone.sql` (also passes on top of #397), Module 12 submits work only. Not yet on staging |
+| 4. Clean older drafts | In progress | One migration |
 | 5. Retire the old scorer files | Blocked | Needs 1-4 passing on staging |
 
 Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
+
+## Needs another owner (31 December 2026)
+
+- `supabase/tests/hdesk_its12_prove.sql` ends with a check that a SOC student can
+  still write their own `capstone_submissions` row. Sprint 3 stops that, so the
+  check now fails. The file belongs to `mcorreira` (CODEOWNERS), so it is not
+  edited here. The last block should expect the insert to be refused. Every other
+  check in that file passes. GitHub CI does not run the SQL tests, so it will not
+  show this failure.

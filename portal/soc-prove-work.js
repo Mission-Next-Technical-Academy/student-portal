@@ -1,7 +1,7 @@
 /* SOC Prove It: a student's browser submits work, never a score (2026-12-31,
  * docs/workstreams/SOC_SERVER_ONLY_SCORING_SPRINT.md). The database scores the
  * work as a staff-only recommendation. This file removes the scores that
- * earlier versions of Modules 1-11 saved in the student's own draft.
+ * earlier versions of Modules 1-12 saved in the student's own draft.
  *
  * Only pass it Prove It records. Quizzes, knowledge checks and practice labs
  * keep their scores. */
