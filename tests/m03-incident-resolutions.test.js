@@ -11,7 +11,7 @@ const ctx = {
   document: { getElementById: () => ({ textContent: '' }), querySelector: () => null },
 };
 vm.createContext(ctx);
-for (const f of ['kql-engine.js', 'soc-console-core.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-alert-queue-ui.js', 'case-record.js', 'soc-analyst-module-03-environment.js']) {
+for (const f of ['soc-prove-work.js', 'kql-engine.js', 'soc-console-core.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-alert-queue-ui.js', 'case-record.js', 'soc-analyst-module-03-environment.js']) {
   try { vm.runInContext(fs.readFileSync(path.join(PORTAL, f), 'utf8'), ctx, { filename: f }); }
   catch (e) { if (f !== 'case-record.js') throw e; }
 }

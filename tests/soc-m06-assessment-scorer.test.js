@@ -137,9 +137,7 @@ assert.ok(!payload.includes(fixture.scenario.expectedTruth.hypothesis), 'instruc
 assert.ok(full.criteria.every((item) => Array.isArray(item.supportingEvidence) && Array.isArray(item.misses)));
 assert.ok(!payload.includes(fixture.scenario.expectedTruth.supportedTechniques[0].rationale), 'instructor payload excludes private scenario rationale');
 assert.ok(!payload.includes(fixture.scenario.expectedTruth.unsupportedTechniques[0].missingEvidence[0]), 'instructor payload excludes private answer-key detail');
-// The scorer runs only when the ticket is submitted, never while rendering.
+// The browser never scores a submission: the database does (soc-prove-no-client-score.test.js).
 const m06Page = fs.readFileSync(path.join(__dirname, '..', 'portal', 'soc-analyst-module-06.js'), 'utf8');
-const renderSource = m06Page.slice(m06Page.indexOf('function moduleSixAssessmentLabPanel()'), m06Page.indexOf('function moduleSixRenderAssessment()'));
-assert.ok(renderSource.length > 0 && !/SocM06AssessmentScorer/.test(renderSource), 'scorer is not exposed through learner rendering');
-assert.ok(/data-m06-independent-submit-case[\s\S]*SocM06AssessmentScorer\.score/.test(m06Page.slice(m06Page.indexOf('function wireModuleSixAssessmentLab()'))), 'the submitted ticket is scored by the M06 rubric');
+assert.ok(!/SocM06AssessmentScorer/.test(m06Page), 'the module never calls the scorer');
 console.log('M06 assessment scorer: all checks passed');

@@ -83,7 +83,6 @@ test('Module 1 sends kind soc-prove, the raw ticket and the key\'s rubric versio
   assert.equal(row.rubric_version, 'soc-m01-prove-v1');
   assert.equal(row.result.case_record.notes, 'n'.repeat(90), 'the raw ticket is saved');
   assert.equal(row.result.case_record.affectedUser, 'u.test');
-  assert.ok(row.result.breakdown && Array.isArray(row.result.feedback), 'the browser\'s own breakdown is still saved (removed in a later sprint)');
 });
 
 test('Module 2 sends kind soc-prove, the raw ticket and the key\'s rubric version', async () => {
@@ -114,7 +113,7 @@ test('Module 2 sends kind soc-prove, the raw ticket and the key\'s rubric versio
   assert.equal(row.result.case_record.notes, 'n'.repeat(90), 'the raw ticket is saved');
   assert.equal(row.result.case_record.affectedUser, 'u.test');
   assert.equal(row.result.case_record.submitted, true);
-  assert.ok(row.result.breakdown && Array.isArray(row.result.feedback) && row.result.access_review, 'the browser\'s own breakdown and review panel are still saved');
+  assert.ok(row.result.access_review, 'the review panel data is still saved');
 });
 
 test('the SOC submission sheets have the box; other sheets and the student view do not', () => {

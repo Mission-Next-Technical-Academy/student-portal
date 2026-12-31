@@ -40,7 +40,7 @@ vm.createContext(context);
 
 const scripts = [
   'module-registry.js',
-  'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js',
+  'soc-prove-work.js', 'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js',
   'soc-alert-queue-ui.js', 'soc-timeline-ui.js',
   'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js',
   'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js',

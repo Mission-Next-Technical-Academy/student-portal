@@ -171,11 +171,8 @@ const verdictCriterion = (assessment) => scorer.score({ assessment }, fixture).c
   assert.strictEqual(legacy.intelligenceVerdicts.length, 0);
   assert.strictEqual(rubric.extract({ assessment: {} }, fixture, { rubricVersion: 1 }).criteria.some((c) => c.id === 'intelligence-verdicts'), false);
 
-  // Submitted scores are stored at submit time and never recomputed when an attempt is loaded.
-  const moduleSource = read('soc-analyst-module-04.js');
-  assert.strictEqual((moduleSource.match(/SocM04AssessmentScorer\.score\(/g) || []).length, 1, 'the scorer is called only when the case is submitted');
-  const submitIndex = moduleSource.indexOf('SocM04AssessmentScorer.score(');
-  assert(moduleSource.lastIndexOf('data-m04-submit-case', submitIndex) > moduleSource.lastIndexOf('function ', submitIndex) - 1, 'and that call sits in the submit handler');
+  // The browser never scores a submission: the database does (soc-prove-no-client-score.test.js).
+  assert.doesNotMatch(read('soc-analyst-module-04.js'), /SocM04AssessmentScorer/, 'the module never calls the scorer');
 }
 
 // ---- Persistence: jsonb key reorder -------------------------------------------------------------------------------------

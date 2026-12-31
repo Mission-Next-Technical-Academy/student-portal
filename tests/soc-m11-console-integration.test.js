@@ -15,7 +15,7 @@ for (const id of ['m04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10']) {
   assert.match(moduleJs, new RegExp(`id: '${id}'`), `M11 carries the ${id} workspace`);
 }
 assert.match(moduleJs, /extraTabs: \[\['operations', 'Operations'\], \['reporting', 'Reporting'\]\]/);
-assert.match(moduleJs, /SocM11AssessmentScorer\.score\(moduleElevenOpsState, SocM11AssessmentData\)/);
+assert.doesNotMatch(moduleJs, /SocM11AssessmentScorer/, 'the module never scores: the database does');
 const panel = moduleJs.slice(moduleJs.indexOf('function moduleElevenAssessmentLabPanel()'), moduleJs.indexOf('\nfunction moduleElevenAdditionalLabs()'));
 assert.doesNotMatch(panel, /caseRecordPane|m11-assessment-form|data-m11-submit-case/, 'legacy duplicate case form is not rendered');
 assert.doesNotMatch(panel, /missionNextLabLaunchGroup/, 'imported labs are not embedded in the scored Assessment Lab');

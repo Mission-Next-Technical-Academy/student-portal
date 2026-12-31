@@ -1,0 +1,49 @@
+# Sprint tracker: SOC Prove It scores come from the database
+
+Updated 31 December 2026. Owner: Alex (SOC). Issue: #282.
+Branch: `shared/soc-server-only-scoring`, stacked on #396.
+
+## Goal
+
+A student's browser submits the work for a SOC Prove It or the capstone. The
+database scores it as a staff-only recommendation. The instructor's approval is
+the grade of record. Quizzes, knowledge checks and coached labs keep instant
+feedback.
+
+## Working rule: commit and push as you go
+
+Set by Alex on 31 December 2026, for this project, until it is done.
+
+1. Finish one piece, run `bash bin/ci-check.sh`, then commit and push it to
+   `shared/soc-server-only-scoring`. Don't wait to be asked.
+2. Update the tracker below in the same commit. Go straight on to the next piece.
+3. Never push a failing check, a secret, an answer key or student data. Read the
+   staged diff first. Keep public wording neutral; detail stays in the private plan.
+4. The repo rules still hold: no push to `master` or `staging`, no force-push and no
+   merge. A person runs `supabase db push`, loads keys and applies production changes.
+5. Stop and ask only for a decision that is the owner's, or a step in rule 4.
+
+## Decisions (Alex, 31 December 2026)
+
+| # | Decision |
+|---|---|
+| D1 | The instructor's approval releases the score. Only then does the student see it |
+| D2 | The instructor's approval decides that the capstone is passed |
+| D3 | Approval below the pass mark stands, with a warning first. The next module stays locked. A critical error blocks the capstone pass |
+| D4 | Older submissions stay unchanged, labelled "calculated in the student's browser" |
+
+## Out of scope
+
+Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
+
+## Tracker
+
+| Sprint | Status | Notes |
+|---|---|---|
+| 1. Modules 1-11 submit work only | Built, 31 December 2026 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
+| 2. Instructor sheets use the server result | In progress | |
+| 3. Release rules and capstone | Not started | One migration |
+| 4. Clean older drafts | Not started | One migration |
+| 5. Retire the old scorer files | Blocked | Needs 1-4 passing on staging |
+
+Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.

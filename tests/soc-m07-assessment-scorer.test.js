@@ -127,11 +127,9 @@ assert.ok(fixture.scenario.expectedTruth.confirmed.every((value) => !payload.inc
   && fixture.scenario.expectedTruth.unconfirmed.every((value) => !payload.includes(value)),
 'instructor payload contains none of the fixture expected-truth statements');
 assert.ok(full.criteria.every((item) => Array.isArray(item.supportingEvidence) && Array.isArray(item.misses)));
-// The scorer runs only when the ticket is submitted, never while rendering.
+// The browser never scores a submission: the database does (soc-prove-no-client-score.test.js).
 const m07Page = fs.readFileSync(path.join(__dirname, '..', 'portal', 'soc-analyst-module-07.js'), 'utf8');
-const m07Render = m07Page.slice(m07Page.indexOf('function moduleSevenCaseTicket()'), m07Page.indexOf('function moduleSevenAdditionalLabs()'));
-assert.ok(m07Render.length > 0 && !/SocM07AssessmentScorer/.test(m07Render), 'scorer is not exposed through learner rendering');
-assert.ok(/function moduleSevenFinalizeProveIt\(\)[\s\S]*SocM07AssessmentScorer\.score/.test(m07Page), 'the submitted ticket is scored by the M07 rubric');
+assert.ok(!/SocM07AssessmentScorer/.test(m07Page), 'the module never calls the scorer');
 const html = fs.readFileSync(path.join(__dirname, '..', 'portal', 'index.html'), 'utf8');
 assert.ok(html.indexOf('soc-m07-assessment-rubric.js') < html.indexOf('soc-m07-assessment-scorer.js'), 'scorer loads after rubric');
 console.log('M07 assessment scorer: all checks passed');
