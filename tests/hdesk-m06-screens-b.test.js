@@ -417,14 +417,15 @@ if (pinArg) {
   process.exit(0);
 }
 const PINNED = {
-  'prove:its-07': 'f59d2e5cb2bc310a',
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': '18aedba4c2685bbe',
   'coached:its-07-guided': 'ae1dbd5d1af163f6',
   'practice:its-07': 'd9e7010e6982d576',
   'coached:its-03-guided': 'd839895c00271c80',
   'practice:its-03': 'dff49e1c836d555a',
   'coached:its-02-guided': '42307339aa0fe040',
   'coached:its-04-guided': 'b4a7492985a7aff3',
-  'practice:its-05': '961142b5447adbb8',
+  'practice:its-05': '4670ee3420b210bc', // re-pinned 2026-12-29: ticket 7-C left the link list
   'practice:its-10': 'baf2fcf598ecc9db',
   'prove:its-12': 'bd3e2faff1382a30',
 };

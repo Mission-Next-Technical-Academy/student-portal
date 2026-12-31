@@ -126,6 +126,7 @@ if (process.argv.includes('--print-pins')) {
 // line removed, every earlier pin matched; no other pin moved.
 // practice:its-09, coached:its-11-guided and coached:its-09-guided re-pinned
 // 2026-12-29: only the Warm handoff button's style moved (it now wraps).
+// prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
 const PINNED = require('./hdesk-m11-console-b.pins.json');
 function testOldShiftsUnchanged() {
   let checked = 0;
@@ -359,7 +360,7 @@ function testProve() {
   assert.doesNotMatch(second.view('helpdesk/intune'), /data-hd-lock-status/);
 }
 
-// Lab 11.8 Part A (real data): Grace's Entra page shows Revoke sessions as
+// Lab 11.15 Part A (real data): Grace's Entra page shows Revoke sessions as
 // "Security Operations only", like Part B's, and pressing it changes and marks nothing.
 function testGraceRevokeSessions() {
   const t = sim({ withTest: false });
@@ -373,7 +374,7 @@ function testGraceRevokeSessions() {
   assert.deepEqual(json(t, "(hdTicketById('SEC-2135').consoleState || { critical: [] }).critical"), [], 'Part A scores nothing for the try');
 }
 
-// Lab 11.8 Part A (real data): the "no account was changed" note check takes
+// Lab 11.15 Part A (real data): the "no account was changed" note check takes
 // the wordings other tickets take, but not a change still to come; and the
 // reply checks name the internal words to leave out.
 function testPartANoteAndReplyChecks() {

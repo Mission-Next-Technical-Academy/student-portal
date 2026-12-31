@@ -107,7 +107,8 @@ const PIN_EXTRA = ['NS-WS-0277', 'NS-LT-0117'];
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
 // its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-06-guided-abcd'];
+// its-05-guided-abcd (added 2026-12-29): tests/hdesk-m07-guided-lab.test.js.
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-05-guided-abcd', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -174,7 +175,8 @@ const PINNED = {
   'practice:its-02': { tickets: '696e56d4937e87fc333d22ae438eac7850bbad5c5ad223a5d5d66eeefcf5302e', screens: '119644067e939c8719109cb81dbabd863253ff97978a48bdca56446ef280e475', commands: '61fa527e27e79571da3909aaebbd57fbad5a273980c44ee59537cb28b561b7b9' },
   'practice:its-03': { tickets: 'c5d37301171b11926ee28b9c23dcb600d30c13039349a66485d3c6e96e7e8e8a', screens: 'd63e9a56a5257786ef805467b25db678bee4dec5069854f840507fd32d859902', commands: '0e6ffefca9dcc72ba6173bf9a2927a53bf097e53328ce04feb9363bb37ae5559' },
   'practice:its-07': { tickets: '3ac833119ed0c7947190d3f44df94e4c5b16f0fd7e28b5a7138b845734e73fbe', screens: '3af569afa88adb8502faca248c6e7ec0c92a28a5a7b23405fd26203fb5514fc3', commands: '77fc117d2d5c9d83cc92b6f178401a0deb6b3d175d4803d5195f452e8bdffdb6' },
-  'practice:its-05': { tickets: 'b98974f8da6cef32ce699ca34d814760bbca0c804af8384d06cd0709f7368ace', screens: 'eaec05d120a30ec58e6351b4b8b3cb5266d5e43039fc0ec09c7480ba94723027', commands: '44875d9795491cd52b6de7d00767f49053363065385bdf5131d5d5f975c5156a' },
+  // its-05 tickets re-pinned 2026-12-29: ticket 7-C left the link list.
+  'practice:its-05': { tickets: 'f33e774dde8f4376884c085bccd94b4f97554aa78cfe970a6ecb4aced973e8ff',screens: 'eaec05d120a30ec58e6351b4b8b3cb5266d5e43039fc0ec09c7480ba94723027', commands: '44875d9795491cd52b6de7d00767f49053363065385bdf5131d5d5f975c5156a' },
   'practice:its-06': { tickets: '12b83fe79be86815ed48071bb15c9c804a84df176083307d53a37ca10bf8e6af', screens: 'bb3f0fdf9d635ce1b4c35b73eb96262aa08478baed5da8a74f770d9251286b8e', commands: '20844e603e99176ea2aa2eced7a070a028b934c92dec8c904424bb5c259fe0cd' },
   'coached:its-10-guided': { tickets: '9f63b0330bc584796b9bf859efbfd04632da47a34ed0ac11bc722a9911bd709f', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
   'coached:its-11-guided': { tickets: 'c640823bc6a659bb60563529ee3bd4bd9ee3100507473d3795d2bbd4f2e6448e', screens: '8debbbdc099f10d0593d507186f6c9b0b749c42847699471a51e949e4b3d1b05', commands: 'a1ea0dd2c104343bce4d5ecbe019f697a705f88a8828e9ac472cdc7ba2aba8cd' },
@@ -196,8 +198,9 @@ const PINNED = {
   // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
   'prove:its-02': { tickets: '348dd0d926e4649c41210aa94af886850d7cdb16527faccbe2c1f4cdebf33fab', screens: 'e7da476c4992aa52d9ce0b08b8a7216bb1f58cfb03b611f4539d195ef0d7cc8e', commands: '450282b9d6a370e56ec71d168a964a55a3e7595e219b7994fab3eaeb34df76a1' },
   'prove:its-03': { tickets: '1c1c29b428577873512e033ca44b4a98390178984537311b193c8b443e36f6b8', screens: '037540919879887a22bc74dd4b3f45425ca3382b5a2ce938dca53f3dcbde4a0c', commands: 'cf465736570bd6e21ab9f24858045fd431a923e8e30b37db67be8d0bc8df1ba1' },
-  'prove:its-07': { tickets: '45dc6854df0af10e909906fb0169cde902c78ab343bf5bb0a1eded635d7addf4', screens: '4e7de16eb8b1f52b9247d72b04df917d6b1c6ca46bdd9cf3de11c203619868be', commands: 'c4f6e41043ce66276ebf0fd40bdd221a25aba71b859dd1936a4cf7529909adc1' },
-  'prove:its-05': { tickets: '5de6f1737084fcb0b6d837247788cf2baa2fcd589a92106222d4f09ee9bb44dc', screens: '02442a37b7b31ced12324b12195c40a9ed31b61f5b6a0557c15646237c25723a', commands: '1d02f85300908e7fb40f9eeeb5b7f4a1dc968f7520fe2a9a56d1d05ea678c5dc' },
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': { tickets: '044722e539b7e0758a91f2d875eaf94dbeed10b4386a08095c0ea2764095b65c', screens: '1c7c836535b1efbf5ee0b47d58fa5cecd7d91116fea71000027198b50a4b23cd', commands: '9d2412ac3c31262ba339e9003457111d5035efa5d609c1a9f9844a2e088e50ec' },
+  'prove:its-05': { tickets: '26e1317b1d7c526709aa743dcb40a985b5e0de97f2e05d09f3f3a54a748f2edd', screens: '02442a37b7b31ced12324b12195c40a9ed31b61f5b6a0557c15646237c25723a', commands: '1d02f85300908e7fb40f9eeeb5b7f4a1dc968f7520fe2a9a56d1d05ea678c5dc' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
   'prove:its-06': { tickets: '70a1cd95417a5dc7339817b0bd4de918e14e89a399d007a5a67dbb4b47a5e195', screens: '85a964af3d446784e3812de0e6fb09854f8dfb832f2af28c8223affec892637f', commands: 'b86f39f019d25aa7847f47bde5c55ca50db94b06c522859b71335f419da12509' },
 };
 

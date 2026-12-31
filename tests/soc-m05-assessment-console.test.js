@@ -93,8 +93,6 @@ const root = {
   addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
   querySelector(selector) { return selector === '[data-m05-preserve-status]' ? previewStatus : null; },
   querySelectorAll(selector) { return checkboxes.filter((input) => selector.includes('evidence-event') ? input.kind === 'event' && input.checked : input.kind === 'hash' && input.checked); },
-  // Status lines the console writes into (e.g. [data-m05-preserve-status]).
-  querySelector() { return { textContent: '' }; },
 };
 context.document.getElementById = () => root;
 vm.runInContext('wireModuleFiveAssessmentLab()', context);

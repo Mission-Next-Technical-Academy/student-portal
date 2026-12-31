@@ -89,7 +89,8 @@ const PIN_COMMANDS = ['Get-ADComputer', 'Get-ADComputer -Filter *', 'Add-Compute
 // its-03-guided-ab and -b (added 2026-12-27): tests/hdesk-m05-sim.test.js.
 // its-04-guided-de (added 2026-12-28): tests/hdesk-m09-training-router.test.js.
 // its-07-guided-abc (added 2026-12-29): tests/hdesk-m06-guided-lab.test.js.
-const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-06-guided-abcd'];
+// its-05-guided-abcd (added 2026-12-29): tests/hdesk-m07-guided-lab.test.js.
+const MODULE_9_SETS = ['its-04', 'its-04-guided', 'its-04-guided-de', 'its-08', 'its-08-guided', 'its-09', 'its-09-guided', 'its-12', 'its-03-guided-ab', 'its-03-guided-b', 'its-02-guided-abcd', 'its-07-guided-abc', 'its-05-guided-abcd', 'its-06-guided-abcd'];
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_9_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
@@ -150,7 +151,8 @@ const PINNED = {
   'practice:its-02': { screens: 'a2d800d0b2559ec5b9543efe1be0a4578416665de24b0249f0911b79509c2a1d', commands: '49eb0f5ff60ac54338aa50d92487bfc397f9cacb1b09c40ee5c989bf5f2a7f3d' },
   'practice:its-03': { screens: '78ef03d77373b69e7952e7c57423bcdf2259e017316b72c180747f385ea45a78', commands: 'ceda0e15c80e1e8e6bb69fef4ad283f2f5164395577e8624d4848fd784f3b1a8' },
   'practice:its-07': { screens: '3a84886e39275dd03729d64eca04f6b10919db55878d34f9ca6e8b17ef44a240', commands: 'a9278e5a32ca47ce596eed9916292dccfb514412df447516b81d7b8fee06c69d' },
-  'practice:its-05': { screens: 'efb42682c5180e5384ffc52364a478f64a798fe0bb0baf4207df53f2f6008239', commands: 'c683e439b135aecb2436b3b4b60d31afb8cf232d6e9731a1b4d1c4ed939dbcd8' },
+  // its-05 screens re-pinned 2026-12-29: ticket 7-C left the link list.
+  'practice:its-05': { screens: '8338e93292ffc50f2ada088e023e0e88e945e9c9e07f659b1d7a5ad8da51f600',commands: 'c683e439b135aecb2436b3b4b60d31afb8cf232d6e9731a1b4d1c4ed939dbcd8' },
   'practice:its-06': { screens: '83fca3ffa2dd04459caeabfb4d62ebdd0feab85bf5c86a0a01c9be7a04177892', commands: '478f3a894aed682f0f335205c54b0ed02505ef80b63e4fda2edcb9424eb0762e' },
   'coached:its-10-guided': { screens: 'f979da86b0a9d4e9ee97d450c18ef7c09efb175da28ae55c1696e429afc2fa03', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
   'coached:its-11-guided': { screens: '10a1bedb3d5d73a9c2be0ea0f4707ee0e0e51c25a91e4851151916be113246a9', commands: '72f5acf046d994a346a9e280448cad1ee2a14c51440d536ae97bd0601bc6b3a9' },
@@ -168,7 +170,8 @@ const PINNED = {
   'prove:its-11': { screens: 'deae72fb615706f299220b78314daee042b72cefeb3abbf42c564972e846c12c', commands: 'f8ff5da18d7befbe0b1eea6e83d2f8dba25688e3c06fb59f2fcde39b2151c66d' },
   'prove:its-02': { screens: '90113273076fe1b9c5dafd70df5f64b956ebfa275fac9ee78b23e137d1ed5072', commands: '478c8b183e6c7c454779304acdefa089f440ec68ac315e898fa33732a96c322f' },
   'prove:its-03': { screens: 'f7d3bd96ce564bfb0b5682be9005e8e7b22e3a2c579f7056ee05be84860a1b51', commands: '0f6dcefdeef1c3edacb7a24e035828a0cf170029824a31e2a8f453b40a8106b9' },
-  'prove:its-07': { screens: '8244617407dd642f11506357eed946ca2ebb0006c41f9cb1cb9797486b5071cd', commands: '66d8d95684beb7aa77934c0f270953c8842996a06eb75d63155d6eefb581362d' },
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': { screens: '8244617407dd642f11506357eed946ca2ebb0006c41f9cb1cb9797486b5071cd', commands: '8f26a7b0c220c62a01aa086ae275f403cda776d7b28651e4144160b4e9ea9c83' },
   'prove:its-05': { screens: 'a3cf584f1dff8289e453dda26d4f4ed5aee5b60c8d1297747a327c6164a2445c', commands: '6e5e9768636bd55501e7026a6c142c9ac02524dcc5c7560f3ef5b1f948056464' },
   'prove:its-06': { screens: '167534d7fab9fbe318a5cc8597d37df13288a738195e051b561d6e9ce4486c01', commands: '6e5e9768636bd55501e7026a6c142c9ac02524dcc5c7560f3ef5b1f948056464' },
 };

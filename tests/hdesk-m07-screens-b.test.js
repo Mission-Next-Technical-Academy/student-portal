@@ -104,9 +104,12 @@ if (pinArg) {
   process.exit(0);
 }
 const PINNED = {
-  'prove:its-05': '5383800abc91b81a9208e8df3008db8554ae22959bc89802a71d80393c84f520',
-  'coached:its-05-guided': '7097f7442271b15b2704a214506c4b770b22372611401e087ec4c40b890f81e0',
-  'practice:its-05': '79bca181d9717c9cd03da378e563c140e8a482379dd5a66f25c159ef7008c573',
+  // re-pinned 2026-12-30: the graded shift moved to version 2.
+  'prove:its-05': '40525095b5b9c47ca26fcba98a33feed6b54243231068573f9c42f8e86bc3c13',
+  // re-pinned 2026-12-30: CHG-7801 gained a Plan tab (risk level, rollback plan).
+  'coached:its-05-guided': 'd08a72d89d372e768b505fd78ae7ecddffa895130762d31c9157bec04ba1455d',
+  // re-pinned 2026-12-29: ticket 7-C was removed from the set.
+  'practice:its-05': '55e04918b18ae15c2693325dde7515b034820c9681a86dcc02218efc68d2b531',
 };
 function testOldShiftsUnchanged() {
   for (const name of PIN_SHIFTS) assert.equal(pinsOf(name), PINNED[name], `${name} unchanged`);

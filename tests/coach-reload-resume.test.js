@@ -65,6 +65,7 @@ function sim(url, { local, session, opener = null, pathChecked = false } = {}) {
   const u = new URL(url);
   const location = { protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash };
   const byId = new Map();
+  byId.set('shell', { style: { display: 'flex' } });
   const loaded = [];
   const messageListeners = new Set();
   const timers = [];
@@ -244,6 +245,90 @@ function testHdM01OldStepOrderResumesOnAValidStep() {
   assert.equal(tab.reload().coachState().step, 2);
 }
 
+// Anonymous-id migration: a record saved under the older 8-digit id resumes
+// only after the signed-in course page confirms both ids are one student's.
+const NEW_A = 'student-aaaa1111bbbb2222';
+const LEGACY_A = 'student-0a1b2c3d';
+const migrationSetup = () => {
+  const local = store();
+  const tab = workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
+  tab.run(`hdTicketById('HD-2110').notes.push({ author: 'me', time: 'now', text: 'older id work' }); hdSave();`);
+  const opener = fakeOpener();
+  const relaunched = sim(launchUrl('hd-m08', NEW_A), { local, opener });
+  // helpdesk.js sends its own name request too; the last two are the coach's.
+  const answer = (student, origin, source) => {
+    const ask = opener.names.slice(-2).find((m) => m.data.student === student);
+    relaunched.reply({ type: 'mnt-hd-name-reply', nonce: ask.data.nonce, firstName: 'A', lastName: 'B' }, origin, source);
+  };
+  const untouched = (why) => {
+    assert.equal(relaunched.coachState(), null, why);
+    assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 2, student: LEGACY_A }, why);
+    assert.equal(ticket(relaunched, 'HD-2110').notes.at(-1).text, 'older id work', why);
+  };
+  return { relaunched, opener, answer, untouched };
+};
+function testOlderIdResumesOnceConfirmed() {
+  const { relaunched, opener, answer, untouched } = migrationSetup();
+  untouched('nothing changes before the answer');
+  assert.match(relaunched.panelHtml(), /Checking your saved work/);
+  assert.match(relaunched.location.search, /restart=1&student=/, 'a reload would ask again');
+  assert.ok(opener.names.every((m) => m.origin === PORTAL));
+  answer(LEGACY_A);
+  untouched('one answer is not enough');
+  answer(NEW_A);
+  assert.equal(relaunched.coachState().step, 2);
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 2, student: NEW_A }, 're-saved under the current id');
+  assert.equal(ticket(relaunched, 'HD-2110').notes.at(-1).text, 'older id work');
+  assert.equal(relaunched.location.search, '?coach=hd-m08');
+  relaunched.runTimers();
+  assert.equal(relaunched.coachState().step, 2, 'the wait was cancelled');
+}
+function testOlderIdOfAnotherStudentStartsFresh() {
+  const { relaunched, answer, untouched } = migrationSetup();
+  const shell = relaunched.ctx.document.getElementById('shell');
+  answer(NEW_A);
+  relaunched.runTimers();
+  untouched('a missing legacy reply cannot prove a different owner');
+  answer(LEGACY_A);
+  untouched('a late reply cannot unlock the lab');
+  assert.equal(shell.style.display, 'none');
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-start-over' } }) } });
+  assert.equal(shell.style.display, 'flex');
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 0, student: NEW_A });
+  assert.equal(JSON.stringify(ticket(relaunched, 'HD-2110').notes).includes('older id work'), false);
+}
+function testOlderIdUnconfirmedKeepsTheRecord() {
+  const { relaunched, answer, untouched, opener } = migrationSetup();
+  answer(LEGACY_A, 'https://evil.test');
+  answer(NEW_A, 'https://evil.test');
+  answer(LEGACY_A, PORTAL, {});
+  untouched('answers from elsewhere are ignored');
+  relaunched.runTimers();
+  untouched('no answer erases nothing');
+  assert.match(relaunched.panelHtml(), /didn’t confirm/);
+  const before = opener.names.length;
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-retry' } }) } });
+  assert.equal(opener.names.length, before + 2, 'Try Again asks again');
+  answer(NEW_A);
+  assert.equal(relaunched.ctx.document.getElementById('shell').style.display, 'none');
+  answer(LEGACY_A);
+  assert.equal(relaunched.ctx.document.getElementById('shell').style.display, 'flex');
+  assert.equal(relaunched.coachState().step, 2);
+}
+function testOlderIdStartOverIsTheStudentsChoice() {
+  const { relaunched } = migrationSetup();
+  relaunched.runTimers();
+  relaunched.ctx.document.getElementById('coach-panel').listeners.click({ target: { closest: () => ({ dataset: { coach: 'claim-start-over' } }) } });
+  assert.deepEqual(relaunched.resume(), { id: 'hd-m08', step: 0, student: NEW_A });
+}
+function testStudentAltInALinkProvesNothing() {
+  const local = store();
+  workHdM08ToPath(sim(launchUrl('hd-m08', LEGACY_A), { local }));
+  const tab = sim(`${SIM_URL}?coach=hd-m08&restart=1&student=${NEW_A}&studentAlt=${LEGACY_A}#/helpdesk/tickets`, { local });
+  assert.equal(tab.coachState(), null, 'no course page to confirm it');
+  assert.equal(tab.resume().student, LEGACY_A);
+}
+
 // Module 4's two VM labs gained steps (2026-12-28). A step saved before then
 // moves once per browser, so an unfinished lab lands on a step that makes sense.
 function testHdM02OldStepsResumeWithTheNewParts() {
@@ -260,6 +345,20 @@ function testHdM02OldStepsResumeWithTheNewParts() {
   sim(url('hd-m02-vm'), { local });
   local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m02-vm', step: 7, student: STUDENT_A }));
   assert.equal(sim(url('hd-m02-vm'), { local }).coachState().step, 7);
+}
+
+// Module 7's lab gained Parts B to D (2026-12-30), appended after Part A, so a
+// saved Part A step stays where it was and the Part A work is kept.
+function testHdM05UnfinishedPartAResumesWithTheNewParts() {
+  const local = store();
+  const url = `${SIM_URL}?coach=hd-m05&restart=1&student=${STUDENT_A}#/helpdesk/tickets`;
+  const old = sim(url, { local }); // the lab as it was
+  old.run(`hdTicketById('HD-2189').notes.push({ author: 'A', time: 'now', text: 'part A work' }); hdSave();`);
+  local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m05', step: 10, student: STUDENT_A }));
+  const tab = sim(url.replace('#', '&parts=2#'), { local });
+  assert.equal(tab.coachState().step, 10, 'still on step 10');
+  assert.equal(ticket(tab, 'HD-2189').notes.at(-1).text, 'part A work', 'work kept');
+  assert.ok(ticketIds(tab).includes('HD-2324') && ticketIds(tab).includes('HD-2325'), 'Parts B and C are added');
 }
 
 function testRelaunchDifferentStudentStartsFresh() {
@@ -627,6 +726,11 @@ const tests = [
   testReloadKeepsWork,
   testRelaunchSameStudentResumes,
   testRelaunchDifferentStudentStartsFresh,
+  testOlderIdResumesOnceConfirmed,
+  testOlderIdOfAnotherStudentStartsFresh,
+  testOlderIdUnconfirmedKeepsTheRecord,
+  testOlderIdStartOverIsTheStudentsChoice,
+  testStudentAltInALinkProvesNothing,
   testOtherCoachInBetweenStartsFresh,
   testResetShiftForgetsProgress,
   testFinishConfirmedEndsLab,
@@ -638,6 +742,7 @@ const tests = [
   testOlderCoursePageResumesAfterReload,
   testHdM01OldStepOrderResumesOnAValidStep,
   testHdM02OldStepsResumeWithTheNewParts,
+  testHdM05UnfinishedPartAResumesWithTheNewParts,
   testSocM01LaunchStillStartsFresh,
   testSocM01ReloadKeepsFilterAndStep,
   testSocM01FinishUnchanged,

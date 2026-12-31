@@ -280,6 +280,7 @@ function partB(tab, lines = LINES_B) {
   tab.open(B);
   tab.run("hdChangeLogOpen('CHG-7802')");
   assert.match(tab.view('helpdesk/change-log'), /data-hd-change-detail="CHG-7802"[\s\S]*Today 08:30/);
+  assert.match(tab.run("JSON.stringify(HD_ITS04_LAB_CHANGES.find((c) => c.number === 'CHG-7801').plan)"), /Risk level.*Low.*Rollback plan.*Delete the timeclock-02 A record/, 'CHG-7801 is the same record here');
   at(tab, 16, 'Part B step 6 waits for the DNS screen');
   assert.match(tab.view('helpdesk/dns'), /intranet[\s\S]*?10\.20\.0\.50/);
   at(tab, 17, 'Part B step 6 done');
@@ -689,7 +690,8 @@ function testSheetMapping() {
   assert.match(source, /'lab-its-04-connectivity': \['HD-2212', 'HD-2213', 'SR-2222'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-04-connectivity': \['HD-2104', 'HD-2105'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
-  assert.match(coaches, /'hd-m04': \['HD-2212', 'HD-2213', 'SR-2222'\]/);
+  // With parts=2 the coach also sends Part D's HD-2360 (2026-12-29).
+  assert.match(coaches, /'hd-m04': typeof HD_PARTS === 'undefined' \|\| !HD_PARTS\.on \? \['HD-2212', 'HD-2213', 'SR-2222'\]/);
 }
 
 function testCiRunsThisFile() {

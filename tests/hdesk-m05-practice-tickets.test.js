@@ -419,7 +419,7 @@ function testEarlyQuestionsCanBeAskedAgain() {
 // HD-2110 rewritten, HD-2223 to HD-2225).
 function testOlderTicketsUseNoNewRule() {
   const tab = sim();
-  const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !['HD-2180', ...${JSON.stringify(IDS)}, 'HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195', 'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
+  const kinds = plain(tab.run(`HD_TICKET_TEMPLATES.filter((t) => !['HD-2180', ...${JSON.stringify(IDS)}, 'HD-2176', 'HD-2177', 'HD-2178', 'HD-2179', 'HD-2189', 'HD-2190', 'HD-2191', 'HD-2192', 'HD-2194', 'HD-2195', 'HD-2196', 'HD-2197', 'SR-2207', 'HD-2198', 'HD-2199', 'HD-2200', 'HD-2201',
     // Module 6's HD-2312 to HD-2319 (added 2026-12-29).
     'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
     'HD-2212', 'HD-2213', 'SR-2222', 'HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221',
@@ -435,7 +435,11 @@ function testOlderTicketsUseNoNewRule() {
     // Module 8's Parts C and D and 8-E to 8-L (added 2026-12-29).
     'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357',
     // Module 10's 10-D to 10-F (added 2026-12-29).
-    'HD-2372', 'HD-2373', 'HD-2374'].includes(t.id))
+    'HD-2372', 'HD-2373', 'HD-2374',
+    // Module 7's Parts B and C and 7-F to 7-K (added 2026-12-29).
+    'HD-2324', 'HD-2325', 'HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331',
+    // Module 9's Guided Lab Part D and 9-F to 9-K (added 2026-12-29).
+    'HD-2360', 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'].includes(t.id))
     .flatMap((t) => ((t.console || {}).feedback || []).flatMap((a) => a.checks || [])).filter((r) => r.seen || r.typed || r.actionsAfter || r.triage)`));
   assert.deepEqual(kinds, []);
 }

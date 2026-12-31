@@ -1,7 +1,7 @@
 'use strict';
-// Help Desk Module 6 (key its-07) Practice It, Lab 6.5 (ui/helpdesk-coaches.js
+// Help Desk Module 6 (key its-07) Practice It, Lab 6.13 (ui/helpdesk-coaches.js
 // "hd-m07"): the endpoint check on HD-2176 (INC0010486), coached set
-// its-07-guided, on NS-WS-0233.
+// its-07-guided, on NS-WS-0233. Parts B and C (HD-2312, HD-2313) added 2026-12-29.
 //
 //   - The coach walks the triage step and all eleven steps of spec section 8.2
 //     through ui/coach.js. Each step waits for real console state: a typed
@@ -16,7 +16,7 @@
 //   - A wrong answer to Leah's admin-password request is feedback, and the
 //     step stays open.
 //   - The finish message carries work the portal saves; the instructor sheet
-//     maps Lab 6.5 to HD-2176, with no failed rows for a perfect lab.
+//     maps Lab 6.13 to its three parts, with no failed rows for a perfect lab.
 //   - A saved run of the old hd-m07 (HD-2119) starts fresh; HD-2119 to
 //     HD-2123 stay in the shared shift with their correlation card.
 //   - Nothing from the graded Prove It ticket is in a committed Help Desk file
@@ -449,6 +449,7 @@ function testLabParts() {
   tab.finish();
   const done = opener.sent.find((m) => m.data.type === 'mnt-coach-complete');
   assert.deepEqual(done.data.work.tickets.map((t) => t.id).sort(), [LEAH, B, C]);
+  return done.data.work;
 }
 // A run saved before &parts=2 keeps its step and Leah's note, and gains Parts B and C.
 function testSavedPartAResumes() {
@@ -668,8 +669,9 @@ function testHd2119StaysInTheSharedShift() {
 
 // The real finished work goes through today's Module 6 page (its walkthrough
 // lab saves one attempt) and onto the instructor sheet, where a perfect lab
-// shows no ✗ and the note and console work are readable.
-async function testPortalKeepsTheWork(work) {
+// shows no ✗ and the note and console work are readable. The page saves only
+// all three parts (2026-12-29): a tab with Part A alone is told it did not save.
+async function testPortalKeepsTheWork(partA, work) {
   const portal = loadPortal();
   const prun = (code) => vm.runInContext(code, portal);
   portal.render = () => {};
@@ -684,18 +686,25 @@ async function testPortalKeepsTheWork(work) {
   const SIM = new URL(prun('SIM_ORIGIN')).origin;
   const replies = [];
   page.view(user, HD);
-  await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m07', nonce: 'n-m06', student, work }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const inserts = portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
+  const send = async (nonce, sent) => {
+    await page.onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m07', nonce, student, work: sent }, origin: SIM, source: { postMessage: (data) => replies.push(plain(data)) } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return portal.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
+  };
+  assert.equal((await send('n-m06-old', partA)).length, 0, 'Part A alone is not saved');
+  assert.ok(!replies.some((r) => r.saved === true), 'and the simulator hears no "saved"');
+  const inserts = await send('n-m06', work);
   assert.equal(inserts.length, 1, 'one attempt saved');
   const attempt = plain(inserts[0].payload);
   assert.equal(attempt.lab_key, 'lab-its-07-app-cert');
+  assert.deepEqual(attempt.result.parts, [LEAH, B, C]);
   assert.ok(replies.some((r) => r.type === 'mnt-coach-received' && r.saved === true), 'the simulator hears it saved');
   const saved = attempt.result.work.tickets;
-  assert.deepEqual(saved.map((t) => t.id), [LEAH]);
-  assert.equal(saved[0].status, 'Resolved');
-  assert.ok(saved[0].notes.some((n) => /Weather Now Tab/.test(n.text)), 'the work note travels');
-  assert.ok(saved[0].console.kbOpened.includes('KB-0080') && saved[0].console.chatAsked.includes('teams'), 'the console work travels');
+  assert.deepEqual(saved.map((t) => t.id).sort(), [LEAH, B, C]);
+  const leah = saved.find((t) => t.id === LEAH);
+  assert.equal(leah.status, 'Resolved');
+  assert.ok(leah.notes.some((n) => /Weather Now Tab/.test(n.text)), 'the work note travels');
+  assert.ok(leah.console.kbOpened.includes('KB-0080') && leah.console.chatAsked.includes('teams'), 'the console work travels');
 
   // The instructor sheet, as tests/admin-submission-sheet.test.js loads it.
   const sheetCtx = { console: { log() {}, info() {}, warn() {}, error: console.error } };
@@ -711,12 +720,12 @@ async function testPortalKeepsTheWork(work) {
   const flagged = sheet.sections.filter((s) => s.status === 'fail' || s.status === 'partial').map((s) => `${s.id}: ${s.status}`);
   assert.deepEqual(flagged, [], 'a perfect lab shows no ✗ or ◐');
   const ids = sheet.sections.map((s) => s.id);
-  ['scenario-hd-2176', 'lab-work-hd-2176', 'work-notes-hd-2176', 'resolution-hd-2176'].forEach((id) => assert.ok(ids.includes(id), id));
-  // Lab 6.5 asks for no customer comment, so the sheet has no comment row.
+  ['scenario-hd-2176', 'lab-work-hd-2176', 'work-notes-hd-2176', 'resolution-hd-2176', 'scenario-hd-2312', 'scenario-hd-2313', 'work-notes-hd-2312'].forEach((id) => assert.ok(ids.includes(id), id));
+  // Part A of Lab 6.13 asks for no customer comment, so the sheet has no comment row.
   ['troubleshooting-hd-2176', 'diagnosis-hd-2176', 'customer-comment-hd-2176', 'scenario-hd-2119'].forEach((id) => assert.ok(!ids.includes(id), `no ${id}`));
   // A lab that skipped KB-0058 is marked, as feedback.
   const thin = plain(attempt.result);
-  thin.work.tickets[0].console.kbOpened = ['KB-0080'];
+  thin.work.tickets.find((t) => t.id === LEAH).console.kbOpened = ['KB-0080'];
   const thinSheet = plain(Sheet.evaluate({ ...row, id: 'hdesk-m06-thin', result: thin }, options));
   assert.equal(thinSheet.sections.find((s) => s.id === 'lab-work-hd-2176').status, 'fail');
   const html = Sheet.render(row, options);
@@ -786,14 +795,15 @@ let failed = 0;
 const runTest = (name, fn) => {
   try { const value = fn(); console.log(`ok   ${name}`); return value; } catch (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); return null; }
 };
-const work = runTest('testLab61', testLab61);
-const portalDone = work
-  ? testPortalKeepsTheWork(work).then(() => console.log('ok   testPortalKeepsTheWork'), (error) => { failed += 1; console.error(`FAIL testPortalKeepsTheWork\n${error.stack}`); })
+const partAWork = runTest('testLab61', testLab61);
+const work = runTest('testLabParts', testLabParts);
+const portalDone = partAWork && work
+  ? testPortalKeepsTheWork(partAWork, work).then(() => console.log('ok   testPortalKeepsTheWork'), (error) => { failed += 1; console.error(`FAIL testPortalKeepsTheWork\n${error.stack}`); })
   : Promise.resolve().then(() => { failed += 1; console.error('FAIL testPortalKeepsTheWork (the lab walk failed)'); });
-const tests = [testLabParts, testSavedPartAResumes, testStep1OpensLeahsTicket,testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
+const tests = [testSavedPartAResumes,testStep1OpensLeahsTicket,testTypedStepsAnyCase,testRefusedWingetDoesNotPass, testOptionalLinesPassTheirSteps, testStep8NeverStrandsTheLab, testOneDriveShortcutsAreFeedback, testManagedAppsStay, testShowMeTheCommand,
   testScreenStepsStartOnTheDesktop, testEveryStepRouteAndText, testOldHd2119RunIsForgotten, testHd2119StaysInTheSharedShift, testNothingFromTheGradedTicket, testLoanerTripDays, testCiRunsThisFile];
 portalDone.then(() => {
   tests.forEach((test) => runTest(test.name, test));
   if (failed) { console.error(`${failed} failed`); process.exit(1); }
-  console.log(`hdesk-m06-guided-lab: all ${tests.length + 2} passed`);
+  console.log(`hdesk-m06-guided-lab: all ${tests.length + 3} passed`);
 });

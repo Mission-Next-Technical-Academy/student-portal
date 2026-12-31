@@ -86,6 +86,8 @@ The module calls `itsReadingsRegister` itself, after `register`.
 
 A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
+Module 11 registers four checks (`security`, `escalation`, `measures`, `threats`); the two A+ Checks pass at 70% and keep the student's picks across a reload (2026-12-30, checked against `portal/it-support-module-09.js` and `tests/hdesk-m11-page.test.js`). The engine did not change.
+
 ## Pages
 
 A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)
@@ -331,5 +333,6 @@ A part gets `(blocks, kit)`. The kit has `text`, `table`, `blocks`, `ui`,
 - `checklist(key, heading, items)`: items the student ticks. `kit.ticked(key)` counts them, for a gate.
 - `rowFinder(blocks, at, key, prompt, finds)` (2026-12-28, moved from Module 5): the tables `blocks[at]` with a button for each `[label, row's first cell]`. A click highlights that row. Count the clicks with `kit.seen(key)`.
 - `pickLines(key, heading, lines)` (2026-12-28, moved from Module 5): lines answered one at a time, each with its own buttons, `[line, [choice, ...], right choice, why]`. A pick says Right or Not quite. The choices show in the order given, so don't list the right one first every time.
+- `order(key, heading, lines, { after }?)` (2026-12-29, "Put in Order", Module 6): the student sorts `lines` with each tile's Move Up and Move Down buttons, then presses Check Order. Give `lines` in their right order; the kit shuffles them and never starts solved. A wrong order says how many lines are in the right place, never which. A right order locks the list and shows `after[i]` beside line `i`. A second use on one page needs its own `key`. It gates nothing.
 
 Part memory lives only in the page. It is not saved.

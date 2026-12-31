@@ -410,7 +410,7 @@ function testPortalKeepsTheWork(work) {
   same(saved.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), work.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), 'the sources are kept');
   same(saved.events.filter((e) => e.type === 'action_taken').map((e) => [e.value, e.source]), work.events.filter((e) => e.type === 'action_taken').map((e) => [e.value, e.source]), 'the request and the message are kept, by value and source');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-06', LAB).reason, 'invalid', 'the key finding is required');
-  assert.equal(clean({ ...work, labKey: 'lab-its-05-prove-it', rubricVersion: 'hdesk-its-05-prove-v1' }, 'its-06', LAB).reason, 'invalid', 'refused under another lab key');
+  assert.equal(clean({ ...work, labKey: 'lab-its-05-prove-it', rubricVersion: 'hdesk-its-05-prove-v2' }, 'its-06', LAB).reason, 'invalid', 'refused under another lab key');
   return saved;
 }
 

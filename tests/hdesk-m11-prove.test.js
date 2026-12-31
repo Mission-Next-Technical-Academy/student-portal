@@ -132,7 +132,8 @@ function walk(tab) {
   tab.view('helpdesk/exchange-admin');
   tab.run(`hdSelectComputer(${j(PC)})`);
   tab.ps('Get-ADUser nwilliams -Properties LastLogonDate, LockedOut, Enabled');
-  ['v1', 'q1', 'q2', 'm1'].forEach((id) => ask(tab, id));
+  QUESTIONS.forEach((q) => ask(tab, q.id));
+  tab.run(`hdProveOpenCard('card', ${j(SPEC.evidence[0].id)})`);
   tab.run('hdProveWarmHandoff()');
 }
 
@@ -145,7 +146,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-09-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-09-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 20, 'the coaching time box (decision 1)');
   assert.equal(SPEC.number, 'INC0010545');
   assert.equal(SPEC.contactType, 'Phone');
@@ -159,9 +160,9 @@ function testFreshShift() {
   assert.equal(tab.coachPanel(), '', 'no coach panel');
   assert.match(html, /data-hd-prove-writing="keyFinding"/, 'the key-finding box');
   assert.equal(SPEC.warmHandoff, true, 'a Warm handoff is available');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
+  assert.equal(SPEC.diagnosisOptions.length, 5);
   assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, SPEC.pathPool.length, 'step ids are unique');
-  assert.equal(SPEC.pathPool.length, 10);
+  assert.equal(SPEC.pathPool.length, 14);
   assert.ok(!tab.run('hdKbArticles().some((a) => a.practiceOnly)'), 'no practice-only article in a Prove It');
   assert.ok(tab.run('hdKbArticles().some((a) => a.id === "KB-0050")'), 'KB-0050 is there to search');
   assert.deepEqual([...tab.toasts], [], 'no toast');
@@ -171,7 +172,7 @@ function testFreshShift() {
 }
 
 function testChat() {
-  same(QUESTIONS.map((q) => q.id), ['v1', 'q1', 'q2', 'q3', 'q4', 'm1'], 'the questions, with neutral ids');
+  same(QUESTIONS.map((q) => q.id), ['v1', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'm1', 'm2'], 'the questions, with neutral ids');
   assert.equal(SPEC.console.caller.limit, undefined, 'no question limit');
   const tab = sim('its-09', 'stu-chat');
   const card = chatCard(tab);
@@ -179,6 +180,40 @@ function testChat() {
   QUESTIONS.forEach((q) => ask(tab, q.id));
   same(tab.events('caller_question').map((e) => e.value), QUESTIONS.map((q) => q.id), 'each ask is recorded, by id');
   assert.ok(tab.events('caller_question').every((e) => typeof e.at === 'string' && e.at && e.label), 'with its time and text');
+}
+
+// The screenshot card waits for m2; opening it is recorded like any screen.
+function testScreenshotCard() {
+  const card = SPEC.evidence[0];
+  const source = `card:${card.id}`;
+  const tab = sim('its-09', 'stu-card');
+  const listed = () => ticketView(tab).includes(`data-hd-prove-open="${source}"`);
+  assert.ok(!listed(), 'not listed on a fresh ticket');
+  ask(tab, 'q1');
+  tab.run(`hdProveOpenCard('card', ${j(card.id)})`);
+  assert.ok(!listed() && !sources(tab).includes(source), 'another question neither lists nor opens it');
+  ask(tab, 'm2');
+  assert.ok(listed(), 'listed after m2');
+  const openButton = `hdProveOpenCard('card','${card.id}')`;
+  assert.ok(ticketView(tab).includes(openButton), 'closed, with an Open button');
+  tab.run(`hdProveOpenCard('card', ${j(card.id)})`);
+  assert.ok(sources(tab).includes(source), 'opening it is recorded');
+  const html = ticketView(tab);
+  assert.ok(!html.includes(openButton), 'open');
+  assert.ok(html.includes(`<p><strong>${tab.run(`hdEsc(${j(card.lines[0])})`)}</strong></p>`), 'the words as text');
+  assert.ok(fs.existsSync(path.join(UI, card.image.src)), 'the picture is in the repository');
+  assert.ok(html.includes(`<img src="${card.image.src}" alt="${tab.run(`hdEsc(${j(card.image.alt)})`)}"`), 'picture and alt text');
+}
+
+// Module 3's graded cards name no question: all listed from the start.
+function testOlderCardsAlwaysShow() {
+  const tab = sim('its-11', 'probe-old-cards');
+  const ids = plain(tab.run('(hdState.tickets[0].evidence || []).map((c) => c.id)'));
+  assert.ok(ids.length > 0);
+  const html = ticketView(tab);
+  ids.forEach((id) => assert.ok(html.includes(`data-hd-prove-open="card:${id}"`), `${id} listed`));
+  const gated = plain(tab.run("Object.entries(HD_PROVE_SHIFTS).filter(([, s]) => s.tickets.some((t) => (t.evidence || []).some((c) => c.after))).map(([key]) => key)"));
+  same(gated, ['its-09'], 'no other graded shift has a card that waits');
 }
 
 function testScreensAreRecorded() {
@@ -265,8 +300,8 @@ function testWarmHandoff() {
 }
 
 function testNothingRehearsesTheCause() {
-  // The cause (an approved prompt he didn't start, then an inbox rule) is
-  // taught in Reading 3 only: no Practice set or coached set has it.
+  // No Practice set or coached set repeats this shift's sign-in rows, alert or
+  // mailbox rule.
   const src = SOURCES.find(([name]) => name === 'helpdesk-data.js')[1];
   const start = src.indexOf('BEGIN Module 11 Prove It shift');
   const end = src.indexOf('END Module 11 Prove It shift');
@@ -319,6 +354,8 @@ function testPortalKeepsTheWork(work) {
   same(saved.commands.map((c) => [c.command, c.at]), work.commands.map((c) => [c.command, c.at]), 'every command with its time');
   same(saved.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), work.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), 'every screen opened');
   same(saved.events.filter((e) => e.type === 'warm_handoff').map((e) => e.value), work.events.filter((e) => e.type === 'warm_handoff').map((e) => e.value), 'the handoff');
+  assert.ok(QUESTIONS.every((q) => saved.events.some((e) => e.type === 'caller_question' && e.value === q.id)), 'every line said');
+  assert.ok(saved.events.some((e) => e.type === 'evidence_opened' && e.source === `card:${SPEC.evidence[0].id}`), 'the card');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-09', LAB).reason, 'invalid', 'the key finding is required');
   assert.equal(clean({ ...work, labKey: 'lab-its-08-prove-it', rubricVersion: 'hdesk-its-08-prove-v1' }, 'its-09', LAB).reason, 'invalid', 'refused under another lab key');
   return saved;
@@ -326,7 +363,7 @@ function testPortalKeepsTheWork(work) {
 
 function testRubric() {
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-09-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-09-prove-v2');
   assert.equal(rubric.moduleKey, 'its-09');
   same(rubric.competencies.map((c) => c.points), [17, 17, 16, 28, 22], 'the approved weights');
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
@@ -433,7 +470,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testChat, testScreensAreRecorded, testTypedLine, testTierOneChangesNothing, testDeleteRuleIsRecorded, testWarmHandoff,
+  for (const test of [testFreshShift, testChat, testScreenshotCard, testOlderCardsAlwaysShow, testScreensAreRecorded, testTypedLine, testTierOneChangesNothing, testDeleteRuleIsRecorded, testWarmHandoff,
     testNothingRehearsesTheCause, testOlderShiftsUnchanged, testRubric, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }

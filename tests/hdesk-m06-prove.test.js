@@ -151,7 +151,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-07-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-07-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 20, 'the coaching time box (the filed minutes are 10)');
   assert.equal(SHIFT.machineTools, true);
   assert.equal(SHIFT.windowsSummary, true);
@@ -164,7 +164,7 @@ function testFreshShift() {
   ['Check my work', 'Your note needs', 'Hint', 'hd-coach', 'Show me the command'].forEach((text) => assert.ok(!html.includes(text), `no ${text}`));
   assert.equal(tab.coachPanel(), '', 'no coach panel');
   assert.match(html, /data-hd-prove-writing="keyFinding"/, 'the key-finding box');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
+  assert.equal(SPEC.diagnosisOptions.length, 5);
   assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, SPEC.pathPool.length, 'step ids are unique');
   assert.ok(SPEC.pathPool.length >= 12, 'wrong-direction steps beside the checks');
   // The chat: every question offered, none asked yet.
@@ -327,7 +327,7 @@ function testPackageCarriesASmallSummary() {
   missing.ctx.hdProveText('keyFinding', '');
   assert.ok(missing.run('hdProveMissing()').includes('key finding'), 'Submit asks for the key finding');
   const first = plain(tab.run('hdProvePackage()'));
-  same(Object.keys(first.machine).sort(), ['bootSeconds', 'browserExtensions', 'defender', 'installed', 'removedExtensions', 'restarts', 'running', 'startup', 'uptimeDays'], 'only the summary');
+  same(Object.keys(first.machine).sort(), ['bootSeconds', 'browserExtensions', 'defender', 'installed', 'notifySites', 'removedExtensions', 'restarts', 'running', 'searchEngineNow', 'startup', 'uptimeDays'], 'only the summary');
   same(first.machine.browserExtensions, FIXTURE.extensions.map((e) => e.name));
   same(first.machine.defender.threats, { [ITEM.name]: 'Allowed' });
   assert.equal(first.machine.defender.realtime, true);
@@ -340,6 +340,7 @@ function testPackageCarriesASmallSummary() {
   tab.ctx.hdWinScanNow(MAIN);
   for (let i = 0; i < 12; i += 1) tab.ps(MAIN, `Add-MpPreference -ExclusionPath C:\\${'Made-up-folder-'.repeat(12)}${i}`);
   tab.run(`hdWinRealtimeSet(${j(MAIN)}, false)`);
+  FIXTURE.extensions.forEach((item) => tab.run(`hdBrowserSwitch(${j(MAIN)}, ${j(item.name)}, false)`));
   const work = plain(tab.run('hdProvePackage()'));
   assert.ok(!work.machine.browserExtensions.includes(EXTENSION));
   same(work.machine.removedExtensions, [EXTENSION]);
@@ -355,12 +356,83 @@ function testPackageCarriesASmallSummary() {
   same(Object.keys(plain(sim('its-03', 'stu-m5').run('hdProvePackage()')).machine).sort(), ['bootSeconds', 'clockState', 'installed', 'restarts', 'serviceState', 'startup', 'taskState', 'uptimeDays'], 'Module 5: only its own summary');
 }
 
+// The browser settings (version 2 of the ticket, 2026-12-29): names are read
+// from the shift data.
+const SITE = FIXTURE.browser.siteNotifications[0].site;
+const ENGINE = FIXTURE.browser.searchEngine;
+const browserAtSubmit = (tab) => {
+  const { notifySites, searchEngineNow, extensionsOff = [] } = plain(tab.run('hdProvePackage()')).machine;
+  return { notifySites, searchEngineNow, extensionsOff };
+};
+
+function testBrowserSettingsAtSubmit() {
+  const tab = sim('its-07', 'stu-browser');
+  tab.run(`hdSelectComputer(${j(MAIN)})`);
+  const desktop = tab.view('helpdesk/windows');
+  ['browser-settings', 'notifications'].forEach((screen) => assert.match(desktop, new RegExp(`data-hd-tools="${screen}"`), screen));
+  assert.ok(tab.screen(MAIN, 'notifications').includes(SITE), 'the notification says which site sent it');
+  assert.ok(tab.tab(MAIN, 'browser-settings', 'site-notifications').includes(SITE));
+  assert.ok(tab.tab(MAIN, 'browser-settings', 'search-engine').includes(ENGINE.current));
+  [`notifications:${MAIN}`, `browser-settings:${MAIN}:site-notifications`, `browser-settings:${MAIN}:search-engine`]
+    .forEach((source) => assert.ok(sources(tab).includes(source), source));
+  same(browserAtSubmit(tab), { notifySites: [SITE], searchEngineNow: ENGINE.current, extensionsOff: [] });
+  // Removing the extension that set the engine puts it back; the site stays.
+  tab.run(`hdWinRemoveExtension(${j(MAIN)}, ${j(ENGINE.setByExtension)})`);
+  same(browserAtSubmit(tab), { notifySites: [SITE], searchEngineNow: ENGINE.normal, extensionsOff: [] });
+  tab.run(`hdBrowserRemoveSite(${j(MAIN)}, ${j(SITE)})`);
+  same(browserAtSubmit(tab).notifySites, []);
+  assert.ok(actions(tab).some((e) => e.value === 'site-notification-removed' && e.computer === MAIN));
+  assert.ok(!tab.screen(MAIN, 'notifications').includes(SITE), 'its notification is gone');
+  // Reset settings: the same state by another route, with the extensions off.
+  const reset = sim('its-07', 'stu-browser-reset');
+  reset.run(`hdBrowserReset(${j(MAIN)})`);
+  same(browserAtSubmit(reset), { notifySites: [], searchEngineNow: ENGINE.normal, extensionsOff: FIXTURE.extensions.map((e) => e.name) });
+  assert.ok(actions(reset).some((e) => e.value === 'browser-settings-reset' && e.computer === MAIN));
+}
+
 /* ------------------------------------------------------------------ portal */
 const portal = loadPortal();
 const prun = (code) => vm.runInContext(code, portal);
 portal.render = () => {};
 const clean = (...args) => plain(prun('itsCleanProveWork')(...args));
 const pesc = (text) => prun('esc')(text);
+
+// A returned attempt's browser settings come back as they were sent; one sent
+// from the first version of the ticket starts on the laptop as it is now.
+function testPrefillPutsTheBrowserBack() {
+  const sent = sim('its-07', 'stu-browser-send');
+  fill(sent);
+  sent.run(`hdBrowserReset(${j(MAIN)})`);
+  const saved = clean(plain(sent.run('hdProvePackage()')), 'its-07', LAB).work;
+  const back = (work) => {
+    const tab = sim('its-07', 'stu-browser-back');
+    const row = { completed_at: new Date(Date.now() + 60000).toISOString(), result: { source: 'mnt-prove-submit', ...work } };
+    assert.equal(tab.run('hdProvePrefill')(plain(prun('itsProvePrefillWork')(row))), true);
+    return tab;
+  };
+  same(browserAtSubmit(back(saved)), browserAtSubmit(sent));
+  const lines = plain(prun('itsProveWindowsLines')(saved));
+  [`Sites allowed to send notifications: (none)`, `Search engine: ${ENGINE.normal}`, `Extensions turned off: ${FIXTURE.extensions.map((e) => e.name).join(', ')}`]
+    .forEach((line) => assert.ok(lines.includes(line), line));
+  const { notifySites, searchEngineNow, extensionsOff, ...machine } = saved.machine;
+  const first = back({ ...saved, machine: { ...machine, browserExtensions: [], removedExtensions: FIXTURE.extensions.map((e) => e.name) } });
+  same(first.machine(MAIN).extensions, FIXTURE.extensions);
+  same(first.machine(MAIN).browser, FIXTURE.browser);
+}
+
+// A draft saved under the first version keeps the writing and starts on the
+// laptop as the current ticket has it.
+function testOlderDraftStartsOnTheCurrentLaptop() {
+  const tab = sim('its-07', 'stu-old-draft');
+  fill(tab);
+  tab.run(`hdWinRemoveExtension(${j(MAIN)}, ${j(EXTENSION)})`);
+  tab.run('hdSave(); const s = JSON.parse(localStorage.getItem(hdStateKey())); s.prove.rubricVersion = "hdesk-its-07-prove-v1"; localStorage.setItem(hdStateKey(), JSON.stringify(s))');
+  const again = sim('its-07', 'stu-old-draft', tab.local);
+  assert.equal(again.prove().rubricVersion, SHIFT.rubricVersion);
+  assert.equal(again.prove().keyFinding, WRITING.keyFinding);
+  same(browserAtSubmit(again), { notifySites: [SITE], searchEngineNow: ENGINE.current, extensionsOff: [] });
+  assert.ok(plain(again.run('hdProvePackage()')).machine.browserExtensions.includes(EXTENSION));
+}
 
 function safeWork() {
   const tab = sim('its-07', 'stu-safe');
@@ -459,7 +531,7 @@ function testReviewPanel(saved) {
   assert.doesNotMatch(m5Html, /data-its-prove-questions|Real-time protection|Browser extensions|Key finding/);
   // The rubric: five competencies, 100 points, the key finding required.
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-07-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-07-prove-v2');
   assert.equal(rubric.moduleKey, 'its-07');
   same(rubric.competencies.map((c) => c.points), [11, 28, 17, 28, 16]);
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
@@ -569,7 +641,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testChat, testScreensAndCommandsRecordTheirComputer, testManagedFixRemovesTheProcess, testUnsafeRoutesAreRecordedAndNeverUndone, testPackageCarriesASmallSummary, testCiRunsThisFile]) {
+  for (const test of [testFreshShift, testChat, testScreensAndCommandsRecordTheirComputer, testManagedFixRemovesTheProcess, testUnsafeRoutesAreRecordedAndNeverUndone, testPackageCarriesASmallSummary, testBrowserSettingsAtSubmit, testPrefillPutsTheBrowserBack, testOlderDraftStartsOnTheCurrentLaptop, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;

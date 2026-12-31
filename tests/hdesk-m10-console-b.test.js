@@ -102,7 +102,7 @@ const MODULE_10_SETS = ['its-04-guided-de', 'its-08', 'its-08-guided', 'its-09',
 function shiftsOf(plain) {
   const shifts = [{ name: 'shared', make: () => sim({ withTest: false }) }];
   Object.keys(plain.run('HD_PRACTICE_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `practice:${key}`, make: () => sim({ url: `https://academy.test/sim/?practice=${key}&student=stu-1#/helpdesk/tickets`, withTest: false }) }));
-  Object.keys(plain.run('HD_COACHED_SETS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `coached:${key}`, make: () => { const tab = sim({ withTest: false }); assert.equal(tab.run(`hdUseTicketSet(${JSON.stringify(key)})`), true); return tab; } }));
+  Object.keys(plain.run('HD_COACHED_SETS')).filter((k) => !MODULE_10_SETS.includes(k) && k !== 'its-05-guided-abcd' /* Module 7's parts=2 set, new 2026-12-29: no older pins */).forEach((key) => shifts.push({ name: `coached:${key}`, make: () => { const tab = sim({ withTest: false }); assert.equal(tab.run(`hdUseTicketSet(${JSON.stringify(key)})`), true); return tab; } }));
   Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !MODULE_10_SETS.includes(k)).forEach((key) => shifts.push({ name: `prove:${key}`, make: () => sim({ url: proveUrl(key), withTest: false }) }));
   return shifts;
 }
@@ -148,7 +148,8 @@ const PINNED = {
   'practice:its-02': { screens: '461946d90ad3901e2df64e1ad1a87357843759cb16dfbfc7273ae7db27daa6f9', commands: 'cc09b67918587afdf9a65fe909b384ed5ed526752f8b2bce3e3760d22989c2a9' },
   'practice:its-03': { screens: 'd8ea76b1b3e890b96da4700500eaaa57a583f07ee08c381f60cad4dfd1ac3309', commands: 'f245e6eab26670d645e21bf1a4015742aa98a71e32d2486599565af3c9286410' },
   'practice:its-07': { screens: 'da4feb36f53c6b9a3985e858dad16aed1dc166a80cf2aea17ec9b63585ec31c5', commands: '99272e55ee5754aed1350e0bab52f8370cbb3d7b09393d60c70a191f3936d62b' },
-  'practice:its-05': { screens: 'df9fb8ead657938fa9c4479506c9b9b6b61b6c34104ab5b97caf4ac8356c8761', commands: '83bdac02e3a64e9baca01beaacc70cff1e7f159e72816e5d7bb7a6ee4e579811' },
+  // its-05 commands re-pinned 2026-12-29: ticket 7-C was removed from the set.
+  'practice:its-05': { screens: 'df9fb8ead657938fa9c4479506c9b9b6b61b6c34104ab5b97caf4ac8356c8761', commands: '7e3086432c503f1806a3db67792c51a1b69a5c74175aab2b127130cad3a8117b' },
   'practice:its-06': { screens: '748467cbcafe1188e277a150a9d5aa2994c10aa0f1ef5a1c593b7febd3dbf683', commands: '9e7bc3336b65e87afd42322e6532209aa897715d2e0a5efd663f1fa6a4832861' },
   'practice:its-04': { screens: 'cac1683218da82ab28ae4269c2f895564ca22b731e060729c695af4de21ad87a', commands: '04110951b6f84424f360f00a8da46156f1ca528f9aaf75c5ee9cc78cf5e15b76' },
   'coached:its-10-guided': { screens: '988b22764d0a926e90e1999d562a729f12b822da8f31c9c694ad51c87225c88a', commands: '9622c57340dc8a04c5ed3297cc885857c2ed27922d34fd061a261adcfa84d6b3' },
@@ -169,8 +170,9 @@ const PINNED = {
   'prove:its-11': { screens: '12d3a8a34915119650ae2306c3bafdd056ca0cbc008cd7d50f0228ad7d10ae74', commands: '785315c63e6d4ff9550836eeafe9b0dec8ea268a97f5f5a30dfe5f034931d64f' },
   'prove:its-02': { screens: 'fd706ecc0a2a3a73cdd6aa985bb57dd66b4b6ac78f272cf6279920e29f220f4c', commands: '06a05d4250845a4e73ed825209604b074a84eddeb4ae06d176468e77a323b348' }, // re-pinned 2026-12-28: Module 4's graded ticket, version 2
   'prove:its-03': { screens: 'a727d267b9124dfc0e8e3533b8dbabb60aba88b660f71639f0c77da10e905e02', commands: '740f86aaaf7ec176a68268e43150abf22140f5ec1ad72e82b13ad4126918f644' },
-  'prove:its-07': { screens: '8f40e1c543cf5062f585d60d322bc0ac3670ee98a9fa9bfea182a3e58baee5cb', commands: '583f24c0955e61bec394869171b74fa29ffc1857134f89437cd58f16db769fa9' },
-  'prove:its-05': { screens: '1063ae4cf661bd21c4f932930f6495ebb979706b4d3c568a1f4807ba43eeefd0', commands: '2951067c5d62c7a870f9aaf44bbd803f89261d87d5280ba1ab905c09bebef13a' },
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': { screens: '9ea88900af47bd44696c1dcbd59d3e42c03329d9554151d8e51fd7d1ff263614', commands: 'd557979db7d4669bf654b158a52f291682cd8ad12714401ceb8066ecfe8f496f' },
+  'prove:its-05': { screens: '1063ae4cf661bd21c4f932930f6495ebb979706b4d3c568a1f4807ba43eeefd0', commands: 'a14b63ee13a2cfde6b007605ebfaa1c3be5f48a18a620554784434b1e08b16aa' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
   'prove:its-06': { screens: 'a6ace161d1fd65accebbcd2864cede534e24bbed296422c965374a7543beeaf6', commands: '8c57662e32f842a687b7147a4e75baf22c38303ddc711aa8a1b4bbfbe7f74841' },
   'prove:its-04': { screens: '63acfaa755375ad2955b3e66cce0412bbf6c377bf9978e394446861b8271c57a', commands: '42fa3f619839c83c5bb4719363ce015ddbbe270207f4be32a7ea3891da13c186' },
 };

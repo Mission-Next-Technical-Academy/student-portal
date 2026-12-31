@@ -102,7 +102,7 @@ The SOC checklist does not supply a formal lesson-title catalogue. Therefore:
 - normalize those real labels into one canonical item list instead of retaining unsupported numeric claims;
 - add a label only for an instructional block already present in a module;
 - never describe a developer-authored label as Form 301 wording;
-- keep Security+ tags empty until a curriculum reviewer supplies the secondary crosswalk.
+- keep CompTIA Security+ tags empty until a curriculum reviewer supplies the secondary crosswalk.
 
 ## 5. Current-state findings
 
@@ -167,7 +167,7 @@ Rules:
 5. Embedded assessment minutes are included in their lesson/lab duration, not added again.
 6. Every lab is performance-based and names its starting state, task, success, escalation, evidence, and faculty review method.
 7. The capstone has `kind: 'capstone'`, 240 minutes, and no Learn-only item.
-8. Security+ metadata is secondary and may be empty; it never authorizes an item.
+8. CompTIA Security+ metadata is secondary and may be empty; it never authorizes an item.
 9. M360 records are separate from `soc-*` technical records and totals.
 10. Curriculum status distinguishes `developer-mapped`, `curriculum-reviewed`, and `compliance-approved`; the UI must not imply approval beyond the evidence present.
 
@@ -212,7 +212,7 @@ Gate: syntax + curriculum checker. No visual changes yet.
 ### Sprint B — Landing page and shared syllabus rendering
 
 Files: `portal/app.js`, minimal portal styles only if needed.  
-Deliver: corrected program cards, Mission Next-first hero, 82/70/12/42/40 facts, Diploma/delivery language, secondary Security+ disclaimer, canonical module item/parent rendering, separate M360 section, and track-safe lab rendering (remove hard-coded global SOC assumptions).  
+Deliver: corrected program cards, Mission Next-first hero, 82/70/12/42/40 facts, Diploma/delivery language, secondary CompTIA Security+ disclaimer (wording: docs/compliance/SECURITY_PLUS_WORDING.md), canonical module item/parent rendering, separate M360 section, and track-safe lab rendering (remove hard-coded global SOC assumptions).
 Gate: curriculum checker, portal checker, browser screenshot at desktop/mobile.
 
 ### Sprint C — Module label and scope synchronization

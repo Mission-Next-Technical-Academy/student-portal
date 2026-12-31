@@ -20,7 +20,7 @@ const run = (code) => vm.runInContext(code, ctx);
 
 // The walkthrough tests use Module 11's own page (key its-09,
 // it-support-module-09.js; its page content is in tests/hdesk-m11-page.test.js).
-// Its Lab 11.8 is Practice It, so a saved attempt reads "Complete", waiting or approved.
+// Its Lab 11.15 is Practice It, so a saved attempt reads "Complete", waiting or approved.
 
 ctx.render = () => {};
 let signedIn = null;
@@ -293,13 +293,13 @@ function testReviewedLabStatusWording() {
   assert.deepEqual(rail(hdUser({ [LAB]: returned() })), { isComplete: false, reviewState: 'returned', doneLabel: undefined }, 'returned');
 }
 
-// Module 11 (key its-09), Lab 11.8: the database's attempt alone sets its status.
+// Module 11 (key its-09), Lab 11.15: the database's attempt alone sets its status.
 async function testModuleElevenWalkthroughStatus() {
   for (const [name, attempt] of [['waiting', waiting()], ['approved', approved()]]) {
     const user = hdUser({ [LAB09]: attempt });
     fresh(user);
     const html = moduleLab(9).view(user, HD);
-    assert.equal(statusLine(html, LAB09), `Lab 11.8: Complete · ${DAY}`, name);
+    assert.equal(statusLine(html, LAB09), `Lab 11.15: Complete · ${DAY}`, name);
     assert.match(section(html, 'its09-lab-11-1'), /Review the walkthrough/, `${name}: review button`);
     assert.equal(homeRow(html, 'its09-lab-11-1').ticked, true, `${name}: ticked`);
   }
@@ -310,7 +310,7 @@ async function testModuleElevenWalkthroughStatus() {
   seed(LAB09_STATE_ID, user, { consoleStarted: true, consoleCompleted: true });
   const html = moduleLab(9).view(user, HD);
   assert.doesNotMatch(statusLine(html, LAB09), /Complete ·/, 'a local flag is not complete');
-  assert.match(section(html, 'its09-lab-11-1'), /Start Lab 11\.8 walkthrough/, 'start button');
+  assert.match(section(html, 'its09-lab-11-1'), /Start Lab 11\.15 walkthrough/, 'start button');
   assert.equal(homeRow(html, 'its09-lab-11-1').ticked, false, 'not ticked');
 }
 
@@ -321,7 +321,7 @@ async function testWalkthroughCompletionShowsComplete() {
   await moduleLab(9).onMessage({ data: { type: 'mnt-coach-complete', id: 'hd-m09', student: studentOf(user), work: M11_FINISHED_WORK }, origin: SIM });
   await settle();
   const html = moduleLab(9).view(user, HD);
-  assert.match(statusLine(html, LAB09), /^Lab 11\.8: Complete · .+$/);
+  assert.match(statusLine(html, LAB09), /^Lab 11\.15: Complete · .+$/);
   const attempt = inserts(LAB09)[0].payload;
   assert.equal(attempt.rubric_version, 'it-support-practice-v1');
   assert.equal(attempt.scoring_engine_version, 'it-support-practice-capture-v1');
@@ -371,7 +371,7 @@ const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Reso
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
 // Module 4's Lab 4.20 counts only finished work: HD-2134 and HD-2300 resolved, Parts C and D done.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }, { id: 'HD-2300', status: 'Resolved' }], parts: ['C', 'D'] };
-// Module 11's Lab 11.8 counts only finished work: SEC-2135 and SEC-2226 handed
+// Module 11's Lab 11.15 counts only finished work: SEC-2135 and SEC-2226 handed
 // off with a note each, HD-2232 resolved (tests/hdesk-m11-page.test.js).
 const note = { author: 'Student', time: '10:00', text: 'Handed to Security Operations.' };
 const M11_FINISHED_WORK = { version: 1, tickets: [{ id: 'SEC-2135', status: 'Escalated', notes: [note] }, { id: 'SEC-2226', status: 'Escalated', notes: [note] }, { id: 'HD-2232', status: 'Resolved' }] };
@@ -468,7 +468,7 @@ async function testReceiptSavedWhenLabAlreadyWaiting() {
 // A walkthrough lab counts as complete (local engagement, the module's
 // consoleCompleted flag, and the verified-progress refresh that
 // markModuleLabComplete can trigger) only once the portal has its attempt.
-// Module 11 (key its-09), Lab 11.8, and its page's saved state.
+// Module 11 (key its-09), Lab 11.15, and its page's saved state.
 const LAB09 = 'lab-its-09-security-incidents';
 const LAB09_STATE_ID = 'its09-page-v1';
 function completion(user, moduleKey, labKey, stateId) {
@@ -611,7 +611,7 @@ async function testReturnLinkRecordsNothing() {
   const cases = [
     [1, 'hd-m01', 'its01-lab-1-2', 'lab-its-01-ticket-triage', 'its01-lab-1-2', 'Start Lab 1.8 walkthrough'],
     [2, 'hd-m02', 'its02-lab-2-3', LAB23, 'its02-lab-2-3', 'Start Lab 4.20 walkthrough'],
-    [9, 'hd-m09', 'its09-lab-11-1', LAB09, 'its09-lab-11-1', 'Start Lab 11.8 walkthrough'],
+    [9, 'hd-m09', 'its09-lab-11-1', LAB09, 'its09-lab-11-1', 'Start Lab 11.15 walkthrough'],
   ];
   for (const [n, coachId, sectionId, lab, railId, start] of cases) {
     const user = hdUser();
@@ -640,7 +640,7 @@ async function testReturnLinkRecordsNothing() {
   try {
     const html = moduleLab(9).view(user, HD);
     assert.equal(notice(html, 'hd-m09'), '');
-    assert.equal(statusLine(html, LAB09), `Lab 11.8: Complete · ${DAY}`);
+    assert.equal(statusLine(html, LAB09), `Lab 11.15: Complete · ${DAY}`);
   } finally {
     returnLink(null);
   }

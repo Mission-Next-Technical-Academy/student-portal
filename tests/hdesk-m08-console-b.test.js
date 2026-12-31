@@ -142,7 +142,8 @@ const PINNED = {
   'practice:its-02': { tickets: '03cf90814b1bf72572c392cffd50c110e2e895b494578b59c3824591dd7c5cc0', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'practice:its-03': { tickets: '3a6b101e971aa489f37f69436eed4349ee7b66d88e69caefd6ec65db6231a48f', screens: 'a9cfa9b0d75b8faa61b1575394299e35f5b4155080721bdf7d31d360dce9d11e' },
   'practice:its-07': { tickets: 'd84d3edde5409313811224febbebb75a3bd8b9b61afb2e19d2dc547d674981cb', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
-  'practice:its-05': { tickets: 'cef3efd8e97f90ff8cf378e096bf236ba58fcc57297bc7499ffe4dbb52120290', screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
+  // its-05 tickets re-pinned 2026-12-29: ticket 7-C left the link list.
+  'practice:its-05': { tickets: 'a1e1e4dd78b19eb49063f224dccda3bef5fadcb479904cb96d76a1e89819da6d',screens: '9415d5099de1f429786a6cc4fa67e22a2a3e7c5b59a8bd477b0e1dab9a8e3307' },
   'coached:its-10-guided': { tickets: 'd73041d4c430615d58e1f1c6838ea9f07f463798cfb296a0c81de69c876e1637', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-11-guided': { tickets: '5a5f9fe3a377388e517ea5b5480d3f9c1910f725306cd4859c5362f7af6519bf', screens: '3bb7b71cc09a1a568ee28f52076c66f2d188cd9a228b59d81cb625a3840707c0' },
   'coached:its-02-guided': { tickets: 'f24cbc2e027776c4349ecf8fc6bb9c8da047ed44a5f0a57b79048cd981493d04', screens: '9736fbf67d7cd07909861c11b5b28b5e4b92377d78f9c13fef5806a3a6b27446' },
@@ -159,8 +160,9 @@ const PINNED = {
   // prove:its-02 re-pinned 2026-12-28: Module 4's graded ticket, version 2.
   'prove:its-02': { tickets: 'aed297a77d2ebd3865fa69ba855c24df12d9836e6f029d264c49ebc17ed4689b', screens: '8c508b7da651c9e5c0cda08017f3cb269d1ffeccd8023a1246f4e3b14dc281b8' },
   'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
-  'prove:its-07': { tickets: '1617638a9bb1913294453a45afe0e1b9178984e89f8f85a01cb839f03cf0d44b', screens: '0be6e73b345d9caa13f0cdd133e19ce4e3b089e3245ebd46da83303aa313c52a' },
-  'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': { tickets: '317e23cae975bc7ba7f208ad4640df6a99835c41746e291f964309797cb937c9', screens: '257b1a5bd4858874faa0a36ef220129d4ac39e9140200588139bb6faa4002a55' },
+  'prove:its-05': { tickets: '5093a487e8b2e4bed57c99cd18fee7af583b7aa19eece11a0c336730ce4fd7e7', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];
 

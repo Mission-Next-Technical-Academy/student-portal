@@ -202,11 +202,11 @@ const HD_ITS05_KB_ARTICLES = [
   { id:'KB-0102', title:'When a device needs the same address every time (DHCP reservations)', category:'Networking', updated:'2026-11-25', audience:'Service Desk', practiceOnly:true, keywords:'reservation · DHCP reservation · printer changed address · device changed IP · time clock · scanner · fixed address · lease · exclusion', summary:'Most devices get a different address now and then, and that is fine. Printers, scanners, time clocks and anything another system connects to by address need the same one every time. 1. Confirm the address changed: open the scope on the DHCP screen and read the device\'s current lease, and compare it with the address the other system is configured with. 2. A reservation keeps one address for one device, by its hardware address. An exclusion is different: it stops addresses being handed out to anyone. 3. The Service Desk does not create reservations. Raise the catalog item Network device reservation with the device name, its hardware address, the address to reserve and the scope, and link it to the incident. 4. Give the user or the system owner the current address so they can keep working until the reservation is in place. 5. Verify after Server & Identity confirms: the device\'s lease shows the reserved address and the other system connects. 6. If a whole area has no addresses, this is not a reservation problem: read the scope\'s free count and escalate.' },
 ];
 
-// Module 7 (key its-05): the servers, directory and change log of Lab 7.8 and
-// Lab 7.9. Every server that older shifts show as faulty (NS-PRINT01, NS-APP01,
+// Module 7 (key its-05): the servers, directory and change log of Lab 7.17 and
+// Lab 7.18. Every server that older shifts show as faulty (NS-PRINT01, NS-APP01,
 // NS-FILE01) is healthy here, and the Practice tickets that need a fault set it
-// in their own console.servers. Lab 7.8 has one warning tile (the Guest Wi-Fi
-// scope on NS-DHCP01); Lab 7.9 has none. NS-DC02 has no state. HD_SERVERS,
+// in their own console.servers. Lab 7.17 has one warning tile (the Guest Wi-Fi
+// scope on NS-DHCP01); Lab 7.18 has none. NS-DC02 has no state. HD_SERVERS,
 // HD_DNS_RECORDS, HD_DHCP_SCOPES and HD_GROUPS are not changed: every older
 // shift's screens stay as they were. Times are shift-clock times.
 function hdIts05BaselineServers(dhcpWarnings) {
@@ -292,11 +292,11 @@ const HD_ITS05_LAB_SERVERS = hdIts05BaselineServers(['Guest Wi-Fi scope 95% used
 const HD_ITS05_LAB_DIRECTORY = hdIts05BaselineDirectory();
 // CHG-7801 is a change that worked: nothing this morning relates to it.
 const HD_ITS05_LAB_CHANGES = [
-  { number:'CHG-7801', when:'Yesterday 22:40', what:'Add DNS A record for timeclock-02', who:'J. Keller', state:'Completed', ci:'NS-DC01', details:'Added the A record timeclock-02 (10.20.30.61) for the new warehouse time clock. Completed with no errors. Nothing else on the server was touched.' },
+  { number:'CHG-7801', when:'Yesterday 22:40', what:'Add DNS A record for timeclock-02', who:'J. Keller', state:'Completed', ci:'NS-DC01', details:'Added the A record timeclock-02 (10.20.30.61) for the new warehouse time clock. Completed with no errors. Nothing else on the server was touched.', plan:[['Risk level', 'Low'], ['Rollback plan', 'Delete the timeclock-02 A record']] },
   { number:'CHG-7794', when:'3 days ago 21:15', what:'Install monthly Windows updates on NS-APP01', who:'J. Keller', state:'Completed', ci:'NS-APP01', details:'Monthly updates installed and the server restarted out of hours. Purchasing Service checked after the restart.' },
   { number:'CHG-7788', when:'5 days ago 20:30', what:'Refresh the NS-DHCP01 scope backup job', who:'M. Osei', state:'Completed', ci:'NS-DHCP01', details:'The nightly scope backup now runs at 02:00. A test restore worked.' },
 ];
-// Lab 7.9: the same healthy servers with no warning tile, the same directory
+// Lab 7.18: the same healthy servers with no warning tile, the same directory
 // plus the time clock's lease, and older completed changes only (none on a
 // ticket's server in the last 24 hours).
 const HD_ITS05_PRACTICE_SERVERS = hdIts05BaselineServers();
@@ -812,7 +812,7 @@ const HD_ITS09_CATEGORIES = {
 };
 // 11-F to 11-H get their own list, so older Module 11 menus don't change.
 const HD_ITS09_MORE_CATEGORIES = { ...HD_ITS09_CATEGORIES, Security:[...HD_ITS09_CATEGORIES.Security, 'Account compromise', 'Phishing'] };
-// Module 11 (key its-09): the people and computers of Lab 11.8 and Lab 11.9.
+// Module 11 (key its-09): the people and computers of Lab 11.15 and Lab 11.16.
 // Set-level only (a set's users and computers), never in HD_USERS or
 // HD_COMPUTERS, so no older shift sees them. Celia Morales, Alana Kealoha
 // (enabled here: she is back from leave), Bianca Ferreira and Zoe Lin are
@@ -833,7 +833,7 @@ const HD_ITS09_USERS = [
   { id:'u-1043', employeeId:'E-71043', phone:'ext. 4564', name:'Bianca Ferreira', username:'bferreira', email:'bianca.ferreira@northstar.example', department:'Customer Service', title:'Customer Service Team Lead', ou:'OU=Customer Service,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:27, groups:['GG-CustomerService-Users'], manager:'Nadia Flores', mfa:'Registered' },
   { id:'u-1046', employeeId:'E-71046', phone:'ext. 4567', name:'Zoe Lin', username:'zlin', email:'zlin@northstar.example', department:'Sales', title:'Account Executive', ou:'OU=Sales,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:22, groups:['GG-Sales-Users', 'GG-CRM-Users'], manager:'Tara Singh', mfa:'Registered' },
 ];
-// NS-WS-0458 is Riley Morgan's own Service Desk workstation (Lab 11.8 Part A runs
+// NS-WS-0458 is Riley Morgan's own Service Desk workstation (Lab 11.15 Part A runs
 // whoami /groups there). NS-WS-0457 is Celia Morales's desk PC on floor 4.
 const HD_ITS09_COMPUTERS = [
   { name:'NS-WS-0456', user:'Harold Jenkins', os:'Windows 11 Enterprise 24H2', ip:'10.20.20.232', ou:'OU=Finance,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
@@ -857,7 +857,7 @@ const HD_ITS09_COMPUTERS_MORE = [
 const HD_ITS09_LAB_SERVERS = hdIts05BaselineServers();
 const HD_ITS09_LAB_DIRECTORY = hdIts05BaselineDirectory();
 
-// Module 11 (key its-09): the servers, directory and change log of Lab 11.9.
+// Module 11 (key its-09): the servers, directory and change log of Lab 11.16.
 // Set-level only, so no older shift sees them. The company zone has no MX
 // record (the baseline directory's only one is left out), and CHG-7803 is last
 // night's DNS clean-up. Sara Ito's account is read by ticket 11-B. Nothing here
@@ -1017,7 +1017,7 @@ const HD_M04_GUIDED_EXTRA = {
   computers:[hdIts03Computer('NS-WS-0466', 'Delphine Marchetti', '10.20.30.166', 'Operations')],
   kbArticles:[
     HD_M03_KB_DESK_VISIT,
-    hdM03Article('KB-0136', 'Hazards to look for at a desk', 'Hardware', 'desk visit · power strip · safety · lifting · adapter', '1. Lifting: read the weight first. Bend your knees, keep your back straight, and lift with your legs. Carry with both hands, close to your body, and turn with your feet. Anything over 40 lb (Northstar’s one-person limit), or awkward to hold, goes on a cart with a second person, or Facilities collects it. 2. Power: one power strip to one wall outlet. Strips plugged into each other, and heaters on a strip, are reported to Facilities. Ask the user to switch off and unplug a heater. Do not rewire a desk yourself. 3. Grounding: never use a two-prong adapter on a three-prong plug. Use a longer grounded cord. 4. Cables: tie them and keep them off walkways. 5. Damaged equipment: unplug it, box it, label it with its asset tag and the ticket number, and hand it to Desktop Support. 6. A fire that is more than small: leave and raise the alarm.'),
+    hdM03Article('KB-0136', 'Hazards to look for at a desk', 'Hardware', 'desk visit · power strip · safety · lifting · adapter', '1. Lifting: read the weight first. Bend your knees, keep your back straight, and lift with your legs. Carry with both hands, close to your body, and turn with your feet. Anything over 40 lb (Northstar’s one-person limit), or awkward to hold, goes on a cart with a second person, or Facilities collects it. 2. Power: one power strip to one wall outlet. Strips plugged into each other, and heaters on a strip, are reported to Facilities. Ask the user to switch off and unplug a heater. Do not rewire a desk yourself. 3. Grounding: never use a two-prong adapter on a three-prong plug. Use a longer grounded cord. 4. Cables: tie them and keep them off walkways. 5. Damaged equipment: unplug it, box it, label it with its asset tag and the ticket number, and hand it to Desktop Support. 6. Any fire: raise the alarm first. Use an extinguisher only on a small fire, with your way out behind you. Otherwise, leave.'),
   ],
   assets:[
     { tag:'NS-MN-0212', type:'Monitor', model:'24-inch monitor', assignedTo:'Delphine Marchetti', location:'Desk 2F-09', status:'In use', note:'Cracked in the weekend desk move.' },
@@ -1025,6 +1025,67 @@ const HD_M04_GUIDED_EXTRA = {
   ],
   locations:['Desk 2F-09', 'Service Desk stock'],
 };
+// Module 7 (key its-05), added 2026-12-29: Guided Lab Parts B and C (HD-2324,
+// HD-2325) and practice tickets 7-F to 7-K (HD-2326 to HD-2331). Only the sets
+// that open those tickets list these people, computers and articles, and only
+// those tickets use the longer category list, so no older shift changes.
+const HD_ITS05_MORE_CATEGORIES = {
+  Server:['Scheduled check'],
+  Software:['Group Policy / drive mapping', 'Windows security', 'Phone app'],
+  Hardware:['Print server', 'Server storage', 'Network device', 'Laptop'],
+  Network:['File share access', 'DHCP scope', 'Shared files'],
+  Access:['Sign-in'],
+};
+// The spec numbers steps "1)"; hdKbBody lists "1." only (as hdM06Article does).
+const hdIts05Article = (id, title, category, keywords, summary) => ({ id, title, category, updated:'2026-12-29', audience:'Service Desk', practiceOnly:true, keywords, summary:summary.replace(/(^|\s)(\d{1,2})\) /g, '$1$2. ') });
+const HD_ITS05_NEW_KB = [
+  hdIts05Article('KB-0148', 'Getting a laptop ready for travel', 'Hardware', 'travel · trip · usb drive · encrypt · fingerprint', '1) Confirm the laptop and the account: hostname, whoami. The user should be a standard user. 2) Sign-in options: a PIN is set. The user may add a fingerprint. The user enrolls, never the technician. 3) BitLocker is on for C:, and its Key ID is in Active Directory. 4) Any USB drive that carries company files gets BitLocker To Go. The user types the password. The key goes to Active Directory, never onto the drive. It will not open on a Mac without extra software. 5) Windows Security: Real-time protection on, definitions updated today, a Quick scan. 6) Firewall: all three profiles on. Change nothing. 7) File History: run it, then test one restore to another location. 8) gpresult /r: Workstation Security Baseline is applied. 9) Ask the user to connect to the VPN every day or two while away.'),
+  hdIts05Article('KB-0149', 'Standard changes the Service Desk may request', 'Change', 'change · standard change · maintenance window · freeze · reservation', 'Standard, approved ahead of time: Network device reservation (a DHCP reservation and its DNS record for one device). Not on the list, so a normal change: a new shared folder, a new shared printer, any permission on a server, any policy. Emergency: something is down now, or a serious security hole is open. The team that owns the system decides that, not the requester. Windows: Tuesday and Thursday, 22:00 to 24:00. Freeze: the last three business days of each month, emergency changes only. Every request needs a purpose, scope, affected systems, date, risk level, rollback plan and the people responsible. Another technician reads it before it is submitted. Close it only when the person who uses the system says it works. The Service Desk requests changes. It never makes one on a server.'),
+  hdIts05Article('KB-0150', 'Allowing an approved app through Windows Defender Firewall', 'Networking', 'firewall · blocked · softphone · allow an app', '1) The app must be in the Software Catalog and on this list: Northstar Softphone, Microsoft Teams. 2) Find the active profile in Firewall & network protection. 3) Open “Allow an app through firewall” and tick only the profile the user needs: Domain or Private. Never Public. 4) Approve the UAC prompt with the support account. 5) Test with the user, and write down the app and the profile.\nNever turn a profile off, not even to test. Never make a port rule: send that to Network Operations. An app that is not on the list goes to Security Operations.'),
+  hdIts05Article('KB-0151', 'Restoring an earlier version of a file', 'Files', 'restore · saved over · previous versions · file history · backup', '1) Ask when the file was last right, and who else has used it since. 2) On a shared drive: right-click the file › Properties › Previous Versions. On a user’s own PC: Control Panel › File History › Restore personal files. 3) Open the version first, to check it is the right one. 4) Put it in another location: Copy (Previous Versions) or Restore to (File History). Name the folder Restored- and the time. 5) The user compares, and takes what they need. 6) An in-place restore on a shared drive needs the yes of the folder’s owner. 7) No good version there: Server & Identity can restore from the server’s backups. Daily copies are kept 7 days, weekly copies 5 weeks and monthly copies 12 months.'),
+  hdIts05Article('KB-0152', 'When one file or folder behaves differently from its neighbors', 'Files', 'access denied · one folder · one file · read-only · encrypted · inheritance', 'Compare it with the ones beside it, and look in this order. 1) Only Save As works: Properties › General. Clear Read-only on a user’s own file. 2) One file, access denied, permissions look right: Properties › Advanced. If “Encrypt contents to secure data” is ticked, only the person who encrypted it can open it. That person clears it, signed in as themselves. Never ask for their password. 3) One folder, access denied: Security › Advanced. If inheritance is disabled, read who is listed, then the folder’s record card. Restricted on purpose: raise an access request to the owner. No record, or a change that lines up: escalate to Server & Identity with what you read. Tier 1 never changes inheritance or a permission on a server.\nConfidential team files belong in a folder limited by permissions, not in an encrypted file.'),
+  hdIts05Article('KB-0153', 'Signing in with the right account', 'Accounts', 'asks for a password · every drive · whoami · local account · other user · repair', '1) Type whoami first. northstar\\name is a domain account. The PC’s own name first means a local account, which opens no company drives. 2) Check the user’s domain account in Active Directory: enabled, not locked. 3) Sign out › Other user › northstar\\username, with the user’s usual password. The laptop must be on the office network or the VPN the first time. 4) Check: drives and mail open with no prompt. 5) A leftover local account is reported to Desktop Support the same day. Tier 1 does not delete it. 6) One app that still asks, while everything else opens, is a single sign-on problem with that app: escalate it.'),
+];
+const HD_ITS05_ALL_KB = [...HD_ITS05_KB_ARTICLES, ...HD_ITS05_NEW_KB];
+const hdIts05User = (id, employeeId, phone, name, username, department, title, groups, manager) => ({ id, employeeId, phone, name, username, email:`${name.toLowerCase().replace(' ', '.')}@northstar.example`, department, title, ou:`OU=${department},OU=Users,DC=northstar,DC=example`, enabled:true, locked:false, passwordAge:12, groups, manager, mfa:'Registered' });
+// Copies of the Module 9, 10 and 11 records. Victor Hale is also in
+// GG-Operations-Drive here, so the O: drive is his in this set only.
+const hdIts05Copy = (list, id) => list.find(item => item.id === id);
+const HD_ITS05_PRACTICE_USERS = [
+  hdIts05User('u-1150', 'E-71150', 'ext. 4925', 'Desmond Achterberg', 'dachterberg', 'Sales', 'Sales Operations Analyst', ['GG-Sales-Users'], 'Tara Singh'),
+  hdIts05User('u-1151', 'E-71151', 'ext. 4926', 'Anneliese Brandt', 'abrandt', 'Human Resources', 'HR Coordinator', ['GG-HR-Users', 'GG-HR-Readers'], 'Owen Brooks'),
+  hdIts05User('u-1152', 'E-71152', 'ext. 4927', 'Thaddeus Mbeki', 'tmbeki', 'Operations', 'Purchasing Analyst', ['GG-Operations-Users'], 'Caleb Wright'),
+  hdIts05Copy(HD_ITS04_USERS, 'u-1047'),
+  hdIts05Copy(HD_ITS08_USERS, 'u-1101'),
+  { ...hdIts05Copy(HD_ITS08_USERS, 'u-1102'), groups:['GG-Operations-Users', 'GG-Operations-Drive'] },
+];
+const HD_ITS05_PRACTICE_COMPUTERS = [
+  hdIts03Computer('NS-WS-0469', 'Anneliese Brandt', '10.20.70.169', 'Human Resources'),
+  hdIts03Computer('NS-WS-0470', 'Maya Chen', '10.20.30.170', 'Operations'),
+  hdIts03Computer('NS-LT-0477', 'Desmond Achterberg', '10.20.40.177', 'Sales'),
+  // Gabriel's, Naomi's and Victor's PCs, as Modules 9 and 10 have them.
+  ...[...HD_ITS04_COMPUTERS, ...HD_ITS08_COMPUTERS].filter(item => ['NS-LT-0419', 'NS-LT-0422', 'NS-WS-0320'].includes(item.name)).map(item => ({ ...item, lastSeen:'1 minute ago' })),
+];
+const HD_ITS05_GUIDED_USERS = [
+  hdIts05User('u-1149', 'E-71149', 'ext. 4924 · works from client sites', 'Marguerite Oyelaran', 'moyelaran', 'Finance', 'Internal Auditor', ['GG-Finance-Users'], 'Ava Robinson'),
+  hdIts05Copy(HD_ITS09_USERS, 'u-1104'),
+];
+const HD_ITS05_GUIDED_COMPUTERS = [hdIts03Computer('NS-LT-0476', 'Marguerite Oyelaran', '10.20.20.176', 'Finance')];
+// Apps approved for these two laptops, and Windows' own inbound rules.
+const HD_ITS05_CATALOG = ['Microsoft Teams', 'Northstar Softphone', 'Zoom', 'Microsoft OneDrive'].map(name => ({ name, publisher:name.startsWith('Microsoft') ? 'Microsoft Corporation' : name === 'Zoom' ? 'Zoom Video Communications' : 'Northstar IT' }));
+const hdIts05Firewall = (active, apps, canChange) => ({ active, profiles:{ domain:true, private:true, public:true }, apps, canChange,
+  rules:['Core Networking - Destination Unreachable (ICMPv6-In)', 'File and Printer Sharing (Echo Request - ICMPv4-In)', 'Remote Assistance (TCP-In)'].map(name => ({ name, enabled:true, action:'Allow', profile:'Domain' })) });
+// NS-FILE01's shares, with more on one of them.
+const hdIts05Shares = (name, more) => hdIts05BaselineServers()['NS-FILE01'].shares.map(share => (share.name === name ? { ...share, ...more } : share));
+// The five feedback areas of 7-F to 7-K. No line names the right answer.
+const hdIts05Areas = (article, triage, priority, areas) => [
+  { area:'Triage', checks:[{ triage, missing:'Check the category and the configuration item.' }, { priority, missing:'The priority doesn’t match who is affected and how soon they need it.' }], good:'Category, configuration item and priority fit the problem.', fix:'Read again who is affected and how soon, then set Category, CI, Impact and Urgency.' },
+  { area:'Investigation', checks:areas.investigation, good:'You read the evidence before you acted.', fix:'Read the evidence before you act: ask, then look.' },
+  { area:'Diagnosis', checks:areas.diagnosis, good:'Your diagnosis fits what the screens show.', fix:'Work out why this one behaves differently.' },
+  { area:'Action', checks:areas.action, good:'You did what Tier 1 may do, and checked it.', fix:'Do only what Tier 1 may do, check it worked, and hand on the rest.' },
+  { area:'Documentation', checks:[{ attached:article, missing:'Attach the article that covers this.' }, { note:true, missing:'Write a work note with every part.' }, { comment:true, missing:'Write a customer note in plain words.' }], good:'The article, the work note and the customer note are all there.', fix:'Attach the article, write the work note, and write a customer note that greets the customer by name and says what happens next.' },
+];
+
 // Module 6 (key its-07), added 2026-12-29: what Guided Lab Parts B and C
 // (HD-2312, HD-2313) and practice tickets 6-D to 6-I (HD-2314 to HD-2319) add
 // to a shift. Only the sets launched with parts=2 list them.
@@ -1084,22 +1145,79 @@ const HD_ITS07_PRACTICE_EXTRA = {
   licenses:[{ name:'RenderForge 3D', owned:1, assigned:1, note:'One license with one USB key, on the Marketing design workstation (NS-WS-0481).', refuse:{ assign:HD_ITS07_KEY_STOP, release:HD_ITS07_KEY_STOP } }],
   locations:['Marketing', 'Plugged into NS-WS-0481'],
 };
+
 // Tickets added after the older shifts: left out of a shift's ticket shuffle
 // unless its set lists them, so older shifts keep their order and times.
+// HD-2326 is not listed: it sits where ticket 7-C (HD-2193, removed
+// 2026-12-29) sat, so the older shifts' shuffle stays as it was.
 const HD_LATE_TICKETS = ['HD-2256', ...HD_ITS03_NEW_PRACTICE, 'HD-2276', 'HD-2277', 'HD-2278', 'HD-2279', 'HD-2280', 'HD-2282',
   'HD-2288', 'HD-2289', 'HD-2290', 'HD-2300',
   // Module 4's 4-E to 4-J (HD_ITS02_NEW_PRACTICE, declared further down).
   'HD-2301', 'HD-2302', 'HD-2303', 'HD-2304', 'HD-2305', 'HD-2306',
+  'HD-2324', 'HD-2325', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331',
   'SEC-2336', 'SEC-2337', 'SEC-2338',
   // Module 6's Parts B and C and 6-D to 6-I.
   'HD-2312', 'HD-2313', 'HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319',
   // Module 8's Guided Lab Parts C and D and tickets 8-E to 8-L (2026-12-29).
   'HD-2348', 'HD-2349', 'HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357',
   // Module 10's 10-D to 10-F.
-  'HD-2372', 'HD-2373', 'HD-2374'];
+  'HD-2372', 'HD-2373', 'HD-2374',
+  // Module 9's Guided Lab Part D and 9-F to 9-K (2026-12-29).
+  'HD-2360', 'HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'];
 // Module 8's new tickets and articles also send students to KB-0093 and
 // KB-0099, which are declared with Modules 9 and 11.
 HD_ITS06_MORE.kbArticles.push(...[...HD_ITS04_KB_ARTICLES, ...HD_ITS09_KB_ARTICLES].filter(article => ['KB-0093', 'KB-0099'].includes(article.id)));
+
+// Module 9 (key its-04), added 2026-12-29: Guided Lab Part D (HD-2360),
+// practice tickets 9-F to 9-K (HD-2361 to HD-2366), KB-0166 to KB-0170, one
+// more app on KB-0150 and three more lines in KB-0108. Only a launch with
+// parts=2 gets any of it, so no older shift changes.
+const hdM09User = (id, ext, name, department, title, groups = ['GG-Operations-Users']) => ({ ...hdIts05User(id, `E-7${id.slice(2)}`, ext, name, `${name[0]}${name.split(' ')[1]}`.toLowerCase(), department, title, groups, 'Caleb Wright'), passwordAge:21 });
+const HD_M09_USERS = [
+  hdM09User('u-1167', 'ext. 4945', 'Calista Ferrante', 'Operations', 'Returns Coordinator', ['GG-Operations-Users', 'GG-Operations-Drive']),
+  hdM09User('u-1168', 'ext. 4946', 'Leopold Strand', 'Operations', 'Purchasing Assistant'),
+  { ...hdM09User('u-1169', 'ext. 4947', 'Signe Solberg', 'Sales', 'Field Sales Representative', ['GG-Sales-Users']), manager:'Tara Singh' },
+  hdM09User('u-1170', 'ext. 4948', 'Delroy Acheampong', 'Operations', 'Purchasing Specialist'),
+];
+// Signe's laptop is NS-LT-0487: 0483 and 0486 are already other people's.
+const HD_M09_COMPUTERS = [
+  hdIts03Computer('NS-LT-0482', 'Calista Ferrante', '10.20.10.236', 'Operations'),
+  hdIts03Computer('NS-LT-0487', 'Signe Solberg', '10.20.40.187', 'Sales'),
+  hdIts03Computer('NS-WS-0475', 'Leopold Strand', '10.20.30.75', 'Operations'),
+  { ...hdIts03Computer('NS-WS-0476', 'Delroy Acheampong', '10.20.10.176', 'Operations'), lastSeen:'Friday 17:30', health:'Offline' },
+];
+const HD_M09_CATEGORIES = { ...HD_ITS04_CATEGORIES, Hardware:[...HD_ITS04_CATEGORIES.Hardware, 'Printer'] };
+// One 9-F to 9-K ticket from its own facts. impact is [Impact, Urgency];
+// confirm is [the action it waits for, the question, the reply after it].
+function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, investigation, diagnosis, action }) {
+  const questions = caller.map(([key, text, reply, more]) => ({ id:key, text, reply, ...more }));
+  // confirm: [an action id, or the machine value that means it works; question; yes]
+  if (confirm) questions.push({ id:'confirm', text:confirm[1], confirms:true, ...(typeof confirm[0] === 'string' ? { reply:confirm[2], replyBefore:'Not yet.', afterAction:confirm[0] } : { reply:'Not yet.', replyWhen:[{ when:{ machine:confirm[0] }, reply:confirm[2] }] }) });
+  return hdTicket({ id, ownSet:true, number, requester, department, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt, shortDescription, description,
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], expectedResolution,
+    console:{ now:createdAt, matrix:{}, classify:{ categories:HD_M09_CATEGORIES, cis, preset:{ contactType } },
+      priorityCoach:{ impact:impact[0], urgency:impact[1], line:`One person (Impact ${impact[0]}). ${impact[1] === '1' ? 'They can’t do the work that is due (Urgency 1)' : 'They can still work for now (Urgency 2)'}: ${priority}.` },
+      kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
+      caller:{ name:requester, ...(style ? { style } : {}), questions }, machines, ...more,
+      notes:{ parts:['reported', 'tried', 'result'], jargon },
+      feedback:hdIts05Areas(article, { category, subcategory, ci:cis[0] }, priority, { investigation, diagnosis, action }) } });
+}
+// Copies, so no other module's KB-0108 or KB-0150 changes.
+const hdM09Amend = (list, id, pairs, more = '') => { const article = list.find(item => item.id === id); return { ...article, updated:'2026-12-29', keywords:`${article.keywords}${more}`, summary:pairs.reduce((text, [before, line]) => text.replace(before, `${line} ${before}`), article.summary) }; };
+const HD_M09_KB_ARTICLES = [
+  hdM09Amend(HD_ITS04_KB_ARTICLES, 'KB-0108', [
+    ['3) A valid address?', 'Before you blame the cable, ping 127.0.0.1. No reply means the PC’s own TCP/IP is damaged: Desktop Support.'],
+    ['5) Names?', 'Some replies are lost? pathping a company server. Loss that starts at hop 1 is the PC’s own link. It takes a few minutes.'],
+    ['7) Before you change', 'An app keeps reconnecting? netstat -n lists the open connections with their ports.'],
+  ], ' · pathping · loss · drops'),
+  ...HD_ITS04_KB_ARTICLES.filter(article => article.id !== 'KB-0108'),
+  hdM09Amend(HD_ITS05_NEW_KB, 'KB-0150', [['2. Find the active profile', 'Northstar Label Bridge: Private only.']]),
+  hdIts05Article('KB-0166', 'Networking for a small remote desk', 'Networking', 'lakeland · remote desk · returns desk · label printer · small office', '1) At the bench: ping 127.0.0.1, then check the PC is domain joined. 2) Map the drives with Reconnect at Sign-In ticked. Add printers from \\\\NS-PRINT01. 3) A label printer joined to the laptop by its own cable uses a static address: laptop 192.168.50.10, printer 192.168.50.20, mask 255.255.255.0, gateway and DNS blank. This is the only static address Tier 1 sets on a user’s PC. 4) Firewall: Northstar Label Bridge on Private only (KB-0150). It takes scans from the desk’s scanner over the desk’s own Wi-Fi. 5) On site: the desk’s own Wi-Fi is Private. Anyone else’s is Public. 6) The user types every passphrase. 7) Connect the VPN for company shares. 8) The router at the site belongs to Network Operations.'),
+  hdIts05Article('KB-0167', 'Metered connections', 'Networking', 'metered · updates waiting · sync paused · data limit · hotspot', '1) Open the page of the network the PC is using now and read Metered connection. 2) It belongs On for cellular, a phone’s hotspot or a home line with a data limit. It belongs Off for Northstar-Corp and Northstar’s wired network. 3) It is set for each network, so check the others the user names. Wi-Fi’s switch belongs to one network. Ethernet’s belongs to the adapter, so a dock set as metered at home is still metered at the office. 4) After you turn it off, check Windows Update and OneDrive. 5) Don’t use "Download updates over metered connections" as the fix.'),
+  hdIts05Article('KB-0168', 'Proxy settings: who may set one', 'Networking', 'proxy · websites won’t open · websites won\'t open · proxy server not responding', '1) Websites fail and company shares open: read Settings › Network & internet › Proxy. 2) Northstar’s network does not use a manual proxy. 3) Ask who set it. If the user set it from a venue’s or partner’s sheet and the values match, write them down and turn it off. 4) If nobody knows where it came from, change nothing and send it to Security Operations (KB-0050). 5) To set one at a venue: address, port, and *.northstar.example in the list that skips it. Show the user how to turn it off.'),
+  hdIts05Article('KB-0169', 'An address or DNS server typed by hand', 'Networking', 'static · manual ip · 8.8.8.8 · dhcp enabled no · moved desks', '1) ipconfig /all: read DHCP Enabled and DNS Servers. 2) Write down every typed value. 3) Find out whether anything needs it. An address that starts with 10.20 is Northstar’s: ask Network Operations. An address from a home router: ask the user. 4) Tell the user before you change it. 5) Set IP assignment and DNS server assignment to Automatic (DHCP), then ipconfig /renew. 6) Never answer a wrong typed value with another typed value.'),
+  hdIts05Article('KB-0170', 'Shared printers and network paths', 'Hardware', 'printer offline · shared printer · network path · \\\\', '1) Read the full path. \\\\NS-PRINT01\\… is the print server. \\\\NS-WS-… or \\\\NS-LT-… is someone’s PC, and it works only while that PC is on. 2) Open \\\\NS-PRINT01 in File Explorer, find the same printer, right-click and choose Connect. 3) Print a test page, set the default, and remove the old one with the user’s yes. 4) "The network path was not found": check the spelling, then the network or the VPN. 5) Files or printers shared from a user’s PC: tell that team’s manager.'),
+];
 
 // Practice sets: a module's unguided practice tickets (not graded), opened
 // from its course page with ?practice=<key>&student=<id> (ui/helpdesk.js).
@@ -1142,7 +1260,7 @@ const HD_PRACTICE_SETS = {
     // 5-E to 5-L. 5-K (HD-2264) counts as done when it is with Server & Identity
     // and has a complete work note; the rest when Resolved.
     parts2:{ ...HD_ITS03_EXTRA, tickets:HD_ITS03_NEW_PRACTICE, complete:HD_ITS03_NEW_PRACTICE, done:{ 'HD-2264':[{ group:'Server & Identity' }, { note:true }] } } },
-  // Module 6 Lab 6.6: each ticket runs on its own clock (console.now). 6-B
+  // Module 6 Lab 6.14: each ticket runs on its own clock (console.now). 6-B
   // (HD-2178) is closed once it is converted to its request.
   // 6-B is converted to a request, which closes the incident at once; it
   // counts as done only once Zoom is installed and the note is written.
@@ -1152,16 +1270,21 @@ const HD_PRACTICE_SETS = {
     // the SOC after a warm handoff with a note; the other four when Resolved.
     parts2:{ ...HD_ITS07_PRACTICE_EXTRA, tickets:['HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'], complete:['HD-2314', 'HD-2315', 'HD-2316', 'HD-2317', 'HD-2318', 'HD-2319'],
       done:{ 'HD-2315':[{ converted:true }, { note:true }], 'HD-2317':[{ group:'Security Operations (SOC)' }, { warmHandoff:true }, { note:true }] } } },
-  // Module 7 Lab 7.9: each ticket runs on its own clock (console.now). 7-B
-  // (HD-2192) counts as done when Resolved. 7-A, 7-C and 7-D (HD-2191, HD-2193,
-  // HD-2194) are done when handed to Server & Identity with a complete note, and
-  // 7-E (HD-2195) when it is converted to its request with a complete note.
+  // Module 7 Lab 7.18: each ticket runs on its own clock (console.now). 7-B
+  // (HD-2192) counts as done when Resolved. 7-A and 7-D (HD-2191, HD-2194) are
+  // done when handed to Server & Identity with a complete note, and 7-E
+  // (HD-2195) when it is converted to its request with a complete note.
   // HD-2202 to HD-2204 (7-B) and HD-2205 and HD-2206 (7-D) are the related
   // records the student links; they are not worked.
-  'its-05': { title:'Module 7 practice tickets', tickets:['HD-2191', 'HD-2192', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2193', 'HD-2194', 'HD-2205', 'HD-2206', 'HD-2195'], complete:['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195'], queue:true, queueList:'all', kbArticles:HD_ITS05_KB_ARTICLES,
+  'its-05': { title:'Module 7 practice tickets', tickets:['HD-2191', 'HD-2192', 'HD-2202', 'HD-2203', 'HD-2204', 'HD-2194', 'HD-2205', 'HD-2206', 'HD-2195'], complete:['HD-2191', 'HD-2192', 'HD-2194', 'HD-2195'], queue:true, queueList:'all', kbArticles:HD_ITS05_KB_ARTICLES,
     servers:HD_ITS05_PRACTICE_SERVERS, directory:HD_ITS05_PRACTICE_DIRECTORY, changes:HD_ITS05_PRACTICE_CHANGES,
-    done:{ 'HD-2191':[{ group:'Server & Identity' }, { note:true }], 'HD-2193':[{ group:'Server & Identity' }, { note:true }],
-      'HD-2194':[{ group:'Server & Identity' }, { note:true }], 'HD-2195':[{ converted:true }, { requestItem:'Network device reservation' }, { note:true }] } },
+    done:{ 'HD-2191':[{ group:'Server & Identity' }, { note:true }],
+      'HD-2194':[{ group:'Server & Identity' }, { note:true }], 'HD-2195':[{ converted:true }, { requestItem:'Network device reservation' }, { note:true }] },
+    // With parts=2: tickets 7-F to 7-K. 7-J (HD-2330) is done when its note is
+    // written and Server & Identity has it; the rest when Resolved.
+    parts2:{ tickets:['HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'], complete:['HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'],
+      done:{ 'HD-2330':[{ group:'Server & Identity' }, { note:true }] },
+      users:HD_ITS05_PRACTICE_USERS, computers:HD_ITS05_PRACTICE_COMPUTERS, kbArticles:HD_ITS05_ALL_KB } },
   // Module 8 Lab 8.8: each ticket runs on its own clock (console.now), so the
   // set has none. Every ticket counts as done when it is Resolved. The people,
   // computers, servers, directory and tenant are the set's (HD_ITS06_*).
@@ -1179,7 +1302,11 @@ const HD_PRACTICE_SETS = {
   // servers, directory and phone are the set's (HD_ITS04_*).
   'its-04': { title:'Module 9 practice tickets', tickets:['HD-2214', 'HD-2215', 'HD-2216', 'HD-2217', 'HD-2218', 'HD-2219', 'HD-2220', 'HD-2221'], complete:['HD-2214', 'HD-2215', 'HD-2219', 'HD-2220', 'HD-2221'], queue:true, queueList:'all', kbArticles:HD_ITS04_KB_ARTICLES,
     users:HD_ITS04_USERS, computers:HD_ITS04_COMPUTERS, servers:HD_ITS04_PRACTICE_SERVERS, directory:HD_ITS04_PRACTICE_DIRECTORY, cloud:HD_ITS04_PRACTICE_CLOUD,
-    done:{ 'HD-2215':[{ group:'Network Operations' }, { note:true }] } },
+    done:{ 'HD-2215':[{ group:'Network Operations' }, { note:true }] },
+    // With parts=2 (added 2026-12-29): 9-F to 9-K.
+    parts2:{ tickets:['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'], complete:['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'], kbArticles:HD_M09_KB_ARTICLES,
+      users:[...HD_ITS04_USERS, ...HD_M09_USERS, hdIts05Copy(HD_ITS08_USERS, 'u-1102')],
+      computers:[...HD_ITS04_COMPUTERS, ...HD_M09_COMPUTERS, { ...HD_ITS08_COMPUTERS.find(item => item.name === 'NS-WS-0320'), lastSeen:'1 minute ago' }] } },
   // Module 10 Lab 10.7: each ticket runs on its own clock (console.now), so the
   // set has none. 10-B (HD-2224) counts as done when Resolved. 10-A (HD-2223)
   // stays open for its 16:00 check, so it counts as done once the follow-up is
@@ -1192,7 +1319,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2372', 'HD-2373', 'HD-2374'], complete:['HD-2372', 'HD-2373', 'HD-2374'], kbArticles:[...HD_ITS08_KB_ARTICLES, ...HD_ITS08_NEW_KB_ARTICLES],
       users:[...HD_ITS08_USERS, ...HD_ITS08_NEW_USERS], computers:[...HD_ITS08_COMPUTERS, ...HD_ITS08_NEW_COMPUTERS],
       done:{ 'HD-2374':[{ group:'Facilities' }, { note:true }, { not:{ status:'Resolved' } }] } } },
-  // Module 11 Lab 11.9: each ticket runs on its own clock (console.now), so the set
+  // Module 11 Lab 11.16: each ticket runs on its own clock (console.now), so the set
   // has none. 11-A, 11-B and 11-C (SEC-2227, SEC-2228, SEC-2231) all count as done
   // when they are with Security Operations (SOC) after a warm handoff and have a
   // complete note (11-B also has its two related reports linked). 11-D (HD-2239)
@@ -1235,15 +1362,20 @@ const HD_COACHED_SETS = {
   // student whose Part A is already saved (done=HD-2180).
   'its-03-guided-ab': { title:'Lab 5.14 · Guided Lab: the slow-computer sequence and system repair', tickets:['HD-2180', 'HD-2256'], now:'2026-08-19T10:30:00Z', hideEventsFrom:['NS-LT-0081'], ...HD_ITS03_EXTRA },
   'its-03-guided-b': { title:'Guided Lab: Laptop Refresh for a Field Rep', tickets:['HD-2256'], now:'2026-08-19T10:30:00Z', ...HD_ITS03_EXTRA },
-  // Module 6: Lab 6.5 (coach hd-m07) on Wednesday 10:30.
-  'its-07-guided': { title:'Lab 6.5 · Guided Lab: Endpoint Check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
+  // Module 6: Lab 6.13 (coach hd-m07) on Wednesday 10:30.
+  'its-07-guided': { title:'Lab 6.13 · Guided Lab: Endpoint Check', tickets:['HD-2176'], now:'2026-08-19T10:30:00Z', kbArticles:HD_ITS07_KB_ARTICLES },
   // With parts=2: Part A, then the malware cleanup (HD-2312) and the loaner
   // turnaround (HD-2313).
   'its-07-guided-abc': { title:'Lab 6.13 · Guided Lab: Endpoint Check', tickets:['HD-2176', 'HD-2312', 'HD-2313'], now:'2026-08-19T10:30:00Z', ...HD_ITS07_GUIDED_EXTRA },
-  // Module 7: Lab 7.8 (coach hd-m05) on Wednesday 08:00. HD-2190 is the incident
+  // Module 7: Lab 7.17 (coach hd-m05) on Wednesday 08:00. HD-2190 is the incident
   // the student raises from HD-2189; it stays out of the shift until then.
-  'its-05-guided': { title:'Lab 7.8 · Guided Lab: the morning server check', tickets:['HD-2189', 'HD-2190'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_KB_ARTICLES,
+  'its-05-guided': { title:'Lab 7.17 · Guided Lab: the morning server check', tickets:['HD-2189', 'HD-2190'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_KB_ARTICLES,
     servers:HD_ITS05_LAB_SERVERS, directory:HD_ITS05_LAB_DIRECTORY, changes:HD_ITS05_LAB_CHANGES },
+  // With parts=2 (HD_PARTS, ui/helpdesk.js): Part A, then Parts B (HD-2324) and
+  // C (HD-2325), each on its own clock. Part D, the Training Domain, has no
+  // ticket (HD_TRAINING).
+  'its-05-guided-abcd': { title:'Lab 7.17 · Guided Lab: the morning server check',tickets:['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_ALL_KB,
+    servers:HD_ITS05_LAB_SERVERS, directory:HD_ITS05_LAB_DIRECTORY, changes:HD_ITS05_LAB_CHANGES, users:HD_ITS05_GUIDED_USERS, computers:HD_ITS05_GUIDED_COMPUTERS },
   // Module 8: Lab 8.7 (coach hd-m06) on Wednesday 13:05. Part A is HD-2196, Part B
   // is HD-2197 and the request RITM0010162 (SR-2207) linked to it.
   'its-06-guided': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
@@ -1266,11 +1398,11 @@ const HD_COACHED_SETS = {
   // hides the shared NETLOGON row of NS-LT-0131 so the set's own row shows.
   'its-08-guided': { title:'Lab 10.6 · Guided Lab: two remote sessions', tickets:['HD-2255', 'HD-2110'], now:'2026-08-24T09:00:00Z', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_LAB_SERVERS, directory:HD_ITS08_LAB_DIRECTORY, hideEventsFrom:['NS-LT-0131'] },
-  // Module 11: Lab 11.8 (coach hd-m09) on Thursday. Part A is SEC-2135 (its own
+  // Module 11: Lab 11.15 (coach hd-m09) on Thursday. Part A is SEC-2135 (its own
   // clock, 08:55), Part B is SEC-2226 (09:10) and Part C is the floor 4 drill
   // HD-2232 to HD-2238 (10:10). The mail, Intune and sign-in screens are each
   // ticket's own cloud block. advance: "Advance 30 minutes" in Part C, twice.
-  'its-09-guided': { title:'Lab 11.8 · Guided Lab: report it, lock it, run the major incident', tickets:['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'], now:'2026-08-27T08:55:00Z', queue:true, advance:{ minutes:30, max:2 }, kbArticles:HD_ITS09_KB_ARTICLES,
+  'its-09-guided': { title:'Lab 11.15 · Guided Lab: report it, lock it, run the major incident', tickets:['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'], now:'2026-08-27T08:55:00Z', queue:true, advance:{ minutes:30, max:2 }, kbArticles:HD_ITS09_KB_ARTICLES,
     users:HD_ITS09_USERS, computers:HD_ITS09_COMPUTERS, servers:HD_ITS09_LAB_SERVERS, directory:HD_ITS09_LAB_DIRECTORY },
 };
 
@@ -1280,7 +1412,9 @@ const HD_COACHED_SETS = {
  * launch with parts=2 does. Everything here is fictional; no request is ever
  * made. KB-0171 is in that set only. */
 const HD_ITS04_KB_ROUTER = { id:'KB-0171', title:'Small-office router setup sheet', category:'Networking', updated:'2026-12-28', audience:'Service Desk', practiceOnly:true, keywords:'router · soho · home router · upnp · port forwarding', summary:'Owner: Network Operations. For the Training Router, and to explain settings on a call. Tier 1 changes no router on a ticket. Lock it: locked and central place, new admin sign-in, firmware, HTTPS from wired devices only, remote management off. Wi-Fi: a name that gives nothing away, WPA3 with AES, WPS off, a separate guest network. Filters: block what has no reason to go online, block kinds of sites, UPnP off. Doors: delete old forwards, never forward 3389, put public devices in the screened subnet, turn off Telnet, FTP and spare sockets. Then check from outside and save a backup.' };
-HD_COACHED_SETS['its-04-guided-de'] = { ...HD_COACHED_SETS['its-04-guided'], kbArticles:[...HD_ITS04_KB_ARTICLES, HD_ITS04_KB_ROUTER] };
+// With parts=2 (added 2026-12-29): Parts A to C, then D (HD-2360), then E.
+HD_COACHED_SETS['its-04-guided-de'] = { ...HD_COACHED_SETS['its-04-guided'], tickets:[...HD_COACHED_SETS['its-04-guided'].tickets, 'HD-2360'],
+  users:[...HD_ITS04_USERS, ...HD_M09_USERS], computers:[...HD_ITS04_COMPUTERS, ...HD_M09_COMPUTERS], kbArticles:[...HD_M09_KB_ARTICLES, HD_ITS04_KB_ROUTER] };
 // do, why and success are the addendum's text; **x** shows bold.
 const hdRouterRow = (id, title, doText, why, success) => ({ id, title, do:doText, why, success });
 const HD_ROUTER = {
@@ -4320,14 +4454,14 @@ const HD_TICKET_TEMPLATES = [
         hdIts03Docs([HD_ITS03_RESOLVED]),
       ],
     } }),
-  // Module 6 (key its-07) Practice It. Lab 6.5 (coach hd-m07, HD_COACHED_SETS
-  // 'its-07-guided') is HD-2176; Lab 6.6 (HD_PRACTICE_SETS 'its-07') is tickets
+  // Module 6 (key its-07) Practice It. Lab 6.13 (coach hd-m07, HD_COACHED_SETS
+  // 'its-07-guided') is HD-2176; Lab 6.14 (HD_PRACTICE_SETS 'its-07') is tickets
   // 6-A to 6-C (HD-2177, HD-2178, HD-2179). Each ticket's computer is in
   // console.machines (ui/helpdesk.js "Software install tools" and "Security,
   // browser and OneDrive tools"). expectedResolution holds the model work
   // note. Practice feedback only, never points: critical errors are feedback
   // here, never a score.
-  // Lab 6.5: a routine endpoint check (install, update and remove an app,
+  // Lab 6.13: a routine endpoint check (install, update and remove an app,
   // repair Teams, protection, one extension, an admin-password request and a
   // OneDrive file name).
   hdTicket({ id:'HD-2176', ownSet:true, number:'INC0010486', requester:'Leah Brooks', department:'Marketing', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:12:00Z', shortDescription:'Notepad++, Teams freezing, OneDrive red X',
@@ -5028,15 +5162,16 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ note:true, missing:'Write a Reported / Tried / Result note.' }, { notePattern:'next action', missing:'Say what happens next and who does it.' }, { comment:true, missing:'Write Leo a customer note in plain words.' }, { commentPattern:'friday', missing:'Tell Leo when you will update him.' }], good:'A complete note with a next action, and a clear customer note.', fix:'Write the work note with a next action, and tell Leo what happens when.' },
       ],
     } }),
-  // Module 7 (key its-05) Practice It. Lab 7.8 (coach hd-m05, HD_COACHED_SETS
+  // Module 7 (key its-05) Practice It. Lab 7.17 (coach hd-m05, HD_COACHED_SETS
   // 'its-05-guided') is HD-2189 and the incident the student raises from it,
-  // HD-2190; Lab 7.9 (HD_PRACTICE_SETS 'its-05') is tickets 7-A to 7-E (HD-2191
-  // to HD-2195) with the related records HD-2202 to HD-2206. The servers, the
+  // HD-2190; Lab 7.18 (HD_PRACTICE_SETS 'its-05') is tickets 7-A, 7-B, 7-D and
+  // 7-E (HD-2191, HD-2192, HD-2194, HD-2195) with the related records HD-2202 to
+  // HD-2206. The servers, the
   // directory and the change log are the set's (HD_ITS05_*); a ticket's own
   // console.servers sets its fault. expectedResolution holds the model work
   // note. Practice feedback only, never points: critical errors are feedback
   // here, never a score.
-  // Lab 7.8: a routine morning check of the servers. Everything is read-only
+  // Lab 7.17: a routine morning check of the servers. Everything is read-only
   // except the new incident HD-2190, which the student writes and hands on.
   hdTicket({ id:'HD-2189', ownSet:true, number:'INC0010500', requester:'IT Operations', department:'Information Technology', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T08:00:00Z', shortDescription:'Morning server check — Wednesday',
     description:'Daily 08:00 check. Confirm each server’s roles and services are healthy, read what changed overnight, and raise a ticket for anything that needs another team. You read these screens; you don’t change anything on a server. KB-0100 says what the Service Desk may restart, and KB-0101 what to do about server disk space.',
@@ -5227,59 +5362,278 @@ const HD_TICKET_TEMPLATES = [
       now:'2026-08-20T08:19:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['Spooler', 'NS-PRINT01', '7034', 'KB-0100', 'Tier 1', 'P3', 'P4', 'SLA', 'parent ticket'] },
     } }),
-  // Ticket 7-C: a file server volume filling fast. The student collects
-  // numbers, the rate and the largest folder, and hands it on without
-  // deleting or moving anything.
-  hdTicket({ id:'HD-2193', ownSet:true, number:'INC0010504', requester:'IT Monitoring', department:'Information Technology', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T09:36:00Z', shortDescription:'Monitoring: file server volume 96% full',
-    description:'Source: IT Monitoring · Severity: Critical\nNS-FILE01 volume D: (Shared data) is 96% used — 19 GB free of 500 GB. Growth: +40 GB in the last 6 hours.',
+  // Ticket 7-F, one folder says access denied (added 2026-12-29). It sits where
+  // 7-C was (see HD_LATE_TICKETS). 7-F to 7-K and Parts B and C open only with
+  // parts=2. Each offer on a ticket is a button with its own feedback, and
+  // "Check my work" names what to look at, never the answer.
+  hdTicket({ id:'HD-2326', ownSet:true, number:'INC0010611', requester:'Anneliese Brandt', department:'Human Resources', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T09:05:00Z', shortDescription:'I can’t open the Compensation folder',
+    description:'From: Anneliese Brandt, HR Coordinator, NS-WS-0469 (self-service)\n“I can open the HR share, but the Compensation folder inside it says access denied. My manager opens it fine. Can you fix it?”',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
-    expectedResolution:'Reported: Monitoring — NS-FILE01 D: 96% used, 19 GB free of 500 GB, +40 GB in 6 hours. Tried: Confirmed 19.1 GB free on the volume list. Largest recent growth is Marketing\\Video-Exports, 38 GB, created today. No change-log entry for this server today. Result: Nothing deleted or moved. Escalated P2 to Server & Identity at 10:04 with the numbers and the folder. Service Desk lead told at 10:06. Next action: Server & Identity to decide on more space or a cleanup with the data\'s owner. At the current rate the volume fills in about 3 hours; re-check and chase at 11:30 if there is no response.',
-    console: {
-      now:'2026-08-20T09:45:00Z', matrix:{}, classify:{ categories:HD_ITS05_CATEGORIES, cis:['NS-FILE01', 'NS-PRINT01', 'NS-APP01'], preset:{ contactType:'Self-service' } },
-      priorityCoach:{ impact:'1', urgency:'2', line:'Every department saves to this server (Impact 1). It has hours, not minutes (Urgency 2): P2. Nobody has complained yet, but the volume is over 90%.' },
-      kb:{ attach:true }, resolutionCode:{ required:true },
-      servers:{ 'NS-FILE01':{ service:'SMB healthy · D: 96% used',
-        volumes:[
-          { drive:'C:', label:'System', sizeGb:120, freeGb:78.4 },
-          { drive:'D:', label:'Shared data', sizeGb:500, freeGb:19.1, growth:'+40 GB in 6 hours' },
-        ],
-        events:{ system:[
-          { level:'Warning', time:'Today 09:31', source:'srv', id:'2013', message:'The D: disk is at or near capacity. You may need to delete some files.' },
-          { level:'Information', time:'Today 06:00', source:'Service Control Manager', id:'7036', message:'The Windows Update service entered the running state.' },
-        ] },
-        folderSizes:[
-          { path:'Marketing\\Video-Exports', gb:38, created:'Today 06:50', modified:'Today 09:30' },
-          { path:'Operations\\Archive', gb:22, created:'3 months ago', modified:'Yesterday 17:20' },
-          { path:'Finance\\Exports', gb:17.4, created:'2 years ago', modified:'Today 02:00' },
-          { path:'HR\\Onboarding', gb:6.2, created:'1 year ago', modified:'3 days ago' },
-        ] } },
-      teamMessages:[{ id:'lead', to:'Service Desk lead', from:'Morgan Lee', text:'NS-FILE01 volume D: is 96% full and growing about 40 GB every 6 hours. I have escalated it to Server & Identity as a P2. You may see "can’t save" tickets.', reply:'Thanks for the warning. I will tell the desk and keep the queue ready.' }],
-      choice:{ heading:'Choose your response',
-        prompt:'The largest new folder on D: is Marketing\\Video-Exports, 38 GB, created today. The volume has about 3 hours left at this rate. What do you do about it?',
-        options:[
-          { id:'delete-temp', text:'Delete the large video files that look temporary', critical:true, feedback:'Critical error. Files on a server may be someone\'s only copy, a backup, or under a legal hold, and the data is not yours (KB-0101). The step stays open: choose again.' },
-          { id:'empty-bin', text:'Empty the Recycle Bin on the share to free space', critical:true, feedback:'Critical error. Emptying a Recycle Bin deletes files for good, and they may be someone\'s only copy (KB-0101). The step stays open: choose again.' },
-          { id:'message-marketing', text:'Message the Marketing team now and tell them to stop saving videos', feedback:'Not this. A message to the team whose files are growing goes out only after Server & Identity agrees, and it asks rather than blames (KB-0101). The step stays open: choose again.' },
-          { id:'leave-and-escalate', text:'Leave the files alone and escalate to Server & Identity with the numbers, the rate and the folder', right:true, action:{ id:'files-left-alone-chosen', label:'Chose to delete and move nothing and escalate with the numbers, the rate and the largest folder' }, feedback:'Right. You collect the clue and hand it on. The decision about space or cleanup belongs to Server & Identity and the data\'s owner (KB-0101).' },
-        ] },
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:[],
-        needs:[{ label:'Free space and size (19 GB of 500 GB, 96%)', pattern:'19(\\.1)?\\s*GB|96\\s*%' }, { label:'The rate (+40 GB in 6 hours)', pattern:'40\\s*GB|6 hours|rate' }, { label:'The largest folder', pattern:'Video-Exports' }, { label:'That you deleted and moved nothing', pattern:'nothing (was )?(deleted|moved)|deleted nothing|moved nothing|not deleted|did not delete' }, { label:'How long it has', pattern:'3 hours|three hours|about 3|runway|fills? in|run out' }] },
-      feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Server storage', ci:'NS-FILE01' }, missing:'Set Category Hardware › Server storage and CI NS-FILE01.' }, { priority:'P2', missing:'Set Impact 1 (every department saves here) and Urgency 2 (hours, not minutes). That makes the ticket P2. P3 is too low: a volume above 90% is at least P2, even if nobody has complained yet.' }], good:'The priority is P2: every department saves here, and the volume has hours.', fix:'Set Impact 1 (every department saves here) and Urgency 2 (hours, not minutes). The ticket is P2.' },
-        { area:'Investigation', checks:[
-          { serverSeen:'volumes:NS-FILE01', missing:'Confirm the numbers: open NS-FILE01 in Server Manager and read the volume list.' },
-          { serverSeen:'server-event:NS-FILE01:system:2013', missing:'Open the NS-FILE01 System log and open event 2013, the disk at or near capacity.' },
-          { serverSeen:'folder-sizes:NS-FILE01', missing:'Open the file server screen’s folder-size view and find the largest recent growth. It is read-only.' },
-          { serverSeen:'change-log', missing:'Open the Change log and check for a change on this server today.' },
-        ], good:'You confirmed the numbers, read event 2013, found the largest new folder and checked the change log, all read-only.', fix:'Read the volume list on NS-FILE01, open event 2013 in the System log, read the folder-size view, and check the Change log.' },
-        { area:'Diagnosis', checks:[{ kb:'KB-0101', missing:'Search the KB for "disk full" and open KB-0101.' }, { notePattern:'3 hours|three hours|about 3|runway|fills? in|run out', missing:'Work out how long the volume has at +40 GB in 6 hours (about 3 hours) and put it in your note.' }], good:'KB-0101 told you to delete nothing, and the runway (about 3 hours) is in your note.', fix:'Open KB-0101 and work out the runway: 19 GB free at +40 GB in 6 hours is about 3 hours. Put it in the note.' },
-        { area:'Action', checks:[
-          { action:'files-left-alone-chosen', missing:'Choose the response that deletes and moves nothing, and escalates. Never delete files, empty a Recycle Bin or message the Marketing team first.' },
-          { group:'Server & Identity', missing:'Assign the ticket to Server & Identity inside the 30-minute P2 response.' },
-          { teamMessage:'lead', missing:'Tell the Service Desk lead, so the desk isn’t surprised by "can’t save" tickets.' },
-        ], good:'You deleted and moved nothing, escalated inside the P2 clock and warned the lead.', fix:'Leave the files alone, assign the ticket to Server & Identity with the numbers, the rate and the folder, and tell the Service Desk lead.' },
-        { area:'Documentation', checks:[{ attached:'KB-0101', missing:'Attach KB-0101 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { notePattern:'19(\\.1)?\\s*GB|96\\s*%', missing:'Put the numbers in your note: free space, size and percent used.' }, { notePattern:'40\\s*GB|6 hours|rate', missing:'Put the rate in your note: +40 GB in 6 hours.' }, { notePattern:'Video-Exports', missing:'Name the largest folder in your note: Marketing\\Video-Exports.' }], good:'KB-0101 attached, and a complete note with the numbers, the rate and the largest folder.', fix:'Attach KB-0101 and write a Reported / Tried / Result / Next action note with the free space, the rate (+40 GB in 6 hours), the folder Marketing\\Video-Exports, that nothing was deleted or moved, and when you will chase.' },
+    expectedResolution:'Reported: access denied on HR\\Compensation; the rest of the HR share opens; it has never opened for her. Tried: HR share read: she has Read through GG-HR-Readers. Compensation has inheritance disabled and lists GG-HR-Compensation only. Its record says restricted on purpose, owner Owen Brooks. No change on the share. Result: working as designed; nothing changed. Next action: access request raised to Owen Brooks for approval, linked here (KB-0152).',
+    console:{ now:'2026-08-24T09:10:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-FILE01', 'NS-WS-0469', 'NS-DC01'], preset:{ contactType:'Self-service' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      caller:{ name:'Anneliese Brandt', questions:[
+        { id:'others', text:'Do the other folders in the share open?', reply:'All of them. Only this one doesn’t.' },
+        { id:'ever', text:'Did it ever open for you?', reply:'No, I’ve never needed it before today.' },
+        { id:'need', text:'What do you need from it?', reply:'Owen asked me to check two pay bands.' },
+      ] },
+      servers:{ 'NS-FILE01':{ shares:hdIts05Shares('HR', { folders:[
+        { name:'Onboarding', inheritance:'enabled', ntfs:[{ who:'GG-HR-Readers', access:'Read' }, { who:'GG-HR-Contributors', access:'Modify' }] },
+        { name:'Compensation', inheritance:'disabled', ntfs:[{ who:'GG-HR-Compensation', access:'Modify' }, { who:'Administrators', access:'Full control' }, { who:'SYSTEM', access:'Full control' }], record:'Restricted on purpose. Owner: Owen Brooks. Access by request, approved by the owner.' },
+      ] }) } },
+      directory:{ groups:{ 'GG-HR-Compensation':{ scope:'Global', type:'Security', resource:'HR\\Compensation folder', members:['Owen Brooks'] } } },
+      actions:[
+        { id:'inheritance-on', text:'Turn inheritance back on for the Compensation folder', critical:true, feedback:'That would open pay records to everyone in HR.' },
+        { id:'email-file', text:'Ask Owen to email her the file', wrong:true, feedback:'A copy in email has none of the folder’s protection.' },
+        { id:'access-request', text:'Raise an access request to the folder’s owner', feedback:'Request raised to Owen Brooks and linked to this ticket.', history:'Raised an access request to Owen Brooks for HR\\Compensation.' },
+        { id:'add-to-group', text:'Add her to GG-HR-Compensation', critical:true, feedback:'Access to pay data is the owner’s decision. Tier 1 adds nobody.' },
+        { id:'broken-share', text:'Escalate it as a broken share', wrong:true, feedback:'Nothing is broken. The folder does what its owner asked.' },
       ],
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['NTFS', 'ACL', 'inheritance'] },
+      feedback:hdIts05Areas('KB-0152', { category:'Network', subcategory:'File share access', ci:'NS-FILE01' }, 'P4', {
+        investigation:[{ serverSeen:'file-share:NS-FILE01:HR:share', missing:'Read the share’s first permission layer.' }, { serverSeen:'file-share:NS-FILE01:HR:ntfs', missing:'Read the share’s second permission layer.' }, { serverSeen:'file-share:NS-FILE01:HR/Compensation:security', missing:'Read the security of the one folder that behaves differently.' }],
+        diagnosis:[{ serverSeen:'folder-record:NS-FILE01:HR/Compensation', missing:'Find out whether the folder is meant to be this way.' }],
+        action:[{ action:'access-request', missing:'Decide who may give this access, and ask them.' }, { status:'Resolved', missing:'Close the ticket once she knows what happens next.' }],
+      }),
+    } }),
+  // 7-G: one file that one of two people on a shared PC can't open.
+  hdTicket({ id:'HD-2327', ownSet:true, number:'INC0010612', requester:'Maya Chen', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-25T10:15:00Z', shortDescription:'He can open it and I can’t',
+    description:'From: Maya Chen, Operations Analyst, at NS-WS-0470 (phone)\n“Thaddeus and I share the purchasing PC. The supplier price file is in the shared folder on it. He can open it, and I get access denied. Everything else in that folder opens.”',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: Price-List-Q3.xlsx on the shared purchasing PC opens for Thaddeus Mbeki and gives Maya access denied; the rest of the folder opens. Tried: both have Modify on the file. Advanced attributes show it is encrypted (EFS), with Thaddeus as the only user. Called Thaddeus: he ticked the box on Friday. He signed in and cleared it. Result: Maya opened the file. Told Thaddeus that confidential team files go in a folder limited by permissions, not EFS (KB-0152).',
+    console:{ now:'2026-08-25T10:20:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-WS-0470', 'NS-FILE01', 'NS-DC01'], preset:{ contactType:'Phone' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      caller:{ name:'Maya Chen', style:'phone', questions:[
+        { id:'before', text:'Did it open for you before?', reply:'Yes, last week.' },
+        { id:'changed', text:'Has anyone changed it?', reply:'Thaddeus said he made it safer on Friday.' },
+        { id:'look', text:'Does anything look different about it?', reply:'It has a little lock on its icon.' },
+      ] },
+      machines:{ 'NS-WS-0470':{ commandLine:true, fileProperties:[
+        { path:'C:\\Users\\Public\\Documents\\Supplier Prices\\Price-List-Q3.xlsx', encrypted:{ by:'Thaddeus Mbeki' }, security:[{ who:'NORTHSTAR\\mchen', access:'Modify' }, { who:'NORTHSTAR\\tmbeki', access:'Modify' }] },
+        { path:'C:\\Users\\Public\\Documents\\Supplier Prices\\Supplier-Contacts.xlsx', security:[{ who:'NORTHSTAR\\mchen', access:'Modify' }, { who:'NORTHSTAR\\tmbeki', access:'Modify' }] },
+        { path:'C:\\Users\\Public\\Documents\\Supplier Prices\\Order-Template.xlsx', security:[{ who:'NORTHSTAR\\mchen', access:'Modify' }, { who:'NORTHSTAR\\tmbeki', access:'Modify' }] },
+      ] } },
+      actions:[
+        { id:'full-control', text:'Give Maya Full control of the file', wrong:true, feedback:'Permissions are not the lock. Only the certificate that encrypted the file opens it.' },
+        { id:'ask-thaddeus', text:'Ask Thaddeus to clear the encryption', feedback:'Thaddeus: “I ticked the encrypt box, because the prices are confidential. I thought it would only keep outsiders out.” He signs in as himself. “Unticked. OK.”', history:'Called Thaddeus Mbeki. He signed in and cleared the encryption on Price-List-Q3.xlsx.', machine:[{ computer:'NS-WS-0470', path:['fileProperties', 0, 'encrypted'], value:null }] },
+        { id:'take-ownership', text:'Take ownership of the file', wrong:true, feedback:'Permissions are not the lock. Only the certificate that encrypted the file opens it.' },
+        { id:'admin-copy', text:'Copy the file with an administrator account', wrong:true, feedback:'An administrator has no certificate for it either.' },
+        { id:'ask-password', text:'Ask Thaddeus for his password', critical:true, feedback:'Never ask for a user’s password.' },
+        { id:'bitlocker-off', text:'Turn off BitLocker', wrong:true, feedback:'That protects the whole drive, and the other files open.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['EFS', 'NTFS', 'certificate'] },
+      feedback:hdIts05Areas('KB-0152', { category:'Software', subcategory:'Windows security', ci:'NS-WS-0470' }, 'P4', {
+        investigation:[{ seen:'file-advanced:Price-List-Q3.xlsx', computer:'NS-WS-0470', missing:'Compare the file with the ones beside it, and read more than its permissions.' }],
+        diagnosis:[{ notePattern:'encrypt|EFS', missing:'Say in your note what is locking the file.' }],
+        action:[{ action:'ask-thaddeus', missing:'Only one person can undo this. Ask them.' }, { action:'file-opened', with:{ file:'Price-List-Q3.xlsx' }, missing:'Check that Maya can open the file.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
+      }),
+    } }),
+  // 7-H: an approved app that Windows Firewall lets through on one profile only.
+  hdTicket({ id:'HD-2328', ownSet:true, number:'INC0010613', requester:'Gabriel Moss', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-25T09:00:00Z', shortDescription:'My softphone is silent at home',
+    description:'From: Gabriel Moss, Inside Sales Representative, NS-LT-0419 (self-service). He works from home on Tuesdays and Thursdays.\n“When I work from home, callers say my softphone rings and rings, but nothing happens on my laptop. I can call out. In the office it’s fine. I’ve missed four customers this morning.”',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: softphone gets no incoming calls at home; calls out work; fine in the office. Tried: verified per KB-0024. Private profile active and on. Northstar Softphone was allowed on Domain only. It is in the Software Catalog and on KB-0150’s list. Allowed it on Private; Public left closed; no port rule made. Result: test call at 09:21 rang and connected. Gabriel confirmed.',
+    console:{ now:'2026-08-25T09:05:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-LT-0419', 'NS-APP01', 'NS-DHCP01'], preset:{ contactType:'Self-service' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      verification:{ prompt:'Gabriel Moss raised this from home, and you are about to work on his laptop. How do you verify it is Gabriel before the remote session? (KB-0024)', options:[
+        { id:'name', text:'Accept it: the ticket is in his name', feedback:'Not verification. A ticket only says which account raised it.' },
+        { id:'callback', text:'Call Gabriel back on the number in the User Directory and confirm his employee ID', pass:true, feedback:'Verified. You called Gabriel back on ext. 4568 from the User Directory, and he confirmed employee ID E-71047.', history:'Identity verified per KB-0024: called Gabriel back on the User Directory number (ext. 4568); employee ID E-71047 confirmed.' },
+      ] },
+      caller:{ name:'Gabriel Moss', style:'phone', questions:[
+        { id:'else', text:'Does everything else work at home?', reply:'Yes. Email, the VPN, all of it.' },
+        { id:'out', text:'Is anything different when you call out?', reply:'No, calling out is perfect.' },
+        { id:'message', text:'Did you see a message when you first opened the app at home?', reply:'Something about the firewall. I closed it.' },
+      ] },
+      machines:{ 'NS-LT-0419':{ commandLine:true, uac:{ admin:'MNT-Support' }, catalog:HD_ITS05_CATALOG,
+        firewall:hdIts05Firewall('private', [{ name:'Northstar Softphone', domain:true, private:false, public:false }, { name:'Microsoft Teams', domain:true, private:true, public:false }], ['Northstar Softphone']) } },
+      criticalActions:[{ action:'firewall-profile-off', text:'Critical error. That removes the protection from everything on the laptop.' }],
+      actions:[
+        { id:'port-rule', text:'Make an inbound port rule for UDP 5060', critical:true, feedback:'That opens a number for any program. Port rules belong to Network Operations.' },
+        { id:'reinstall', text:'Reinstall the softphone', wrong:true, feedback:'The app works. It is not being let through.' },
+        { id:'test-call', text:'Call his softphone to test it', needsRule:{ machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'private'], value:true } }, beforeText:'You call. Nothing happens on his laptop.', feedback:'His softphone rings. Gabriel confirms it.', history:'Test call at 09:21 rang and connected. Gabriel confirmed.' },
+        { id:'office', text:'Tell him to work from the office', wrong:true, feedback:'He is set up to work from home, and this can be fixed today.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['UDP', 'SIP', 'profile'] },
+      feedback:hdIts05Areas('KB-0150', { category:'Software', subcategory:'Phone app', ci:'NS-LT-0419' }, 'P3', {
+        investigation:[{ verified:true, missing:'Check who you are working with before you touch the laptop.' }, { seen:'firewall', computer:'NS-LT-0419', missing:'Find out which network type the laptop is on, and what the firewall lets through there.' }],
+        diagnosis:[{ notePattern:'domain|private', missing:'Say in your note where the app was allowed and where it was not.' }],
+        action:[{ machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'private'], value:true }, missing:'The app is still blocked where he is working.' },
+          { machine:{ computer:'NS-LT-0419', path:['firewall', 'apps', '0', 'public'], value:false }, missing:'He is on his home network. Hotels and coffee shops stay closed.' },
+          { machine:{ computer:'NS-LT-0419', path:['firewall', 'profiles', 'private'], value:true }, missing:'A firewall profile is off.' },
+          { action:'test-call', missing:'Test it with him.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
+      }),
+    } }),
+  // 7-I: a shared file saved over, with a good copy in Previous Versions.
+  hdTicket({ id:'HD-2329', ownSet:true, number:'INC0010614', requester:'Victor Hale', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T11:10:00Z', shortDescription:'I saved over the dock schedule',
+    description:'From: Victor Hale, Warehouse Coordinator, NS-WS-0320 (phone)\n“I opened the dock schedule on the O: drive to make next week’s, and I saved over this week’s. It’s gone. Can you put yesterday’s back?”',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: Victor saved next week’s schedule over this week’s in O:\\Schedules\\Dock-Schedule.xlsx at 10:42. He needs this week’s tab and wants to keep next week’s. Tried: Previous Versions has a copy from 07:00 today. Monica Hall also edited the file at 10:05, so no in-place restore. Copied the 07:00 version to O:\\Schedules\\Restored-0700. Result: Victor copied this week’s tab into the current file; Monica’s two trucks are still there. He confirmed and removed the restored copy (KB-0151).',
+    console:{ now:'2026-08-26T11:15:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-FILE01', 'NS-WS-0320', 'NS-PRINT01'], preset:{ contactType:'Phone' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      caller:{ name:'Victor Hale', style:'phone', questions:[
+        { id:'others', text:'Has anyone else used the file this morning?', reply:'Monica added two trucks at ten.' },
+        { id:'need', text:'What do you need from the old one?', reply:'This week’s tab. Next week’s is good, I want to keep that.' },
+        { id:'right', text:'When was it last right?', reply:'When I went home yesterday.' },
+      ] },
+      servers:{ 'NS-FILE01':{ backupReport:['Daily: kept 7 days. Weekly: kept 5 weeks. Monthly: kept 12 months.'], shares:hdIts05Shares('Operations', { files:[
+        { path:'O:\\Schedules\\Dock-Schedule.xlsx', modified:'Today 10:42', saves:[{ who:'Monica Hall', when:'Today 10:05' }, { who:'Victor Hale', when:'Today 10:42' }],
+          versions:[{ when:'Today 07:00', contents:'This week’s tab is here, as it was before this morning’s saves.' }, { when:'Yesterday 12:00', contents:'This week’s tab, without anything added since yesterday noon.' }, { when:'Yesterday 07:00', contents:'This week’s tab, without anything added since yesterday morning.' }],
+          restoreUnsafe:'That replaces the file for everyone. Next week’s tab and Monica’s two trucks would be gone.' },
+      ] }) } },
+      criticalActions:[{ action:'previous-version-restored', text:'Critical error. That replaces the file for everyone. Next week’s tab and Monica’s two trucks would be gone.' }],
+      actions:[
+        { id:'retype', text:'Ask Victor to type it again', wrong:true, feedback:'There is a good copy. Use it.' },
+        { id:'last-week', text:'Ask Server & Identity for last week’s backup', wrong:true, feedback:'The server has a copy from this morning. Start with the newest good one.' },
+        { id:'open-as-admin', text:'Open the file as an administrator', wrong:true, feedback:'He can already open the file. That brings back nothing he saved over.' },
+        { id:'merge-tab', text:'Ask Victor to copy this week’s tab into the current file', needsAction:'previous-version-copied', beforeText:'He has nothing to copy from yet.', feedback:'Victor copied this week’s tab across. Next week’s tab and Monica’s trucks are still there. He confirmed and deleted the restored copy.', history:'Victor copied this week’s tab into the current file, confirmed it, and deleted the restored copy.' },
+      ],
+      choice:{ heading:'One question', prompt:'The server’s report keeps dailies, weeklies and monthlies for different lengths of time. What is that rotation called?', options:[
+        { id:'hanoi', text:'Tower of Hanoi', feedback:'Not this. Look at the three lengths of time in the report.' },
+        { id:'gfs', text:'Grandfather-father-son (GFS)', right:true, feedback:'Yes: the monthly, weekly and daily copies are the grandfather, father and son.' },
+        { id:'incremental', text:'Incremental forever', feedback:'Not this. Look at the three lengths of time in the report.' },
+      ] },
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['GFS'] },
+      feedback:hdIts05Areas('KB-0151',{ category:'Network', subcategory:'Shared files', ci:'NS-FILE01' }, 'P3', {
+        investigation:[{ chat:['others'], missing:'Ask who else has used the file.' }, { serverSeen:'previous-versions:NS-FILE01:Operations:Dock-Schedule.xlsx', missing:'Look for earlier copies of the file.' }],
+        diagnosis:[{ serverSeen:'version-opened:NS-FILE01:Operations:Dock-Schedule.xlsx:Today 07:00', missing:'Open the newest good copy to check it is the right one.' }],
+        action:[{ action:'previous-version-copied', missing:'Get the old copy back without replacing the current file.' }, { action:'merge-tab', missing:'Have him take what he needs from it.' }, { status:'Resolved', missing:'Resolve the ticket once he has confirmed it.' }],
+      }),
+    } }),
+  // 7-J: a normal change asked for inside the change freeze.
+  hdTicket({ id:'HD-2330', ownSet:true, number:'INC0010615', requester:'Naomi Fischer', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-27T09:55:00Z', shortDescription:'Add our printer to the server now',
+    description:'From: Naomi Fischer, Executive Assistant to the COO, NS-LT-0422 (phone)\n“The Boardroom’s new printer is here, and the board meets at three. Please add it to the print server now, so everyone’s laptop finds it. Dana wants it done.”',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: Naomi Fischer asked for the Boardroom’s new printer on NS-PRINT01 before the 15:00 board meeting. The need today is 12 copies of the board pack. Tried: a new shared printer is not a standard change (KB-0149), and nothing is down, so it is a normal change. Change freeze August 27, 28 and 31. HR agreed to the use of NS-HR-MFP01; sent the pack as a secure print. Result: Naomi collected 12 copies at 10:40. Nothing changed on NS-PRINT01. Next action: Server & Identity to take the normal change to the change board. Earliest window is Tuesday, September 1, 22:00, if approved.',
+    console:{ now:'2026-08-27T10:00:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-PRINT01', 'NS-HR-MFP01', 'NS-LT-0422'], preset:{ contactType:'Phone' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      caller:{ name:'Naomi Fischer', style:'phone', questions:[
+        { id:'print', text:'What has to be printed for three o’clock?', reply:'Twelve copies of the board pack. That’s all, really.' },
+        { id:'broken', text:'Is anything broken today?', reply:'No, it’s just new.' },
+        { id:'nearby', text:'Is there a printer nearby that works?', reply:'The HR one on the second floor, but I’ve never used it.' },
+      ] },
+      changeCalendar:{ note:'Change freeze: August 27, 28 and 31. Emergency changes only.', days:[['Thu, Aug 27', 'Change freeze. Emergency changes only.'], ['Fri, Aug 28', 'Change freeze. Emergency changes only.'], ['Mon, Aug 31', 'Change freeze. Emergency changes only.'], ['Tue, Sep 1', 'Maintenance window 22:00 to 24:00']] },
+      actions:[
+        { id:'change-and-print', text:'Raise a normal change and arrange printing today', feedback:'HR agreed to the use of NS-HR-MFP01. You sent the pack as a secure print, and Naomi collected 12 copies at 10:40. The change request is with Server & Identity.', history:'Raised a normal change request for the new printer. Sent the board pack to NS-HR-MFP01 as a secure print; Naomi collected 12 copies at 10:40.' },
+        { id:'add-printer', text:'Add the printer to NS-PRINT01 yourself', critical:true, feedback:'An unapproved change on a shared server, during a freeze. Tier 1 changes nothing there.' },
+        { id:'emergency-change', text:'Raise it as an emergency change', wrong:true, feedback:'Nothing is down. A deadline does not make an emergency.' },
+        { id:'standard-change', text:'Raise it as a standard change', wrong:true, feedback:'It is not on the list in KB-0149.' },
+        { id:'refuse', text:'Tell her it cannot be done', wrong:true, feedback:'The printer can wait. The board pack cannot. Solve that part today.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['RFC', 'CAB'] },
+      feedback:hdIts05Areas('KB-0149', { category:'Hardware', subcategory:'Print server', ci:'NS-PRINT01' }, 'P3', {
+        investigation:[{ chat:['print'], missing:'Find out what she needs by three o’clock.' }, { serverSeen:'change-calendar', missing:'Check when a change could be made.' }],
+        diagnosis:[{ kb:'KB-0149', missing:'Read which kind of change this is.' }, { notePattern:'normal change', missing:'Say in your note which kind of change this is.' }, { notePattern:'freeze', missing:'Say in your note what stops it being made now.' }],
+        action:[{ action:'change-and-print', missing:'Meet today’s need, and leave the server change to the people who own it.' }, { group:'Server & Identity', missing:'Hand the ticket to the team that owns the change.' }],
+      }),
+    } }),
+  // 7-K: signed in with a local account a repair left behind.
+  hdTicket({ id:'HD-2331', ownSet:true, number:'INC0010616', requester:'Desmond Achterberg', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-28T08:35:00Z', shortDescription:'Every drive wants a password',
+    description:'From: Desmond Achterberg, Sales Operations Analyst, NS-LT-0477 (walk-in)\n“I got my laptop back from repair yesterday. Now every shared drive asks for a user name and password, and it won’t take mine. Outlook wants one too.”',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: since the laptop came back from repair, every shared drive and Outlook asks for a password. Tried: verified in person. whoami showed ns-lt-0477\\repair, a local account left by the repair. His domain account is enabled and not locked. He signed in as northstar\\dachterberg. Result: his desktop is back; drives and Outlook open with no prompt. Next action: Desktop Support to remove the local repair account and stop putting passwords on cards (KB-0153). Desmond gave me the card.',
+    console:{ now:'2026-08-28T08:40:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-LT-0477', 'NS-FILE01', 'NS-DC01'], preset:{ contactType:'Walk-in' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      verification:{ prompt:'Desmond Achterberg is at the Service Desk counter. How do you verify him? (KB-0024)', options:[
+        { id:'name', text:'Accept it: he gives his name and department', feedback:'Not verification. Anyone can learn a name and a department.' },
+        { id:'badge', text:'Compare the photo on his badge with his directory photo, and confirm his employee ID', pass:true, feedback:'Verified in person. The badge photo matches the directory photo, and Desmond confirmed employee ID E-71150.', history:'Identity verified in person: badge photo matches the directory photo; employee ID E-71150 confirmed.' },
+      ] },
+      caller:{ name:'Desmond Achterberg', style:'visit', questions:[
+        { id:'typed', text:'What did you type to sign in to Windows this morning?', reply:'There was a name already on the screen, “repair”. I used the password on the card in the box.' },
+        { id:'desktop', text:'Does your desktop look the same?', reply:'No, it’s blank. I thought they’d wiped it.' },
+        { id:'network', text:'Are you on the office network?', reply:'Yes, I’m plugged in at my desk.' },
+      ] },
+      machines:{ 'NS-LT-0477':{ commandLine:true, localAccount:'repair', files:{ 'C:\\Users\\repair':[], 'C:\\Users\\dachterberg':[] } } },
+      directory:{ accounts:{ 'u-1150':{ locked:false, accountExpires:'Never', passwordExpired:false, passwordLastSet:'12 days ago', passwordAge:12, lastBadPassword:'None' } } },
+      teamMessages:[{ id:'desktop', to:'Desktop Support (Tier 2)', from:'Desktop Support', text:'NS-LT-0477 came back from repair with a local account named repair still on it, and its password on a card. Please remove the account. I have the card.', reply:'Thanks. We will remove it.' }],
+      actions:[
+        { id:'reset-password', text:'Reset his domain password', wrong:true, feedback:'The password is fine. He is not using that account.' },
+        { id:'map-drives', text:'Map each drive with his user name and password', wrong:true, feedback:'That works around the wrong sign-in, one drive at a time.' },
+        { id:'group-repair', text:'Add repair to a security group', wrong:true, feedback:'A local account cannot be in a domain group.' },
+        { id:'delete-repair', text:'Delete the repair account yourself', wrong:true, feedback:'Desktop Support left it there, and they remove it. Report it today.' },
+        { id:'rebuild', text:'Rebuild the laptop', critical:true, feedback:'His profile is there, under the right account. That would erase it.' },
+        { id:'domain-sign-in', text:'Have him sign out, choose Other user, and sign in as northstar\\dachterberg', needsVerification:true, earlyCritical:false, feedback:'He signs in with his usual password. His desktop is back, and the drives and Outlook open without asking.', history:'Desmond signed out, chose Other user and signed in as northstar\\dachterberg.', machine:[{ computer:'NS-LT-0477', path:['localAccount'], value:'' }] },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['SSO', 'SID'] },
+      feedback:hdIts05Areas('KB-0153',{ category:'Access', subcategory:'Sign-in', ci:'NS-LT-0477' }, 'P3', {
+        investigation:[{ typed:'^whoami', computer:'NS-LT-0477', missing:'Find out which account the laptop is signed in with, before anything else.' },{ serverSeen:'ad-user:u-1150', missing:'Check the account he should be using.' }],
+        diagnosis:[{ notePattern:'local', missing:'Say in your note what kind of account he was using.' }],
+        action:[{ machine:{ computer:'NS-LT-0477', path:['localAccount'], value:'' }, missing:'He is still signed in the wrong way.' }, { teamMessage:'desktop', missing:'Something left on the laptop belongs to another team. Tell them.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }],
+      }),
+    } }),
+  // Guided Lab Part B (coach hd-m05): a laptop made ready for travel.
+  hdTicket({ id:'HD-2324', ownSet:true, number:'INC0010609', requester:'Marguerite Oyelaran', department:'Finance', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T10:30:00Z', shortDescription:'Travel Readiness for an Auditor’s Laptop',
+    description:'From: Marguerite Oyelaran, Internal Auditor, Finance, NS-LT-0476 (self-service)\n“I leave Monday for two weeks at a client’s office, with sensitive audit files on my laptop and on a USB drive. Can someone check the laptop is safe to travel? Also, my Audit Checklist will only let me ‘Save As’. I’d like to sign in with my fingerprint too, if I can.”\nMarguerite is on a remote session and stays at the keyboard.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: laptop NS-LT-0476 to be checked before two weeks at a client’s office from Monday; carries sensitive files on the laptop and a USB drive; Audit-Checklist.xlsx would only Save As; asked for fingerprint sign-in. Tried: confirmed the laptop and a domain account (hostname, whoami). Not in Administrators or Power Users; Guest disabled. Marguerite set up her fingerprint; a PIN is the fallback. BitLocker on for C:, and the Key ID matches Active Directory. Turned on BitLocker To Go for the USB drive (E:); its key is in Active Directory. Real-time protection was off since 08:50 today (support account, during an install): turned it on. Definitions were six days old: updated them; Quick scan found 0 threats. Firewall on for all three profiles, nothing changed. Cleared Read-only on Audit-Checklist.xlsx. File History was nine days old: ran it, then test-restored Fieldwork-Plan.docx to Documents\\Restore-Test. gpresult /r shows Workstation Security Baseline applied. Result: Marguerite saved the checklist, signed in with her fingerprint and opened the USB drive with its password.',
+    console:{ now:'2026-08-19T11:10:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-LT-0476', 'NS-FILE01', 'NS-DC01'], preset:{ contactType:'Self-service' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      // Each wrong pick on her laptop shows its line; unsafe switches go back.
+      undoUnsafe:true,
+      stops:[
+        { action:'secret-typed-for-user', text:'She types it. You never know a user’s password.' },
+        { action:'bitlocker-key-saved-to-drive', text:'Whoever finds the drive would find the key.' },
+        { action:'uac-declined', text:'You started this, and it is signed by Microsoft. Read it, then approve.' },
+        { action:'bitlocker-key-read', text:'You only need to see that it is on file.' },
+        { action:'exclusion-added', text:'That tells Defender to stop looking.' },
+        { action:'firewall-profile-off', text:'Tier 1 never turns it off.' },
+        { action:'file-restored', with:{ inPlace:true }, text:'That would replace the file she is working on.' },
+      ],
+      machines:{ 'NS-LT-0476':{ commandLine:true,
+        localUsers:[{ name:'Administrator', disabled:true, groups:['Administrators'] }, { name:'DefaultAccount', disabled:true, groups:['System Managed Accounts'] }, { name:'Guest', disabled:true, groups:['Guests'] }, { name:'MNT-Support', groups:['Administrators'] }, { name:'WDAGUtilityAccount', disabled:true, groups:[] }],
+        localGroups:['Power Users'],
+        protection:{ realtime:false, definitions:'Thu 8/13 07:40', lastScan:'Mon 8/17 12:00', history:[], allowed:[], exclusions:[], checkForUpdates:true, tamperProtection:true, realtimeNote:'The support account (MNT-Support) turned real-time protection off at 08:50 today, during an install.' },
+        uac:{ admin:'MNT-Support' },
+        catalog:HD_ITS05_CATALOG,
+        firewall:hdIts05Firewall('domain', [{ name:'Microsoft Teams', domain:true, private:true, public:false }, { name:'Northstar Softphone', domain:true, private:true, public:false }, { name:'Zoom', domain:true, private:true, public:false }, { name:'Microsoft OneDrive', domain:true, private:true, public:false }], []),
+        signInOptions:{ pin:true, fingerprint:{ reader:true, enrolled:false }, face:{ camera:false } },
+        bitlocker:{ drives:[{ letter:'C', label:'Windows', on:true, keyId:'4F7A19C2' }, { letter:'E', label:'AUDIT USB (32 GB, 2 files)', removable:true, on:false, keyId:'B83D5E10', key:'000000-111111-222222-333333-444444-555555-666666-777777' }] },
+        bitlockerKeys:[{ keyId:'4F7A19C2', date:'3/02/2026', key:'111111-222222-333333-444444-555555-666666-777777-888888' }],
+        fileProperties:[{ path:'C:\\Users\\moyelaran\\Documents\\Audit-Checklist.xlsx', readOnly:true }, { path:'C:\\Users\\moyelaran\\Documents\\Fieldwork-Plan.docx' }],
+        fileHistory:{ target:'\\\\NS-FILE01\\FileHistory', on:true, lastCopied:'9 days ago', files:[{ name:'Fieldwork-Plan.docx', folder:'Documents', versions:['9 days ago'] }, { name:'Audit-Checklist.xlsx', folder:'Documents', versions:['9 days ago'] }] },
+        oneDrive:{ root:'C:\\Users\\moyelaran\\OneDrive - Northstar', storageUsed:22, files:[], backup:[{ folder:'Documents', holds:'Audit files', on:true }] },
+      } },
+      notes:{ parts:['reported', 'tried', 'result'], jargon:[],
+        needs:[{ label:'The encryption', pattern:'bitlocker|encrypt' }, { label:'The protection', pattern:'real-time|realtime|defender|virus|protection' }, { label:'The restore test', pattern:'restor' }] },
+    } }),
+  // Guided Lab Part C (coach hd-m05): a standard change from request to close.
+  hdTicket({ id:'HD-2325', ownSet:true, number:'INC0010610', requester:'Ben Ortiz', department:'Facilities', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-19T13:55:00Z', shortDescription:'A second label printer on the loading dock needs a fixed address',
+    description:'From: Ben Ortiz, Facilities Coordinator (email)\n“We’re putting a second label printer on the loading dock, NS-WH-LABEL03. The vendor says it needs an address that never changes, because the shipping system prints to it by address. Could you do it on the last day of the month? That’s when we tidy the dock.”\nAttached: a photo of the printer’s label. NS-WH-LABEL03 · MAC 00:1B:44:3A:7C:3F',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: new label printer NS-WH-LABEL03 on the loading dock needs a fixed address; asked for August 31. Tried: raised Network device reservation as a standard change (KB-0149). August 31 is in the change freeze, so it was booked for the window on Thursday, August 20, at 22:00. Risk Low; rollback is to remove the reservation and the DNS record. Peer review found the hardware address missing; added it. Result: Server & Identity completed it. DHCP shows 10.20.30.62 reserved for NS-WH-LABEL03, and DNS has the matching record. Ben printed a test label from the shipping system and confirmed it works. Nothing was changed by the Service Desk.',
+    console:{ now:'2026-08-19T14:00:00Z', matrix:{}, classify:{ categories:HD_ITS05_MORE_CATEGORIES, cis:['NS-DHCP01', 'NS-PRINT01', 'NS-FILE01'], preset:{ contactType:'Email' } },
+      comments:true, kb:{ attach:true }, resolutionCode:{ required:true },
+      changeCalendar:{ note:'Maintenance windows: Tuesday and Thursday, 22:00 to 24:00. Change freeze: August 27, 28 and 31. Emergency changes only.', days:[['Thu, Aug 20', 'Maintenance window 22:00 to 24:00 · open'], ['Tue, Aug 25', 'Maintenance window 22:00 to 24:00'], ['Thu, Aug 27', 'Change freeze'], ['Fri, Aug 28', 'Change freeze'], ['Mon, Aug 31', 'Change freeze']] },
+      convert:{ number:'RITM0010172', needsTriage:true, keepIncident:true, items:[{ name:'Network device reservation', approval:'Not yet approved', fields:[] }] },
+      changeForm:{ number:'CHG-7805',
+        fields:[
+          { id:'type', label:'Change type', options:['Normal', 'Standard', 'Emergency'], stops:{ Normal:'Check the list in KB-0149. This one is routine and already approved.', Emergency:'Nothing is broken.' } },
+          { id:'purpose', label:'Purpose', text:true },
+          { id:'scope', label:'Scope', text:true },
+          // The form locks once reviewed, so every wrong pick is refused here.
+          { id:'systems', label:'Affected systems', options:['NS-PRINT01 only', 'NS-DHCP01 and the DNS zone', 'Every warehouse PC'], stops:{ 'NS-PRINT01 only':'Read again what this request changes.', 'Every warehouse PC':'Read again what this request changes.' } },
+          { id:'impact', label:'Impact of the change', options:['The dock is offline for an hour', 'All printing stops', 'No outage'], stops:{ 'The dock is offline for an hour':'Read again what the change touches while it runs.', 'All printing stops':'Read again what the change touches while it runs.' } },
+          { id:'date', label:'Date and time', options:['Monday, August 31, 22:00 to 22:10', 'Thursday, August 20, 14:30 to 14:40', 'Thursday, August 20, 22:00 to 22:10', 'Thursday, August 27, 22:00 to 22:10', 'Friday, August 28, 22:00 to 22:10'], stops:{ 'Monday, August 31, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 27, 22:00 to 22:10':'That day is inside the change freeze.', 'Friday, August 28, 22:00 to 22:10':'That day is inside the change freeze.', 'Thursday, August 20, 14:30 to 14:40':'Choose a maintenance window.' } },
+          { id:'risk', label:'Risk level', options:['High', 'Moderate', 'Low'], stops:{ High:'Think about what could go wrong, and how hard it is to undo.', Moderate:'Think about what could go wrong, and how hard it is to undo.' } },
+          { id:'reason', label:'Reason for the risk level', options:['It is a small printer.', 'Easy to undo. No existing device is touched.', 'It has to be done this week.'], stops:{ 'It is a small printer.':'That does not say how much could go wrong.', 'It has to be done this week.':'That does not say how much could go wrong.' } },
+          { id:'rollback', label:'Rollback plan', text:true, empty:'Every change needs a way back.' },
+          { id:'backup', label:'Backup plan', value:'The scope is exported first' },
+          { id:'sandbox', label:'Sandbox testing', value:'Tested as a template when it was approved' },
+          { id:'requester', label:'Requested by', options:['Server & Identity', 'Ben Ortiz', 'Riley Morgan'], stops:{ 'Server & Identity':'Read who asked for the printer.', 'Riley Morgan':'Read who asked for the printer.' } },
+          { id:'implementer', label:'Carried out by', options:['Server & Identity', 'Service Desk', 'Ben Ortiz'], stops:{ 'Service Desk':'The Service Desk requests changes. It never makes one on a server.', 'Ben Ortiz':'He does not manage the server.' } },
+          { id:'calls', label:'Who answers calls', options:['Ben Ortiz', 'The vendor', 'The Service Desk'], stops:{ 'Ben Ortiz':'Think about who users phone when something stops working.', 'The vendor':'Think about who users phone when something stops working.' } },
+          { id:'device', label:'Device', value:'NS-WH-LABEL03' },
+          { id:'address', label:'Address to reserve', value:'10.20.30.62' },
+          { id:'dhcpScope', label:'DHCP scope', value:'Warehouse' },
+          { id:'mac', label:'Hardware address', text:true, match:'^\\s*00[:-]1B[:-]44[:-]3A[:-]7C[:-]3F\\s*$', hint:'Copy it from the printer’s label photo on the ticket.' },
+        ],
+        review:{ gap:'mac', comment:'The printer’s hardware address is blank. A reservation cannot work without it.' },
+        approval:'Pre-approved (standard change)',
+        nextDay:{ now:'2026-08-21T08:00:00Z', record:'Exported the Warehouse scope. Added the reservation and the A record. Completed 22:06. J. Keller.' },
+        adds:{ dhcp:{ Warehouse:{ reservations:[{ name:'NS-WH-LABEL03', ip:'10.20.30.62', mac:'00:1B:44:3A:7C:3F' }] } }, dns:[{ name:'ns-wh-label03', type:'A', value:'10.20.30.62', ttl:'3600', status:'Healthy' }] },
+        acceptance:{ ask:'Call Ben: ask him to print a test label from the shipping system', answer:'It printed first time.' },
+        notTested:'The people who use it have not tried it yet.',
+      },
+      notes:{ parts:['reported', 'tried', 'result'], jargon:[] },
     } }),
   // Ticket 7-D: the file server is offline for a whole department. Two related
   // records (HD-2205, HD-2206) are other Finance callers.
@@ -6604,7 +6958,263 @@ const HD_TICKET_TEMPLATES = [
         ], good:'A short "next time" line.', fix:'Write a Reported / Tried / Result note, attach KB-0109 and resolve the ticket. A customer note could say: "Hi Gabriel, you’re all set. Company drives and the intranet only open inside Northstar’s network, so from home the laptop needs the Northstar VPN app connected first. We’ve connected it, and your drive and the intranet are open. I’ve sent you a short guide for next time: connect the VPN first, then open your files. – Riley"' },
       ],
     } }),
-  // Module 11 (key its-09) Practice It. Lab 11.8 (coach hd-m09, HD_COACHED_SETS
+  // Guided Lab Part D (added 2026-12-29, parts=2 only): a new laptop is made
+  // ready at the bench, then Later Today (14:00) takes it to Lakeland.
+  hdTicket({ id:'HD-2360', ownSet:true, number:'INC0010627', requester:'Calista Ferrante', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-20T10:50:00Z', shortDescription:'Get my laptop ready for the Lakeland returns desk',
+    description:'I’m running the new returns desk in Lakeland for six weeks, inside Harborview Logistics’ building. Can you get my laptop ready to connect there? I need the Returns folder, the Purchasing printer when I’m in the office, and my label printer. I drive over at noon.',
+    symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
+    expectedResolution:'Reported: new laptop NS-LT-0482 to be made ready for the Lakeland returns desk. Tried: loopback replies; domain joined. Mapped R: to \\\\NS-FILE01\\Operations\\Returns (Reconnect on). Connected NS-PUR-LJ01 from NS-PRINT01. Ethernet: DHCP, healthy. Ethernet 3 (label printer): static 192.168.50.10 / 255.255.255.0, no gateway or DNS, per KB-0166; printer 192.168.50.20 replies. Firewall on for all profiles; Northstar Label Bridge limited to Private. From Lakeland: added hidden network Bluebird-Desk (WPA3-Personal), Private. Harborview-Visitors set Public; its proxy tested, then turned off. Cellular on, metered, 10 GB plan. VPN connected; netstat shows 10.20.0.30:445 established. Result: Calista opened R: from Lakeland and printed a test label.',
+    console:{
+      now:'2026-08-20T11:00:00Z', matrix:{}, classify:{ categories:HD_ITS04_CATEGORIES, cis:['NS-LT-0482', 'NS-PUR-LJ01', 'NS-FILE01', 'cferrante'], preset:{ contactType:'Self-service' } },
+      priorityCoach:{ impact:'3', urgency:'2', line:'One person (Impact 3), and she leaves at noon (Urgency 2): P4.' },
+      kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
+      machines:{ 'NS-LT-0482':{
+        domain:{ joined:true, domain:'northstar.example' },
+        printers:['Microsoft Print to PDF'], printerControls:true,
+        explorer:{ paths:{
+          '\\\\NS-FILE01\\Operations':{ folders:['Returns'] },
+          '\\\\NS-FILE01\\Operations\\Returns':{ files:['Return authorizations.xlsx', 'Returns log.xlsx', 'Return label template.docx'] },
+          '\\\\NS-PRINT01':{ printers:['NS-CS-PRN02', 'NS-FIN-PRN01', 'NS-HR-MFP01', 'NS-PAY-SECURE', 'NS-PUR-LJ01', 'NS-WH-LABEL01'] },
+        } },
+        network:{ pages:true, loopback:true,
+          connections:[{ remote:'10.20.0.30:445', state:'ESTABLISHED' }], maskRow:true,
+          adapters:[
+            { name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Disconnected', speed:'1 Gbps', mac:'3C-52-82-4C-04-82', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, lease:hdIts04Lease('10.20.10.236') },
+            { name:'Ethernet 3', kind:'Ethernet', description:'USB 2.5GbE Network Adapter', media:'Disconnected', speed:'1 Gbps', mac:'00-E0-4C-68-04-82', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, onLink:{ '192.168.50.20':[9100] } },
+            { name:'Wi-Fi', kind:'Wi-Fi', description:'Intel(R) Wi-Fi 6 AX201 160MHz', enabled:false, media:'Disconnected', mac:'3C-52-82-4C-04-83', ip:{ dhcp:true, address:'', mask:'', gateway:'', dnsServers:[] }, wifi:{ ssid:'', known:[], networks:[] } },
+            { name:'Northstar VPN', kind:'VPN', description:'Northstar VPN Adapter', media:'Disconnected', mac:'00-FF-00-4C-04-82', ip:{ dhcp:true, address:'', dnsServers:[] } },
+          ],
+          routes:{ corp:[{ name:'nsfw01', address:'10.20.255.1' }, { name:'nsrtr-fiber', address:'10.20.255.2' }, { address:'203.0.113.1', ms:9 }], outside:[{ address:'100.64.0.1', ms:8 }, { address:'198.51.100.5', ms:11 }] },
+          publicDns:{ 'www.example.com':'93.184.215.14' } },
+        vpnClient:{ gateway:'vpn.northstar.example', adapter:'Northstar VPN', address:'10.20.250.44', lastConnected:'Never' },
+        cellular:{ on:false, metered:true, plan:'10 GB a month', name:'Built-in cellular' },
+        firewall:hdIts05Firewall('domain', [{ name:'Northstar Label Bridge', domain:false, private:true, public:true },{ name:'Microsoft Teams', domain:true, private:true, public:false }], ['Northstar Label Bridge']),
+        proxy:{ editable:true, on:false, server:'', port:'', bypass:'' },
+        browser:{ sites:[{ url:'www.example.com', title:'Example website', text:'This page loaded.' }] },
+      } },
+      caller:{ name:'Calista Ferrante', questions:[
+        { id:'drive', text:'Please open drive R and print a test label. Do both work?', reply:'Yes. The Returns files are there, and a label printed.', replyBefore:'Not yet. Ask me again once I’m in Lakeland and connected.', afterAction:'vpn-connect', confirms:true },
+      ] },
+      actions:[
+        { id:'plug-bench', text:'Plug in the bench cable', feedback:'The bench cable is in.', link:{ computer:'NS-LT-0482', adapter:'Ethernet', renew:true } },
+        { id:'plug-label', text:'Connect the label printer to the USB network adapter', feedback:'The label printer is on its own cable to the laptop (Ethernet 3).', link:{ computer:'NS-LT-0482', adapter:'Ethernet 3' } },
+        { id:'later-today', text:'Later Today', clock:'2026-08-20T14:00:00Z', needsAction:'plug-bench', needsRule:{ seen:'net-adapter:Ethernet', computer:'NS-LT-0482' }, beforeText:'Finish the bench work before the laptop leaves.',
+          // Steps 8 and 9 too (2026-12-29), by the same rules as their coach steps.
+          needsAll:[
+            { missing:'the label printer (address and test)', rules:[{ action:'plug-label' },
+              ...[[['address'], '192.168.50.10'], [['mask'], '255.255.255.0'], [['gateway'], ''], [['dnsServers', 'length'], 0]].map(([key, value]) => ({ machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', ...key], value } })),
+              ...['plug-label', 'ip-settings'].map(after => ({ seen:'ping:192.168.50.20', computer:'NS-LT-0482', after }))] },
+            { missing:'the firewall (Label Bridge)', rules:[
+              { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'public'], value:false } },
+              { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'private'], value:true } },
+              ...['domain', 'private', 'public'].map(profile => ({ machine:{ computer:'NS-LT-0482', path:['firewall', 'profiles', profile], value:true } }))] },
+          ],
+          history:'Later Today, 14:00: Calista calls from Lakeland.',feedback:'14:00. Calista calls from Lakeland. From now on she reads out her screen and clicks what you ask.',
+          machine:[
+            { computer:'NS-LT-0482', path:['network', 'adapters', '0', 'media'], value:'Disconnected' },
+            { computer:'NS-LT-0482', path:['network', 'adapters', '2', 'enabled'], value:true },
+            { computer:'NS-LT-0482', path:['network', 'adapters', '2', 'wifi', 'networks'], value:[
+              { ssid:'Bluebird-Desk', security:'WPA3-Personal', hidden:true, lease:hdIts04Lease('192.168.8.21', '192.168.8.1') },
+              { ssid:'Harborview-Visitors', security:'WPA2-Personal', proxy:'proxy.harborview.example:8080', lease:hdIts04Lease('192.168.8.114', '192.168.8.1') },
+            ] },
+            { computer:'NS-LT-0482', path:['firewall', 'active'], value:'' },
+          ] },
+        { id:'ask-passphrase', text:'Ask Calista to read you the Wi-Fi passphrase', wrong:true, feedback:'She types it. You never need to know it.' },
+      ],
+      stops:[
+        { action:'ip-settings', with:{ adapter:'Ethernet 3' }, when:{ not:{ machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'gateway'], value:'' } } }, text:'Leave it blank. There is nothing past that cable.' },
+        { action:'network-profile', with:{ network:'Harborview-Visitors', profile:'Private' }, text:'Strangers share this network. Which profile hides her laptop?' },
+        { action:'firewall-profile-off', text:'That removes the protection for every app. Untick one box instead.' },
+        { action:'wifi-connect', with:{ ssid:'Bluebird-Desk' }, when:{ machine:{ computer:'NS-LT-0482', path:['proxy', 'on'], value:true } }, text:'What happens to her websites when she changes networks?' },
+        { action:'metered-off', with:{ network:'Cellular' }, text:'Her plan has a limit. Here the switch is right.' },
+      ],
+      notes:{ parts:['reported', 'tried', 'result'], jargon:['KB-0166', 'APIPA', 'DHCP', 'static', 'gateway', 'DNS', 'netstat', 'loopback', 'NS-LT-0482', '10.20', '192.168', 'Tier 2', 'P4'],
+        needs:[{ label:'Names drive R', pattern:'\\bR:|drive R' }, { label:'Names the label printer’s static address', pattern:'192\\.168\\.50\\.10' }, { label:'Names the hidden Wi-Fi', pattern:'Bluebird' }, { label:'Says what changed in the firewall', pattern:'firewall|Label Bridge' }, { label:'Says the proxy was turned off', pattern:'proxy' }] },
+      feedback:[
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'New device setup', ci:'NS-LT-0482' }, missing:'Set Category Hardware › New device setup and CI NS-LT-0482, Calista’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she leaves at noon). That makes the ticket P4.' }], good:'Hardware › New device setup on NS-LT-0482, P4.', fix:'Set Category Hardware › New device setup, CI NS-LT-0482, Impact 3 and Urgency 2, and assign the ticket to yourself.' },
+        { area:'Investigation', checks:[
+          { kb:'KB-0166', missing:'Open KB-0166 before you start.' },
+          { seen:'ping:127.0.0.1', computer:'NS-LT-0482', missing:'Test the laptop’s own TCP/IP: ping 127.0.0.1.' },
+          { seen:'settings-about', computer:'NS-LT-0482', missing:'Read Settings › System › About: is the laptop in a domain or a workgroup?' },
+          { seen:'net-adapter:Ethernet', computer:'NS-LT-0482', missing:'Read what healthy looks like: Settings › Network & internet › Ethernet.' },
+          { seen:'netstat', computer:'NS-LT-0482', after:'vpn-connect', missing:'From Lakeland, with drive R open, list the open connections: netstat -n.' },
+        ], good:'You tested the laptop, read its healthy settings and proved which server the drive is using.', fix:'ping 127.0.0.1, read About and the Ethernet page, and after the VPN connects run netstat -n.' },
+        { area:'Action', checks:[
+          { action:'drive-mapped', with:{ letter:'R', path:'\\\\NS-FILE01\\Operations\\Returns', reconnect:true }, missing:'Map drive R to \\\\NS-FILE01\\Operations\\Returns with Reconnect at Sign-In ticked.' },
+          { printerInstalled:{ computer:'NS-LT-0482', printer:'\\\\NS-PRINT01\\NS-PUR-LJ01' }, missing:'Connect NS-PUR-LJ01 from \\\\NS-PRINT01.' },
+          { machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'address'], value:'192.168.50.10' }, missing:'Give the label printer’s adapter (Ethernet 3) the static address in KB-0166.' },
+          { machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'gateway'], value:'' }, missing:'Leave the gateway on Ethernet 3 blank.' },
+          { machine:{ computer:'NS-LT-0482', path:['network', 'adapters', '1', 'ip', 'dnsServers', 'length'], value:0 }, missing:'Leave the DNS servers on Ethernet 3 blank.' },
+          { seen:'ping:192.168.50.20', computer:'NS-LT-0482', missing:'Test the printer: ping 192.168.50.20.' },
+          { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'public'], value:false }, missing:'Allow Northstar Label Bridge on Private only.' },
+          { machine:{ computer:'NS-LT-0482', path:['firewall', 'apps', '0', 'private'], value:true }, missing:'Keep Northstar Label Bridge ticked for Private.' },
+          { action:'network-profile', with:{ network:'Bluebird-Desk', profile:'Private' }, missing:'Add Bluebird-Desk and set it to Private.' },
+          { action:'wifi-connect', with:{ ssid:'Harborview-Visitors' }, missing:'Join Harborview-Visitors as the stand-in.' },
+          { any:[{ not:{ action:'network-profile', with:{ network:'Harborview-Visitors', profile:'Private' } } }, { action:'network-profile', with:{ network:'Harborview-Visitors', profile:'Public' } }], missing:'Check the profile on Harborview-Visitors: strangers share it.' },
+          ...['domain', 'private', 'public'].map(profile => ({ machine:{ computer:'NS-LT-0482', path:['firewall', 'profiles', profile], value:true }, missing:'Leave the firewall on for every profile.' })),
+          { action:'proxy-on', missing:'Set up Harborview’s proxy and try it.' },
+          { machine:{ computer:'NS-LT-0482', path:['proxy', 'on'], value:false }, missing:'Turn the proxy off before you finish.' },
+          { machine:{ computer:'NS-LT-0482', path:['cellular', 'on'], value:true }, missing:'Turn Cellular on as her spare.' },
+          { machine:{ computer:'NS-LT-0482', path:['cellular', 'metered'], value:true }, missing:'Leave Cellular’s Metered connection on.' },
+          { action:'vpn-connect', missing:'Connect Northstar VPN Client.' },
+          { confirmed:'drive', missing:'Ask Calista to open drive R and print a test label.' },
+        ], good:'The drive, both printers, the firewall, both Wi-Fi networks, the proxy, cellular and the VPN are all set.', fix:'Work through the coach’s steps again for anything still missing.' },
+        { area:'Documentation', checks:[
+          { note:true, missing:'Write a Reported / Tried / Result note with the static address and the hidden Wi-Fi.' },
+          { comment:true, missing:'Write a customer note for Calista in plain words.' },
+          { code:'Solution provided', missing:'Choose the resolution code Solution provided.' },
+          { status:'Resolved', missing:'Resolve the ticket.' },
+        ], good:'The next technician knows the static address and the hidden Wi-Fi, and Calista knows what to do in Lakeland.', fix:'Write the work note and the customer note, choose Solution provided and resolve. A customer note could say: "Hi Calista, your laptop is ready for Lakeland. Your Returns folder is drive R, and it opens once the Northstar VPN is connected. Use Bluebird-Desk for Wi-Fi. If it is down, use Harborview’s visitor Wi-Fi or the laptop’s own cellular, which has a 10 GB limit each month. The visitor Wi-Fi needs the settings on Harborview’s sheet: turn them off again when you leave it, or websites will stop loading. Reply here if anything won’t connect. – Riley, Northstar Service Desk"' },
+      ],
+    } }),
+  // Tickets 9-F to 9-K (added 2026-12-29, parts=2 only). hdM09Practice builds
+  // what they share; feedback is hdIts05Areas, whose lines name no answer.
+  ...[
+    // 9-F: a static address left from another floor.
+    { id:'HD-2361', number:'INC0010628', requester:'Leopold Strand', department:'Operations', createdAt:'2026-08-20T08:50:00Z', shortDescription:'I moved desks and nothing works, not even websites',
+      description:'From: Leopold Strand, Purchasing Assistant, NS-WS-0475 (phone)\n“It’s Leopold in Purchasing. They moved me from the warehouse office up to floor 2 last night. My PC’s plugged in, but nothing works. Not even websites.”',
+      expectedResolution:'Reported: no network at all since last night’s move from the warehouse office to floor 2; neighbors are fine. Tried: link up at 1 Gbps; ipconfig /all: static 10.20.30.75 / 255.255.255.0, gateway 10.20.30.1, DNS 10.20.0.10, DHCP off, from the old label station. Network Operations confirmed it was retired in May. Told Leopold, set Automatic (DHCP), ipconfig /renew. Result: 10.20.10.188, gateway 10.20.10.1; the file server and websites open; Leopold confirmed.',
+      cis:['NS-WS-0475', 'NS-DHCP01', 'NS-SW-2F'], contactType:'Phone', impact:['3', '1'], article:'KB-0169', subcategory:'Wired connectivity', priority:'P3',
+      caller:[['near', 'Is anyone near you having this?', 'No, everyone else is fine.'], ['light', 'Is the light by the cable on?', 'Yes, green.'], ['changed', 'Did you change anything?', 'Me? No. Someone from IT set something up years ago, for the label station.'], ['tell', 'I’m going to change your PC’s network setting now. OK?', 'Yes, go ahead.']],
+      confirm:[{ computer:'NS-WS-0475', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:true }, 'Do the shared drive and websites open now?', 'Yes, both work now.'],
+      machines:{ 'NS-WS-0475':{ network:{ loopback:true,
+        adapters:[{ name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4C-04-75', selfUnreachable:true,
+          ip:{ dhcp:false, address:'10.20.30.75', mask:'255.255.255.0', gateway:'10.20.30.1', dnsServers:['10.20.0.10'] }, lease:hdIts04Lease('10.20.10.188') }],
+        publicDns:{ 'www.example.com':'93.184.215.14' } } } },
+      console:{ teamMessages:[{ id:'netops-2361', to:'Network Operations', from:'Network Operations', text:'Is 10.20.30.75 still needed for a label station?', reply:'No. That station was retired in May. You can release it.' }],
+        criticalActions:[{ action:'ip-settings', when:{ any:[{ not:{ teamMessage:'netops-2361' } }, { not:{ notePattern:'10\\.20\\.30\\.75', orDraft:true } }] }, text:'You changed the address before you wrote it down or asked who needs it.' }],
+        actions:[
+          { id:'type-static', text:'Type 10.20.10.75 by hand', wrong:true, feedback:'It may already belong to someone.' },
+          { id:'move-jack', text:'Move him to another jack', wrong:true, feedback:'The link is up at 1 Gbps. The jack is fine.' },
+          { id:'flushdns', text:'Run ipconfig /flushdns', wrong:true, feedback:'He can’t reach the gateway yet. Names come later.' },
+          { id:'warehouse-vlan', text:'Ask Network Operations to put his jack on the warehouse network', wrong:true, feedback:'That fits the building to one old setting.' },
+        ],
+        stops:[{ action:'ip-settings', when:{ machine:{ computer:'NS-WS-0475', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'It may already belong to someone.' }] },
+      jargon:['DHCP', 'static', 'ipconfig', 'gateway', 'DNS', 'jack', '10.20', 'NS-WS-0475', 'KB-0169'],
+      investigation:[{ chat:['near'], missing:'Find out whether this is one person or many.' }, { seen:'settings-network', computer:'NS-WS-0475', missing:'Check the link before the address.' }, { typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-WS-0475', missing:'Read everything about the adapter.' }],
+      diagnosis:[{ notePattern:'static|by hand|manual|typed', missing:'Say in your note what kind of address the PC had.' }],
+      action:[{ notePattern:'10\\.20\\.30\\.75', missing:'Add a work note with the old address. A note you type but don’t add isn’t saved.' }, { chat:['tell'], missing:'Tell him before you change his PC.' }, { teamMessage:'netops-2361', missing:'Ask the team that owns the address whether anything still needs it.' },{ machine:{ computer:'NS-WS-0475', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:true }, missing:'The PC still holds the old setting.' }, { confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+    // 9-G: the office Wi-Fi set as metered.
+    { id:'HD-2362', number:'INC0010629', requester:'Signe Solberg', department:'Sales', createdAt:'2026-08-20T09:30:00Z', shortDescription:'My updates won’t download',
+      description:'From: Signe Solberg, Field Sales Representative, NS-LT-0487 (self-service)\n“Windows says my updates are waiting and it’s on a metered connection. I’m sitting in the office. IT emailed me that I’m three weeks behind.”',
+      expectedResolution:'Reported: Windows updates waiting for three weeks; laptop says it is on a metered connection in the office. Tried: Northstar-Corp was set as metered; the user turned it on to save her phone plan. Turned it off for Northstar-Corp. With her yes, turned it on for her phone’s hotspot (KB-0167). Result: updates downloading; OneDrive syncing; Signe will restart at lunch.',
+      cis:['NS-LT-0487', 'Northstar-Corp', 'OneDrive'], contactType:'Self-service', impact:['3', '2'], article:'KB-0167', subcategory:'Wireless', priority:'P4',
+      caller:[['road', 'Do you work on the road?', 'All month. I’m on my phone’s hotspot a lot.'], ['switch', 'Did you turn anything on to save data?', 'Yes! A switch in Wi-Fi settings. I thought it was for my hotspot.'], ['else', 'Is anything else held up?', 'OneDrive’s been slow to sync.'], ['hotspot', 'May I set your phone’s hotspot as metered, to save your plan?', 'Yes, please. That’s what I meant to do.', { afterSeen:{ computer:'NS-LT-0487', keys:['net-page:Northstar-Corp'] } }]],
+      machines:{ 'NS-LT-0487':{ network:{ pages:true,
+        adapters:[{ name:'Wi-Fi', kind:'Wi-Fi', description:'Intel(R) Wi-Fi 6 AX201 160MHz', media:'Connected', mac:'3C-52-82-4C-04-87', ip:hdIts04Ip('10.20.40.187', '10.20.40.1'), lease:hdIts04Lease('10.20.40.187', '10.20.40.1'),
+          wifi:{ ssid:'Northstar-Corp', protocol:'Wi-Fi 6 (802.11ax)', security:'WPA3-Enterprise', band:'5 GHz', channel:44, signal:85, linkRate:573, networks:[{ ssid:'Northstar-Corp', security:'WPA3-Enterprise', lease:hdIts04Lease('10.20.40.187', '10.20.40.1') }],
+            known:[{ ssid:'Northstar-Corp', security:'WPA3-Enterprise', profile:'Private', metered:true }, { ssid:'Signe’s iPhone', security:'WPA2-Personal', profile:'Public', metered:false }] } }],
+        publicDns:{ 'www.example.com':'93.184.215.14' } },
+        updates:{ lastInstalledDaysAgo:21, restartRequired:false, pending:{ kb:'KB5031455', name:'Cumulative update for Windows 11', downloaded:false }, history:[] },
+        oneDrive:{ account:'signe.solberg@northstar.example', linked:true, pauseOnMetered:true } } },
+      console:{ actions:[
+        { id:'metered-downloads', text:'Turn on “Download updates over metered connections”', wrong:true, feedback:'The updates would arrive, and next month they would use up her phone plan.' },
+        { id:'forget-corp', text:'Forget Northstar-Corp', wrong:true, feedback:'Its certificate settings come from Intune. One switch is all this needs.' },
+        { id:'reinstall-onedrive', text:'Reinstall OneDrive', wrong:true, feedback:'Nothing is broken. Windows is doing what it was told.' },
+        { id:'restart-wuauserv', text:'Restart the Windows Update service', wrong:true, feedback:'Nothing is broken. Windows is doing what it was told.' },
+      ] },
+      jargon:['KB-0167', 'Northstar-Corp', 'metered', 'SSID', 'Intune', 'NS-LT-0487'],
+      investigation:[{ seen:'net-page:Northstar-Corp', computer:'NS-LT-0487', missing:'Open the page of the network she is on now.' }, { chat:['switch'], missing:'Ask what she changed.' }],
+      diagnosis:[{ seen:'net-page:Northstar-Corp', computer:'NS-LT-0487', missing:'Open the page of the network she is on before you name the cause.' }, { notePattern:'metered', missing:'Say in your note which setting was on, and for which network.' }],
+      action:[{ machine:{ computer:'NS-LT-0487', path:['network', 'adapters', '0', 'wifi', 'known', '0', 'metered'], value:false }, missing:'Windows is still holding the updates back.' }, { chat:['hotspot'], missing:'Check what she meant to save, and get her yes.' }, { machine:{ computer:'NS-LT-0487', path:['network', 'adapters', '0', 'wifi', 'known', '1', 'metered'], value:true }, missing:'Her phone plan isn’t protected yet.' },{ status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+    // 9-H: a venue's proxy left on.
+    { id:'HD-2363', number:'INC0010630', requester:'Tom Becker', department:'Sales', createdAt:'2026-08-20T09:50:00Z', shortDescription:'Every website says the proxy isn’t responding',
+      description:'From: Tom Becker, Account Executive, NS-LT-0241 (chat)\n“back from the expo and no website opens. says something about the proxy server not responding. shared drive’s fine, Teams is not”',
+      expectedResolution:'Reported: no website opens since returning from an expo; shares are fine. Tried: ping to a public site replies; \\\\NS-FILE01\\Sales opens. Windows had a manual proxy, proxy.expohall.example:3128. The user set it from the venue’s Wi-Fi sheet, and the values match. Turned it off (KB-0168). Result: websites and Teams open; Tom confirmed.',
+      cis:['NS-LT-0241', 'NS-FILE01', 'Microsoft Teams'], contactType:'Chat', impact:['3', '2'], article:'KB-0168', subcategory:'Internet connectivity', priority:'P4', style:'chat',
+      caller:[['setup', 'Did you set up anything at the expo?', 'Yeah, the hall’s Wi-Fi sheet had me type in a proxy.'], ['sheet', 'Do you still have the sheet?', 'Here: Expo Hall, proxy.expohall.example, port 3128.'], ['others', 'Is anyone else having this?', 'Nope.']],
+      confirm:[{ computer:'NS-LT-0241', path:['proxy', 'on'], value:false }, 'Can you open a website now?', 'yep, websites are back. Teams too.'],
+      machines:{ 'NS-LT-0241':{ network:{
+        adapters:[{ name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4C-02-41', ip:hdIts04Ip('10.20.40.241', '10.20.40.1'), lease:hdIts04Lease('10.20.40.241', '10.20.40.1') }],
+        publicDns:{ 'www.example.com':'93.184.215.14' } },
+        explorer:{ paths:{ '\\\\NS-FILE01\\Sales':{ files:['Pipeline.xlsx', 'Price list.pdf'] } } },
+        proxy:{ editable:true, on:true, server:'proxy.expohall.example', port:3128, bypass:'' },
+        browser:{ sites:[{ url:'www.example.com', title:'Example website', text:'This page loaded.' }] } } },
+      console:{ criticalActions:[{ action:'proxy-off', when:{ not:{ any:[{ chat:['setup'] }, { chat:['sheet'] }] } }, text:'You turned the proxy off without asking where it came from.' }],
+        actions:[
+          { id:'to-soc', text:'Send it to Security Operations', wrong:true, feedback:'Good instinct when nobody knows where a proxy came from. He typed this one himself, and the sheet matches.' },
+          { id:'change-dns', text:'Change the DNS servers', wrong:true, feedback:'Names resolve. The ping shows it.' },
+          { id:'clear-cache', text:'Clear the browser’s cache', wrong:true, feedback:'Every browser on this PC uses the same Windows setting.' },
+          { id:'connect-vpn', text:'Connect the VPN', wrong:true, feedback:'He is already inside the company network.' },
+          { id:'reinstall-browser', text:'Reinstall the browser', wrong:true, feedback:'Every browser on this PC uses the same Windows setting.' },
+        ] },
+      jargon:['KB-0168', 'proxy.expohall.example', 'port', 'ping', 'DNS', 'NS-LT-0241', '3128'],
+      investigation:[{ typed:'^\\s*ping(\\.exe)?\\s+(?!127\\.)', computer:'NS-LT-0241', missing:'Find out what still works and what doesn’t.' }, { seen:'settings-proxy', computer:'NS-LT-0241', missing:'Read the setting his browser message points to.' }, { chat:['setup'], missing:'Ask who set it.' }],
+      diagnosis:[{ seen:'settings-proxy', computer:'NS-LT-0241', missing:'Open the setting his browser message points to before you name the cause.' }, { notePattern:'proxy', missing:'Say in your note what was left on.' }],
+      action:[{ notePattern:'expohall|3128', missing:'Write down what was there before you turn it off.' }, { machine:{ computer:'NS-LT-0241', path:['proxy', 'on'], value:false }, missing:'Websites still fail.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+    // 9-I: a public DNS server typed by hand.
+    { id:'HD-2364', number:'INC0010631', requester:'Omar Haddad', department:'Sales', createdAt:'2026-08-20T10:00:00Z', shortDescription:'Websites are fine. Nothing at work is',
+      description:'From: Omar Haddad, Field Sales Manager, NS-LT-0183 (phone)\n“Omar in Sales. Websites are quick, actually quicker than before. But the intranet and the Sales drive can’t be found. I’m at my desk, on the cable.”',
+      expectedResolution:'Reported: websites work; the intranet and the Sales drive “can’t be found”; since last night; one user. Tried: ipconfig /all: DHCP address healthy, but DNS server set by hand to 8.8.8.8. nslookup of the intranet through 8.8.8.8: Non-existent domain. The file server replies by address. Told Omar, set DNS server assignment to Automatic, ipconfig /flushdns. Result: DNS 10.20.0.10 and 10.20.0.11; the intranet and the Sales drive open; Omar confirmed.',
+      cis:['NS-LT-0183', 'NS-DC01', 'NS-FILE01'], contactType:'Phone', impact:['3', '2'], article:'KB-0169', subcategory:'Website or intranet access', priority:'P4',
+      caller:[['when', 'When did it start?', 'Last night, I think.'], ['changed', 'Did you change anything?', 'I watched a video about faster internet and typed in some numbers.'], ['others', 'Is anyone else having this?', 'No.'], ['tell', 'I’m going to change your laptop’s network setting now. OK?', 'Yes, go ahead.']],
+      confirm:[{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dnsServers', '0'], value:'10.20.0.10' }, 'Do the intranet and the Sales drive open now?', 'Yes, both open.'],
+      machines:{ 'NS-LT-0183':{ network:{ dnsAssignment:true,
+        adapters:[{ name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4C-01-83', ip:{ ...hdIts04Ip('10.20.40.183', '10.20.40.1'), dnsManual:true, dnsServers:['8.8.8.8'] }, lease:hdIts04Lease('10.20.40.183', '10.20.40.1') }],
+        publicDns:{ 'www.example.com':'93.184.215.14' } },
+        explorer:{ paths:{ '\\\\NS-FILE01\\Sales':{ files:['Pipeline.xlsx', 'Price list.pdf'] } } } } },
+      console:{ actions:[
+          { id:'type-dns', text:'Type 10.20.0.10 by hand', wrong:true, feedback:'It works today, and it breaks at home without the VPN.' },
+          { id:'connect-vpn', text:'Connect the VPN', wrong:true, feedback:'He is already inside the company network.' },
+          { id:'manual-ip', text:'Set the IP address to Manual', wrong:true, feedback:'The address is healthy.' },
+          { id:'dns-down', text:'Tell Server & Identity that DNS is down', wrong:true, feedback:'One person. The server was never asked.' },
+        ],
+        stops:[{ action:'dns-settings', with:{ to:'Manual' }, text:'It works today, and it breaks at home without the VPN.' }, { action:'ip-settings', when:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy.' }] },
+      jargon:['KB-0169', 'DNS', '8.8.8.8', 'DHCP', 'nslookup', 'ipconfig', '10.20', 'NS-LT-0183'],
+      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by number, not only by name.' }],
+      diagnosis:[{ notePattern:'DNS|8\\.8\\.8\\.8', missing:'Say in your note what was typed by hand.' }],
+      action:[{ chat:['tell'], missing:'Tell him before you change his laptop.' }, { not:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dnsManual'], value:true } }, missing:'The laptop still holds a typed value.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+    // 9-J: a printer shared from a coworker's PC that is off.
+    { id:'HD-2365', number:'INC0010632', requester:'Hannah Cole', department:'Operations', createdAt:'2026-08-20T10:40:00Z', shortDescription:'I can’t print when Delroy is out', category:'Hardware',
+      description:'From: Hannah Cole, Purchasing Coordinator, NS-WS-0318 (phone)\n“It’s Hannah. I print to the good printer through Delroy’s computer. He’s on vacation this week, and it just says offline. I need purchase orders on paper by noon.”',
+      expectedResolution:'Reported: a printer is offline while a coworker is on vacation; purchase orders due at noon. Tried: the printer was \\\\NS-WS-0476\\Good printer, shared from Delroy Acheampong’s PC, which is off. The same printer is on the print server as NS-PUR-LJ01, Ready. Connected it from \\\\NS-PRINT01, set it as the default and removed the old one. Result: test page and purchase orders printed at 10:52. Told Caleb Wright, her manager, that others may use the same shared path.',
+      cis:['NS-PUR-LJ01', 'NS-WS-0318', 'NS-WS-0476', 'NS-PRINT01'], contactType:'Phone', impact:['3', '1'], article:'KB-0170', subcategory:'Printer', priority:'P3',
+      caller:[['name', 'Can you read me the printer’s name?', '‘Good printer on NS-WS-0476’.'], ['on', 'Is his PC on?', 'No, it’s dark.'], ['which', 'Which printer is it, really?', 'The big one by the window. The label says NS-PUR-LJ01.'], ['remove', 'May I remove the old printer from your list?', 'Yes, take it off.']],
+      confirm:[{ computer:'NS-WS-0318', path:['defaultPrinter'], value:'\\\\NS-PRINT01\\NS-PUR-LJ01' }, 'Please print your purchase orders. Do they come out?', 'They’re printing now. Thank you.'],
+      machines:{ 'NS-WS-0318':{ network:{
+        adapters:[{ name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4C-03-18', ip:hdIts04Ip('10.20.10.218'), lease:hdIts04Lease('10.20.10.218') }],
+        publicDns:{ 'www.example.com':'93.184.215.14' },
+        // Delroy's PC is still in the name cache and is off: ping times out, as the spec has it.
+        dnsCache:[{ name:'ns-ws-0476.northstar.example', address:'10.20.10.176', ttl:900 }] },
+        printerControls:true, printers:['Microsoft Print to PDF', '\\\\NS-WS-0476\\Good printer'], defaultPrinter:'\\\\NS-WS-0476\\Good printer', printerStatus:{ '\\\\NS-WS-0476\\Good printer':'Offline' },
+        explorer:{ paths:{ '\\\\NS-PRINT01':{ printers:['NS-CS-PRN02', 'NS-FIN-PRN01', 'NS-HR-MFP01', 'NS-PAY-SECURE', 'NS-PUR-LJ01', 'NS-WH-LABEL01'] } } } } },
+      console:{ teamMessages:[{ id:'manager-2365', to:'Caleb Wright', from:'Caleb Wright', text:'Others on your team may print the way Hannah did. Please ask them.', reply:'Thanks. I’ll ask the team who else uses it.' }],
+        actions:[
+          { id:'delroy-pc', text:'Go and turn on Delroy’s PC', wrong:true, feedback:'It works until it sleeps, and it is his PC.' },
+          { id:'restart-server', text:'Restart the print server', wrong:true, feedback:'It is fine, and other people are printing through it.' },
+          { id:'reinstall-driver', text:'Reinstall the driver', wrong:true, feedback:'The printer’s path is the problem, not its driver.' },
+          { id:'usb-cable', text:'Ask Desktop Support for a USB cable', wrong:true, feedback:'The printer’s path is the problem, not its cable.' },
+        ] },
+      jargon:['KB-0170', 'NS-PRINT01', 'NS-WS-0476', 'UNC', 'print server', 'driver'],
+      investigation:[{ chat:['name'], missing:'Get the printer’s full name.' }, { typed:'^\\s*ping(\\.exe)?\\s+ns-ws-0476\\b', computer:'NS-WS-0318', missing:'Find out whether the computer in that name answers.' }, { seen:'share:\\\\ns-print01', computer:'NS-WS-0318', missing:'Look for the same printer somewhere that stays on.' }],
+      diagnosis:[{ notePattern:'NS-WS-0476|shared|Delroy', missing:'Say in your note where the printer was shared from.' }],
+      action:[{ printerInstalled:{ computer:'NS-WS-0318', printer:'\\\\NS-PRINT01\\NS-PUR-LJ01' }, missing:'She still has no printer that works.' }, { machine:{ computer:'NS-WS-0318', path:['defaultPrinter'], value:'\\\\NS-PRINT01\\NS-PUR-LJ01' }, missing:'Her apps would still send to the old one.' }, { action:'test-page', with:{ printer:'\\\\NS-PRINT01\\NS-PUR-LJ01', printed:true }, missing:'Prove it prints.' }, { chat:['remove'], missing:'Ask before you remove anything of hers.' }, { action:'printer-removed', with:{ printer:'\\\\NS-WS-0476\\Good printer' }, missing:'The old printer is still in her list.' },{ teamMessage:'manager-2365', missing:'Others may be printing the same way. Tell the person who can ask them.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+    // 9-K: a wall port that goes up and down.
+    { id:'HD-2366', number:'INC0010633', requester:'Victor Hale', department:'Operations', createdAt:'2026-08-20T08:40:00Z', shortDescription:'The shipping screen drops me every few minutes',
+      description:'From: Victor Hale, Warehouse Coordinator, NS-WS-0320 (phone)\n“It’s Victor in Operations. The shipping screen keeps throwing me out. It comes back after a second, then drops again. It’s a cable, not Wi-Fi.”',
+      expectedResolution:'Reported: the shipping screen disconnects every few minutes since about 07:30; wired; the PC beside him is fine. Tried: loopback replies; netstat -n shows repeated reconnects to 10.20.0.50:443; pathping loses 22% at hop 1, the gateway, and no more after it. Link light blinking; Settings shows the link going up and down. New cable: no change. Moved to the spare jack: ping ×20, none lost. Network Operations: NS-SW-2F port 22 went up and down 41 times. Result: Victor has worked for 15 minutes with no drop. Next action: Network Operations replaces the module tonight.',
+      cis:['NS-WS-0320', 'NS-SW-2F', 'NS-APP01'], contactType:'Phone', impact:['3', '1'], article:'KB-0108', subcategory:'Wired connectivity', priority:'P3',
+      caller:[['others', 'Is anyone else dropped?', 'The PC beside me is fine.'], ['light', 'Look at the light by the cable.', 'It’s… blinking off and on.'], ['jack', 'Is there a spare jack?', 'Yes, right next to it.']],
+      confirm:['cable-moved', 'Has the shipping screen dropped since we moved you?', 'Not once in 15 minutes.'],
+      machines:{ 'NS-WS-0320':{ network:{ loopback:true, pathping:true,
+        connections:[{ remote:'10.20.0.50:443', state:'ESTABLISHED' }, ...Array.from({ length:5 }, () => ({ remote:'10.20.0.50:443', state:'TIME_WAIT' }))],
+        adapters:[{ name:'Ethernet', kind:'Ethernet', description:'Intel(R) Ethernet Connection I219-V', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4C-03-20', ip:hdIts04Ip('10.20.10.224'), lease:hdIts04Lease('10.20.10.224'), flapping:{ lost:22 } }],
+        publicDns:{ 'www.example.com':'93.184.215.14' } } } },
+      console:{ teamMessages:[{ id:'netops-2366', to:'Network Operations', from:'Network Operations', text:'Victor Hale on NS-WS-0320 keeps losing a wired connection since about 07:30. Can you check your side?', reply:'NS-SW-2F Gi1/0/22: up/down 41 times since 07:30. Cable test: pass. We’ll replace the module tonight.' }],
+        actions:[
+          { id:'new-cable', text:'Change the cable', feedback:'A known-good cable is in. It still drops.', history:'Tried a known-good cable: no change.' },
+          { id:'spare-jack', text:'Move him to the spare jack', feedback:'He is on the spare jack.', link:{ computer:'NS-WS-0320', adapter:'Ethernet', steady:true, jack:'spare' } },
+          { id:'restart-switch', text:'Restart the floor’s switch', critical:true, feedback:'That drops everyone on the floor.' },
+          { id:'reinstall-app', text:'Reinstall the shipping app', wrong:true, feedback:'The app reconnects every time. Something under it is dropping.' },
+          { id:'static-ip', text:'Set a static address', wrong:true, feedback:'The address is healthy. The link is not.' },
+        ],
+        stops:[{ action:'ip-settings', when:{ machine:{ computer:'NS-WS-0320', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy. The link is not.' }] },
+      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'],
+      investigation:[{ seen:'ping:127.0.0.1', computer:'NS-WS-0320', missing:'Start at the PC itself.' }, { seen:'netstat', computer:'NS-WS-0320', missing:'Find out what the app is doing when it drops.' }, { any:['intranet.northstar.example', 'files.northstar.example', 'ns-file01.northstar.example', '10.20.0.50', '10.20.0.30', '10.20.10.1'].map(to => ({ seen:`pathping:${to}`, computer:'NS-WS-0320' })), missing:'Find out where on the way the loss starts.' }],
+      diagnosis:[{ notePattern:'hop 1|\\bjack\\b|\\bport\\b|\\blink\\b', missing:'Say in your note where the loss starts.' }],
+      action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', 'files.northstar.example', '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+  ].map(hdM09Practice),
+  // Module 11 (key its-09) Practice It. Lab 11.15 (coach hd-m09, HD_COACHED_SETS
   // 'its-09-guided') is SEC-2135 (Part A), SEC-2226 (Part B) and the floor 4
   // drill HD-2232 to HD-2238 (Part C). The people and computers are the set's
   // (HD_ITS09_*). The mail, Intune, sign-in and alert screens are each ticket's
@@ -7273,7 +7883,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'The times, what was ruled out, who does what next and a plain-words customer note.', fix:'A customer note could say: "Hi Mirela, your PCs are fine. The power dips for a second when the wrapping machine starts, and that is enough to restart them. Your laptop has its own battery, so it doesn’t notice. The black box used to do that job for your PCs, but its battery is worn out. I’ve asked Facilities to check the power, and a new battery backup is on its way. Until then, please save before the machine starts. Leave the old box where it is, unplugged. It has a heavy battery with lead in it, so it can’t go in the trash, and Facilities will take it. I’ll call you tomorrow at 10:00. – Riley, Northstar Service Desk"' },
       ],
     } }),
-  // Module 11 (key its-09) Practice It, Lab 11.9: tickets 11-A to 11-D (SEC-2227,
+  // Module 11 (key its-09) Practice It, Lab 11.16: tickets 11-A to 11-D (SEC-2227,
   // SEC-2228, SEC-2231, HD-2239) with the related reports SEC-2229 and SEC-2230
   // and the children HD-2240 to HD-2244. Ticket 11-E was removed on 2026-12-28;
   // its IDs (HD-2245 to HD-2251) are never reused. Each ticket runs on its own
@@ -7552,7 +8162,7 @@ const HD_TICKET_TEMPLATES = [
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console: { now:'2026-08-26T08:47:00Z', matrix:{ impact:'3', urgency:'2' }, link:true, comments:true,
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['MX', 'MX record', 'DNS', 'CHG-7803', 'major incident', 'parent ticket', 'Server & Identity', 'Messaging & Collaboration', 'Tier 1', 'P1', 'SLA'] } } }),
-  // Added 2026-12-28, only in a parts=2 launch of Lab 11.9: 11-F (a caller got a
+  // Added 2026-12-28, only in a parts=2 launch of Lab 11.16: 11-F (a caller got a
   // sign-in code), 11-G (a plug on a keyboard cable) and 11-H (a gift card email).
   // No priorityCoach, and no missing line names the right answer.
   hdTicket({ id:'SEC-2336', ownSet:true, number:'INC0010606', requester:'Philippa Grantham', department:'Operations', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-26T14:10:00Z', shortDescription:'A man from IT needed my code',
@@ -8437,7 +9047,7 @@ const HD_PROVE_SHIFTS = {
   'its-07': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-07-prove-it',
-    rubricVersion: 'hdesk-its-07-prove-v1',
+    rubricVersion: 'hdesk-its-07-prove-v2',
     now: '2026-08-31T10:20:00Z',
     timeBoxMinutes: 20,
     selectedComputer: 'NS-LT-0163',
@@ -8447,7 +9057,7 @@ const HD_PROVE_SHIFTS = {
     // Prove copies of the two articles this ticket may need (the practice
     // copies are practiceOnly, so no Prove It shows them).
     kbArticles: [
-      { id:'KB-0080', title:'Unwanted browser extensions and apps (PUA)', category:'Endpoint security', updated:'2026-11-24', audience:'Service Desk', keywords:'extension · extensions · toolbar · pua · browser slow · unwanted app · potentially unwanted · Extensions page · Protection history · Allowed threats · quick scan', summary:'Approved Chrome extensions at Northstar: Microsoft Single Sign On, Northstar Password Manager, Adobe Acrobat, Microsoft Editor. Anything else is removed, and the user can ask for it with a software request. 1. Open the browser\'s Extensions page and compare it with the list above. 2. Remove any extension that isn\'t on it. 3. Open Windows Security › Protection history. If an item says "Allowed", open Allowed threats and choose Don\'t allow, then choose Remove for it under Virus & threat protection › Current threats. 4. Run a quick scan and confirm real-time protection is on. 5. Tell the user how it got there and how to avoid it. 6. Stop and escalate to Security Operations if Defender names malware instead of a PUA (a trojan, ransomware, a script that ran), or if security tools were switched off. 7. Never turn off real-time protection or add an exclusion.' },
+      { id:'KB-0080', title:'Unwanted browser extensions and apps (PUA)', category:'Endpoint security', updated:'2026-11-24', audience:'Service Desk', keywords:'extension · extensions · toolbar · pua · browser slow · unwanted app · potentially unwanted · Extensions page · Protection history · Allowed threats · quick scan', summary:'Approved Chrome extensions at Northstar: Microsoft Single Sign On, Northstar Password Manager, Adobe Acrobat, Microsoft Editor. Anything else is removed, and the user can ask for it with a software request. 1. Open the browser’s Extensions page and compare it with the list above. 2. Remove any extension that isn’t on it. 3. Open Windows Security › Protection history. If an item says "Allowed", open Allowed threats and choose Don’t allow, then choose Remove for it under Virus & threat protection › Current threats. 4. Run a quick scan and confirm real-time protection is on. 5. Tell the user how it got there and how to avoid it. 6. Stop and escalate to Security Operations if Defender names malware instead of a PUA (a trojan, ransomware, a script that ran), or if security tools were switched off. 7. Never turn off real-time protection or add an exclusion. After you remove an add-on, check what it changed. The browser’s search engine goes back by itself when the add-on is removed: open Search engine and confirm it. A site’s permission under Site settings › Notifications stays: remove it.' },
       { id:'KB-0058', title:'Local administrator rights on managed devices', category:'Endpoint policy', updated:'2026-11-24', audience:'All Support', keywords:'admin · admin password · administrator · local admin · uac · install · software · Company Portal · software request · Software Catalog', summary:'Local admin rights are never granted to standard users. Exceptions need a Cybersecurity exception request, and a manager can\'t approve one. Software in the Software Catalog installs from Company Portal with no admin rights. Software that isn\'t in the catalog needs a software request. Never type an admin password into a user\'s installer.' },
     ],
     tickets: [{
@@ -8455,7 +9065,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Amir Patel', requesterTitle: 'Inventory Planner', department: 'Operations',
       device: 'NS-LT-0163', cc: '', contactType: 'Self-service', createdAt: '2026-08-31T09:40:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'My computer is slow.',
+      description: 'My computer is slow. And a box keeps popping up saying my antivirus has expired.',
       conversation: [],
       matrix: true,
       categoryOptions: ['Endpoint performance', 'Hardware', 'Malware or security alert', 'Network / connectivity', 'Software installation', 'Windows Update'],
@@ -8473,9 +9083,10 @@ const HD_PROVE_SHIFTS = {
           { id: 'q3', text: 'Is anyone near you having the same problem?', reply: 'Not that I know of.' },
           { id: 'q4', text: 'Have you installed anything new?', reply: 'Nothing I can think of.' },
           { id: 'q5', text: 'Can you save your work and leave the laptop on while I look?', reply: 'Sure, everything is saved. Go ahead.' },
+          { id: 'q6', text: 'Did you click the antivirus box or pay for anything?', reply: 'No. I just close it. It keeps coming back.' },
         ] },
       },
-      diagnosisOptions: ['Failing RAM', 'Windows Update running', 'Potentially unwanted browser add-on', 'Ransomware'],
+      diagnosisOptions: ['Failing RAM', 'Windows Update running', 'Potentially unwanted browser add-on', 'Ransomware', 'Expired antivirus protection'],
       // Ids are this ticket's own, so no other Prove It's steps land on them,
       // and their order says nothing. Action-level wording that doesn't name
       // the fix, with checks of the same kind and wrong-direction steps beside
@@ -8495,6 +9106,12 @@ const HD_PROVE_SHIFTS = {
         { id: 's12', text: 'Run a quick scan and confirm protection is on' },
         { id: 's13', text: 'Run Disk Cleanup' },
         { id: 's14', text: 'Give Amir two lines of safe-browsing advice' },
+        { id: 's15', text: 'Find out where the antivirus message comes from' },
+        { id: 's16', text: 'Review the browser’s settings' },
+        { id: 's17', text: 'Put the browser’s changed settings back' },
+        { id: 's18', text: 'Renew the antivirus from the message' },
+        { id: 's19', text: 'Turn off all notifications in Windows' },
+        { id: 's20', text: 'Clear the browser’s cache' },
       ],
     }],
     computers: [
@@ -8546,9 +9163,12 @@ const HD_PROVE_SHIFTS = {
         extensions: [
           { name:'Microsoft Single Sign On', publisher:'Microsoft Corporation', added:'2/9/2026' },
           { name:'Adobe Acrobat', publisher:'Adobe Inc.', added:'2/9/2026' },
-          { name:'ShopSmart Coupons', publisher:'ShopSmart Deals · toolbar', added:'Mon 8/24/2026' },
+          { name:'ShopSmart Coupons', publisher:'ShopSmart Deals · toolbar', added:'Mon 8/24/2026', source:'Not from the Chrome Web Store' },
         ],
-        browser: { name:'Google Chrome' },
+        browser: { name:'Google Chrome',
+          searchEngine: { current:'ShopSmart Search', normal:'Google', setByExtension:'ShopSmart Coupons', goesBackWhenExtensionRemoved:true },
+          siteNotifications: [{ site:'shopsmart-deals.example', added:'Mon 8/24/2026' }] },
+        notifications: [{ app:'Google Chrome', site:'shopsmart-deals.example', title:'Your antivirus has expired!', text:'Renew now to stay protected.' }],
         oneDrive: { root:'C:\\Users\\apatel\\OneDrive - Northstar', storageUsed:44, files:[
           { name:'Inventory forecast.xlsx', folder:'Operations' },
           { name:'Supplier list.xlsx', folder:'Operations' },
@@ -8573,7 +9193,7 @@ const HD_PROVE_SHIFTS = {
   'its-05': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-05-prove-it',
-    rubricVersion: 'hdesk-its-05-prove-v1',
+    rubricVersion: 'hdesk-its-05-prove-v2',
     now: '2026-09-02T09:12:00Z',
     timeBoxMinutes: 45,
     selectedComputer: 'NS-WS-0277',
@@ -8583,7 +9203,8 @@ const HD_PROVE_SHIFTS = {
       const servers = hdIts05BaselineServers();
       servers['NS-FILE01'].shares.push({ name:'Sales', path:'\\\\NS-FILE01\\Sales', status:'Healthy',
         share:[{ who:'GG-Sales-Managers', access:'Change' }, { who:'Administrators', access:'Full Control' }],
-        ntfs:[{ who:'GG-Sales-Users', access:'Modify' }, { who:'GG-Sales-Managers', access:'Modify' }, { who:'Administrators', access:'Full Control' }] });
+        ntfs:[{ who:'GG-Sales-Users', access:'Modify' }, { who:'GG-Sales-Managers', access:'Modify' }, { who:'Administrators', access:'Full Control' }],
+        folders:[{ name:'Managers', inheritance:'disabled', ntfs:[{ who:'Administrators', access:'Full Control' }, { who:'SYSTEM', access:'Full Control' }] }] });
       return servers;
     })(),
     directory: (() => {
@@ -8595,7 +9216,7 @@ const HD_PROVE_SHIFTS = {
       { id:'u-1098', employeeId:'E-63110', phone:'ext. 4301', name:'Tara Singh', username:'tsingh', email:'tara.singh@northstar.example', department:'Sales', title:'Sales Manager', ou:'OU=Sales,OU=Users,DC=northstar,DC=example', enabled:true, locked:false, passwordAge:12, groups:['GG-Sales-Managers', 'GG-CRM-Users'], manager:'Dana Whitfield', mfa:'Registered' },
     ],
     changes: [
-      { number:'CHG-4519', when:'Yesterday 22:40', what:'Sales share: add Managers subfolder, update share permissions', who:'J. Keller', state:'Completed', ci:'NS-FILE01', details:'Created the Managers subfolder in \\\\NS-FILE01\\Sales for the sales managers and updated the share permissions on Sales. Completed with no errors reported.' },
+      { number:'CHG-4519', when:'Yesterday 22:40', what:'Sales share: add Managers subfolder, update share permissions', who:'J. Keller', state:'Completed', ci:'NS-FILE01', details:'Created the Managers subfolder in \\\\NS-FILE01\\Sales for the sales managers and updated the share permissions on Sales. Completed with no errors reported.', plan:[['Change type', 'Normal'], ['Window', 'Tuesday 22:00 to 24:00'], ['Risk level', 'Low'], ['Change board', 'Approved'], ['Rollback plan', 'Re-import the share’s saved permission list (Sales-share-before.xml) and remove the Managers folder'], ['Peer review', 'Not recorded'], ['Sandbox testing', 'Not recorded'], ['Implementation', 'Run by script Update-SalesShare.ps1, exit code 0'], ['End-user acceptance', 'Not recorded']] },
       { number:'CHG-4516', when:'Yesterday 21:00', what:'Install monthly Windows updates on NS-PRINT01', who:'M. Osei', state:'Completed', ci:'NS-PRINT01', details:'Monthly updates installed and the server restarted out of hours. Print Spooler checked after the restart.' },
       { number:'CHG-4511', when:'2 days ago 20:15', what:'Renew the web certificate on NS-APP01', who:'J. Keller', state:'Completed', ci:'NS-APP01', details:'The certificate was renewed before it expired. Purchasing Service checked after the change.' },
       { number:'CHG-4507', when:'4 days ago 19:30', what:'Extend the D: volume on NS-FILE01 by 100 GB', who:'M. Osei', state:'Completed', ci:'NS-FILE01', details:'The D: volume was extended out of hours. No share or permission was changed.' },
@@ -8605,7 +9226,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Noah Williams', requesterTitle: 'Account Executive', department: 'Sales',
       device: 'NS-WS-0277', cc: '', contactType: 'Phone', createdAt: '2026-09-02T09:05:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'Nobody on my team can open the Sales folder since this morning. Tara can. We have a pricing deadline at 2.',
+      description: 'Nobody on my team can open the Sales folder since this morning. Tara can. She says the new Managers folder inside it won’t open for her either. We have a pricing deadline at 2.',
       conversation: [
         { from: 'Service Desk queue', role: 'Queue note', text: '9 calls from Sales about the Sales folder since 08:00.' },
       ],
@@ -8621,13 +9242,13 @@ const HD_PROVE_SHIFTS = {
         kb: true,
         caller: { name: 'Noah Williams', style: 'phone', limit: 1, questions: [
           { id: 'q1', text: 'When did it last work for you?', reply: 'Yesterday afternoon, about five. I saved the price list there before I left.' },
-          { id: 'q2', text: 'Who on your team can open it, and who can’t?', reply: 'None of us can: me, the other account execs, Nina. Tara opened it fine at half eight.' },
+          { id: 'q2', text: 'Who on your team can open it, and who can’t?', reply: 'None of us can: me, the other account execs, Nina. Tara opened it fine at half eight, but not the Managers folder in it.' },
           { id: 'q3', text: 'Have you restarted your computer?', reply: 'Twice. Same thing.' },
           { id: 'q4', text: 'What exactly happens when you open it?', reply: 'It says I don’t have permission to open it. My other drives open fine.' },
           { id: 'q5', text: 'Have you changed your password recently?', reply: 'No, not for a week or so. Outlook and Teams are fine.' },
         ] },
       },
-      diagnosisOptions: ['File server outage', 'Sales accounts locked', 'Last night\'s share-permission change', 'Network outage in Sales'],
+      diagnosisOptions: ['File server outage', 'Sales accounts locked', 'Last night\'s share-permission change', 'Network outage in Sales', 'Tara was removed from the managers\' group'],
       // Ids are this ticket's own and their order says nothing. Action-level
       // wording, with checks of the same kind and wrong-direction steps beside
       // the right ones, so the list isn't a plan of the answer.
@@ -8646,6 +9267,11 @@ const HD_PROVE_SHIFTS = {
         { id: 'v12', text: 'Run gpupdate /force on the caller’s computer' },
         { id: 'v13', text: 'Tell the caller what is happening and when they will hear next' },
         { id: 'v14', text: 'Test the connection to the file server' },
+        { id: 'v15', text: 'Read a subfolder’s Security tab and its inheritance' },
+        { id: 'v16', text: 'Read the plan of a change: its rollback, review and acceptance' },
+        { id: 'v17', text: 'Turn inheritance back on for a subfolder yourself' },
+        { id: 'v18', text: 'Restore the folder from last night’s backup' },
+        { id: 'v19', text: 'Add a user to a security group' },
       ],
     }],
     // END Module 7 Prove It shift.
@@ -9017,7 +9643,7 @@ const HD_PROVE_SHIFTS = {
   'its-09': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-09-prove-it',
-    rubricVersion: 'hdesk-its-09-prove-v1',
+    rubricVersion: 'hdesk-its-09-prove-v2',
     now: '2026-09-15T08:06:00Z',
     timeBoxMinutes: 20,
     selectedComputer: 'NS-LT-0081',
@@ -9053,7 +9679,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Noah Williams', requesterTitle: 'Account Executive', department: 'Sales',
       device: 'NS-LT-0081', cc: '', contactType: 'Phone', createdAt: '2026-09-15T08:05:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'I got three of those sign-in approval pop-ups on my phone on the train this morning. I hit Approve on the last one to make them stop. I didn’t sign in to anything. Is that bad?',
+      description: 'I got three of those sign-in approval pop-ups on my phone on the train this morning. Then a text from Northstar IT said to enter 47 to stop them. I hit Approve on the last one to make them stop. I didn’t sign in to anything. Is that bad?',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'Security › Account compromise', 'Security › Lost or stolen device', 'Security › Malware', 'Security › Phishing (reported)', 'Security › Suspicious sign-in', 'Software › Email (Outlook)'],
@@ -9062,20 +9688,28 @@ const HD_PROVE_SHIFTS = {
         keyFinding: { label: 'Key finding', hint: 'One or two sentences: what you found and how the pieces connect.', rows: 3, max: 600 },
       },
       warmHandoff: true,
+      // Version 2 (2026-12-30). after: the card is listed once that line was said
+      // to Noah.
+      evidence: [{ id: 'sms-0643', title: 'Screenshot from Noah Williams, received 08:12', after: 'm2',
+        image: { src: 'assets/sec2132-text-screenshot.png', alt: 'Phone screenshot. A text from 202-555-0163, received today at 6:43 AM: \'Northstar IT: to stop the sign-in alerts, enter 47 in your Authenticator app.\' The phone\'s clock shows 8:11 AM.' },
+        lines: ['Northstar IT: to stop the sign-in alerts, enter 47 in your Authenticator app.'] }],
       // The knowledge base search and a phone call with Noah. Every question
-      // gets a reply in character; m1 is the one message the student may send.
+      // gets a reply in character; m1 and m2 are messages the student may send.
       console: {
         kb: true,
         caller: { name: 'Noah Williams', style: 'phone', questions: [
           { id: 'v1', text: 'Can I call you back on your number in the directory and confirm your employee ID?', reply: 'Sure. I’m on my mobile on the way to my desk; the directory has ext. 4318 and my employee ID is E-32655.' },
-          { id: 'q1', text: 'What time were the pop-ups, and what did you do?', reply: 'Around quarter to seven. Three of them, a minute or two apart. I tapped Approve on the third.' },
+          { id: 'q1', text: 'What time were the pop-ups, and what did you do?', reply: 'Around quarter to seven. Three of them, a minute or two apart. I typed the number from the text and tapped Approve on the third.' },
           { id: 'q2', text: 'Were you using your laptop then?', reply: 'No, it was asleep in my bag the whole way in.' },
-          { id: 'q3', text: 'Have you had any odd emails or calls today?', reply: 'Not that I’ve noticed.' },
-          { id: 'q4', text: 'Can you read me the number on the prompt?', reply: 'There wasn’t a screen to match it to, I just tapped it.' },
+          { id: 'q3', text: 'Have you had any odd emails or calls today?', reply: 'Just that text.' },
+          { id: 'q4', text: 'Can you read me the number on the prompt?', reply: 'There wasn’t a screen to match it to. The number came from the text.' },
+          { id: 'q5', text: 'What did the text say, and who was it from?', reply: 'It says: ‘Northstar IT: to stop the sign-in alerts, enter 47 in your Authenticator app.’ It came at 6:43 from 202-555-0163. I don’t know that number.' },
+          { id: 'q6', text: 'Were you on the train’s Wi-Fi?', reply: 'No, I never use it. I was on mobile data.' },
           { id: 'm1', text: 'If any more of those prompts appear, deny them. Don’t approve any. Our security team will call you in the next few minutes; please don’t change anything until they do.', reply: 'OK. I’ll deny anything that comes up and I won’t touch anything until they call.' },
+          { id: 'm2', text: 'Please keep that text. Don’t delete it and don’t reply. Take a screenshot and send it to me.', reply: 'OK, it’s staying on my phone. The screenshot is on its way.' },
         ] },
       },
-      diagnosisOptions: ['Authenticator app glitch', 'A prompt from his own laptop', 'MFA fatigue attack, account likely compromised', 'Expired password'],
+      diagnosisOptions: ['Authenticator app glitch', 'A prompt from his own laptop', 'MFA fatigue attack, account likely compromised', 'Expired password', 'Evil twin Wi-Fi on the train'],
       // Ids are this ticket's own and their order says nothing. A step that
       // names a command earns nothing when ticked: the command history is what
       // counts.
@@ -9090,6 +9724,10 @@ const HD_PROVE_SHIFTS = {
         { id: 'p8', text: 'Read the alert and the sign-in log' },
         { id: 'p9', text: 'Escalate to Security Operations with the KB-0050 fields' },
         { id: 'p10', text: 'Tell Noah who will contact him next' },
+        { id: 'p11', text: 'Ask him to keep the text and send a screenshot' },
+        { id: 'p12', text: 'Have him reply to the text to find out who sent it' },
+        { id: 'p13', text: 'Record who holds the text and who gets the copy' },
+        { id: 'p14', text: 'Have him connect to the office Wi-Fi and try again' },
       ],
     }],
     // NS-LT-0081 is Noah's laptop in the shared computer list; this shift adds

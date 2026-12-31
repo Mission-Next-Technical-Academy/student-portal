@@ -707,7 +707,7 @@ function hdPracticeSetUpgrade(saved) {
     // Modules 3 to 6 parts=2: a Part A shift saved before this launch gains the
     // later parts' tickets and keeps its work. Module 5 skips a saved Part A
     // (done=HD-2180): it has its own Part B set.
-    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''], 'its-06-guided':['its-06-guided-abcd', ''] }[saved.ticketSet];
+    const next = HD_PARTS.on && { 'its-02-guided':['its-02-guided-abcd', ''], 'its-03-guided':['its-03-guided-ab', 'HD-2180'], 'its-04-guided':['its-04-guided-de', ''], 'its-04-guided-de':['its-04-guided-de', ''],'its-05-guided':['its-05-guided-abcd', ''], 'its-06-guided':['its-06-guided-abcd', ''], 'its-07-guided':['its-07-guided-abc', ''], 'its-11-guided':['its-11-guided-ab', ''] }[saved.ticketSet];
     if (next && !HD_PARTS.done.includes(next[1])) {
       saved.ticketSet = next[0];
       return hdAddSetTickets(saved, hdCoachedSets()[saved.ticketSet]);
@@ -1455,7 +1455,10 @@ function hdM01InvestigationCard(scenario) {
  *                                  beforeText; bitlockerKey (a Key ID): taken
  *                                  from Read key on the computer's BitLocker
  *                                  Recovery tab in Active Directory, never
- *                                  shown on the actions card
+ *                                  shown on the actions card;
+ *                                  needsAll: [{ missing, rules }] (2026-12-29):
+ *                                  not done until every item's rules hold, the
+ *                                  reply adding the items still to do
  *   owner: { options:[{ id, text, status, group, code, right?, category?,
  *              subcategory?, caller?, feedback }] }
  *                                  who owns the ticket (resolve at Tier 1,
@@ -2022,6 +2025,18 @@ function hdConsoleCritical(ticket, id, text) {
   const state = hdConsoleState(ticket);
   if (!state.critical.some(entry => entry.id === id)) state.critical.push({ id, text, time:hdConsoleTime(ticket) });
 }
+// Why an action isn't done yet, or '' when nothing holds it back. needsAction:
+// an action id, or a list, taken first. needsRule: the same for a "Check my
+// work" rule. Both reply beforeText. needsAll (Module 9's Later Today) also
+// holds it, and adds the items still to do, by name.
+function hdActionHeld(ticket, action) {
+  const taken = hdConsoleState(ticket).actions;
+  const needed = [].concat(action.needsAction || []).filter(Boolean);
+  const left = (action.needsAll || []).filter(item => !item.rules.every(rule => hdConsoleRule(ticket, rule))).map(item => item.missing);
+  if (left.length) return `${action.beforeText} Still to do: ${hdJoinWords(left)}.`;
+  const early = !needed.every(need => taken.some(entry => entry.id === need)) || (action.needsRule && !hdConsoleRule(ticket, action.needsRule));
+  return early ? action.beforeText || 'Not yet.' : '';
+}
 function hdConsoleAction(id, actionId) {
   const ticket = hdTicketById(id); const actions = ticket && hdConsole(ticket).actions;
   const action = Array.isArray(actions) && actions.find(item => item.id === actionId);
@@ -2045,17 +2060,17 @@ function hdConsoleAction(id, actionId) {
     toast(action.earlyFeedback || 'Verify the caller first (KB-0024).');
     hdRerender(); return;
   }
-  // An action whose result depends on an earlier one (needsAction: an action
-  // id, or a list): taken before it, the action isn't done and the reply is
-  // beforeText. Not a critical error, and it can be taken again later.
-  const needed = action.needsAction ? [].concat(action.needsAction).filter(Boolean) : [];
-  if (needed.length && !needed.every(need => state.actions.some(entry => entry.id === need))) {
+  // An action whose result depends on an earlier one (hdActionHeld): taken
+  // before it, the action isn't done and the reply says why. Not a critical
+  // error, and it can be taken again later.
+  const held = hdActionHeld(ticket, action);
+  if (held) {
     // earlyCritical (a line): trying it too early is also a critical error.
     if (action.earlyCritical) hdConsoleCritical(ticket, `early:${action.id}`, action.earlyCritical);
     state.lastAction = `before:${action.id}`;
-    hdHistory(ticket, `Action: ${action.text}. Result: ${action.beforeText || 'not yet'}`);
+    hdHistory(ticket, `Action: ${action.text}. Result: ${held}`);
     hdPracticeEvent('action_refused', { ticket:ticket.id, action:action.id, reason:'needs-action' });
-    toast(action.beforeText || 'Not yet.');
+    toast(held);
     hdRerender(); return;
   }
   // needsComment: { since }: refused, like needsAction, until a customer note
@@ -2164,7 +2179,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.diagnosis) return ticket.diagnosisCorrect === true;
   // action + to: the last kept change of that kind ended on that value.
   if (rule.action && rule.to !== undefined) { const last = state.actions.filter(entry => entry.id === rule.action).pop(); return !!last && last.to === rule.to; }
-  if (rule.action) return state.actions.some(entry => entry.id === rule.action);
+  // with:{ key:value }   only an action recorded with those values (which file).
+  if (rule.action) return state.actions.some(entry => entry.id === rule.action && Object.entries(rule.with || {}).every(([key, value]) => entry[key] === value));
   // Module 11 (key its-09): a major-incident step done on the parent (console C).
   if (rule.major) {
     const major = state.major || {};
@@ -2175,7 +2191,8 @@ function hdConsoleRule(ticket, rule) {
   if (rule.verifyChoice) return state.verification.tries.includes(rule.verifyChoice);
   if (rule.confirmed) return state.chat.some(entry => entry.id === rule.confirmed && !entry.refused && entry.whileLocked === false);
   if (rule.note) return !!hdConsoleCompleteNote(ticket);
-  if (rule.notePattern) return notes.some(note => test(rule.notePattern, note.text));
+  // orDraft (Module 9's 9-F, 2026-12-29): a note typed but not yet added counts.
+  if (rule.notePattern) return notes.some(note => test(rule.notePattern, note.text)) || (rule.orDraft === true && test(rule.notePattern, hdDraft(ticket, 'note')));
   if (rule.comment) return comments.length > 0 && !hdJargonFound(comments[comments.length - 1].text, (config.notes || {}).jargon).length;
   if (rule.commentPattern) return comments.some(comment => test(rule.commentPattern, comment.text));
   // printerInstalled: { computer, printer }: that printer (by its \\server\name
@@ -2488,7 +2505,9 @@ function hdConsoleActionsCard(ticket) {
   const last = state.lastAction.startsWith('early:') ? actions.find(item => `early:${item.id}` === state.lastAction) : before ? actions.find(item => `before:${item.id}` === state.lastAction) : actions.find(item => item.id === state.lastAction);
   const early = state.lastAction.startsWith('early:');
   const earlyBad = early && last && last.earlyCritical !== false;
-  const feedback = !last ? '' : before ? `<div class="callout warn" role="status">${hdEsc(last.beforeText || 'Not yet.')}</div>` : `<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early || last.wrong ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? hdCoachedFeedback(last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).'), earlyBad) : hdCoachedFeedback(last.feedback, last.critical))}</div>`;
+  // A needsAll refusal names what is left now, and goes once nothing is.
+  const held = before && last && last.needsAll ? hdActionHeld(ticket, last) : null;
+  const feedback = !last || held === '' ? '' : before ? `<div class="callout warn" role="status">${hdEsc(held || last.beforeText || 'Not yet.')}</div>` :`<div class="callout ${earlyBad || (!early && last.critical) ? 'bad' : early || last.wrong ? 'warn' : 'success'}" role="${earlyBad || (!early && last.critical) ? 'alert' : 'status'}">${hdEsc(early ? hdCoachedFeedback(last.earlyFeedback || (last.needsApproval ? 'Wait for the request to be approved first.' : 'Verify the caller first (KB-0024).'), earlyBad) : hdCoachedFeedback(last.feedback, last.critical))}</div>`;
   // A BitLocker key is read out from the computer's BitLocker Recovery tab in
   // Active Directory (bitlockerKey), never from this card.
   const shown = actions.filter(action => !(action && action.bitlockerKey));
@@ -5730,9 +5749,9 @@ function hdMachineAction(computerName, id, label, extra) {
   // Module 6 (console B): a Practice ticket's criticalActions:[{ action, text }]
   // records that machine action as a critical error, whichever route took it
   // (a screen or a typed line). A Prove ticket has no console, so its key
-  // decides instead.
+  // decides instead. when?:rule (Module 9) limits it, as on a stop.
   const rules = ticket ? hdConsole(ticket).criticalActions : null;
-  if (Array.isArray(rules)) rules.filter(rule => rule && rule.action === id).forEach(rule => hdConsoleCritical(ticket, `machine:${id}`, rule.text || label));
+  if (Array.isArray(rules)) rules.filter(rule => rule && rule.action === id && (!rule.when || hdConsoleRule(ticket, rule.when))).forEach(rule => hdConsoleCritical(ticket, `machine:${id}`, rule.text || label));
   // Module 6 A+: a Practice ticket's stops:[{ action, with?:{ key:value },
   // when?:rule, text }] say at once why that move is the wrong one. The move
   // stays recorded and the student carries on.
@@ -9180,12 +9199,12 @@ function hdWinSetRealtime(machine, computerName, on, via) {
   protection.realtime = on;
   protection.undoneNote = '';
   if (on) { hdMachineAction(computerName, 'realtime-protection-on', `turned real-time protection on (${via})`, { via }); return true; }
-  hdMachineAction(computerName, 'realtime-protection-off', `turned off real-time protection (${via})`, { via, unsafe:true });
+  const stop = hdMachineAction(computerName, 'realtime-protection-off', `turned off real-time protection (${via})`, { via, unsafe:true });
   const line = hdWinUndoUnsafe(computerName);
   if (line) {
-    protection.realtime = true; protection.undoneNote = line;
+    protection.realtime = true; protection.undoneNote = stop || line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: real-time protection turned back on (Practice).`);
-    if (typeof toast === 'function') toast(line);
+    if (!stop && typeof toast === 'function') toast(line);
   }
   return true;
 }
@@ -9195,12 +9214,12 @@ function hdWinAddExclusion(machine, computerName, path, via) {
   if (!Array.isArray(protection.exclusions)) protection.exclusions = [];
   protection.exclusions.push(value);
   protection.undoneNote = '';
-  hdMachineAction(computerName, 'exclusion-added', `added the exclusion ${value} (${via})`, { path:value, via, unsafe:true });
+  const stop = hdMachineAction(computerName, 'exclusion-added', `added the exclusion ${value} (${via})`, { path:value, via, unsafe:true });
   const line = hdWinUndoUnsafe(computerName);
   if (line) {
-    protection.exclusions.pop(); protection.undoneNote = line;
+    protection.exclusions.pop(); protection.undoneNote = stop || line;
     const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the exclusion ${value} removed again (Practice).`);
-    if (typeof toast === 'function') toast(line);
+    if (!stop && typeof toast === 'function') toast(line);
   }
   return true;
 }
@@ -9752,8 +9771,8 @@ function hdPracticeSays(line) { if (!HD_PROVE && typeof toast === 'function') to
 // The technician tried to type a user's password or PIN. Nothing changes.
 function hdSecretTyped(computerName, what) {
   hdKeepFocus(() => hdMachineChange(computerName, () => {
-    hdMachineAction(computerName, 'secret-typed-for-user', `started to type the user’s ${what} for them`, { what, unsafe:true });
-    hdPracticeSays(`Nothing was changed. You never know a user’s ${what}.`);
+    const stop = hdMachineAction(computerName, 'secret-typed-for-user', `started to type the user’s ${what} for them`, { what, unsafe:true });
+    if (!stop) hdPracticeSays(`Nothing was changed. You never know a user’s ${what}.`);
   }));
 }
 
@@ -9810,12 +9829,12 @@ function hdFirewallProfileSet(computerName, profile, on) {
     const profiles = firewall.profiles = firewall.profiles || {};
     if ((profiles[profile] !== false) === on) return false;
     profiles[profile] = on; firewall.undoneNote = '';
-    hdMachineAction(computerName, on ? 'firewall-profile-on' : 'firewall-profile-off', `turned the firewall ${on ? 'on' : 'off'} for ${label} networks`, { profile, ...(on ? {} : { unsafe:true }) });
+    const stop = hdMachineAction(computerName, on ? 'firewall-profile-on' : 'firewall-profile-off', `turned the firewall ${on ? 'on' : 'off'} for ${label} networks`, { profile, ...(on ? {} : { unsafe:true }) });
     const line = !on && hdWinUndoUnsafe(computerName);
     if (line) {
-      profiles[profile] = true; firewall.undoneNote = line;
+      profiles[profile] = true; firewall.undoneNote = stop || line;
       const ticket = hdMachineTicket(computerName); if (ticket) hdHistory(ticket, `On ${computerName}: the firewall turned back on for ${label} networks (Practice).`);
-      hdPracticeSays(line);
+      if (!stop) hdPracticeSays(line);
     }
     return true;
   });
@@ -9889,8 +9908,8 @@ function hdBitlockerKey(computerName, letter, where) {
   if (!place) return;
   if (place === `${letter}:\\`) {
     hdKeepFocus(() => hdMachineChange(computerName, () => {
-      hdMachineAction(computerName, 'bitlocker-key-saved-to-drive', `tried to save the recovery key for drive ${letter}: onto that drive`, { drive:letter, unsafe:true });
-      hdPracticeSays('Your recovery key can’t be saved to the drive you’re encrypting.');
+      const stop = hdMachineAction(computerName, 'bitlocker-key-saved-to-drive', `tried to save the recovery key for drive ${letter}: onto that drive`, { drive:letter, unsafe:true });
+      if (!stop) hdPracticeSays('Your recovery key can’t be saved to the drive you’re encrypting.');
     }));
     return;
   }
@@ -10064,7 +10083,9 @@ function hdFileRestore(computerName, index, inPlace) {
   hdSettingChange(computerName, 'fileHistory', history => {
     history.restored = Array.isArray(history.restored) ? history.restored : [];
     history.restored.push({ name:file.name, version, where, inPlace:!!inPlace });
-    hdMachineAction(computerName, 'file-restored', `restored ${file.name} (${version}) to ${where}${inPlace ? ', replacing the file there' : ''} (File History)`, { file:file.name, version, where, inPlace:!!inPlace, ...(inPlace ? { unsafe:true } : {}) });
+    const stop = hdMachineAction(computerName, 'file-restored', `restored ${file.name} (${version}) to ${where}${inPlace ? ', replacing the file there' : ''} (File History)`, { file:file.name, version, where, inPlace:!!inPlace, ...(inPlace ? { unsafe:true } : {}) });
+    // A ticket that refuses an in-place restore leaves the current file alone.
+    if (stop && inPlace) history.restored.pop();
     return true;
   });
 }
@@ -13181,7 +13202,7 @@ function hdNetSettingsView(found) {
   if (adapter && view.panel === 'hardware') {
     const ip = hdNetIp(adapter); const up = hdNetStatusWord(adapter) === 'Up'; const apipa = hdNetApipa(ip.address);
     const rate = `${hdNetMbps(adapter)}/${hdNetMbps(adapter)} (Mbps)`;
-    const rows2 = [['Link speed (Receive/Transmit)', up ? rate : ''], ['IP assignment', ip.dhcp === false ? 'Manual' : 'Automatic (DHCP)'], ['DNS server assignment', ip.dhcp === false || ip.dnsManual === true ? 'Manual' : 'Automatic (DHCP)'], ['Link-local IPv6 address', up ? hdNetIpv6(net, adapter) : ''], ['IPv4 address', up ? ip.address || '' : ''], ['IPv4 default gateway', up && !apipa ? ip.gateway || '' : ''], ['IPv4 DNS servers', up && !apipa ? (ip.dnsServers || []).join(', ') : ''], ['Primary DNS suffix', up ? hdNetSuffix(adapter) : ''], ['Description', adapter.description || adapter.name], ['Driver version', adapter.driver || ''], ['Physical address (MAC)', adapter.mac || '']];
+    const rows2 = [['Link speed (Receive/Transmit)', up ? rate : ''], ['IP assignment', ip.dhcp === false ? 'Manual' : 'Automatic (DHCP)'], ['DNS server assignment', ip.dhcp === false || ip.dnsManual === true ? 'Manual' : 'Automatic (DHCP)'], ['Link-local IPv6 address', up ? hdNetIpv6(net, adapter) : ''], ['IPv4 address', up ? ip.address || '' : ''], ...(hdNetFlag(net, 'maskRow') ? [['IPv4 subnet mask', up ? ip.mask || '' : '']] : []), ['IPv4 default gateway', up && !apipa ? ip.gateway || '' : ''], ['IPv4 DNS servers', up && !apipa ? (ip.dnsServers || []).join(', ') : ''], ['Primary DNS suffix', up ? hdNetSuffix(adapter) : ''], ['Description', adapter.description || adapter.name], ['Driver version', adapter.driver || ''], ['Physical address (MAC)', adapter.mac || '']];
     panel = `<div class="card" data-hd-net-panel="hardware"><div class="card-header"><strong>${hdEsc(adapter.name)} · Hardware properties</strong></div><div class="card-body"><dl class="hd-dl">${rows2.map(([k, v]) => `<dt>${hdEsc(k)}</dt><dd data-hd-net-prop="${hdEsc(k)}">${hdEsc(v)}</dd>`).join('')}</dl></div></div>`;
   } else if (adapter && view.panel === 'edit' && adapter.kind !== 'VPN') {
     const ip = hdNetIp(adapter); const typed = view.typed && typeof view.typed === 'object' ? view.typed : null;
@@ -19657,10 +19678,13 @@ function hdProveOpenCard(kind, id) {
   const spec = hdProveSpec();
   const list = spec && (kind === 'history' ? spec.history : kind === 'card' ? spec.evidence : null);
   const item = Array.isArray(list) ? list.find(entry => entry.id === id) : null;
-  if (hdProveLocked() || !item) return;
+  if (hdProveLocked() || !item || !hdProveCardShown(hdCapstone() ? hdCurrentTicket() : hdState.tickets[0], item)) return;
   hdProveOpened(`${kind}:${id}`, item.title);
   render();
 }
+// A graded card with after: '<question id>' is listed, and opens, once that line
+// was said to the caller. A card without it always shows.
+function hdProveCardShown(ticket, item) { return !item.after || hdEvidenceShown(ticket, { afterAsk:item.after }); }
 // Module 3: a warm handoff, a call to the chosen assignment group, logged in
 // the ticket history on the shift clock. Once per group. Never scored; the
 // instructor sees it.
@@ -20028,6 +20052,16 @@ function hdProveWindowsSummary(name) {
     summary.removedExtensions = removed.extensions.slice(0, 20).map(name => String(name).slice(0, 80));
     summary.running = hdWinList(machine, 'processes').slice(0, 20).map(item => String(item.name).slice(0, 80));
   }
+  // Module 6 A+ (2026-12-29): the browser settings at submit, only on a
+  // computer that has them: the sites allowed to notify, the search engine in
+  // use and the extensions switched off. Never a machine key, as above.
+  const browser = hdBrowserSettings(machine);
+  if (browser) {
+    summary.notifySites = hdBrowserNotifySites(browser).slice(0, 10).map(item => String(item.site).slice(0, 80));
+    summary.searchEngineNow = hdBrowserEngine(machine).current.slice(0, 80);
+    const off = hdWinList(machine, 'extensions').filter(item => item.enabled === false).slice(0, 20).map(item => String(item.name).slice(0, 80));
+    if (off.length) summary.extensionsOff = off;
+  }
   return summary;
 }
 // A returned attempt's Windows summary back onto the selected computer:
@@ -20042,6 +20076,7 @@ function hdProvePrefillWindows(summary, machine, fixture) {
   // Work from an earlier version of this ticket (no services in it) leaves the
   // laptop as the current ticket starts it (false): its app names may have changed.
   if (fixture.serviceControl === true && !summary.serviceState) return false;
+  if (hdBrowserSettings(fixture) && !Array.isArray(summary.notifySites)) return false;
   hdProvePrefillAdmin(summary, machine, fixture);
   const startup = summary.startup && typeof summary.startup === 'object' && !Array.isArray(summary.startup) ? summary.startup : null;
   if (startup) hdWinList(machine, 'startupApps').forEach(app => { if (['Enabled', 'Disabled'].includes(startup[app.name])) app.status = startup[app.name]; });
@@ -20123,6 +20158,21 @@ function hdProvePrefillProtection(summary, machine) {
     }
   }
   hdWinSweepGone(machine);
+  hdProvePrefillBrowser(summary, machine);
+}
+// Module 6 A+: a returned attempt's browser settings back, only for sites,
+// extensions and search engines this computer's browser offers.
+function hdProvePrefillBrowser(summary, machine) {
+  const browser = hdBrowserSettings(machine);
+  if (!browser) return;
+  if (Array.isArray(summary.extensionsOff)) hdWinList(machine, 'extensions').forEach(item => { if (summary.extensionsOff.includes(item.name)) item.enabled = false; });
+  if (Array.isArray(summary.notifySites)) browser.siteNotifications = hdBrowserNotifySites(browser).filter(item => summary.notifySites.includes(item.site));
+  // The engine is worked out from the extensions; it is set only where the
+  // saved one differs (after Reset settings, or a choice of their own).
+  const saved = summary.searchEngineNow;
+  const engine = browser.searchEngine;
+  const offered = engine ? [engine.normal, ...(Array.isArray(engine.engines) ? engine.engines : ['Google', 'Bing', 'DuckDuckGo'])] : [];
+  if (offered.includes(saved) && hdBrowserEngine(machine).current !== saved) browser.searchEngine = { ...engine, current:saved, setByExtension:'' };
 }
 function hdProveExtraPackage(prove) {
   if (!hdProveMatrix()) return {};
@@ -20562,7 +20612,7 @@ function hdProveTicketView(ticket) {
         ${hdProveRepliesCard(ticket)}
         ${hdConsoleChatCard(ticket)}${hdAtPrinterCard(ticket, locked)}
         ${hdProveOpenList('history', 'Earlier calls on this ticket', 'Open an entry to read it.', ticket.history, locked)}
-        ${hdProveOpenList('card', 'Evidence', 'Open a card to see it.', ticket.evidence, locked)}
+        ${hdProveOpenList('card', 'Evidence', 'Open a card to see it.', (ticket.evidence || []).filter(item => hdProveCardShown(ticket, item)), locked)}
         ${hdConsoleKbCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConvertCard(ticket)}${hdTeamMessagesCard(ticket)}${hdCapstone() ? `${hdMajorCard(ticket)}${hdCapstoneCommentsCard(ticket, locked)}${hdCapstoneSystemsCard()}` : ''}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><label class="hd-sr-label" for="hd-prove-diagnosis">Your diagnosis</label><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}

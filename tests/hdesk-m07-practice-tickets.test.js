@@ -1,16 +1,15 @@
 'use strict';
-// Help Desk Module 7 (key its-05) Practice It, Lab 7.9 · Practice tickets
+// Help Desk Module 7 (key its-05) Practice It, Lab 7.18 · Practice tickets
 // (not graded): the practice set 'its-05' (ui/helpdesk-data.js), opened with
-// ?practice=its-05. Five tickets, each a different issue, each on its own
-// clock (console.now), with five related records the student links:
+// ?practice=its-05. Four tickets, each a different issue, each on its own
+// clock (console.now), with five related records the student links (ticket
+// 7-C, HD-2193, was removed on 2026-12-29 and its number is never reused):
 //
 //   - 7-A HD-2191 (INC0010502): Amir's O: drive. His groups are fine; the
 //     rebuilt laptop is in CN=Computers. Workaround, then Server & Identity.
 //   - 7-B HD-2192 (INC0010503): the Print Spooler stopped on NS-PRINT01. Link
 //     the three callers (HD-2202 to HD-2204), read 7034, start it once, a
 //     caller prints.
-//   - 7-C HD-2193 (INC0010504): NS-FILE01 D: 96% full. Numbers, rate and the
-//     largest folder, delete nothing, Server & Identity and the lead.
 //   - 7-D HD-2194 (INC0010505): NS-FILE01 Offline for Accounts Payable. Link
 //     the two Finance tickets (HD-2205, HD-2206), port 445 fails, P1, the lead,
 //     an update with a time.
@@ -21,7 +20,7 @@
 // Each ticket is worked end to end with the spec's model notes (section 8.4)
 // and "Check my work" passes every area. Every "common miss" is a wrong option
 // on the ticket's choice card, shown as feedback (the critical ones listed as
-// critical errors). The set reports completion once, after all five, with the
+// critical errors). The set reports completion once, after all four, with the
 // ticket ids only. Feedback only, never points.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -31,7 +30,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const UI = path.join(ROOT, 'ui');
 const SOURCES = ['helpdesk-data.js', 'helpdesk.js'].map((name) => [name, fs.readFileSync(path.join(UI, name), 'utf8')]);
-const IDS = ['HD-2191', 'HD-2192', 'HD-2193', 'HD-2194', 'HD-2195'];
+const IDS = ['HD-2191', 'HD-2192', 'HD-2194', 'HD-2195'];
 const RELATED = ['HD-2202', 'HD-2203', 'HD-2204', 'HD-2205', 'HD-2206'];
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -39,8 +38,8 @@ const store = () => {
   const map = new Map();
   return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
 };
-function sim({ opener = null } = {}) {
-  const u = new URL('https://academy.test/sim/?practice=its-05&student=student-m07p0001#/helpdesk/tickets');
+function sim({ opener = null, parts = '' } = {}) {
+  const u = new URL(`https://academy.test/sim/?practice=its-05${parts}&student=student-m07p0001#/helpdesk/tickets`);
   const byId = new Map();
   const toasts = [];
   const ctx = {
@@ -104,7 +103,6 @@ const A_NOTE = 'Reported: O: (Operations) missing since the laptop rebuild, NS-L
 const A_COMMENT = 'Hi Amir, you can get to the schedules right now by opening the Operations folder from the link I sent. I\'ve checked and your access is exactly as it should be. The drive letter is missing because your rebuilt laptop was registered in the wrong place in our directory. Our server team is moving it, and O: will be back by itself when you next sign in. I\'ll let you know when that\'s done. – Riley';
 const B_NOTE = 'Reported: Monitoring — Print Spooler on NS-PRINT01 Stopped at 08:12. Three related 2nd-floor tickets linked.\nTried: Get-Service confirmed Stopped. System log 7034 at 08:12, first in 30 days. No change in the change log in the last 24 hours.\nResult: Started the Print Spooler once at 08:21 under KB-0100; service Running. A 2nd-floor caller confirmed a test page printed.\nNext action: none while it stays up. If 7031 or 7034 recurs on this service within 24 hours, do not start it again: escalate to Server & Identity with both events.';
 const B_COMMENT = 'Hi, printing on the 2nd floor is working again. The service that sends jobs to the printers had stopped on our print server, and we’ve started it back up. Please send anything that didn’t print earlier. Sorry for the interruption. If anything still won’t print, reply here and it comes straight back to me. – Riley';
-const C_NOTE = 'Reported: Monitoring — NS-FILE01 D: 96% used, 19 GB free of 500 GB, +40 GB in 6 hours.\nTried: Confirmed 19.1 GB free on the volume list. Largest recent growth is Marketing\\Video-Exports, 38 GB, created today. No change-log entry for this server today.\nResult: Nothing deleted or moved. Escalated P2 to Server & Identity at 10:04 with the numbers and the folder. Service Desk lead told at 10:06.\nNext action: Server & Identity to decide on more space or a cleanup with the data\'s owner. At the current rate the volume fills in about 3 hours; re-check and chase at 11:30 if there is no response.';
 const D_NOTE = 'Reported: Finance share unavailable for the Accounts Payable team, 6+ users, during month-end close. Reported by C. Rivas 09:38.\nTried: Two further Finance tickets linked (3 total). Server Manager shows NS-FILE01 Offline. Test-NetConnection NS-FILE01 -Port 445 from the Service Desk workstation returns False. Nothing changed on the server or on any laptop.\nResult: Server-side outage, not a user or device problem. Service Desk lead told 09:42. Escalated P1 to Server & Identity 09:44 with the above.\nNext action: Server & Identity own the restore. Next update to Carla and the linked callers by 10:15, and every 30 minutes after that until it is back.';
 const D_COMMENT = 'Hi Carla, thank you for flagging this so quickly. I’ve confirmed it isn’t just you: the server that holds the Finance drive is down, and our server team is on it as a top priority. There’s nothing you or the team need to do, and nothing needs restarting at your end. Please save anything you’re working on locally for now. I’ll come back to you by 10:15 with an update, even if there’s nothing new to report. – Riley';
 const E_NOTE = 'Reported: Dock A time clock NS-WH-CLOCK02 not reaching the payroll system since this morning; night shift could not clock out.\nTried: One device only; other warehouse devices unaffected. DHCP Warehouse scope (VLAN 30) shows NS-WH-CLOCK02 leased 10.20.30.142 at 06:40. The payroll system is configured for 10.20.30.61. The scope has one reservation (NS-WH-LABEL01) and an exclusion range; nothing is reserved for this clock.\nResult: Gave payroll the current address, 10.20.30.142, so badges are recorded today. Nothing changed on the DHCP server. Request raised for a reservation on 10.20.30.61 and linked here.\nNext action: Server & Identity to add the reservation per KB-0102.';
@@ -130,7 +128,6 @@ function testSetOpensOnItsOwnClocks() {
   const now = (id) => tab.run(`hdShiftNow(hdTicketById('${id}')).toISOString()`);
   assert.equal(now('HD-2191'), '2026-08-19T14:20:00.000Z');
   assert.equal(now('HD-2192'), '2026-08-20T08:19:00.000Z');
-  assert.equal(now('HD-2193'), '2026-08-20T09:45:00.000Z');
   assert.equal(now('HD-2194'), '2026-08-20T09:42:00.000Z');
   assert.equal(now('HD-2195'), '2026-08-21T07:25:00.000Z');
   IDS.forEach((id) => assert.equal(tab.ticket(id).priority, '', `${id} opens with no priority`));
@@ -231,40 +228,27 @@ function test7B() {
   const tab = sim(); tab.open('HD-2192');
   assert.doesNotMatch(tab.server('NS-PRINT01', '#/helpdesk/server-services'), />Stop<|>Restart<|hdServerStop|hdServerRestart/);
   // Another ticket's runbook never starts the Spooler.
-  tab.open('HD-2193');
+  tab.open('HD-2191');
   assert.doesNotMatch(tab.server('NS-PRINT01', '#/helpdesk/server-services'), /hdServerStart\(/);
 }
 
-/* ------------------------------------------------------------ 7-C */
-function work7C(tab) {
-  const id = 'HD-2193';
-  tab.open(id);
-  tab.triage(id, 'Hardware', 'Server storage', 'NS-FILE01', '1', '2');
-  assert.equal(tab.ticket(id).priority, 'P2');
-  assert.match(tab.server('NS-FILE01'), /19\.1/);
-  tab.server('NS-FILE01', '#/helpdesk/server-events');
-  assert.match(tab.event(0), /data-hd-server-event-detail="2013"/);
-  tab.server('NS-FILE01', '#/helpdesk/file-server');
-  tab.run("hdFileSet({ tab:'sizes' })");
-  const sizes = tab.view('helpdesk/file-server');
-  assert.match(sizes, /data-hd-folder-sizes="NS-FILE01"[\s\S]*Video-Exports/);
-  assert.doesNotMatch(sizes, /hdFileDelete|>Delete<|>Move</, 'read-only');
-  tab.view('helpdesk/change-log');
-  tab.kb(id, 'disk full', 'KB-0101'); tab.attach(id, 'KB-0101');
-  tab.choose(id, 'leave-and-escalate');
-  tab.team(id, 'lead');
-  tab.note(id, C_NOTE);
-  tab.group(id, 'Server & Identity');
-  allOk(tab.feedback(id), id);
-  assert.deepEqual(tab.feedback(id).critical, []);
-}
-function test7C() {
-  work7C(sim());
-  assertMisses('HD-2193', ['delete-temp', 'empty-bin', 'message-marketing'], ['delete-temp', 'empty-bin']);
-  // P3 because nobody has complained is a miss "Check my work" names.
-  const tab = sim(); tab.open('HD-2193');
-  tab.triage('HD-2193', 'Hardware', 'Server storage', 'NS-FILE01', '2', '2');
-  assert.match(tab.feedback('HD-2193').areas.find((a) => a.area === 'Triage').text, /P3 is too low/);
+/* ------------------------------------------------------------ 7-C, removed */
+// A shift saved while 7-C existed drops it and keeps the rest, so it can still
+// be finished.
+function testRemovedTicketLeavesASavedShift() {
+  const tab = sim();
+  assert.equal(tab.run("HD_TICKET_TEMPLATES.some((t) => t.id === 'HD-2193' || t.number === 'INC0010504')"), false);
+  work7A(tab); work7B(tab);
+  const saved = tab.run(`(() => {
+    const copy = JSON.parse(JSON.stringify(hdState));
+    copy.tickets.push({ id:'HD-2193', number:'INC0010504', status:'New' });
+    copy.selectedTicketId = 'HD-2193';
+    return hdPracticeSetUpgrade(copy);
+  })()`);
+  const ids = plain(saved.tickets.map((t) => t.id));
+  assert.deepEqual([...ids].sort(), [...IDS, ...RELATED].sort());
+  assert.notEqual(saved.selectedTicketId, 'HD-2193');
+  assert.equal(saved.tickets.find((t) => t.id === 'HD-2192').status, 'Resolved', 'kept work');
 }
 
 /* ------------------------------------------------------------ 7-D */
@@ -294,7 +278,7 @@ function test7D() {
   tab.triage('HD-2194', 'Network', 'File share access', 'NS-FILE01', '3', '2');
   assert.match(tab.feedback('HD-2194').areas.find((a) => a.area === 'Triage').text, /one person’s P4/);
   // Another ticket's state: NS-FILE01 answers on 445 again.
-  tab.open('HD-2193');
+  tab.open('HD-2191');
   assert.match(tab.ps('Test-NetConnection NS-FILE01 -Port 445'), /TcpTestSucceeded : True/);
 }
 
@@ -332,11 +316,11 @@ function test7E() {
 }
 
 /* ------------------------------------------------------------ the set */
-function testCompletionAfterAllFive() {
+function testCompletionAfterAllFour() {
   const sent = [];
   const opener = { closed: false, postMessage: (data) => sent.push(plain(data)) };
   const tab = sim({ opener });
-  work7A(tab); work7B(tab); work7C(tab); work7D(tab);
+  work7A(tab); work7B(tab); work7D(tab);
   assert.equal(tab.closed(), false, '7-E is still open');
   tab.run('hdPracticeReport()');
   assert.equal(sent.filter((m) => m.type === 'mnt-practice-complete').length, 0, 'nothing is sent early');
@@ -352,10 +336,15 @@ function testCompletionAfterAllFive() {
   assert.doesNotMatch(JSON.stringify(done[0]), /score|points|expected|Reported:/i);
 }
 
+// The same four walks pass when parts=2 adds tickets 7-F to 7-K (2026-12-29).
+function testFourStillPassWithParts() {
+  for (const walk of [work7A, work7B, work7D, work7E]) walk(sim({ parts: '&parts=2' }));
+}
+
 // No score or points anywhere the student reads in the practice set.
 function testNoScoreInTheView() {
   const tab = sim();
-  work7A(tab); work7B(tab); work7C(tab); work7D(tab); work7E(tab);
+  work7A(tab); work7B(tab); work7D(tab); work7E(tab);
   const pages = [tab.view('helpdesk/tickets'), tab.view('helpdesk/dashboard')];
   IDS.forEach((id) => { tab.checkWork(id); pages.push(tab.open(id)); });
   pages.forEach((html, i) => {
@@ -375,7 +364,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m07-practice-tickets\.test\.js/);
 }
 
-const tests = [testSetOpensOnItsOwnClocks, testKnowledgeArticles, test7A, test7B, test7C, test7D, test7E, testCompletionAfterAllFive, testNoScoreInTheView, testNothingFromTheProveTicket, testCiRunsThisFile];
+const tests = [testSetOpensOnItsOwnClocks, testKnowledgeArticles, test7A, test7B, testRemovedTicketLeavesASavedShift, test7D, test7E, testCompletionAfterAllFour, testFourStillPassWithParts, testNoScoreInTheView, testNothingFromTheProveTicket, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

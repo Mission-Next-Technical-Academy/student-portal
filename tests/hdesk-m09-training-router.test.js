@@ -202,15 +202,16 @@ function passUpTo(tab, stop) {
 function testPartsLaunchAddsPartE() {
   const tab = sim(url());
   assert.equal(tab.run('hdState.ticketSet'), 'its-04-guided-de');
-  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), ['HD-2212', 'HD-2213', 'SR-2222']);
+  assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), ['HD-2212', 'HD-2213', 'HD-2360', 'SR-2222']);
   const before = sim(url({ parts: false }));
   const old = before.coach().steps;
   const steps = tab.coach().steps;
   assert.equal(old.length, 24);
-  assert.equal(steps.length, 40, 'the 23 work steps, E1 to E16, then Finish');
+  assert.equal(steps.length, 56, 'the 23 work steps, D1 to D16, E1 to E16, then Finish');
   assert.deepEqual(plain(steps.slice(0, 23).map((s) => s.title)), plain(old.slice(0, 23).map((s) => s.title)));
-  assert.equal(steps[23].title, 'Part E: Read the Status Page');
-  assert.ok(steps[39].finish, 'Finish is still last');
+  assert.equal(steps[23].title, 'Part D: Triage Calista’s Request');
+  assert.equal(steps[39].title, 'Part E: Read the Status Page');
+  assert.ok(steps[55].finish, 'Finish is still last');
   assert.ok(tab.coach().allow.includes(`#/${ROUTE}`));
   assert.ok(tab.run("hdKbArticles().some((a) => a.id === 'KB-0171')"), 'the setup sheet is in the knowledge base');
   assert.equal(tab.inMenu(), false, 'not in the menu before Part C is done');
@@ -343,7 +344,7 @@ function testReloadKeepsTheRouterAndTheMenu() {
 // A lab saved before Part E came in keeps its place: in Part B it stays on
 // that step, and a finished one lands on E1.
 function testSavedLabKeepsItsPlace() {
-  for (const [saved, title] of [[14, null], [23, 'Part E: Read the Status Page']]) {
+  for (const [saved, title] of [[14, null], [23, 'Part D: Triage Calista’s Request']]) {
     const old = sim(url({ parts: false }));
     old.local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m04', step: saved, student: STUDENT }));
     const tab = sim(url(), { local: old.local });
@@ -366,13 +367,13 @@ function testFinishSendsThePart() {
   const opener = { closed: false, focus() {}, postMessage: (data) => sent.push(plain(data)) };
   const tab = startRouter({ opener });
   passUpTo(tab);
-  tab.session.setItem('mnt.coach.state', JSON.stringify({ id: 'hd-m04', step: 39, student: STUDENT }));
+  tab.session.setItem('mnt.coach.state', JSON.stringify({ id: 'hd-m04', step: 55, student: STUDENT }));
   const last = sim(url({ restart: false }), { local: tab.local, session: tab.session, opener });
   last.finish();
   const message = sent.find((m) => m.type === 'mnt-coach-complete');
   assert.ok(message, 'Finish sends the work');
   assert.deepEqual(message.work.parts, ['E']);
-  assert.deepEqual(message.work.tickets.map((t) => t.id).sort(), ['HD-2212', 'HD-2213', 'SR-2222']);
+  assert.deepEqual(message.work.tickets.map((t) => t.id).sort(), ['HD-2212', 'HD-2213', 'HD-2360', 'SR-2222']);
   assert.deepEqual(plain(vm.runInContext('itsCleanCoachWork', loadPortal())(message.work).parts), ['E'], 'the course page keeps it');
 }
 

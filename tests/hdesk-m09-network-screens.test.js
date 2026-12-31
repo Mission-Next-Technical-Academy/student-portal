@@ -134,7 +134,8 @@ const PINNED = {
   'coached:its-02-guided': 'baef5389ee8d78c624040b96fb882d1cfac696a34f94dc677d2968b945358da9',
   'practice:its-06': '8df18d5442b3303fb11fd38dece266bb2b96ff2a0af798e9ed4db2caa6c973d7',
   'prove:its-04': '6f336d5b4e44e01eeaf2905109f56f6b5cc21cb4e59c90e89ad6b35324701a84',
-  'prove:its-07': '96c1ae6c2082e4e01f996e551f55ef7a62569415c9d5750261f1de57d6fea1bc',
+  // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
+  'prove:its-07': 'faa77f65e8ad612f915cc178a4aec2365ce93e50276264d26a1c8fbcdb1cf938',
   'prove:its-05': 'a82b25e721a85594f9d291b0dfb0855c2bb2de497a41ab7deb4b522e0f478e2f',
   'test:read-only': '944ec93680fbdb3afa961f3f7a260467dc11c7291eebce38ae648bec54239436',
 };
