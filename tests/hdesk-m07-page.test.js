@@ -226,7 +226,7 @@ function testPageContent() {
   [
     'You report those; you don’t experiment on them.',
     'The user gets the more restrictive of the two.',
-    'One scope serves one ',
+    'A scope serves one network (a subnet).',
     'is a symptom; “System 7034 at 08:12, first in 30 days” is evidence.',
     'Mixing those two up is the most common wrong diagnosis in this whole module.',
     'Security groups do that (Lesson 7.2).',
