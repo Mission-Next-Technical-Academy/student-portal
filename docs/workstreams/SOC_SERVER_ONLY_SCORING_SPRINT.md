@@ -20,8 +20,18 @@ Set by Alex on 31 December 2026, for this project, until it is done.
 3. Never push a failing check, a secret, an answer key or student data. Read the
    staged diff first. Keep public wording neutral; detail stays in the private plan.
 4. The repo rules still hold: no push to `master` or `staging`, no force-push and no
-   merge. A person runs `supabase db push`, loads keys and applies production changes.
+   merge. A person pushes hosted migrations, loads hosted keys and applies production changes.
 5. Stop and ask only for a decision that is the owner's, or a step in rule 4.
+
+## Supabase work stays local
+
+Set by Alex on 31 December 2026 for this project.
+
+Build and test migrations on a fresh local stack. Run the SQL suite, check
+student and instructor access with synthetic users, and preview the pending
+migrations with `supabase db push --local --dry-run`. Record the migration order,
+test results and any remaining steps here. Leave hosted changes to Alex.
+Keep private keys outside the repository.
 
 ## Decisions (Alex, 31 December 2026)
 
@@ -48,6 +58,24 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 
 Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
 
+## Local verification (31 December 2026)
+
+- Replayed all migrations on two clean local databases. On the first, the dry
+  run from master listed only `20261231081127` and `20261231081600`.
+  Applied them locally in that order. Cleaning an existing draft twice kept
+  its work, state and activity date.
+- Used local student and instructor sessions in Chromium. Ran all 15 labs
+  across 12 modules on #398 alone and again with #286 and #397. Checked a low
+  submission, the warning and return, a passing resubmission and approval.
+  The student saw no pending score. Also checked below-pass approval and the
+  capstone record with synthetic cases.
+- Code checks passed on #398 (191/191) and the combined checkout (193/193).
+  Keep both new tests in `bin/ci-check.sh` when combining #286 and #397.
+- SQL files passed on fresh databases: 25/25 on master, 26/27 on #398 and
+  26/29 with #286 and #397. Tested revised fixtures in separate copies.
+  Those runs passed 27/27 and 29/29 respectively. The changes still need
+  their owners. Hosted verification remains open.
+
 ## Needs another owner (31 December 2026)
 
 - `supabase/tests/hdesk_its12_prove.sql` ends with a check that a SOC student can
@@ -56,3 +84,8 @@ Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
   edited here. The last block should expect the insert to be refused. Every other
   check in that file passes. GitHub CI does not run the SQL tests, so it will not
   show this failure.
+- With #397, `hdesk_faculty_gate.sql` needs the pending learner read through
+  `lab_attempts_readable` and a separate check of the stored row. The insert
+  cannot use `returning id` for a pending row.
+- With #398, the redaction test in #397 needs to seed both historical
+  capstone rows as the fixture owner. Run all learner reads as the learner.
