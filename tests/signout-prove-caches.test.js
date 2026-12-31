@@ -34,8 +34,10 @@ async function main() {
   // 1. signOut() clears every cache.
   fill();
   assert.deepEqual([...sizes()], [1, 1, 1, 1, 1]);
+  run(`socProveEngines.set('att-1', 'prove-engine-v1')`);
   await run('signOut()');
   assert.deepEqual([...sizes()], [0, 0, 0, 0, 0], 'sign-out clears both recommendation caches');
+  assert.equal(run('socProveEngines.size'), 0, 'and the scoring labels');
 
   // 2. Reads in flight at sign-out are dropped when they land.
   run(`supabaseResponder = (call) => new Promise((resolve) => {
@@ -62,7 +64,8 @@ async function main() {
   const ctx2 = loadPortal();
   const run2 = (code) => vm.runInContext(code, ctx2);
   run2('globalThis.__authListeners = []; mntSupabase.auth.onAuthStateChange = (fn) => { __authListeners.push(fn); return { data: { subscription: { unsubscribe() {} } } }; }; itswSignOutWatched = false; itswWatchSignOut();');
-  run2(fs.readFileSync(path.join(__dirname, '..', 'portal', 'admin-sheets', 'soc-prove-recommendation.js'), 'utf8').replace(/^const socProveRecommendations = new Map\(\);.*$/m, '').replace(/^let socProveCacheEpoch = 0;$/m, ''));
+  run2(fs.readFileSync(path.join(__dirname, '..', 'portal', 'admin-sheets', 'soc-prove-recommendation.js'), 'utf8').replace(/^const socProveRecommendations = new Map\(\);.*$/m, '').replace(/^let socProveCacheEpoch = 0;$/m, '')
+    .replace(/^const (socProveEngines|SOC_PROVE_SERVER_ENGINE) = .*$/gm, '').replace(/^const SOC_PROVE_SCORE_FIELDS = /m, 'void '));
   assert.equal(run2('__authListeners.length'), 2, 'Help Desk and SOC each listen for the session ending');
   const fill2 = () => run2(`socProveRecommendations.set('att-1', {}); itsProveRecommendations.set('att-1', {}); itsProveReviews.set('att-1', []);`);
   fill2();

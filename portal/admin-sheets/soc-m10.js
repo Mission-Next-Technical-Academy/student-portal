@@ -68,6 +68,8 @@
 
   // ---- scorer finding for one criterion, from the stored breakdown ----
   const finding = (result, ctx, id) => {
+    // Scored by the database: no recommendation means no finding, never a re-score here.
+    if (ctx.server && !list(result.breakdown).some((entry) => entry && entry.id === id)) return null;
     const rows = Array.isArray(result.breakdown) ? result.breakdown : null;
     const row = rows && rows.find((entry) => entry && entry.id === id);
     if (row && Number.isFinite(Number(row.points))) {

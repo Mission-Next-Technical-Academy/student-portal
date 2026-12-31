@@ -198,7 +198,10 @@ test('student text and staff text are escaped', () => {
 test('loading: one query for the page, cached; missing table and errors are contained', async () => {
   run('socProveRecommendations.clear()');
   const calls = [];
-  portal.supabaseResponder = (call) => { calls.push(call); return { data: [REC], error: null }; };
+  portal.supabaseResponder = (call) => {
+    if (call.table === 'lab_attempts') return { data: [{ id: 'attempt-1', scoring_engine_version: 'portal-client-scorer-v1' }], error: null };
+    calls.push(call); return { data: [REC], error: null };
+  };
   const load = run('socProveLoadRecommendations');
   assert.deepEqual([...await load(['attempt-1', 'attempt-9', 'attempt-1'])], ['attempt-1', 'attempt-9']);
   assert.equal(calls.length, 1);
@@ -216,7 +219,7 @@ test('loading: one query for the page, cached; missing table and errors are cont
   const errors = [];
   const saved = portal.console;
   portal.console = { ...saved, error: (...args) => errors.push(args) };
-  portal.supabaseResponder = () => ({ data: null, error: { code: '500', message: 'down' } });
+  portal.supabaseResponder = (call) => (call.table === 'lab_attempts' ? { data: [], error: null } : { data: null, error: { code: '500', message: 'down' } });
   await load(['attempt-1']);
   portal.console = saved;
   assert.equal(run("socProveRecommendations.get('attempt-1').status"), 'unavailable');

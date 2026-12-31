@@ -41,8 +41,8 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 | Sprint | Status | Notes |
 |---|---|---|
 | 1. Modules 1-11 submit work only | Built, 31 December 2026 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
-| 2. Instructor sheets use the server result | In progress | |
-| 3. Release rules and capstone | Not started | One migration |
+| 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 67 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
+| 3. Release rules and capstone | In progress | One migration |
 | 4. Clean older drafts | Not started | One migration |
 | 5. Retire the old scorer files | Blocked | Needs 1-4 passing on staging |
 

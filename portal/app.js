@@ -1432,7 +1432,8 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-blue-50 text-[var(--mn-mission-blue-dark)] border-blue-200', dot: 'bg-[var(--mn-mission-blue)]' };
     return autograded.has(row.id) && hasScore && !passing
       ? { label: 'Failed', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' }
-      : { label: 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
+      // Approved work with no recorded score is not a scored pass.
+      : { label: !hasScore && row.result && row.result.kind === 'soc-prove' ? 'Approved' : 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
   };
   const outcomePill = (row) => (legacy.has(row.id)
     ? pill('Legacy · not gradable here', 'bg-gray-100 text-gray-600')
@@ -10848,6 +10849,16 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     buttons.forEach((b) => { b.disabled = true; });
     if (statusEl) statusEl.textContent = redo ? 'Sending back…' : 'Approving…';
     try {
+      // SOC Prove It: say so before approving work the server scored below the
+      // pass mark, flagged, or could not score. The instructor still decides.
+      if (!redo && typeof socProveApprovalWarning === 'function') {
+        const warning = await socProveApprovalWarning((gradingQueueRows || []).filter((row) => attemptIds.includes(String(row.id))));
+        if (warning && !window.confirm(`${warning}\n\nApprove this submission?`)) {
+          buttons.forEach((b) => { b.disabled = false; });
+          if (statusEl) statusEl.textContent = 'Not approved. Nothing was saved.';
+          return;
+        }
+      }
       const { data: { session } } = await mntSupabase.auth.getSession();
       const adminUserId = session && session.user && session.user.id;
       if (!adminUserId) throw new Error('No active admin session. Sign in again and retry.');
