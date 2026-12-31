@@ -137,8 +137,8 @@ const ITS06_CARDS = (() => {
       ['In Active Directory, not in Entra', 'Look at the last sync time and wait for the next one.'],
       ['In Entra, but “no license”', 'Add the user to the license group.'],
       ['Licensing assignment at Northstar', 'Through a group, never by hand.'],
-      ['Not copied to the cloud', 'The account’s end date.'],
-      ['PC refuses him, Teams works on his phone', 'Read the end date in Active Directory.'],
+      ['Added to the license group', 'The license follows in about 15 minutes.'],
+      ['Copied to the cloud', 'The name, the groups, password changes, and whether the account is enabled.'],
     ]],
     ['s06', 'Screen Locks', '8.7', [
       ['Swipe', 'Checks nothing. No protection.'],

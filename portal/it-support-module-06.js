@@ -466,9 +466,9 @@ const ITS06_LESSONS = [
           } },
           { h5: 'The Safe Order for One App' },
           { ol: [
-            'Restart the phone.',
+            'Force stop the app, then open it again.',
             'Update the app.',
-            'Force stop it.',
+            'Restart the phone.',
             'Clear its **cache**. That is temporary data, and it is safe to clear.',
             'Uninstall and install it again. **Ask first what is saved only in the app.** Clearing its **data**, or uninstalling, can erase that.',
           ] },

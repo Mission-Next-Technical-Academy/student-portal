@@ -494,12 +494,12 @@ const ITS06_PLAYER = {
       },
       more: [
         {
-          q: 'A contractor’s end date was last night. His PC refuses him, but Teams works on his phone. Why?',
+          q: 'You add a new starter to the license group at 9:00. At 9:05, Teams still says she has no license. What do you do?',
           answer: 1,
           options: [
-            ['His phone is not compliant', 'Then Teams would be the part that stops.'],
-            ['The end date is on-site only, and Entra does not know it', 'The two directories don’t share that field.'],
-            ['His license has run out', 'Without one, Teams would stop.'],
+            ['Reinstall Teams', 'The app is fine. The license has not arrived yet.'],
+            ['Wait, then check again at about 9:15', 'The license follows in about 15 minutes.'],
+            ['Give her a license by hand', 'Northstar gives licenses through the group.'],
           ],
         },
         {
@@ -1073,8 +1073,8 @@ const ITS06_PARTS = {
   // Lesson 8.8, page 1: put the steps in a safe order.
   apporder() {
     return its06Kit().order('apporder', 'One app won’t open. Put the steps in a safe order.',
-      ['Restart the phone', 'Update the app', 'Clear the cache', 'Uninstall and reinstall'],
-      { after: ['', '', '', 'The step that can lose data comes last.'] });
+      ['Force stop the app, then open it again', 'Update the app', 'Restart the phone', 'Clear the cache', 'Uninstall and reinstall'],
+      { after: ['', '', '', '', 'The step that can lose data comes last.'] });
   },
   // Lesson 8.8, page 2.
   appbattery() {
