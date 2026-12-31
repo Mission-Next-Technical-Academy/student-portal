@@ -193,6 +193,18 @@ const OLD_DRAFT = {
   const capstone = (score) => run(`computeCapstoneRecord(PROGRAMS.find((p) => p.slug === 'soc-analyst'), [], [{ stage: 12, score: ${score}, answers: { criticalErrors: [] } }], null)`);
   assert.deepEqual([capstone('null').score, capstone('null').status, capstone('88').score], [null, 'passed', 88]);
 
+  // The database cleans the same fields from the same drafts (Sprint 4 migration).
+  const migrations = path.join(__dirname, '..', 'supabase', 'migrations');
+  const sql = fs.readFileSync(path.join(migrations, fs.readdirSync(migrations).find((name) => name.endsWith('_soc_prove_clean_drafts.sql'))), 'utf8');
+  const work = read('soc-prove-work.js');
+  for (const list of ['SCORE_FIELDS', 'REVIEW_KEEP', 'VERDICT_KEEP']) {
+    const fields = work.match(new RegExp(`${list} = Object\\.freeze\\(\\[([^\\]]+)\\]`))[1];
+    assert.ok(sql.includes(fields), `${list}: portal/soc-prove-work.js and the cleanup migration list the same fields`);
+  }
+  for (const module of MODULES.filter((entry) => entry.n !== 2)) {
+    assert.match(sql, new RegExp(`when '${module.key}' then '\\{${module.draft}[,}]`), `Module ${module.n}: the migration names its draft`);
+  }
+
   // No module calls a Prove It scorer.
   for (const file of fs.readdirSync(PORTAL).filter((name) => /^soc-analyst-module-(0\d|1[012])(-environment)?\.js$/.test(name))) {
     assert.doesNotMatch(read(file), /AssessmentScorer\.score\(|= (caseScore|moduleOneProveItPerformance|moduleThreeScoreAssessment)\(/, `${file} does not score a Prove It`);

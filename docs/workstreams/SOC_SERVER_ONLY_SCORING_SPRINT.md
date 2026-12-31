@@ -43,7 +43,7 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 | 1. Modules 1-11 submit work only | Built, 31 December 2026 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
 | 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 66 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
 | 3. Release rules and capstone | Built, 31 December 2026 | `*_soc_prove_release_and_capstone.sql`, `supabase/tests/soc_prove_release_and_capstone.sql` (also passes on top of #397), Module 12 submits work only. Not yet on staging |
-| 4. Clean older drafts | In progress | One migration |
+| 4. Clean older drafts | Built, 31 December 2026 | `*_soc_prove_clean_drafts.sql`, `supabase/tests/soc_prove_clean_drafts.sql`. Same result as the portal on drafts from all 12 modules; a second run changes nothing. Not yet on staging |
 | 5. Retire the old scorer files | Blocked | Needs 1-4 passing on staging |
 
 Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
