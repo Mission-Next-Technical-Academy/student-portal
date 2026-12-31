@@ -42,7 +42,10 @@ function loadPortal() {
 
     var supabaseCalls = [];
     var supabaseResponder = () => ({ data: null, error: null });
-    var supabaseRpcResponder = () => ({ data: null, error: null });
+    // Table-based case save tests simulate a project without the new RPC.
+    var supabaseRpcResponder = (name) => name === 'save_module_case_lab'
+      ? { data: null, error: { code: 'PGRST202' } }
+      : { data: null, error: null };
     var mntSupabase = {
       auth: { async getSession() { return { data: { session: null } }; }, async signOut() { return { error: null }; } },
       from(table) {

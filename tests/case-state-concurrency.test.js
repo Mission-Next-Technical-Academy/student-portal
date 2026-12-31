@@ -166,6 +166,27 @@ assert.deepEqual(plain(merge({ readings: R(1) }, { readings: {} }, { readings: R
     assert.equal(rpcCalls().length, 0, 'the missing RPC is not asked again');
   }
 
+  // An invalid reply or a missing database dependency must never switch
+  // subsequent saves to the unconditional legacy write.
+  for (const trackCode of ['HDESK', 'SOCAN']) {
+    const moduleKey = trackCode === 'HDESK' ? 'its-01' : 'soc-02';
+    for (const response of [
+      { error: { code: '42703', message: 'column case_rev does not exist' } },
+      { data: null, error: null },
+      { data: { ok: false } },
+      { data: { ok: true } },
+      { data: { conflict: true, rev: 5 } },
+    ]) {
+      const u = { ...user(), trackCode };
+      setup(() => response, () => ({ data: [{ module_key: moduleKey }], error: null }));
+      assert.equal(await quiet(() => persist(u, moduleKey, 'lab-a', { a: 1 })), false, JSON.stringify(response));
+      assert.equal(ctx.supabaseCalls.length, 1, 'no legacy read or write');
+      ctx.supabaseRpcResponder = () => ({ data: { ok: true, rev: 6 } });
+      assert.equal(await persist(u, moduleKey, 'lab-a', { a: 2 }), true);
+      assert.equal(rpcCalls().length, 2, 'the next save still uses the RPC');
+    }
+  }
+
   // Another RPC error is a failed save, not a fallback.
   {
     const u = user();

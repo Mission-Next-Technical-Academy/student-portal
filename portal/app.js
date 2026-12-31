@@ -4912,15 +4912,15 @@ async function persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey) {
     } catch (err) { console.error('module case_state rpc threw', moduleKey, labId, err); return false; }
     const { data, error } = response || {};
     if (error) {
-      const text = `${error.message || ''} ${error.details || ''}`;
-      if (error.code === 'PGRST202' || error.code === '42883' || error.status === 404 || /could not find the function|does not exist/i.test(text)) {
+      // A missing column or other database error must not disable concurrency checks.
+      if (error.code === 'PGRST202' || error.code === '42883' || (!error.code && error.status === 404)) {
         caseStateRpcMissing = true;
         return CASE_RPC_UNAVAILABLE;
       }
       console.error('module case_state rpc failed', moduleKey, labId, error);
       return false;
     }
-    if (!data || typeof data !== 'object' || (data.ok !== true && data.conflict !== true && !data.error)) return CASE_RPC_UNAVAILABLE;
+    if (!data || data.error || !Number.isSafeInteger(data.rev) || data.rev < 0) return false;
     if (data.ok === true) {
       entry.rev = data.rev;
       entry.labs[labId] = mine;
@@ -4930,8 +4930,8 @@ async function persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey) {
       user.remoteCaseState = { ...(user.remoteCaseState || {}), [moduleKey]: { ...entry.server, ...liveLabs } };
       return true;
     }
-    if (data.conflict !== true) { console.error('module case_state rpc refused', moduleKey, labId, data.error); return false; }
-    entry.server = caseStateIsPlain(data.case_state) ? data.case_state : {};
+    if (data.conflict !== true || !caseStateIsPlain(data.case_state)) return false;
+    entry.server = data.case_state;
     entry.rev = data.rev;
   }
   console.error('module case_state kept conflicting; save abandoned', moduleKey, labId);
