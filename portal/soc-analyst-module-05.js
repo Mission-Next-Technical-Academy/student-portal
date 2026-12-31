@@ -1763,8 +1763,11 @@ function wireModuleFiveAssessmentLab() {
         recordProveItAttempt(moduleFiveUser, MODULE_FIVE_CATALOG_LAB_KEY, {
           state: 'complete',
           submittedAt,
+          rubricVersion: 'soc-m05-prove-v1',
           score: scored.score,
           result: {
+            kind: 'soc-prove',
+            work: JSON.parse(JSON.stringify(assessmentState)),
             case_record: JSON.parse(JSON.stringify(moduleFiveState.caseRecord)),
             review_payload: reviewPayload,
             case_display: caseRecordDisplay(moduleFiveState.caseRecord, spec),

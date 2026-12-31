@@ -171,7 +171,11 @@ t('rubric v1 still reproduces the original twelve criteria and a 100-point shift
 t('an attempt submitted before this change keeps its stored score and shape (review reads the stored result)', () => {
   // The submit path stores { ...scored, action_history } in the attempt; nothing re-scores it afterwards.
   const src = read('soc-analyst-module-11.js');
-  assert.ok(src.includes('result: { ...scored, action_history: moduleElevenOpsState.actionHistory }'));
+  const payload = src.match(/result: \{\s*\.\.\.scored,([^}]+)\}/);
+  assert.ok(payload, 'the saved result includes the score at submission');
+  assert.match(payload[1], /action_history: moduleElevenOpsState\.actionHistory/);
+  assert.match(payload[1], /kind: 'soc-prove'/);
+  assert.match(payload[1], /work: JSON\.parse\(JSON\.stringify\(moduleElevenOpsState\)\)/);
   assert.strictEqual((src.match(/SocM11AssessmentScorer\.score\(/g) || []).length, 1, 'scoring happens only at submit');
 });
 t('old saved state (no dispositions key) loads cleanly and replays', () => {

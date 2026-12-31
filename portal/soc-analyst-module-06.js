@@ -1950,8 +1950,11 @@ function wireModuleSixAssessmentLab() {
         recordProveItAttempt(moduleSixUser, MODULE_SIX_INDEPENDENT_CATALOG_LAB_KEY, {
           state: 'complete',
           submittedAt,
+          rubricVersion: 'soc-m06-prove-v1',
           score: result.score,
           result: {
+            kind: 'soc-prove',
+            work: JSON.parse(JSON.stringify(huntState)),
             rubric_version: result.rubricVersion,
             breakdown: result.criteria,
             feedback: result.review.feedback,

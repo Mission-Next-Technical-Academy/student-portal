@@ -1871,8 +1871,11 @@ function moduleNineFinalizeProveIt() {
     recordProveItAttempt(moduleNineUser, MODULE_NINE_CATALOG_LAB_KEY, {
       state: 'complete',
       submittedAt: now,
+      rubricVersion: 'soc-m09-prove-v3',
       score: performance.score,
       result: {
+        kind: 'soc-prove',
+        work: JSON.parse(JSON.stringify(huntState)),
         rubric_version: scored.rubricVersion,
         breakdown: performance.breakdown,
         feedback: performance.feedback,

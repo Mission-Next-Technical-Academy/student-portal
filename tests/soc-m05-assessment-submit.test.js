@@ -117,6 +117,9 @@ assert.ok(first.caseRecord.reviewPayload.criteria.some((criterion) => criterion.
 assert.strictEqual(first.assessmentAttempts.length, 1);
 assert.strictEqual(catalog.length, 1);
 assert.strictEqual(catalog[0][1], 'lab-endpoint-investigation');
+assert.strictEqual(catalog[0][2].rubricVersion, 'soc-m05-prove-v1');
+assert.strictEqual(catalog[0][2].result.kind, 'soc-prove');
+assert.ok(Array.isArray(catalog[0][2].result.work.actionHistory));
 assert.strictEqual(catalog[0][2].result.review_payload.caseId, 'CASE-055127');
 assert.strictEqual(catalog[0][2].result.review_payload.scenarioId, fixture.scenario.id);
 assert.strictEqual(catalog[0][2].result.case_record.reviewPayload.score, first.score);

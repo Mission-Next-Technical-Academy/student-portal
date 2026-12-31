@@ -1580,9 +1580,12 @@ function moduleEightFinalizeProveIt() {
     const caseSpec = moduleEightProveItSpec();
     const attemptFields = {
       state: 'complete',
+      rubricVersion: 'soc-m08-prove-v1',
       score: performance.score,
       submittedAt: now,
       result: {
+        kind: 'soc-prove',
+        work: JSON.parse(JSON.stringify(huntState)),
         rubric_version: scored.rubricVersion,
         breakdown: performance.breakdown,
         feedback: performance.feedback,

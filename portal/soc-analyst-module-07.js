@@ -1629,9 +1629,12 @@ function moduleSevenFinalizeProveIt() {
     const caseSpec = moduleSevenProveItSpec();
     const attemptFields = {
       state: 'complete',
+      rubricVersion: 'soc-m07-prove-v1',
       score: performance.score,
       submittedAt: now,
       result: {
+        kind: 'soc-prove',
+        work: JSON.parse(JSON.stringify(huntState)),
         rubric_version: scored.rubricVersion,
         breakdown: performance.breakdown,
         feedback: performance.feedback,
