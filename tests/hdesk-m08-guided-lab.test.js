@@ -606,6 +606,12 @@ function testSheetMapping() {
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-06-identity-access': \['SR-2107', 'HD-2118'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   assert.match(coaches, /'hd-m06': [^\n]*\['HD-2196', 'HD-2197', 'SR-2207'\] :/);
+  // The sheet marks a lab wrong for an unopened article, so it may expect only
+  // articles a coach step asks for.
+  ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'].forEach((id) => {
+    const expected = source.match(new RegExp(`'${id}': \\{ articles: \\[([^\\]]*)\\]`))[1].match(/KB-\d+/g) || [];
+    expected.forEach((kb) => assert.ok(new RegExp(`(kb|attached): '${kb}'`).test(coaches), `${id}: no step asks for ${kb}`));
+  });
 }
 
 /* ------------------------------------------------------------ parts=2: Parts C and D (2026-12-29) */
