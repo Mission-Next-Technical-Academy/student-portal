@@ -709,8 +709,9 @@ function itsCleanMatrixWork(input) {
   if ('request' in input) {
     const request = object(input.request);
     out.request = request ? {
-      item: text(request.item, 80), requestedFor: text(request.requestedFor, 80), approval: text(request.approval, 20), state: text(request.state, 30),
-      fields: Array.isArray(request.fields) ? request.fields.slice(0, 6).map((field) => ({ id: text(field && field.id, 30), label: text(field && field.label, 60), value: text(field && field.value, 80) })) : [],
+      item: text(request.item, 80), requestedFor: text(request.requestedFor, 80), approval: text(request.approval, 60), state: text(request.state, 30),
+      // 24 fields of 300 characters: the change request form (Module 7) has 18, typed up to 300.
+      fields: Array.isArray(request.fields) ? request.fields.slice(0, 24).map((field) => ({ id: text(field && field.id, 30), label: text(field && field.label, 60), value: text(field && field.value, 300) })) : [],
     } : null;
   }
   if ('parent' in input) out.parent = text(input.parent, 16);
@@ -743,7 +744,7 @@ function itsCleanCoachWork(input, coachId) {
   if (!input || typeof input !== 'object' || input.version !== 1 || !Array.isArray(input.tickets)) return null;
   const vm = ITS_VM_COACHES.includes(coachId) ? itsCleanVmState(input.vm) : null;
   const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
-  // Up to 12 tickets: Module 11's Lab 11.8 sends nine (three tickets and the
+  // Up to 12 tickets: Module 11's Lab 11.15 sends nine (three tickets and the
   // six that belong to its major-incident drill), in the simulator's own order.
   const tickets = input.tickets.slice(0, 12).filter((ticket) => ticket && typeof ticket === 'object' && /^[A-Z]{2,4}-\d{4}$/.test(ticket.id || '')).map((ticket) => ({
     id: text(ticket.id, 16),
@@ -803,7 +804,7 @@ function itsCleanCoachWork(input, coachId) {
   // Keep attempts comfortably below PostgREST's practical JSON payload limits.
   // The investigation's oldest events go first, then every ticket's history,
   // then every ticket's customer comments, and only then the student's notes.
-  // A ticket's last work note stays: Lab 11.8 and Lab 10.6 need one note on
+  // A ticket's last work note stays: Lab 11.15 and Lab 10.6 need one note on
   // some tickets to count as finished (2026-11-30).
   const tooBig = () => JSON.stringify(work).length > 48 * 1024;
   while (tooBig() && work.investigation && work.investigation.events.length) work.investigation.events.shift();

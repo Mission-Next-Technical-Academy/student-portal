@@ -161,7 +161,7 @@
     // command (simulatorWork). Nothing on a computer changes, so the panel has
     // no computer-at-submit section (machineSummary false).
     'lab-its-05-prove-it': {
-      version: 'hdesk-its-05-prove-v1',
+      version: 'hdesk-its-05-prove-v2',
       moduleKey: 'its-05',
       matrixFields: true,
       writing: { keyFinding: 600 },
@@ -273,7 +273,7 @@
     // PowerShell, a Warm handoff and a chat with the user. The command history
     // is part of the evidence.
     'lab-its-09-prove-it': {
-      version: 'hdesk-its-09-prove-v1',
+      version: 'hdesk-its-09-prove-v2',
       moduleKey: 'its-09',
       matrixFields: true,
       writing: { keyFinding: 600 },

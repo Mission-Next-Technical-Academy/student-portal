@@ -1,7 +1,7 @@
 // Module 11's Learn It player (portal/it-support-module-09-player.js), on the
 // shared Help Desk engine.
 //
-//   - Every block of each of the five readings is on exactly one page (the
+//   - Every block of each of the ten readings is on exactly one page (the
 //     "Reading N" heading is the screen's own title), and every line of every
 //     list item shows once.
 //   - Every check has 3 or more options; Next waits until each one is right.
@@ -30,7 +30,7 @@ ctx.render = () => {};
 const HD = run(`PROGRAMS.find((p) => p.slug === 'it-support')`);
 const LabRuntime = run('LabRuntime');
 const player = run('ITS09_PLAYER');
-const READINGS = [1, 2, 3, 4, 5];
+const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -57,7 +57,7 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => { open(reading, i); if (page.warm) run('M11.pickWarm')(page.warm.answer); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
 }
 const words = (html) => html.replace(/<\/?(code|strong)[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
 // A block's text as the page shows it (code and bold marks dropped).
@@ -76,8 +76,9 @@ const partLinesOf = (block) => [...linesOf(block), ...(block.table ? block.table
 const coverage = (shown, count) => (shown.join() === Array.from({ length: count }, (_, i) => i).join() ? 'ok' : `got ${shown.join()}`);
 
 function testCoverage() {
-  // The saved reading keys stay its-09-reading-1..5.
-  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), READINGS);
+  // The saved reading keys are its-09-reading-1..10; each filed lesson key
+  // holds its old lessons and then its A+ ones.
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), [1, 2, 6, 8, 3, 4, 5, 7, 9, 10]);
   READINGS.forEach((reading) => {
     const { blocks } = run('M11.reading')(reading);
     assert.ok(blocks.length > 3 && !blocks.some((b) => b.h), `reading ${reading} segment`);
@@ -95,7 +96,7 @@ function testCoverage() {
     });
   });
   // Pages per reading, and the page titles students see.
-  assert.equal(READINGS.map((n) => player[n].length).join(), '3,6,5,6,3');
+  assert.equal(READINGS.map((n) => player[n].length).join(), '3,6,5,6,3,3,3,4,2,3');
   assert.deepEqual(copy(player[1].map((p) => p.title)), ['Why Attackers Call the Help Desk', 'The Habits That Stop a Story', 'Security Is Physical Too']);
   assert.deepEqual(copy(player[2].map((p) => p.title)), ['Tricking a Person', 'Forms of Social Engineering', 'Reading a Phishing Email', 'Tells and Where to Look', 'Business Email Compromise', 'What You Do With a Suspicious Message']);
   assert.deepEqual(copy(player[3].map((p) => p.title)), ['Passwords', 'Least Privilege', 'Do and Don’t', 'Multi-Factor Authentication', 'Warning Signs and the Matrix']);
@@ -170,7 +171,7 @@ async function testGatingAndSave() {
   assert.equal(dateOf(u, 1), '', 'one page is not the lesson');
 
   // Each reading ends with its own Done card, its own Coming up and its own date.
-  const heads = lessons.flatMap((l) => l.blocks.filter((b) => b.h));
+  const heads = lessons.flatMap((l) => l.blocks.filter((b) => b.h)).sort((a, b) => Number(a.h.match(/\d+/)[0]) - Number(b.h.match(/\d+/)[0]));
   for (const reading of READINGS) {
     answerAll(reading);
     if (reading === 1) assert.match(view(u), /Saving…/);
@@ -180,9 +181,11 @@ async function testGatingAndSave() {
     assert.match(dateOf(u, reading), /^\d{4}-/, `its-09-reading-${reading}`);
     assert.match(html, new RegExp(`11\\.${reading} · Done`));
     assert.match(html, /You Finished the Lesson/);
-    assert.ok(html.includes(esc(heads[reading - 1].comingUp)), `Lesson 11.${reading}'s Done card shows its own Coming up`);
-    if (reading < 5) assert.match(html, new RegExp(`Next: 11\\.${reading + 1} · `));
-    else assert.match(html, /Next: 11\.6 · Knowledge Check: Security/);
+    const { comingUp } = heads[reading - 1];
+    if (comingUp) assert.ok(html.includes(esc(comingUp)), `Lesson 11.${reading}'s Done card shows its own Coming up`);
+    assert.equal(Boolean(comingUp), reading <= 5, 'only the first five lessons have one');
+    if (reading < 10) assert.match(html, new RegExp(`Next: 11\\.${reading + 1} · `));
+    else assert.match(html, /Next: 11\.11 · Knowledge Check: Security/);
   }
   // Every reading's date shows after a reload.
   run('M11.loadedFor = null; M11.player = null');

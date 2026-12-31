@@ -280,6 +280,7 @@ function partB(tab, lines = LINES_B) {
   tab.open(B);
   tab.run("hdChangeLogOpen('CHG-7802')");
   assert.match(tab.view('helpdesk/change-log'), /data-hd-change-detail="CHG-7802"[\s\S]*Today 08:30/);
+  assert.match(tab.run("JSON.stringify(HD_ITS04_LAB_CHANGES.find((c) => c.number === 'CHG-7801').plan)"), /Risk level.*Low.*Rollback plan.*Delete the timeclock-02 A record/, 'CHG-7801 is the same record here');
   at(tab, 16, 'Part B step 6 waits for the DNS screen');
   assert.match(tab.view('helpdesk/dns'), /intranet[\s\S]*?10\.20\.0\.50/);
   at(tab, 17, 'Part B step 6 done');

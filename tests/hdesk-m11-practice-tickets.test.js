@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 11 (key its-09) Practice It, Lab 11.9 (HD_PRACTICE_SETS
+// Help Desk Module 11 (key its-09) Practice It, Lab 11.16 (HD_PRACTICE_SETS
 // 'its-09', opened from the course page with ?practice=its-09): tickets 11-A to
 // 11-D, feedback only, never points. 11-E (HD-2245 to HD-2251) was removed on
 // 2026-12-28; those IDs are never reused.
