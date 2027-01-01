@@ -113,21 +113,26 @@ For staging checks, use only the synthetic staging accounts in the local
 `~/Documents/FakeLogins.txt` file the owner identified on 1 January 2027.
 Confirm the staging project and use separate Playwright contexts for each role.
 Keep credentials out of chat, logs and git.
+Use the verified SOC test instructor entries under STAGING. The owner also
+authorized read-only attempt review with the staging admin on 1 January 2027.
 
 - Module 1 Prove It failed twice. The attempt insert returned HTTP 400
   (`P0001`). The completion guard counted 12 completed modules and only two
   distinct passing attempts. The student saw a retry message and no score.
   The draft remained available. No new attempt appeared in staff review.
 - Module 9 saved a workflow. It was still there after a reload.
-- The synthetic student's Module 12 was already approved and locked. An admin
-  opened the existing capstone and saw the staff-only server recommendation.
-  The student's review list had no Module 3 attempt. No review action was taken.
-- The instructor sign-in failed. Repeat with an assigned SOC instructor and a
-  synthetic student with consistent progress, an older Module 3 attempt and
-  an open capstone. Submit one Prove It, save and schedule a capstone rule,
+- The student's Module 12 was already approved and locked. Both the admin
+  and an assigned SOC instructor opened the existing capstone and saw its
+  server recommendation. Both synthetic SOC instructor logins worked.
+- The admin opened a pending Module 1 attempt from another test account.
+  The sheet identified the older browser score. None of the three SOC test
+  students had a Module 3 attempt in Lab Attempts. Student Progress showed
+  0 of 12 modules complete for both other accounts. No review action was taken.
+- Repeat with a synthetic student with consistent progress and an open
+  capstone. Submit one Prove It, save and schedule a capstone rule,
   submit Module 12 and verify both pending scores stay hidden after reload.
-  Open the new attempt, the older browser-scored attempt and the new capstone
-  recommendation as the instructor. Leave all three reviews untouched.
+  Open the new attempt, an older browser-scored Module 3 attempt and the new
+  capstone recommendation as admin or instructor. Leave the reviews untouched.
 
 ## Approval warning (1 January 2027)
 
