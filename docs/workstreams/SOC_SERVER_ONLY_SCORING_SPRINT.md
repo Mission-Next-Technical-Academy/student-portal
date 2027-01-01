@@ -50,11 +50,11 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 
 | Sprint | Status | Notes |
 |---|---|---|
-| 1. Modules 1-11 submit work only | Built, 31 December 2026 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
-| 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 66 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
-| 3. Release rules and capstone | Built, 31 December 2026 | `*_soc_prove_release_and_capstone.sql`, `supabase/tests/soc_prove_release_and_capstone.sql` (also passes on top of #397), Module 12 submits work only. Not yet on staging |
-| 4. Clean older drafts | Built, 31 December 2026 | `*_soc_prove_clean_drafts.sql`, `supabase/tests/soc_prove_clean_drafts.sql`. Same result as the portal on drafts from all 12 modules; a second run changes nothing. Not yet on staging |
-| 5. Retire the old scorer files | Built, 1 January 2027 | `tests/soc-public-scoring-files.test.js`. Needs the two private loads below before deploy. Not yet on staging |
+| 1. Modules 1-11 submit work only | On staging, 1 January 2027 | `portal/soc-prove-work.js`, `tests/soc-prove-no-client-score.test.js` |
+| 2. Instructor sheets use the server result | On staging, 1 January 2027 | `tests/soc-prove-server-sheets.test.js`: 66 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data |
+| 3. Release rules and capstone | On staging, 1 January 2027 | `*_soc_prove_release_and_capstone.sql`, `supabase/tests/soc_prove_release_and_capstone.sql` (also passes on top of #397), Module 12 submits work only. |
+| 4. Clean older drafts | On staging, 1 January 2027 | `*_soc_prove_clean_drafts.sql`, `supabase/tests/soc_prove_clean_drafts.sql`. Same result as the portal on drafts from all 12 modules; a second run changes nothing. |
+| 5. Retire the old scorer files | On staging, 1 January 2027 | `tests/soc-public-scoring-files.test.js`. Verify both private loads before release. |
 
 Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
 
@@ -99,8 +99,44 @@ means updating the digest in `soc-review.js` in the same release.
 
 **Checks:** code checks 193/193. Loader checked in Chromium with the network blocked.
 Scoring update and guide access checked on the local database, rolled back.
-**Open:** staging, and the Help Desk submission check.
+**Open:** the remaining signed-in staging checks below, and the Help Desk submission check.
 **Limit:** the retired files stay readable in Git history.
+
+## Staging checks (1 January 2027)
+
+The root staging portal reported release `1.938-staging.64ec8dd`. Combined
+commit `64ec8dd3` includes #398 at `5601c74c`, #286 and #397. Verified the
+release and staging project in Playwright. Deployment covers all five sprints.
+The checks below cover only the paths exercised.
+
+For staging checks, use only the synthetic staging accounts in the local
+`~/Documents/FakeLogins.txt` file the owner identified on 1 January 2027.
+Confirm the staging project and use separate Playwright contexts for each role.
+Keep credentials out of chat, logs and git.
+
+- Module 1 Prove It failed twice. The attempt insert returned HTTP 400
+  (`P0001`). The completion guard counted 12 completed modules and only two
+  distinct passing attempts. The student saw a retry message and no score.
+  The draft remained available. No new attempt appeared in staff review.
+- Module 9 saved a workflow. It was still there after a reload.
+- The synthetic student's Module 12 was already approved and locked. An admin
+  opened the existing capstone and saw the staff-only server recommendation.
+  The student's review list had no Module 3 attempt. No review action was taken.
+- The instructor sign-in failed. Repeat with an assigned SOC instructor and a
+  synthetic student with consistent progress, an older Module 3 attempt and
+  an open capstone. Submit one Prove It, save and schedule a capstone rule,
+  submit Module 12 and verify both pending scores stay hidden after reload.
+  Open the new attempt, the older browser-scored attempt and the new capstone
+  recommendation as the instructor. Leave all three reviews untouched.
+
+## Merge checks (1 January 2027)
+
+- Reconcile `portal/app.js` and `bin/ci-check.sh` across #286, #397 and #398.
+  Keep #397's read routing in `portal/index.html`. Combined staging includes
+  the concurrency, read routing, server sheet and public scoring file tests.
+- The three SQL fixture changes below are in `ecf4ec78` on the combined
+  staging branch only. Have the owners land them in the release branches
+  and rerun the SQL suite together. Get #398 reviewed after staging passes.
 
 ## Needs another owner (31 December 2026)
 
