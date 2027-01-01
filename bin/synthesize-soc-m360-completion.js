@@ -39,15 +39,15 @@ const createM360Enrollment = args.includes('--create-staging-m360-enrollment');
 const now = () => new Date().toISOString();
 
 const socLabs = [
-  ['soc-01', 'lab-soc-environment'], ['soc-01', 'lab-soc-escalation'],
+  ['soc-01', 'lab-soc-escalation'],
   ['soc-02', 'lab-identity-investigation'], ['soc-03', 'lab-siem-triage'],
-  ['soc-04', 'lab-detection-rule'], ['soc-05', 'lab-endpoint-investigation'], ['soc-05', 'lab-endpoint-independent'],
-  ['soc-06', 'lab-threat-hunt'], ['soc-06', 'lab-threat-hunt-independent'],
+  ['soc-04', 'lab-detection-rule'], ['soc-05', 'lab-endpoint-investigation'],
+  ['soc-06', 'lab-threat-hunt-independent'],
   ['soc-07', 'lab-email-triage'], ['soc-07', 'lab-network-investigation'], ['soc-07', 'lab-network-email-independent'],
   ['soc-08', 'lab-vuln-prioritization'], ['soc-08', 'lab-vuln-queue'],
-  ['soc-09', 'lab-active-incident'], ['soc-09', 'lab-independent-response'],
-  ['soc-10', 'lab-evidence-collection'], ['soc-10', 'lab-attack-mapping'],
-  ['soc-11', 'lab-exec-report'], ['soc-11', 'lab-soc-metrics'], ['soc-12', 'lab-capstone'],
+  ['soc-09', 'lab-active-incident'],
+  ['soc-10', 'lab-attack-mapping'],
+  ['soc-11', 'lab-exec-report'], ['soc-12', 'lab-capstone'],
 ];
 const moduleOneEvidence = [...Array(9)].map((_, i) => `lesson-${i + 1}`).concat('knowledge-check');
 
