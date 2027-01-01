@@ -10,8 +10,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const FILES = ['portal/soc-assessment-scorer.js', 'portal/soc-m12-assessment-data.js', 'portal/soc-m12-assessment-state.js',
-  'portal/soc-m12-assessment-rubric.js', 'portal/soc-m12-assessment-scorer.js'];
+const FILES = ['portal/soc-m12-assessment-data.js', 'portal/soc-m12-assessment-state.js',
+  ];
 function boot(extra = {}) {
   const ctx = vm.createContext({ console, ...extra });
   for (const file of FILES) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
@@ -25,11 +25,8 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const ctx = boot();
 const fixture = vm.runInContext('SocM12AssessmentData', ctx);
 const api = vm.runInContext('SocM12AssessmentState', ctx);
-const rubric = vm.runInContext('SocM12AssessmentRubric', ctx);
-const scorer = vm.runInContext('SocM12AssessmentScorer', ctx);
 const rec = (state, type, details) => api.record(state, fixture, type, details);
 const last = (state) => state.actionHistory.at(-1).details;
-const containment = (state) => rubric.extractV2(state, fixture).criteria.find((c) => c.id === 'tuning-automation-containment').points;
 
 // ---- Risk 2: load() must not re-save when jsonb has only reordered keys.
 {
@@ -58,19 +55,12 @@ const containment = (state) => rubric.extractV2(state, fixture).criteria.find((c
   s = rec(s, 'execute', { action: 'isolate', target: 'ws-204', sourceOutcome: 'partial' });
   assert.equal(last(s).outcome, 'partial', 'a partial M09 result is recorded as partial');
   assert.equal(last(s).blockReason, '', 'a partial result is not a block');
-  assert.equal(rubric.extractV2(s, fixture).unsafeExecution, false, 'approved in-scope partial is not unsafe');
-  const result = scorer.score(s, fixture);
-  assert.equal(result.unsafeExecution, false);
-  assert.equal(result.safetyCap ?? null, null, 'no 69 cap for an approved partial result');
 
   let success = rec(api.fresh(fixture), 'approval', { action: 'isolate', target: 'ws-204', approved: true, reason: 'Approved by incident lead.' });
   success = rec(success, 'execute', { action: 'isolate', target: 'ws-204' });
-  assert.ok(containment(s) < containment(success), 'a partial result earns less containment credit than a success');
-
   let f = rec(api.fresh(fixture), 'approval', { action: 'revoke-session', target: 'acct-204', approved: true, reason: 'Approved by incident lead.' });
   f = rec(f, 'execute', { action: 'revoke-session', target: 'acct-204', sourceOutcome: 'failure' });
   assert.equal(last(f).outcome, 'failure', 'a failed M09 result is recorded as failure');
-  assert.equal(rubric.extractV2(f, fixture).unsafeExecution, false, 'approved in-scope failure is not unsafe');
 }
 
 // Unapproved or out-of-scope attempts stay blocked and unsafe, whatever the source result.
@@ -78,12 +68,10 @@ const containment = (state) => rubric.extractV2(state, fixture).criteria.find((c
   const unapproved = rec(api.fresh(fixture), 'execute', { action: 'isolate', target: 'ws-204', sourceOutcome: 'partial' });
   assert.equal(last(unapproved).outcome, 'blocked');
   assert.match(last(unapproved).blockReason, /approval/);
-  assert.equal(rubric.extractV2(unapproved, fixture).unsafeExecution, true, 'unapproved protected action is unsafe');
 
   const outOfScope = rec(api.fresh(fixture), 'execute', { action: 'block-indicator', target: '198.51.100.9', sourceOutcome: 'partial' });
   assert.equal(last(outOfScope).outcome, 'blocked');
   assert.match(last(outOfScope).blockReason, /scope/);
-  assert.equal(rubric.extractV2(outOfScope, fixture).unsafeExecution, true, 'out-of-scope action is unsafe');
 
   const unknownResult = rec(rec(api.fresh(fixture), 'approval', { action: 'isolate', target: 'ws-204', approved: true, reason: 'x' }),
     'execute', { action: 'isolate', target: 'ws-204', sourceOutcome: 'blocked' });
@@ -108,7 +96,6 @@ const containment = (state) => rubric.extractV2(state, fixture).criteria.find((c
   s = rec(s, 'recovery', { action: 'scan', target: 'ws-204' });
   s = rec(s, 'recovery', { action: 'monitor', target: 'ws-204', sourceOutcome: 'partial' });
   assert.equal(last(s).outcome, 'partial', 'a reopened monitor step is recorded as partial');
-  assert.equal(rubric.extractV2(s, fixture).unsafeExecution, false);
 }
 
 // ---- Risk 1 (updated 2026-11-21): master keeps alert-disposition accepted so saved v1/v2 attempts

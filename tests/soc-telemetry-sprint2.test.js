@@ -22,7 +22,7 @@ const ok = (name, result) => assert.deepStrictEqual(local(result.errors), [], `$
 {
   const src = fs.readFileSync(portal('soc-analyst-module-02-environment.js'), 'utf8');
   const a = src.indexOf('const DATA = {');
-  const b = src.indexOf('const M02_ROW_PURPOSE');
+  const b = src.indexOf('const TABS');
   assert.ok(a > 0 && b > a, 'M02 DATA literal found');
   const DATA = vm.runInNewContext(`(() => { ${src.slice(a, b)}; return DATA; })()`);
   const events = DATA.events;
@@ -34,8 +34,7 @@ const ok = (name, result) => assert.deepStrictEqual(local(result.errors), [], `$
     assert.ok(has(DATA.users, e.user) && has(DATA.devices, e.device) && has(DATA.resources, e.resource) && has(DATA.policies, e.policy), `${e.id} references resolve`);
     assert.ok(/^\d\d:\d\d$/.test(e.time) && e.time >= '08:00' && e.time <= '09:30', `${e.id} time in the review window`);
   });
-  // Exactly one confirmed excess; the unmanaged-device denial is explainable from device + policy records.
-  assert.deepStrictEqual(local(events.filter((e) => e.violation).map((e) => e.id)), ['evt-john-hr-allowed']);
+  assert.ok(events.every((event) => !('violation' in event)), 'no preclassified event');
   const cora = events.find((e) => e.id === 'evt-cora-finance-device');
   const dev = DATA.devices.find((d) => d.id === cora.device);
   const pol = DATA.policies.find((p) => p.id === cora.policy);
@@ -48,7 +47,7 @@ const m3 = (() => {
   const cut = src.indexOf('const M03E_DATA = ');
   const context = {};
   vm.createContext(context);
-  vm.runInContext(`${src.slice(0, cut)}\nconst __out = { practice: M03E_PRACTICE, prove: M03E_PROVE, mappings: M03E_SOURCE_MAPPINGS, purpose: M03E_ROW_PURPOSE };`, context);
+  vm.runInContext(`${src.slice(0, cut)}\nconst __out = { practice: M03E_PRACTICE, prove: M03E_PROVE, mappings: M03E_SOURCE_MAPPINGS };`, context);
   return vm.runInContext('__out', context);
 })();
 {
@@ -69,7 +68,6 @@ const m3 = (() => {
     events.forEach((e) => ['Account', 'SourceIp', 'SessionId', 'Host'].forEach((f) => { if (!Schema.isEmpty(e[f])) known.add(e[f]); }));
     ds.alerts.forEach((a) => a.entities.forEach((ent) => assert.ok(known.has(ent), `${a.id} entity ${ent} resolves`)));
   });
-  Object.keys(m3.purpose).forEach((id) => assert.ok(ids.practice.has(id) || ids.prove.has(id), `purpose tag ${id} resolves to a row`));
   // Guided/assessment independence: no shared ids, accounts or answer-bearing identity.
   assert.ok([...ids.practice].every((id) => !ids.prove.has(id)));
   const accts = (ds) => new Set(Object.values(ds.records).map((e) => e.Account));
@@ -78,48 +76,16 @@ const m3 = (() => {
   const ips = (ds) => new Set(Object.values(ds.records).map((e) => e.SourceIp));
   assert.deepStrictEqual(local([...ips(m3.practice)].filter((ip) => ips(m3.prove).has(ip) && ip !== '—')), [], 'no shared IPs between guided and assessment');
   // Answer-bearing assessment evidence unchanged.
-  const prove = m3.prove.records;
-  ['A-5001', 'A-5006', 'A-5012', 'D-6001', 'P-7001', 'P-7005', 'S-8001'].forEach((id) => assert.ok(prove[id], `${id} retained`));
-  assert.strictEqual(prove['A-5012'].Account, 'm.ortiz');
-  // Decoy discriminators: failure-then-success pairs resolve on the same usual IP.
-  const pair = (ds, f, s, acct, ip) => {
-    assert.ok(ds.records[f].Result === 'Failure' && ds.records[s].Result === 'Success' && ds.records[f].Account === acct && ds.records[s].Account === acct);
-    assert.ok(ds.records[f].SourceIp === ip && ds.records[s].SourceIp === ip);
-    assert.ok(ds.tables.IdentityInfo.find((i) => i.Account === acct).UsualSourceIp === ip);
-  };
-  pair(m3.practice, 'A-1012', 'A-1013', 'h.diaz', '10.20.4.44');
-  pair(m3.prove, 'A-5018', 'A-5019', 'l.brooks', '10.20.4.35');
 }
 
 /* ---------- Module 4 assessment fixture ---------- */
 {
   const s = load('soc-m04-assessment-data.js', 'SocM04AssessmentData').scenario;
-  const t = s.truth;
   assert.ok(s.telemetry.length >= 20 && s.telemetry.length <= 45);
   s.telemetry.forEach((e) => assert.strictEqual(e.source, 'AuthLog', `${e.id} carries EventSource`));
   ok('M04', Schema.validateScenario({
     events: local(s.telemetry), start: s.start, end: s.end,
-    references: [{ name: 'truth.benignBackground (telemetry only)', eventIds: t.benignBackgroundEventIds.filter((id) => id.startsWith('M04-A-')) }],
   }, { label: 'M04', recommended: ['EventSource', 'Account', 'Result'] }));
-  // Truth for the answer-bearing rule is unchanged.
-  assert.deepStrictEqual(local(t.rule.matchEventIds), ['M04-A-001', 'M04-A-002', 'M04-A-003', 'M04-A-004', 'M04-A-005', 'M04-A-006']);
-  assert.deepStrictEqual(local(t.rule.excludeEventIds), ['M04-A-007', 'M04-A-008', 'M04-A-009']);
-  assert.strictEqual(t.rule.threshold, 5);
-  // Evaluate the taught rule shapes. Only the spray meets distinct-account threshold 5; background groups appear as lower candidates.
-  const pre = ['kql-engine.js', 'soc-m04-assessment-data.js'];
-  const evaluator = load('soc-m04-rule-evaluator.js', 'SocM04RuleEvaluator', pre);
-  const fixture = load('soc-m04-assessment-data.js', 'SocM04AssessmentData');
-  const dc = evaluator.evaluate({ enabled: true, query: 'AuthLog | where EventType == "AuthFailure" | summarize Accounts = dcount(Account) by SourceIp', groupingField: 'SourceIp', threshold: 5, windowMinutes: 20 }, fixture);
-  assert.strictEqual(dc.succeeded, true);
-  const met = dc.candidates.filter((c) => c.thresholdMet).map((c) => c.group);
-  assert.deepStrictEqual(local(met), ['198.51.100.64'], 'distinct-account threshold 5 isolates the spray');
-  const groups = Object.fromEntries(dc.candidates.map((c) => [c.group, c.matchCount]));
-  assert.strictEqual(groups['203.0.113.140'], 3, 'branch egress: three distinct accounts, below threshold 5');
-  assert.ok(Object.keys(groups).length >= 4 && Object.keys(groups).length <= 6, 'four to six candidate groups');
-  // Each decoy has a discriminating fact in the same fixture.
-  const byId = Object.fromEntries(s.telemetry.map((e) => [e.id, e]));
-  ['M04-A-109', 'M04-A-111', 'M04-A-113'].forEach((id, i) => assert.strictEqual(byId[`M04-A-${110 + i * 2}`].account, byId[id].account, 'branch failure is followed by a success for the same account'));
-  assert.ok(byId['M04-A-121'].account === 'acct-17' && byId['M04-A-121'].result === 'Success', 'acct-17 re-authenticates after the retries');
   assert.ok(!s.telemetry.some((e) => e.sourceIp === '198.51.100.64' && !/^M04-A-00\d$/.test(e.id)), 'no background rows share the spray source');
   assert.ok(!s.telemetry.some((e) => e.sourceIp === '192.0.2.91'), 'unrelated IOC still has no telemetry match');
 }

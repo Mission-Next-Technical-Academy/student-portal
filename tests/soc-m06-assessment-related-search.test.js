@@ -17,7 +17,6 @@ const api = vm.runInContext('SocM06AssessmentRelatedSearch', context);
 const cumulativeFixture = JSON.parse(JSON.stringify(fixture));
 cumulativeFixture.scenario.id = 'M10-ASSESS-2026-09-27';
 cumulativeFixture.scenario.telemetry.push({ id: 'EVD-5510:ART-01' });
-cumulativeFixture.scenario.expectedTruth.supportedTechniques.push({ id: 'T1566.001', evidenceEventIds: [] });
 assert.strictEqual(api.validateMapping({ tacticId: 'TA0001', techniqueId: 'T1566.001', confidence: 70,
   status: 'supported', rationale: 'Email and attachment evidence are linked.', eventIds: ['EVD-5510:ART-01'] }, cumulativeFixture), true,
   'cumulative modules may cite their own case telemetry while the M06-specific truth remains independent');

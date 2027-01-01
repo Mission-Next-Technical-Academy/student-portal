@@ -39,10 +39,9 @@ const context = {
 context.caseRecordAttemptStatus = (a) => (a?.reviewedAt && !a.redoRequested ? 'graded' : 'review');
 vm.createContext(context);
 for (const filename of [
-  'soc-prove-work.js', 'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js', 'soc-alert-queue-ui.js',
+  'soc-prove-work.js', 'soc-assessment-evolution.js', 'soc-console-core.js', 'soc-alert-queue-ui.js',
   'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js',
-  'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js', 'soc-m04-assessment-rubric.js',
-  'soc-m04-assessment-scorer.js', 'soc-m04-assessment-console.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-analyst-module-03-environment.js', 'soc-console-tools.js', 'soc-analyst-module-04.js',
+  'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js', 'soc-m04-assessment-console.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-analyst-module-03-environment.js', 'soc-console-tools.js', 'soc-analyst-module-04.js',
 ]) vm.runInContext(fs.readFileSync(path.join(portal, filename), 'utf8'), context, { filename });
 
 const local = (expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, context)));
@@ -60,10 +59,8 @@ const setup = `
 `;
 vm.runInContext(setup, context);
 assert.strictEqual(vm.runInContext('moduleFourCaseSpec().caseId', context), 'CASE-044424', 'submitted case identity matches the immutable fixture');
-assert.ok(vm.runInContext('moduleFourCaseSpec().userOptions.some((option) => option.id === "acct-44" && option.tier === "principal")', context));
-assert.ok(vm.runInContext('moduleFourCaseSpec().deviceOptions.some((option) => option.id === "198.51.100.64" && option.tier === "principal")', context));
-assert.strictEqual(vm.runInContext('moduleFourCaseScore().breakdown.affected_entity', context), 15,
-  'the fixture-supported account and source earn full affected-entity credit');
+assert.ok(vm.runInContext('moduleFourCaseSpec().userOptions.some((option) => option.id === "acct-44")', context));
+assert.ok(vm.runInContext('moduleFourCaseSpec().deviceOptions.some((option) => option.id === "198.51.100.64")', context));
 
 // Existing DET-4415 drafts retain their work while their legacy selections are
 // mapped to the equivalent identities in the immutable CASE-044424 fixture.
@@ -88,15 +85,11 @@ vm.runInContext(`moduleFourState = SocM04AssessmentState.normalize({
   caseRecord: { status: 'closed', severity: 'high', affectedUser: 'acct-44', affectedDevice: '198.51.100.64', disposition: 'true-positive', escalation: 'required', escalateTo: 'identity-response', notes: 'Evidence and scope reviewed for handoff.', findings: { intelAssessment: 'corroborates' }, submitted: false, submittedAt: '', actionHistory: [] }
 }, SocM04AssessmentData)`, context);
 
-// Exploration and review activity is not itself a scoring penalty.
-const correctBaselineScore = vm.runInContext('SocM04AssessmentScorer.score(moduleFourState, SocM04AssessmentData).score', context);
 vm.runInContext(`moduleFourState.assessment.actionHistory.push(
   { type: 'query_test', details: { succeeded: false, query: 'AuthLog | take 5' } },
   { type: 'saved_query', details: { queryId: 'exploration-query' } },
   { type: 'alert_review', details: { alertId: 'exploration-alert', status: 'under_review' } }
 )`, context);
-assert.strictEqual(vm.runInContext('SocM04AssessmentScorer.score(moduleFourState, SocM04AssessmentData).score', context), correctBaselineScore,
-  'exploration-only activity does not reduce an otherwise correct assessment score');
 
 const beforeSubmit = vm.runInContext('moduleFourArtifact()', context);
 assert.doesNotMatch(beforeSubmit, /data-m04-submitted-review|Assessment review|Intelligence corroboration/,

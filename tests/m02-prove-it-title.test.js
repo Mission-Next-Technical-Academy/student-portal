@@ -11,6 +11,6 @@ assert.equal(lab.module, 'soc-02');
 assert.equal(lab.title, 'Investigate HR file authorization');
 const env = fs.readFileSync(path.join(__dirname, '..', 'portal', 'soc-analyst-module-02-environment.js'), 'utf8');
 assert.ok(env.includes(`>${lab.title}</h2>`), 'M02 Assessment Lab heading matches the catalog title');
-const sheet = fs.readFileSync(path.join(__dirname, '..', 'portal', 'admin-sheets', 'soc-m02.js'), 'utf8');
-assert.ok(sheet.includes(lab.title) && !sheet.includes('Suspicious Authentication'), 'Submission Sheet uses the same title');
+const loader = fs.readFileSync(path.join(__dirname, '..', 'portal', 'admin-sheets', 'soc-review.js'), 'utf8');
+assert.ok(loader.includes(lab.key), 'The SOC review loader recognizes the catalog lab');
 console.log('M02 Prove It title tests passed');

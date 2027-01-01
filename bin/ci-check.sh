@@ -216,6 +216,9 @@ node tests/soc-prove-server-recommendation.test.js
 node tests/soc-prove-no-client-score.test.js
 # SOC Submission Sheets read the database result, never a sent score
 node tests/soc-prove-server-sheets.test.js
+# SOC scoring rules and instructor answers stay off the public site
+node tests/soc-public-scoring-files.test.js
+node tests/soc-telemetry-schema.test.js
 node tests/signout-prove-caches.test.js
 # Modules 3 and 4: their submit tests also check the soc-prove payload.
 node tests/m03-incident-resolutions.test.js
