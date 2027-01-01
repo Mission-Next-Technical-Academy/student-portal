@@ -7,12 +7,12 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const page = read('portal/index.html');
 const pageModule = page.indexOf('soc-analyst-module-12.js');
-for (const name of ['soc-m12-assessment-data.js','soc-m12-assessment-state.js','soc-m12-assessment-rubric.js','soc-m12-assessment-scorer.js','soc-m12-assessment-console.js','soc-m12-tool-bridge.js']) {
+for (const name of ['soc-m12-assessment-data.js','soc-m12-assessment-state.js','soc-m12-assessment-console.js','soc-m12-tool-bridge.js']) {
   assert.ok(page.indexOf(name) >= 0 && page.indexOf(name) < pageModule, `${name} loads before Module 12`);
 }
 assert.match(read('portal/data.js'), /key: 'lab-capstone-simulator-practice'.*optional: true/);
 const context = vm.createContext({ console, registerModuleLab: () => {}, esc: (x) => String(x ?? '') });
-for (const file of ['portal/soc-assessment-scorer.js','portal/soc-m12-assessment-data.js','portal/soc-m12-assessment-state.js','portal/soc-m12-assessment-rubric.js','portal/soc-m12-assessment-scorer.js']) {
+for (const file of ['portal/soc-m12-assessment-data.js','portal/soc-m12-assessment-state.js',]) {
   vm.runInContext(read(file), context, { filename: file });
 }
 vm.runInContext(read('portal/kql-engine.js'), context, { filename: 'portal/kql-engine.js' });

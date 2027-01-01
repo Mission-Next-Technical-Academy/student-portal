@@ -8,7 +8,7 @@ const portal = path.join(__dirname, '..', 'portal');
 const context = {};
 vm.createContext(context);
 for (const filename of [
-  'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js',
+  'soc-assessment-evolution.js', 'soc-console-core.js',
   'soc-alert-queue-ui.js', 'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js',
   'soc-m04-assessment-actions.js', 'kql-engine.js', 'soc-m04-rule-evaluator.js',
   'soc-m04-rules-ui.js', 'soc-m04-assessment-console.js',

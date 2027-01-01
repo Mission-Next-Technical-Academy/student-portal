@@ -41,15 +41,6 @@ assert.match(provePanel, /INC-MN-517/);
 assert.doesNotMatch(provePanel, /true positive; the l\.brooks/);
 assert.doesNotMatch(provePanel, /Close parent case/);
 
-const result = run(`moduleThreeScoreAssessment({ determination: {}, incidentResolutions: ${JSON.stringify(resolved())} }).competencies.find((c) => c.id === 'incident-resolution')`);
-assert.equal(result.earned, 5);
-assert.equal(result.max, 5);
-const wrong = run(`moduleThreeScoreAssessment({ determination: {}, incidentResolutions: ${JSON.stringify(resolved(true))} }).competencies.find((c) => c.id === 'incident-resolution')`);
-assert.equal(wrong.earned, 1, 'unsupported resolved disposition loses two points');
-assert.ok(wrong.deductions.some((x) => x.includes('INC-MN-518') && x.includes('−2')));
-const unsupported = run(`moduleThreeScoreAssessment({ determination: {}, incidentResolutions: ${JSON.stringify({ ...resolved(), children: { ...resolved().children, 'INC-MN-518': { ...expectations['INC-MN-518'], note: 'looks fine and routine', resolved: true } } })} }).competencies.find((c) => c.id === 'incident-resolution')`);
-assert.equal(unsupported.earned, 3, 'resolution without a cited record note receives no child credit');
-
 reset({ prove: { incidentResolutions: { hints: 0, parentClosed: false, children: { 'INC-MN-518': { resolved: true, note: 'n', evidence: 'A', disposition: 'benign-positive' }, 'INC-MN-517': { evidence: 'P', note: 'm', disposition: 'true-positive', resolved: true } } } } });
 const normalized = run("m03eState('prove').incidentResolutions");
 assert.equal(normalized.children['INC-MN-517'].resolved, true);

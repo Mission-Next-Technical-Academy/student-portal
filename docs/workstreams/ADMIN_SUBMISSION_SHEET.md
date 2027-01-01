@@ -1,5 +1,9 @@
 # Admin Submission Sheet — SOC Analyst Prove It grading
 
+> Updated 2027-01-01: the SOC definitions (`soc-m01.js` to `soc-m12.js`) and their cases
+> are no longer in this repository. `portal/admin-sheets/soc-review.js` loads them for
+> staff. See `SOC_SERVER_ONLY_SCORING_SPRINT.md`. The SOC file paths below are history.
+
 ## Next AI — start here (updated 2026-10-17)
 
 **Status:** SOC S1–S6, Help Desk H0–H4, and the Help Desk completion-capture

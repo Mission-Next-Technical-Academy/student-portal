@@ -40,9 +40,9 @@ const context = {
 context.window = context;
 vm.createContext(context);
 for (const file of [
-  'learn-it-decks.js', 'learn-it-cards.js', 'soc-knowledge-check.js', 'soc-prove-work.js', 'soc-assessment-scorer.js', 'soc-console-core.js', 'soc-timeline-ui.js',
+  'learn-it-decks.js', 'learn-it-cards.js', 'soc-knowledge-check.js', 'soc-prove-work.js', 'soc-console-core.js', 'soc-timeline-ui.js',
   'soc-m05-assessment-data.js', 'soc-m05-assessment-state.js', 'soc-m05-assessment-actions.js',
-  'soc-m05-assessment-rubric.js', 'soc-m05-assessment-scorer.js', 'soc-m05-assessment-device-ui.js',
+  'soc-m05-assessment-device-ui.js',
   'soc-m05-assessment-console.js', 'kql-engine.js', 'soc-assessment-evolution.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-alert-queue-ui.js', 'soc-analyst-module-03-environment.js', 'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js', 'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'soc-m04-rules-ui.js', 'soc-m04-rule-evaluator.js', 'soc-m04-assessment-console.js', 'soc-console-tools.js', 'soc-analyst-module-05.js',
 ]) vm.runInContext(fs.readFileSync(path.join(portal, file), 'utf8'), context, { filename: file });
 const local = (expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, context)));
@@ -86,9 +86,6 @@ assert.strictEqual(local('moduleFiveState.caseRecord.affectedDevice'), 'ws-asses
 assert.strictEqual(local('moduleFiveState.caseRecord.caseId'), 'CASE-055127', 'pre-§7.2.1 EDR-5127 label is relabelled');
 assert.strictEqual(vm.runInContext('moduleFiveState.caseRecord.legacyCaseId', context), undefined, 'EDR-5127 is the same case, not a legacy one');
 assert.strictEqual(records.get('m05-endpoint-chain-v1:soc-05:pre-contract-learner').caseRecord.affectedDevice, 'ws-assess-27', 'migrated ticket is persisted');
-assert.strictEqual(local('moduleFiveCaseScore().breakdown.affected_entity'), 20, 'migrated ticket keeps full entity credit');
-vm.runInContext("moduleFiveState.caseRecord.affectedUser = 'CORP\\\\M.Reyes'; moduleFiveState.caseRecord.affectedDevice = 'M05-DEV-002'", context);
-assert.strictEqual(local('moduleFiveCaseScore().breakdown.affected_entity'), 10, 'legacy pivot entities keep partial credit');
 vm.runInContext('moduleFiveLoad(testUser)', context);
 
 const fixture = local('SocM05AssessmentData');

@@ -1,6 +1,6 @@
 # Sprint tracker: SOC Prove It scores come from the database
 
-Updated 31 December 2026. Owner: Alex (SOC). Issue: #282.
+Updated 1 January 2027. Owner: Alex (SOC). Issue: #282.
 Branch: `shared/soc-server-only-scoring`, stacked on #396.
 
 ## Goal
@@ -54,7 +54,7 @@ Help Desk scoring and Megan's CODEOWNERS files, M360, and rewriting cases.
 | 2. Instructor sheets use the server result | Built, 31 December 2026 | `tests/soc-prove-server-sheets.test.js`: 66 attempts across 12 modules match the older sheets. Redraw checked in Chrome with made-up data; not yet on staging |
 | 3. Release rules and capstone | Built, 31 December 2026 | `*_soc_prove_release_and_capstone.sql`, `supabase/tests/soc_prove_release_and_capstone.sql` (also passes on top of #397), Module 12 submits work only. Not yet on staging |
 | 4. Clean older drafts | Built, 31 December 2026 | `*_soc_prove_clean_drafts.sql`, `supabase/tests/soc_prove_clean_drafts.sql`. Same result as the portal on drafts from all 12 modules; a second run changes nothing. Not yet on staging |
-| 5. Retire the old scorer files | Blocked | Needs 1-4 passing on staging |
+| 5. Retire the old scorer files | Built, 1 January 2027 | `tests/soc-public-scoring-files.test.js`. Needs the two private loads below before deploy. Not yet on staging |
 
 Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
 
@@ -75,6 +75,32 @@ Sprints 1-4 ship as one PR. Don't merge Sprint 1 alone.
   26/29 with #286 and #397. Tested revised fixtures in separate copies.
   Those runs passed 27/27 and 29/29 respectively. The changes still need
   their owners. Hosted verification remains open.
+
+## Sprint 5 (1 January 2027)
+
+- The SOC scorer, rubric and instructor sheet files are no longer in `portal/`.
+  Modules 4 and 9 keep instant practice feedback in `soc-m04-practice-feedback.js`
+  and `soc-m09-practice-feedback.js`.
+- `portal/admin-sheets/soc-review.js` loads the instructor sheets after sign-in from
+  `instructor_guides`, which only admins and assigned SOC instructors can read. It
+  accepts only the release whose digest it holds. Without it, staff still see the
+  submitted work and the server's recommendation, but not the section checks.
+- The traceability map moved to `bin/lib/`, so the site no longer serves it.
+- Module 12 saves the records matched by a rule or generated alert. The database
+  checks those records, not the browser's label.
+- Comparison tests for the retired scorers run in the private project.
+- Shared files changed: `portal/app.js` (loads the review sheets with the grading
+  queue), `portal/data.js`, `portal/index.html`, `portal/admin-submission-sheet.js`
+  (a comment) and `bin/ci-check.sh`.
+
+**Release order, by a person, staging first:** load the private scoring update, load
+the private review package, then deploy the portal. Changing the review package
+means updating the digest in `soc-review.js` in the same release.
+
+**Checks:** code checks 193/193. Loader checked in Chromium with the network blocked.
+Scoring update and guide access checked on the local database, rolled back.
+**Open:** staging, and the Help Desk submission check.
+**Limit:** the retired files stay readable in Git history.
 
 ## Needs another owner (31 December 2026)
 

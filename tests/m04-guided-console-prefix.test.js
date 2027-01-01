@@ -202,7 +202,7 @@ assert.deepEqual([approval.type, approval.target, approval.actor, approval.reaso
 assert.deepEqual(summary.reports.map((r) => [r.source, r.kind, r.summary, r.learnerCreated]), [['Analyst', 'Internal note', 'Spray from one source across five accounts.', true]], 'untouched seed reports are left out');
 assert.ok(summary.verdicts.some((v) => v.decision === 'malicious' && v.rationale.length > 20));
 // Additive only: scoring never reads the summary.
-assert.equal(typeof run('SocM04AssessmentScorer').score, 'function');
+assert.equal(run('typeof SocM04AssessmentScorer'), 'undefined');
 assert.ok(JSON.stringify(A).length > 0);
 
 console.log('m04 guided console prefix (F25/U21/parity): all pass');

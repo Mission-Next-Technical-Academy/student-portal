@@ -8,7 +8,7 @@ const page = fs.readFileSync(path.join(root, 'portal/index.html'), 'utf8');
 const moduleJs = fs.readFileSync(path.join(root, 'portal/soc-analyst-module-11.js'), 'utf8');
 
 const moduleTag = page.indexOf('soc-analyst-module-11.js');
-for (const name of ['soc-m11-assessment-data.js', 'soc-m11-assessment-state.js', 'soc-m11-assessment-rubric.js', 'soc-m11-assessment-scorer.js']) {
+for (const name of ['soc-m11-assessment-data.js', 'soc-m11-assessment-state.js']) {
   assert.ok(page.indexOf(name) >= 0 && page.indexOf(name) < moduleTag, `${name} loads before the M11 page`);
 }
 for (const id of ['m04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10']) {

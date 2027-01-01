@@ -10,8 +10,8 @@ const allDecks = require('../portal/learn-it-decks.js');
 const sandbox = { window: {} };
 vm.runInNewContext(componentSource, sandbox, { filename: 'learn-it-cards.js' });
 const objectiveKeys = new Set([...dataSource.matchAll(/key:\s*'([^']+)'/g)].map((item) => item[1]));
-const capstoneRubric = fs.readFileSync('portal/soc-m12-assessment-rubric.js', 'utf8');
-const capstoneCriterionIds = new Set([...capstoneRubric.matchAll(/id:\s*'([^']+)'/g)].map((item) => item[1]));
+const trace = fs.readFileSync('bin/lib/soc-capstone-traceability.js', 'utf8');
+const capstoneCriterionIds = new Set(vm.runInNewContext(trace + '\nSocCapstoneTraceability.entries.map((entry) => entry.capstone.criterion)'));
 const legacyDeck = allDecks['soc-02'].slice(0, 6);
 
 assert.deepEqual(Object.keys(allDecks).sort(), Array.from({ length: 12 }, (_, i) => `soc-${String(i + 1).padStart(2, '0')}`));

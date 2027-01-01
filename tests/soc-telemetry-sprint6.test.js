@@ -19,8 +19,8 @@ context.m03eBuildDataset = (spec) => {
 vm.runInContext(portal('soc-m12-assessment-console.js'), context);
 vm.runInContext('this.Schema = SocTelemetrySchema; this.M12 = SocM12AssessmentData; this.Data = SocM12AssessmentConsole.dataset();', context);
 const { Schema, M12, Data } = context;
+assert.equal(M12.expectedTruth, undefined);
 const s = local(M12.scenario);
-const truth = local(M12.expectedTruth);
 const events = local(Data.events);
 const sourceIps = new Map(M12.telemetry.map((row) => [row.EventId, row.SourceIp]));
 
@@ -34,16 +34,6 @@ assert.ok(ids.length > 106, 'strictly above M10');
 assert.ok(new Set(events.map((e) => e.EventSource)).size >= 10, 'at least 10 source families');
 assert.ok(local(Data.alerts).length >= 8 && local(Data.alerts).length <= 15, 'alert candidates in band');
 
-/* ---------- every scored claim resolves to a reachable row ---------- */
-const reachable = new Set(ids);
-const scored = new Set([...truth.selectedEvidence, ...truth.timeline, ...Object.values(truth.attackEvidence).flat(), ...s.evidence.map((e) => e.id),
-  ...Object.values(truth.alertDiscriminators).flat(), ...truth.coverageGaps.sensorGapEventIds, ...truth.coverageGaps.boundedNegativeEvidence.map((b) => b.evidenceId)]);
-scored.forEach((id) => assert.ok(reachable.has(id), `${id} resolves to a reachable M12 row`));
-assert.deepStrictEqual(truth.selectedEvidence, ['EM-212', 'EP-301', 'EP-303', 'ID-402', 'NW-501'], 'answer key unchanged');
-Object.keys(truth.telemetryPurposes).forEach((id) => assert.ok(reachable.has(id), `purpose tag ${id} has a row`));
-M12.telemetry.forEach((row) => assert.ok(truth.telemetryPurposes[row.EventId], `${row.EventId} has an instructor-only purpose`));
-s.queue.forEach((a) => assert.ok(truth.alertDispositions[a.id], `${a.id} has an instructor-only disposition`));
-Object.entries(truth.alertDiscriminators).forEach(([alert, list]) => { assert.ok(s.queue.some((a) => a.id === alert)); assert.ok(list.length > 0); });
 // Every alert entity is present in the searchable telemetry (case-insensitive).
 const known = new Set(events.flatMap((e) => [e.Account, e.Host, e.DeviceId]).filter(Boolean).map((v) => String(v).toLowerCase()));
 s.queue.forEach((a) => assert.ok(known.has(a.entityId.toLowerCase()), `${a.id} entity ${a.entityId} appears in telemetry`));
@@ -94,8 +84,6 @@ const curve = inv.progression.curve;
 assert.deepStrictEqual(curve.unexplainedDips, [], 'every dip in the capability curve is a documented exception');
 assert.ok(curve.m12HighestIndex && curve.m12MostEvents && curve.m12MostAlerts);
 assert.strictEqual(m12.alerts.entityRefsResolved.split('/')[0], m12.alerts.entityRefsResolved.split('/')[1], 'all alert entities resolve to events');
-assert.notStrictEqual(m12.tagging.benignOrDistractor, 'untagged');
-assert.notStrictEqual(m12.tagging.coverageTagged, 'untagged');
 assert.strictEqual(inv.independence[12].verdict, 'independent');
 
 console.log(`sprint6 telemetry ok (M12 ${ids.length} events, ${local(Data.alerts).length} alerts)`);

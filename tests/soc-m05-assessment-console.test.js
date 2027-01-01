@@ -39,7 +39,7 @@ vm.createContext(context);
 for (const file of [
   'soc-console-core.js', 'soc-timeline-ui.js', 'soc-m05-assessment-data.js',
   'soc-m05-assessment-state.js', 'soc-m05-assessment-actions.js',
-  'soc-m05-assessment-device-ui.js', 'soc-m05-assessment-console.js', 'kql-engine.js', 'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-alert-queue-ui.js', 'soc-analyst-module-03-environment.js', 'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js', 'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'soc-m04-rules-ui.js', 'soc-m04-rule-evaluator.js', 'soc-m04-assessment-console.js', 'soc-console-tools.js', 'soc-analyst-module-05.js',
+  'soc-m05-assessment-device-ui.js', 'soc-m05-assessment-console.js', 'kql-engine.js', 'soc-assessment-evolution.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-alert-queue-ui.js', 'soc-analyst-module-03-environment.js', 'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js', 'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'soc-m04-rules-ui.js', 'soc-m04-rule-evaluator.js', 'soc-m04-assessment-console.js', 'soc-console-tools.js', 'soc-analyst-module-05.js',
 ]) vm.runInContext(fs.readFileSync(path.join(portal, file), 'utf8'), context, { filename: file });
 
 const local = (expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, context)));

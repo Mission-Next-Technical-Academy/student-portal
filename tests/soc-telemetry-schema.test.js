@@ -97,19 +97,11 @@ function report(name, result) {
 /* ---------- Module 4 ---------- */
 {
   const s = load('soc-m04-assessment-data.js', 'SocM04AssessmentData').scenario;
-  const t = s.truth;
   report('M04', Schema.validateScenario({
     events: local(s.telemetry), start: s.start, end: s.end,
-    references: [
-      { name: 'truth.successfulAuthenticationEventIds', eventIds: t.successfulAuthenticationEventIds },
-      { name: 'truth.benignRetry', eventIds: t.benignRetry.eventIds },
-      { name: 'truth.rule.match', eventIds: t.rule.matchEventIds },
-      { name: 'truth.rule.exclude', eventIds: t.rule.excludeEventIds },
-    ],
   }, { label: 'M04' }));
   // Cross-references among reports/IOCs.
   const reportIds = new Set(s.reports.map((r) => r.id));
-  assert.ok(reportIds.has(t.benignRetry.explanationReportId));
   s.iocs.forEach((i) => assert.ok(reportIds.has(i.sourceReportId), `${i.id} sourceReportId resolves`));
   s.reports.forEach((r) => assert.ok(r.time >= s.start && r.time <= s.end, `${r.id} in window`));
 }
@@ -117,13 +109,8 @@ function report(name, result) {
 /* ---------- Module 5 ---------- */
 {
   const s = load('soc-m05-assessment-data.js', 'SocM05AssessmentData').scenario;
-  const T = s.expectedTruth;
-  const refs = [
-    ...['confirmedDevice', 'confirmedUser', 'processAncestry', 'maliciousFile', 'persistence', 'endpointControl', 'scope'].map((k) => ({ name: k, eventIds: T[k].eventIds })),
-    ...T.benignActivity.map((b) => ({ name: `benign.${b.type}`, eventIds: b.eventIds })),
-  ];
   const result = Schema.validateScenario({
-    events: local(s.telemetry), start: s.start, end: s.end, references: refs,
+    events: local(s.telemetry), start: s.start, end: s.end,
     entities: { DeviceId: s.devices.map((d) => d.id), Host: s.devices.map((d) => d.hostname) },
   }, { label: 'M05', recommended: ['EventSource', 'Account', 'Result'] });
   report('M05', result);
@@ -139,12 +126,10 @@ function report(name, result) {
 /* ---------- Module 6 ---------- */
 {
   const s = load('soc-m06-assessment-data.js', 'SocM06AssessmentData').scenario;
-  const T = s.expectedTruth;
-  const refs = [...T.supportedTechniques, ...T.unsupportedTechniques].map((t) => ({ name: t.id, eventIds: t.evidenceEventIds }));
   const events = local(s.telemetry);
   // Source field is the sensor name; map it onto the canonical EventSource.
   report('M06', Schema.validateScenario({
-    events, start: s.fixedAt && s.start, end: s.end, references: refs,
+    events, start: s.fixedAt && s.start, end: s.end,
     entities: { DeviceId: s.scope.devices, Account: [...s.scope.accounts, 'acct-271', 'acct-402', 'acct-sys', 'acct-svc-health'] },
   }, { label: 'M06' }));
   s.telemetrySchema.required.forEach((k) => s.telemetry.forEach((e) => assert.ok(k in e, `${e.id} has ${k}`)));

@@ -10,7 +10,7 @@ const portal = path.join(__dirname, '..', 'portal');
 const context = vm.createContext({ console });
 for (const file of ['soc-m05-assessment-data.js', 'soc-m05-assessment-state.js',
   'soc-m05-assessment-actions.js', 'soc-m05-assessment-device-ui.js',
-  'soc-m09-assessment-data.js', 'soc-m09-assessment-state.js', 'soc-m09-assessment-rubric.js',
+  'soc-m09-assessment-data.js', 'soc-m09-assessment-state.js', 'soc-m09-practice-feedback.js',
   'soc-console-tools.js']) {
   vm.runInContext(fs.readFileSync(path.join(portal, file), 'utf8'), context, { filename: file });
 }
