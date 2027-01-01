@@ -129,6 +129,14 @@ Keep credentials out of chat, logs and git.
   Open the new attempt, the older browser-scored attempt and the new capstone
   recommendation as the instructor. Leave all three reviews untouched.
 
+## Approval warning (1 January 2027)
+
+The approval dialog now checks the current recommendation in case another
+reviewer rescored the work. A failed read warns that the score could not be
+verified. The synthetic server sheet test covers a cached 88% that became
+55%, a read failure and a confirmed missing score. Signed-in staging
+verification remains open.
+
 ## Merge checks (1 January 2027)
 
 - Reconcile `portal/app.js` and `bin/ci-check.sh` across #286, #397 and #398.

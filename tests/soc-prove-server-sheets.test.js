@@ -87,6 +87,19 @@ for (const [lab, { old, next, rec }] of samples) {
   recommendations.set(next.id, { ...rec, recommended_score: 88, critical_reasons: [] });
   assert.equal(await warn([next]), '', 'a clean pass needs no warning');
   assert.equal(await warn([samples.get('lab-soc-escalation').old]), '', 'older attempts are unchanged');
+  // Another reviewer rescored the work after the sheet cached a pass.
+  let latest = { data: [{ ...rec, lab_attempt_id: next.id, recommended_score: 55, critical_reasons: [] }] };
+  ctx.mntSupabase = {
+    from(table) {
+      return { select: () => ({ in: () => table === 'lab_attempts' ? { data: [next] } : latest }) };
+    },
+  };
+  assert.match(await warn([next]), /recommends 55%, below the 70% pass mark/);
+  latest = { error: { message: 'Temporary read failure' } };
+  assert.match(await warn([next]), /could not verify the current score/i);
+  latest = { data: [] };
+  assert.match(await warn([next]), /no score for this attempt/);
+  ctx.mntSupabase = undefined;
   // The saved label wins over the attempt's shape.
   engines.set(next.id, 'portal-client-scorer-v1');
   assert.equal(run('socProveServerScored')(next), false);

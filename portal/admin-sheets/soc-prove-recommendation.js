@@ -137,14 +137,17 @@ function socProveServerView(row, { student = false } = {}) {
 }
 
 /* What to tell the instructor before they approve these attempts, or '' when
- * nothing needs saying. Loads any recommendation the page has not read yet. */
+ * nothing needs saying. Recheck in case another reviewer rescored the work. */
 async function socProveApprovalWarning(rows) {
   const mine = (rows || []).filter((row) => row && socProveServerScored(row));
   if (!mine.length) return '';
-  await socProveLoadRecommendations(mine.map((row) => row.id));
+  await socProveLoadRecommendations(mine.map((row) => row.id), { force: true });
   const lines = mine.filter(socProveServerScored).map((row) => {
     const view = socProveServerView(row);
     const mark = Number(row.pass_threshold ?? 70);
+    if (view.state === 'unavailable' || view.state === 'loading') {
+      return 'Could not verify the current score. Reload and check the recommendation before approving.';
+    }
     if (view.score === null) return 'The server has no score for this attempt, so none will be recorded. Approve only if you have checked the work yourself.';
     const critical = view.critical.length ? ` It also flagged: ${view.critical.join('; ')}` : '';
     if (view.score < mark) return `The server recommends ${view.score}%, below the ${mark}% pass mark.${critical} Your approval will stand, but the next module stays locked.`;
