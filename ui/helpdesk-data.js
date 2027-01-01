@@ -657,7 +657,7 @@ const HD_ITS04_CATEGORIES = {
   Access:['Account lockout', 'MFA'],
 };
 // Module 9 (key its-04): the people, computers, servers, directory, changes and
-// phone of Lab 9.8 and Lab 9.9. The users and computers are set-level only
+// phone of Lab 9.14 and Lab 9.15. The users and computers are set-level only
 // (a set's users and computers), never in HD_USERS or HD_COMPUTERS, so no older
 // shift sees them. NS-WS-0318 (Hannah Cole) and NS-WS-0233 (Leah Brooks) are
 // reused from HD_COMPUTERS. NS-LT-0416 and NS-LT-0418 have no OU and a trust of
@@ -1294,7 +1294,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'], complete:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'],
       ...HD_ITS06_MORE, directory:HD_ITS06_MORE_PRACTICE_DIRECTORY,
       done:{ 'HD-2353':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }], 'HD-2355':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }] } } },
-  // Module 9 Lab 9.9: each ticket runs on its own clock (console.now), so the set
+  // Module 9 Lab 9.15: each ticket runs on its own clock (console.now), so the set
   // has none. 9-A, 9-C, 9-D and 9-E (HD-2214, HD-2219, HD-2220, HD-2221) count as
   // done when Resolved. 9-B (HD-2215) counts as done when it is with Network
   // Operations and has a complete work note. HD-2216 to HD-2218 are the related
@@ -1387,11 +1387,11 @@ const HD_COACHED_SETS = {
   // lockout source is Tier 2 work here. It is no part of the lab record.
   'its-06-extension': { title:'Lab 8.14 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
     ticketOverrides:{ 'HD-2101':{ priority:'', businessImpact:'', sla:'', subcategory:'General', console:HD_ITS06_HD2101_CONSOLE } } },
-  // Module 9: Lab 9.8 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
+  // Module 9: Lab 9.14 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
   // is HD-2213 (its own clock, 09:05) and Part C is the request RITM0010164
   // (SR-2222). NS-APP01 is healthy and CHG-7802 and the intranet record are in
   // this set only.
-  'its-04-guided': { title:'Lab 9.8 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
+  'its-04-guided': { title:'Lab 9.14 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
     users:HD_ITS04_USERS, computers:HD_ITS04_COMPUTERS, servers:HD_ITS04_LAB_SERVERS, directory:HD_ITS04_LAB_DIRECTORY, changes:HD_ITS04_LAB_CHANGES },
   // Module 10: Lab 10.6 (coach hd-m08) on Monday 09:00. Part A is HD-2255 (its own
   // clock, 09:05) and Part B is HD-2110 (its own clock, 09:20). hideEventsFrom
@@ -6555,9 +6555,9 @@ const HD_TICKET_TEMPLATES = [
         hdM08Documented('KB-0155', HD_M08_RESOLVED),
       ],
     } }),
-  // Module 9 (key its-04) Practice It. Lab 9.8 (coach hd-m04, HD_COACHED_SETS
+  // Module 9 (key its-04) Practice It. Lab 9.14 (coach hd-m04, HD_COACHED_SETS
   // 'its-04-guided') is HD-2212 (Part A), HD-2213 (Part B) and the request
-  // RITM0010164 (SR-2222, Part C). Lab 9.9 (HD_PRACTICE_SETS 'its-04') is tickets
+  // RITM0010164 (SR-2222, Part C). Lab 9.15 (HD_PRACTICE_SETS 'its-04') is tickets
   // 9-A to 9-E (HD-2214 to HD-2221; HD-2216 to HD-2218 are 9-B's linked
   // children). The people, computers, servers, directory and phone are the
   // set's (HD_ITS04_*). expectedResolution holds the model work note. Practice

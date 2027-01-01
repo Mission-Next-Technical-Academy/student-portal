@@ -683,11 +683,13 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 1, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 9.8 to the three records; an older attempt
-// keeps HD-2104 and HD-2105 (tests/admin-sheets/hdesk.cases.js has the cases).
+// The instructor sheet maps Lab 9.14 to the four records (Part D's HD-2360
+// since 2026-12-30); an older attempt keeps HD-2104 and HD-2105
+// (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
-  assert.match(source, /'lab-its-04-connectivity': \['HD-2212', 'HD-2213', 'SR-2222'\]/);
+  assert.match(source, /'lab-its-04-connectivity': \['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360'\]/);
+  assert.match(source, /'lab-its-04-connectivity': 'Part E is hands-on work on the Training Router\. It has no ticket\.'/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-04-connectivity': \['HD-2104', 'HD-2105'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   // With parts=2 the coach also sends Part D's HD-2360 (2026-12-29).
