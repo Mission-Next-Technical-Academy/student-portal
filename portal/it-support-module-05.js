@@ -571,7 +571,7 @@ const ITS05_LESSONS = [
         caption: 'Account types',
         head: ['Account', 'What it is', 'At Northstar'],
         rows: [
-          ['Local account', 'It exists on one PC only. `whoami` shows the PC’s name first: `NS-LT-0310\\temp`', 'Only the hidden support account. A user signed in with one gets no drives and no policies'],
+          ['Local account', 'It exists on one PC only. `whoami` shows the PC’s name first: `NS-LT-0310\\temp`', 'Only the hidden support account. A user signed in with one gets no mapped drives and no user policies. Computer policies still apply to the PC'],
           ['Microsoft account', 'A personal account made with an email address. It syncs settings and signs you in to the Microsoft Store', 'Not used on company PCs'],
           ['Domain account', 'It lives in Active Directory. `whoami` shows `northstar\\name`. One sign-in opens every share the user’s groups allow', 'Every employee'],
           ['Administrator', 'A member of the Administrators group. The power comes from the group, not the name', 'Service Desk and Server & Identity accounts'],
