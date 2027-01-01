@@ -157,6 +157,29 @@ verified. The synthetic server sheet test covers a cached 88% that became
   counts those modules against passing attempts. Check new submissions on a
   student whose submitting module has no override.
 
+### Browser purge and hard refresh (1 January 2027)
+
+**Partial.** On hosted staging `64ec8dd3`, Playwright used separate student
+and SOC instructor contexts. Before clearing the browser, the student saw
+all 46 Module 1 records opened, the saved ticket fields and notes, the
+Module 9 workflow and the approved Module 12 capstone. The instructor opened
+the same capstone and saw the server recommendation.
+
+Cleared staging site data, cookies and browser cache for both roles. Opened
+fresh contexts and reloaded with the cache disabled. Staging reported
+"Maximum active sessions reached" on sign-in. Both roles remained on the
+login page. Persistence after the purge is unverified.
+
+1. Once the sessions expire, sign in again and hard-refresh both pages.
+   Compare the Module 1 evidence count, ticket fields and notes, Module 9
+   workflow and Module 12 status with the saved state. Check the instructor
+   recommendation again. Record each result here.
+2. Repeat after the new submissions above. Wait for save confirmation,
+   sign out normally, clear site data and cache, sign back in and hard-refresh.
+   Check the scheduled rule and both pending submissions. Verify the student
+   sees no pending scores and staff can reopen the recommendations.
+3. Use normal student progression. Leave overrides and review decisions alone.
+
 ## Merge checks (1 January 2027)
 
 - Reconcile `portal/app.js` and `bin/ci-check.sh` across #286, #397 and #398.
